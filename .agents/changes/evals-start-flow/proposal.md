@@ -93,7 +93,7 @@ Node 24 `.mjs`, vitest tests with `evals/fake-claude.mjs` as claude. Gates: `pnp
 - `run.mjs`: `const PLUGIN = join(HERE, '..', 'resources', 'libretto')`; `runClaude` args gain `'--plugin-dir', PLUGIN` before the prompt.
 - `score.mjs` `scoreRun(task, evidence)`: evidence gains `skills: string[]`; after the spawn-error branch, `if (!evidence.skills?.length)` returns `{ passed: false, scored: false, checks }` with every check `fail(NOT_SCORED)`. Otherwise `scored: true`. `runOnce` passes `transcript.skills`.
 - `summarize`: a run with `scored === false` adds to `unscored` (task and total) and nothing else; `of` and per-check counts only count scored runs. The `checks` denominator in the Markdown becomes `total.of` (scored runs).
-- Markdown: runs table result `NOT SCORED`; under `Passed`, `- Not scored: k of <runs> (no skill called)` when k > 0. Failures list skips unscored runs (their reason is already the one line in the runs table? no: add it once as the Not scored line) — simpler: failures list skips them.
+- Markdown: runs table result `NOT SCORED`; under `Passed`, `- Not scored: k of <runs> (no skill called)` when k > 0. The `Failures` list skips unscored runs: their one reason is the `Not scored` line.
 - `totalLine(summary)` in `score.mjs` returns the console sentence; `main` prints it.
 - `skills` missing (`undefined`) counts as empty: the refusal never trusts an absent field.
 
@@ -121,3 +121,9 @@ W500 is red now (no `--plugin-dir` in argv); W501/W502 red now (no `scored`, no 
 ### Complexity deliberately kept
 
 None.
+
+## Checklist
+
+- [ ] the runner loads the bundled plugin, test seen red first · Closes: W500
+- [ ] the scorer refuses a no-skill run, the totals leave it out, the report and console line name it, tests seen red first · Closes: W501, W502
+- [ ] one real proof run within Pau's budget, its `skills called` recorded · waits on boxes 1 and 2 · Closes: the third outcome
