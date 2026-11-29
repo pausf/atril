@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { parseTranscript, scoreRun, summarize, writeReport } from './score.mjs'
+import { parseTranscript, scoreRun, summarize, totalLine, writeReport } from './score.mjs'
 
 const task = { id: 'add-coupon', expect: { files: ['src/coupon.js', 'test/coupon.test.js'] } }
 const good = [
@@ -19,7 +19,8 @@ const evidence = {
   added: good,
   existing: ['src/coupon.js', 'test/coupon.test.js'],
   acceptanceExit: 0,
-  gatesExit: 0
+  gatesExit: 0,
+  skills: ['libretto:libretto-attacca', 'libretto:find-work']
 }
 const why = (e: object, check: string): string => (scoreRun(task, { ...evidence, ...e }).checks as Record<string, { ok: boolean; why: string }>)[check]!.why
 
@@ -75,9 +76,62 @@ describe('evals scoring', () => {
       { task: 'add-coupon', ...noAccept },
       { task: 'fix-rounding', ...pass }
     ])
-    expect(totals.total).toEqual({ passed: 2, of: 4 })
-    expect(totals.tasks).toEqual({ 'add-coupon': { passed: 1, of: 3 }, 'fix-rounding': { passed: 1, of: 1 } })
+    expect(totals.total).toEqual({ passed: 2, of: 4, unscored: 0 })
+    expect(totals.tasks).toEqual({ 'add-coupon': { passed: 1, of: 3, unscored: 0 }, 'fix-rounding': { passed: 1, of: 1, unscored: 0 } })
     expect(totals.checks).toEqual({ acceptance: 3, files: 4, spec: 4, 'tests-first': 3, gates: 4 })
+  })
+
+  it("a run with no skill called is refused a score", () => {
+    const reason = 'no skill was called: the Libretto flow never started, so this run is not scored'
+    for (const skills of [[], undefined]) {
+      // Every other piece of evidence would pass: the refusal alone decides.
+      const r = scoreRun(task, { ...evidence, skills })
+      expect(r).toMatchObject({ passed: false, scored: false })
+      expect(Object.values(r.checks)).toEqual(Array(5).fill({ ok: false, why: reason }))
+    }
+    expect(scoreRun(task, evidence)).toMatchObject({ passed: true, scored: true })
+    // A claude that never started stays a scored failure (E4, E14).
+    expect(scoreRun(task, { ...evidence, skills: [], spawnError: 'spawn claude ENOENT' })).toMatchObject({ passed: false, scored: true })
+
+    const pass = scoreRun(task, evidence)
+    const fail = scoreRun(task, { ...evidence, acceptanceExit: 1 })
+    const none = scoreRun(task, { ...evidence, skills: [] })
+    const totals = summarize([
+      { task: 'add-coupon', ...pass },
+      { task: 'add-coupon', ...none },
+      { task: 'add-coupon', ...fail },
+      { task: 'fix-rounding', ...none }
+    ])
+    expect(totals.total).toEqual({ passed: 1, of: 2, unscored: 2 })
+    expect(totals.tasks).toEqual({ 'add-coupon': { passed: 1, of: 2, unscored: 1 }, 'fix-rounding': { passed: 0, of: 0, unscored: 1 } })
+    expect(totals.checks).toEqual({ acceptance: 1, files: 2, spec: 2, 'tests-first': 2, gates: 2 })
+  })
+})
+
+describe('evals refused runs in the report', () => {
+  it("the report names the runs it refused to score", () => {
+    const run = (task: string, scored: boolean) => ({
+      task,
+      ...scoreRun({ id: task, expect: { files: [] } }, { ...evidence, existing: [], skills: scored ? ['libretto:find-work'] : [] }),
+      cost: 0.1,
+      turns: 1,
+      durationMs: 10,
+      skills: scored ? ['libretto:find-work'] : [],
+      timedOut: false,
+      exitCode: 0
+    })
+    const meta = { model: 'haiku', claude: '2.1.332 (Claude Code)', command: '/libretto:libretto-attacca', startedAt: '2026-11-29T10:00:00.000Z' }
+    const out = mkdtempSync(join(tmpdir(), 'evals-u-'))
+    const { jsonPath, mdPath } = writeReport(out, meta, [run('add-coupon', true), run('add-coupon', false)])
+    const md = readFileSync(mdPath, 'utf8')
+    expect(md).toMatch(/add-coupon #2 \| NOT SCORED \|.*\| none \|/)
+    expect(md).toMatch(/- Passed: 1 of 1\n- Not scored: 1 of 2 \(no skill called\)\n/)
+    expect(md).toMatch(/add-coupon \| 1 of 1/)
+    expect(md).not.toMatch(/add-coupon #2: /)
+    expect(JSON.parse(readFileSync(jsonPath, 'utf8')).summary.total).toEqual({ passed: 1, of: 1, unscored: 1 })
+    expect(totalLine(summarize([run('add-coupon', true), run('add-coupon', false)]))).toBe('1 of 1 scored runs passed, 1 not scored (no skill called)')
+    // Without a refusal the Markdown has no Not scored line.
+    expect(readFileSync(writeReport(join(out, 'b'), meta, [run('add-coupon', true)]).mdPath, 'utf8')).not.toMatch(/Not scored/)
   })
 })
 
@@ -138,7 +192,7 @@ describe('evals transcript and report', () => {
     expect(json.meta).toEqual(meta)
     expect(json.runs).toHaveLength(3)
     expect(json.runs[1]).toMatchObject({ cost: 0.5, durationMs: 900, skills: ['libretto:libretto-attacca'], timedOut: false })
-    expect(json.summary.total).toEqual({ passed: 2, of: 3 })
+    expect(json.summary.total).toEqual({ passed: 2, of: 3, unscored: 0 })
     const md = readFileSync(mdPath, 'utf8')
     expect(md).toMatch(/add-coupon \| 1 of 2/)
     expect(md).toMatch(/fix-rounding \| 1 of 1/)
