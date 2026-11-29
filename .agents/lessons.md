@@ -602,3 +602,6 @@ Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint
 ## 2026-11-27 · carry-ignored-config · real app
 - jsdom passed while the real window showed the panel's checkbox rows with the separator lines of `.repo-rows li` (a nested `li` inherits its parent list's row style) and an «Add a file» field labelled only by `aria-label`, directly above the «Path of a git repo» field. Fixed with a visible label and a scoped row rule. Second time this week a field sitting beside another prompt needed a visible label: give every new text field one from the start.
 - Opening a work through `window.atril.workspaces.open` from a drive does not refresh the sidebar; reload the page before looking for the new work.
+
+## 2026-11-29 · evals-start-flow · 1
+- Issue #3's cause was one missing flag: Libretto is not an installed plugin, Atril passes `--plugin-dir resources/libretto` per session, and `evals/run.mjs` did not. `claude plugin details libretto` answered it with no quota. Rule: anything that spawns `claude` to use Libretto copies the plugin flag from `agentArgv`, and its first check is that the command resolves, never that the model behaved.
