@@ -105,7 +105,7 @@ describe('evals one attempt', () => {
     const seen = JSON.parse(readFileSync(files.argv, 'utf8'))
     expect(seen.argv).toEqual([
       '-p', '--output-format', 'stream-json', '--verbose', '--model', 'haiku', '--permission-mode', 'bypassPermissions',
-      '--no-session-persistence', '--max-budget-usd', '3', `/libretto:libretto-attacca ${t.prompt}`, '--setting-sources', 'project,local'
+      '--no-session-persistence', '--max-budget-usd', '3', '--plugin-dir', join(here, '..', 'resources', 'libretto'), `/libretto:libretto-attacca ${t.prompt}`, '--setting-sources', 'project,local'
     ])
     expect(realpathSync(seen.cwd).startsWith(realpathSync(tmpdir()))).toBe(true)
     expect(kept.dir).toBe(seen.cwd)
@@ -118,6 +118,18 @@ describe('evals one attempt', () => {
     expect(JSON.parse(readFileSync(files.argv, 'utf8')).cwd).not.toBe(seen.cwd)
     expect(existsSync(JSON.parse(readFileSync(files.argv, 'utf8')).cwd)).toBe(false)
     expect(gone.dir).toBeUndefined()
+  })
+
+  it("loads the bundled Libretto plugin so the command resolves headless", async () => {
+    const files = env('solve')
+    await runOnce(task('add-coupon'), base)
+    const { argv } = JSON.parse(readFileSync(files.argv, 'utf8'))
+    const at = argv.indexOf('--plugin-dir')
+    expect(at).toBeGreaterThan(-1)
+    const dir = argv[at + 1]
+    expect(dir).toBe(join(here, '..', 'resources', 'libretto'))
+    expect(existsSync(join(dir, '.claude-plugin', 'plugin.json'))).toBe(true)
+    expect(at).toBeLessThan(argv.findIndex((a: string) => a.startsWith('/libretto:libretto-attacca ')))
   })
 
   it("collects the evidence from the final tree even when the proposal was landed", async () => {
@@ -190,6 +202,17 @@ describe('evals one attempt', () => {
     expect(r.stdout).toMatch(/1 of 1/)
     const json = readFileSync(join(out, readdirJson(out)), 'utf8')
     expect(JSON.parse(json)).toMatchObject({ meta: { model: 'haiku', claude: '9.9.9 (Fake Claude)' }, summary: { total: { passed: 1, of: 1 } } })
+  })
+
+  it("the console says how many runs were not scored", () => {
+    env('direct')
+    const out = join(mkdtempSync(join(tmpdir(), 'evals-o-')), 'reports')
+    const r = spawnSync(process.execPath, [RUN, '--model', 'haiku', '--tasks', 'add-coupon', '--runs', '2', '--yes', '--claude', FAKE, '--out', out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    expect(r.status, r.stdout + r.stderr).toBe(0)
+    expect(r.stdout).toMatch(/^0 of 0 scored runs passed, 2 not scored \(no skill called\)$/m)
+    expect(r.stderr).toMatch(/NOT SCORED \(no skill called\)/)
+    const md = readFileSync(join(out, readdirJson(out).replace(/json$/, 'md')), 'utf8')
+    expect(md).toMatch(/- Passed: 0 of 0\n- Not scored: 2 of 2 \(no skill called\)/)
   })
 })
 

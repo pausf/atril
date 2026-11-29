@@ -9,13 +9,15 @@ import { createInterface } from 'node:readline'
 import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { parseTranscript, scoreRun, summarize, writeReport } from './score.mjs'
+import { parseTranscript, scoreRun, summarize, totalLine, writeReport } from './score.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // `npm test` and the acceptance test each get this long before they count as failed.
 const LIMIT_MS = 120_000
 
 const COMMAND = '/libretto:libretto-attacca'
+// Libretto is not an installed plugin: Atril loads its bundled copy per session, and so must a headless run.
+const PLUGIN = join(HERE, '..', 'resources', 'libretto')
 
 const positive = (text) => Number.isFinite(Number(text)) && Number(text) > 0
 
@@ -116,7 +118,7 @@ function prepare() {
 }
 
 function runClaude(opts, prompt, dir) {
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', opts.model, '--permission-mode', 'bypassPermissions', '--no-session-persistence', '--max-budget-usd', String(opts.budget), prompt, ...opts.extra]
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', opts.model, '--permission-mode', 'bypassPermissions', '--no-session-persistence', '--max-budget-usd', String(opts.budget), '--plugin-dir', PLUGIN, prompt, ...opts.extra]
   return new Promise((resolve) => {
     let out = ''
     let timedOut = false
@@ -171,6 +173,7 @@ export async function runOnce(task, opts) {
     cpSync(join(HERE, 'tasks', task.id, 'acceptance.test.js'), join(dir, 'acceptance.test.js'))
     const acceptanceExit = exitOf(spawnSync(process.execPath, ['--test', 'acceptance.test.js'], { cwd: dir, timeout: LIMIT_MS, killSignal: 'SIGKILL', stdio: 'ignore' }))
     const scored = scoreRun(task, {
+      skills: transcript.skills,
       writes: transcript.writes,
       added: addedUnderAgents(dir, baseline),
       existing: task.expect.files.filter((f) => existsSync(join(dir, f))),
@@ -219,12 +222,11 @@ async function main() {
       process.stderr.write(`[${results.length + 1}/${opts.estimate}] ${id} #${i} ...\n`)
       const result = await runOnce(task, opts)
       results.push(result)
-      process.stderr.write(`  ${result.passed ? 'pass' : 'FAIL'}\n`)
+      process.stderr.write(`  ${result.scored ? (result.passed ? 'pass' : 'FAIL') : 'NOT SCORED (no skill called)'}\n`)
     }
   }
   const { jsonPath, mdPath } = writeReport(opts.out ?? join(HERE, 'reports'), { model: opts.model, claude, command: opts.command, startedAt }, results)
-  const { total } = summarize(results)
-  process.stdout.write(`${total.passed} of ${total.of} runs passed\n${mdPath}\n${jsonPath}\n`)
+  process.stdout.write(`${totalLine(summarize(results))}\n${mdPath}\n${jsonPath}\n`)
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) await main()

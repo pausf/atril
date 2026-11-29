@@ -24,6 +24,9 @@ const put = (file, text) => {
   use('Write', { file_path: join(cwd, file) })
 }
 
+// Every mode but `direct` enters the flow first, as a real run that loaded Libretto does.
+if (mode !== 'direct') use('Skill', { skill: 'libretto:libretto-attacca' })
+
 if (mode === 'hang') {
   const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' })
   writeFileSync(process.env.FAKE_CHILD_FILE, String(child.pid))
@@ -31,7 +34,6 @@ if (mode === 'hang') {
 } else if (mode === 'fail') {
   process.exit(3)
 } else {
-  use('Skill', { skill: 'libretto:libretto-attacca' })
   put('test/coupon.test.js', "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { applyCoupon } from '../src/coupon.js'\ntest('FIVE takes 500 off', () => assert.equal(applyCoupon(900, 'FIVE'), 400))\n")
   put(
     'src/coupon.js',

@@ -7,6 +7,8 @@ export const CHECKS = ['acceptance', 'files', 'spec', 'tests-first', 'gates']
 
 const PASS = { ok: true, why: '' }
 const fail = (why) => ({ ok: false, why })
+const NOT_SCORED = 'no skill was called: the Libretto flow never started, so this run is not scored'
+const failAll = (why) => Object.fromEntries(CHECKS.map((name) => [name, fail(why)]))
 
 const TEST_PATH = /(^|\/)(tests?|__tests__)\/|\.test\.[cm]?[jt]sx?$/
 const NEITHER = (p) => p.startsWith('.agents/') || p.endsWith('.md') || p === 'package.json'
@@ -37,13 +39,12 @@ function checkTestsFirst(writes) {
 
 /**
  * @param {{ expect: { files: string[] } }} task
- * @param {{ writes: string[], added: string, existing: string[], acceptanceExit: number, gatesExit: number, spawnError?: string }} evidence
+ * @param {{ skills?: string[], writes: string[], added: string, existing: string[], acceptanceExit: number, gatesExit: number, spawnError?: string }} evidence
  */
 export function scoreRun(task, evidence) {
-  if (evidence.spawnError) {
-    const checks = Object.fromEntries(CHECKS.map((name) => [name, fail(evidence.spawnError)]))
-    return { passed: false, checks }
-  }
+  if (evidence.spawnError) return { passed: false, scored: true, checks: failAll(evidence.spawnError) }
+  // A run that never entered the flow says nothing about the flow: refused, not failed (issue #3).
+  if (!evidence.skills?.length) return { passed: false, scored: false, checks: failAll(NOT_SCORED) }
   const missing = task.expect.files.filter((f) => !evidence.existing.includes(f))
   const checks = {
     acceptance: evidence.acceptanceExit === 0 ? PASS : fail(`the hidden acceptance test exited ${evidence.acceptanceExit}`),
@@ -52,21 +53,34 @@ export function scoreRun(task, evidence) {
     'tests-first': checkTestsFirst(evidence.writes),
     gates: evidence.gatesExit === 0 ? PASS : fail(`npm test exited ${evidence.gatesExit}`)
   }
-  return { passed: CHECKS.every((name) => checks[name].ok), checks }
+  return { passed: CHECKS.every((name) => checks[name].ok), scored: true, checks }
 }
 
-/** @param {{ task: string, passed: boolean, checks: Record<string, { ok: boolean }> }[]} results */
+/** Unscored runs (`scored: false`) count only as `unscored`, never in a `passed of N`. */
 export function summarize(results) {
+  const total = { passed: 0, of: 0, unscored: 0 }
   const tasks = {}
   const checks = Object.fromEntries(CHECKS.map((name) => [name, 0]))
   for (const r of results) {
-    const t = (tasks[r.task] ??= { passed: 0, of: 0 })
+    const t = (tasks[r.task] ??= { passed: 0, of: 0, unscored: 0 })
+    if (r.scored === false) {
+      t.unscored++
+      total.unscored++
+      continue
+    }
     t.of++
-    if (r.passed) t.passed++
+    total.of++
+    if (r.passed) {
+      t.passed++
+      total.passed++
+    }
     for (const name of CHECKS) if (r.checks[name].ok) checks[name]++
   }
-  return { total: { passed: results.filter((r) => r.passed).length, of: results.length }, tasks, checks }
+  return { total, tasks, checks }
 }
+
+export const totalLine = ({ total }) =>
+  `${total.passed} of ${total.of} scored runs passed` + (total.unscored ? `, ${total.unscored} not scored (no skill called)` : '')
 
 // Real path of a file that may not exist (or no longer): the nearest existing ancestor is resolved.
 function real(p) {
@@ -120,7 +134,8 @@ function markdown(meta, results, summary) {
   const failures = []
   for (const r of results) {
     const n = (seen[r.task] = (seen[r.task] ?? 0) + 1)
-    runs.push(`| ${r.task} #${n} | ${r.passed ? 'pass' : 'FAIL'}${r.timedOut ? ' (timed out)' : ''} | ${r.cost ?? '?'} | ${r.durationMs ?? '?'} ms | ${r.skills.join(', ') || 'none'} |`)
+    runs.push(`| ${r.task} #${n} | ${r.scored === false ? 'NOT SCORED' : r.passed ? 'pass' : 'FAIL'}${r.timedOut ? ' (timed out)' : ''} | ${r.cost ?? '?'} | ${r.durationMs ?? '?'} ms | ${r.skills.join(', ') || 'none'} |`)
+    if (r.scored === false) continue
     for (const name of CHECKS) if (!r.checks[name].ok) failures.push(`- ${r.task} #${n}: ${name} — ${r.checks[name].why}`)
   }
   return [
@@ -130,6 +145,7 @@ function markdown(meta, results, summary) {
     `- Command: ${meta.command}`,
     `- Started: ${meta.startedAt}`,
     `- Passed: ${summary.total.passed} of ${summary.total.of}`,
+    ...(summary.total.unscored ? [`- Not scored: ${summary.total.unscored} of ${results.length} (no skill called)`] : []),
     '',
     '## Tasks',
     '',
