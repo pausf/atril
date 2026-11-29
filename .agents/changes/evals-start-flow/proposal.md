@@ -77,3 +77,47 @@ Never scoped out: an unscored run is still written to the report with its reason
   Proof: evals/score.test.ts "a run with no skill called is refused a score"
 - **W502** When the report holds a run that was not scored, the Markdown shall show it as `NOT SCORED` in the runs table and carry the line `- Not scored: <k> of <runs> (no skill called)` under the `Passed` line, the JSON's `summary.total` shall carry `unscored`, and the runner's console summary shall read `<x> of <N> scored runs passed, <k> not scored (no skill called)`.
   Proof: evals/score.test.ts "the report names the runs it refused to score"
+
+## Approach
+
+### Summary
+
+One flag in `runClaude` loads the bundled plugin; one condition in `scoreRun` refuses a run that called no skill; `summarize`, the Markdown and a new `totalLine` read that refusal.
+
+### Technical context
+
+Node 24 `.mjs`, vitest tests with `evals/fake-claude.mjs` as claude. Gates: `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`. Blast radius: `evals/run.mjs`, `evals/score.mjs`, `evals/score.test.ts`, `evals/run.test.ts`; the evals spec at landing.
+
+### The approach
+
+- `run.mjs`: `const PLUGIN = join(HERE, '..', 'resources', 'libretto')`; `runClaude` args gain `'--plugin-dir', PLUGIN` before the prompt.
+- `score.mjs` `scoreRun(task, evidence)`: evidence gains `skills: string[]`; after the spawn-error branch, `if (!evidence.skills?.length)` returns `{ passed: false, scored: false, checks }` with every check `fail(NOT_SCORED)`. Otherwise `scored: true`. `runOnce` passes `transcript.skills`.
+- `summarize`: a run with `scored === false` adds to `unscored` (task and total) and nothing else; `of` and per-check counts only count scored runs. The `checks` denominator in the Markdown becomes `total.of` (scored runs).
+- Markdown: runs table result `NOT SCORED`; under `Passed`, `- Not scored: k of <runs> (no skill called)` when k > 0. Failures list skips unscored runs (their reason is already the one line in the runs table? no: add it once as the Not scored line) — simpler: failures list skips them.
+- `totalLine(summary)` in `score.mjs` returns the console sentence; `main` prints it.
+- `skills` missing (`undefined`) counts as empty: the refusal never trusts an absent field.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| Filter in `run.mjs` main | Drops the run from the report; the scope says an unscored run is never dropped silently. |
+| Count a no-skill run as a failure | "0 of 2" reads as the flow failing the task, the misreading issue #3 is about. |
+| Install Libretto as a user plugin | Changes Pau's machine, and measures an installed copy rather than what Atril ships. |
+| `--setting-sources` changes | Not the cause: no setting source holds Libretto. |
+
+### Risks
+
+| Risk | What catches it |
+|---|---|
+| `--plugin-dir` loads but `-p` still does not expand the command | The real proof run; and W501 now refuses to score it instead of reporting 0 of N. |
+| Existing score tests build evidence with no `skills` and become unscored | The shared fixture gains `skills`, which is the realistic evidence; the E4 test still checks spawn errors stay scored. |
+| A real flow calls skills only inside a sub-agent, absent from the stream | Attacca calls `find-work` from the main session first; if a real run shows otherwise, the refusal reports it, never a false 0. |
+
+### Validation and rollback
+
+W500 is red now (no `--plugin-dir` in argv); W501/W502 red now (no `scored`, no `unscored`). Each is seen red before the code. Rollback: one revert.
+
+### Complexity deliberately kept
+
+None.
