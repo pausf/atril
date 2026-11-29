@@ -1,5 +1,7 @@
 # evals-start-flow
 
+Targets: evals
+Durable decisions: the ones in Prior decisions below
 Tracker: GitHub pausf/atril#3 (label `dogfood`). Type: **bug** — something already built behaves wrong.
 
 ## The ask, verbatim
@@ -64,7 +66,8 @@ Never scoped out: an unscored run is still written to the report with its reason
 
 - E4 and E14 stand: an unstartable claude is a scored failure on all five checks.
 - All four `(assumed)` answers in the decision log above, each with what changes if it is wrong.
-- Root cause recorded in `## The reading`, found with no quota spent.
+- Root cause (29 nov 2026, no quota spent): Libretto is not an installed plugin; Atril loads `resources/libretto` with `--plugin-dir` per session and the runner did not, so `/libretto:libretto-attacca` named nothing under `-p`.
+- Proof run (29 nov 2026, attempt 1 of the 3 Pau allowed): `node evals/run.mjs --model haiku --tasks add-coupon --runs 2 --yes --keep`, claude 2.1.332. Both runs called skills, so the premise holds: run 1 `libretto:libretto-attacca, libretto:review-work, evidence, simplify` ($0.12); run 2 the whole flow, `libretto:libretto-flow, find-work, write-spec, write-plan, write-tasks, review-spec, build-and-check, review-work, present-work, record-work` ($0.50). Score: 0 of 2 scored runs passed, 0 not scored; `acceptance`, `files` and `gates` 2 of 2; run 1 failed `tests-first` (src/coupon.js written before any test), run 2 failed `spec` (criterion S2 without its Proof on the next line). Not investigated here: whether those two are the flow's failures or the checks' (the `spec` check's ceiling is named above); that is the evals' first real comparison point, not this bug. This replaces the 26 nov "Open finding".
 
 ## Task breakdown
 
@@ -83,15 +86,15 @@ Never scoped out: an unscored run is still written to the report with its reason
   Proof: evals/score.test.ts "the report names the runs it refused to score"
 - **W503** When a run is not scored, the runner shall print `NOT SCORED (no skill called)` for it on stderr, and its final console summary shall read `<x> of <N> scored runs passed, <k> not scored (no skill called)` (the clause after the comma only when k > 0).
   Proof: evals/run.test.ts "the console says how many runs were not scored"
-- **E4 (amended)** A run shall pass only when all five checks pass, and the totals shall give, per task, `passed of N` over scored runs and, per check, how many scored runs passed it; a run whose claude could not be started shall fail all five checks with the spawn error as the reason, while every other run that called a skill, including one that timed out, was stopped by the budget or exited non-zero, shall be scored on all five checks from what is on disk.
+- **E4** (amended) A run shall pass only when all five checks pass, and the totals shall give, per task, `passed of N` over scored runs and, per check, how many scored runs passed it; a run whose claude could not be started shall fail all five checks with the spawn error as the reason, while every other run that called a skill, including one that timed out, was stopped by the budget or exited non-zero, shall be scored on all five checks from what is on disk.
   Proof: evals/score.test.ts "a run passes only when every check passes and totals read x of N"
-- **E6 (amended)** The report writer shall create its output directory (`--out`, default `evals/reports/`) when missing and write there `<UTC timestamp>-<model>.json` and `.md`; the JSON holds the model, the claude version (read once with `claude --version`, after the confirmation and never on a refusal), the command prefix, the start time and every run's checks, reasons, `scored`, cost, duration, skills called and `timedOut`, with `summary.total` holding `passed`, `of` and `unscored`, and the Markdown has a table of `passed of N` per task and per check and the reason of every failed check of a scored run.
+- **E6** (amended) The report writer shall create its output directory (`--out`, default `evals/reports/`) when missing and write there `<UTC timestamp>-<model>.json` and `.md`; the JSON holds the model, the claude version (read once with `claude --version`, after the confirmation and never on a refusal), the command prefix, the start time and every run's checks, reasons, `scored`, cost, duration, skills called and `timedOut`, with `summary.total` holding `passed`, `of` and `unscored`, and the Markdown has a table of `passed of N` per task and per check and the reason of every failed check of a scored run.
   Proof: evals/score.test.ts "writes JSON and Markdown that show x of N per task"
-- **E9 (amended)** The runner shall run each attempt in a fresh temp directory under the OS temp dir, copied from `evals/sample/`, with `git init` and one baseline commit, and shall spawn `claude` there with `-p`, `--output-format stream-json`, `--verbose`, `--model`, `--permission-mode bypassPermissions`, `--no-session-persistence`, `--max-budget-usd` (default 3, so the test asserts its value too), `--plugin-dir <repo>/resources/libretto` and the prompt `<command> <task prompt>` followed by the arguments given after `--`; it shall remove the directory afterwards unless `--keep` is given.
+- **E9** (amended) The runner shall run each attempt in a fresh temp directory under the OS temp dir, copied from `evals/sample/`, with `git init` and one baseline commit, and shall spawn `claude` there with `-p`, `--output-format stream-json`, `--verbose`, `--model`, `--permission-mode bypassPermissions`, `--no-session-persistence`, `--max-budget-usd` (default 3, so the test asserts its value too), `--plugin-dir <repo>/resources/libretto` and the prompt `<command> <task prompt>` followed by the arguments given after `--`; it shall remove the directory afterwards unless `--keep` is given.
   Proof: evals/run.test.ts "runs each attempt in a fresh git repo with the headless flags"
-- **E11 (amended)** If a run exceeds the timeout (default 20 minutes), then the runner shall kill claude's whole process group so its descendants stop writing, mark the run `timedOut`, and score it from what is on disk when it called a skill (W501 otherwise); the test's fake claude calls a skill, starts a child process and the test asserts the child is gone.
+- **E11** (amended) If a run exceeds the timeout (default 20 minutes), then the runner shall kill claude's whole process group so its descendants stop writing, mark the run `timedOut`, and score it from what is on disk when it called a skill (W501 otherwise); the test's fake claude calls a skill, starts a child process and the test asserts the child is gone.
   Proof: evals/run.test.ts "kills a run past the timeout and scores what is on disk"
-- **E14 (amended)** If the `claude` binary cannot be started, then the runner shall record that run as failed in every check with the spawn error as the reason and carry on with the next run; if claude exits non-zero after calling a skill, then it shall record the exit code with the run and score it from what is on disk.
+- **E14** (amended) If the `claude` binary cannot be started, then the runner shall record that run as failed in every check with the spawn error as the reason and carry on with the next run; if claude exits non-zero after calling a skill, then it shall record the exit code with the run and score it from what is on disk.
   Proof: evals/run.test.ts "a missing or failing claude is a scored failure, not a thrown stack"
 
 ## Approach
@@ -143,4 +146,4 @@ None.
 
 - [x] the runner loads the bundled plugin, test seen red first · Closes: W500, E9
 - [x] the scorer refuses a no-skill run, the totals leave it out, the report and console line name it, tests seen red first · Closes: W501, W502, W503, E4, E6, E11, E14
-- [ ] one real proof run within Pau's budget, its `skills called` recorded · waits on boxes 1 and 2 · Closes: the third outcome (closed when the result replaces the spec's Open finding)
+- [x] one real proof run within Pau's budget, its `skills called` recorded · waits on boxes 1 and 2 · Closes: the third outcome (closed when the result replaces the spec's Open finding)
