@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
@@ -358,7 +359,11 @@ function Shell() {
           return
         }
         if (a.kind === 'tutorial') setTourOpen(true)
-        else focusRegion(a.target)
+        else {
+          // ponytail: flushSync, not an effect: a folded panel takes no focus until its drawer class is on the DOM.
+          if (a.target === 'flow') flushSync(() => setPanelOpen(true))
+          focusRegion(a.target)
+        }
       }),
     [workspaces, next, inbox.issues, selected, focused, screen, returnTo, all, overviewAvailable, big, boxes.boxes, bigAvailable]
   )
