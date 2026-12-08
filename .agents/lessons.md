@@ -615,3 +615,6 @@ W309's proof («a merged work reads Merged with no agent card») asserted `not.t
 
 ## 2026-12-08 · merged-moves-to-finished · real app
 A temp `ATRIL_HOME` seeded by hand is enough to drive the sidebar: `workspaces.json` with `merged: true` records, `state/atril-<id>.json` (`needs-you`) and `activity/atril-<id>.jsonl` («Claude te necesita»), `ui.json` with `tutorialSeen: true`; no tmux session needed (live rows read «stopped»). Seen: Work in progress 2, Finished 3 with the merged rows, «Merged», no subtitle, click opens the work.
+
+## 2026-12-08 · merged-moves-to-finished · 6→7
+Reviewer found nothing against the contract (W309, W560–W564, W96, W173 proofs re-run green, typecheck and lint exit 0). It did not run the full suite or drive the real app: those rest on the builder's runs (711 tests green at `--maxWorkers=4`; the window drive recorded above). Before it, the cold spec review caught W173 contradicting W96's order, W561/W96 joining promises on one proof, the missing «every work merged» clause, W136's sentence on a row already in Finished, and W309 naming a single hook text.
