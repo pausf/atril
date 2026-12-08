@@ -139,8 +139,8 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
       el?.scrollIntoView?.({ block: 'nearest' })
       const r = el?.getBoundingClientRect()
       setBox(r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null)
-      // ponytail: one 300 ms look after arriving, so a slow list (MRs) after it is skipped too; no re-check later
-      if (final && !el && step.optional) {
+      // ponytail: one 300 ms look after arriving, for the screens «Show me» could not scan; a list that loads later (MRs) is skipped too
+      if (final && !el && step.optional && step.screen !== 'work') {
         goneRef.current = new Set(goneRef.current).add(step.target)
         setGone(goneRef.current)
         setI((j) => hop(STEPS, j, dir.current, goneRef.current))
