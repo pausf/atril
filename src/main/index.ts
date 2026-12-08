@@ -322,7 +322,7 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 1080,
+    minWidth: 900,
     minHeight: 640,
     title: 'Atril',
     backgroundColor: '#fbfbfd',
