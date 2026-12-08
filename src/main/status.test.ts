@@ -880,6 +880,16 @@ describe('free-text answers', () => {
     expect(await answerAgent(b.id, { question: 0, other: 'mi texto' }, run)).toEqual({ error: replyGone() })
     failWhen(null)
     expect(await answerAgent(b.id, { question: 0, other: 'otro texto' }, run)).toEqual({ ok: true })
+
+    // The call's last question: the text and its Enter went, the submit Enter is the one that fails; still nothing moved on.
+    const c = await open(['cat'], 'feat/free-submit')
+    wait(c.session, { at: 32, kind: 'question', questions: ASK })
+    expect(await answerAgent(c.id, { option: 0, question: 0 }, run)).toEqual({ ok: true })
+    let enters = 0
+    failWhen((args) => args.at(-1) === 'Enter' && ++enters === 2)
+    expect(await answerAgent(c.id, { question: 1, other: 'mi texto' }, run)).toEqual({ error: replyGone() })
+    failWhen(null)
+    expect(await answerAgent(c.id, { question: 1, other: 'mi texto' }, run)).toEqual({ ok: true })
   }, 30_000)
 
   it('a retried free-text answer presses Enter when its text is on screen', async () => {

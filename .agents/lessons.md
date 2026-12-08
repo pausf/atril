@@ -665,3 +665,21 @@ Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests r
 ## 2026-12-08 · idle-keeps-working · 6
 The first full gate in a fresh worktree failed one suite and still printed 706 green: `overview.test.ts` imports Electron, whose binary was half-installed (a «File exists» race between workers), and the exit code was 1. Read `pnpm test`'s own exit code, not the pass count; `node node_modules/electron/install.js` fixes it.
 >>>>>>> origin/main
+
+## 2026-12-08 · card-free-answer · 6→7
+work-reviewer: W648 («a failure after any key leaves the question next») was violated on the call's last question: `progress` moved before the submit Enter, so a failing Enter returned an error with the question already advanced and the retry was refused as stale. The test cited for W648 covered only the landing timeout and a failed text send. Fixed: the submit Enter goes before `progress.set`; a case that fails only the second Enter of the last question was written first and seen red («Esa opción ya no existe.»). Rule: a «leaves X as it was on failure» clause needs a failing step at every key of the sequence, not at the first and the last-but-one.
+
+## 2026-12-08 · card-free-answer · 6→7
+work-reviewer also wondered whether the Enter-alone retry's own failure path leaves `typed` and `progress` as they were; it gave no evidence of a bug and none was found (`!ok` returns before either moves). No change.
+
+## 2026-12-08 · card-free-answer · 6
+The contract said `sendText` drops control bytes; only its read-only fallback does, the normal `-l` send passes a raw `\x03`. The builder caught it by testing a hostile line. `CONTROL` is now exported from `tmux.ts` and main drops them for a free-text answer. The same hole is open for a Mac reply (`replyToAgent`, N3) and was left alone: a change of its own. Rule: before a criterion leans on «X already does Y», read X (add-flow-documents, again).
+
+## 2026-12-08 · card-free-answer · 6
+The first cut put the card's digit guard (a digit typed in the field pressed an option) in a box after the field, which would have left a mergeable-looking box with a bug in it. Merged the two boxes before building. Rule: a guard that exists only because a new control exists is part of that control's box.
+
+## 2026-12-08 · card-free-answer · 6
+`capture-pane -p` breaks a long line at the pane's width, even mid-word, so «the text is on screen» compared with whitespace collapsed to one space would miss a wrapped line; the comparison removes all whitespace on both sides. Rule: when text is read back off a terminal, compare without whitespace.
+
+## 2026-12-08 · card-free-answer · 6
+`spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.

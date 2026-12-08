@@ -319,9 +319,10 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
     const onScreen = again && squash(await paneText(ws.paneId, run)).includes(squash(line))
     // ponytail: the free-text entry is assumed to be the number after the last option, selected by that digit alone; unproven on a real selector, the fix is this branch.
     const ok = onScreen ? await pressKey(ws.paneId, 'Enter', run) : (await pressKey(ws.paneId, String(q.options.length + 1), run)) && (await sendText(ws.paneId, line, run))
-    if (!ok) return { error: replyGone() }
+    // W648: the submit Enter belongs before `progress` moves, so a failure at any key leaves the question next.
+    if (!ok || (choice.question === questions.length - 1 && !(await pressKey(ws.paneId, 'Enter', run)))) return { error: replyGone() }
     progress.set(ws.session, { at: file.at, next: choice.question + 1 })
-    return choice.question === questions.length - 1 ? sent(await pressKey(ws.paneId, 'Enter', run)) : { ok: true }
+    return { ok: true }
   }
   if (choice.option < 0 || choice.option >= q.options.length) return noOption
   if (!(await sendKey(ws.paneId, String(choice.option + 1), run))) return { error: replyGone() }
