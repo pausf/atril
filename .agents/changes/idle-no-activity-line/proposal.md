@@ -115,4 +115,4 @@ The two stored texts are listed in `readLines` rather than derived, so that the 
 
 - [x] the idle reminder leaves no new activity line, a permission and a plain notification keep theirs: tests red first, then the Notification branch · Closes: W620, W621
 - [x] stored idle lines are skipped when main reads the feed: test red first, then `readLines` · independent of box 1 · Closes: W622
-- [ ] driven in the real app with a temp `ATRIL_HOME`: a finished work whose activity file ends with the reminder shows its last real line; photo and `bocetos/` notes · waits on boxes 1 and 2 · Closes: Outcomes 1 and 3
+- [x] driven in the real app with a temp `ATRIL_HOME`: a finished work whose activity file ends with the reminder shows its last real line; photo and `bocetos/` notes · waits on boxes 1 and 2 · Closes: Outcomes 1 and 3
