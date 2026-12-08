@@ -1182,7 +1182,7 @@ kbd {
   color: var(--sub);
 }
 .ask-other input {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   font: inherit;
   font-size: 12.5px;

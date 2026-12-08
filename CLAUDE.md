@@ -29,16 +29,12 @@ with no question and no open box in its existing folder, reads done (`hookState`
 
 ## Untested with real data
 
-- A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub
-  squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
-- Crash reports against real GitHub; plugin commands against the real `claude` CLI; refine-request with real Claude.
-- Claude Code's option selector taking a typed digit + Enter (quick replies, "Allow" = 1); a card answer reading Sent within 4 s (W339); Esc pausing Claude
-  cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
-- Live QA with a real agent, browser and emulator (only doubles so far); "Start" sending
-  `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
-- Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and
-  `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop arrives.
-- Idle reminder with a real background shell (W600); answered means working (W460): real Claude Code firing no hook between a permission grant and the end of its tool; what an Escape-deny leaves behind (W463).
+- A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
+- Crash reports (real GitHub); plugin commands (real `claude` CLI); refine-request (real Claude).
+- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and its free-text entry (the digit past the last option, the line, Enter, W640; the retry's pane read, W650); a card answer reading Sent within 4 s (W339); Esc pausing cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
+- Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
+- Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
+- Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
