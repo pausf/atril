@@ -125,5 +125,5 @@ Two places decide "missing" (the scan at start, the 300 ms pass on arrival) inst
 
 ## Checklist
 
-- [ ] The tour skips optional steps whose target is missing: cases in `tutorial.test.ts` seen red against the unmodified `Tour.tsx`, then `optional` on six steps, `gone`/`hop`, the start scan, the 300 ms arrival pass and the shown-only counter and dots · Closes: W23 (amended), W540, W541, W542
+- [x] The tour skips optional steps whose target is missing: cases in `tutorial.test.ts` seen red against the unmodified `Tour.tsx`, then `optional` on six steps, `gone`/`hop`, the start scan, the 300 ms arrival pass and the shown-only counter and dots · Closes: W23 (amended), W540, W541, W542
 - [ ] Driven in the real app on a temp `ATRIL_HOME` over CDP: a first launch walks without the six steps and reads «Step 1 of 20» then «of 19» after the MR step and ends on «19 of 19» (the one drop is expected, W541); photo into `bocetos/novedades/`, `novedades.html` and `fase1-nucleo.html` updated · waits on box 1 · Closes: W540, W541 (in the real app)
