@@ -710,5 +710,8 @@ Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-build
 - {**W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's). src/renderer/sidebar.test.ts a}
 - {**W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97). src/renderer/sidebar.test.ts with}
 - {**W562** When the person presses ⌘1 to ⌘9, the window shall select the n-th work that is not merged, in the order of «Trabajo en marcha». src/renderer/focus.test.ts a}
+- {**W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file. src/main/activity.test.ts the}
+- {**W621** When a `Notification` is a permission request or any message that is not the idle reminder, the hook shall add its line as before (W203's Spanish wording). src/main/activity.test.ts a}
+- {**W622** When main reads an activity file, it shall skip a stored line of kind `asks` whose text is «Claude te necesita» or «Te pregunta: Claude is waiting for your input», so the newest remaining line is the row's subtitle. src/main/activity.test.ts a}
 
 [full spec](workspaces/spec.md)
