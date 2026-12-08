@@ -95,7 +95,7 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '300px 1fr', position: 'relative' })
     expect(decl('.body.focus', NARROW)['grid-template-columns']).toBe('1fr')
     expect(decl('.body .col.right', NARROW).display).toBe('none')
-    expect(decl('.body.panel-open .col.right', NARROW)).toMatchObject({ display: 'block', position: 'absolute', width: 'min(330px, 100%)', inset: '0 0 0 auto' })
+    expect(decl('.body.panel-open .col.right', NARROW)).toMatchObject({ display: 'block', position: 'absolute', width: 'min(330px, 100%)', inset: '22px 0 0 auto' })
     expect(Number(decl('.body.panel-open .col.right', NARROW)['z-index'])).toBeGreaterThan(0)
     // Nothing outside the media block folds the panel: at 1240 px and up it is in the grid.
     expect(decl('.body .col.right').display).toBeUndefined()
@@ -130,8 +130,11 @@ describe('the work screen layout (responsive-work-layout)', () => {
     // W522: shown only below 1240 px, aria-expanded and aria-controls naming the aside, panel-open toggles, a box's code closes it.
     expect(decl('.panel-toggle').display).toBe('none')
     expect(decl('.panel-toggle', NARROW).display).not.toBe('none')
-    expect(decl('.wtools', NARROW)).toMatchObject({ position: 'relative' })
-    expect(Number(decl('.wtools', NARROW)['z-index'])).toBeGreaterThan(Number(decl('.body.panel-open .col.right', NARROW)['z-index']))
+    // A tab on the top edge of .body, above a drawer that starts under it; the header's own controls are not lifted over the drawer.
+    expect(decl('.panel-toggle', NARROW)).toMatchObject({ position: 'absolute', top: '0', height: '22px' })
+    expect(Number(decl('.panel-toggle', NARROW)['z-index'])).toBeGreaterThan(Number(decl('.body.panel-open .col.right', NARROW)['z-index']))
+    expect(decl('.body.panel-open .col.right', NARROW).inset?.split(' ')[0]).toBe(decl('.panel-toggle', NARROW).height)
+    expect(decl('.wtools', NARROW)).toEqual({})
 
     const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: building, boxes })
     const user = userEvent.setup()

@@ -5470,17 +5470,25 @@ button.skct[aria-pressed='true'] {
   .body.panel-open .col.right {
     display: block;
     position: absolute;
-    inset: 0 0 0 auto;
+    inset: 22px 0 0 auto;
     width: min(330px, 100%);
     z-index: 5;
     box-shadow: -10px 0 30px var(--shadow);
   }
+  /* The button is a tab hanging from the top edge of .body, above the drawer that starts 22 px below it,
+     so the header's own controls never sit over the drawer. */
   .panel-toggle {
-    display: inline-block;
-  }
-  .wtools {
-    position: relative;
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 14px;
     z-index: 6;
+    height: 22px;
+    padding: 0 12px;
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    font-size: 11.5px;
+    line-height: 20px;
   }
   /* W523: only the current step on screen; the others stay in the accessibility tree, clipped like .sr-only.
      The :has guard leaves all six visible when none is current. A hidden step's Spec/Plan button leaves the tab order. */
