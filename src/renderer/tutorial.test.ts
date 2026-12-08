@@ -2,7 +2,7 @@
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { menuTemplate } from '../main/menu'
 import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
@@ -12,13 +12,49 @@ import { stepsOf } from './tour/Tour'
 const STEPS = stepsOf((k) => translate('es', k))
 const data = { workspaces: [workspace('aaaaaaa1', 'PF-1', false)], issues: [issue('PF-10', 'todo')] }
 
-beforeEach(() => mockSystemTheme(false))
-afterEach(cleanup)
+// jsdom measures every element as 0×0. Give each a box so a spotlight can land; the target named in `noBox`
+// keeps 0×0, which is what a folded panel (display: none) answers.
+let noBox: string | null = null
+beforeEach(() => {
+  mockSystemTheme(false)
+  noBox = null
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const [w, h] = noBox !== null && this.getAttribute('data-tour') === noBox ? [0, 0] : [120, 40]
+    return { left: 10, top: 10, width: w, height: h, right: 10 + w, bottom: 10 + h, x: 10, y: 10, toJSON: () => ({}) }
+  })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const tip = () => screen.getByRole('dialog', { name: /./ })
 const spot = () => document.querySelector<HTMLElement>('.spot')
 
 describe('tutorial', () => {
+  it('a tour step whose target has no box shows no spotlight', async () => {
+    // W525: a target that is there but measures 0×0 (the folded Libretto panel) is shown like one that is missing.
+    const user = userEvent.setup()
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    noBox = 'flow'
+    render(createElement(App))
+    await user.click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
+    const titleOf = (target: string) => STEPS.find((s) => s.target === target)!.title
+    const heading = (target: string) => screen.queryByRole('heading', { name: titleOf(target), level: 4 })
+    // Walk by step title, not by the counter: which optional steps are shown (W541) depends on what is seeded.
+    for (let n = 0; n < STEPS.length && !heading('flow'); n++) {
+      // The step before the panel's has a box, so it is spotlit: the stub does not blind the whole tour.
+      if (heading('terminal')) await waitFor(() => expect(spot()?.dataset['target']).toBe('terminal'))
+      await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    }
+    await screen.findByRole('heading', { name: titleOf('flow'), level: 4 })
+    expect(document.querySelector('[data-tour="flow"]')).not.toBeNull()
+    expect(spot()).toBeNull()
+    expect(tip().classList.contains('centred')).toBe(true)
+    expect(document.querySelector('.tour .scrim')).not.toBeNull()
+  })
+
   it('first launch runs the tutorial over every element', async () => {
     const user = userEvent.setup()
     // Seeded so every optional target that can exist does: the agent waits, the flow builds, an MR is listed, a tool is missing.
