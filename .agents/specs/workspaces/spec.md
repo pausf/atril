@@ -426,6 +426,13 @@ In Ajustes → Repos the person can type or paste a folder's path (a leading `~`
 
 A repo can hold a short list of ignored files (`.env`, `web/config.local`). In Ajustes → Repos the person opens «Carried files» on a repo, sees the ignored files Atril found outside dependency and build folders, ticks the ones each work needs or types one, and the list is saved in `repos.json`. Every new worktree of that repo gets those files copied from the person's checkout before the agent starts. A file is copied only when it is a regular file inside the repo, is ignored by git in the new worktree, and nothing is at its destination. The work's header names what was copied and what was not, and why; no file's contents are ever read into Atril, logged, shown or written anywhere but the copy.
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- A first launch with no works shows the tour without next-up, stages, flow-checklist, flow-subagents, doctor and mr-tools: each remaining step has its element highlighted, except start-mode and palette, which stay centred by design.
+- "Step n of N" and the dots count only the steps that are shown, so N is what the person will actually see.
+- Next and Back (and the arrow keys) never land on a skipped step.
+- With everything present (works, MRs, a missing tool) the tour is the same 25 steps as today.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -951,6 +958,12 @@ Out, named:
 
 **Never scoped out:** the list crosses IPC as untrusted input and is validated in main before `repos.json` is written; the copy refuses symlinks, paths escaping the checkout or the worktree and files git would not ignore; no file content is read into JS, logged or shown; tests never touch Pau's repos or `~/.atril/secrets.bin`; the panel's controls are native checkboxes, inputs and buttons with labels.
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+In: `src/renderer/tour/Tour.tsx` (an `optional` flag on six steps, the skipping, the count); `src/renderer/tutorial.test.ts`; W23's text and W540–W542 in `workspaces`.
+
+Out, named: folding the skipped steps into a summary card; skipping start-mode or palette; rewriting any step text; making the optional elements appear (no demo data in an empty app); the "3 min" copy in the welcome (it stays one i18n key, and the shorter tour only makes it truer); a "show again when there is something" tour. Never scoped out and honoured: keyboard operation (W25) and the text of every step are untouched.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1272,6 +1285,13 @@ Texts through `t()`.
 - Main stays language-free for the reasons: codes (`missing`, `not-a-file`, `outside`, `not-ignored`, `exists`, `failed`); the window writes the sentences through `t()` with Spanish entries in `i18n-es.ts`.
 - Errors in the card follow CLAUDE.md: what happened, what Atril can't do because of it, detail folded (`Problem`).
 - Tests: real git in temp dirs, a temp `ATRIL_HOME`, their own tmux socket.
+
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- Texts go through `t()`/`useT()`; no new string is needed (the count reuses «Step {n} of {total}»).
+- Only the Work screen is mounted from launch (`hidden` when another screen is active); Tasks, MR, Libretto, QA, Notices and Settings mount when visited (`App.tsx`), so their elements cannot be checked up front.
+- `startAt` (dev snapshots) indexes the full `stepsOf()` list and keeps doing so.
+- The real-app proof uses a temp `ATRIL_HOME`, never `~/.atril`, an unlikely CDP port and `attachVerified` (CLAUDE.md).
 
 ## Prior decisions
 
@@ -3133,6 +3153,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (the stop before code) → A: answered by the invocation (`/libretto-attacca`): the document is written, cold-reviewed, committed and carried into phase 6; the run acted on every finding above and rejected none. Box 1 and 2's tests were written red while the reviewer read, then adjusted to the amended criteria.
 - Q: which approach (the fork)? → A: a `carryFiles(repoPath, worktree, list, run)` in `workspaces.ts` called inline by `openWorktree` right after `git worktree add`, its result stored on the record (assumed, the recommended one: one place, before `prepare` and the agent, inside the same undo). Rejected: a git `post-checkout` hook in the repo (writes into the person's repo config and runs on their own checkouts too); passing it as the `prepare` callback (that callback belongs to the caller, W102, and its error undoes the open, which W484 forbids).
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- 2026-11-09 (tour-new-screens): a change that adds a rail screen or a primary control owes W23 a step; W23's proof lists the targets. This change removes none of them.
+- 2026-11-10 (expand-tour): tutorial copy is a claim about the code; no copy changes here.
+- W23 (existing): start-mode and palette never have an element and show centred. Kept.
+- The decisions logged above, 2026-12-08, all assumed (project autonomy rule): skip not fold; six optional steps; start-mode and palette stay; missing decided on Work at start and on arrival elsewhere.
+- Stale in W23 and left for the amendment to fix: it says «24 steps» and lists a `flow-changes` target that no longer exists in `Tour.tsx` (25 steps).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Fold the missing steps into one summary card | One more card about parts that are not there; the issue allows it but skipping is smaller (decision log) |
+| Skip only on arrival, no up-front scan | The total would drop mid-tour, so «Step 3 of 25» would become «of 19» later |
+| Pass app state (works, MRs, tools) into `Tour` and decide there | Copies every render condition of six elements into the tour; drifts the day one changes |
+| Mount every screen hidden to scan them all | Loads every screen's data at launch to answer a question about a card |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: skip the steps with no target, or fold them into one summary step (the issue allows both)? → A: skip them (assumed: smaller, and a summary step is one more card about things that are not there; if wrong, add one centred step after the skipped ones)
+- Q: which steps are skippable? → A: only the ones whose target can be absent: next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor. Each gets `optional: true` in `Tour.tsx` (assumed: the issue names the first four plus start-mode and mr-tools; doctor is absent whenever no tool is missing, the same defect)
+- Q: start-mode and palette never have an element by design (a dialog and an overlay). Skip them too? → A: no, they stay centred (assumed: skipping a step that can never have a target deletes it from the tour for everyone, and the issue's remedy is "steps whose target is missing"; the issue also lists start-mode, so if Pau wants it gone too, mark it `optional` and drop it from W23's centred clause)
+- Q: where is "missing" decided? → A: on the Work screen at the moment "Show me" is pressed (it is always mounted, so the total is right from step 1), and on arrival at a step of another screen (those mount only when visited; today that is mr-tools alone) (assumed)
+- Q: approach — the DOM decides (a `querySelector` on the step's `data-tour`), or the app passes state (works, MRs, tools) down to the tour? → A: the DOM decides (assumed: it is the same truth the spotlight already uses, so it cannot drift from what renders; passing state copies every render condition into the tour; if wrong, add a `present` predicate prop per optional step)
+- Q: rejected → A: skipping only at arrival with no up-front scan (the total would change mid-tour); the tour reading app state (drift); mounting every screen hidden to scan them (invasive, loads all screens' data on launch); folding into a summary card (decided above)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -3212,14 +3257,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators
   the terminal never receives — and every state colour shall carry a text label.
   Proof: src/renderer/a11y.test.ts states have text labels and controls are focusable
-- **W23** When Atril launches for the first time, it shall run the tutorial over the 24 steps
-  of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title
-  and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end),
-  highlighting the
-  step's `data-tour` element when it is on screen and showing the step centred when it is not — the
-  ones that may be absent being next-up, flow-checklist, flow-changes, flow-subagents, start-mode,
-  mr-tools, doctor and palette, of which start-mode and palette never have one; every other target
-  shall exist when its step shows. One test holds a case per clause.
+- **W23** When Atril launches for the first time, it shall run the tutorial over the 25 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; start-mode and palette never have one and show centred, and the steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
 - **W24** When the person skips or finishes the tutorial, Atril shall not run it again on
   launch, and shall reopen it from Help → Tutorial.
@@ -4309,3 +4347,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a work with carried files closes like a clean one
 - **W487** Where a work's record has `carried`, its header shall show «Copied: {files}» when any file was copied and «Not copied: {file} ({reason}), …» when any failed, entries joined by `, `, the reasons reading «not found», «not a regular file», «outside the repo», «not ignored by git», «already there» and «could not copy»; it shall show neither line for a work without `carried`, and never any file's contents.
   Proof: src/renderer/components/workspace.test.tsx a work says which ignored files it carried and which failed
+
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+  Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+- **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
+  Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
+- **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
+  Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element

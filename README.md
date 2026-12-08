@@ -30,7 +30,7 @@ Tokens (Jira, GitHub, GitLab) are stored and used only in the Electron main proc
 git clone https://github.com/pausf/atril.git
 cd atril
 pnpm install
-pnpm run rebuild   # compiles node-pty against Electron
+pnpm run rebuild   # downloads Electron and compiles node-pty against it
 pnpm dev
 ```
 

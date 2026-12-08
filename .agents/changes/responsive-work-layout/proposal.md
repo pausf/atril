@@ -85,6 +85,7 @@ A bug in the Trabajo layout. Checked against `origin/main` on 8 dec 2026: the fi
 - (2026-12-08, responsive-work-layout) The panel's track is `clamp(330px, 26vw, 560px)`; the diff does not wrap (assumed). If wrong: wrap the diff, fixed track.
 - (2026-12-08, responsive-work-layout) One breakpoint, 1240 px (chosen by Pau at the stop, 8 dec 2026; the issue said ~1100), in CSS, for the fold and the steps. If wrong: 1100 px, with a terminal of ~352–480 px between 1100 and 1240, or a container query.
 - (2026-12-08, responsive-work-layout) Below 1240 px the Spec and Plan buttons of a hidden step are out of tab and pointer reach (assumed: the issue asks for the current step only). If wrong: keep them visible beside the current step.
+- (2026-12-08, responsive-work-layout) W525 composes with W540 (tour-skips-missing, landed on main during this build): W540 skips an optional step whose element is not in the document; W525 shows without a spotlight a step whose element is there but measures 0×0, as the folded panel's do. A folded panel's steps are therefore shown, centred, not skipped (assumed). If wrong: treat a 0×0 target as missing in W540's scan too, one condition.
 - (2026-12-08, responsive-work-layout) `minWidth` 1080 → 900 (assumed). If wrong: restore it and drop W526.
 - (2026-12-08, responsive-work-layout) The sidebar keeps 300 px at every width (assumed). If wrong: one `clamp`.
 - Ceiling: the rules are proved from `styles.css` text, as W337 does; the box sizes at 900, 1280 and 1920 px are proved only by the drive.
