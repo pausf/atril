@@ -63,6 +63,7 @@ export const ES: Record<string, string> = {
   'Could not send: that workspace is gone': 'No se pudo enviar: ese trabajo ya no está',
   'That agent is no longer waiting for an answer.': 'Ese agente ya no está esperando una respuesta.',
   'That option no longer exists.': 'Esa opción ya no existe.',
+  'That answer is too long.': 'Esa respuesta es demasiado larga.',
   'The answer did not reach the agent: its prompt is still on screen.': 'La respuesta no llegó al agente: su pregunta sigue en pantalla.',
   'An answer to that agent is already on its way.': 'Ya va de camino una respuesta a ese agente.',
   'Go on': 'Sigue',

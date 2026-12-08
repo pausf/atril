@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { AgentState, AgentWait, QuickAnswer, QuickChoice, QuickReplies, WaitKind, WaitQuestion, WorkspaceView } from '../preload/api'
 import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
-import { hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
+import { CONTROL, hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
 import { readSubagents } from './subagents'
 import type { AgentSnapshot } from './nextup'
 import { listWorkspaces, readRecords } from './workspaces'
@@ -278,8 +278,17 @@ const isChoice = (c: unknown): c is QuickChoice => {
   const v = c as Record<string, unknown>
   const keys = Object.keys(c).sort().join(',')
   if (keys === 'option,question') return Number.isInteger(v['option']) && Number.isInteger(v['question'])
+  if (keys === 'other,question') return typeof v['other'] === 'string' && Number.isInteger(v['question'])
   return (keys === 'allow' || keys === 'deny' || keys === 'continue') && v[keys] === true
 }
+
+const MAX_ANSWER = 2000
+/** W641: what gets typed: one trimmed line, line breaks a space, no control byte but tab; the literal `-l` send does not drop them. */
+const oneLine = (text: string): string => text.replace(/[\r\n]+/g, ' ').replace(CONTROL, '').trim()
+const squash = (text: string): string => text.replace(/\s+/g, '')
+
+/** W648: per session, the line a free-text answer typed, with the wait and question it was for, until that answer lands. */
+const typed = new Map<string, { at: number | undefined; question: number; line: string }>()
 
 /** W75: re-reads the state, then turns the choice into keys for that workspace's pane. */
 export async function answerAgent(id: string, choice: QuickChoice, run: Runner = defaultRun): Promise<QuickAnswer> {
@@ -298,7 +307,23 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   }
   const questions = questionsOf(file)
   const q = questions[choice.question]
-  if (choice.question !== nextQuestion(ws.session, file) || !q || q.multiSelect || choice.option < 0 || choice.option >= q.options.length) return noOption
+  if (choice.question !== nextQuestion(ws.session, file) || !q || q.multiSelect) return noOption
+  if ('other' in choice) {
+    const line = oneLine(choice.other)
+    if (line === '') return { error: t('There is nothing to send.') }
+    if (line.length > MAX_ANSWER) return { error: t('That answer is too long.') }
+    // W650/W651: only a line main typed itself, for this wait and question, and can see again is confirmed with Enter alone.
+    const before = typed.get(ws.session)
+    typed.set(ws.session, { at: file.at, question: choice.question, line })
+    const again = before !== undefined && before.at === file.at && before.question === choice.question && before.line === line
+    const onScreen = again && squash(await paneText(ws.paneId, run)).includes(squash(line))
+    // ponytail: the free-text entry is assumed to be the number after the last option, selected by that digit alone; unproven on a real selector, the fix is this branch.
+    const ok = onScreen ? await pressKey(ws.paneId, 'Enter', run) : (await pressKey(ws.paneId, String(q.options.length + 1), run)) && (await sendText(ws.paneId, line, run))
+    if (!ok) return { error: replyGone() }
+    progress.set(ws.session, { at: file.at, next: choice.question + 1 })
+    return choice.question === questions.length - 1 ? sent(await pressKey(ws.paneId, 'Enter', run)) : { ok: true }
+  }
+  if (choice.option < 0 || choice.option >= q.options.length) return noOption
   if (!(await sendKey(ws.paneId, String(choice.option + 1), run))) return { error: replyGone() }
   progress.set(ws.session, { at: file.at, next: choice.question + 1 })
   // After the call's last question, Claude Code waits for its answers to be submitted.
@@ -321,8 +346,9 @@ export async function answerLanded(id: string, choice: QuickChoice, run: Runner 
     const r = await answerAgent(id, choice, run)
     if (!('ok' in r) || !ws || !asked || !before) return r
     // W460: Allow and a call's last question start work the hook will not report; Deny (Escape interrupts, no Stop follows), an earlier question and a go-on do not (W463).
-    const final = 'allow' in choice || ('option' in choice && choice.question + 1 >= questionsOf(asked).length)
+    const final = 'allow' in choice || (('option' in choice || 'other' in choice) && choice.question + 1 >= questionsOf(asked).length)
     const landed = (file: HookFile): QuickAnswer => {
+      typed.delete(ws.session)
       // Only while the file still shows the answered wait: a hook that already moved on needs no memory.
       if (final && typeof asked.at === 'number' && file.state === 'needs-you' && file.at === asked.at) answered.set(ws.session, { at: asked.at, kind: kindOfWait(asked) })
       return r
@@ -333,6 +359,8 @@ export async function answerLanded(id: string, choice: QuickChoice, run: Runner 
       const file = await hookFile(ws.session)
       if (file.state !== 'needs-you' || file.at !== before.at || (await paneText(ws.paneId, run)) !== before.text) return landed(file)
     }
+    // W648: the words went but nothing moved: the question stays next, so the same answer is accepted again and not refused as stale.
+    if ('other' in choice) progress.set(ws.session, { at: asked.at, next: choice.question })
     return { error: t('The answer did not reach the agent: its prompt is still on screen.') }
   } finally {
     landing.delete(id)
