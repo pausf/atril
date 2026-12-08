@@ -80,6 +80,8 @@ export const ES: Record<string, string> = {
   'Asks you: may it go on?': 'Te pregunta: ¿Puede seguir?',
   'Sent': 'Enviado',
   'Sending…': 'Enviando…',
+  'Other…': 'Otra…',
+  'Your answer': 'Tu respuesta',
   'What the agent is waiting for': 'Lo que espera el agente',
   'Wants to run {summary}': 'Quiere ejecutar {summary}',
   'Wants to use {tool}': 'Quiere usar {tool}',

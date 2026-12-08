@@ -1166,6 +1166,39 @@ kbd {
   color: var(--sub);
   overflow-wrap: anywhere;
 }
+/* W644: the field behind «Other…», under the entries. */
+.ask-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ask-other label {
+  flex-basis: 100%;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sub);
+}
+.ask-other input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.ask-other input:disabled {
+  color: var(--sub);
+}
+.ask-other .btn {
+  font-size: 12px;
+  padding: 4px 12px;
+}
 .ask-multi {
   margin: 4px 0 0;
   padding-left: 18px;

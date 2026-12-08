@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { useT } from '../ui'
@@ -47,11 +47,43 @@ interface Button {
   recommended?: boolean
 }
 
+/** W644: the field behind «Other…»; Enter or «Send» sends, Escape or «Cancel» closes, nothing while an answer is on its way (W649). */
+function OtherField({ text, busy, onText, onSend, onClose }: { text: string; busy: boolean; onText: (text: string) => void; onSend: () => void; onClose: () => void }) {
+  const t = useT()
+  const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => input.current?.focus(), [])
+  const blank = text.trim() === ''
+  return (
+    <form
+      className="ask-other"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!busy && !blank) onSend()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !busy) onClose()
+      }}
+    >
+      <label htmlFor={id}>{t('Your answer')}</label>
+      <input ref={input} id={id} type="text" maxLength={2000} value={text} disabled={busy} onChange={(e) => onText(e.target.value)} />
+      <button type="submit" className="btn p" disabled={busy || blank}>
+        {t('Send')}
+      </button>
+      <button type="button" className="btn" disabled={busy} onClick={onClose}>
+        {t('Cancel')}
+      </button>
+    </form>
+  )
+}
+
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
 export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect }: Props) {
   const t = useT()
   const [wait, setWait] = useState<AgentWait | null>(null)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice } | null>(null)
+  // W644: the text of the open «Other…» field, null while it is closed.
+  const [other, setOther] = useState<string | null>(null)
 
   // The row and the strip above the terminal show the same wait: an answer in one moves both on.
   const [answers, setAnswers] = useState(0)
@@ -69,7 +101,11 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
       if (!live) return
       setWait(w)
       // «Enviado» stays until something new is asked: a new line, or the next question of the call.
-      if (seen.current?.at !== activityAt || seen.current?.next !== w?.next) setResult(null)
+      // A failed answer moves nothing (W648), so it keeps the field and its text; a new question or the end of the wait closes it.
+      if (seen.current?.at !== activityAt || seen.current?.next !== w?.next) {
+        setResult(null)
+        setOther(null)
+      }
       seen.current = { at: activityAt, next: w?.next ?? 0 }
     })
     return () => {
@@ -149,10 +185,15 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   // W340: pressed and main has not answered yet; it waits for the answer to land (W339).
   const sending = result !== null && !result.sent && !result.text
   const busy = sent || sending
+  // W644: a question that offers options ends with «Other…», one number past them (no selector entry exists for prose or multiSelect).
+  const canOther = question !== undefined && !question.multiSelect && question.options.length > 0
   const onKey = (e: KeyboardEvent): void => {
+    // W649: the field is text; a digit typed in it is a word, never an option.
+    if (busy || e.target instanceof HTMLInputElement) return
     const n = Number(e.key)
-    if (busy || !Number.isInteger(n) || n < 1 || n > 4 || !buttons[n - 1]) return
+    if (!Number.isInteger(n) || n < 1 || n > buttons.length + (canOther ? 1 : 0)) return
     e.preventDefault()
+    if (n > buttons.length) return setOther((text) => text ?? '')
     press(buttons[n - 1]!.choice)
   }
 
@@ -171,6 +212,17 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
           </span>
         </button>
       ))}
+      {canOther && (
+        <button type="button" className="ask-opt" disabled={busy} aria-label={t('Other…')} onClick={() => setOther((text) => text ?? '')}>
+          <kbd aria-hidden="true">{buttons.length + 1}</kbd>
+          <span className="ask-text">
+            <span className="ask-label">{t('Other…')}</span>
+          </span>
+        </button>
+      )}
+      {canOther && other !== null && (
+        <OtherField text={other} busy={busy} onText={setOther} onSend={() => press({ question: wait.next, other })} onClose={() => setOther(null)} />
+      )}
       {question?.multiSelect && (
         <>
           <ul className="ask-multi">

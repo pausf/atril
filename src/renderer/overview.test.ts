@@ -193,6 +193,23 @@ describe('agents overview', () => {
     expect(replies('PF-3')).toBeNull()
     expect(replies('PF-2')).toBeNull()
 
+    // W647: the field of Other… opens, takes words, fails and is cancelled inside the card; none of it opens the workspace.
+    const inCard = (): HTMLElement => replies('PF-4')!
+    await user.click(within(inCard()).getByRole('button', { name: 'Otra…' }))
+    await user.type(within(inCard()).getByRole('textbox', { name: 'Tu respuesta' }), 'Mejor otra cosa')
+    await user.keyboard('{Escape}')
+    expect(within(inCard()).queryByRole('textbox')).toBeNull()
+    await user.click(within(inCard()).getByRole('button', { name: 'Otra…' }))
+    await user.type(within(inCard()).getByRole('textbox', { name: 'Tu respuesta' }), 'Mejor otra cosa')
+    vi.mocked(api.statusApi.answer).mockResolvedValueOnce({ error: 'Esa opción ya no existe.' })
+    await user.click(within(inCard()).getByRole('button', { name: 'Enviar' }))
+    expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa4', { question: 0, other: 'Mejor otra cosa' })
+    expect(await within(inCard()).findByText('Esa opción ya no existe.')).toBeTruthy()
+    await user.click(within(inCard()).getByRole('button', { name: 'Cancelar' }))
+    expect(within(inCard()).queryByRole('textbox')).toBeNull()
+    expect(overview()).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'PF-4' })).toBeNull()
+
     // Answering there sends it and leaves «Todos» on screen, nothing opened.
     await user.click(within(replies('PF-4')!).getByRole('button', { name: 'Rehaz el plan' }))
     expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa4', { option: 1, question: 0 })

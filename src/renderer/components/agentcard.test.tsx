@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentWait, QuickAnswer } from '../../preload/api'
@@ -144,7 +144,10 @@ describe('agent card', () => {
     expect(within(card()).getByText('Qué h')).toBeTruthy()
     // Each option a numbered button with its label and description; the recommended one marked, without the suffix.
     const opts = within(card()).getAllByRole('button')
-    expect(opts.map((b) => b.querySelector('kbd')?.textContent)).toEqual(['1', '2', '3'])
+    // W200 (amended): and, after the options, a last entry «Otra…» that is not an option and carries no description.
+    expect(opts.map((b) => b.querySelector('kbd')?.textContent)).toEqual(['1', '2', '3', '4'])
+    expect(opts[3]!.querySelector('.ask-label')?.textContent).toBe('Otra…')
+    expect(opts[3]!.querySelector('.ask-desc, .ask-rec')).toBeNull()
     expect(opts[0]!.querySelector('.ask-label')?.textContent).toBe('Partirla')
     expect(opts[0]!.querySelector('.ask-rec')?.textContent).toBe('Recomendada')
     expect(opts[0]!.querySelector('.ask-desc')?.textContent).toBe('Dos MRs, más fáciles de revisar')
@@ -289,5 +292,143 @@ describe('agent card', () => {
     wait = { kind: 'turn-end', text: 'Claude dice: Otra cosa.', questions: [], next: 0, idle: false }
     await act(async () => rerender(createElement(AgentCard, { workspaceId: 'w1', activityAt: 2 })))
     expect(await screen.findByText('Ha terminado: Otra cosa.')).toBeTruthy()
+  })
+
+  it('a question card ends with Other and opens a field', async () => {
+    const user = userEvent.setup()
+    const two = (next: number): AgentWait => ({ kind: 'question', questions: [q('¿Primera?', [['A'], ['B']]), q('¿Segunda?', [['C'], ['D'], ['E']])], next, idle: false })
+    const other = (): HTMLElement => within(card()).getByRole('button', { name: 'Otra…' })
+    wait = two(0)
+    const { rerender } = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('¿Primera?')
+    // W200: Other… is the last entry, numbered one past the options, and nothing is open until it is pressed.
+    const entries = within(card()).getAllByRole('button')
+    expect(entries.map((b) => b.querySelector('kbd')?.textContent)).toEqual(['1', '2', '3'])
+    expect(entries[2]!.querySelector('.ask-label')?.textContent).toBe('Otra…')
+    expect(screen.queryByRole('textbox')).toBeNull()
+
+    // W644: pressing it sends nothing; it opens a field with the focus and a visible label, and Enviar is off while blank.
+    await user.click(other())
+    const field = await screen.findByRole('textbox', { name: 'Tu respuesta' })
+    expect(document.activeElement).toBe(field)
+    expect(card().querySelector('label')?.textContent).toBe('Tu respuesta')
+    expect(answer).not.toHaveBeenCalled()
+    expect((screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
+    // Escape and «Cancelar» close it without sending.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await user.click(other())
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('textbox')).toBeNull()
+    // Its number key opens it too.
+    card().focus()
+    await user.keyboard('3')
+    expect(await screen.findByRole('textbox', { name: 'Tu respuesta' })).toBeTruthy()
+    expect(answer).not.toHaveBeenCalled()
+
+    // A move to the next question closes it and empties it; so does the end of the wait.
+    await user.type(screen.getByRole('textbox'), 'hola')
+    wait = two(1)
+    await act(async () => rerender(createElement(AgentCard, { workspaceId: 'w1', activityAt: 2 })))
+    await screen.findByText('¿Segunda?')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(within(card()).getAllByRole('button').map((b) => b.querySelector('kbd')?.textContent)).toEqual(['1', '2', '3', '4'])
+    await user.click(other())
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('')
+    await user.type(screen.getByRole('textbox'), 'otra vez')
+    wait = null
+    await act(async () => rerender(createElement(AgentCard, { workspaceId: 'w1', activityAt: 3 })))
+    expect(screen.queryByRole('group')).toBeNull()
+    wait = two(1)
+    await act(async () => rerender(createElement(AgentCard, { workspaceId: 'w1', activityAt: 4 })))
+    await screen.findByText('¿Segunda?')
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('typing in the field never presses an option', async () => {
+    const user = userEvent.setup()
+    wait = { kind: 'question', questions: [q('¿Cómo?', [['Corto'], ['Largo']])], next: 0, idle: false }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('¿Cómo?')
+    card().focus()
+    await user.keyboard('3')
+    const field = await screen.findByRole('textbox', { name: 'Tu respuesta' })
+    // W649: digits typed as words are text, not option keys.
+    await user.type(field, '1 y 2')
+    expect(answer).not.toHaveBeenCalled()
+    expect((field as HTMLInputElement).value).toBe('1 y 2')
+    // Enter on a blank text sends nothing.
+    await user.clear(field)
+    await user.keyboard('{Enter}')
+    expect(answer).not.toHaveBeenCalled()
+
+    // While «Enviando…» is shown nothing can be pressed or closed.
+    let done!: (r: QuickAnswer) => void
+    answer.mockImplementationOnce(() => new Promise<QuickAnswer>((res) => (done = res)))
+    await user.type(field, 'Corto pero sin riesgo{Enter}')
+    expect(answer).toHaveBeenLastCalledWith('w1', { question: 0, other: 'Corto pero sin riesgo' })
+    expect(await screen.findByText('Enviando…')).toBeTruthy()
+    expect((field as HTMLInputElement).disabled).toBe(true)
+    for (const name of ['Enviar', 'Cancelar', 'Corto', 'Largo', 'Otra…']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(field.closest('form')!, { key: 'Escape' })
+    expect(screen.getByRole('textbox')).toBe(field)
+    await act(async () => done({ ok: true }))
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+  })
+
+  it('an Other answer sends the words and keeps them on failure', async () => {
+    const user = userEvent.setup()
+    wait = { kind: 'question', questions: [q('¿Primera?', [['A'], ['B']]), q('¿Segunda?', [['C'], ['D']])], next: 1, idle: false }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('¿Segunda?')
+    await user.click(within(card()).getByRole('button', { name: 'Otra…' }))
+    const words = 'Aplica los arreglos pero no aceptes ese riesgo'
+    await user.type(screen.getByRole('textbox'), words)
+    answer.mockResolvedValueOnce({ error: 'La respuesta no llegó al agente: su pregunta sigue en pantalla.' })
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    // W645: the question that is next, the words as typed.
+    expect(answer).toHaveBeenLastCalledWith('w1', { question: 1, other: words })
+    const alert = await within(card()).findByRole('alert')
+    expect(alert.textContent).toContain('El agente sigue esperando tu respuesta.')
+    // An error neither closes the field nor empties it.
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(words)
+    expect((screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(false)
+    // «Volver a intentar» sends the same text again.
+    answer.mockClear()
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    expect(answer).toHaveBeenCalledTimes(1)
+    expect(answer).toHaveBeenLastCalledWith('w1', { question: 1, other: words })
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+  })
+
+  it('only a question that can take it shows Other', async () => {
+    const user = userEvent.setup()
+    // W646: a multiSelect, a permission, a turn end and a question in prose have no Other…, and the keys are as before.
+    const cases: [string, AgentWait, string[]][] = [
+      ['¿Cuáles?', { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false }, []],
+      ['Quiere ejecutar ls', { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }, ['Permitir', 'Denegar']],
+      ['Ha terminado: listo.', { kind: 'turn-end', text: 'Claude dice: listo.', questions: [], next: 0, idle: false }, ['Sigue']],
+      ['¿Hago push?', { kind: 'question', text: 'Te pregunta: ¿Hago push?', questions: [{ question: '¿Hago push?', header: '', options: [], multiSelect: false }], next: 0, idle: false }, []]
+    ]
+    for (const [text, w, names] of cases) {
+      wait = w
+      render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+      await screen.findByText(text)
+      expect(buttons()).toEqual(names)
+      expect(within(card()).queryByRole('button', { name: 'Otra…' })).toBeNull()
+      // The key after the last button opens nothing and sends nothing.
+      card().focus()
+      await user.keyboard(String(names.length + 1))
+      expect(screen.queryByRole('textbox')).toBeNull()
+      expect(answer).not.toHaveBeenCalled()
+      cleanup()
+    }
+    // The keys 1 and 2 still answer a permission.
+    wait = cases[1]![1]
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('Quiere ejecutar ls')
+    card().focus()
+    await user.keyboard('1')
+    expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
   })
 })
