@@ -454,6 +454,12 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - Its row says «Fusionada» and no activity line, so it no longer says «Claude te necesita».
 - With three merged works the live ones sit at the top again.
 
+### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
+
+- After an agent finishes and Claude Code sends the idle reminder, the work's activity feed and row subtitle still show the last real line.
+- A permission or a question still leaves its line.
+- A work whose activity file already holds the reminder as its newest line shows the last real line too.
+
 ### Idle reminder keeps a shell wait (idle-keeps-working, 8 dic 2026)
 
 - An agent working behind its own background shell (`working`, `waiting: 'shell'`) still reads «Esperando a una shell en segundo plano» after Claude Code's idle reminder; no notice, no card, no «needs you», until the shell ends and the agent's next hook says otherwise.
@@ -1029,6 +1035,16 @@ Out, named:
 
 Never scoped out: «Quitar» stays reachable on a merged row (the issue says so); the row stays a real button reachable by keyboard.
 
+### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
+
+**In:** `resources/summarise.mjs` (the Notification branch); `src/main/activity.ts` (`readLines`); new cases in `src/main/activity.test.ts`; `src/main/status.test.ts` W203's proof, which waited for an activity line the idle reminder no longer writes (it now waits for the state file; its English-never-shown assertions are unchanged); the criteria in `.agents/specs/workspaces/spec.md`.
+
+**Out:**
+- The state file, W195, W87, the idle notice (W177 `idle`) and Avisos: they read the state, not the feed.
+- Rewriting stored activity files.
+- The empty-message Notification.
+- `activity-i18n.ts` and `status.ts` translations of the old text: they stay for lines shown elsewhere.
+
 ### Idle reminder keeps a shell wait (idle-keeps-working, 8 dic 2026)
 
 **In:** `resources/claude-hook.mjs` (the `idle` branch only); `src/main/agent.test.ts` (one new test; a `done` case added to «the idle reminder keeps the question»).
@@ -1382,6 +1398,12 @@ Texts through `t()`.
 
 - Texts through `t()`; colours as tokens (no new ones needed). Tests in jsdom with `mockApi`; criterion ids W560+.
 - `Governs:` of workspaces already covers `src/renderer/**` (minus `settings`, `inbox`, `flow`, `mr`, `avisos`, `skills`, `crash`); `Sidebar`, `WorkspaceList`, `History` and `App.tsx` are inside it.
+
+### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
+
+- `summarise` already returns `null` for events that leave no line; the hook appends nothing then.
+- `readLines` skips a damaged line silently; a skipped idle line is skipped the same way, newest-first order kept.
+- Tests use a temp `ATRIL_HOME`; the real `~/.atril` is never read.
 
 ### Idle reminder keeps a shell wait (idle-keeps-working, 8 dic 2026)
 
@@ -3370,6 +3392,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (review-spec) Stop before code: carry on? → A: the findings are acted on below and the stop is answered by the repo's autonomy rule («don't ask, take the recommended option»), not by a person (assumed). Acted on: W560's «count» named as the title's count; W561 split into W561 (what the row shows) and W563 (select and remove); empty-list clause added as W564; «ahead of the history lines» owned by W96 only; the 20-line cap named as history lines only; W309 now «whatever its text» and «in either section»; W173 amended; W562 says which order to seed. Noted, no change: Box 4 does not name W562 or W96 on purpose; Governs: untouched.
 - Q: Does the «Work in progress» empty text show when every work is merged? → A: yes, it is the list's own empty state (W97's «Primeros pasos» keeps reading all records, so it does not appear) (assumed).
 
+### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
+
+- (2026-12-08, idle-no-activity-line) The idle test is W195's: `idle_prompt` or «waiting for your input» (assumed).
+- (2026-12-08, idle-no-activity-line) Old stored idle lines are skipped when read, never rewritten (assumed).
+- (2026-12-08, idle-no-activity-line) The empty-message Notification keeps its line (assumed).
+
 ### Idle reminder keeps a shell wait (idle-keeps-working, 8 dic 2026)
 
 - 2026-12-08, Pau's brief and issue #23: the fix lives in the hook's `idle` branch, not in main.
@@ -3382,10 +3410,25 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 | Considered | Why it lost |
 |---|---|
+| Stop writing only, leave old lines | Works already idle since before the fix keep the wrong subtitle forever: their agents send no new event. |
+| Rewrite the stored `activity/*.jsonl` once at launch | Main would write a file the hook owns, for a closed population a read filter already handles. |
+| Filter in the renderer's subtitle | Avisos, `newestLine` and the activity panel would still see the line; main is the one reader. |
 | Leave any `working` state untouched | Pau's correction: after Esc no hook fires, so the reminder is the only signal that an interrupted agent waits; it would read `working` forever. |
 | Write `{...prev, idle: true}` for a shell wait | `idle` only feeds a wait card's note; on a working state it is a flag nobody reads. |
 | Main discards a `needs-you` + `idle` that follows a shell wait | By then the previous state is gone: the hook overwrote it. |
 | Add `Notification` to `STATES` as `working` | Breaks permission prompts and real notifications (W197). |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: Is this the trivial lane? → A: no; it changes what the hook writes and what main shows, and the old stored lines are a fork someone could disagree about, so it gets a contract of three criteria (assumed; if wrong, the contract is overhead on a small fix).
+- Q: What counts as the idle reminder? → A: the same test as W195 and W87: `notification_type` `idle_prompt` or a message containing «waiting for your input» (assumed; if wrong, a differently worded reminder still leaves a line).
+- Q: A Notification with an empty message and no type, which also wrote «Claude te necesita»? → A: unchanged; it is not the idle reminder and the issue does not name it (assumed; if wrong, it is one more clause in W620).
+- Q: Old stored lines? → A: skipped in `readLines` when exactly «Claude te necesita» of kind `asks`, or «Te pregunta: Claude is waiting for your input» (the pre-W203 wording); the files are never rewritten (assumed; fixing only new writes would leave today's wrong subtitles, per «fix, don't sidestep»). Ceiling: a legacy empty-message Notification line has the same text and is skipped too.
+- Q: Does the state file change? → A: no; W195 already keeps a waiting state as it was, and for another state the text falls back to «Claude te necesita» where it is shown (assumed).
+- Q: (phase 5) Which approach? → A: `summarise` returns null for the idle reminder and `readLines` skips the two stored texts; rewriting stored files and filtering in the renderer lost (assumed per CLAUDE.md autonomy; if wrong, a one-off migration of `activity/*.jsonl` is added).
+- Q: (spec-reviewer F1) W203's proof waits for an activity line from the idle message → A: it now waits for the state file; W203 itself is unchanged (assumed).
+- Q: (spec-reviewer F2) Does W620's proof run the hook? → A: yes, `the hook appends nothing for an idle reminder` fires the real hook with both spellings; the `summarise` cases sit beside it (assumed).
+- Q: (spec-reviewer F3) Exact or prefix match for the legacy text? → A: exact; the pre-W203 hook wrote the message verbatim, nothing was ever appended to it (assumed; if wrong, a suffixed line keeps showing).
+- Q: (spec-reviewer F4) Text of a state file written by an idle reminder over a non-waiting state? → A: no `text`; wherever a wait shows it falls back to «Claude te necesita» (W177), and W205's `decidedLine` compares against the newest remaining line (assumed).
 
 #### Decision log, answers as given (2026-12-08)
 - Q: lane? → A: contract lane, not trivial: a bug in behaviour W195/W290 left unowned, so a criterion with a red proof comes first (write-spec step 0). No questions asked: the issue and the hook settle every fork (assumed).
@@ -4607,3 +4650,11 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
 - **W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before.
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
+### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
+
+- **W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file.
+  Proof: src/main/activity.test.ts the hook appends nothing for an idle reminder
+- **W621** When a `Notification` is a permission request or any message that is not the idle reminder, the hook shall add its line as before (W203's Spanish wording).
+  Proof: src/main/activity.test.ts a permission or a plain notification keeps its line
+- **W622** When main reads an activity file, it shall skip a stored line of kind `asks` whose text is «Claude te necesita» or «Te pregunta: Claude is waiting for your input», so the newest remaining line is the row's subtitle.
+  Proof: src/main/activity.test.ts a stored idle reminder is not the newest line

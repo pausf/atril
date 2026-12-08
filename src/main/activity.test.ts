@@ -199,6 +199,40 @@ describe('activity', () => {
     expect(got[199]?.text).toBe('Leyendo last.php')
   })
 
+  it('an idle reminder leaves no activity line', () => {
+    const idle = { notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }
+    expect(summarise('Notification', idle, NO_TAIL)).toBeNull()
+    expect(summarise('Notification', { message: 'Claude is waiting for your input' }, NO_TAIL)).toBeNull()
+    expect(summarise('Notification', { notification_type: 'idle_prompt' }, NO_TAIL)).toBeNull()
+  })
+
+  it('the hook appends nothing for an idle reminder', async () => {
+    const idle = { notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }
+    const ws = await open(fire([['Notification', idle], ['Notification', { message: 'Claude is waiting for your input' }], ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: '/a/b.php' } }]]), 'feat/idle')
+    const got = await until(() => lines(ws.session), (l) => l.length > 0)
+    expect(got.map((l) => l.text)).toEqual(['Leyendo b.php'])
+  })
+
+  it('a permission or a plain notification keeps its line', () => {
+    expect(summarise('Notification', { message: 'Claude needs your permission to use Bash' }, NO_TAIL)?.text).toBe('Te pregunta: ¿Puede usar Bash?')
+    expect(summarise('Notification', { notification_type: 'permission_prompt', message: 'x' }, NO_TAIL)?.text).toBe('Te pregunta: ¿Puede seguir?')
+    expect(summarise('Notification', { message: 'hola' }, NO_TAIL)?.text).toBe('Te pregunta: hola')
+    expect(summarise('Notification', {}, NO_TAIL)?.text).toBe('Claude te necesita')
+  })
+
+  it('a stored idle reminder is not the newest line', async () => {
+    mkdirSync(join(home, 'activity'), { recursive: true })
+    const stored = [
+      { at: 1, kind: 'tool', text: 'Leyendo a.php' },
+      { at: 2, kind: 'says', text: 'Claude dice: listo' },
+      { at: 3, kind: 'asks', text: 'Te pregunta: Claude is waiting for your input' },
+      { at: 4, kind: 'asks', text: 'Claude te necesita' }
+    ]
+    writeFileSync(join(home, 'activity', 's.jsonl'), stored.map((l) => JSON.stringify(l)).join('\n') + '\n')
+    const { readLines } = await import('./activity')
+    expect((await readLines('s')).map((l) => l.text)).toEqual(['Claude dice: listo', 'Leyendo a.php'])
+  })
+
   it('prompt line is short and tool events mean working', async () => {
     const prompt = summarise('UserPromptSubmit', { prompt: `  ${'palabra '.repeat(40)}` }, NO_TAIL)
     expect(prompt?.kind).toBe('prompt')

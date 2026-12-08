@@ -8,15 +8,14 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
+`idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
+and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
+
+Before it, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
 background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
 
 Before it, `merged-moves-to-finished` (8 Dec, issue #20, W560–W564, W96/W173/W309 amended): a work whose PR merged leaves «Work in progress» for
 the «Finished» fold as a live row (still openable, «Remove» kept), drops its «Claude needs you» line, and ⌘1–⌘9 skip it.
-
-Before that, `finished-means-done` (8 Dec, issue #21, W580–W582): a `needs-you` turn end from a hook older than W220 (no `blocks`),
-with no question and no open box in its existing folder, reads done (`hookState`, `waitOf`), via
-`openBoxes`/`proseQuestion` from `resources/keepgoing.mjs`; current-hook files read as written.
 
 ## Next
 
