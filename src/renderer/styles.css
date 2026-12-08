@@ -5450,3 +5450,36 @@ button.skct[aria-pressed='true'] {
   color: var(--text);
   font-weight: 600;
 }
+
+/* Narrow windows (W521, W522, W77): below 1240 px the Libretto panel folds out of the grid and opens as a drawer
+   from the header button; at 1240 px and up the terminal keeps 480 px with the panel in the grid. */
+.panel-toggle {
+  display: none;
+}
+@media (max-width: 1239px) {
+  .body {
+    grid-template-columns: 300px 1fr;
+    position: relative;
+  }
+  .body.focus {
+    grid-template-columns: 1fr;
+  }
+  .body .col.right {
+    display: none;
+  }
+  .body.panel-open .col.right {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(330px, 100%);
+    z-index: 5;
+    box-shadow: -10px 0 30px var(--shadow);
+  }
+  .panel-toggle {
+    display: inline-block;
+  }
+  .wtools {
+    position: relative;
+    z-index: 6;
+  }
+}
