@@ -426,6 +426,22 @@ In Ajustes → Repos the person can type or paste a folder's path (a leading `~`
 
 A repo can hold a short list of ignored files (`.env`, `web/config.local`). In Ajustes → Repos the person opens «Carried files» on a repo, sees the ignored files Atril found outside dependency and build folders, ticks the ones each work needs or types one, and the list is saved in `repos.json`. Every new worktree of that repo gets those files copied from the person's checkout before the agent starts. A file is copied only when it is a regular file inside the repo, is ignored by git in the new worktree, and nothing is at its destination. The work's header names what was copied and what was not, and why; no file's contents are ever read into Atril, logged, shown or written anywhere but the copy.
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- A first launch with no works shows the tour without next-up, stages, flow-checklist, flow-subagents, doctor and mr-tools: each remaining step has its element highlighted, except start-mode and palette, which stay centred by design.
+- "Step n of N" and the dots count only the steps that are shown, so N is what the person will actually see.
+- Next and Back (and the arrow keys) never land on a skipped step.
+- With everything present (works, MRs, a missing tool) the tour is the same 25 steps as today.
+
+### Responsive work layout (responsive-work-layout, 8 dic 2026)
+
+- At 900 px the Trabajo screen shows sidebar and terminal; the Libretto panel is folded behind a «Libretto» button in the work header; the terminal pane is at least 480 px wide; the work id and the terminal header are on one line; Uno/Todos, the focus button and the panel button are all inside the window; the six steps show only the current one (`Build 2/4` while building).
+- At 1280 px the layout is what it is today: sidebar 300 px, panel ~333 px, no panel button.
+- From 1240 px up the terminal pane is at least 480 px wide with the panel in the grid; at 1239 px the panel is folded (the drive reads both sides of the breakpoint).
+- At 1920 px the panel is at least 480 px wide, so a box's diff shows ~25 more characters per line.
+- ⌘J reaches the panel at every width; the tour never spotlights a corner.
+- Driven in the real app at 900, 1239, 1240, 1280 and 1920 px, with the numbers recorded in the PR.
+
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 
 - A work whose state file is an old-hook `needs-you` turn end, with no question and no open box in its folder, reads `done` in the row, chip and sidebar and shows no Go on card, from the first read after launch.
@@ -957,6 +973,24 @@ Out, named:
 
 **Never scoped out:** the list crosses IPC as untrusted input and is validated in main before `repos.json` is written; the copy refuses symlinks, paths escaping the checkout or the worktree and files git would not ignore; no file content is read into JS, logged or shown; tests never touch Pau's repos or `~/.atril/secrets.bin`; the panel's controls are native checkboxes, inputs and buttons with labels.
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+In: `src/renderer/tour/Tour.tsx` (an `optional` flag on six steps, the skipping, the count); `src/renderer/tutorial.test.ts`; W23's text and W540–W542 in `workspaces`.
+
+Out, named: folding the skipped steps into a summary card; skipping start-mode or palette; rewriting any step text; making the optional elements appear (no demo data in an empty app); the "3 min" copy in the welcome (it stays one i18n key, and the shorter tour only makes it truer); a "show again when there is something" tour. Never scoped out and honoured: keyboard operation (W25) and the text of every step are untouched.
+
+### Responsive work layout (responsive-work-layout, 8 dic 2026)
+
+**In:** the `.body`, `.body.focus` and `.body.all` track lists, a narrow-window block and the drawer rules, the `.seg6`/`.stp` collapse, the header and terminal-header line rules in `src/renderer/styles.css`; the panel button in `src/renderer/App.tsx` (state, `onBig`, ⌘J) and its icon-less text button, plus the `id` its `aria-controls` names on the aside in `src/renderer/flow/FlowPanel.tsx` (a flow-status file: the delta names it); the zero-box guard in `src/renderer/tour/Tour.tsx`; `minWidth` in `src/main/index.ts`; the button's Spanish entry in `src/preload/i18n-es.ts`; the amended W22, W77 and F29 (delta in `spec-flow-status.md`).
+
+**Out (named):**
+- Narrowing or folding the sidebar; drag-resize of columns; persisting the drawer's state.
+- Any change to the Libretto panel's contents or tabs; any change to the other screens (MR, Skills, Ajustes, QA) at 900 px.
+- A container-query rewrite of the layout; a phone or tablet layout.
+- Touching `Steps.tsx`: the collapse is CSS over the markup F29 already renders.
+
+**Never scoped out:** the panel button is a native `button` with `aria-expanded` and `aria-controls`, reachable by keyboard; ⌘J reaches a folded panel (W22); folded steps stay readable to a screen reader; texts go through `useT()`; colours only as tokens.
+
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 
 **In:** `src/main/status.ts` (the predicate, read by `hookState` and `waitOf`); `resources/keepgoing.d.mts` only if a
@@ -1291,6 +1325,20 @@ Texts through `t()`.
 - Main stays language-free for the reasons: codes (`missing`, `not-a-file`, `outside`, `not-ignored`, `exists`, `failed`); the window writes the sentences through `t()` with Spanish entries in `i18n-es.ts`.
 - Errors in the card follow CLAUDE.md: what happened, what Atril can't do because of it, detail folded (`Problem`).
 - Tests: real git in temp dirs, a temp `ATRIL_HOME`, their own tmux socket.
+
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- Texts go through `t()`/`useT()`; no new string is needed (the count reuses «Step {n} of {total}»).
+- Only the Work screen is mounted from launch (`hidden` when another screen is active); Tasks, MR, Libretto, QA, Notices and Settings mount when visited (`App.tsx`), so their elements cannot be checked up front.
+- `startAt` (dev snapshots) indexes the full `stepsOf()` list and keeps doing so.
+- The real-app proof uses a temp `ATRIL_HOME`, never `~/.atril`, an unlikely CDP port and `attachVerified` (CLAUDE.md).
+
+### Responsive work layout (responsive-work-layout, 8 dic 2026)
+
+- No new dependency; CSS and the existing React state only.
+- Texts through `t()`, Spanish in `src/preload/i18n-es.ts` (scans S16/S19); colours as tokens.
+- jsdom has no layout, so the criteria below prove the rules and the wiring; what they produce is watched in the real-app drive (the ceiling W337 already names).
+- The window's `minWidth` is read from `src/main/index.ts` as text: `createWindow` needs Electron and no test starts it.
 
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 
@@ -3159,6 +3207,69 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (the stop before code) → A: answered by the invocation (`/libretto-attacca`): the document is written, cold-reviewed, committed and carried into phase 6; the run acted on every finding above and rejected none. Box 1 and 2's tests were written red while the reviewer read, then adjusted to the amended criteria.
 - Q: which approach (the fork)? → A: a `carryFiles(repoPath, worktree, list, run)` in `workspaces.ts` called inline by `openWorktree` right after `git worktree add`, its result stored on the record (assumed, the recommended one: one place, before `prepare` and the agent, inside the same undo). Rejected: a git `post-checkout` hook in the repo (writes into the person's repo config and runs on their own checkouts too); passing it as the `prepare` callback (that callback belongs to the caller, W102, and its error undoes the open, which W484 forbids).
 
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- 2026-11-09 (tour-new-screens): a change that adds a rail screen or a primary control owes W23 a step; W23's proof lists the targets. This change removes none of them.
+- 2026-11-10 (expand-tour): tutorial copy is a claim about the code; no copy changes here.
+- W23 (existing): start-mode and palette never have an element and show centred. Kept.
+- The decisions logged above, 2026-12-08, all assumed (project autonomy rule): skip not fold; six optional steps; start-mode and palette stay; missing decided on Work at start and on arrival elsewhere.
+- Stale in W23 and left for the amendment to fix: it says «24 steps» and lists a `flow-changes` target that no longer exists in `Tour.tsx` (25 steps).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Fold the missing steps into one summary card | One more card about parts that are not there; the issue allows it but skipping is smaller (decision log) |
+| Skip only on arrival, no up-front scan | The total would drop mid-tour, so «Step 3 of 25» would become «of 19» later |
+| Pass app state (works, MRs, tools) into `Tour` and decide there | Copies every render condition of six elements into the tour; drifts the day one changes |
+| Mount every screen hidden to scan them all | Loads every screen's data at launch to answer a question about a card |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: skip the steps with no target, or fold them into one summary step (the issue allows both)? → A: skip them (assumed: smaller, and a summary step is one more card about things that are not there; if wrong, add one centred step after the skipped ones)
+- Q: which steps are skippable? → A: only the ones whose target can be absent: next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor. Each gets `optional: true` in `Tour.tsx` (assumed: the issue names the first four plus start-mode and mr-tools; doctor is absent whenever no tool is missing, the same defect)
+- Q: start-mode and palette never have an element by design (a dialog and an overlay). Skip them too? → A: no, they stay centred (assumed: skipping a step that can never have a target deletes it from the tour for everyone, and the issue's remedy is "steps whose target is missing"; the issue also lists start-mode, so if Pau wants it gone too, mark it `optional` and drop it from W23's centred clause)
+- Q: where is "missing" decided? → A: on the Work screen at the moment "Show me" is pressed (it is always mounted, so the total is right from step 1), and on arrival at a step of another screen (those mount only when visited; today that is mr-tools alone) (assumed)
+- Q: approach — the DOM decides (a `querySelector` on the step's `data-tour`), or the app passes state (works, MRs, tools) down to the tour? → A: the DOM decides (assumed: it is the same truth the spotlight already uses, so it cannot drift from what renders; passing state copies every render condition into the tour; if wrong, add a `present` predicate prop per optional step)
+- Q: rejected → A: skipping only at arrival with no up-front scan (the total would change mid-tour); the tour reading app state (drift); mounting every screen hidden to scan them (invasive, loads all screens' data on launch); folding into a summary card (decided above)
+
+### Responsive work layout (responsive-work-layout, 8 dic 2026)
+
+- (2026-12-08, responsive-work-layout) The Libretto panel folds, not the sidebar (assumed). If wrong: swap the side.
+- (2026-12-08, responsive-work-layout) A button in the work header opens the panel as a drawer over the centre; nothing is stored; Escape does not close it; opening a box's code closes it (assumed). If wrong: persist it, or add Escape.
+- (2026-12-08, responsive-work-layout) The panel's track is `clamp(330px, 26vw, 560px)`; the diff does not wrap (assumed). If wrong: wrap the diff, fixed track.
+- (2026-12-08, responsive-work-layout) One breakpoint, 1240 px (chosen by Pau at the stop, 8 dec 2026; the issue said ~1100), in CSS, for the fold and the steps. If wrong: 1100 px, with a terminal of ~352–480 px between 1100 and 1240, or a container query.
+- (2026-12-08, responsive-work-layout) Below 1240 px the Spec and Plan buttons of a hidden step are out of tab and pointer reach (assumed: the issue asks for the current step only). If wrong: keep them visible beside the current step.
+- (2026-12-08, responsive-work-layout) W525 composes with W540 (tour-skips-missing, landed on main during this build): W540 skips an optional step whose element is not in the document; W525 shows without a spotlight a step whose element is there but measures 0×0, as the folded panel's do. A folded panel's steps are therefore shown, centred, not skipped (assumed). If wrong: treat a 0×0 target as missing in W540's scan too, one condition.
+- (2026-12-08, responsive-work-layout) `minWidth` 1080 → 900 (assumed). If wrong: restore it and drop W526.
+- (2026-12-08, responsive-work-layout) The sidebar keeps 300 px at every width (assumed). If wrong: one `clamp`.
+- Ceiling: the rules are proved from `styles.css` text, as W337 does; the box sizes at 900, 1280 and 1920 px are proved only by the drive.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A `useMediaQuery` hook choosing layout classes in React | The breakpoint would live twice (hook and CSS), jsdom needs a `matchMedia` mock that already has one fixed answer (`dark`), and the first paint flashes the wrong layout. |
+| Fold the sidebar instead of the panel | The sidebar is how a person switches work; focus mode already hides it for whoever wants the room. |
+| Stack the panel under the terminal | Takes back the vertical room `fit-flow-panel` spent a change winning; at 900 px tall the terminal is already short. |
+| A container query on the centre column | The repo has none; the issue speaks in window widths; and the same breakpoint then serves the fold, the steps and the button. Worth reconsidering if the centre gets narrow for another reason (a bigger font, a wider sidebar). |
+| Wrap the diff on wide windows | A diff's columns are what the panel is for; growing the panel shows more of them. |
+| Store the drawer's state in `ui.json` | A new persisted field for something the person re-opens in one click; named as the first extension if it annoys. |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: Interview? → A: zero questions. The issue and the code settle the shape; the repo's autonomy rule says take the recommended option and mark it `(assumed)`. The assumptions are below, each with what changes if it is wrong.
+- Q: Which side folds below 1240 px, the sidebar or the Libretto panel? → A: the Libretto panel (assumed). The sidebar is how a person switches work; the panel is detail they open when they want it. Focus mode (W77) already hides the sidebar for whoever wants every pixel. If wrong: fold the sidebar instead; W521 and W522 swap sides and the button moves to the sidebar's head.
+- Q: How does a folded panel come back? → A: a button in the work header (`.wtools`, beside Uno/Todos and focus), `aria-expanded`, opening the panel over the right edge of the centre column as a drawer; no stored state, closed on every load (assumed). The panel stays mounted (hidden by CSS), so its polling and tab survive. If wrong: persist the choice in `ui.json`, one field.
+- Q: Does the drawer close on Escape or when the person clicks outside? → A: no; only its button closes it, and opening a box's code (`onBig`) closes it so the code is not covered (assumed). Escape is already taken by the document modals and the code view. If wrong: add a keydown on the aside that ignores events from inside a modal.
+- Q: Wide windows: grow the panel or wrap the diff? → A: grow, `clamp(330px, 26vw, 560px)` (assumed). 330 px stays the floor, so 1280 px looks as it does today (26vw = 333 px); 1920 px gives ~499 px. Wrapping would break a diff's columns, which is what the panel exists to show. If wrong: keep the track fixed and add `white-space: pre-wrap` to the diff text.
+- Q: Collapse the steps with JS or CSS? → A: CSS only, one breakpoint (`max-width: 1239px`, chosen at the stop of 8 dec 2026 in place of the issue's ~1100: with the panel in the grid the terminal is ~352 px at 1100 and at least 480 px from 1240; the MR screen folds at 1100, a different number on purpose) (assumed). Non-current steps become visually hidden, not `display: none`, so a screen reader still hears done/pending; when no step is current nothing is hidden. If wrong: a container query on the centre column instead of the viewport.
+- Q: Lower the window's minimum width? → A: yes, from 1080 to 900 (assumed): the target size named in the run request, and the MR and Libretto-panel CSS already say "Pau's window is ~900 px". If wrong: restore 1080; the fold then shows only between 1080 and 1239 px and in a resized viewport, and W526 goes.
+- Q: Narrow the sidebar too? → A: no (assumed). At 900 px with the panel folded the terminal pane is 900 − 74 (rail) − 300 − 44 (padding) = 482 px, about 60 columns, against ~300 px today. Whoever wants more uses focus mode. If wrong: a `clamp` on the sidebar track, one line.
+- Q: (phase 5, the fork) How is the layout built? → A: CSS decides everything, one `@media (max-width: 1239px)` block plus a `clamp` track; React holds one boolean, `panelOpen`, that puts `panel-open` on `.body` (assumed, the recommended one: the rules and their proofs are the same text, no matchMedia mock, no flash on load). Rejected: a `useMediaQuery` hook choosing layout classes in React (a second source of truth for the breakpoint, and jsdom needs a mock); the panel stacked under the terminal (takes back the height fit-flow-panel fought for); a container query on the centre column (the repo has none yet, and the issue speaks in window widths). If wrong: the hook replaces the media block, the tests read the hook instead of the CSS.
+- Q: (stop before code, 8 dec 2026) The cold review computed the terminal at ~352 px with the panel in the grid at 1100 px. Breakpoint 1100 or 1240 px? → A: «Subir el breakpoint a 1240 px (Recommended)». 1239 px folds, 1240 px does not; at 1240 the terminal is 1240 − 74 − 300 − 330 − 44 ≈ 492 px.
+- Q: (phase 6, the drive at 900 and 1239 px) The header tools floated over the open drawer's tab row (the photo, not the numbers, showed it): how does the button stay clickable without overlap? → A: the button becomes a 22 px tab hanging from the top edge of `.body`, above the drawer, which starts 22 px below (assumed; replaces `.wtools` z-index 6). If wrong: a close button inside the drawer instead, in `FlowPanel`.
+- Q: (phase 6) `bocetos/novedades.html` and `bocetos/fase1-nucleo.html`, which CLAUDE.md says each landed function updates: → A: not updated (assumed): `bocetos/` is local-only on Pau's disk and absent from this worktree, so nothing there could be edited or checked; reported in phase 7. If wrong: Pau adds the section and the photos by hand from the PR's numbers.
+- Q: (stop before code) What of the cold review's other findings? → A: applied with that answer: descendant selectors (`.uno` is `display: contents`), the drawer measured against `.body`, the false MR-breakpoint claim removed, W77's folded clause proved by W521, ⌘J opens whatever the width, «one test holds every clause» on W521, W523 and W524, the `id` carried by the flow-status delta, and the Spec and Plan buttons of a hidden step out of tab and pointer reach (assumed: the issue asks for the current step only; if wrong, keep those two buttons visible and show more than one step).
+
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 
 - (2026-11-27, finished-means-finished) No «final report» heuristic from prose — **amended here**: the ceiling «a `needs-you` written by a hook older than W220 keeps reading needs you until its next Stop or its merge» is lifted by W580; still no guessing from the report's words beyond W219's question test.
@@ -3261,18 +3372,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   claude `curl -fsSL https://claude.ai/install.sh | bash`,
   jira `brew install ankitpokhrel/jira-cli/jira-cli` — and keep the rest of the app working.
   Proof: src/main/doctor.test.ts names each missing tool with its install command
-- **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves
-  focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators
-  the terminal never receives — and every state colour shall carry a text label.
-  Proof: src/renderer/a11y.test.ts states have text labels and controls are focusable
-- **W23** When Atril launches for the first time, it shall run the tutorial over the 24 steps
-  of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title
-  and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end),
-  highlighting the
-  step's `data-tour` element when it is on screen and showing the step centred when it is not — the
-  ones that may be absent being next-up, flow-checklist, flow-changes, flow-subagents, start-mode,
-  mr-tools, doctor and palette, of which start-mode and palette never have one; every other target
-  shall exist when its step shows. One test holds a case per clause.
+- **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives, and `⌘J` shall open a folded panel (W521) first, by setting `panel-open` whatever the width (the class only has an effect below 1240 px), and then focus its first control — and every state colour shall carry a text label.
+  Proof: src/renderer/a11y.test.ts the J shortcut opens a folded Libretto panel before it takes focus
+- **W23** When Atril launches for the first time, it shall run the tutorial over the 25 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; start-mode and palette never have one and show centred, and the steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
 - **W24** When the person skips or finishes the tutorial, Atril shall not run it again on
   launch, and shall reopen it from Help → Tutorial.
@@ -3597,12 +3699,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Focus mode (focus-mode, 10 nov 2026)
 
-- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the
-  Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's terminal and Libretto
-  panel, showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81)
-  shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected;
-  switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds
-  a case per clause.
+- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's terminal and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
   Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
 - **W78** While the setting «Respetar el modo foco» is on, focus mode is on and the Atril window is focused (`isFocused()` at that moment; minimised, hidden or on another Space is not focused), main shall show no Mac notification of any type, keeping the notice in Avisos, and that notice shall not reach the Mac later; while the setting is off, focus mode shall not quiet anything. One test holds the eight combinations of setting on/off, focus on/off and window focused/not, through `route()`, for an `ask`, a `stopped` and a `ci`.
   Proof: src/main/focus.test.ts focus quiets every type only in front
@@ -4362,6 +4459,32 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a work with carried files closes like a clean one
 - **W487** Where a work's record has `carried`, its header shall show «Copied: {files}» when any file was copied and «Not copied: {file} ({reason}), …» when any failed, entries joined by `, `, the reasons reading «not found», «not a regular file», «outside the repo», «not ignored by git», «already there» and «could not copy»; it shall show neither line for a work without `carried`, and never any file's contents.
   Proof: src/renderer/components/workspace.test.tsx a work says which ignored files it carried and which failed
+
+### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
+
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+  Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+- **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
+  Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
+- **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
+  Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
+
+### Responsive work layout (responsive-work-layout, 8 dic 2026)
+
+- **W520** The Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the Libretto panel is never narrower than 330 px, grows with the window and stops at 560 px.
+  Proof: src/renderer/layout.test.ts the right panel grows with the window from a floor of 330 px
+- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 22 px below `.body`'s top edge (the strip that holds the panel button, W522), 330 px wide at most and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
+  Proof: src/renderer/layout.test.ts below 1240 px the right panel leaves the grid and opens over the centre
+- **W522** The work header shall render a «Libretto» button, shown only while the window is narrower than 1240 px as a 22 px tab on the top edge of `.body`, above the drawer and clear of the header's own controls, with `aria-expanded` and `aria-controls` naming an id that the panel's aside carries; pressing it shall toggle `panel-open` on the body; opening a box's code (`onBig`) shall close the panel. One test holds every clause.
+  Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
+- **W523** While the window is narrower than 1240 px and a step is current, the steps (`.seg6`) shall show only that step on screen and keep every other one in the accessibility tree, visually hidden like `.sr-only`, except that the Spec and Plan buttons (F13) of a hidden step shall be `visibility: hidden`, out of the tab order and out of the pointer's reach, while that step's status text stays; when no step is current none shall be hidden. One test holds every clause.
+  Proof: src/renderer/layout.test.ts below 1240 px the steps keep only the current one on screen
+- **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
+  Proof: src/renderer/layout.test.ts the work header keeps its tools on one line
+- **W525** If a tour step's target has no box (zero width or height), then the tour shall show the step's text without a spotlight, the same as for a target that is not there.
+  Proof: src/renderer/tutorial.test.ts a tour step whose target has no box shows no spotlight
+- **W526** `createWindow` shall set `minWidth` to 900.
+  Proof: src/main/window.test.ts the window can shrink to 900 px
 
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 

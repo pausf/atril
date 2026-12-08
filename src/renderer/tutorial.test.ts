@@ -2,7 +2,7 @@
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { menuTemplate } from '../main/menu'
 import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
@@ -12,13 +12,49 @@ import { stepsOf } from './tour/Tour'
 const STEPS = stepsOf((k) => translate('es', k))
 const data = { workspaces: [workspace('aaaaaaa1', 'PF-1', false)], issues: [issue('PF-10', 'todo')] }
 
-beforeEach(() => mockSystemTheme(false))
-afterEach(cleanup)
+// jsdom measures every element as 0×0. Give each a box so a spotlight can land; the target named in `noBox`
+// keeps 0×0, which is what a folded panel (display: none) answers.
+let noBox: string | null = null
+beforeEach(() => {
+  mockSystemTheme(false)
+  noBox = null
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const [w, h] = noBox !== null && this.getAttribute('data-tour') === noBox ? [0, 0] : [120, 40]
+    return { left: 10, top: 10, width: w, height: h, right: 10 + w, bottom: 10 + h, x: 10, y: 10, toJSON: () => ({}) }
+  })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const tip = () => screen.getByRole('dialog', { name: /./ })
 const spot = () => document.querySelector<HTMLElement>('.spot')
 
 describe('tutorial', () => {
+  it('a tour step whose target has no box shows no spotlight', async () => {
+    // W525: a target that is there but measures 0×0 (the folded Libretto panel) is shown like one that is missing.
+    const user = userEvent.setup()
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    noBox = 'flow'
+    render(createElement(App))
+    await user.click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
+    const titleOf = (target: string) => STEPS.find((s) => s.target === target)!.title
+    const heading = (target: string) => screen.queryByRole('heading', { name: titleOf(target), level: 4 })
+    // Walk by step title, not by the counter: which optional steps are shown (W541) depends on what is seeded.
+    for (let n = 0; n < STEPS.length && !heading('flow'); n++) {
+      // The step before the panel's has a box, so it is spotlit: the stub does not blind the whole tour.
+      if (heading('terminal')) await waitFor(() => expect(spot()?.dataset['target']).toBe('terminal'))
+      await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    }
+    await screen.findByRole('heading', { name: titleOf('flow'), level: 4 })
+    expect(document.querySelector('[data-tour="flow"]')).not.toBeNull()
+    expect(spot()).toBeNull()
+    expect(tip().classList.contains('centred')).toBe(true)
+    expect(document.querySelector('.tour .scrim')).not.toBeNull()
+  })
+
   it('first launch runs the tutorial over every element', async () => {
     const user = userEvent.setup()
     // Seeded so every optional target that can exist does: the agent waits, the flow builds, an MR is listed, a tool is missing.
@@ -112,7 +148,8 @@ describe('tutorial', () => {
 
   it('tutorial works with the keyboard alone', async () => {
     const user = userEvent.setup()
-    const api = mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    // The strip is seeded so «Up next» exists and the arrows walk the same steps as before the skip.
+    const api = mockApi({ ...data, nextup: [{ kind: 'agent', id: 'aaaaaaa1' }] }, { tutorialSeen: false, theme: 'auto', folded: {} })
     render(createElement(App))
     await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
 
@@ -147,5 +184,75 @@ describe('tutorial', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(api.stored.tutorialSeen).toBe(true)
+  })
+
+  describe('a first launch with no works', () => {
+    const SKIPPED = ['next-up', 'stages', 'flow-checklist', 'flow-subagents', 'mr-tools', 'doctor']
+
+    // Walks with «Siguiente» to the end, reading each card's target, number and total.
+    const walk = async (user: ReturnType<typeof userEvent.setup>) => {
+      const seen: Array<{ target: string; n: number; total: number }> = []
+      for (;;) {
+        const card = await waitFor(() => {
+          const [, n, total] = /Paso (\d+) de (\d+)/.exec(tip().textContent ?? '') ?? []
+          const title = tip().querySelector('h4')?.textContent
+          const step = STEPS.find((x) => x.title === title)
+          expect(step).toBeTruthy()
+          return { target: step!.target, n: Number(n), total: Number(total) }
+        })
+        seen.push(card)
+        const last = card.n === card.total
+        await user.click(screen.getByRole('button', { name: last ? 'Terminar' : 'Siguiente' }))
+        if (last) return seen
+      }
+    }
+
+    const start = async (user: ReturnType<typeof userEvent.setup>) => {
+      mockApi({}, { tutorialSeen: false, theme: 'auto', folded: {} })
+      render(createElement(App))
+      await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
+      await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
+    }
+
+    it('first launch with no works skips the steps with no target', async () => {
+      const user = userEvent.setup()
+      await start(user)
+      const seen = await walk(user)
+      expect(seen.map((c) => c.target)).toEqual(STEPS.map((s) => s.target).filter((t) => !SKIPPED.includes(t)))
+      // The two that never have an element stay, centred.
+      expect(seen.map((c) => c.target)).toEqual(expect.arrayContaining(['start-mode', 'palette']))
+    })
+
+    it('first launch with no works counts only the steps it shows', async () => {
+      const user = userEvent.setup()
+      await start(user)
+      const seen = await walk(user)
+      // Five Work steps are known missing at «Show me»; the MR one is found on arrival and the total falls once.
+      expect(seen[0]).toMatchObject({ n: 1, total: 20 })
+      expect(seen.at(-1)).toMatchObject({ n: 19, total: 19 })
+      expect(seen.map((c) => c.n)).toEqual(seen.map((_, i) => i + 1))
+    })
+
+    it('first launch with no works goes back over the skipped steps', async () => {
+      const user = userEvent.setup()
+      await start(user)
+      const goTo = async (target: string) => {
+        for (let i = 0; i < 30; i++) {
+          const title = await waitFor(() => tip().querySelector('h4')?.textContent)
+          if (STEPS.find((x) => x.title === title)?.target === target) return
+          await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+        }
+        throw new Error(`never reached ${target}`)
+      }
+      const current = () => STEPS.find((x) => x.title === tip().querySelector('h4')?.textContent)?.target
+      // Work steps are known missing up front: next-up is hopped on the way in and on the way back.
+      await goTo('new-work')
+      await user.click(screen.getByRole('button', { name: 'Atrás' }))
+      await waitFor(() => expect(current()).toBe('rail'))
+      // mr-tools is found missing only on arrival; Back from the step after it lands on the MR step.
+      await goTo('avisos')
+      await user.click(screen.getByRole('button', { name: 'Atrás' }))
+      await waitFor(() => expect(current()).toBe('mr'))
+    })
   })
 })

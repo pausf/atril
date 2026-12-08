@@ -47,7 +47,7 @@ export function FlowPanel({ workspaceId, flow, boxes, onBig, onOpenLibretto }: P
   }
 
   return (
-    <aside className="col right" data-tour="flow">
+    <aside className="col right" id="flow-panel" data-tour="flow">
       <h2 tabIndex={-1}>{TABS.find((x) => x.id === tab)?.title}</h2>
       <div className="tabs" role="tablist" aria-label={t('Right panel')} onKeyDown={onTabKey}>
         {TABS.map((x) => (

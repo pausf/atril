@@ -43,6 +43,7 @@ export const ES: Record<string, string> = {
   'Next': 'Siguiente',
   'Search…': 'Buscar…',
   'Focus mode': 'Modo foco',
+  'Libretto panel': 'Panel de Libretto',
   'Focus mode (⌘⇧F)': 'Modo foco (⌘⇧F)',
   'Leave focus': 'Salir del foco',
   'Back': 'Volver',
