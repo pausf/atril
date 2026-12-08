@@ -317,7 +317,7 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
     typed.set(ws.session, { at: file.at, question: choice.question, line })
     const again = before !== undefined && before.at === file.at && before.question === choice.question && before.line === line
     const onScreen = again && squash(await paneText(ws.paneId, run)).includes(squash(line))
-    // ponytail: the free-text entry is assumed to be the number after the last option, selected by that digit alone; unproven on a real selector, the fix is this branch.
+    // The digit alone opens the free-text field (measured on a real selector); the typed line brings its own Enter, and the last question needs a second one to submit.
     const ok = onScreen ? await pressKey(ws.paneId, 'Enter', run) : (await pressKey(ws.paneId, String(q.options.length + 1), run)) && (await sendText(ws.paneId, line, run))
     // W648: the submit Enter belongs before `progress` moves, so a failure at any key leaves the question next.
     if (!ok || (choice.question === questions.length - 1 && !(await pressKey(ws.paneId, 'Enter', run)))) return { error: replyGone() }

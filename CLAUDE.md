@@ -30,7 +30,7 @@ background shell into needs-you; any other working state (an Esc leaves no hook)
 
 - A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
 - Crash reports (real GitHub); plugin commands (real `claude` CLI); refine-request (real Claude).
-- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and its free-text entry (the digit past the last option, the line, Enter, W640; the retry's pane read, W650); a card answer reading Sent within 4 s (W339); Esc pausing cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
+- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and Atril's free-text delivery into it (W640, reported not confirming on PR #31; the retry's pane read, W650); a card answer reading Sent within 4 s (W339); Esc pausing cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
 - Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
