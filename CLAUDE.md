@@ -8,14 +8,14 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
+`card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
+words through the selector's last entry (the digit past the last option, the line, Enter); a retry reads the pane and never types the line twice.
+
+Before it, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
 and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
 
-Before it, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
+Before that, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
 background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
-
-Before it, `merged-moves-to-finished` (8 Dec, issue #20, W560–W564, W96/W173/W309 amended): a work whose PR merged leaves «Work in progress» for
-the «Finished» fold as a live row (still openable, «Remove» kept), drops its «Claude needs you» line, and ⌘1–⌘9 skip it.
 
 ## Next
 
