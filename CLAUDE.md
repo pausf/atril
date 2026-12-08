@@ -8,15 +8,16 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`responsive-work-layout` (8 Dec, issue #17, W520–W526): the Libretto panel grows with the window; below 1240 px it folds
+`finished-means-done` (8 Dec, issue #21, W580–W582): a `needs-you` turn end from a hook older than W220 (no `blocks`),
+with no question and no open box in its existing folder, reads done (`hookState`, `waitOf`), via
+`openBoxes`/`proseQuestion` from `resources/keepgoing.mjs`; current-hook files read as written.
+
+Before it, `responsive-work-layout` (8 Dec, issue #17, W520–W526): the Libretto panel grows with the window; below 1240 px it folds
 behind a «Libretto» tab and opens as a drawer (⌘J too), the steps show only the current one, and the window's `minWidth` is 900.
 
-Before it, `carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
+Before that, `carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
 picked in Settings → Repos from suggestions outside dependency/build folders; every new worktree gets them copied
 (regular, inside the repo, ignored by git, never overwritten, contents never read) and its header says what was copied.
-
-Before that, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
-expands `~`, refuses what is not a folder or not a git repo with a `Problem`, then registers through `registerRepo`.
 
 ## Next
 
