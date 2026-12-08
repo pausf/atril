@@ -605,3 +605,12 @@ Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint
 
 ## 2026-11-29 · evals-start-flow · 1
 - Issue #3's cause was one missing flag: Libretto is not an installed plugin, Atril passes `--plugin-dir resources/libretto` per session, and `evals/run.mjs` did not. `claude plugin details libretto` answered it with no quota. Rule: anything that spawns `claude` to use Libretto copies the plugin flag from `agentArgv`, and its first check is that the command resolves, never that the model behaved.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer: W23 (amended) and W540–W542 are not in workspaces/spec.md yet, so spec and code disagree. Not fixed here: the delta lands in phase 8 by `scripts/land.py`; that is where the spec moves.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer: the 300 ms arrival pass ran on every optional step, including Work ones already scanned at «Show me», against W540's «not re-checked». Fixed: the pass applies only off the Work screen (the approach and `startAt` note updated). No test: the case needs an element that vanishes between «Show me» and arrival, which `mockApi` cannot do; the ceiling is named in the report.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer noted local `main` is behind `origin/main`, so `git diff main...` shows older commits. Lesson: diff against `origin/main` when briefing a reviewer, and fetch before opening the PR.
