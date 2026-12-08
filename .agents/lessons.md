@@ -618,3 +618,12 @@ A temp `ATRIL_HOME` seeded by hand is enough to drive the sidebar: `workspaces.j
 
 ## 2026-12-08 · merged-moves-to-finished · 6→7
 Reviewer found nothing against the contract (W309, W560–W564, W96, W173 proofs re-run green, typecheck and lint exit 0). It did not run the full suite or drive the real app: those rest on the builder's runs (711 tests green at `--maxWorkers=4`; the window drive recorded above). Before it, the cold spec review caught W173 contradicting W96's order, W561/W96 joining promises on one proof, the missing «every work merged» clause, W136's sentence on a row already in Finished, and W309 naming a single hook text.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer: W23 (amended) and W540–W542 are not in workspaces/spec.md yet, so spec and code disagree. Not fixed here: the delta lands in phase 8 by `scripts/land.py`; that is where the spec moves.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer: the 300 ms arrival pass ran on every optional step, including Work ones already scanned at «Show me», against W540's «not re-checked». Fixed: the pass applies only off the Work screen (the approach and `startAt` note updated). No test: the case needs an element that vanishes between «Show me» and arrival, which `mockApi` cannot do; the ceiling is named in the report.
+
+## 2026-12-08 · tour-skips-missing · 6→7
+work-reviewer noted local `main` is behind `origin/main`, so `git diff main...` shows older commits. Lesson: diff against `origin/main` when briefing a reviewer, and fetch before opening the PR.
