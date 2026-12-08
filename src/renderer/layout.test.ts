@@ -51,4 +51,14 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(decl('.body')['grid-template-columns']).toBe('300px 1fr clamp(330px, 26vw, 560px)')
     expect(decl('.body.focus')['grid-template-columns']).toBe('1fr clamp(330px, 26vw, 560px)')
   })
+
+  it('the work header keeps its tools on one line', () => {
+    // W524: the id ends in an ellipsis, the tools never shrink or wrap, the terminal header stays on one line.
+    expect(decl('.whead h1')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '0' })
+    expect(decl('.whead > div:first-child')['min-width']).toBe('0')
+    expect(decl('.wtools').flex).toBe('none')
+    expect(decl('.wtools')['flex-wrap']).not.toBe('wrap')
+    expect(decl('.ph')['white-space']).toBe('nowrap')
+    expect(decl('.ph span')).toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '0' })
+  })
 })
