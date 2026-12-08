@@ -119,3 +119,8 @@ Gates above. New cases in `tutorial.test.ts`: «first launch with no works skips
 ### Complexity deliberately kept
 
 Two places decide "missing" (the scan at start, the 300 ms pass on arrival) instead of one. A single arrival-only rule is simpler but makes the total lie; a single up-front rule cannot see screens that are not mounted. `ponytail:` marks the arrival path.
+
+## Checklist
+
+- [ ] The tour skips optional steps whose target is missing: cases in `tutorial.test.ts` seen red against the unmodified `Tour.tsx`, then `optional` on six steps, `gone`/`hop`, the start scan, the 300 ms arrival pass and the shown-only counter and dots · Closes: W23 (amended), W540, W541, W542
+- [ ] Driven in the real app on a temp `ATRIL_HOME` over CDP: a first launch walks without the six steps and reads «Step N of N» over the shown ones; photo into `bocetos/novedades/`, `novedades.html` and `fase1-nucleo.html` updated · waits on box 1 · Closes: W540, W541 (in the real app)
