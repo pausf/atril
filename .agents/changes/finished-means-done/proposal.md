@@ -149,4 +149,4 @@ The `blocks` test: it is what keeps W225 and W228 deliberate waits from being sw
 ## Checklist
 
 - [x] `finishedBefore220` in status.ts read by `hookState` and `waitOf`, importing `openBoxes` and `proseQuestion`; three tests written red first · Closes: W580, W581, W582
-- [ ] drive the real app: a temp `ATRIL_HOME` with a registered scratch repo, a work opened through Atril (its record, worktree and tmux session), then its state file replaced by an old-style turn end (no `blocks`); pass = the row and chip read done and no Go on card shows; then an open box in the worktree brings needs-you and the card back · waits on box 1 · Closes: W580, W581
+- [x] drive the real app: a temp `ATRIL_HOME` with a registered scratch repo, a work opened through Atril (its record, worktree and tmux session), then its state file replaced by an old-style turn end (no `blocks`); pass = the row and chip read done and no Go on card shows; then an open box in the worktree brings needs-you and the card back · waits on box 1 · Closes: W580, W581
