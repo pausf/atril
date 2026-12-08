@@ -241,4 +241,19 @@ describe('focus mode', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('heading', { name: 'WEB-1' })).toBeTruthy()
   })
+
+  it('a digit shortcut skips merged works', async () => {
+    // W562: ⌘1 is the first row of «Trabajo en marcha», and a merged work is not in it. Seeded first, so removing the filter reaches it.
+    const api = mockApi({ workspaces: [{ ...workspace('aaaaaaa1', 'WEB-1', false), merged: true as const }, workspace('aaaaaaa2', 'WEB-2', false), workspace('aaaaaaa3', 'WEB-3', false)] })
+    render(createElement(App))
+    await screen.findByText('WEB-3')
+    act(() => api.menu({ kind: 'select', index: 0 }))
+    await screen.findByRole('heading', { name: 'WEB-2' })
+    act(() => api.menu({ kind: 'select', index: 1 }))
+    await screen.findByRole('heading', { name: 'WEB-3' })
+    expect(screen.queryByRole('heading', { name: 'WEB-1' })).toBeNull()
+    // Past the last live work nothing changes.
+    act(() => api.menu({ kind: 'select', index: 2 }))
+    expect(screen.getByRole('heading', { name: 'WEB-3' })).toBeTruthy()
+  })
 })

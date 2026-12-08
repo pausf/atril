@@ -135,4 +135,24 @@ describe('history', () => {
     expect(headline()).toBeUndefined()
     expect(steps('t/1')).toBe('Spec 10 min · Plan 1 min · Construir 10 min')
   })
+
+  it('merged works lead the Finished section and count with it', async () => {
+    const t0 = noon(0)
+    const tied = (b: string): HistoryEntry => entry(b, t0, { steps: { spec: 600, plan: 60, construir: 600 } })
+    mockApi({
+      workspaces: [{ ...workspace('aaaaaaa1', 'PF-1'), merged: true as const }, { ...workspace('aaaaaaa2', 'PF-2'), merged: true as const }],
+      history: [tied('feat/a'), tied('feat/b'), tied('feat/c')]
+    })
+    render(createElement(App))
+    await screen.findByRole('button', { name: /^Terminados\s*5$/ })
+    const fold = document.querySelector('[data-section="history"]')!
+    const items = fold.querySelectorAll('.ws-item')
+    const slowest = fold.querySelector('.hist-slowest')!
+    const list = fold.querySelector('.hist-list')!
+    expect(items).toHaveLength(2)
+    // Merged rows, then the slowest-step line, then the history lines (W173 amended).
+    expect(items[1]!.compareDocumentPosition(slowest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(slowest.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(rows()).toHaveLength(3)
+  })
 })
