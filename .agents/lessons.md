@@ -627,6 +627,15 @@ jsdom passed while the real window showed the header tools (Uno/Todos, focus, «
 ## 2026-12-08 · responsive-work-layout · 6
 `sd` took a find string starting with `- ` as an option and refused (the `&&` chain stopped, so nothing half-applied): give it `--` before a pattern that begins with a dash.
 
+## 2026-12-08 · finished-means-done · 4→5
+spec-reviewer: W580 ran W219's question test on the stored text, which the hook clips to 200 characters ending in «…», so a long final question reads as not one (settled as a named ceiling); `openBoxes` returns nothing for a folder that is gone, so a deleted work would read done (fixed with an existsSync guard and a W581 case, seen red without it); launch notices were already ruled out by the poll's first pass.
+
+## 2026-12-08 · finished-means-done · 6
+Comparing a flaky test against `main` used the local `main`, 30 commits behind `origin/main`, and "proved" the flake was new. Against `origin/main` it fails 3 runs in 6 too (`a card answer counts only once the agent leaves the prompt`, beside pause.test.ts): pre-existing. Lesson: base comparisons on the branch's real base (`git merge-base --is-ancestor`), never on a local branch name.
+
+## 2026-12-08 · finished-means-done · 6→7
+Reviewer found nothing against the contract (W580–W582 re-run, status+pause 44/44, typecheck, lint). Noted the fixture helpers now write `blocks: 0` like the current hook; no assertion weakened.
+
 ## 2026-12-08 · idle-keeps-working · 6→7
 Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
 
