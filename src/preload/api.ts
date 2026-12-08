@@ -605,8 +605,8 @@ export type ForgeStatus = { saved: false } | { saved: true; account?: string; si
 
 export type AgentState = 'working' | 'needs-you' | 'done' | 'paused' | 'stopped'
 
-/** W75: an option of the question due now, or one of main's own actions; main chooses the keys and words. */
-export type QuickChoice = { option: number; question: number } | { allow: true } | { deny: true } | { continue: true }
+/** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. */
+export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { deny: true } | { continue: true }
 /** The question due now as numbers a Mac reply can answer (N3). */
 export interface QuickReplies {
   options: string[]

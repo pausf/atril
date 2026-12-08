@@ -127,7 +127,7 @@ export async function killPane(paneId: string, run: Runner = defaultRun): Promis
 }
 
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/g
+export const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/g
 const BYTES: Record<string, string> = { Enter: '\r', Escape: '\x1b' }
 
 /**

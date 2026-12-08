@@ -8,14 +8,14 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
+`card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
+words through the selector's last entry (the digit past the last option, the line, Enter); a retry reads the pane and never types the line twice.
+
+Before it, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
 and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
 
-Before it, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
+Before that, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
 background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
-
-Before it, `merged-moves-to-finished` (8 Dec, issue #20, W560–W564, W96/W173/W309 amended): a work whose PR merged leaves «Work in progress» for
-the «Finished» fold as a live row (still openable, «Remove» kept), drops its «Claude needs you» line, and ⌘1–⌘9 skip it.
 
 ## Next
 
@@ -28,16 +28,12 @@ the «Finished» fold as a live row (still openable, «Remove» kept), drops its
 
 ## Untested with real data
 
-- A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub
-  squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
-- Crash reports against real GitHub; plugin commands against the real `claude` CLI; refine-request with real Claude.
-- Claude Code's option selector taking a typed digit + Enter (quick replies, "Allow" = 1); a card answer reading Sent within 4 s (W339); Esc pausing Claude
-  cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
-- Live QA with a real agent, browser and emulator (only doubles so far); "Start" sending
-  `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
-- Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and
-  `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop arrives.
-- Idle reminder with a real background shell (W600); answered means working (W460): real Claude Code firing no hook between a permission grant and the end of its tool; what an Escape-deny leaves behind (W463).
+- A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
+- Crash reports (real GitHub); plugin commands (real `claude` CLI); refine-request (real Claude).
+- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and Atril's free-text delivery into it (W640, reported not confirming on PR #31; the retry's pane read, W650); a card answer reading Sent within 4 s (W339); Esc pausing cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
+- Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
+- Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
+- Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
