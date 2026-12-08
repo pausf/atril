@@ -58,7 +58,7 @@ Out, named: folding the skipped steps into a summary card; skipping start-mode o
 
 ## Task breakdown
 
-- Prove it red: a first-launch case with no works asserting the six steps never show, and the count.
+- Prove it red (the no-works case seeds nothing: `mockApi({}, { tutorialSeen: false })`, so no works, no forge, no tool problems; it asserts the first card reads «Paso 1 de 20», mr-tools is dropped on arrival and the last step reads «Paso 19 de 19»): a first-launch case with no works asserting the six steps never show, and the count.
 - Mark the six steps `optional`; skip at start and on arrival; count the shown ones.
 - Keep the all-present case at 25 steps (existing test).
 - Drive the real app on a temp `ATRIL_HOME`; photo; update `bocetos/novedades.html` and `fase1-nucleo.html`.
@@ -68,11 +68,11 @@ Out, named: folding the skipped steps into a summary card; skipping start-mode o
 
 - **W23 (amended)** When Atril launches for the first time, it shall run the tutorial over the 25 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; start-mode and palette never have one and show centred, and the steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
-- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element on screen when the tutorial reaches it, then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back.
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
   Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
-- **W541** While the tutorial runs, the step counter and the dots shall count only the steps that are shown, so the last step reads «Paso N de N».
+- **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
-- **W542** If every optional target is on screen, then the tutorial shall show all 25 steps.
+- **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
 
 ## Approach
@@ -92,7 +92,8 @@ TypeScript + React 19, tests in vitest + jsdom (`src/renderer/tutorial.test.ts`,
 - Pressing «Show me» scans the optional steps whose `screen === 'work'`, puts the missing ones in `gone` and goes to step 0. Total and dots are right from step 1.
 - `next` and `prev` record the direction in a ref and call `hop`.
 - On arrival, the measure effect already runs at once and again after 300 ms. If the step is optional and the element is still missing at the 300 ms pass, it adds the target to `gone` and hops in the recorded direction. Until then an optional step with no box renders hidden, so no centred card flashes. This is the path for mr-tools (the MR screen mounts only when visited) and for a dev snapshot opened with `startAt`.
-- Counter: «Step {n} of {total}» with `n` = shown steps up to and including the current one, `total` = shown steps; dots map the shown steps.
+- Counter: «Step {n} of {total}» with `n` = steps not in `gone` up to and including the current one, `total` = steps not in `gone`, recomputed live: the total is fixed after «Show me» except for a step found missing on arrival (mr-tools), which lowers it by one at that moment. First launch with nothing: «1 of 20», then «of 19» once the MR step is skipped. Dots map the same set.
+- An optional step with no box renders hidden until the 300 ms pass only when its screen is not the current one at arrival; a step whose element is found at the first measure shows at once. `gone` lives in the `Tour` component, which unmounts on close, so Help → Tutorial starts clean; `startAt` skips the scan and uses the arrival path alone; the direction defaults to forward.
 
 ### The alternatives it beat
 
@@ -108,6 +109,8 @@ TypeScript + React 19, tests in vitest + jsdom (`src/renderer/tutorial.test.ts`,
 | Risk | What catches it |
 |---|---|
 | mr-tools' list arrives after 300 ms, so a step that would have shown is skipped | Accepted: the same race already existed (the step was centred, never highlighted); noted in the report |
+| A Work element still loading when «Show me» is pressed counts as missing (the next-up strip, the doctor chip) | Accepted: the welcome card gives the data seconds to arrive; the scan reads the DOM at the press, and an element that shows up later is not re-checked (W540) |
+| The first launch total falls once, 20 to 19, at the MR step | Stated in W541 and asserted by the no-works case; the drop is one step on one screen |
 | A skipped step leaves the dots or counter wrong | W541's test reads «Paso N de N» on the last step and the dot count |
 | Back lands on a skipped step | W540's test walks Back across every skipped step |
 | The new test passes without the fix | It is seen red first: today the six steps show centred |
@@ -123,4 +126,4 @@ Two places decide "missing" (the scan at start, the 300 ms pass on arrival) inst
 ## Checklist
 
 - [ ] The tour skips optional steps whose target is missing: cases in `tutorial.test.ts` seen red against the unmodified `Tour.tsx`, then `optional` on six steps, `gone`/`hop`, the start scan, the 300 ms arrival pass and the shown-only counter and dots · Closes: W23 (amended), W540, W541, W542
-- [ ] Driven in the real app on a temp `ATRIL_HOME` over CDP: a first launch walks without the six steps and reads «Step N of N» over the shown ones; photo into `bocetos/novedades/`, `novedades.html` and `fase1-nucleo.html` updated · waits on box 1 · Closes: W540, W541 (in the real app)
+- [ ] Driven in the real app on a temp `ATRIL_HOME` over CDP: a first launch walks without the six steps and reads «Step 1 of 20» then «of 19» after the MR step and ends on «19 of 19» (the one drop is expected, W541); photo into `bocetos/novedades/`, `novedades.html` and `fase1-nucleo.html` updated · waits on box 1 · Closes: W540, W541 (in the real app)
