@@ -335,7 +335,8 @@ function Shell() {
         }
         if (a.kind === 'back') return void goBack()
         if (a.kind === 'select') {
-          const ws = workspaces[a.index]
+          // W562: the digits count the rows of «Work in progress», where a merged work is not.
+          const ws = workspaces.filter((w) => !w.merged)[a.index]
           if (ws) pick(ws.id)
           return
         }

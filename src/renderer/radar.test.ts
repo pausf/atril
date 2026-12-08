@@ -52,15 +52,19 @@ describe('the collision radar', () => {
     vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
     const wait = { kind: 'permission' as const, questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }
     mockApi({
-      workspaces: [{ ...workspace('aaaaaaa1', 'PF-1'), merged: true }, workspace('aaaaaaa2', 'PF-2')],
-      states: { aaaaaaa1: 'needs-you', aaaaaaa2: 'needs-you' },
-      waits: { aaaaaaa1: wait, aaaaaaa2: wait }
+      workspaces: [{ ...workspace('aaaaaaa1', 'PF-1'), merged: true }, workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3')],
+      states: { aaaaaaa1: 'needs-you', aaaaaaa2: 'needs-you', aaaaaaa3: 'working' },
+      waits: { aaaaaaa1: wait, aaaaaaa2: wait },
+      activity: { aaaaaaa1: [{ at: 1, kind: 'asks', text: 'Claude te necesita' }], aaaaaaa3: [{ at: 1, kind: 'asks', text: 'Claude te necesita' }] }
     })
     render(createElement(App))
     // The unmerged one shows its card: the merged one must not, though its agent waits the same way.
     await waitFor(() => expect(row('PF-2').querySelector('.ask')).not.toBeNull())
     expect(row('PF-1').querySelector('.ask')).toBeNull()
     expect(row('PF-1').querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
+    // An unmerged row with no card still shows the same line, so the absence below is the merge's doing.
+    expect(row('PF-3').querySelector('.ws-act')?.textContent).toBe('Claude te necesita')
+    expect(row('PF-1').querySelector('.ws-act')).toBeNull()
     expect(row('PF-1').textContent).not.toContain('te necesita')
     expect(row('PF-1').querySelector('.ws-remove')?.textContent).toBe('Quitar')
   })

@@ -11,12 +11,12 @@ below point at files on Pau's disk, not in the repo.
 `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
 background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
 
-Before it, `finished-means-done` (8 Dec, issue #21, W580–W582): a `needs-you` turn end from a hook older than W220 (no `blocks`),
+Before it, `merged-moves-to-finished` (8 Dec, issue #20, W560–W564, W96/W173/W309 amended): a work whose PR merged leaves «Work in progress» for
+the «Finished» fold as a live row (still openable, «Remove» kept), drops its «Claude needs you» line, and ⌘1–⌘9 skip it.
+
+Before that, `finished-means-done` (8 Dec, issue #21, W580–W582): a `needs-you` turn end from a hook older than W220 (no `blocks`),
 with no question and no open box in its existing folder, reads done (`hookState`, `waitOf`), via
 `openBoxes`/`proseQuestion` from `resources/keepgoing.mjs`; current-hook files read as written.
-
-Before that, `responsive-work-layout` (8 Dec, issue #17, W520–W526): the Libretto panel grows with the window; below 1240 px it folds
-behind a «Libretto» tab and opens as a drawer (⌘J too), the steps show only the current one, and the window's `minWidth` is 900.
 
 ## Next
 
