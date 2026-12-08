@@ -175,7 +175,7 @@ Gates carry it. New tests: `layout.test.ts` (four), `window.test.ts` (one), one 
 
 ## Checklist
 
-- [ ] 1. wide windows: the right track of `.body` and `.body.focus` is `clamp(330px, 26vw, 560px)`, with `layout.test.ts` and its first test seen red · Closes: W520
+- [x] 1. wide windows: the right track of `.body` and `.body.focus` is `clamp(330px, 26vw, 560px)`, with `layout.test.ts` and its first test seen red · Closes: W520
 - [ ] 2. the work header and terminal header stay on one line and the tools never shrink or wrap, at every width, test seen red · Closes: W524
 - [ ] 3. a tour step whose target has no box shows its text without a spotlight, test seen red in `tutorial.test.ts` · Closes: W525
 - [ ] 4. narrow windows fold the Libretto panel out of the grid and open it as a drawer from a header «Libretto» button (`panelOpen`, `panel-open`, the `id` on the aside, `.wtools` above the drawer, `onBig` closes it), in «Todos» and focus mode too (the `.body.focus` case in `layout.test.ts`); the focus test still green · waits on box 1 · Closes: W521, W522, W77

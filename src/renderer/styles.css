@@ -275,7 +275,7 @@ h2[tabindex]:focus {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 300px 1fr 330px;
+  grid-template-columns: 300px 1fr clamp(330px, 26vw, 560px);
 }
 .col {
   padding: 22px;
@@ -2330,7 +2330,7 @@ kbd {
 
 /* Focus mode (W77–W79): no sidebar, a slim bar in place of «Qué me toca». */
 .body.focus {
-  grid-template-columns: 1fr 330px;
+  grid-template-columns: 1fr clamp(330px, 26vw, 560px);
 }
 .focusbar {
   display: flex;
