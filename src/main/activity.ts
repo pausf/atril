@@ -18,6 +18,9 @@ export async function readActivity(session: string): Promise<ActivityLine[]> {
   return top ? [{ ...top, kind: waiting ? 'agent' : 'says' }, ...lines] : lines
 }
 
+// W622: what older hooks wrote for the idle reminder; it is no activity.
+const IDLE_REMINDER = new Set(['Claude te necesita', 'Te pregunta: Claude is waiting for your input'])
+
 export async function readLines(session: string): Promise<ActivityLine[]> {
   let raw: string
   try {
@@ -29,7 +32,7 @@ export async function readLines(session: string): Promise<ActivityLine[]> {
   for (const l of raw.split('\n')) {
     try {
       const v = JSON.parse(l) as Partial<ActivityLine>
-      if (typeof v.at === 'number' && typeof v.kind === 'string' && typeof v.text === 'string') {
+      if (typeof v.at === 'number' && typeof v.kind === 'string' && typeof v.text === 'string' && !(v.kind === 'asks' && IDLE_REMINDER.has(v.text))) {
         lines.push({ at: v.at, kind: v.kind as ActivityLine['kind'], text: v.text })
       }
     } catch {
