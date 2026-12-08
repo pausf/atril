@@ -731,8 +731,9 @@ describe('answers', () => {
       const ws = await open(['sh', '-c', `${hookCommand('Notification')} <'${join(dir, 'in.json')}'; sleep 300`], `feat/en${i}`)
       const notify = vi.fn()
       const status = createStatus({ onChange: () => {}, notify })
-      const seen = await until(async () => (await readActivity(ws.session)).length, (n) => n > 0, 10_000)
-      expect(seen).toBeGreaterThan(0)
+      // W620: the idle reminder (the third message) leaves no activity line, so wait on the state file every message writes.
+      const written = await until(async () => existsSync(join(home, 'state', `${ws.session}.json`)), (w) => w, 10_000)
+      expect(written).toBe(true)
       await status.refresh()
       const shown = [
         readFileSync(join(home, 'state', `${ws.session}.json`), 'utf8'),

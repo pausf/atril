@@ -712,5 +712,8 @@ Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-build
 - {**W562** When the person presses ⌘1 to ⌘9, the window shall select the n-th work that is not merged, in the order of «Trabajo en marcha». src/renderer/focus.test.ts a}
 - {**W600** While a session's state file says `working` with `waiting: 'shell'`, when Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input»), the hook shall leave the state file exactly as it was, so it stays `working` with its `waiting`, `at` and `blocks`. src/main/agent.test.ts the}
 - {**W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before. src/main/agent.test.ts the}
+- {**W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file. src/main/activity.test.ts the}
+- {**W621** When a `Notification` is a permission request or any message that is not the idle reminder, the hook shall add its line as before (W203's Spanish wording). src/main/activity.test.ts a}
+- {**W622** When main reads an activity file, it shall skip a stored line of kind `asks` whose text is «Claude te necesita» or «Te pregunta: Claude is waiting for your input», so the newest remaining line is the row's subtitle. src/main/activity.test.ts a}
 
 [full spec](workspaces/spec.md)

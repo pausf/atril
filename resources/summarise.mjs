@@ -79,10 +79,12 @@ export function summarise(event, payload, readTranscriptTail) {
     case 'Notification': {
       // W203: Claude Code's own English wait messages never reach the person.
       const message = flat(p.message)
+      // W620: the idle reminder is no new question, so it leaves no line (W195, W87).
+      if (p.notification_type === 'idle_prompt' || /waiting for your input/i.test(message)) return null
       const tool = /^Claude needs your permission to use (.+)$/i.exec(message)
       if (tool) return done('asks', `Te pregunta: ¿Puede usar ${tool[1]}?`)
       if (/^Claude needs your permission/i.test(message) || p.notification_type === 'permission_prompt') return done('asks', 'Te pregunta: ¿Puede seguir?')
-      if (!message || /waiting for your input/i.test(message)) return done('asks', 'Claude te necesita')
+      if (!message) return done('asks', 'Claude te necesita')
       return done('asks', `Te pregunta: ${message}`)
     }
     case 'Stop': {
