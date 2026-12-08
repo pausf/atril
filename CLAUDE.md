@@ -8,15 +8,15 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
+`idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
+background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
+
+Before it, `carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
 picked in Settings → Repos from suggestions outside dependency/build folders; every new worktree gets them copied
 (regular, inside the repo, ignored by git, never overwritten, contents never read) and its header says what was copied.
 
-Before it, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
+Before that, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
 expands `~`, refuses what is not a folder or not a git repo with a `Problem`, then registers through `registerRepo`.
-
-Before that, `push-guard-heredoc` (27 Nov, issue #7, W420–W422, W59 amended): the auto-mode push guard reads the command without
-heredoc bodies and quoted strings (`sh|bash|zsh -c` arguments stay), so only a real `git push`, `gh pr create` or `glab mr create` asks.
 
 ## Next
 
@@ -38,7 +38,7 @@ heredoc bodies and quoted strings (`sh|bash|zsh -c` arguments stay), so only a r
   `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and
   `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop arrives.
-- Answered means working (W460): real Claude Code firing no hook between a permission grant and the end of its tool; what an Escape-deny leaves behind (W463).
+- Idle reminder with a real background shell (W600); answered means working (W460): real Claude Code firing no hook between a permission grant and the end of its tool; what an Escape-deny leaves behind (W463).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
