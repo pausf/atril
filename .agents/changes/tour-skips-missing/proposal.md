@@ -2,6 +2,7 @@
 
 Tracker: GitHub pausf/atril#18 (label `dogfood`). Type: **bug** — something already built behaves wrong.
 Targets: workspaces
+Durable decisions: the ones in Prior decisions below
 
 ## Ask (verbatim, issue #18 "Tour shows steps that point at nothing on a first launch")
 
@@ -24,6 +25,8 @@ Bug. Observed (reporter): first launch, no works → six steps point at nothing;
 - Q: which steps are skippable? → A: only the ones whose target can be absent: next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor. Each gets `optional: true` in `Tour.tsx` (assumed: the issue names the first four plus start-mode and mr-tools; doctor is absent whenever no tool is missing, the same defect)
 - Q: start-mode and palette never have an element by design (a dialog and an overlay). Skip them too? → A: no, they stay centred (assumed: skipping a step that can never have a target deletes it from the tour for everyone, and the issue's remedy is "steps whose target is missing"; the issue also lists start-mode, so if Pau wants it gone too, mark it `optional` and drop it from W23's centred clause)
 - Q: where is "missing" decided? → A: on the Work screen at the moment "Show me" is pressed (it is always mounted, so the total is right from step 1), and on arrival at a step of another screen (those mount only when visited; today that is mr-tools alone) (assumed)
+- Q: approach — the DOM decides (a `querySelector` on the step's `data-tour`), or the app passes state (works, MRs, tools) down to the tour? → A: the DOM decides (assumed: it is the same truth the spotlight already uses, so it cannot drift from what renders; passing state copies every render condition into the tour; if wrong, add a `present` predicate prop per optional step)
+- Q: rejected → A: skipping only at arrival with no up-front scan (the total would change mid-tour); the tour reading app state (drift); mounting every screen hidden to scan them (invasive, loads all screens' data on launch); folding into a summary card (decided above)
 
 ## Outcomes
 
@@ -71,3 +74,48 @@ Out, named: folding the skipped steps into a summary card; skipping start-mode o
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
 - **W542** If every optional target is on screen, then the tutorial shall show all 25 steps.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
+
+## Approach
+
+### Summary
+
+`Tour.tsx` learns which steps to skip. Six steps carry `optional: true`. A `gone` set of targets holds the ones found missing; navigation hops over it and the counter counts the rest. "Missing" is a `querySelector` on the step's own `data-tour`, the same truth the spotlight uses.
+
+### Technical context
+
+TypeScript + React 19, tests in vitest + jsdom (`src/renderer/tutorial.test.ts`, mock API in `src/renderer/mockApi.ts`). Gates: `pnpm -s typecheck`, `lint`, `test`. Blast radius: one source file (`src/renderer/tour/Tour.tsx`), one test file, the W23 text in `.agents/specs/workspaces/spec.md` at landing, plus `bocetos/*` (local). No i18n key is added: «Step {n} of {total}» already exists. Only Work is mounted from launch (`App.tsx:431` vs `:497-503`), and `document.querySelector` also finds elements inside a `hidden` Work screen.
+
+### The approach
+
+- `Step` gains `optional?: true`, set on next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor.
+- State `gone: ReadonlySet<string>` (targets), mirrored in a ref so the arrival path reads the current set. A pure module-level `hop(i, dir, gone)` returns the next index in a direction that is not in `gone`; first and last steps (rail, appearance) are never optional, so it always lands.
+- Pressing «Show me» scans the optional steps whose `screen === 'work'`, puts the missing ones in `gone` and goes to step 0. Total and dots are right from step 1.
+- `next` and `prev` record the direction in a ref and call `hop`.
+- On arrival, the measure effect already runs at once and again after 300 ms. If the step is optional and the element is still missing at the 300 ms pass, it adds the target to `gone` and hops in the recorded direction. Until then an optional step with no box renders hidden, so no centred card flashes. This is the path for mr-tools (the MR screen mounts only when visited) and for a dev snapshot opened with `startAt`.
+- Counter: «Step {n} of {total}» with `n` = shown steps up to and including the current one, `total` = shown steps; dots map the shown steps.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| Fold the missing steps into one summary card | One more card about parts that are not there; the issue allows it but skipping is smaller (decision log) |
+| Skip only on arrival, no up-front scan | The total would drop mid-tour, so «Step 3 of 25» would become «of 19» later |
+| Pass app state (works, MRs, tools) into `Tour` and decide there | Copies every render condition of six elements into the tour; drifts the day one changes |
+| Mount every screen hidden to scan them all | Loads every screen's data at launch to answer a question about a card |
+
+### Risks
+
+| Risk | What catches it |
+|---|---|
+| mr-tools' list arrives after 300 ms, so a step that would have shown is skipped | Accepted: the same race already existed (the step was centred, never highlighted); noted in the report |
+| A skipped step leaves the dots or counter wrong | W541's test reads «Paso N de N» on the last step and the dot count |
+| Back lands on a skipped step | W540's test walks Back across every skipped step |
+| The new test passes without the fix | It is seen red first: today the six steps show centred |
+
+### Validation and rollback
+
+Gates above. New cases in `tutorial.test.ts`: «first launch with no works skips the steps with no target» (W540), «… counts only the steps it shows» (W541); the existing «first launch runs the tutorial over every element» stays and gains an assertion that the total is 25 (W542), which is what stops the skip from passing vacuously. The two new cases are forced red against the unmodified `Tour.tsx` before the fix. Then the real app on a temp `ATRIL_HOME` over CDP: Show me, walk with Next, read the counter and the targets. Rollback: one revert, nothing migrates.
+
+### Complexity deliberately kept
+
+Two places decide "missing" (the scan at start, the 300 ms pass on arrival) instead of one. A single arrival-only rule is simpler but makes the total lie; a single up-front rule cannot see screens that are not mounted. `ponytail:` marks the arrival path.
