@@ -82,6 +82,26 @@ describe('keyboard and labels', () => {
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()
   })
 
+  it('the J shortcut opens a folded Libretto panel before it takes focus', async () => {
+    // W22: ⌘J sets panel-open whatever the width (the class only matters below 1240 px) and only then focuses the panel.
+    const api = await boot()
+    const body = document.querySelector('.body')!
+    expect(body.classList.contains('panel-open')).toBe(false)
+    let openAtFocus: boolean | null = null
+    const watch = (e: Event): void => {
+      openAtFocus ??= (e.target as HTMLElement).closest('.col.right') ? body.classList.contains('panel-open') : null
+    }
+    document.addEventListener('focusin', watch)
+    act(() => api.menu({ kind: 'focus', target: 'flow' }))
+    document.removeEventListener('focusin', watch)
+    expect(openAtFocus).toBe(true)
+    expect(body.classList.contains('panel-open')).toBe(true)
+    expect(document.activeElement?.closest('.col.right')).not.toBeNull()
+    // ⌘L does not open it.
+    act(() => api.menu({ kind: 'focus', target: 'sidebar' }))
+    expect(document.activeElement?.closest('.col.left')).not.toBeNull()
+  })
+
   it('notification click opens the workspace from any screen', async () => {
     const user = userEvent.setup()
     const api = await boot()

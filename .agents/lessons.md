@@ -627,3 +627,15 @@ work-reviewer: the 300 ms arrival pass ran on every optional step, including Wor
 
 ## 2026-12-08 · tour-skips-missing · 6→7
 work-reviewer noted local `main` is behind `origin/main`, so `git diff main...` shows older commits. Lesson: diff against `origin/main` when briefing a reviewer, and fetch before opening the PR.
+
+## 2026-12-08 · responsive-work-layout · 6→7
+Reviewer found nothing against the contract (7 proofs re-run, typecheck and lint green; the real box sizes rest on the drive, which it did not start). It noted the Approach said `onBig` closes the drawer while the code uses an effect on `big` (same outcome, covers the menu path too): text aligned to the code.
+
+## 2026-12-08 · responsive-work-layout · real app
+jsdom passed while the real window showed the header tools (Uno/Todos, focus, «Libretto») floating over the open drawer's tab row: my fix for «the drawer covers the button that closes it» was `z-index` on `.wtools`, and only the drive's photo showed the overlap. Fixed at the cause: the button is a tab on the top edge of `.body` and the drawer starts 22 px below it. A `z-index` lift that makes a control float over another panel is the smell; give the control its own place. Rule that held: look at the photo at the widths, not only at the numbers (every number passed).
+
+## 2026-12-08 · responsive-work-layout · 6
+`origin/main` landed `tour-skips-missing` (W540–W542) on `Tour.tsx` and `tutorial.test.ts` while this branched work was being built; the conflict was one hunk, but my new tour test counted «Paso n de 25» and failed once main's counter began to count only the shown steps. A test that walks a tour by the counter breaks whenever what is shown changes: walk by the step's title. Fetch and look at `HEAD..origin/main` before the review, not after.
+
+## 2026-12-08 · responsive-work-layout · 6
+`sd` took a find string starting with `- ` as an option and refused (the `&&` chain stopped, so nothing half-applied): give it `--` before a pattern that begins with a dash.

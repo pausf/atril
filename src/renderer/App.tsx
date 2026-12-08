@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
@@ -25,6 +26,7 @@ import { FocusBar } from './components/FocusBar'
 import { AgentsOverview } from './components/AgentsOverview'
 import { ViewSwitch } from './components/ViewSwitch'
 import { FocusButton } from './components/FocusButton'
+import { PanelButton } from './components/PanelButton'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
 import { Language } from './settings/Language'
@@ -125,6 +127,11 @@ function Shell() {
   const boxes = useBoxes(selected, flow ?? null)
   // F39: the enlarged code of one box, never stored. It lives where the terminal is, so only on «Uno».
   const [big, setBig] = useState<{ index: number; file?: string } | null>(null)
+  // W522: below 1240 px the Libretto panel is a drawer; opening a box's code closes it so the code is not covered.
+  const [panelOpen, setPanelOpen] = useState(false)
+  useEffect(() => {
+    if (big) setPanelOpen(false)
+  }, [big])
   const bigAvailable = screen === 'work' && !all && selected !== null
   const bigBox = big ? boxes.boxes.find((b) => b.index === big.index) : undefined
   useEffect(() => window.atril.menu.setBig(bigAvailable), [bigAvailable])
@@ -353,7 +360,11 @@ function Shell() {
           return
         }
         if (a.kind === 'tutorial') setTourOpen(true)
-        else focusRegion(a.target)
+        else {
+          // ponytail: flushSync, not an effect: a folded panel takes no focus until its drawer class is on the DOM.
+          if (a.target === 'flow') flushSync(() => setPanelOpen(true))
+          focusRegion(a.target)
+        }
       }),
     [workspaces, next, inbox.issues, selected, focused, screen, returnTo, all, overviewAvailable, big, boxes.boxes, bigAvailable]
   )
@@ -441,7 +452,7 @@ function Shell() {
             ) : (
               <NextUpStrip items={next} workspaces={workspaces} issues={inbox.issues} onOpen={openNext} />
             )}
-            <div className={focused ? 'body focus' : all ? 'body all' : 'body'}>
+            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}`}>
               {!focused && (
                 <Sidebar
                   workspaces={workspaces}
@@ -477,6 +488,7 @@ function Shell() {
                       <>
                         <ViewSwitch all={all} onChange={showAll} />
                         <FocusButton on={focused} disabled={selected === null} onClick={toggleFocus} />
+                        <PanelButton open={panelOpen} onClick={() => setPanelOpen((o) => !o)} />
                       </>
                     }
                   />
