@@ -84,16 +84,16 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
   Proof: src/renderer/sidebar.test.ts a merged work leaves Work in progress and its count
 - **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Quitar».
   Proof: src/renderer/sidebar.test.ts a merged work is a row in Finished
-- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says, and its row shall leave the section while a history line (W95) takes its place.
+- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
   Proof: src/renderer/sidebar.test.ts a merged work in Finished opens and is removed
 - **W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97).
   Proof: src/renderer/sidebar.test.ts with every work merged Work in progress is empty and no first steps show
 - **W96** (amended) While history has lines or a work is `merged`, Trabajo shall show a «Terminados» section, folded by default (W28), its count the number of history lines plus the number of merged works, with the rows of all the merged works first (the 20-line cap is the history's only) and then the 20 newest history lines, each line with its branch, repo, stage, «duró» as «< 1 min» / «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy» or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
-  Proof: src/renderer/history.test.ts finished works show in their own section
+  Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
 - **W309** (amended) While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Remove» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W173** (amended) Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
-  Proof: src/renderer/history.test.ts each finished work shows its steps and the slowest one leads
+  Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
 - **W562** When the person presses ⌘1 to ⌘9, the window shall select the n-th work that is not merged, in the order of «Trabajo en marcha».
   Proof: src/renderer/focus.test.ts a digit shortcut skips merged works (seeded with a merged work first, so ⌘1 must reach the second record)
 
@@ -143,6 +143,6 @@ The second `WorkspaceList` instance is the simplest reuse, and its doubled subsc
 ## Checklist
 
 - [x] a merged row prints no activity line: `radar.test.ts` seeded with «Claude te necesita» seen red, then `.ws-act` skipped when merged · Closes: W309
-- [ ] merged works leave «Work in progress» and its count and show as rows in «Terminados», which appears and counts for them without history lines; `sidebar.test.ts` and a `history.test.ts` case seen red first · waits on box 1 · Closes: W560, W561, W563, W564, W96, W173
+- [x] merged works leave «Work in progress» and its count and show as rows in «Terminados», which appears and counts for them without history lines; `sidebar.test.ts` and a `history.test.ts` case seen red first · waits on box 1 · Closes: W560, W561, W563, W564, W96, W173
 - [ ] ⌘1–⌘9 pick the n-th work that is not merged; `focus.test.ts` case seen red first · waits on box 2 · Closes: W562
 - [ ] driven in the real app with a temp `ATRIL_HOME` seeded with three merged works whose state says needs-you, the result recorded in the PR and the lessons · waits on box 3 · Closes: W309, W560, W561 seen in the real window

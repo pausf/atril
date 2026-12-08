@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoView, UiState } from '../preload/api'
 import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
@@ -70,5 +70,58 @@ describe('foldable sections', () => {
     expect(screen.queryByRole('button', { name: /^Repos/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: '＋ Nuevo trabajo' }))
     expect(await screen.findByRole('dialog', { name: 'Nuevo trabajo' })).toBeTruthy()
+  })
+})
+
+describe('merged works', () => {
+  const merged = { ...workspace('aaaaaaa1', 'PF-1'), merged: true as const }
+  const mixed = { workspaces: [merged, workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3')], repos }
+  const inSection = (name: 'work' | 'history'): HTMLElement => document.querySelector(`[data-section="${name}"]`)!
+
+  it('a merged work leaves Work in progress and its count', async () => {
+    mockApi(mixed)
+    render(createElement(App))
+    await screen.findByText('PF-3')
+    const work = section(/^Trabajo en marcha\s*2$/)
+    expect(work.getAttribute('aria-expanded')).toBe('true')
+    expect(inSection('work').textContent).not.toContain('PF-1')
+    expect(inSection('work').textContent).toContain('PF-2')
+  })
+
+  it('a merged work is a row in Finished', async () => {
+    mockApi(mixed)
+    render(createElement(App))
+    await screen.findByText('PF-3')
+    expect(section(/^Terminados\s*1$/).getAttribute('aria-expanded')).toBe('false')
+    const row = inSection('history').querySelector('.ws-item')!
+    expect(row.querySelector('.ws-branch')?.textContent).toBe('PF-1')
+    expect(row.querySelector('.ws-meta')?.textContent).toContain('web')
+    expect(row.querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
+    expect(row.querySelector('.ws-remove')?.textContent).toBe('Quitar')
+  })
+
+  it('a merged work in Finished opens and is removed', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+    const user = userEvent.setup()
+    const api = mockApi(mixed)
+    render(createElement(App))
+    await screen.findByText('PF-3')
+    await user.click(section(/^Terminados\s*1$/))
+    const open = inSection('history').querySelector<HTMLButtonElement>('.ws-row')!
+    await user.click(open)
+    expect(open.getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Quitar PF-1' }))
+    await user.click(await screen.findByRole('button', { name: 'Cerrar' }))
+    expect(api.ws.remove).toHaveBeenCalledWith('aaaaaaa1')
+    await waitFor(() => expect(inSection('history')).toBeNull())
+  })
+
+  it('with every work merged Work in progress is empty and no first steps show', async () => {
+    mockApi({ workspaces: [merged, { ...workspace('aaaaaaa2', 'PF-2'), merged: true as const }], repos })
+    render(createElement(App))
+    await screen.findByRole('button', { name: /^Terminados\s*2$/ })
+    expect(section(/^Trabajo en marcha\s*0$/)).toBeTruthy()
+    expect(inSection('work').textContent).toContain('Aquí verás cada trabajo con su estado')
+    expect(screen.queryByText('Primeros pasos')).toBeNull()
   })
 })
