@@ -107,7 +107,8 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
       el?.scrollIntoView?.({ block: 'nearest' })
       const r = el?.getBoundingClientRect()
-      setBox(r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null)
+      // A target that is there but folded away (display: none) measures 0×0: show it like a missing one.
+      setBox(r && r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null)
     }
     measure()
     // The footer and the session chip fill in after their data arrives and move.

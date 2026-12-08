@@ -177,7 +177,7 @@ Gates carry it. New tests: `layout.test.ts` (four), `window.test.ts` (one), one 
 
 - [x] 1. wide windows: the right track of `.body` and `.body.focus` is `clamp(330px, 26vw, 560px)`, with `layout.test.ts` and its first test seen red · Closes: W520
 - [x] 2. the work header and terminal header stay on one line and the tools never shrink or wrap, at every width, test seen red · Closes: W524
-- [ ] 3. a tour step whose target has no box shows its text without a spotlight, test seen red in `tutorial.test.ts` · Closes: W525
+- [x] 3. a tour step whose target has no box shows its text without a spotlight, test seen red in `tutorial.test.ts` · Closes: W525
 - [ ] 4. narrow windows fold the Libretto panel out of the grid and open it as a drawer from a header «Libretto» button (`panelOpen`, `panel-open`, the `id` on the aside, `.wtools` above the drawer, `onBig` closes it), in «Todos» and focus mode too (the `.body.focus` case in `layout.test.ts`); the focus test still green · waits on box 1 · Closes: W521, W522, W77
 - [ ] 5. ⌘J opens a folded panel (`flushSync`) and then focuses it, test seen red in `a11y.test.ts` · waits on box 4 · Closes: W22
 - [ ] 6. below 1240 px the steps show only the current one and stay readable to a screen reader with the Spec and Plan buttons of hidden steps out of tab and pointer reach, the `:has(.stp.c)` guard forced red; the F29 wording amended in `spec-flow-status.md` · waits on box 4 · Closes: W523
