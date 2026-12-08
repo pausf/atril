@@ -8,15 +8,16 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
+`finished-means-done` (8 Dec, issue #21, W580–W582): a `needs-you` turn end from a hook older than W220 (no `blocks`),
+with no question and no open box in its existing work folder, reads done in main (`hookState`, `waitOf`), via
+`openBoxes`/`proseQuestion` from `resources/keepgoing.mjs`; current-hook files read as written.
+
+Before it, `carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
 picked in Settings → Repos from suggestions outside dependency/build folders; every new worktree gets them copied
 (regular, inside the repo, ignored by git, never overwritten, contents never read) and its header says what was copied.
 
-Before it, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
+Before that, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
 expands `~`, refuses what is not a folder or not a git repo with a `Problem`, then registers through `registerRepo`.
-
-Before that, `push-guard-heredoc` (27 Nov, issue #7, W420–W422, W59 amended): the auto-mode push guard reads the command without
-heredoc bodies and quoted strings (`sh|bash|zsh -c` arguments stay), so only a real `git push`, `gh pr create` or `glab mr create` asks.
 
 ## Next
 
