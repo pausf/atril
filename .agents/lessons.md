@@ -605,3 +605,13 @@ Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint
 
 ## 2026-11-29 · evals-start-flow · 1
 - Issue #3's cause was one missing flag: Libretto is not an installed plugin, Atril passes `--plugin-dir resources/libretto` per session, and `evals/run.mjs` did not. `claude plugin details libretto` answered it with no quota. Rule: anything that spawns `claude` to use Libretto copies the plugin flag from `agentArgv`, and its first check is that the command resolves, never that the model behaved.
+
+## 2026-12-08 · merged-moves-to-finished · 2
+W309's proof («a merged work reads Merged with no agent card») asserted `not.toContain('te necesita')` on a row whose work had no activity seeded, so it passed whatever the code did and the subtitle bug (#20) lived under a green test. A «nothing shows» assertion needs a control row in the same test that does show it (here an unmerged row with no card), so the absence is the change's doing.
+
+## 2026-12-08 · merged-moves-to-finished · 6
+- Under machine load 15–28 (25 other sessions) the full suite failed a different timing test on each run: `status.test.ts` «a card answer counts only once the agent leaves the prompt» (tmux, 5.5 s), `focus.test.ts` «jump to the waiting agent and back» and `boxes.test.ts` (the 1 s `findBy` default); `origin/main` clean failed `watch.test.ts` the same way. Each passed alone 3/3 and `pnpm -s vitest run --maxWorkers=4` was green (145 files, 711 tests). Measure on a clean `origin/main` worktree before calling a failure load, and run the gate with fewer workers when the machine is busy.
+- A fresh worktree installed with `--ignore-scripts` still had the Electron binary in `node_modules/electron/dist`, so `pnpm -s dev` launched without `pnpm run rebuild`; no terminal was opened, so node-pty was not needed.
+
+## 2026-12-08 · merged-moves-to-finished · real app
+A temp `ATRIL_HOME` seeded by hand is enough to drive the sidebar: `workspaces.json` with `merged: true` records, `state/atril-<id>.json` (`needs-you`) and `activity/atril-<id>.jsonl` («Claude te necesita»), `ui.json` with `tutorialSeen: true`; no tmux session needed (live rows read «stopped»). Seen: Work in progress 2, Finished 3 with the merged rows, «Merged», no subtitle, click opens the work.

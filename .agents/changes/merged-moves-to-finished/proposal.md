@@ -145,4 +145,4 @@ The second `WorkspaceList` instance is the simplest reuse, and its doubled subsc
 - [x] a merged row prints no activity line: `radar.test.ts` seeded with «Claude te necesita» seen red, then `.ws-act` skipped when merged · Closes: W309
 - [x] merged works leave «Work in progress» and its count and show as rows in «Terminados», which appears and counts for them without history lines; `sidebar.test.ts` and a `history.test.ts` case seen red first · waits on box 1 · Closes: W560, W561, W563, W564, W96, W173
 - [x] ⌘1–⌘9 pick the n-th work that is not merged; `focus.test.ts` case seen red first · waits on box 2 · Closes: W562
-- [ ] driven in the real app with a temp `ATRIL_HOME` seeded with three merged works whose state says needs-you, the result recorded in the PR and the lessons · waits on box 3 · Closes: W309, W560, W561 seen in the real window
+- [x] driven in the real app with a temp `ATRIL_HOME` seeded with three merged works whose state says needs-you, the result recorded in the PR and the lessons · waits on box 3 · Closes: W309, W560, W561 seen in the real window
