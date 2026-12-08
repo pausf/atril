@@ -648,3 +648,9 @@ Comparing a flaky test against `main` used the local `main`, 30 commits behind `
 
 ## 2026-12-08 · finished-means-done · 6→7
 Reviewer found nothing against the contract (W580–W582 re-run, status+pause 44/44, typecheck, lint). Noted the fixture helpers now write `blocks: 0` like the current hook; no assertion weakened.
+
+## 2026-12-08 · idle-keeps-working · 6→7
+Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
+
+## 2026-12-08 · idle-keeps-working · 6
+The first full gate in a fresh worktree failed one suite and still printed 706 green: `overview.test.ts` imports Electron, whose binary was half-installed (a «File exists» race between workers), and the exit code was 1. Read `pnpm test`'s own exit code, not the pass count; `node node_modules/electron/install.js` fixes it.

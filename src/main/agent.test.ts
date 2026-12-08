@@ -800,6 +800,10 @@ describe('subagents hook', () => {
     // The older wording without notification_type counts too.
     const old = await fireIn([['Notification', { message: 'Claude is waiting for your input' }]], { state: waiting })
     expect(stateOf(old.session)).toEqual({ ...waiting, idle: true })
+    // A finished turn is kept the same way.
+    const finished = { state: 'done', at: 99, text: 'Terminé' }
+    const doneKept = await fireIn([idle], { state: finished })
+    expect(stateOf(doneKept.session)).toEqual({ ...finished, idle: true })
     // Not waiting: the reminder writes needs-you as before; a real notification still replaces the text and clears idle.
     const fresh = await fireIn([idle], { state: { state: 'working', at: 1 } })
     expect(stateOf(fresh.session)).toMatchObject({ state: 'needs-you', idle: true })
@@ -807,6 +811,25 @@ describe('subagents hook', () => {
     expect(stateOf(real.session)).toMatchObject({ state: 'needs-you', text: 'Te pregunta: Necesito permiso' })
     expect(stateOf(real.session)).not.toHaveProperty('idle')
   }, 60000)
+
+  it('the idle reminder keeps only a shell wait working', async () => {
+    const started = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'Command running in background with ID: b1. Output is being written to: /tmp/x.output.' }] } }
+    const transcript = join(tmp(), 't.jsonl')
+    writeFileSync(transcript, JSON.stringify(started) + '\n')
+    // W600: a stop behind a running shell is working + waiting; the reminder a minute later leaves that file exactly as it was.
+    const stopped = await fireIn([['Stop', { cwd: repoWithBoxes(0), stop_hook_active: false, transcript_path: transcript }]])
+    const shell = stateOf(stopped.session)
+    expect(shell).toMatchObject({ state: 'working', waiting: 'shell' })
+    const kept = await fireIn([idle], { state: shell })
+    expect(stateOf(kept.session)).toEqual(shell)
+    const old = await fireIn([['Notification', { message: 'Claude is waiting for your input' }]], { state: shell })
+    expect(stateOf(old.session)).toEqual(shell)
+    // W601: any other working state (after an Esc no hook fires, so the reminder is the only signal) still waits, and so does no file at all.
+    const interrupted = await fireIn([idle], { state: { state: 'working', at: 1 } })
+    expect(stateOf(interrupted.session)).toMatchObject({ state: 'needs-you', idle: true })
+    const none = await fireIn([idle])
+    expect(stateOf(none.session)).toMatchObject({ state: 'needs-you', idle: true })
+  }, 90000)
 
   it('subagent events never change the agent state', async () => {
     const idle = await fireIn([start('a1', 'explorer'), start('x', ''), stop('zz', 'explorer'), stop('a1', '')])

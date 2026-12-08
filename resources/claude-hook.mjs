@@ -293,7 +293,9 @@ try {
   if (event === 'UserPromptSubmit' || ((state === 'needs-you' || state === 'done') && !idle)) rmSync(join(home, 'paused', name), { force: true })
 
   // W195: the idle reminder is no new question; a waiting state keeps everything and only says it has been a while.
-  if (idle && (prev.state === 'needs-you' || prev.state === 'done')) replace(stateFile, JSON.stringify({ ...prev, idle: true }) + '\n')
+  if (idle && prev.state === 'working' && prev.waiting === 'shell') {
+    // W600: the agent resumes by itself when its shell ends (W229); any other working state still waits (W601).
+  } else if (idle && (prev.state === 'needs-you' || prev.state === 'done')) replace(stateFile, JSON.stringify({ ...prev, idle: true }) + '\n')
   else {
     const body = asked ? { text: `Te pregunta: ${asked}` } : (state === 'needs-you' || state === 'done') && line ? { text: line.text } : {}
     const kind = asked ? { kind: 'question', questions: [{ question: asked, header: '', options: [], multiSelect: false }] } : details(event, state, payload, prev, lastTool)
