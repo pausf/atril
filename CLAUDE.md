@@ -8,15 +8,15 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
+`merged-moves-to-finished` (8 Dec, issue #20, W560–W564, W96/W173/W309 amended): a work whose PR merged leaves «Work in progress» for
+the «Finished» fold as a live row (still openable, «Remove» kept), drops its «Claude needs you» line, and ⌘1–⌘9 skip it.
+
+Before it, `carry-ignored-config` (27 Nov, issue #9, W480–W489): each repo can list ignored files (`.env`, `web/config.local`),
 picked in Settings → Repos from suggestions outside dependency/build folders; every new worktree gets them copied
 (regular, inside the repo, ignored by git, never overwritten, contents never read) and its header says what was copied.
 
-Before it, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
+Before that, `add-repo-by-path` (27 Nov, issue #1, W440–W447): Settings → Repos has a path field beside the folder picker; main
 expands `~`, refuses what is not a folder or not a git repo with a `Problem`, then registers through `registerRepo`.
-
-Before that, `push-guard-heredoc` (27 Nov, issue #7, W420–W422, W59 amended): the auto-mode push guard reads the command without
-heredoc bodies and quoted strings (`sh|bash|zsh -c` arguments stay), so only a real `git push`, `gh pr create` or `glab mr create` asks.
 
 ## Next
 
