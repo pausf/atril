@@ -5482,4 +5482,23 @@ button.skct[aria-pressed='true'] {
     position: relative;
     z-index: 6;
   }
+  /* W523: only the current step on screen; the others stay in the accessibility tree, clipped like .sr-only.
+     The :has guard leaves all six visible when none is current. A hidden step's Spec/Plan button leaves the tab order. */
+  .seg6 {
+    grid-template-columns: 1fr;
+  }
+  .seg6:has(.stp.c) > .stp:not(.c) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .seg6:has(.stp.c) > .stp:not(.c) .dk {
+    visibility: hidden;
+  }
 }

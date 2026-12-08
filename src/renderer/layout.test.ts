@@ -102,6 +102,30 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(decl('.body.panel-open .col.right').display).toBeUndefined()
   })
 
+  it('below 1240 px the steps keep only the current one on screen', async () => {
+    // W523 and F29: only the current step is on screen, the rest stay readable (clipped like .sr-only); the guard leaves all six when none is current.
+    const hidden = decl('.seg6:has(.stp.c) > .stp:not(.c)', NARROW)
+    expect(decl('.seg6', NARROW)['grid-template-columns']).toBe('1fr')
+    const srOnly = decl('.sr-only')
+    expect(Object.keys(srOnly).length).toBeGreaterThan(3)
+    expect(hidden).toMatchObject(srOnly)
+    expect(hidden.display).toBeUndefined()
+    expect(decl('.seg6:has(.stp.c) > .stp:not(.c) .dk', NARROW).visibility).toBe('hidden')
+    // No unguarded rule hides a step: without a current one nothing is hidden.
+    expect(rules.filter((r) => r.media === NARROW && r.selectors.some((s) => s.includes('.stp:not(.c)') && !s.includes(':has(.stp.c)')))).toEqual([])
+
+    // The markup the rules act on: six steps, one current, each with a status text a screen reader keeps.
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: building, boxes })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+    await screen.findByRole('group', { name: 'Pasos de Libretto' })
+    const steps = [...document.querySelectorAll('.seg6 > .stp')]
+    expect(steps).toHaveLength(6)
+    expect(document.querySelectorAll('.seg6 > .stp.c')).toHaveLength(1)
+    expect(steps.every((s) => s.querySelector('.sr-only')?.textContent?.trim())).toBe(true)
+  })
+
   it('the panel button folds and opens the Libretto panel', async () => {
     // W522: shown only below 1240 px, aria-expanded and aria-controls naming the aside, panel-open toggles, a box's code closes it.
     expect(decl('.panel-toggle').display).toBe('none')
