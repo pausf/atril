@@ -26,6 +26,10 @@ same rules the hook uses (`openBoxes`, `proseQuestion` from `resources/keepgoing
 - Q: Which old turn ends stay a wait? → A: one with stored questions (a stop after a question, W228's shape), one whose text after «Claude dice: » ends with a question under W219's `proseQuestion`, and one whose work has an open box under W217's `openBoxes`; a permission or question kind is not a turn end and is untouched (assumed; if wrong, a finished old work that ended on a rhetorical question keeps its card, the safe direction).
 - Q: Where is the work's folder read from? → A: the work's record (`path`), looked up by session only when the file is a candidate, so `hookState(session)` and `waitOf(session)` keep their signatures (assumed; if wrong, the callers pass the path instead).
 - Q: Is the state file rewritten as `done`? → A: no; main reads it as `done` and leaves the file alone, the hook stays its only writer (assumed; if wrong, a migration writes `done` once).
+- Q: (spec-reviewer F1) The stored text is flattened and clipped to 200 characters with «…»: is a clipped long message that ended in «?» a question? → A: no; W219's test runs on the stored text as it is, and a clipped one reads as not a question. The question in an old file is lost information, and the old files are a closed population (assumed; if wrong, such a work reads done and its question shows only in its text and terminal; the upgrade is reading the transcript, which the old file does not name).
+- Q: (spec-reviewer F2) A record whose `path` no longer exists? → A: keeps needing you: `openBoxes` cannot tell «nothing open» from «nothing to look at», so main checks the folder exists first (assumed).
+- Q: (spec-reviewer F5) Do the works that flip to done at launch notify? → A: no; the status poll's first pass only records (W15, «reopening Atril must not announce»); a flip after the first pass notifies as W15 says (assumed, read from status.ts).
+- Q: (stop before code) Carry on to phase 6? → A: yes, with the findings above folded in; CLAUDE.md's autonomy rule answers the stop (assumed).
 - Q: (phase 5) Which approach? → A: one predicate `finishedBefore220(session, file)` in status.ts, read by `hookState` and `waitOf` (assumed; alternatives in Approach).
 
 ## Outcomes
@@ -44,13 +48,14 @@ type is missing; new cases in `src/main/status.test.ts`; the criteria and the am
 - The hook (`resources/claude-hook.mjs`) and the state file format; rewriting state files from main.
 - A copy of `openBoxes` or `proseQuestion` in TypeScript (`src/main/flow/checklist.ts` counts boxes for the panel and stays as is).
 - Files the current hook wrote (with `blocks`): their turn ends are deliberate (W225, W228).
-- The renderer: it reads main's state and wait.
+- The renderer: the row, chip, sidebar and card read main's `agentState` and `waitOf`; `notificationBody` and `waitingLine` read the file only for text and for working states and need no rule.
 - A notice for the switch: entering `done` notifies as W15 already says.
 
 ## Constraints
 
 - Precedence in `hookState` stays: pause (W86) first, then W460 answered and W199 subagent, then this rule; W332 (merged) still outranks all in `agentState`.
-- Failing towards asking: no record, no `path`, or an unreadable folder means `openBoxes` finds nothing only when the folder truly has no changes; a missing record keeps `needs-you`.
+- Failing towards asking: a missing record or a `path` that no longer exists keeps `needs-you`.
+- No notice at launch: the status poll's first pass records states without notifying (W15); four works flipping to done at launch announce nothing.
 - `keepgoing.mjs` stays plain ESM the hook runs with `node`; main imports it as the tests already do.
 
 ## Prior decisions
@@ -69,9 +74,9 @@ type is missing; new cases in `src/main/status.test.ts`; the criteria and the am
 
 ## Verification criteria
 
-- **W580** When main reads a work's state file that holds `state: needs-you`, a turn end (W197's `kind: turn-end`, or its legacy text «Claude dice: …» / «Claude ha terminado»), no integer `blocks`, and no stored questions, and the text after «Claude dice: » is not a question under W219, and `openBoxes` finds no open box at the work's `path`, then `agentState` shall answer `done` and `waitOf` shall return null.
+- **W580** When main reads a work's state file that holds `state: needs-you`, a turn end (W197's `kind: turn-end`, or its legacy text «Claude dice: …» / «Claude ha terminado»), no integer `blocks`, and no stored questions, and the stored `text` with «Claude dice: » removed is not a question under W219's `proseQuestion` (a text clipped with «…» is not one), and the work's record has a `path` that exists where `openBoxes` finds no open box, then `agentState` shall answer `done` and `waitOf` shall return null.
   Proof: src/main/status.test.ts an old turn end with nothing open reads done
-- **W581** If such an old-style turn end has an open box at the work's `path`, stored questions, or a text that is a question under W219, or the work has no record, then `agentState` shall keep `needs-you` and `waitOf` shall keep its turn-end wait.
+- **W581** If such an old-style turn end has an open box at the work's `path`, stored questions, or a stored text that is a question under W219, or the work has no record, or its `path` no longer exists, then `agentState` shall keep `needs-you` and `waitOf` shall keep its turn-end wait. Ceiling: one test, each of the five cases asserted on its own file.
   Proof: src/main/status.test.ts an old turn end with a box or a question keeps needing you
 - **W582** While a state file carries an integer `blocks`, main shall read its state and wait as written, a `needs-you` turn end with no open box included.
   Proof: src/main/status.test.ts a current hook turn end is read as written
@@ -98,7 +103,7 @@ and electron-vite bundle it the same way. Gates: `pnpm -s typecheck`, `lint`, `t
 
 1. Cheap checks first, no I/O: `file.state === 'needs-you'`, `kindOfWait(file) === 'turn-end'`, `!Number.isInteger(file.blocks)`
    (add `blocks?: unknown` to `HookFile`), `questionsOf(file).length === 0`, `!proseQuestion(str(file.text).replace(/^Claude dice: /, ''))`.
-2. Only then `readRecords()`, find the record whose `session` matches; none → false. `openBoxes(rec.path).length === 0` → true.
+2. Only then `readRecords()`, find the record whose `session` matches; none, or `existsSync(rec.path)` false → false. `openBoxes(rec.path).length === 0` → true.
 3. `hookState`: after the W460/W199 line, `if (await finishedBefore220(session, file)) return 'done'`.
    `waitOf`: add `|| (await finishedBefore220(session, file))` to its null guard.
 
@@ -134,9 +139,14 @@ The `blocks` test: it is what keeps W225 and W228 deliberate waits from being sw
 
 ## Reviewer findings acted on
 
-(none yet)
+- F1 clipped text: W580 names the stored text and the clipped case; decision logged with its ceiling.
+- F2 missing folder: `existsSync(rec.path)` before `openBoxes`; W581 and its test carry the case.
+- F3 joined W581: ceiling named on the criterion.
+- F4 outcomes vs criteria: Scope says which readers follow main; box 2 observes row, chip and card.
+- F5 launch notices: Constraint added, from status.ts's first-pass rule.
+- Box 2's temp home: spelled out in the box.
 
 ## Checklist
 
-- [ ] `finishedBefore220` in status.ts read by `hookState` and `waitOf`, importing `openBoxes` and `proseQuestion`; three tests written red first · Closes: W580, W581, W582
-- [ ] drive the real app with a temp `ATRIL_HOME` holding an old-style state file on a work with no open box: the row reads done, no Go on card · waits on box 1 · Closes: W580
+- [x] `finishedBefore220` in status.ts read by `hookState` and `waitOf`, importing `openBoxes` and `proseQuestion`; three tests written red first · Closes: W580, W581, W582
+- [ ] drive the real app: a temp `ATRIL_HOME` with a registered scratch repo, a work opened through Atril (its record, worktree and tmux session), then its state file replaced by an old-style turn end (no `blocks`); pass = the row and chip read done and no Go on card shows; then an open box in the worktree brings needs-you and the card back · waits on box 1 · Closes: W580, W581
