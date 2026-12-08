@@ -139,7 +139,7 @@ describe('pause', () => {
     const { pauseAgent, agentState } = await import('./status')
     const a = await open('feat/loop')
     mkdirSync(join(home, 'state'), { recursive: true })
-    const write = (body: object): void => writeFileSync(join(home, 'state', `${a.session}.json`), JSON.stringify({ state: 'needs-you', at: 2, ...body }))
+    const write = (body: object): void => writeFileSync(join(home, 'state', `${a.session}.json`), JSON.stringify({ state: 'needs-you', at: 2, blocks: 0, ...body }))
     write({ kind: 'turn-end', repeat: 1, said: 'Espero la suite.' })
     const { run, sent } = await spied()
     expect(await pauseAgent(a.id, run)).toEqual({ ok: true })

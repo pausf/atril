@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
@@ -209,7 +209,7 @@ describe('status', () => {
 
 const say = (session: string, state: string, text?: string): void => {
   mkdirSync(join(home, 'state'), { recursive: true })
-  writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify({ state, at: 1, ...(text !== undefined && { text }) }))
+  writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify({ state, at: 1, blocks: 0, ...(text !== undefined && { text }) }))
 }
 const kill = (ws: WorkspaceView): void => void execFileSync('tmux', ['-L', sock, 'kill-session', '-t', ws.session])
 // tmux is read through a one-second snapshot: refresh until the pass has seen what changed.
@@ -364,7 +364,7 @@ async function spied(): Promise<{ run: Runner; sent: string[][] }> {
 }
 const wait = (session: string, body: object): void => {
   mkdirSync(join(home, 'state'), { recursive: true })
-  writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify({ state: 'needs-you', at: 1, ...body }))
+  writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify({ state: 'needs-you', at: 1, blocks: 0, ...body }))
 }
 const q = (question: string, labels: string[], multiSelect = false) => ({ question, header: question, multiSelect, options: labels.map((label) => ({ label, description: '' })) })
 const NOT_WAITING = { error: 'Ese agente ya no está esperando una respuesta.' }
@@ -978,5 +978,56 @@ describe('a merged work', () => {
     await status.refresh()
     expect(status.states()[ws.id]).toBe('done')
     expect(notify).not.toHaveBeenCalled()
+  }, 30_000)
+})
+
+describe('a finished work from an older hook', () => {
+  // W580–W582 (issue #21): a hook older than W220 wrote no `blocks`; main applies W220 itself.
+  const OLD = { kind: 'turn-end', text: 'Claude dice: PR abierta, todo hecho.', blocks: undefined }
+  const openBox = (path: string): void => {
+    mkdirSync(join(path, '.agents', 'changes', 'x'), { recursive: true })
+    writeFileSync(join(path, '.agents', 'changes', 'x', 'proposal.md'), '# x\n\n## Checklist\n\n- [x] done\n- [ ] next\n')
+  }
+
+  it('an old turn end with nothing open reads done', async () => {
+    const { agentState, waitOf } = await import('./status')
+    const ws = await open(SLEEP)
+    wait(ws.session, OLD)
+    expect(JSON.parse(readFileSync(join(home, 'state', `${ws.session}.json`), 'utf8'))).toMatchObject({ state: 'needs-you', kind: 'turn-end' })
+    expect(await agentState(ws)).toBe('done')
+    expect(await waitOf(ws.session)).toBeNull()
+    // The legacy text alone, before the hook wrote a kind, is a turn end too.
+    wait(ws.session, { text: 'Claude ha terminado', blocks: undefined })
+    expect(await agentState(ws)).toBe('done')
+  }, 30_000)
+
+  it('an old turn end with a box or a question keeps needing you', async () => {
+    const { agentState, waitOf } = await import('./status')
+    const ws = await open(SLEEP)
+    wait(ws.session, { ...OLD, questions: [q('¿Sigo?', ['Sí'])] })
+    expect(await agentState(ws)).toBe('needs-you')
+    wait(ws.session, { ...OLD, text: 'Claude dice: ¿Abro la PR?' })
+    expect(await agentState(ws)).toBe('needs-you')
+    expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end' })
+    openBox(ws.path)
+    wait(ws.session, OLD)
+    expect(await agentState(ws)).toBe('needs-you')
+    expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end' })
+    // A work whose folder is gone cannot be looked at, so it keeps asking.
+    const gone = await open(SLEEP, 'feat/gone')
+    wait(gone.session, OLD)
+    rmSync(gone.path, { recursive: true, force: true })
+    expect(await waitOf(gone.session)).toMatchObject({ kind: 'turn-end' })
+    // A state file with no work behind it is never guessed finished.
+    wait('atril-nobody', OLD)
+    expect(await waitOf('atril-nobody')).toMatchObject({ kind: 'turn-end' })
+  }, 30_000)
+
+  it('a current hook turn end is read as written', async () => {
+    const { agentState, waitOf } = await import('./status')
+    const ws = await open(SLEEP)
+    wait(ws.session, { ...OLD, blocks: 0 })
+    expect(await agentState(ws)).toBe('needs-you')
+    expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end' })
   }, 30_000)
 })

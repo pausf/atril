@@ -13,6 +13,7 @@ import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
 import { kindOf } from './avisos'
+import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
 
 export const stateDir = (): string => join(atrilHome(), 'state')
 /** W86: one file per paused session, written by main; main (Reanudar) or the hook (W87) removes it. */
@@ -39,6 +40,8 @@ interface HookFile {
   why?: unknown
   box?: unknown
   said?: unknown
+  /** W218: written on every write by a hook that knows W220; absent from older files (W580). */
+  blocks?: unknown
   /** Before W197: the first question's labels. */
   options?: unknown
   multiSelect?: unknown
@@ -132,18 +135,31 @@ export async function waitingLine(session: string): Promise<{ at: number; text: 
   return (await behindSubagent(session, file)) ? { at: file.at ?? 0, text: 'Esperando a un subagente' } : null // i18n-ignore: an activity line, localised when shown
 }
 
+/**
+ * W580 (issue #21): a turn end written before W220 by a hook that wrote no `blocks`, with no question and nothing
+ * open in its work, is what W220 would call done; an idle agent never sends the Stop that would rewrite it.
+ */
+async function finishedBefore220(session: string, file: HookFile): Promise<boolean> {
+  if (file.state !== 'needs-you' || kindOfWait(file) !== 'turn-end' || Number.isInteger(file.blocks)) return false
+  if (questionsOf(file).length > 0 || proseQuestion(str(file.text).replace(/^Claude dice: /, ''))) return false
+  const rec = (await readRecords()).find((r) => r.session === session)
+  // openBoxes cannot tell «nothing open» from «nothing to look at»: a work whose folder is gone keeps asking.
+  return rec !== undefined && existsSync(rec.path) && openBoxes(rec.path).length === 0
+}
+
 async function hookState(session: string): Promise<AgentState> {
   // W86: the mark outranks the hook's state until the hook removes it (UserPromptSubmit or needs-you) or Reanudar does.
   if (existsSync(pauseFile(session))) return 'paused'
   const file = await hookFile(session)
   if (isAnswered(session, file) || (await behindSubagent(session, file))) return 'working'
+  if (await finishedBefore220(session, file)) return 'done'
   return file.state === 'needs-you' || file.state === 'done' || file.state === 'working' ? file.state : 'working'
 }
 
 /** What a needs-you agent waits for (W200–W202); null otherwise. */
 export async function waitOf(session: string): Promise<AgentWait | null> {
   const file = await hookFile(session)
-  if (file.state !== 'needs-you' || isAnswered(session, file) || (await behindSubagent(session, file))) return null
+  if (file.state !== 'needs-you' || isAnswered(session, file) || (await behindSubagent(session, file)) || (await finishedBefore220(session, file))) return null
   const kind = kindOfWait(file)
   const p = file.permission as { tool?: unknown; summary?: unknown } | undefined
   return {

@@ -442,6 +442,12 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - ⌘J reaches the panel at every width; the tour never spotlights a corner.
 - Driven in the real app at 900, 1239, 1240, 1280 and 1920 px, with the numbers recorded in the PR.
 
+### A finished work from an older hook (finished-means-done, 8 dic 2026)
+
+- A work whose state file is an old-hook `needs-you` turn end, with no question and no open box in its folder, reads `done` in the row, chip and sidebar and shows no Go on card, from the first read after launch.
+- The same old file with an open box, stored questions or a prose question keeps reading `needs-you` with its card, as today.
+- Every file the current hook wrote (it carries `blocks`) reads exactly as today.
+
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
 - A work whose record is `merged` is not in «Trabajo en marcha», does not count there, and is in «Terminados» as a row: selecting it opens it like any other, «Quitar» closes it as before.
@@ -991,6 +997,19 @@ Out, named: folding the skipped steps into a summary card; skipping start-mode o
 
 **Never scoped out:** the panel button is a native `button` with `aria-expanded` and `aria-controls`, reachable by keyboard; ⌘J reaches a folded panel (W22); folded steps stay readable to a screen reader; texts go through `useT()`; colours only as tokens.
 
+### A finished work from an older hook (finished-means-done, 8 dic 2026)
+
+**In:** `src/main/status.ts` (the predicate, read by `hookState` and `waitOf`); `resources/keepgoing.d.mts` only if a
+type is missing; new cases in `src/main/status.test.ts`; the criteria and the amended ceiling in
+`.agents/specs/workspaces/spec.md`.
+
+**Out:**
+- The hook (`resources/claude-hook.mjs`) and the state file format; rewriting state files from main.
+- A copy of `openBoxes` or `proseQuestion` in TypeScript (`src/main/flow/checklist.ts` counts boxes for the panel and stays as is).
+- Files the current hook wrote (with `blocks`): their turn ends are deliberate (W225, W228).
+- The renderer: the row, chip, sidebar and card read main's `agentState` and `waitOf`; `notificationBody` and `waitingLine` read the file only for text and for working states and need no rule.
+- A notice for the switch: entering `done` notifies as W15 already says.
+
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
 In: `src/renderer/components/Sidebar.tsx`, `WorkspaceList.tsx`, `History.tsx`, the one shortcut line in `src/renderer/App.tsx`, their tests, the workspaces spec at landing, `CLAUDE.md` «Last landed».
@@ -1339,6 +1358,13 @@ Texts through `t()`.
 - Texts through `t()`, Spanish in `src/preload/i18n-es.ts` (scans S16/S19); colours as tokens.
 - jsdom has no layout, so the criteria below prove the rules and the wiring; what they produce is watched in the real-app drive (the ceiling W337 already names).
 - The window's `minWidth` is read from `src/main/index.ts` as text: `createWindow` needs Electron and no test starts it.
+
+### A finished work from an older hook (finished-means-done, 8 dic 2026)
+
+- Precedence in `hookState` stays: pause (W86) first, then W460 answered and W199 subagent, then this rule; W332 (merged) still outranks all in `agentState`.
+- Failing towards asking: a missing record or a `path` that no longer exists keeps `needs-you`.
+- No notice at launch: the status poll's first pass records states without notifying (W15); four works flipping to done at launch announce nothing.
+- `keepgoing.mjs` stays plain ESM the hook runs with `node`; main imports it as the tests already do.
 
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
@@ -2990,7 +3016,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - (2026-11-27, finished-means-finished) A `merged` record outranks the hook's state file and the pause mark in main's `agentState`: it reads `done`, alive or not (assumed; if wrong, a dead merged work would read «stopped»).
 - (2026-11-27, finished-means-finished) Becoming `done` because of a merge sends no notice (assumed).
 - (2026-11-27, finished-means-finished) Ceilings: a dead merged work still offers reopen in its header (read from `alive`); its `ask`/`idle` notices stored before the merge stay unread (V11) (assumed).
-- (2026-11-27, finished-means-finished) No «final report» heuristic: W220 already writes `done` for new Stops. Ceiling: a `needs-you` written by a hook older than W220, on a work that is finished but not merged, keeps reading «needs you» until its next Stop or its merge (assumed).
+- (2026-11-27, finished-means-finished) No «final report» heuristic: W220 already writes `done` for new Stops. Ceiling: a `needs-you` written by a hook older than W220, on a work that is finished but not merged, keeps reading «needs you» until its next Stop or its merge (assumed). Lifted 2026-12-08 by W580 (finished-means-done, issue #21): main applies W220 to such a file itself.
 - (2026-11-27, finished-means-finished) A merged work's card and header say «Merged» (W309's text) (assumed).
 
 #### Alternatives that lost
@@ -3267,6 +3293,33 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (phase 6, the drive at 900 and 1239 px) The header tools floated over the open drawer's tab row (the photo, not the numbers, showed it): how does the button stay clickable without overlap? → A: the button becomes a 22 px tab hanging from the top edge of `.body`, above the drawer, which starts 22 px below (assumed; replaces `.wtools` z-index 6). If wrong: a close button inside the drawer instead, in `FlowPanel`.
 - Q: (phase 6) `bocetos/novedades.html` and `bocetos/fase1-nucleo.html`, which CLAUDE.md says each landed function updates: → A: not updated (assumed): `bocetos/` is local-only on Pau's disk and absent from this worktree, so nothing there could be edited or checked; reported in phase 7. If wrong: Pau adds the section and the photos by hand from the PR's numbers.
 - Q: (stop before code) What of the cold review's other findings? → A: applied with that answer: descendant selectors (`.uno` is `display: contents`), the drawer measured against `.body`, the false MR-breakpoint claim removed, W77's folded clause proved by W521, ⌘J opens whatever the width, «one test holds every clause» on W521, W523 and W524, the `id` carried by the flow-status delta, and the Spec and Plan buttons of a hidden step out of tab and pointer reach (assumed: the issue asks for the current step only; if wrong, keep those two buttons visible and show more than one step).
+
+### A finished work from an older hook (finished-means-done, 8 dic 2026)
+
+- (2026-11-27, finished-means-finished) No «final report» heuristic from prose — **amended here**: the ceiling «a `needs-you` written by a hook older than W220 keeps reading needs you until its next Stop or its merge» is lifted by W580; still no guessing from the report's words beyond W219's question test.
+- (2026-12-08, finished-means-done) A file without an integer `blocks` predates W220 and is re-read under W220 in main; files with `blocks` are trusted as written (assumed).
+- (2026-12-08, finished-means-done) Main never rewrites the state file; the hook stays its only writer (assumed). Ceiling: every read of such a file runs `openBoxes` on the work folder (one readdir plus a few small reads per poll); fine for a handful of works, cache by mtime if it ever shows.
+- (2026-12-08, finished-means-done) The rules are imported from `resources/keepgoing.mjs`, never copied (the ask).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Rewrite old state files to `done` once at launch | A second writer of the hook's file, racing a live hook; and a migration for something a read can answer |
+| Port `openBoxes` to TypeScript, or reuse `flow/checklist.ts` | Two definitions of «open box» drift; the ask says share; checklist.ts counts per change for the panel, not the repo-wide W217 scan |
+| Apply the rule to every turn end, `blocks` or not | Would turn W225's cap and W228's stop-after-permission into `done`, both deliberate waits |
+| Pass `ws.path` into `hookState`/`waitOf` | Changes four call sites (index.ts, quickReplies, pause, resume) for a lookup needed only on the rare candidate file |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: How does main tell a file written before W220 from a turn end the current hook wrote on purpose (W225 cap or pause with open boxes, W228 a stop after a question or permission)? → A: the current hook writes an integer `blocks` on every write (W218, introduced with W217–W220); a file without it predates W220. Only those files are re-read under W220 (assumed; if wrong, a file from a hook between W218 and W220 would keep its needs-you, which no hook in the history wrote).
+- Q: Which old turn ends stay a wait? → A: one with stored questions (a stop after a question, W228's shape), one whose text after «Claude dice: » ends with a question under W219's `proseQuestion`, and one whose work has an open box under W217's `openBoxes`; a permission or question kind is not a turn end and is untouched (assumed; if wrong, a finished old work that ended on a rhetorical question keeps its card, the safe direction).
+- Q: Where is the work's folder read from? → A: the work's record (`path`), looked up by session only when the file is a candidate, so `hookState(session)` and `waitOf(session)` keep their signatures (assumed; if wrong, the callers pass the path instead).
+- Q: Is the state file rewritten as `done`? → A: no; main reads it as `done` and leaves the file alone, the hook stays its only writer (assumed; if wrong, a migration writes `done` once).
+- Q: (spec-reviewer F1) The stored text is flattened and clipped to 200 characters with «…»: is a clipped long message that ended in «?» a question? → A: no; W219's test runs on the stored text as it is, and a clipped one reads as not a question. The question in an old file is lost information, and the old files are a closed population (assumed; if wrong, such a work reads done and its question shows only in its text and terminal; the upgrade is reading the transcript, which the old file does not name).
+- Q: (spec-reviewer F2) A record whose `path` no longer exists? → A: keeps needing you: `openBoxes` cannot tell «nothing open» from «nothing to look at», so main checks the folder exists first (assumed).
+- Q: (spec-reviewer F5) Do the works that flip to done at launch notify? → A: no; the status poll's first pass only records (W15, «reopening Atril must not announce»); a flip after the first pass notifies as W15 says (assumed, read from status.ts).
+- Q: (stop before code) Carry on to phase 6? → A: yes, with the findings above folded in; CLAUDE.md's autonomy rule answers the stop (assumed).
+- Q: (phase 5) Which approach? → A: one predicate `finishedBefore220(session, file)` in status.ts, read by `hookState` and `waitOf` (assumed; alternatives in Approach).
 
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
@@ -4482,6 +4535,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/tutorial.test.ts a tour step whose target has no box shows no spotlight
 - **W526** `createWindow` shall set `minWidth` to 900.
   Proof: src/main/window.test.ts the window can shrink to 900 px
+
+### A finished work from an older hook (finished-means-done, 8 dic 2026)
+
+- **W580** When main reads a work's state file that holds `state: needs-you`, a turn end (W197's `kind: turn-end`, or its legacy text «Claude dice: …» / «Claude ha terminado»), no integer `blocks`, and no stored questions, and the stored `text` with «Claude dice: » removed is not a question under W219's `proseQuestion` (a text clipped with «…» is not one), and the work's record has a `path` that exists where `openBoxes` finds no open box, then `agentState` shall answer `done` and `waitOf` shall return null.
+  Proof: src/main/status.test.ts an old turn end with nothing open reads done
+- **W581** If such an old-style turn end has an open box at the work's `path`, stored questions, or a stored text that is a question under W219, or the work has no record, or its `path` no longer exists, then `agentState` shall keep `needs-you` and `waitOf` shall keep its turn-end wait. Ceiling: one test, each of the five cases asserted on its own file.
+  Proof: src/main/status.test.ts an old turn end with a box or a question keeps needing you
+- **W582** While a state file carries an integer `blocks`, main shall read its state and wait as written, a `needs-you` turn end with no open box included.
+  Proof: src/main/status.test.ts a current hook turn end is read as written
 
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
