@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import type { HistoryEntry, HistorySteps } from '../../preload/api'
 import { stagesOf } from '../flow/stages'
 import { useT, type T } from '../ui'
@@ -57,8 +57,8 @@ function age(t: T, closedAt: number): string {
   return n <= 0 ? t('today') : t('{n} d ago', { n })
 }
 
-/** W96: what was removed from Trabajo, newest first; absent until there is something. */
-export function History() {
+/** W96: what was removed from Trabajo, newest first, after the `finished` merged works' rows it is given; absent until there is something. */
+export function History({ finished = 0, children }: { finished?: number; children?: ReactNode }) {
   const t = useT()
 
   const [entries, setEntries] = useState<HistoryEntry[]>([])
@@ -76,7 +76,7 @@ export function History() {
       off()
     }
   }, [])
-  if (entries.length === 0) return null
+  if (entries.length === 0 && finished === 0) return null
 
   const stages = stagesOf(t)
   const stageLabel = (e: HistoryEntry): string | undefined =>
@@ -84,7 +84,8 @@ export function History() {
   const shown = entries.slice(0, SHOWN)
   const top = slowest(shown)
   return (
-    <FoldSection id="history" title={t('Finished')} count={entries.length} defaultFolded>
+    <FoldSection id="history" title={t('Finished')} count={entries.length + finished} defaultFolded>
+      {children}
       {top && (
         <p className="hist-slowest">
           {t('Where most time goes: {step} (median {d})', { step: stepLabel(t, top.step), d: short(t, top.median) })}

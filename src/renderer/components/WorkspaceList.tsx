@@ -115,7 +115,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
             <StateLabel state={stateOf(states, w)} merged={w.merged} />
             <RadarLine hits={radar[w.id]} />
             {runningCount(subs[w.id]) > 0 && <span className="ws-subs">{runningCount(subs[w.id]) === 1 ? t('1 subagent') : t('{n} subagents', { n: runningCount(subs[w.id]) })}</span>}
-            {latest[w.id] && !asking.has(w.id) && (
+            {latest[w.id] && !asking.has(w.id) && !w.merged && (
               <span className="ws-act" title={latest[w.id] && localiseActivity(latest[w.id]!.text, t)}>
                 {latest[w.id] && localiseActivity(latest[w.id]!.text, t)}
               </span>

@@ -448,6 +448,12 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - The same old file with an open box, stored questions or a prose question keeps reading `needs-you` with its card, as today.
 - Every file the current hook wrote (it carries `blocks`) reads exactly as today.
 
+### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
+
+- A work whose record is `merged` is not in «Trabajo en marcha», does not count there, and is in «Terminados» as a row: selecting it opens it like any other, «Quitar» closes it as before.
+- Its row says «Fusionada» and no activity line, so it no longer says «Claude te necesita».
+- With three merged works the live ones sit at the top again.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1004,6 +1010,19 @@ type is missing; new cases in `src/main/status.test.ts`; the criteria and the am
 - The renderer: the row, chip, sidebar and card read main's `agentState` and `waitOf`; `notificationBody` and `waitingLine` read the file only for text and for working states and need no rule.
 - A notice for the switch: entering `done` notifies as W15 already says.
 
+### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
+
+In: `src/renderer/components/Sidebar.tsx`, `WorkspaceList.tsx`, `History.tsx`, the one shortcut line in `src/renderer/App.tsx`, their tests, the workspaces spec at landing, `CLAUDE.md` «Last landed».
+
+Out, named:
+- No change in main, in `merged` detection (W306/W307) or in the state (W313/W332).
+- No auto-removal of a merged work, no auto-unfold of «Terminados».
+- The «All agents» cards (`AgentsOverview`), the focus bar and «Up next» keep their own rules (W333, W336); a merged card there is not touched.
+- The ⌘K palette keeps listing every work.
+- No new texts: every string already exists in `t()` and `i18n-es.ts`.
+
+Never scoped out: «Quitar» stays reachable on a merged row (the issue says so); the row stays a real button reachable by keyboard.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1346,6 +1365,11 @@ Texts through `t()`.
 - Failing towards asking: a missing record or a `path` that no longer exists keeps `needs-you`.
 - No notice at launch: the status poll's first pass records states without notifying (W15); four works flipping to done at launch announce nothing.
 - `keepgoing.mjs` stays plain ESM the hook runs with `node`; main imports it as the tests already do.
+
+### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
+
+- Texts through `t()`; colours as tokens (no new ones needed). Tests in jsdom with `mockApi`; criterion ids W560+.
+- `Governs:` of workspaces already covers `src/renderer/**` (minus `settings`, `inbox`, `flow`, `mr`, `avisos`, `skills`, `crash`); `Sidebar`, `WorkspaceList`, `History` and `App.tsx` are inside it.
 
 ## Prior decisions
 
@@ -3297,6 +3321,36 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (stop before code) Carry on to phase 6? → A: yes, with the findings above folded in; CLAUDE.md's autonomy rule answers the stop (assumed).
 - Q: (phase 5) Which approach? → A: one predicate `finishedBefore220(session, file)` in status.ts, read by `hookState` and `waitOf` (assumed; alternatives in Approach).
 
+### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
+
+- W309, W313, W332, W336 stand; W309 is amended only to add the activity line.
+- W96 stands, amended to hold merged works.
+- All `(assumed)` answers in the decision log above, each with what changes if it is wrong.
+- Root cause (8 dec 2026): the subtitle is the latest-activity line, not the state label; the list is `Sidebar` handing all records to one list. W309's proof seeded no activity, so it could never fail on the subtitle.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| One `WorkspaceList` rendering both groups and owning the «Finished» fold | Moves `History`'s fold, its empty rule and its tests into the list; no behaviour gained, larger diff. |
+| Main closes a merged work into a history line by itself | Stops an agent nobody asked to stop; the issue says the agent stays openable from Finished. |
+| Keep merged rows in place and only sort them last | The issue asks for «Finished»; the count and the fold would still say they are in progress. |
+
+#### Decision log, answers as given (2026-12-08)
+- Q: Interview? → A: zero questions; the issue and the code settle the shape, the rest is assumed below (the repo's autonomy rule: don't ask, take the recommended option and mark it).
+- Q: What is «Finished» for a merged work: the existing «Terminados» section, or a new group? → A: the existing section (W96): the issue names it, and one «Finished» is what the person already knows (assumed). If wrong: a second group beside it, same rows.
+- Q: Does moving to Finished mean closing the work (agent stopped, history line)? → A: no: it stays a live record whose row only changes section, because the issue says its agent «can still be opened from there»; «Remove» still closes it into a history line (W95, W136) (assumed). If wrong: main would remove merged works by itself, which stops agents nobody asked to stop.
+- Q: Is the section unfolded when it holds a merged work? → A: no: it keeps W96's «folded by default», and a person's own fold choice is kept; the count tells how many are in it (assumed). If wrong: one condition on `defaultFolded`.
+- Q: What does a merged row drop, exactly? → A: the activity line (`.ws-act`) and nothing else: branch, repo line, «Merged», radar lines and subagent count stay as W309 left them (assumed). If wrong: hide more in the same `merged` condition.
+- Q: ⌘1–⌘9 pick `workspaces[index]`, which would no longer match the visible order once merged works leave the list. → A: they pick the n-th work that is not merged, so the shortcut matches «Work in progress» (assumed). If wrong: a merged work reachable by shortcut again means indexing all records and sorting merged last.
+- Q: (phase 5 fork) How do the merged rows get into «Terminados»? → A: `Sidebar` splits the records by `merged`; the live ones go to the existing «Work in progress» `WorkspaceList`, the merged ones to a second `WorkspaceList` passed as `children` of `History`, which learns to show itself and count for them (assumed, recommended: the rows, their hooks, W136's confirmation and «Remove» are reused as they are, about 25 lines). Rejected: (B) one `WorkspaceList` rendering both groups and owning the fold: moves `History`'s fold and its tests into the list for no behaviour gained; (C) main closing merged works into history lines: stops agents the issue says stay openable. If wrong: B, same criteria.
+- Q: (review-spec) Where do the merged rows sit against W173's «Where most time goes» line? → A: first in the fold, then that line, then the history lines; W173 is amended to say the line leads the history lines, not the whole fold (assumed). If wrong: the line first, one reorder in `History.tsx`.
+- Q: (review-spec) W136's sentence «…the work moves to Finished» on a merged row, which is already in Finished? → A: left as it is (assumed): the work does become a history line; a merged-specific sentence would be a new text key for no behaviour. If wrong: one `t()` key and its Spanish entry, chosen by `w.merged`.
+- Q: (review-spec) A work that merges while its «Close» confirmation is open in «Work in progress»? → A: the row moves to the other list and the confirmation goes with it; the person presses «Remove» again (assumed, accepted: it stops nothing and loses nothing).
+- Q: (review-spec) ⌘K? → A: the palette keeps listing every work, merged included; only ⌘1–⌘9 change (assumed). If wrong: the palette filter joins W562.
+- Q: (review-spec) Stop before code: carry on? → A: the findings are acted on below and the stop is answered by the repo's autonomy rule («don't ask, take the recommended option»), not by a person (assumed). Acted on: W560's «count» named as the title's count; W561 split into W561 (what the row shows) and W563 (select and remove); empty-list clause added as W564; «ahead of the history lines» owned by W96 only; the 20-line cap named as history lines only; W309 now «whatever its text» and «in either section»; W173 amended; W562 says which order to seed. Noted, no change: Box 4 does not name W562 or W96 on purpose; Governs: untouched.
+- Q: Does the «Work in progress» empty text show when every work is merged? → A: yes, it is the list's own empty state (W97's «Primeros pasos» keeps reading all records, so it does not appear) (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -3789,11 +3843,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   removal, the line appended only after it succeeds, a failed removal appending nothing and a failed append not
   failing the removal; review sessions shall append nothing. One test holds a case per clause.
   Proof: src/main/history.test.ts a removed workspace leaves one history line
-- **W96** While history has lines, Trabajo shall show a «Terminados» section, folded by default (W28),
-  its count the number of lines, with the 20 newest, each with its branch, repo, stage, «duró» as «< 1 min» /
-  «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy»
-  or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
-  Proof: src/renderer/history.test.ts finished works show in their own section
+- **W96** While history has lines or a work is `merged`, Trabajo shall show a «Terminados» section, folded by default (W28), its count the number of history lines plus the number of merged works, with the rows of all the merged works first (the 20-line cap is the history's only) and then the 20 newest history lines, each line with its branch, repo, stage, «duró» as «< 1 min» / «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy» or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
+  Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
 ### First steps (first-run-setup, 10 nov 2026)
 
 - **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
@@ -4091,9 +4142,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
   Proof: src/main/history.test.ts a closed work records the time of each step
   Proof: src/main/history.test.ts missing marks leave their steps out
-- **W173** Terminados shall show, under each entry with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and at the top of the unfolded list, when at least three of the 20 newest entries have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the entries that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
-  Proof: src/renderer/history.test.ts each finished work shows its steps and the slowest one leads
-
+- **W173** Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
+  Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
 ### QA on the MR (qa-to-mr, 11 nov 2026)
 
 - **W170** When «Publicar en la MR» is pressed for a workspace that has its MR (Decision log), main shall post one general comment on that MR: «Pruebas en vivo con Atril · {target}» (or without « · {target}» when there is none), one line per criterion «{Pasa|Falla|Sin probar} · {criterion text}», each failing one followed by a quoted line (`> `) with its note or else its last step, and «Las capturas están en Atril.» — all in the app's language; the screen then shows «Publicado en la MR» with a link to the MR and the button becomes «Publicar de nuevo».
@@ -4368,7 +4418,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state and no agent card even while its agent waits for the person; «Remove» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Remove» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -4494,3 +4544,16 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts an old turn end with a box or a question keeps needing you
 - **W582** While a state file carries an integer `blocks`, main shall read its state and wait as written, a `needs-you` turn end with no open box included.
   Proof: src/main/status.test.ts a current hook turn end is read as written
+
+### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
+
+- **W560** While a work's record is `merged`, «Trabajo en marcha» shall hold no row for it and the count in its section title shall be the number of works that are not merged, folded or not.
+  Proof: src/renderer/sidebar.test.ts a merged work leaves Work in progress and its count
+- **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Quitar».
+  Proof: src/renderer/sidebar.test.ts a merged work is a row in Finished
+- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
+  Proof: src/renderer/sidebar.test.ts a merged work in Finished opens and is removed
+- **W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97).
+  Proof: src/renderer/sidebar.test.ts with every work merged Work in progress is empty and no first steps show
+- **W562** When the person presses ⌘1 to ⌘9, the window shall select the n-th work that is not merged, in the order of «Trabajo en marcha».
+  Proof: src/renderer/focus.test.ts a digit shortcut skips merged works (seeded with a merged work first, so ⌘1 must reach the second record)
