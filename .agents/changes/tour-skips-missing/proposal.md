@@ -1,6 +1,7 @@
 # tour-skips-missing
 
 Tracker: GitHub pausf/atril#18 (label `dogfood`). Type: **bug** — something already built behaves wrong.
+Targets: workspaces
 
 ## Ask (verbatim, issue #18 "Tour shows steps that point at nothing on a first launch")
 
@@ -11,3 +12,62 @@ Tracker: GitHub pausf/atril#18 (label `dogfood`). Type: **bug** — something al
 > Found in a QA tour of the app (finding 3).
 
 Run instruction: full Libretto flow, criterion ids W540 and up, drive the real app with a temp `ATRIL_HOME` to prove a first launch skips them, open a PR against main with "Fixes #18", never merge, never push anywhere but pausf/atril.
+
+## Reading
+
+Bug. Observed (reporter): first launch, no works → six steps point at nothing; the card floats centred over an empty terminal explaining parts that do not exist yet. Expected: those steps are skipped so the count and the "3 min" match what can be seen. Produced by `src/renderer/tour/Tour.tsx`: `measure()` sets `box = null` when `document.querySelector('[data-tour=…]')` finds nothing, and the render path for `box === null` is `.tip.centred`, so the step is shown anyway. W23 *permitted* it: "showing the step centred when it is not [on screen]". The criterion that would have caught it is W23's own clause, which is wrong, so W23 is amended and W540–W542 are new. Owner: `workspaces` (`Governs: src/renderer/**`).
+
+## Decision log
+
+### Session 2026-12-08
+- Q: skip the steps with no target, or fold them into one summary step (the issue allows both)? → A: skip them (assumed: smaller, and a summary step is one more card about things that are not there; if wrong, add one centred step after the skipped ones)
+- Q: which steps are skippable? → A: only the ones whose target can be absent: next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor. Each gets `optional: true` in `Tour.tsx` (assumed: the issue names the first four plus start-mode and mr-tools; doctor is absent whenever no tool is missing, the same defect)
+- Q: start-mode and palette never have an element by design (a dialog and an overlay). Skip them too? → A: no, they stay centred (assumed: skipping a step that can never have a target deletes it from the tour for everyone, and the issue's remedy is "steps whose target is missing"; the issue also lists start-mode, so if Pau wants it gone too, mark it `optional` and drop it from W23's centred clause)
+- Q: where is "missing" decided? → A: on the Work screen at the moment "Show me" is pressed (it is always mounted, so the total is right from step 1), and on arrival at a step of another screen (those mount only when visited; today that is mr-tools alone) (assumed)
+
+## Outcomes
+
+- A first launch with no works shows the tour without next-up, stages, flow-checklist, flow-subagents, doctor and mr-tools: each remaining step has its element highlighted, except start-mode and palette, which stay centred by design.
+- "Step n of N" and the dots count only the steps that are shown, so N is what the person will actually see.
+- Next and Back (and the arrow keys) never land on a skipped step.
+- With everything present (works, MRs, a missing tool) the tour is the same 25 steps as today.
+
+## Scope boundaries
+
+In: `src/renderer/tour/Tour.tsx` (an `optional` flag on six steps, the skipping, the count); `src/renderer/tutorial.test.ts`; W23's text and W540–W542 in `workspaces`.
+
+Out, named: folding the skipped steps into a summary card; skipping start-mode or palette; rewriting any step text; making the optional elements appear (no demo data in an empty app); the "3 min" copy in the welcome (it stays one i18n key, and the shorter tour only makes it truer); a "show again when there is something" tour. Never scoped out and honoured: keyboard operation (W25) and the text of every step are untouched.
+
+## Constraints
+
+- Texts go through `t()`/`useT()`; no new string is needed (the count reuses «Step {n} of {total}»).
+- Only the Work screen is mounted from launch (`hidden` when another screen is active); Tasks, MR, Libretto, QA, Notices and Settings mount when visited (`App.tsx`), so their elements cannot be checked up front.
+- `startAt` (dev snapshots) indexes the full `stepsOf()` list and keeps doing so.
+- The real-app proof uses a temp `ATRIL_HOME`, never `~/.atril`, an unlikely CDP port and `attachVerified` (CLAUDE.md).
+
+## Prior decisions
+
+- 2026-11-09 (tour-new-screens): a change that adds a rail screen or a primary control owes W23 a step; W23's proof lists the targets. This change removes none of them.
+- 2026-11-10 (expand-tour): tutorial copy is a claim about the code; no copy changes here.
+- W23 (existing): start-mode and palette never have an element and show centred. Kept.
+- The decisions logged above, 2026-12-08, all assumed (project autonomy rule): skip not fold; six optional steps; start-mode and palette stay; missing decided on Work at start and on arrival elsewhere.
+- Stale in W23 and left for the amendment to fix: it says «24 steps» and lists a `flow-changes` target that no longer exists in `Tour.tsx` (25 steps).
+
+## Task breakdown
+
+- Prove it red: a first-launch case with no works asserting the six steps never show, and the count.
+- Mark the six steps `optional`; skip at start and on arrival; count the shown ones.
+- Keep the all-present case at 25 steps (existing test).
+- Drive the real app on a temp `ATRIL_HOME`; photo; update `bocetos/novedades.html` and `fase1-nucleo.html`.
+- Amend W23, add W540–W542, land.
+
+## Verification criteria
+
+- **W23 (amended)** When Atril launches for the first time, it shall run the tutorial over the 25 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; start-mode and palette never have one and show centred, and the steps whose target is missing are skipped (W540). One test holds a case per clause.
+  Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element on screen when the tutorial reaches it, then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back.
+  Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+- **W541** While the tutorial runs, the step counter and the dots shall count only the steps that are shown, so the last step reads «Paso N de N».
+  Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
+- **W542** If every optional target is on screen, then the tutorial shall show all 25 steps.
+  Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
