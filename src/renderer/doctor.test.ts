@@ -120,6 +120,7 @@ describe('doctor install', () => {
     await user.click(await screen.findByRole('button', { name: '1 herramienta por instalar' }))
     const alert = await screen.findByRole('alert')
     expect(alert.querySelector('b')!.textContent).toBe('No he podido comprobar tus herramientas.')
+    expect(alert.textContent).toContain('No sé qué herramientas te faltan.')
     expect(alert.querySelector('code')!.textContent).toBe('spawn ENOENT')
     await user.click(within(alert).getByRole('button', { name: 'Volver a comprobar' }))
     await waitFor(() => expect(doctor).toHaveBeenCalledTimes(2))

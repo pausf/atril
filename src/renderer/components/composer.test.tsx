@@ -118,6 +118,7 @@ describe('composer', () => {
     await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Volver a abrir' }))
     await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('tmux no ha podido arrancar el agente.'))
     expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('no server')
+    expect(screen.getByRole('alert').textContent).toContain('Su agente no sigue hasta que lo vuelvas a abrir.')
     await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Abrir en Terminal' }))
     expect(window.atril.workspaces.terminal).toHaveBeenLastCalledWith({ id: 'w1' })
   })

@@ -54,7 +54,7 @@ export function DoctorChip({ problems, openRequest = 0, onRecheck }: { problems:
           {problems.map((p) =>
             p.tool === 'doctor' ? (
               // W659: the doctor itself failed: nothing to install, only to check again.
-              <Problem key={p.tool} what={p.problem ?? ''} fix={t('Check again')} onFix={onRecheck} detail={p.detail ?? ''} />
+              <Problem key={p.tool} what={p.problem ?? ''} cant={t("I don't know which tools you are missing.")} fix={t('Check again')} onFix={onRecheck} detail={p.detail ?? ''} />
             ) : (
               <div className="doctor-item" key={p.tool}>
                 <b>{p.tool}</b>

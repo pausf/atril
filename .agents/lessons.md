@@ -683,3 +683,9 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · plain-errors-rest · 2
+The first contract put every new criterion in `workspaces` «the way W150 spans services», but W150's code lives in workspaces and these lived in inbox, skills and settings, which workspaces' `Governs:` excludes. The cold spec-reviewer caught it. Rule: a criterion goes in the capability whose `Governs:` holds the file it changes, whatever its id letter.
+
+## 2026-12-09 · plain-errors-rest · 6
+The doctor's new `Problem` shipped without a `cant` because its criterion named none; the work-reviewer caught it. Rule: an error criterion names all three parts (what, what it stops, the button) or says why one is left out.

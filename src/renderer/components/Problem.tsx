@@ -87,7 +87,7 @@ export function ReplyProblem({ workspaceId, what, gone, cant, onRetry, onReopene
     return (
       <Problem
         what={refusal.error}
-        cant={cant}
+        cant={t('Its agent does not go on until you reopen it.')}
         fix={fixLabel(t, refusal.fix)}
         onFix={() =>
           sharedFix(refusal.fix, openSettings) ||

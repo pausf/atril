@@ -463,6 +463,7 @@ export const ES: Record<string, string> = {
   "I couldn't read your Jira connection.": 'No he podido leer tu conexión de Jira.',
   "I couldn't check the Jira token. It was not saved.": 'No he podido comprobar el token de Jira. No se ha guardado.',
   "I couldn't check your tools.": 'No he podido comprobar tus herramientas.',
+  "I don't know which tools you are missing.": 'No sé qué herramientas te faltan.',
   'Open Keychain Access': 'Abrir Acceso a Llaveros',
   'git could not put the idea in the queue.': 'git no ha podido poner la idea en la cola.',
   'git could not mark the idea as started.': 'git no ha podido marcar la idea como empezada.',

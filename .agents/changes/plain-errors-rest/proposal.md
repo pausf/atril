@@ -59,6 +59,8 @@ A **bug** across already-built screens: the error rule in `CLAUDE.md` (and W130�
 - `openWorktree` already undoes the folder and the branch when `prepare` refuses (W102): that stays; only the shape of what it answers changes.
 - Electron serialises an IPC rejection as an `Error` whose `message` starts «Error invoking remote method '<channel>': »; jsdom tests have no Electron, so they reject with that text by hand.
 
+- (2026-12-09, work-reviewer) The doctor's problem had no «what it stops»: it now says «No sé qué herramientas te faltan.»; a reopen refusal says W143's consequence, not the reply's.
+
 ## Prior decisions
 
 - 2026-12-09, Pau's brief: every error is a `Problem`; reopen through the existing reopen path (W141–W143); ids are the next free W range.
@@ -80,11 +82,11 @@ A **bug** across already-built screens: the error rule in `CLAUDE.md` (and W130�
   Proof: src/main/libretto.test.ts a failed git step in Libretto says what it could not do and folds git's words
 - **W653** When the Libretto screen gets a refusal with `fix` (W652, or a W131-style refusal from starting), it shall show it as a `Problem` — below the box for a queue, under the idea's row for its actions — with «La idea no está en la cola.» (queue), «No he creado el trabajo.» (start) or «La idea sigue como estaba.» (edit, drop, to Jira), the fix's button (`terminal` opens Terminal at the repo, `settings` and `git` as W159; any other fix shows no button) and the detail folded; if its IPC call rejects, it shall show «No he podido leer el Libretto de este repo.» / «No puedo enseñarte su cola.», «No he podido poner la idea en la cola.» / «Tu texto sigue en el cuadro.», or «No he podido hacer eso con la idea.» / «La idea sigue como estaba.», with «Volver a intentar» that repeats the same call and the rejection as W654 folds it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts libretto errors are problems with their fix
-- **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
+- **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» / «No sé qué herramientas te faltan.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
   Proof: src/renderer/doctor.test.ts a doctor that could not check offers to check again
 - **W660** When answering a card, composing, pausing or resuming finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
   Proof: src/main/status.test.ts a reply to a gone agent offers to reopen it
-- **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
+- **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
   Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
   Proof: src/renderer/components/agentcard.test.tsx a gone answer offers to reopen
 ## Approach
