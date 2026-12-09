@@ -8,11 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`rows-and-welcome` (9 Dec, findings #41–#42 and #5, W820–W824, W720/W540/F38 amended): the row names the model, not «claude»; «Jira: sin conectar»
-only in the sidebar (no top chip, tour skips «Tu sesión»); done boxes fold into «✓ N casillas hechas»; a shortcuts line under the terminal; the welcome shows icon and chain.
+`stop-approval-card` (9 Dec, two ★ ideas, W870–W874, N1/W760 amended): a work at the
+stop before code reads «Lista para aprobar»; «Revisar y aprobar» opens the proposal's sections with «Seguir»/«Cambiar el documento»/«Parar»;
+«Qué me toca» starts with «N por aprobar ›».
 
-Before it, `one-screen-header` (9 Dec, finding #22, W780–W782): Tareas, MR, Libretto, QA, Avisos, Skills and Ajustes share `ScreenHeader`
-(title, count, actions right, description) and one `.tasks-screen` box (28/36 padding, 1100 px); the opened MR page keeps M43's width.
+Before it, `rows-and-welcome` (9 Dec, findings #41–#42 and #5, W820–W824, W720/W540/F38 amended): the row names the model, not «claude»; «Jira: sin conectar»
+only in the sidebar; done boxes fold into «✓ N casillas hechas»; a shortcuts line under the terminal; the welcome shows icon and chain.
 
 ## Next
 
@@ -33,6 +34,7 @@ Before it, `one-screen-header` (9 Dec, finding #22, W780–W782): Tareas, MR, Li
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules

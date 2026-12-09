@@ -1,0 +1,84 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AgentWait, FlowStage, WaitQuestion, WorkspaceView } from '../preload/api'
+import { run } from './run'
+import { cleanTmp, git, tmp } from './test-helpers'
+import { stopOf } from './stop'
+
+const q = (labels: string[], multiSelect = false): WaitQuestion => ({ question: '¿Seguimos?', header: 'Parada', multiSelect, options: labels.map((label) => ({ label, description: '' })) })
+const ask = (questions: WaitQuestion[], next = 0): AgentWait => ({ kind: 'question', questions, next, idle: false })
+const building = (closed: number, total = 4): FlowStage => ({ stage: 'construir', change: 'c', others: [], checklist: { file: 'proposal.md', total, closed } })
+const STOP = ['Carry on to phase 6 — box 1 (Recommended)', 'Change the document first', 'Stop here']
+
+describe('stop', () => {
+  it('a stop is a stop-worded question before the first box', () => {
+    // The skill's three options: the recommended one approves, «Stop here» halts.
+    expect(stopOf(ask([q(STOP)]), building(0))).toEqual({ question: 0, approve: 0, halt: 2 })
+    // Spanish words, the mark elsewhere, «Para» followed by a non-letter.
+    expect(stopOf(ask([q(['Cambiar el documento', 'Seguir con la fase 6 (Recomendado)', 'Para aquí'])]), building(0))).toEqual({ question: 0, approve: 1, halt: 2 })
+    for (const word of ['STOP', 'halt now', 'Parar', 'Detener', 'detente ya', 'Stop'])
+      expect(stopOf(ask([q(['Go on', word])]), building(0))?.halt).toBe(1)
+    // No mark: the first option approves.
+    expect(stopOf(ask([q(['Build it', 'Stop'])]), building(0))).toEqual({ question: 0, approve: 0, halt: 1 })
+    // The question due now is the one read.
+    expect(stopOf(ask([q(['A', 'B']), q(STOP)], 1), building(0))).toEqual({ question: 1, approve: 0, halt: 2 })
+
+    // No stop: a word that only starts with the letters, no stop option, the approve option is the stop one.
+    expect(stopOf(ask([q(['Go on', 'Paragraph first'])]), building(0))).toBeUndefined()
+    expect(stopOf(ask([q(['Go on', 'Stopwatch'])]), building(0))).toBeUndefined()
+    expect(stopOf(ask([q(['Go on', 'Change the document'])]), building(0))).toBeUndefined()
+    expect(stopOf(ask([q(['Stop here (Recommended)', 'Go on'])]), building(0))).toBeUndefined()
+    expect(stopOf(ask([q(['Stop', 'Go on'])]), building(0))).toBeUndefined()
+    // Multi-select, no question due now, not a question.
+    expect(stopOf(ask([q(STOP, true)]), building(0))).toBeUndefined()
+    expect(stopOf(ask([q(STOP)], 1), building(0))).toBeUndefined()
+    expect(stopOf({ kind: 'permission', questions: [q(STOP)], next: 0, idle: false }, building(0))).toBeUndefined()
+    // The stage: a closed box, no boxes, another stage, no stage.
+    expect(stopOf(ask([q(STOP)]), building(1))).toBeUndefined()
+    expect(stopOf(ask([q(STOP)]), building(0, 0))).toBeUndefined()
+    expect(stopOf(ask([q(STOP)]), { stage: 'plan', change: 'c', others: [] })).toBeUndefined()
+    expect(stopOf(ask([q(STOP)]), null)).toBeUndefined()
+  })
+
+  describe('wait', () => {
+    let home: string
+    beforeEach(() => {
+      home = tmp()
+      process.env['ATRIL_HOME'] = home
+      vi.resetModules()
+    })
+    afterEach(() => {
+      delete process.env['ATRIL_HOME']
+      cleanTmp()
+    })
+
+    it('the wait carries the stop only at the work stage', async () => {
+      const path = tmp()
+      git(path, 'init', '-q')
+      writeFileSync(join(path, 'a.txt'), 'x')
+      git(path, 'add', '.')
+      git(path, 'commit', '-q', '-m', 'init')
+      const base = git(path, 'rev-parse', 'HEAD').trim()
+      const ws = { id: 'w1', session: 'atril-w1', path, baseCommit: base } as WorkspaceView
+      mkdirSync(join(home, 'state'), { recursive: true })
+      const questions = [{ question: '¿Seguimos?', header: 'Parada', multiSelect: false, options: STOP.map((label) => ({ label, description: '' })) }]
+      writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'needs-you', at: 5, kind: 'question', questions }))
+      const { waitWithStop } = await import('./stop')
+
+      // Before the checklist: a plain question.
+      const dir = join(path, '.agents', 'changes', 'c')
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'proposal.md'), '## Verification criteria\n- X\n\n## Approach\nDo it\n')
+      expect((await waitWithStop(ws, run))?.stop).toBeUndefined()
+
+      // The checklist written, no box closed: the stop.
+      writeFileSync(join(dir, 'proposal.md'), '## Verification criteria\n- X\n\n## Approach\nDo it\n\n## Checklist\n- [ ] 1. One\n- [ ] 2. Two\n')
+      expect((await waitWithStop(ws, run))?.stop).toEqual({ question: 0, approve: 0, halt: 2 })
+
+      // Not waiting: nothing.
+      writeFileSync(join(home, 'state', 'atril-w1.json'), JSON.stringify({ state: 'working', at: 6 }))
+      expect(await waitWithStop(ws, run)).toBeNull()
+    })
+  })
+})

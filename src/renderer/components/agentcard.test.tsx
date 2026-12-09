@@ -540,3 +540,142 @@ describe('agent card', () => {
     await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('Ese trabajo ya no existe'))
   })
 })
+
+describe('approval stop', () => {
+  const STOP = q('¿Seguimos con la casilla 1?', [['Seguir con la fase 6 (Recomendado)'], ['Cambiar el documento antes'], ['Parar aquí']])
+  const PROPOSAL = [
+    '# c',
+    '',
+    '## Decision log',
+    '- secret log',
+    '',
+    '## Outcomes',
+    '- the outcome',
+    '```',
+    '## Checklist inside a fence',
+    '```',
+    '',
+    '## Scope boundaries',
+    '- out of view',
+    '',
+    '## Verification criteria',
+    '- **W1** a criterion',
+    '',
+    '## Approach',
+    '### Summary',
+    'the approach',
+    '',
+    '## Checklist',
+    '- [ ] 1. first box',
+    ''
+  ].join('\n')
+  const stopWait = (): AgentWait => ({ kind: 'question', questions: [STOP], next: 0, idle: false, stop: { question: 0, approve: 0, halt: 2 } })
+  const withDocs = (text: string | null): void => {
+    mockApi({ docs: text === null ? undefined : { change: 'c', files: [{ name: 'proposal.md', text, mtimeMs: 1 }] }, states: { w1: 'needs-you' } }, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+  }
+  const modal = (): HTMLElement => screen.getByRole('dialog', { name: 'Revisar y aprobar' })
+
+  it('a stop card offers to review and approve', async () => {
+    wait = stopWait()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('Lista para aprobar')
+    // The line and the button come before the question's own options, which stay.
+    expect(buttons()).toEqual(['Revisar y aprobar', 'Seguir con la fase 6', 'Cambiar el documento antes', 'Parar aquí', 'Otra…'])
+    expect(card().textContent!.indexOf('Lista para aprobar')).toBeLessThan(card().textContent!.indexOf('¿Seguimos con la casilla 1?'))
+    cleanup()
+
+    // Without `stop` the same question is a plain card.
+    wait = { ...stopWait(), stop: undefined }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('¿Seguimos con la casilla 1?')
+    expect(screen.queryByText('Lista para aprobar')).toBeNull()
+    expect(buttons()).not.toContain('Revisar y aprobar')
+  })
+
+  it('the approval modal shows the proposal sections', async () => {
+    const user = userEvent.setup()
+    withDocs(PROPOSAL)
+    wait = stopWait()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    const text = await waitFor(() => {
+      const area = within(modal()).getByRole('textbox') as HTMLTextAreaElement
+      expect(area.value).not.toBe('')
+      return area
+    })
+    expect(within(modal()).getByText('¿Seguimos con la casilla 1?')).toBeTruthy()
+    // Outcomes, criteria, approach and checklist, in file order; the log and the scope stay out; a fenced heading is not a section.
+    expect(text.value).toBe(['## Outcomes', '- the outcome', '```', '## Checklist inside a fence', '```', '', '## Verification criteria', '- **W1** a criterion', '', '## Approach', '### Summary', 'the approach', '', '## Checklist', '- [ ] 1. first box', ''].join('\n'))
+    expect(text.readOnly).toBe(true)
+    expect(within(modal()).getAllByRole('button').map((b) => b.textContent)).toEqual(expect.arrayContaining(['Seguir', 'Cambiar el documento', 'Parar', 'Cerrar']))
+
+    // Escape closes it without answering; so does «Cerrar».
+    fireEvent.keyDown(modal(), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(answer).not.toHaveBeenCalled()
+    cleanup()
+
+    // None of those sections: the whole proposal.
+    withDocs('# c\n\n## Ask\n- only this\n')
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await waitFor(() => expect((within(modal()).getByRole('textbox') as HTMLTextAreaElement).value).toBe('# c\n\n## Ask\n- only this\n'))
+    cleanup()
+
+    // The old layout: no proposal.md, its documents whole.
+    mockApi({ docs: { change: 'c', files: [{ name: 'delta.md', text: 'the delta', mtimeMs: 1 }, { name: 'plan.md', text: 'the plan', mtimeMs: 1 }] }, states: { w1: 'needs-you' } }, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await waitFor(() => expect((within(modal()).getByRole('textbox') as HTMLTextAreaElement).value).toBe('the delta\nthe plan'))
+    cleanup()
+
+    // No documents.
+    withDocs(null)
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    expect(await within(modal()).findByText('Este trabajo aún no tiene documentos de Libretto.')).toBeTruthy()
+    expect(within(modal()).getByRole('button', { name: 'Seguir' })).toBeTruthy()
+  })
+
+  it('the approval modal answers the stop or opens the editor', async () => {
+    const user = userEvent.setup()
+    withDocs(PROPOSAL)
+    wait = { ...stopWait(), stop: { question: 0, approve: 0, halt: 2 } }
+    let land: (r: QuickAnswer) => void = () => undefined
+    answer.mockImplementationOnce(() => new Promise<QuickAnswer>((r) => (land = r)))
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+
+    // «Seguir»: the approve option, through the card: «Enviando…», then «Enviado».
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Seguir' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { option: 0, question: 0 })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText('Enviando…')).toBeTruthy()
+    await act(async () => land({ ok: true }))
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+    cleanup()
+
+    // «Parar»: the stop option; a failure shows the problem with «Volver a intentar».
+    answer.mockResolvedValueOnce({ error: 'Ese agente ya no está esperando una respuesta.' })
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Parar' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { option: 2, question: 0 })
+    expect(await screen.findByText('Ese agente ya no está esperando una respuesta.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeTruthy()
+    cleanup()
+
+    // «Cambiar el documento»: nothing sent, the editor on Spec.
+    answer.mockClear()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Cambiar el documento' }))
+    expect(answer).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Revisar y aprobar' })).toBeNull()
+    const editor = await screen.findByRole('dialog', { name: 'Spec' })
+    await waitFor(() => expect((within(editor).getByRole('textbox') as HTMLTextAreaElement).value).toBe(PROPOSAL))
+  })
+})

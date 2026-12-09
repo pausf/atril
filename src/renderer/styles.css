@@ -1186,6 +1186,23 @@ kbd {
   outline: 2px solid var(--you);
   outline-offset: -2px;
 }
+.ask-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.ask-ready {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--you-text);
+}
+.approval-q {
+  margin: 8px 18px;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
 .ask-head {
   font-size: 11px;
   text-transform: uppercase;
