@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
+import type { AwaySummary, DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
@@ -10,6 +10,7 @@ import { Rail, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { Workspace } from './components/Workspace'
+import { AwayCard } from './components/AwayCard'
 import { Setup } from './components/Setup'
 import { Ajustes, type Reveal } from './settings/Ajustes'
 import { Inbox, useInbox } from './inbox/Inbox'
@@ -133,6 +134,19 @@ function Shell() {
     setAll(on)
     if (on) exitFocus()
   }
+  // W890, W894, W896: each switch tells main; a summary shows only while its work is still the selected one.
+  const [away, setAway] = useState<{ id: string; summary: AwaySummary } | null>(null)
+  const visiting = useRef<string | null>(null)
+  useEffect(() => {
+    setAway(null)
+    visiting.current = selected
+    void window.atril.away
+      .visit(selected)
+      .then((summary) => {
+        if (summary && selected && visiting.current === selected) setAway({ id: selected, summary })
+      })
+      .catch(() => undefined)
+  }, [selected])
   const flow = useFlow(selected)
   const boxes = useBoxes(selected, flow ?? null)
   // F39: the enlarged code of one box, never stored. It lives where the terminal is, so only on «Uno».
@@ -505,6 +519,9 @@ function Shell() {
                     flow={flow ?? null}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
+                    away={
+                      away && selectedWs && away.id === selectedWs.id ? <AwayCard ws={selectedWs} summary={away.summary} onDone={() => setAway(null)} /> : null
+                    }
                     big={bigBox && selected ? <BigCode key={bigBox.index} workspaceId={selected} box={bigBox} tick={boxes.tick} start={big?.file} onClose={() => setBig(null)} /> : null}
                     switcher={
                       <>

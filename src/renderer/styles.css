@@ -1142,9 +1142,22 @@ kbd {
 .state.stopped {
   color: var(--bad-text);
 }
+/* W800, W802: a row that needs you is one amber line; the card itself lives in the strip. */
 .ws-item.asks .ws-card {
   border-color: color-mix(in oklch, var(--you) 50%, var(--line));
-  border-radius: var(--r) var(--r) 0 0;
+  border-left: 3px solid var(--you);
+}
+.ws-ask {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--you-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-ask u {
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
 }
 .ask {
   border: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
@@ -1196,6 +1209,23 @@ kbd {
 .ask:focus-visible {
   outline: 2px solid var(--you);
   outline-offset: -2px;
+}
+.ask-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.ask-ready {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--you-text);
+}
+.approval-q {
+  margin: 8px 18px;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 .ask-head {
   font-size: 11px;
@@ -1514,16 +1544,14 @@ kbd {
   line-height: 16px;
 }
 .ajustes {
-  flex: 1;
   min-width: 0;
-  overflow: auto;
-  padding: 22px 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 780px;
 }
-.ajustes-head,
+.ajustes > .screen-head {
+  margin-bottom: 0;
+}
 .ajustes-col {
   display: flex;
   flex-direction: column;
@@ -1536,20 +1564,10 @@ kbd {
     grid-template-columns: 1fr 1fr;
     align-items: start;
     align-content: start;
-    max-width: 1240px;
   }
-  .ajustes-head {
+  .ajustes > .screen-head {
     grid-column: 1 / -1;
   }
-}
-.ajustes h1 {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.02em;
-}
-.ajustes .intro {
-  margin: 4px 0 0;
-  color: var(--sub);
 }
 .scard {
   background: var(--card);
@@ -1828,15 +1846,37 @@ kbd {
   flex: 1;
   overflow: auto;
   padding: 28px 36px;
-  max-width: 980px;
+  max-width: 1100px;
 }
-.tasks-screen > h1 {
-  margin: 0 0 4px;
+/* W780–W782: one header and one box for every rail screen but Trabajo. */
+.screen-head {
+  margin-bottom: 14px;
+}
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.screen-head h1 {
+  margin: 0;
   font-size: 24px;
   letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.screen-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.screen-actions .refresh {
+  margin-left: 0;
+}
+.screen-head .lead {
+  margin: 4px 0 0;
 }
 .tasks-screen .fold-h {
   font-size: 13px;
@@ -2879,6 +2919,55 @@ kbd {
   color: var(--sub);
 }
 
+/* W851: the change's unreviewed «(assumed)» decisions. */
+.fassumed {
+  margin: 4px 0 6px;
+  font-size: 12.5px;
+}
+.fassumed ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fa-title,
+.fa-sent {
+  margin: 0 0 4px;
+  color: var(--sub);
+}
+.fa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.fa-line {
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fa-line.wide {
+  white-space: normal;
+}
+.fa-fix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 6px;
+}
+.fa-fix input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 /* The create-repo dialog (S23, S26). */
 .dlg:focus {
   outline: none;
@@ -2905,14 +2994,6 @@ kbd {
   color: var(--you-text);
 }
 /* Libretto: repo cards, one-line composer, then the queue and work in flight. */
-.lbw {
-  max-width: 760px;
-}
-.lbw h1 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .lbrepos {
   display: flex;
   gap: 8px;
@@ -5058,14 +5139,6 @@ button.fx-bt {
 }
 
 /* Skills (K5–K7): summary tiles, groups of cards, a side panel for one. */
-.skills {
-  max-width: 1100px;
-}
-.skills > h1 .n {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sub);
-}
 .sk-bar {
   display: flex;
   align-items: center;
@@ -5620,5 +5693,98 @@ button.skct[aria-pressed='true'] {
 .lbhint {
   margin: 4px 2px 0;
   font-size: 12px;
+  color: var(--sub);
+}
+
+/* W822: the work screen's shortcuts, one line under the composer. */
+.kbd-line {
+  margin: 0;
+  padding: 4px 12px 6px;
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* F38: the done boxes folded into one line. */
+.fx-done button {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fx-done button:hover {
+  color: var(--text);
+}
+
+/* W823: the welcome's icon and chain. */
+.welcome-icon {
+  width: 56px;
+  height: 56px;
+  display: block;
+  margin: 0 auto 8px;
+}
+.tip .flowmini {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 12px;
+}
+.tip .flowmini li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tip .flowmini li span {
+  color: var(--sub);
+}
+
+/* W893, W895: «Mientras no estabas», between the work's header and its terminal; never more than a third of the window. */
+.away {
+  margin: 8px 14px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--run);
+  border-radius: var(--r);
+  background: var(--card);
+  font-size: 12.5px;
+  max-height: 30vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.away-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.away-head b {
+  font-size: 13.5px;
+}
+.away-head .sp {
+  flex: 1;
+}
+.away-row {
+  margin-top: 6px;
+}
+.away-row ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+.away-row li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.away-now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--sub);
 }

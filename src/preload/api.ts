@@ -642,6 +642,14 @@ export interface AgentWait {
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string
+  /** W870: the flow's stop before code; absent for any other wait. */
+  stop?: ApprovalStop
+}
+/** W870: the question due now and its options' indexes that approve and stop. */
+export interface ApprovalStop {
+  question: number
+  approve: number
+  halt: number
 }
 /** W660: `fix: 'reopen'` when the agent was gone; the window offers «Volver a abrir». */
 export type QuickAnswer = { ok: true } | { error: string; fix?: 'reopen' }
@@ -673,6 +681,23 @@ export interface ActivityLine {
   at: number
   kind: ActivityKind
   text: string
+}
+
+/** W891: what happened in a work while it was not the selected one. */
+export interface AwaySummary {
+  /** The stamp it is measured from, epoch ms. */
+  since: number
+  /** Newest first, the work's own (`workBase..HEAD`). */
+  commits: { sha: string; subject: string }[]
+  /** Texts of the current change's boxes closed by those commits, in checklist order. */
+  boxes: string[]
+  asked: number
+  answered: number
+}
+
+export interface AwayApi {
+  /** W890: the window selected this work (or none); the summary when it was left for 10 min or more. */
+  visit(workspaceId: string | null): Promise<AwaySummary | null>
 }
 
 export interface ActivityApi {
@@ -1049,7 +1074,7 @@ export interface UsageApi {
 }
 
 /** One entry of «Qué me toca», already ordered by main. */
-export type NextItem = { kind: 'agent'; id: string } | { kind: 'task'; key: string }
+export type NextItem = { kind: 'agent'; id: string; stop?: true } | { kind: 'task'; key: string }
 
 export interface NextUpApi {
   get(): Promise<NextItem[]>
@@ -1089,6 +1114,8 @@ export interface UiState {
   lang?: Lang
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
   bigDismissed?: Record<string, number>
+  /** W852/W854: `<change>\n<question>` of each «(assumed)» decision the person reviewed; merges key by key. */
+  assumedOk?: Record<string, true>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */
@@ -1287,6 +1314,7 @@ export interface AtrilApi {
   status: StatusApi
   nextup: NextUpApi
   activity: ActivityApi
+  away: AwayApi
   subagents: SubagentsApi
   cost: CostApi
   radar: RadarApi

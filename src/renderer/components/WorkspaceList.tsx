@@ -137,7 +137,8 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
               <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
                 <span className="ws-branch">{w.branch}</span>
                 <span className="ws-meta">
-                  {w.repoId} · {w.mode === 'review' ? `${t('Review@@noun')} · ` : ''}{w.agent}
+                  {w.repoId}
+                  {w.mode === 'review' && ` · ${t('Review@@noun')}`}
                   {w.model && w.model !== 'default' && ` · ${w.model}`}
                   {w.auto === true && (
                     <>
@@ -150,6 +151,9 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 <RadarLine hits={radar[w.id]} />
                 {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
                 {ctx && <span className={ctx === 'full' ? 'ws-ctx full' : 'ws-ctx'}>{t('Context {n} %', { n: contexts[w.id]!.percent })}</span>}
+                {stateOf(states, w) === 'needs-you' && (
+                  <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />
+                )}
                 {actText && !asking.has(w.id) && !w.merged && (
                   <span className="ws-act" title={actText}>
                     {actText}
@@ -179,9 +183,6 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 </button>
               </div>
             </div>
-            {stateOf(states, w) === 'needs-you' && (
-              <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} />
-            )}
             {compactProblem &&
               (compactProblem.fix === 'reopen' ? (
                 <ReplyProblem

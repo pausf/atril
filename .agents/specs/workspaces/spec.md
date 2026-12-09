@@ -488,7 +488,7 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- The top bar's chip reads «Jira: sin conectar» while there is no token.
+- The top bar shows no chip while there is no token; the sidebar's Jira card says «Jira: sin conectar» (W720 amended by rows-and-welcome).
 - Every Spanish mention of the terminal is feminine and the header label of the terminal pane goes through `t()`.
 - A QA row with one step says «1 paso».
 - «Ver cómo» has one «Cerrar»; the bug form says «Rellenado con lo que vio el agente.» and, without Jira, that Jira could create it, with «Abrir Ajustes».
@@ -510,6 +510,39 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - The tour's «Qué me toca» step says the tasks are counted and open Tareas (the exact text is in the Decision log).
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- A needs-you row in the sidebar is as tall as a row with an activity line, the line in its place: amber left border, «Te pregunta algo · Responder ›» (or «Te pide permiso» / «Ha terminado su turno»), no question, options, «Otra…» or field.
+- Clicking the row, line included, selects the work (from «Todos» it goes to «Uno») and its strip above the terminal shows the full card, which answers by mouse and by digit keys as before.
+- «Todos» and the strip are unchanged.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Switching between Tareas, MR, Libretto, QA, Avisos, Skills and Ajustes, the title sits at the same place and size, the description right under it, the actions together at the right end of the title row, and the content starts at the same left edge and stops at the same width.
+- Every screen keeps its texts and actions: Tareas «Actualizar» (connected only) and «Nueva tarea», MR «Actualizar», Libretto «Actualizar», Avisos «Marcar todo leído» (when there are notices); counts on Tareas (connected) and Skills.
+- The headings' names are the title (and count) only: buttons no longer sit inside the `h1`.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- A work's row reads «shop-web · opus» (or only «shop-web» with no model chosen), never «claude».
+- With Jira not connected, «Jira: sin conectar» shows once, in the sidebar; the top bar shows the account only when connected; the tour skips «Tu sesión» when there is no chip.
+- The checklist's done boxes fold into one «✓ N casillas hechas» line that opens them; the current box shows near the top without scrolling.
+- Under the terminal, one line lists real shortcuts of the work screen.
+- The tour's welcome shows the Atril icon and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita».
+
+### Stop approval card (stop-approval-card, 9 dic 2026)
+
+- A work waiting at the flow's stop before code reads «Lista para aprobar» on its card, with a «Revisar y aprobar» button.
+- That button opens one modal: the question, then the proposal's Outcomes, criteria, approach and checklist, and three actions — «Seguir», «Cambiar el documento», «Parar».
+- «Seguir» and «Parar» answer the stop's own options through the card's answer path («Enviando…», then «Enviado», or the problem with «Volver a intentar»); «Cambiar el documento» opens the document editor.
+- «Qué me toca» starts with «N por aprobar ›» when works wait at the stop, oldest first, before the agents that need you for anything else.
+
+### While you were away (while-away, 9 dic 2026)
+
+- Coming back to a work after 10 minutes or more away from it, a card «Mientras no estabas» sits on top of the work: since when, the boxes closed by name, how many commits and their subjects, how many questions it asked and how many got answered, and how the work is now.
+- If nothing happened, there is no card. «Entendido» hides it; selecting another work hides it too.
+- Atril remembers when you last had each work selected, across restarts, in `seen.json` under its home folder.
 
 ### Context meter (context-meter, 9 dic 2026)
 
@@ -1140,6 +1173,38 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+**In:** `src/renderer/components/AgentCard.tsx` (a `compact` mode), `src/renderer/components/WorkspaceList.tsx` (the line inside the row, no card after it), `src/renderer/styles.css` (`.ws-ask`, `.ws-item.asks .ws-card`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (the step's text); tests `src/renderer/components/agentcard.test.tsx`, `src/renderer/radar.test.ts` (W309: no line, no card) and any test that answered through the row's card; `CLAUDE.md` «Last landed».
+
+**Out:** the «Todos» card (W82), the strip (W76, W337, W340), main's answer path (W75, W339, W640–W651), notifications, «Qué me toca», the balloon of option 8.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+**In:** `src/renderer/components/ScreenHeader.tsx` (new); `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/avisos/Avisos.tsx`, `src/renderer/skills/Skills.tsx`, `src/renderer/settings/Ajustes.tsx` (their header markup and container class only); `src/renderer/styles.css` (`.tasks-screen`, `.screen-head`, `.lbw`, `.skills`, `.ajustes`, `.ajustes-head`, `.ajustes .intro`); test `src/renderer/screens.test.ts` (new); any existing test whose query read the old header markup.
+
+**Out:** the Work screen and «Todos» (`.whead`); dialogs and the MR page's own header (M44); what any screen does; texts (no catalog change); the opened MR page's width (M43); Ajustes' columns (S31); a lead cut to one line.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** `src/renderer/components/WorkspaceList.tsx` (the meta line), `src/renderer/components/SessionChip.tsx`, `src/renderer/tour/Tour.tsx` (session step flag and text, welcome), `src/renderer/components/Shortcuts.tsx` (new), `src/renderer/components/Workspace.tsx` (one line under the composer), `src/renderer/flow/Boxes.tsx` (fold; F38 in `spec-flow-status.md`), `src/renderer/styles.css` (welcome icon and chain, shortcuts line, fold row; tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/sidebar.test.ts`, `src/renderer/settings/settings.test.ts` (W720's case), `src/renderer/doctor.test.ts` (it waited for the chip's text), `src/renderer/tutorial.test.ts`, `src/renderer/flow/boxes.test.ts`, `src/renderer/components/workspace.test.tsx`; `CLAUDE.md` «Last landed».
+
+`src/renderer/inbox/Inbox.tsx` is not changed (W824 proves today's text). At landing, the two outcome lines named in the Decision log.
+
+**Out:** `bocetos/` (main checkout only); the per-screen header (`.whead`, its «repo · agent» line: one-screen-header owns it); row signals («✕ Falla un test», «1 sugerencia»), subagent descriptions, «ahora · file · n subagentes», diff line numbers, the doctor chip; the Setup card («Primeros pasos»); the sidebar's Jira card (I12) and Tareas' «Conecta Jira» (W726).
+
+### Stop approval card (stop-approval-card, 9 dic 2026)
+
+**In:** `src/main/stop.ts` (new), `src/main/nextup.ts`, `src/main/index.ts` (`atril:status:wait`, `pushNext`), `src/preload/api.ts` (`AgentWait.stop`, `NextItem`), `src/renderer/components/AgentCard.tsx`, `src/renderer/components/ApprovalModal.tsx` (new), `src/renderer/components/NextUpStrip.tsx`, `src/renderer/styles.css` (tokens only), `src/preload/i18n-es.ts`; tests `src/main/stop.test.ts` (new), `src/main/nextup.test.ts`, `src/renderer/components/agentcard.test.tsx`, `src/renderer/nextup.test.ts`; `CLAUDE.md` («Last landed», «Untested with real data»).
+
+**Out:** the flow panel and its sections; Mac notifications; the hook; W86's pause; Automático; any other stop of the flow (push, record-work).
+
+### While you were away (while-away, 9 dic 2026)
+
+**In:** `src/main/away.ts` (new), `src/main/index.ts` (IPC and `before-quit`), `src/preload/api.ts`, `src/preload/index.ts`, `src/renderer/mockApi.ts`, `src/renderer/App.tsx` (visit on selection, card state), `src/renderer/components/AwayCard.tsx` (new), `src/renderer/components/Workspace.tsx` (slot for the card), `src/renderer/styles.css` (`.away`), `src/preload/i18n-es.ts`; tests `src/main/away.test.ts`, `src/renderer/away.test.ts`; `CLAUDE.md` «Last landed».
+
+**Out:** the flow panel (another change adds a section there), the sidebar row, notifications, «Todos», a summary of several works at once, any Claude call, a setting for the threshold, cleaning stamps of closed works.
+
 ### Context meter (context-meter, 9 dic 2026)
 
 **In:** `src/main/cost.ts` (the reading and its push), `src/main/status.ts` (`compactAgent`), `src/main/index.ts` (IPC and emit), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/context.ts` (new hook and rule), `src/renderer/components/WorkspaceList.tsx`, `src/renderer/styles.css` (`.ws-ctx`, `.ws-compact`), `src/renderer/mockApi.ts`; tests `src/main/context.test.ts`, `src/main/compact.test.ts`, `src/renderer/context.test.ts` (all new); `CLAUDE.md` «Last landed» and «Untested with real data».
@@ -1556,6 +1621,38 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--you`, `--you-text`).
+- jsdom has no layout: «one line» and the border are proved by the rules in `styles.css` and seen in the real window.
+- W309: a merged work shows no line, as it showed no card. W205: Automático answers before a card would show; nothing changes there.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Texts through `t()`/`useT()`; this change adds no text. Colours only as tokens; widths and paddings are plain lengths, as today.
+- jsdom has no layout: the shared width and left edge are proved by the rules in `styles.css` (read as text, as `layout.test.ts` does) and seen in the real window's photos.
+- S31's test reads `\n.ajustes {` for `flex-direction: column` and the `@media (min-width: 1100px)` `.ajustes` rule for the grid: both rules stay.
+- `connections.test.ts` and `crash.test.tsx` select `main.ajustes` and `.ajustes-col`: Ajustes stays a `main.ajustes` with its two `.ajustes-col`.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- jsdom has no layout: «one line» and «visible without scrolling» are proved by the DOM and CSS rules, and seen in the real window.
+- Every key the shortcuts line names must be an accelerator of `menuTemplate`'s «Trabajo» menu: the test checks it, so the line cannot promise a key that does not exist.
+
+### Stop approval card (stop-approval-card, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: the stop rides on `atril:status:wait` and `atril:nextup:*`; answers on `atril:status:answer`.
+- The detection reads only the hook's stored question and the change folder; it never reads the pane.
+
+### While you were away (while-away, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- Zero quota: main reads files and runs `git` only.
+- W337: the terminal keeps its 180 px minimum; the card scrolls inside itself.
+- W91: review sessions have no flow workspace.
 
 ### Context meter (context-meter, 9 dic 2026)
 
@@ -3795,6 +3892,189 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- 2026-12-09: the sidebar row shows one compact line per kind of wait inside its button; the full card lives only in the strip and in «Todos» (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The balloon of `preguntas.html` option 8 | More UI (hover, pin, close) than the brief asks; the strip already is the answering place. |
+| The question itself, truncated | Two words of a long question say less than «Te pregunta algo»; the title still holds it. |
+| A separate «Responder ›» button under the row | A second focus stop and a nested-looking control for the same action as the row. |
+| A new hook shared by the card and a new line component | Moves the wait reading out of `AgentCard` for one caller; the prop is smaller. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a visible behaviour that replaces what W76 and W644 promise for the row (assumed).
+- Q: what does the line say for a permission or an end of turn, which are not questions? → A: one line per kind: a question (multiSelect included) «Te pregunta algo», a permission «Te pide permiso», anything else (end of turn, an unnamed wait) «Ha terminado su turno»; all followed by « · Responder ›» (assumed). If wrong: three keys in one place.
+- Q: the question itself, truncated, instead of «Te pregunta algo»? → A: no: the fixed words, with the whole question as the line's `title` (hover); the state label already reads «te necesita» and the strip is where the question is read (assumed).
+- Q: a button of its own or part of the row's button? → A: part of the row's button (a `<span>` inside `.ws-row`), so the whole row, line included, selects the work with one click and one focus stop; no nested button (assumed).
+- Q: what does the line show once every question of the call is answered (the full card read «Enviado»)? → A: «Enviado», on the same line, until the state changes (assumed).
+- Q: the balloon of `preguntas.html` option 8? → A: out: the brief asks for the line and a click that selects (assumed).
+- Q: the tour's step says you answer «with the quick replies shown in its row» → A: amended to say the row tells you in one line and you answer above its terminal or from the notification (assumed).
+- Q: (spec-reviewer) the Outcomes of quick-replies, ask-card and card-free-answer still describe the row's card → A: left as history: Outcomes are each change's dated record and land.py never rewrites them; the criteria (W76, W644, W647, W309, W800) are the contract (assumed).
+- Q: (spec-reviewer) W309 says «no agent card», always true now → A: W309 amended to «no agent card and no W800 line»; its test asserts both (assumed).
+- Q: (spec-reviewer) W205 Automático: can a row show the line while Automático answers? → A: no: main's `automatic()` answers inside the poll and returns `working`, so the window never reads `needs-you` for a wait it answers; no criterion needed (assumed).
+- Q: (spec-reviewer) the other sides of the border? → A: they keep today's amber tint (`border-color` mixed with `--line`); only the left side is solid `--you` (assumed).
+- Q: (spec-reviewer) the row's height? → A: the line takes the activity line's place, so a needs-you row is as tall as a row with an activity line (measured 103 px both in the real window) (assumed).
+- Q: (spec-reviewer) the tour's exact text → A: «When an agent needs you, your Mac tells you and its row says so in one line («Reply ›»): answer it from the notification, or open it and answer above its terminal.» in place of the quick-replies sentence; Spanish «…tu Mac te avisa y su fila lo dice en una línea («Responder ›»): contéstale desde la notificación, o ábrelo y contesta encima de su terminal.» The step stays within W23's length (assumed).
+- Q: (spec-reviewer) new Spanish keys → A: only `Asks for permission` («Te pide permiso»); «Responder» is the existing `Reply`, «›» a glyph outside `t()`; `Asks you something`, `Finished its turn` and `Sent` exist (assumed).
+- Q: W647 says «the sidebar row (W82)», but W82 and its test are the «Todos» card → A: amended to name the «Todos» card; the field no longer exists in the row (assumed).
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- 2026-12-09: the seven non-Work rail screens share `ScreenHeader` and `.tasks-screen`'s box (28/36 padding, `max-width: 1100px`); Trabajo and «Todos» keep `.whead` (assumed).
+- 2026-12-09: the opened MR page keeps `max-width: none` (M43) (assumed).
+- 2026-12-09: the lead wraps; it is never cut (assumed).
+- 2026-12-09: the criteria live in workspaces, which governs the component, the stylesheet and the cross-screen test (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Only fix the CSS per screen (no component) | Seven copies of the same markup drift again; the finding is exactly that drift. |
+| Put `ScreenHeader` around the whole screen (a `Screen` layout component with the container) | Bigger change: Ajustes is `main`, MR toggles classes, Libretto/QA wrap in `.lbw`; the header alone fixes the jump. |
+| Keep buttons inside the `h1` | The heading's accessible name keeps reading «Tareas 3 Actualizar Nueva tarea». |
+| 980 px (Tareas' width) for all | Ajustes' two columns at ~454 px each are tight for its forms; Skills loses room it has today. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: what «the same header» means can be argued, and the proof must fail when one screen goes its own way (assumed).
+- Q: which screens? → A: the rail's seven non-Work screens: Tareas, MR, Libretto, QA, Avisos, Skills, Ajustes. Trabajo and «Todos» keep `.whead`: their header carries a workspace and the Uno/Todos switch, not a title and a description (assumed). If wrong: they get the same component in a change of their own.
+- Q: one width — which one? → A: 1100 px of `max-width`, padding 28 px top and 36 px sides, for all seven: the widest a list screen already uses (Skills), and wide enough for Ajustes' two columns (S31) at ~514 px each (assumed). If wrong: one number in one rule.
+- Q: the opened MR page (M43, «across the screen»)? → A: keeps `max-width: none` while an MR is open: it is a page, not the list screen, and M43 promises the width; its left edge and padding are the shared ones above 1100 px of window (assumed).
+- Q: «one-line description»: cut with «…»? → A: no: one `p.lead` under the title, wrapping when long. Ajustes' lead says the tokens cannot be seen again, which must never be cut (assumed).
+- Q: a screen with no actions (QA, Skills)? → A: no actions group is drawn; the title row is the same height (assumed).
+- Q: MR's «Fusionada: …» note and Problems used to sit between the title and the lead? → A: the lead moves up under the title, the notes follow the header; the lead still hides while an MR is open, as today (assumed).
+- Q: which capability owns the criteria? → A: workspaces: the shared component (`src/renderer/components/ScreenHeader.tsx`), `styles.css`, Libretto, QA and the cross-screen test live there; the other screens only change how they call it, and no criterion of work-inbox, mr, avisos, skills or settings promises a header layout (K5's heading and lead, S31's columns and M43's width hold as written) (assumed). If wrong: each capability gets a one-line «uses W780» criterion.
+- Q: (spec-reviewer) the `@media (min-width: 1100px)` `.ajustes` rule sets `max-width: 1240px`, against W782? → A: it goes; that media rule keeps only the grid (`display`, `grid-template-columns`, `align-items`, `align-content`), which is all S31's test reads (assumed).
+- Q: (spec-reviewer) the lesson «a criterion goes in the capability whose `Governs:` holds the file it changes» (plain-errors-rest)? → A: seen and kept in workspaces: what changes is the shared component and stylesheet (workspaces), and the screens' own files change only their call site, with every criterion of theirs holding as written (K5, K8, W726, W727, W729, M43, M44, S31 checked by the reviewer). The lesson's case was behaviour coded inside another capability's files; here no behaviour moves (assumed). If wrong: a one-line criterion per capability citing W781.
+- Q: (spec-reviewer) what may `.mr-screen.open` set? → A: anything: its rules are M43's opened page (`max-width: none`, and its narrow-window padding), exempt from W782 as a whole (assumed).
+- Q: (spec-reviewer) `lead`'s type? → A: a `ReactNode`, so Ajustes keeps its `<b>` (assumed).
+- Q: (spec-reviewer) what closes the photo box? → A: the window at 1440×882 driven over CDP, Tareas, Libretto and Ajustes photographed to the session scratchpad (`header-tareas.png`, `header-libretto.png`, `header-ajustes.png`; `bocetos/` is the main checkout's, off limits), and the `h1`'s `getBoundingClientRect()` left and top plus the screen's content width read on all seven screens and equal (assumed). The photos are three; the numbers cover all seven.
+- Q: (spec-reviewer) code existed before the review came back? → A: yes: under the autonomy rule there is no person to stop for, and the red test was written while the reviewer ran. The findings changed the document and the CSS only where it already agreed; nothing built had to be undone (assumed). Logged as a lesson.
+- Q: the count's look? → A: the global `.n` chip, as Tareas has it today; Skills' own larger `.n` rule goes (assumed).
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- 2026-12-09: the row names the model only when one was chosen; never the agent (assumed).
+- 2026-12-09: the top-bar session chip shows only with a saved Jira token; the sidebar card is the one «sin conectar» (assumed).
+- 2026-12-09: «Tu sesión» is an optional tour step (assumed).
+- 2026-12-09: done boxes fold behind one «✓ N casillas hechas» button, folded by default (assumed).
+- 2026-12-09: the shortcuts line lists six «Trabajo» menu accelerators (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep the chip, drop the sidebar card | The card is what leads to connecting (Tareas' «Conecta Jira»); the chip only opened Ajustes, and the finding asked for the account at the top. |
+| Point the tour's session step at the sidebar card when unconnected | The text says «arriba a la derecha»; two targets for one step is a special case for a step whose subject is absent. |
+| Show «claude · opus» | «claude» is always the same; it says nothing. |
+| A static shortcuts text in i18n | Could drift from the menu; the test against `menuTemplate` keeps it honest. |
+| Store the fold state | Nothing asked for it; per mount is enough. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: five visible behaviours, each with a criterion and a red proof (assumed).
+- Q: what does the row's second line say when the record has no model or `default`? → A: only the repo (plus « · Revisión» and « · Auto» as today); the model is not guessed from the CLI's default (assumed).
+- Q: which «Jira: sin conectar» stays? → A: the sidebar card (I12), because it leads to connecting through Tareas' «Conecta Jira»; the top-right chip shows only with a saved token, as the account (assumed). While the status is still being read or reading it fails, no chip either (as today for «reading»; a failed read was shown as «sin conectar», now nothing) (assumed).
+- Q: the tour step «Tu sesión» points at the chip, which may now be missing? → A: it becomes optional (W540's list gains `session`), so with no token it is skipped like the other missing targets; its text drops «, or “Jira: not connected”» and «connect»: «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.» / «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (assumed). The «Conexiones» step in Ajustes already explains connecting.
+- Q: how do the done boxes fold? → A: one row at the top of the timeline, a button «✓ {n} casillas hechas» («✓ 1 casilla hecha»), folded by default, `aria-expanded`; pressed, the closed boxes show under it exactly as F38 draws them today (each its own button with its code); pressed again they hide. No row when there are no closed boxes. The fold is per panel mount, not stored (assumed).
+- Q: which shortcuts go under the terminal? → A: only accelerators of the «Trabajo» menu, the six that help on this screen: «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco» (assumed). ⌘↩ is already in the composer's placeholder; ⌘⇧A, ⌘⇧P and ⌘⌥← are left out for length (the tour's «Trabajo en marcha» step names them). No ⌘D/⌘⇧D: they do not exist.
+- Q: where does the line sit? → A: under the composer, inside the centre column, only while a workspace is selected and the code is not enlarged (the same condition as the composer); one line, cut with «…» if the column is narrow, the full text as `title` (assumed).
+- Q: the welcome's paragraph? → A: kept (it is already translated and says what the app is), with the app icon above the title and the chain as a list under the paragraph, as the sketch draws it (assumed). The icon is `build/icon.svg`, imported as a URL; decorative (`alt=""`).
+- Q: chain words? → A: «Jira», «Empezar» (the existing `Start` key), «agente en su terminal», «flujo Libretto», «te avisa si te necesita»; English keys «Jira», «Start», «agent in its terminal», «Libretto flow», «tells you if it needs you» (assumed).
+- Q: (spec-reviewer) I12 does not promise the sidebar's «Jira: sin conectar» text? → A: W824 (in `spec-work-inbox.md`) promises it, with its own proof (assumed).
+- Q: (spec-reviewer) «once» on every screen? → A: once on Trabajo, where the sidebar card lives (I12); on the other screens nothing says Jira is not connected, and Tareas itself says it (W726) (assumed).
+- Q: (spec-reviewer) a saved token Jira rejects (I29)? → A: the chip shows the account (a token is saved) and the sidebar card keeps its «sin conectar» for any error, as today; changing what the card says for a rejected token is out of scope (assumed).
+- Q: (spec-reviewer) the outcome lines that still promise the chip's «Sin conectar» (`settings/spec.md` Outcomes, `workspaces/spec.md` «The top bar's chip reads…»)? → A: edited by hand at landing to say the chip shows only with a token (assumed).
+- Q: (spec-reviewer) with a token, «Show me» pressed before the chip loads skips «Tu sesión»? → A: accepted: the status answers in milliseconds from the Keychain; W542's proof waits for the chip before «Show me» (assumed).
+- Q: (spec-reviewer) a stored model other than the three? → A: shown as stored; only a missing model or `default` shows none (assumed).
+- Q: (spec-reviewer) the tour's «Casillas» step says «pulsa una casilla cerrada»? → A: amended: «From Build on, the checklist is a timeline: the boxes done fold into one line that opens them, and pressing one shows the code that closed it; on the box due now you see the code Claude is writing, refreshed every 3 seconds. If the branch goes past 400 lines, a warning shows at the top: you can ask it to split it into chained MRs or leave it as it is.» / «Desde Construir, el checklist es una línea de tiempo: las casillas hechas se pliegan en una línea que las abre, y al pulsar una ves el código que la cerró; en la que toca ahora ves el que Claude está escribiendo, al día cada 3 segundos. Si la rama pasa de 400 líneas, sale un aviso arriba: puedes pedirle que la separe en MRs encadenadas o dejarla así.» (assumed).
+- Q: (spec-reviewer) `fx-fold` already marks «+{n} más»? → A: the new row gets its own class, `fx-done` (assumed).
+- Q: (spec-reviewer) `bocetos/novedades.html` and `fase1-nucleo.html`? → A: left out: `bocetos/` lives only in the main checkout, which this builder must not touch; photos go to the session scratchpad (assumed).
+
+- Q: does the per-screen header change? → A: no; another change (one-screen-header) owns `.whead`; this one touches `Workspace.tsx` only below the composer.
+
+### Stop approval card (stop-approval-card, 9 dic 2026)
+
+- 2026-12-09: the stop is a question at stage `construir` with no box closed and a «stop…» option; approve is the recommended option, else the first (assumed).
+- 2026-12-09: «Parar» answers the stop option; «Cambiar el documento» opens the editor without answering (assumed).
+- 2026-12-09: N1 puts approvals first; the strip shows them as one counted chip (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Detect from the question text only | Claude words it differently each time; any «stop?» question would match. |
+| Detect from the stage only | Any question asked while building the first box would read as the stop. |
+| Compute the stop in the window from `flow.get` | Two places decide; the strip (main's N1) needs it anyway. |
+| «Parar» as Escape (W86) | W86 refuses a question wait; the skill offers «stop here» itself. |
+| A new approval screen | One modal reuses F13's editor and the card's answer path. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a detection in main, a card, a modal and the strip, each with a criterion and a red proof (assumed).
+- Q: how is the stop detected? → A: in main, from two things Atril already holds, both required: (a) the work's flow stage is `construir` with a checklist of at least one box and none closed; (b) the wait is a `question` whose question due now (`next`) is single-select and has an option whose label, with the «(Recommended)» mark removed and trimmed, starts with a stop word — `stop`, `halt`, `parar`, `para`, `detener`, `detente` (case ignored, followed by a non-letter or the end). The skill prescribes that «stop here» option; the stage rules out every question before the checklist and after the first box. (assumed) If wrong: one regex and one stage test in `src/main/stop.ts`.
+- Q: which option approves? → A: the one carrying the «(Recommended)/(Recomendado)» mark (W205's), else the first option; if that option is the stop option there is no stop (assumed).
+- Q: «Cambiar el documento» answers the «change the document first» option? → A: no; it only closes the approval modal and opens the existing editor (F13's `DocModal` on Spec). The agent keeps waiting, so the person edits, saves, and answers from the card or the modal again (assumed). Answering «change» first would make the agent edit the same file the person is about to type in.
+- Q: «Parar» presses Escape (W86)? → A: no: W86 refuses a question wait, and the skill offers «stop here»; «Parar» answers that option through W75 (assumed).
+- Q: does the card still show the plain options? → A: yes, below the new line and button; the stop's options stay answerable by keys 1–n as W76 says (assumed).
+- Q: what does the modal show? → A: the question's text, then `proposal.md`'s level-2 sections whose titles start with `Outcomes`, `Verification criteria`, `Approach` or `Checklist` (outside code fences, as F13's `headings`), in file order, each from its heading to the next level-2 heading, read-only in F13's `DocEditor`; the cold reviewer's findings are in the terminal, not in a file, so the modal does not carry them (assumed). With none of those sections, the whole `proposal.md`; with no documents, «This work has no Libretto documents yet.».
+- Q: how does «Qué me toca» show them? → A: N1 puts the agents at the stop first (oldest first), marked `stop: true`, then the other needs-you agents, then tasks. The strip draws them as one chip «1 por aprobar ›» / «{n} por aprobar ›» before the agent chips; clicking it opens the first (oldest) one; they are not drawn again as «te necesita» chips nor counted in «+n» (assumed). ⌘↩ (N2) opens N1's first item, now the oldest approval.
+- Q: Automático? → A: unchanged: it answers the stop by itself (W205), so its card is never drawn there (assumed).
+- Q: where does the modal live? → A: `src/renderer/components/ApprovalModal.tsx`, mounted by the card, so the row, «Todos» and the strip above the terminal all get it; the flow panel (another change's ground) is not touched (assumed).
+
+- Q: (spec-reviewer) W760 still promises a chip for every `agent` item, against W874? → A: W760 is amended: its chips and «+{n}» count only the `agent` items without `stop`; W874 governs the `stop` ones (assumed).
+- Q: (spec-reviewer) what does the approvals chip «open»? → A: the oldest approval's workspace, as N2 opens an agent item; the card there carries «Revisar y aprobar». It does not open the modal by itself (assumed): the person sees the work before approving it.
+- Q: (spec-reviewer) W872 and W873 rest several clauses on one proof? → A: each names its ceiling: one test holds a case per clause (assumed).
+- Q: (spec-reviewer) `pushNext` runs on more than state changes? → A: yes (inbox reads, reopen…); each run reads the change folder of the needs-you agents only, a few small files; the Risks row says so (assumed).
+- Q: (spec-reviewer) how is a work at the stop staged for the photo? → A: a temporary `ATRIL_HOME` with a record whose worktree holds a change folder with an open checklist, a hook state file `needs-you` with the skill's three options, and the fake shell/`claude` of CLAUDE.md; driven over CDP with `attachVerified`. If the seeded row reads «parado» (lesson nextup-one-line · 6), the photo is of jsdom-proven parts only and that is said (assumed).
+- Q: (work-reviewer) a change in the old layout has documents but no `proposal.md`? → A: the modal shows them whole, one after another, instead of saying there are none (assumed).
+
+### While you were away (while-away, 9 dic 2026)
+
+- 2026-12-09: last seen is stored per work in main, `<ATRIL_HOME>/seen.json`, stamped on leaving, arriving and quitting (assumed).
+- 2026-12-09: «away» means ≥ 10 min since the stamp; commits are `workBase..HEAD` since the stamp; boxes are those whose closing commit is among them (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `localStorage` in the window | Shared between a temp-`ATRIL_HOME` run and the person's real app; nothing in Atril uses it; lost on a quit without unload. |
+| Snapshot the closed boxes on leaving and diff on return | A second record of what git already knows; the closing commit plus its date says it. |
+| Compute in the window from `boxes` and `activity.get` | Needs commit dates the window has no API for, and the panel's boxes load after selection. |
+| Stamp only on leaving | A crash while selected would repeat everything since you left it before, not only since you arrived. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a new card, a new stored file and a new IPC; each behaviour gets a criterion with a red proof (assumed).
+- Q: where does «last seen» live? → A: in main, `<ATRIL_HOME>/seen.json` as `{ "<workspace id>": <epoch ms> }` (assumed). Main is where state files live; the window has no storage today, and a temp `ATRIL_HOME` keeps tests and photo runs apart from the person's.
+- Q: what counts as «having it selected»? → A: the window tells main each change of the selected work (`away.visit(id | null)`). Main stamps the time on the work it leaves and on the work it arrives at; on quit (`before-quit`) it stamps the selected one (assumed). Stamping on arrival too bounds what a crash costs: the next summary starts at the arrival, so it may repeat what you saw while it was selected, never miss anything. Switching screens (Tareas, MR…) with the same work selected is not a switch (assumed).
+- Q: threshold? → A: 10 minutes since the stamp, one constant `AWAY_MS` (assumed).
+- Q: a work never stamped? → A: no card: there is no «since» to compare with (assumed). Visiting the same work again (a window reload) returns no card either.
+- Q: which commits? → A: the work's own, `git log <workBase>..HEAD` with committer date at or after the stamp, newest first (assumed). Merged-in base commits are left out by the range.
+- Q: which boxes? → A: boxes of the current change (the panel's, F36) that are closed and whose closing commit is one of those commits, in checklist order (assumed). A box ticked only in the working tree, or closed before the stamp, is not listed.
+- Q: asked and answered? → A: asked = `asks` lines with `at` at or after the stamp (seconds); answered = those followed by a later line of any other kind (the agent moved on after it). The idle reminder is already dropped by `readLines` (W622) (assumed).
+- Q: current state? → A: the window's own `StateLabel` for the work, as the header shows it; it is not «something happened» on its own (assumed).
+- Q: «nothing happened»? → A: no box, no commit and no question: main returns `null` and no card shows (assumed).
+- Q: how many subjects? → A: the first 5, then «y {n} más»; each subject one line cut with «…» and the full text as `title` (assumed).
+- Q: where on screen? → A: between the work's header and its terminal, under the steps; `max-height` with its own scroll so W337's terminal minimum holds (assumed).
+- Q: a damaged `seen.json`? → A: read as empty and rewritten on the next stamp; no error shown: it only decides whether a summary shows (assumed). Writes go through a temp file and a rename.
+- Q: review sessions? → A: no card: `flowWorkspace` excludes them (W91), and their activity is someone else's MR (assumed).
+- Q: (spec-reviewer) unit of `since`? → A: epoch milliseconds, as stored; the card passes `since / 1000` to `ago`, which takes seconds (assumed).
+- Q: (spec-reviewer) «answered» is the next line or any later line? → A: any later line of another kind (`asks, asks, tool` → 2 answered); `asked` and `answered` are counts (assumed).
+- Q: (spec-reviewer) the quit stamp had no proof? → A: `stampNow()` is in W890's first proof, and the proof checks no temp file is left; the `before-quit` wiring in `index.ts` is one line, seen in the real-app run (ceiling).
+- Q: (spec-reviewer) W894 joined three promises? → A: split: W894 (Entendido, another work), W896 (a late reply) (assumed).
+- Q: (spec-reviewer) W895's `max-height` could be anything? → A: `max-height: 30vh`, `overflow-y: auto`, `flex-shrink: 0` (assumed): the card never takes more than a third of the window, the terminal keeps W337's 180 px from the rest.
+- Q: (spec-reviewer) where exactly? → A: a direct child of `main.center`, right after `.whead` and before the enlarged code (`big`) and `.panes`; it also shows while the code is enlarged (assumed).
+- Q: (spec-reviewer) plurals? → A: «1 pregunta» / «{n} preguntas», then «ninguna respondida» / «1 respondida» / «{m} respondidas», joined by «, » (assumed).
+- Q: (spec-reviewer) `find`? → A: `flowWorkspace(id, run)` in the app; tests pass their own (assumed).
+- Q: (spec-reviewer) photos in `bocetos/novedades`? → A: `bocetos/` lives only in the main checkout, which this builder must not touch; the photo goes to the session scratchpad and the novedades entry is left for the main checkout (assumed, as stopped-looks-stopped did).
+- Q: (spec-reviewer) how is the real app seeded? → A: a temp `ATRIL_HOME` with a repo, a `workspaces.json` record of it, commits and a closed box dated after a `seen.json` stamp an hour old, and `asks` lines in its activity file (assumed).
+
+- Q: (work-reviewer) overlapping switches race on `seen.json` (a lost stamp, a failed rename)? → A: yes, seen red with three switches at once (ENOENT on the shared temp file); writes now go one at a time through a promise chain in `createAway`, and W890 says each switch keeps the others' stamps (assumed).
+- Q: (work-reviewer) the card's place and the «…» cut had no assertion? → A: added to W893's and W895's tests (parent `main.center`, siblings `.whead` and `.panes`; `nowrap`, `hidden`, `ellipsis`).
+
+- Q: a forgotten or closed work? → A: its stamp stays in `seen.json` (a few bytes per work); never read again unless the id returns (assumed). Ceiling, not cleaned.
+
 ### Context meter (context-meter, 9 dic 2026)
 
 - 2026-12-09: context in use = input + cache write + cache read of the newest main-transcript answer, from its last 1 MiB (assumed).
@@ -4003,12 +4283,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Next up (add-next-up, 9 nov 2026)
 
-- **N1** The «Qué me toca» list shall order agents in `needs-you` by how long they have been
-  waiting (oldest first), then the tasks from the first board column — or
-  from «Por empezar» when there is no board or it cannot be read (I18) — in Jira's order, leaving out every task
-  that I9 links to a workspace record (by key or by branch, the link Tareas shows).
+- **N1** The «Qué me toca» list shall hold first the agents in `needs-you` whose wait has `stop` (W870), as `{ kind: 'agent', id, stop: true }`, then the other agents in `needs-you`, each group ordered by how long they have been waiting (oldest first), then the tasks from the first board column — or from «Por empezar» when there is no board or it cannot be read (I18) — in Jira's order, leaving out every task that I9 links to a workspace record (by key or by branch, the link Tareas shows).
   Proof: src/main/nextup.test.ts orders waiting agents before tasks
   Proof: src/main/nextup.test.ts a task with a work by branch is not next
+  Proof: src/main/nextup.test.ts works at the stop come first, oldest first
 - **N2** While Trabajo or Tareas is shown and the list is not empty, ⌘↩ shall open its first
   item — the workspace for an agent, the Start for a task, or Tareas when that task is not loaded yet;
   otherwise the menu item is disabled; while focus mode is on, W79 governs ⌘↩ instead.
@@ -4221,7 +4499,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the hook keeps every question and what a permission is for
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status.test.ts each answer shape sends its own keys
-- **W76** While a workspace is needs-you, its row and the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
+- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
@@ -4892,7 +5170,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card and no W800 line even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -4986,8 +5264,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
 
-- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor, session) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
   Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
 - **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
 - **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
@@ -5063,7 +5342,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts a retried free-text answer presses Enter when its text is on screen
 - **W651** When the window sends `{ question: i, other: text }` and nothing is remembered for it, or what is remembered differs from its one-line text, or the remembered text is not visible in the pane, main shall follow W640 whatever else is on the screen, so a text that happens to appear in the question or the options on a first attempt is never taken for a typed one, and a line is never typed twice into the field.
   Proof: src/main/status.test.ts a retried free-text answer types again when its text is not on screen
-- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the row, the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
+- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card ends with Other and opens a field
 - **W649** While the field is open, digits typed in it shall never press an option, Enter shall send a non-blank text and nothing otherwise, and while «Sending…» is shown the entries, the field, «Enviar», «Cancelar» and Escape shall all be disabled. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx typing in the field never presses an option
@@ -5071,9 +5350,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx an Other answer sends the words and keeps them on failure
 - **W646** While a card shows a multiSelect question, a question in prose with no options, a permission or a turn end, the card shall show no «Otra…» entry, and its keys 1–4 shall press the buttons it has as before. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
-- **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
+- **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
-
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
 - **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.
@@ -5100,8 +5378,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- **W720** While no Jira token is saved, the top bar's session chip shall read «Jira: sin conectar»; with a token it shall read as before (the account, with its «Jira» tag). Ceiling: one test holds both states.
-  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and says when nothing is connected
+- **W720** While no Jira token is saved, while the status is being read, or if reading it fails, the top bar shall show no session chip; with a token it shall show the account, with its avatar or initials and its «Jira» tag, and open Ajustes on click. (The one «Jira: sin conectar» is the sidebar's, I12.) Ceiling: one test holds both states.
+  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and shows no chip when nothing is connected
 - **W721** Every Spanish text that names the terminal shall use the feminine; F39's button reads «Volver a la terminal ⌘⇧E» (F39 amended in `spec-flow-status.md`). The pane's header label going through `t('terminal')` is a code rule (S16), checked by the i18n scan, not by this criterion.
   Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
 - **W722** A QA criterion row whose entry has one step shall say «1 paso» in its summary, and one with several «{n} pasos».
@@ -5136,13 +5414,73 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
-- **W760** «Qué me toca» shall show, in this order: one chip «{branch} te necesita» per `agent` item of N1 whose workspace the window knows, in N1's order, at most 3, then «+{n}» with n the rest of those known agents; then, when N1 holds `task` items, exactly one chip «1 tarea por empezar ›» or «{n} tareas por empezar ›», n being the number of `task` items (this count leaves out tasks with a work, so it may differ from the sidebar's I12/I17 count); then «⌘↩ siguiente». It shall show no chip naming a task. An `agent` item with no known workspace is neither drawn nor counted; when nothing is drawable the strip shall not render. Ceiling: one test holds a case per clause.
+- **W760** «Qué me toca» shall show, in this order: W874's approvals chip when it applies; one chip «{branch} te necesita» per `agent` item of N1 without `stop` whose workspace the window knows, in N1's order, at most 3, then «+{n}» with n the rest of those known agents; then, when N1 holds `task` items, exactly one chip «1 tarea por empezar ›» or «{n} tareas por empezar ›», n being the number of `task` items (this count leaves out tasks with a work, so it may differ from the sidebar's I12/I17 count); then «⌘↩ siguiente». It shall show no chip naming a task. An `agent` item with no known workspace is neither drawn nor counted; when nothing is drawable the strip shall not render. Ceiling: one test holds a case per clause.
   Proof: src/renderer/nextup.test.ts the strip shows agents first and one chip for the tasks
 - **W761** When the person clicks the tasks chip, Atril shall show Tareas and open no dialog.
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) in the strip above its terminal, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis`, `grid-column: 1 / -1` and `color: var(--you-text)`, `.ws-ask u` a dotted underline (`text-decoration-style: dotted`), and `.ws-item.asks .ws-card` a left border `3px solid var(--you)` over its amber-tinted `border-color` and no squared corners (no `border-radius` rule of its own). Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
+  Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/screens.test.ts the shared header puts title, count, actions and description in that order
+- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR and Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
+  Proof: src/renderer/screens.test.ts every screen uses the shared header
+  Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
+- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px` and `max-width: 1100px`; no other rule shall set `padding`, `max-width` or `margin-left` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at 1440×882 the `h1`'s left and top and the content width are read on all seven screens and are equal (three photos).
+  Proof: src/renderer/screens.test.ts every screen shares one width and left edge
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- **W820** A workspace row's second line shall read its repo, then « · Revisión» for a review session, then « · {model}» when the record holds a model other than `default` (`opus`, `sonnet`, `haiku`), then « · Auto» when the work is automatic; it shall never show the agent's name. A record with no model or `default` shows no model. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
+- **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer one line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>`, its whole text as `title`, styled `white-space: nowrap` with `text-overflow: ellipsis`; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
+- **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
+
+### Stop approval card (stop-approval-card, 9 dic 2026)
+
+- **W870** When main answers `atril:status:wait` for a work whose wait is a `question`, it shall add `stop: { question, approve, halt }` exactly when the question due now (`next`) exists, is not multiSelect, has an option whose label — without W205's «(Recommended)/(Recomendado)» mark, trimmed — starts with `stop`, `halt`, `parar`, `para`, `detener` or `detente` (case ignored, then a non-letter or the end) — `halt` is the first such option's index —, `approve` is the index of the first option with the mark, else 0, and differs from `halt`, and that work's flow stage (`stageOf`) is `construir` with a checklist of at least one box and none closed. Otherwise the wait has no `stop`. `question` is `next`. Ceiling: one test holds a case per clause.
+  Proof: src/main/stop.test.ts a stop is a stop-worded question before the first box
+- **W871** While a work's wait has `stop`, its card (W76) shall show «Lista para aprobar» and a «Revisar y aprobar» button above the question's own options, which stay as W76 says.
+  Proof: src/renderer/components/agentcard.test.tsx a stop card offers to review and approve
+- **W872** When the person presses «Revisar y aprobar», Atril shall open one modal with the question's text, then `proposal.md`'s level-2 sections whose titles start with `Outcomes`, `Verification criteria`, `Approach` or `Checklist` (outside code fences), in file order, each from its heading up to the next level-2 heading, read-only; with none of them, the whole `proposal.md`; with no `proposal.md` (a change in the old layout), every document of the change whole, in `flow.docs` order; with no documents, «Este trabajo aún no tiene documentos de Libretto.». It shall offer «Seguir», «Cambiar el documento», «Parar» and «Cerrar»; Escape or «Cerrar» closes it without answering. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx the approval modal shows the proposal sections
+- **W873** In that modal, «Seguir» shall send `{ option: approve, question }` and «Parar» `{ option: halt, question }` through the card's answer (W75, W339), close the modal, and the card shall show «Enviando…» then «Enviado», or the problem with «Volver a intentar» (W340); «Cambiar el documento» shall send nothing, close the modal and open F13's editor on Spec for that work. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx the approval modal answers the stop or opens the editor
+- **W874** When N1 holds `stop` agents whose workspace the window knows, «Qué me toca» shall show first one chip «1 por aprobar ›» or «{n} por aprobar ›» (n those agents), and clicking it shall open the first of them; those agents shall be neither drawn as «{branch} te necesita» chips nor counted in W760's «+{n}», and the rest of W760 holds for the others. «Open» means what N2 does for an agent item: show that workspace.
+  Proof: src/renderer/nextup.test.ts approvals come first as one chip
+### While you were away (while-away, 9 dic 2026)
+
+- **W890** When the window reports a new selected work (`away.visit(id | null)`), main shall write the current time (epoch ms) to `<ATRIL_HOME>/seen.json` for the work it leaves and for the work it arrives at, keeping every other entry, also when switches overlap (one write at a time); on `before-quit` (`stampNow()`) it shall write it for the work selected then, and nothing when none is. Each write goes through a temp file and a rename, and leaves no temp file. A missing, unreadable or non-object `seen.json`, or a non-number entry, reads as empty and is replaced whole on the next write. Ceiling: one test holds a case per clause; the `before-quit` line in `index.ts` is seen in the real app.
+  Proof: src/main/away.test.ts stamps the work left, the work arrived at and the one selected at quit
+  Proof: src/main/away.test.ts switches that overlap keep every stamp
+  Proof: src/main/away.test.ts a damaged seen file reads as empty
+- **W891** When `visit(id)` arrives at a work whose stamp is at least 10 minutes old, main shall return, from the stamp on: `commits`, the work's commits over `workBase..HEAD` with committer time at or after the stamp, newest first, each with its short id and subject; `boxes`, the texts of the current change's closed boxes (F36) whose closing commit is one of `commits`, in checklist order; `asked`, the number of the work's `asks` activity lines with `at` (seconds) at or after the stamp; `answered`, how many of those have any later activity line of another kind (not only the next one); and `since`, the stamp in epoch ms. It shall run no command but `git`. Ceiling: one test holds a case per field.
+  Proof: src/main/away.test.ts a work left for a while is summarised since then
+- **W892** `visit` shall return `null` when the work has no stamp, when its stamp is less than 10 minutes old, when it is the work already selected, when it is not a flow workspace (W91), when `id` is `null`, or when the summary has no commit, no box and `asked` is 0.
+  Proof: src/main/away.test.ts no summary without a stamp, too soon, the same work or nothing new
+- **W893** When a summary arrives for the selected work, the work screen shall show, as a child of `main.center` right after `.whead` and before the enlarged code and `.panes` (also while the code is enlarged), a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of `since / 1000`); «{n} casillas cerradas» / «1 casilla cerrada» followed by the box texts; «{n} commits» / «1 commit» followed by up to 5 subjects, then «y {n} más»; «1 pregunta» / «{n} preguntas», then «, » and «ninguna respondida» / «1 respondida» / «{m} respondidas»; each of those rows only when its count is above 0; and «Ahora:» with the work's `StateLabel`. A subject or box text shall be one line cut with «…» and carry its full text as `title`. Ceiling: one test holds a case per row.
+  Proof: src/renderer/away.test.ts the card says what happened while you were away
+- **W894** The card shall hide when the person presses «Entendido», and when another work is selected. Ceiling: one test holds a case per way.
+  Proof: src/renderer/away.test.ts understood or another work hides the card
+- **W896** A summary that arrives after its work stopped being the selected one shall not show.
+  Proof: src/renderer/away.test.ts a late summary for a work left meanwhile never shows
+- **W895** The card (`.away`) shall have `max-height: 30vh`, `overflow-y: auto` and `flex-shrink: 0`, and its rules (`.away…`) shall use only colour tokens, so W337's terminal minimum holds. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, the real window is seen in the photo.
+  Proof: src/renderer/away.test.ts the card scrolls inside itself
 ### Context meter (context-meter, 9 dic 2026)
 
 - **W910** When main reads a session's context, it shall take the last path ending `.jsonl` in `$ATRIL_HOME/transcripts/<session>`, read at most its last 1 MiB (1 048 576 bytes), and answer the tokens of the last line, in file order, whose `message.usage` sums `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` above 0 (a missing or non-numeric field counts 0; `output_tokens` never counts); it shall answer nothing when the transcripts file or that transcript is missing, when no such line lies in the tail, or when a line with `type` `system` and `subtype` `compact_boundary` comes after it. Lines of other transcripts and of `subagents/` never count. Ceiling: one test holds a case per clause.

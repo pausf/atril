@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createElement } from 'react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Aviso } from '../preload/api'
+import { App } from './App'
+import { ScreenHeader } from './components/ScreenHeader'
+import { issue, mockApi, mockSystemTheme } from './mockApi'
+
+beforeEach(() => mockSystemTheme(false))
+afterEach(cleanup)
+
+const aviso: Aviso = { id: 'a', kind: 'review', title: 'Envío con IVA', at: Date.now(), read: false, url: 'https://github.com/acme/api/pull/7' }
+
+const head = () => {
+  const all = document.querySelectorAll<HTMLElement>('header.screen-head')
+  expect(all).toHaveLength(1)
+  return all[0]!
+}
+const actions = (h: HTMLElement) => Array.from(h.querySelectorAll('.screen-actions button')).map((b) => b.textContent)
+
+describe('one screen header', () => {
+  it('the shared header puts title, count, actions and description in that order', () => {
+    const { container } = render(
+      createElement(ScreenHeader, { title: 'Tareas', count: 3, lead: 'Lo tuyo.' }, createElement('button', null, 'Actualizar'), createElement('button', null, 'Nueva tarea'))
+    )
+    const h = container.querySelector('header.screen-head')!
+    const order = Array.from(h.querySelectorAll('h1, .screen-actions, p.lead')).map((e) => e.tagName.toLowerCase() + (e.className ? '.' + e.className : ''))
+    expect(order).toEqual(['h1', 'div.screen-actions', 'p.lead'])
+    expect(h.querySelector('h1')!.textContent).toBe('Tareas3')
+    expect(h.querySelector('h1 span.n')!.textContent).toBe('3')
+    expect(h.querySelector('h1 button')).toBeNull()
+    expect(actions(h as HTMLElement)).toEqual(['Actualizar', 'Nueva tarea'])
+    expect(h.querySelector('p.lead')!.textContent).toBe('Lo tuyo.')
+    cleanup()
+
+    const bare = render(createElement(ScreenHeader, { title: 'QA' })).container.querySelector('header.screen-head')!
+    expect(bare.querySelector('.screen-actions')).toBeNull()
+    expect(bare.querySelector('.n')).toBeNull()
+    expect(bare.querySelector('.lead')).toBeNull()
+  })
+
+  it('every screen uses the shared header', async () => {
+    mockApi({ issues: [issue('PF-10', 'todo'), issue('PF-11', 'doing')], avisos: [aviso] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    const rail = await screen.findByRole('navigation', { name: 'Pantallas' })
+    const cases: [RegExp | string, RegExp | string, (string | null)[], string][] = [
+      ['Tareas', 'Tareas2', ['Actualizar', 'Nueva tarea'], 'Tus tareas abiertas de Jira en todos los proyectos.'],
+      ['MR', 'MR', ['Actualizar'], 'Tus MR abiertas'],
+      ['Libretto', 'Libretto', ['Actualizar'], 'La cola de ideas'],
+      ['QA', 'QA', [], 'Prueba en vivo lo que construye cada trabajo'],
+      [/^Avisos/, 'Avisos', ['Marcar todo leído'], 'Lo que ha cambiado en tus MR'],
+      ['Skills', /^Skills\d+$/, [], 'Las skills y los comandos'],
+      ['Ajustes', 'Ajustes', [], 'Tus tokens']
+    ]
+    for (const [rail_, title, buttons, lead] of cases) {
+      await user.click(within(rail).getByRole('button', { name: rail_ }))
+      const h = await screen.findByRole('heading', { level: 1, name: title }).then(() => head())
+      const box = h.parentElement!
+      expect(box.classList.contains('tasks-screen'), String(rail_)).toBe(true)
+      expect(box.firstElementChild, String(rail_)).toBe(h)
+      expect(box.querySelectorAll('h1'), String(rail_)).toHaveLength(1)
+      expect(h.querySelector('h1 button'), String(rail_)).toBeNull()
+      expect(actions(h), String(rail_)).toEqual(buttons)
+      expect(h.querySelector('p.lead')?.textContent, String(rail_)).toContain(lead)
+    }
+  })
+
+  it('tareas without jira keeps only nueva tarea in the header', async () => {
+    mockApi({ noJira: true })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(within(await screen.findByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: 'Tareas' }))
+    await screen.findByRole('heading', { level: 1, name: 'Tareas' })
+    const h = head()
+    expect(h.querySelector('.n')).toBeNull()
+    expect(actions(h)).toEqual(['Nueva tarea'])
+  })
+
+  it('every screen shares one width and left edge', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const bodies = (sel: RegExp) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(',').some((s) => sel.test(s.trim()))).map((m) => m[2]!)
+    const box = bodies(/^\.tasks-screen$/).join(';')
+    expect(box).toMatch(/padding: 28px 36px/)
+    expect(box).toMatch(/max-width: 1100px/)
+    // Any compound selector naming a screen counts (`.tasks-screen.skills` too); M43's opened MR page is exempt.
+    const others = bodies(/^(\.[\w-]+)*\.(ajustes|lbw|skills|libretto|qa-screen|avisos|mr-screen)(\.(?!open\b)[\w-]+)*$/)
+    expect(others.length).toBeGreaterThan(0)
+    for (const b of others) expect(b).not.toMatch(/(^|[;\s])(padding|max-width|margin-left)\s*:/)
+    const h1 = bodies(/^\.screen-head h1$/).join(';')
+    expect(h1).toMatch(/font-size: 24px/)
+    expect(h1).toMatch(/margin: 0/)
+    expect(bodies(/^\.screen-actions$/).join(';')).toMatch(/margin-left: auto|justify-self: end/)
+  })
+})

@@ -104,6 +104,9 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:flow:changed', h)
     }
   },
+  away: {
+    visit: (id) => ipcRenderer.invoke('atril:away:visit', id)
+  },
   activity: {
     get: (id) => ipcRenderer.invoke('atril:activity:get', id),
     latest: () => ipcRenderer.invoke('atril:activity:latest'),
