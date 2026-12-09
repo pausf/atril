@@ -399,5 +399,5 @@ With 150+ skills, the Skills screen reads as a list: one 36 px line per skill wi
 
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
-- **W656** If creating a skill rejects, then the «Nueva skill» dialog shall show a `Problem` «No he podido crear la skill.» / «No se ha creado nada.» with «Volver a intentar», which creates with the same name again, and the rejection folded as W654.
+- **W656** If creating a skill rejects, then the «Nueva skill» dialog shall show a `Problem`: when main's words are «Ya hay una skill con ese nombre.» or «Ya hay una carpeta con ese nombre.», those words as the sentence, «No se ha creado nada.» and «Cambiar el nombre», which puts the focus in the name field; otherwise «No he podido crear la skill.» / «No se ha creado nada.» with «Volver a intentar», which creates with the same name again, and the rejection folded as W654.
   Proof: src/renderer/skills/skills.test.tsx a rejected new skill is a problem with a retry

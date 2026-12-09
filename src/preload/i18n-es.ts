@@ -1106,6 +1106,7 @@ export const ES: Record<string, string> = {
   'The name takes only lowercase letters, numbers and hyphens, and starts with a letter.': 'El nombre solo lleva minúsculas, números y guiones, y empieza por una letra.',
   'There is already a skill with that name.': 'Ya hay una skill con ese nombre.',
   'There is already a folder with that name.': 'Ya hay una carpeta con ese nombre.',
+  'Change the name': 'Cambiar el nombre',
   'Saved.': 'Guardado.',
   'Text of {name}': 'Texto de {name}',
   'I could not open the skill to edit it.': 'No he podido abrir la skill para editarla.',
