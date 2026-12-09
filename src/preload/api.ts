@@ -666,6 +666,8 @@ export interface StatusApi {
   pause(workspaceId: string): Promise<QuickAnswer>
   /** Asks a paused agent to go on and clears the mark (W87). */
   resume(workspaceId: string): Promise<QuickAnswer>
+  /** W913: types `/compact` into an agent waiting at its prompt. */
+  compact(workspaceId: string): Promise<QuickAnswer>
   /** Returns the unsubscribe function. */
   onChange(cb: (id: string, state: AgentState) => void): () => void
   /** A notification was clicked: select that workspace. */
@@ -742,9 +744,19 @@ export interface WorkCost {
   unpriced: string[]
 }
 
+/** W911: how full the agent's context window is, from its newest answer. */
+export interface ContextReading {
+  percent: number
+  window: number
+}
+
 export interface CostApi {
   /** Null when the hook has not said where the workspace's transcript is. */
   get(workspaceId: string): Promise<WorkCost | null>
+  /** W912: null when no answer in the transcript's tail says it. */
+  context(workspaceId: string): Promise<ContextReading | null>
+  /** W912: pushed with the cost poll, only when it changed. Returns the unsubscribe function. */
+  onContext(cb: (workspaceId: string, reading: ContextReading | null) => void): () => void
   /** Main reads at most every 30 s and pushes only a changed total. Returns the unsubscribe function. */
   onChange(cb: (workspaceId: string, cost: WorkCost | null) => void): () => void
 }

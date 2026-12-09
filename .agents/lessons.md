@@ -780,3 +780,12 @@ spec-reviewer: the summary's `since` was milliseconds and the feed's `ago` takes
 
 ## 2026-12-09 · while-away · 6→7
 work-reviewer: `visit` read and rewrote `seen.json` through one shared temp name with nothing serialising calls, so three quick switches lost a stamp or threw ENOENT on rename (seen red). Fixed with a promise chain. Rule: a read-modify-write state file behind an IPC the window can fire in bursts needs one writer at a time.
+
+## 2026-12-09 · context-meter · 4→5
+spec-reviewer: W915 named «Descartar» while `Problem`'s close reads `t('Dismiss')`, «Cerrar aviso», and the already-written test expected the catalog's; the `reopen` refusal was said to show «as the row's other refusals», whose `fixLabel` has no `reopen` at all; W913 leaned on W660 without amending its list of calls; four names for one reader (`readContext`, `contextOf`, `cost.context`, `context(session)`). Fixed in the document, W660 and W661 amended. Rule: before a criterion names a button's text, `rg` the component's `t()` key; write the API names into the Approach before the tests, not after.
+
+## 2026-12-09 · context-meter · 6→7
+work-reviewer: three clauses had code and no assertion (the compact refusal beside the close refusal, «Compactar» before «Cerrar trabajo», main's text in the gone Problem). Assertions added; all green at once, the code already did it. Rule: an order («before X») or a coexistence («independent of Y») in a criterion needs its own `expect`.
+
+## 2026-12-09 · context-meter · real app
+Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.

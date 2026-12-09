@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`while-away` (9 Dec, idea «Mientras no estabas», W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions asked/answered and its state since you left it; stamps per work in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
+(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
-Before it, `assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
-«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
+Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
+questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
 
 ## Next
 
@@ -34,6 +34,7 @@ Before it, `assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto pan
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules

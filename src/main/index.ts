@@ -11,7 +11,7 @@ import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
 import { runFix } from './qa-fix'
 import { addManual, chooseTarget, removeManual } from './qa-targets'
 import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './avisos'
-import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent } from './status'
+import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
 import { readDocs, saveDoc } from './flow/document'
@@ -1020,9 +1020,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))
   void subagents.start()
   const cost = createCost({
-    emit: (id, c) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:cost:changed', id, c))
+    emit: (id, c) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:cost:changed', id, c)),
+    emitContext: (id, r) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:context:changed', id, r))
   })
   ipcMain.handle('atril:cost:get', (_e, id: unknown) => cost.get(String(id)))
+  ipcMain.handle('atril:cost:context', (_e, id: unknown) => cost.context(String(id)))
   cost.start()
   // W182: the window asks every 10 s; a file two works newly share is one notice per pair.
   const clashes = createClashWatch()
@@ -1051,6 +1053,7 @@ app.whenReady().then(async () => {
   const paused = async (r: Promise<QuickAnswer>): Promise<QuickAnswer> => r.finally(() => void status.refresh())
   ipcMain.handle('atril:status:pause', (_e, id: unknown) => paused(pauseAgent(String(id), run)))
   ipcMain.handle('atril:status:resume', (_e, id: unknown) => paused(resumeAgent(String(id), run)))
+  ipcMain.handle('atril:status:compact', (_e, id: unknown) => compactAgent(String(id), run))
   states = () => status.states()
   togglePause = (id) => void paused((status.states()[id] === 'paused' ? resumeAgent : pauseAgent)(id, run))
   void writeHooksFile().then(() => status.start())

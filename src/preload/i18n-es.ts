@@ -1300,5 +1300,11 @@ export const ES: Record<string, string> = {
   'none answered': 'ninguna respondida',
   '1 answered': '1 respondida',
   '{n} answered': '{n} respondidas',
-  'Now:': 'Ahora:'
+  'Now:': 'Ahora:',
+  'That agent is not waiting at its prompt: compact it when its turn ends.': 'Ese agente no está esperando en su prompt: compacta cuando acabe su turno.',
+  'Context {n} %': 'Contexto {n} %',
+  'Compact': 'Compactar',
+  'Compacting…': 'Compactando…',
+  'Compact the context of {branch}': 'Compactar el contexto de {branch}',
+  'Its context stays as it was.': 'Su contexto sigue como estaba.'
 }
