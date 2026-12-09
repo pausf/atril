@@ -762,3 +762,15 @@ A modal mounted inside the card's `role=group` would have its keys bubble to the
 
 ## 2026-12-09 · stop-approval-card · 6→7
 work-reviewer: the W872 proof cited «the proposal's sections» while the test said «the proposal sections», so running it by name ran nothing; and a change in the old layout (no `proposal.md`) would read «no documents». Fixed both. Rule: copy the `it(...)` title into `Proof:` from the test file, never retype it.
+
+## 2026-12-09 · assumed-counter · 4→5
+spec-reviewer: W851 made the section absent with nothing left while W853 showed «Enviado al agente» in it after the last correction; the note had no end; a stopped work and a failed `ui.set` had no rule; F30's proof could not fail on the exception it was amended for. Settled in the log and the criteria before tests. Rule: a confirmation shown inside a list says what happens when it confirms the list's last item.
+
+## 2026-12-09 · assumed-counter · 6
+`Assumed.tsx` next to `assumed.ts` imported as `./Assumed` resolved to the `.ts` on macOS's case-insensitive disk: React got `undefined` («Element type is invalid»). Never name a component file the same as a module beside it, differing only by case.
+
+## 2026-12-09 · assumed-counter · 6→7
+work-reviewer: two clearing triggers of «Enviado al agente» (a «Vale», another work) and the in-flight disable had no assertion; a ``` inside a ~~~ fence closed it. Fixed with cases written first and a fence that only its own marker closes. In a detached section `within(sec)` still finds the stale node: assert absence on `screen`.
+
+## 2026-12-09 · assumed-counter · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one record on a scratch git repo with a `proposal.md` of four `- Q:` lines, three assumed): «3 decisiones asumidas», one wrapped row, two cut with «…». The seeded work reads stopped, so «Corregir» shows disabled, as W853 says. Full suite once failed `activity.test.ts` «a burst of activity writes refreshes once» under load; three runs alone passed.

@@ -4168,7 +4168,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **N3** When the person replies to an `ask`, `done` or `idle` Mac notification, Atril shall type the reply into that workspace's agent pane as literal text followed by Enter, without bringing Atril to the front — except that, while the session's state file holds `options` (W74) and the trimmed reply is an integer from 1 to the number of options, Atril shall answer it as W75's `{ option: n - 1 }`; with `options` the reply placeholder shall read «Responde con 1–{n}». It shall send nothing for an empty reply, and if the workspace or its pane no longer exists it shall send nothing and show «{work}: no se pudo enviar, ese trabajo ya no está». (Bug 5.)
   Proof: src/main/reply.test.ts reply reaches only its own pane as literal text
   Proof: src/main/reply.test.ts a number answers the option with its key
-
 ### Own tasks (add-own-tasks, 9 nov 2026)
 
 - **W40** When a workspace is opened with a task text, the agent's last argument shall be the
@@ -4267,7 +4266,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/palette/palette.test.ts the palette moves with the keyboard
 - **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas, each action runs its button's handler, and a theme, palette or language item sets it as Settings' button does (W742, W743).
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
-
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
 - **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
@@ -4287,7 +4285,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   en spec y plan; antes de subir te pregunta»; Nuevo trabajo without text offers none; Empezar's one
   click (I20) is always Manual; an automatic workspace's row shows «Auto».
   Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
-
 ### Subagents (add-subagents-view, 10 nov 2026)
 
 - **W62** On SubagentStart with a non-empty `agent_type` and `agent_id`, the hook shall add
@@ -4313,7 +4310,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
   no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
   Proof: src/renderer/subagents.test.ts the row counts running subagents
-
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -4379,7 +4375,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
-
 ### Atomic writes (atomic-records, 10 nov 2026)
 
 - **W80** Atril shall replace `workspaces.json` and `repos.json` by writing a temporary file and renaming it,
@@ -4416,7 +4411,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   outside it, the button shall not repeat the cut activity line, and answering there shall not open it. One test
   holds a case per clause.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
-
 ### Live QA (add-qa-lab, 10 nov 2026)
 
 - **W83** Atril shall classify a workspace's folder as expo (an `app.json` or `app.config.*` and an `expo`
@@ -4428,7 +4422,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa.test.ts projects are classified by their files
 - **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, `xcrun mcpbridge` and mobile-mcp; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
-
 ### Pause an agent (pause-agent, 10 nov 2026)
 
 - **W86** When the person pauses a working workspace (Trabajo → Pausar, ⌘⇧P, or its card), main shall send
@@ -4471,7 +4464,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/cost.test.ts haiku long prompts and fable cache use their prices
 - **W94** A workspace's row title and its «Todos» card shall show no text with «$», «≈» or «tokens».
   Proof: src/renderer/cost.test.ts no workspace shows a cost
-
 ### History (work-history, 10 nov 2026)
 
 - **W95** Atril shall record `createdAt` (epoch seconds) on every new workspace record, and when a workspace is
@@ -4483,7 +4475,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts a removed workspace leaves one history line
 - **W96** While history has lines or a work is `merged`, Trabajo shall show a «Terminados» section, folded by default (W28), its count the number of history lines plus the number of merged works, with the rows of all the merged works first (the 20-line cap is the history's only) and then the 20 newest history lines, each line with its branch, repo, stage, «duró» as «< 1 min» / «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy» or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
-
 ### First steps (first-run-setup, 10 nov 2026)
 
 - **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
@@ -4655,7 +4646,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/newwork.test.ts a dirty copy offers a worktree this time
   Proof: src/renderer/newwork.test.ts a blank dirty retry opens plain claude in a worktree
   Proof: src/renderer/newwork.test.ts a git failure offers terminal for the repo
-
 ### Open and close without raw errors (ws-errors, 11 nov 2026)
 
 - **W131** If a git step or tmux fails while opening a workspace, then Atril shall create no record and answer one sentence per step — reading the repo's state: «No puedo leer el estado de git de {repo}.»; switching the copy: «git no me deja pasar tu copia a {branch}.»; fetching: «No he podido traer {branch} de {remote}.»; adding the worktree when its stderr matches `/already (checked out|used by worktree)/` (git's own wording; Atril runs git with its default English messages): «La rama {branch} ya está abierta en otra carpeta.», otherwise «git no ha podido crear la carpeta del trabajo.»; starting tmux: «tmux no ha podido arrancar el agente.» — with the command's stderr (or the thrown message) as `detail`, never inside the sentence, and `fix: 'terminal'` with the repo id.
@@ -4670,7 +4660,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
 - **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
   Proof: src/renderer/closework.test.ts closing a live agent asks first
-
 ### Model and effort (model-pick, 11 nov 2026)
 
 - **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs. (What «Empezar» shows is W766's.)
@@ -4769,14 +4758,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes with {branch} in {file}» for the first collision with files and its first file, followed by « and {n} more» where n is the total of files across all its collisions minus one, with every «{branch}: {file}» as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding row says with whom and where
   Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
-
 ### Lessons for every agent (lessons-first, 11 nov 2026)
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
   Proof: src/main/agent.test.ts lessons are pointed out only when the repo keeps them
 - **W175** When a workspace's agent starts or is reopened, it shall get `lessons: true` exactly when, in the workspace's folder, `.agents` is a real directory and `.agents/lessons.md` a regular file (`lstat`, no links); the QA agent never gets it.
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
-
 ### Where it gets stuck (stuck, 11 nov 2026)
 
 - **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
@@ -4784,7 +4771,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts missing marks leave their steps out
 - **W173** Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
-
 ### QA on the MR (qa-to-mr, 11 nov 2026)
 
 - **W170** When «Publicar en la MR» is pressed for a workspace that has its MR (Decision log), main shall post one general comment on that MR: «Pruebas en vivo con Atril · {target}» (or without « · {target}» when there is none), one line per criterion «{Pasa|Falla|Sin probar} · {criterion text}», each failing one followed by a quoted line (`> `) with its note or else its last step, and «Las capturas están en Atril.» — all in the app's language; the screen then shows «Publicado en la MR» with a link to the MR and the button becomes «Publicar de nuevo».
@@ -4837,7 +4823,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/notify.test.ts a click opens what the notice is about
 - **W195** When Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input») while the session's state file says `needs-you` or `done`, the hook shall keep that file's `text`, `kind`, `questions`, `permission` and `at` as they were and set `idle: true`.
   Proof: src/main/agent.test.ts the idle reminder keeps the question
-
 ### Read-only terminal (terminal-read-only, 14 nov 2026)
 
 - **W196** The Trabajo terminal shall attach to the agent's tmux session as a read-only client (`tmux attach -r`) and send no keystroke, paste or mouse input to it, including the shell panes an earlier ⌘D left in the session; selecting text and ⌘C still copy. Main shall ignore `atril:term:input`, and ⌘D / ⌘⇧D shall do nothing.
@@ -4942,7 +4927,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/harness.test.ts the build guard lets everything else through
 - **W235** `CLAUDE.md` shall be at most 7000 bytes, shall name `.githooks/pre-push` and `.claude/settings.json`, shall have the sections `## Last landed`, `## Next` and `## Untested with real data`, and shall not contain the scan command (`git grep -niE`), `Where we left off` nor `Dónde lo dejamos`.
   Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks
-
 ### Fewer go-on cards (fewer-go-on-cards, 26 nov 2026)
 
 - **W217** When the hook gets `Stop`, W228, W229 and W219 do not hold, the session has no pause mark (W86), fewer than 5 blocks are in a row (W218), and at least one `.agents/changes/*/proposal.md` under the repo root has an open box, then the hook shall print `{"decision":"block","reason":…}` whose reason names every change with open boxes and its count, and write `state: working` with no `kind`. The repo root is the nearest folder at or above the payload's `cwd` that holds `.git` (a file or a folder); without one, nothing is open. An open box is a line matching `^\s*[-*]\s+\[ \]`, outside a ``` fence, between the `## Checklist` heading and the next `## ` heading.
@@ -5207,7 +5191,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
 - **W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before.
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
-
 ### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
 
 - **W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file.
@@ -5243,7 +5226,6 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
-
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
 - **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.

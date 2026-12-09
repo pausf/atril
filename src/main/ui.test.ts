@@ -38,6 +38,13 @@ describe('ui store', () => {
     await patchUi({ theme: 'dark' })
     expect((await readUi()).bigDismissed).toEqual({ aaaaaaa1: 1, aaaaaaa2: 2 })
   })
+  it('remembers reviewed assumed decisions key by key', async () => {
+    // W854: only true under a non-empty string key survives; patches merge with what is stored.
+    await patchUi({ assumedOk: { 'add-x\nQ one': true } })
+    await patchUi({ assumedOk: { 'add-y\nQ two': true, bad: 'yes', '': true, off: false } })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).assumedOk).toEqual({ 'add-x\nQ one': true, 'add-y\nQ two': true })
+  })
   it('keeps the palette and reads an unknown one as the original', async () => {
     await patchUi({ palette: 'grafito' })
     expect((await readUi()).palette).toBe('grafito')

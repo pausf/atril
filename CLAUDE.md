@@ -8,12 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`stop-approval-card` (9 Dec, two ★ ideas, W870–W874, N1/W760 amended): a work at the
+`assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
+«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
+
+Before it, `stop-approval-card` (9 Dec, two ★ ideas, W870–W874, N1/W760 amended): a work at the
 stop before code reads «Lista para aprobar»; «Revisar y aprobar» opens the proposal's sections with «Seguir»/«Cambiar el documento»/«Parar»;
 «Qué me toca» starts with «N por aprobar ›».
-
-Before it, `rows-and-welcome` (9 Dec, findings #41–#42 and #5, W820–W824, W720/W540/F38 amended): the row names the model, not «claude»; «Jira: sin conectar»
-only in the sidebar; done boxes fold into «✓ N casillas hechas»; a shortcuts line under the terminal; the welcome shows icon and chain.
 
 ## Next
 

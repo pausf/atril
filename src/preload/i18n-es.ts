@@ -1279,5 +1279,12 @@ export const ES: Record<string, string> = {
   'Atril has read each screenshot on your Mac. Make sure none shows real data before you send.': 'Atril ha leído cada captura en tu Mac. Mira que ninguna muestre datos reales antes de enviar.',
   'Will be sent': 'Se envía',
   'Not sent: {reason}': 'No se envía: {reason}',
-  'Review again': 'Revisar otra vez'
+  'Review again': 'Revisar otra vez',
+  'Assumed decisions': 'Decisiones asumidas',
+  '1 assumed decision': '1 decisión asumida',
+  '{n} assumed decisions': '{n} decisiones asumidas',
+  'Looks right': 'Vale',
+  'Correct it': 'Corregir',
+  'Claude has not received your correction.': 'Claude no ha recibido tu corrección.',
+  'Retry': 'Reintentar'
 }
