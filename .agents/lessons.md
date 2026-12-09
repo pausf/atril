@@ -723,3 +723,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · compact-needs-you · 4→5
+spec-reviewer: W309's «no agent card» became always true once no row had a card, so its proof would have asserted nothing; three Outcomes paragraphs of older changes still describe the row's card (left as dated history, logged). Also the border's other sides, the underline and the tour's exact text were only implied. Rule: when a change removes a thing from a screen, every criterion that says «no X there» needs the new thing named, or it proves nothing.
+
+## 2026-12-09 · compact-needs-you · 6
+Building order slipped: tests and code were written while the cold spec-reviewer was still running; its findings were all contract wording and were folded in before the work review. Rule: wait for the spec-reviewer's report before code, even when the change looks small.
+
+## 2026-12-09 · compact-needs-you · real app
+Seeding live needs-you rows for a drive works when the records' `paneId` is the real pane of a `tmux -L <name> new-session -d … "sleep 3600"` and `ATRIL_TMUX_SOCKET=<name>`: `agentState` reads `stopped` unless `paneListedDead` finds that exact pane (nextup-one-line's «stayed parado»). The terminal view itself still fails to attach to such a pane («No he podido abrir la terminal»), which does not matter for the sidebar or the strip.
