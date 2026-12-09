@@ -377,7 +377,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         save: vi.fn(async () => ({ account: 'pau' })),
         delete: vi.fn(async () => undefined),
         openTokenPage: vi.fn(async () => undefined)
-      }
+      },
+      openTokenPage: vi.fn(async () => undefined),
+      openKeychain: vi.fn(async () => undefined)
     },
     status: {
       list: async () => o.states ?? {},

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuickAnswer } from '../../preload/api'
 import { Composer } from './Composer'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { NavigationContext } from '../settings/navigation'
 
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
@@ -91,5 +92,33 @@ describe('composer', () => {
     act(() => api.menu({ kind: 'next' }))
     expect(api.statusApi.compose).not.toHaveBeenCalled()
     expect(box().value).toBe('otra')
+  })
+
+  it('a gone reply offers to reopen', async () => {
+    const user = userEvent.setup()
+    const openWorkspace = vi.fn()
+    const reopen = vi.mocked(window.atril.workspaces.reopen)
+    render(createElement(NavigationContext.Provider, { value: { openSettings: () => undefined, openWorkspace } }, createElement(Composer, { workspaceId: 'w1', stopped: false })))
+    compose.mockResolvedValueOnce({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' })
+    await user.type(box(), 'sigue')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).queryByRole('button', { name: 'Volver a intentar' })).toBeNull()
+    // Reopened as W141, then re-listed and selected; the text stays.
+    reopen.mockResolvedValueOnce({ workspace: workspace('w1', 'feat/x') })
+    await user.click(within(alert).getByRole('button', { name: 'Volver a abrir' }))
+    expect(reopen).toHaveBeenLastCalledWith('w1', false)
+    await waitFor(() => expect(openWorkspace).toHaveBeenCalledWith('w1'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(box().value).toBe('sigue')
+    // A W142 refusal takes the problem's place, with its own fix.
+    compose.mockResolvedValueOnce({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' })
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    reopen.mockResolvedValueOnce({ error: 'tmux no ha podido arrancar el agente.', detail: 'no server', fix: 'terminal' })
+    await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Volver a abrir' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('tmux no ha podido arrancar el agente.'))
+    expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('no server')
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(window.atril.workspaces.terminal).toHaveBeenLastCalledWith({ id: 'w1' })
   })
 })

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
 
 /** K21/K25: same rule as main; main still decides. */
@@ -25,7 +26,8 @@ export function SkillNewDialog({ origin, create, onNo }: { origin: 'personal' | 
     try {
       await create(name)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      // W656: main's words, plain or not, go folded; the sentence is the dialog's own.
+      setError(rejection(e))
     } finally {
       setBusy(false)
     }
@@ -51,7 +53,7 @@ export function SkillNewDialog({ origin, create, onNo }: { origin: 'personal' | 
         <p id="sk-new-rule" className="where">
           {t('Lowercase letters, numbers and hyphens.')}
         </p>
-        {error !== null && <p role="alert">{error}</p>}
+        {error !== null && <Problem what={t("I couldn't create the skill.")} cant={t('Nothing was created.')} fix={t('Try again')} onFix={() => void go()} busy={busy} detail={error} />}
         <div className="skw-act">
           <button type="button" className="btn" onClick={onNo}>
             {t('Cancel')}

@@ -4,6 +4,8 @@ export interface ToolReport {
   ok: boolean
   version?: string
   problem?: string
+  /** W659: a doctor that could not check: the rejection, folded. */
+  detail?: string
   install: string
 }
 

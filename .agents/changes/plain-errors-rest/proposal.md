@@ -135,4 +135,4 @@ One test per criterion (named in `Proof:`), each watched red before the code. W6
 ## Checklist
 
 - [x] main and preload: Libretto git refusals and the `prepare` refusal (W652); gone reply with `fix: 'reopen'` (W660); Jira sentence and `fix: 'token'` (W662); `fix: 'keychain'`, `openKeychain` in `index.ts`, `api.ts` and `preload/index.ts` (W663); tests first, red · Closes: W652, W660, W662, W663, S20, S34
-- [ ] window: `rejection`; Libretto (W653); dialogs (W654); quick start (W655); new skill (W656); Repos (W657); Jira row (W658); doctor (W659); «Volver a abrir» (W661); token and Keychain buttons (W664); Spanish texts; tests first, red · waits on box 1 · Closes: W653, W654, W655, W656, W657, W658, W659, W661, W664
+- [x] window: `rejection`; Libretto (W653); dialogs (W654); quick start (W655); new skill (W656); Repos (W657); Jira row (W658); doctor (W659); «Volver a abrir» (W661); token and Keychain buttons (W664); Spanish texts; tests first, red · waits on box 1 · Closes: W653, W654, W655, W656, W657, W658, W659, W661, W664

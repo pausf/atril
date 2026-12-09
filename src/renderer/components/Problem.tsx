@@ -1,5 +1,14 @@
-import type { NetFix, WorkFix } from '../../preload/api'
+import { useContext, useState } from 'react'
+import type { NetFix, WorkFix, WorkRefusal } from '../../preload/api'
+import { NavigationContext } from '../settings/navigation'
 import { useT, type T } from '../ui'
+
+/** W654: a rejected IPC call's own words, without Electron's «Error invoking remote method '…': » and «Error: ». */
+export const rejection = (e: unknown): string =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']*': /, '').replace(/^Error: /, '')
+
+/** What a place keeps when its IPC call rejects: its own sentence, the rejection, and the same call again. */
+export type Failed = { what: string; detail: string; retry: () => void }
 
 /** The one button each fix gets (W130, W133, W135, W147, W150, W159); no fix, no button. */
 export const fixLabel = (t: T, fix: WorkFix | NetFix | undefined, forge?: string): string | undefined =>
@@ -63,4 +72,44 @@ export function Problem({ what, cant, fix, onFix, alt, onAlt, detail, busy, onCl
       )}
     </div>
   )
+}
+
+/**
+ * W661: a reply whose agent was gone offers «Volver a abrir» (W141), then re-lists and selects the work; a W142 refusal
+ * takes its place with its own fix, as W143 shows it. Any other failure keeps «Volver a intentar».
+ */
+export function ReplyProblem({ workspaceId, what, gone, cant, onRetry, onReopened }: { workspaceId: string; what: string; gone: boolean; cant: string; onRetry: () => void; onReopened: () => void }) {
+  const t = useT()
+  const { openSettings, openWorkspace } = useContext(NavigationContext)
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<WorkRefusal | null>(null)
+  if (refusal)
+    return (
+      <Problem
+        what={refusal.error}
+        cant={cant}
+        fix={fixLabel(t, refusal.fix)}
+        onFix={() =>
+          sharedFix(refusal.fix, openSettings) ||
+          void (refusal.fix === 'forget'
+            ? window.atril.workspaces.forget(workspaceId)
+            : refusal.fix === 'reveal'
+              ? window.atril.revealState(refusal.file ?? 'workspaces')
+              : window.atril.workspaces.terminal({ id: workspaceId }))
+        }
+        detail={refusal.detail ?? ''}
+      />
+    )
+  const reopen = (): void => {
+    setBusy(true)
+    void window.atril.workspaces
+      .reopen(workspaceId, false)
+      .then((r) => {
+        if ('error' in r) return setRefusal(r)
+        onReopened()
+        openWorkspace?.(workspaceId)
+      })
+      .finally(() => setBusy(false))
+  }
+  return <Problem what={what} cant={cant} fix={gone ? t('Reopen') : t('Try again')} onFix={gone ? reopen : onRetry} detail="" busy={busy} />
 }

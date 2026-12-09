@@ -7,6 +7,7 @@ import type { AgentWait, QuickAnswer } from '../../preload/api'
 import { AgentCard } from './AgentCard'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { NavigationContext } from '../settings/navigation'
 
 // The terminal under the strip: jsdom cannot run xterm.
 vi.mock('@xterm/xterm', () => ({
@@ -430,5 +431,27 @@ describe('agent card', () => {
     card().focus()
     await user.keyboard('1')
     expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
+  })
+
+  it('a gone answer offers to reopen', async () => {
+    const user = userEvent.setup()
+    const openWorkspace = vi.fn()
+    const reopen = vi.mocked(window.atril.workspaces.reopen)
+    wait = { kind: 'question', questions: [q('¿Cómo seguimos?', [['Corto'], ['Largo']])], next: 0, idle: false }
+    answer.mockResolvedValueOnce({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' })
+    render(createElement(NavigationContext.Provider, { value: { openSettings: () => undefined, openWorkspace } }, createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 })))
+    await user.click(await within(await screen.findByRole('group')).findByRole('button', { name: /Largo/ }))
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).queryByRole('button', { name: 'Volver a intentar' })).toBeNull()
+    reopen.mockResolvedValueOnce({ workspace: workspace('w1', 'feat/x') })
+    await user.click(within(alert).getByRole('button', { name: 'Volver a abrir' }))
+    expect(reopen).toHaveBeenLastCalledWith('w1', false)
+    await waitFor(() => expect(openWorkspace).toHaveBeenCalledWith('w1'))
+    // A W142 refusal takes the problem's place, with its own fix.
+    answer.mockResolvedValueOnce({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' })
+    await user.click(within(screen.getByRole('group')).getByRole('button', { name: /Largo/ }))
+    reopen.mockResolvedValueOnce({ error: 'Ese trabajo ya no existe' })
+    await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Volver a abrir' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('Ese trabajo ya no existe'))
   })
 })
