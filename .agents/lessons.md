@@ -649,7 +649,6 @@ Comparing a flaky test against `main` used the local `main`, 30 commits behind `
 ## 2026-12-08 · finished-means-done · 6→7
 Reviewer found nothing against the contract (W580–W582 re-run, status+pause 44/44, typecheck, lint). Noted the fixture helpers now write `blocks: 0` like the current hook; no assertion weakened.
 
-<<<<<<< HEAD
 ## 2026-12-08 · idle-no-activity-line · 4→5
 spec-reviewer: W203's proof (`status.test.ts`) fired the idle message and waited for an activity line, so W620 would have timed it out; it was not named in the contract. Fixed: it waits for the state file, scope «In» names it. W620's proof was a `summarise` call that cannot show the hook appends nothing: added a hook-level case firing both spellings. Lesson: a criterion that removes an output needs a grep for the tests that wait for that output.
 
@@ -658,13 +657,12 @@ Reviewer found nothing against the contract (the three W620–W622 proofs and W2
 
 ## 2026-12-08 · idle-no-activity-line · real app
 Driven with a temp `ATRIL_HOME`, a fake `claude` behind `SHELL` and a work opened through `window.atril.workspaces.open`: a finished work whose feed ended with «Claude te necesita» shows «Claude dice: listo, PR abierta» as its subtitle. The first-run tutorial covers the window in the photo; it does not hide the row.
-=======
+
 ## 2026-12-08 · idle-keeps-working · 6→7
 Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
 
 ## 2026-12-08 · idle-keeps-working · 6
 The first full gate in a fresh worktree failed one suite and still printed 706 green: `overview.test.ts` imports Electron, whose binary was half-installed (a «File exists» race between workers), and the exit code was 1. Read `pnpm test`'s own exit code, not the pass count; `node node_modules/electron/install.js` fixes it.
->>>>>>> origin/main
 
 ## 2026-12-08 · card-free-answer · 6→7
 work-reviewer: W648 («a failure after any key leaves the question next») was violated on the call's last question: `progress` moved before the submit Enter, so a failing Enter returned an error with the question already advanced and the retry was refused as stale. The test cited for W648 covered only the landing timeout and a failed text send. Fixed: the submit Enter goes before `progress.set`; a case that fails only the second Enter of the last question was written first and seen red («Esa opción ya no existe.»). Rule: a «leaves X as it was on failure» clause needs a failing step at every key of the sequence, not at the first and the last-but-one.
@@ -683,3 +681,9 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · doc-edit-conflict · 4→5
+spec-reviewer: the window's side of a deleted file was unanswered (the tab vanished with the reload and took the person's text), the Problem's detail and a failed clipboard write had no rule. Settled with W674 and two decision-log lines before the review closed. Lesson: when main treats "gone" like "changed", check what the window does with a list entry that disappears.
+
+## 2026-12-09 · doc-edit-conflict · 6→7
+work-reviewer: two promised clauses had no assertion (no «Ver detalle», «Copiado» resetting) and a reload with no documents at all hid the draft. Fixed: assertions added, W674 widened and the editor stays while a draft is open.
