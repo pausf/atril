@@ -476,7 +476,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return () => flowListeners.delete(cb)
       },
       docs: vi.fn(async () => o.docs ?? null),
-      save: vi.fn(async (): Promise<{ mtimeMs: number } | { error: string }> => ({ mtimeMs: 2 })),
+      save: vi.fn(async (): Promise<{ mtimeMs: number } | { error: string } | { conflict: true }> => ({ mtimeMs: 2 })),
       boxes: vi.fn(async (): Promise<FlowBoxes> => o.boxes ?? { boxes: [], total: (o.changes ?? []).reduce((n, f) => n + f.added + f.removed, 0) }),
       boxDiff: vi.fn(async () => o.boxDiff ?? '')
     },

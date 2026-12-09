@@ -683,3 +683,9 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · doc-edit-conflict · 4→5
+spec-reviewer: the window's side of a deleted file was unanswered (the tab vanished with the reload and took the person's text), the Problem's detail and a failed clipboard write had no rule. Settled with W674 and two decision-log lines before the review closed. Lesson: when main treats "gone" like "changed", check what the window does with a list entry that disappears.
+
+## 2026-12-09 · doc-edit-conflict · 6→7
+work-reviewer: two promised clauses had no assertion (no «Ver detalle», «Copiado» resetting) and a reload with no documents at all hid the draft. Fixed: assertions added, W674 widened and the editor stays while a draft is open.

@@ -2523,6 +2523,9 @@ kbd {
   font-size: 13px;
   padding: 8px 18px;
 }
+.edmodal .problem {
+  margin: 8px 18px;
+}
 .doc-editor {
   flex: 1;
   display: grid;

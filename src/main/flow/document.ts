@@ -26,7 +26,7 @@ export async function readDocs(workspacePath: string): Promise<FlowDocs | null> 
 
 /**
  * F16: refuses while the agent works, outside the change's own Libretto files, or when the
- * file moved since it was read; otherwise replaces it whole via a rename, never half-written.
+ * file moved since it was read (a conflict, not a message); otherwise replaces it whole via a rename, never half-written.
  */
 export async function saveDoc(
   workspacePath: string,
@@ -35,14 +35,14 @@ export async function saveDoc(
   name: string,
   text: string,
   mtimeMs: number
-): Promise<{ mtimeMs: number } | { error: string }> {
+): Promise<{ mtimeMs: number } | { error: string } | { conflict: true }> {
   if (state === 'working') return { error: t('Claude is writing: it was not saved') }
   const dir = join(workspacePath, '.agents', 'changes', change)
   const isDir = await stat(dir).then((s) => s.isDirectory(), () => false)
   if (!CHANGE_RE.test(change) || !DOC_RE.test(name) || !isDir) return { error: t('That file cannot be edited from Atril') }
   const file = join(dir, name)
   const current = await stat(file).catch(() => null)
-  if (!current || current.mtimeMs !== mtimeMs) return { error: t('Claude changed the file while you were editing: copy your text and open it again') }
+  if (!current || current.mtimeMs !== mtimeMs) return { conflict: true }
   // ponytail: a crash between write and rename leaves this hidden file; the next save replaces it.
   const tmpFile = join(dir, `.${name}.atril-tmp`)
   await writeFile(tmpFile, text)
