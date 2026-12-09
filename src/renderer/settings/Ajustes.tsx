@@ -97,10 +97,10 @@ function BoardField({ board, onPicked }: { board?: JiraBoard; onPicked: () => Pr
   )
 }
 
-function JiraCard() {
+function JiraCard({ startOpen }: { startOpen: boolean }) {
   const t = useT()
   const [status, setStatus] = useState<JiraSettingsStatus | null>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [replacing, setReplacing] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -212,7 +212,7 @@ function JiraCard() {
   )
 }
 
-export function Ajustes({ children }: { children?: ReactNode }) {
+export function Ajustes({ children, jiraOpen = false }: { children?: ReactNode; jiraOpen?: boolean }) {
   const t = useT()
   return (
     <main className="ajustes">
@@ -226,7 +226,7 @@ export function Ajustes({ children }: { children?: ReactNode }) {
       <div className="ajustes-col">
         <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
           <h3 id="conns-h">{t('Connections')}</h3>
-          <JiraCard />
+          <JiraCard startOpen={jiraOpen} />
           <ForgeCard forge="github" />
           <ForgeCard forge="gitlab" />
         </section>

@@ -8,6 +8,8 @@ import { NavigationContext } from '../settings/navigation'
 import { App } from '../App'
 import { issue as mockIssue, mockApi, mockSystemTheme } from '../mockApi'
 
+const rail = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name })
+
 const issue = (key: string, group: 'todo' | 'doing' | 'review') => ({
   key, summary: key, type: 'Story', status: '', statusId: '', project: 'PF', components: [], group
 })
@@ -32,20 +34,67 @@ describe('jira summary', () => {
   it('inbox without a jira token links to ajustes', async () => {
     mockApi()
     const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, refresh: async () => {} }
-    const openSettings = vi.fn()
+    const openJiraSettings = vi.fn()
     render(
       createElement(
         NavigationContext.Provider,
-        { value: { openSettings } },
+        { value: { openSettings: vi.fn(), openJiraSettings } },
         createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })
       )
     )
-    expect(screen.getByRole('alert').textContent).toContain('Conecta Jira en Ajustes')
+    // W726: what connecting gives, that «Nueva tarea» works without it, and one button.
+    expect(screen.getByRole('alert').textContent).toContain('Conecta Jira para ver aquí tus tareas abiertas')
+    expect(screen.getByRole('alert').textContent).toContain('«Nueva tarea» funciona igual sin Jira')
+    expect(screen.getByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
     // Not connected is not a failure: no problem, no retry.
     expect(screen.queryByText('No puedo enseñarte tus tareas.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Volver a comprobar' })).toBeNull()
-    await userEvent.setup().click(screen.getByRole('button', { name: /Ajustes/ }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Conecta Jira' }))
+    expect(openJiraSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('a context without openJiraSettings falls back to ajustes', async () => {
+    mockApi()
+    const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, refresh: async () => {} }
+    const openSettings = vi.fn()
+    render(createElement(NavigationContext.Provider, { value: { openSettings } }, createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Conecta Jira' }))
     expect(openSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('tareas hides its counter and refresh without jira', () => {
+    mockApi()
+    const show = (result: InboxState['result']) => {
+      cleanup()
+      render(createElement(Inbox, { inbox: { result, issues: [], loading: false, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} }))
+    }
+    show({ error: 'unconfigured' })
+    expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
+    expect(screen.getByRole('heading', { name: /^Tareas/ }).querySelector('.n')).toBeNull()
+    // A connected Jira that fails keeps both (I29).
+    show({ error: 'failed', message: 'Jira está fallando.', detail: 'HTTP 503', fix: 'retry' })
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /^Tareas/ }).querySelector('.n')).not.toBeNull()
+    // So does an empty connected list.
+    show({ issues: [], groups: [] })
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeTruthy()
+  })
+
+  it('conecta jira opens the jira row', async () => {
+    mockSystemTheme(false)
+    mockApi({ noJira: true, jira: { saved: false }, repos: [] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(rail(/^Tareas/))
+    await user.click(await screen.findByRole('button', { name: 'Conecta Jira' }))
+    // Ajustes shows, its Jira row already open on the token form.
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
+    expect(await screen.findByLabelText('Token')).toBeTruthy()
+    // Leaving and coming back by the rail finds it closed again.
+    await user.click(rail(/^Tareas/))
+    await user.click(rail(/Ajustes/))
+    await screen.findByRole('heading', { name: 'Ajustes' })
+    expect(screen.queryByLabelText('Token')).toBeNull()
   })
 
   it('a connected jira failure shows its problem and button', async () => {

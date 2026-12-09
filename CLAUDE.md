@@ -8,12 +8,10 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
-its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
+`copy-polish` (9 Dec, W720–W730, I3 amended): the chip reads «Jira: sin conectar», «Volver a la terminal» is feminine and the pane label goes through `t()`, «1 paso», one «Cerrar» in «Ver cómo», the bug form says «Rellenado con…» and offers «Abrir Ajustes» without Jira, Tareas without Jira drops its counter and «Actualizar» for a «Conecta Jira» button that opens the Jira row, an empty Avisos hides its filters, the Libretto idea box says what ⌘↩ commits.
 
-Before it, `plain-errors-rest` (9 Dec, audit 6/7/9/10, W652–W664, S20/S34 amended): Libretto's git failures, rejected IPC calls (dialogs,
-Tareas, Nueva skill, Repos, Jira row, doctor) and gone replies read as a `Problem` with one fix («Abrir en Terminal», «Volver a
-intentar», «Volver a abrir»); a rejected token links its token page, a missing Keychain opens Keychain Access.
+Before it, `stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
+its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
 
 ## Next
 

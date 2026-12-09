@@ -301,7 +301,7 @@ the dialog.
 - **I2** When the API returns issues, Atril shall list each issue's key, summary, type and
   status.
   Proof: src/main/jira/inbox.test.ts parses issues from raw json
-- **I3** If no Jira token is saved, then the inbox shall show "Conecta Jira en Ajustes" with a link, and shall never ask for the token anywhere but Ajustes; a saved token the API rejects follows I29.
+- **I3** If no Jira token is saved, then the inbox shall show W726's sentence and its «Conecta Jira» button (never a token field), and a saved token the API rejects follows I29.
   Proof: src/renderer/inbox/inbox.test.ts inbox without a jira token links to ajustes
 - **I4** When the person starts a task whose project and component have no remembered repo,
   Atril shall ask for one and remember it for the next task of that project and component.
@@ -404,10 +404,8 @@ the dialog.
 
 ### Jira, GitHub y GitLab (net-errors, 11 nov 2026)
 
-- **I29** While Jira is connected and reading the tasks fails (including a 401 or 403), Tareas shall show the W150 problem with «No puedo enseñarte tus tareas.» under it, its button («Volver a comprobar» reads again; «Abrir Ajustes» opens Ajustes) and the detail folded — never «Conecta Jira en Ajustes», which stays for Jira not connected.
-  Proof: src/main/jira/inbox.test.ts a jira failure says its cause and fix
+- **I29** While Jira is connected and reading the tasks fails (including a 401 or 403), Tareas shall show the W150 problem with «No puedo enseñarte tus tareas.» under it, its button («Volver a comprobar» reads again; «Abrir Ajustes» opens Ajustes) and the detail folded — never W726's «Conecta Jira» sentence, which stays for Jira not connected.
   Proof: src/renderer/inbox/inbox.test.ts a connected jira failure shows its problem and button
-
 ### Refining the request (refine-request, 20 nov 2026)
 
 - **I30** (amends what I22 and I27 call «the text»: from here it is the composed text below) While the text of «Nueva tarea» or «Nuevo trabajo» is not blank, the dialog shall show a folded `<details>` «Afinar la petición · opcional»; opened, it shall hold four fields — «¿Qué tiene que pasar cuando esté hecho?», «¿Qué no entra?», «¿Dónde se toca? (pantalla, archivos)», «Un ejemplo». The composed text shall be the request as typed, then — only if any answer (fixed or Claude's, I31) is filled — a blank line and one line per filled answer: the fixed ones first, in that order, as «Hecho cuando: …», «No entra: …», «Dónde: …», «Ejemplo: …», then Claude's (I31). Every answer shall be trimmed with inner newlines turned into spaces; blank ones add nothing. While the text is blank the section shall be hidden and nothing of it sent (I27 opens plain Claude), its answers kept in the dialog. Empezar shall send the composed text, and the «Lanza» line shall show the template with the composed text in place of «tu texto» whenever the text is not blank. The `<details>` summary shall add «1 respuesta añadida» or «{n} respuestas añadidas», n counting fixed and Claude's filled answers, and nothing at 0.
@@ -429,3 +427,12 @@ the dialog.
   Proof: src/renderer/inbox/start.test.ts a rejected call is a problem with a retry
 - **W655** If the one-click start from Tareas rejects, then Tareas shall show a `Problem` «Atril no ha podido empezar el trabajo.» / «No he creado el trabajo.» with «Volver a intentar», which starts the same task again, and the rejection folded as W654; main's own refusals keep their notice.
   Proof: src/renderer/inbox/inbox.test.ts a rejected quick start is a problem with a retry
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- **W726** While Tareas has no Jira token (`unconfigured`), it shall show, in place of the list, the sentence «Conecta Jira para ver aquí tus tareas abiertas y empezar cada una con su rama y Libretto. «Nueva tarea» funciona igual sin Jira.» and a button «Conecta Jira»; «Nueva tarea» shall stay.
+  Proof: src/renderer/inbox/inbox.test.ts inbox without a jira token links to ajustes
+- **W727** While Tareas has no Jira token, it shall show neither the task counter nor «Actualizar»; with a token, or with a Jira that fails (I29), both shall stay. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/inbox.test.ts tareas hides its counter and refresh without jira
+- **W728** When «Conecta Jira» is pressed, the app shall show Ajustes with the Jira row already open on its token form (an App-level test drives Tareas, the button, the rail away and back), and a later visit to Ajustes by the rail shall find that row closed again.
+  Proof: src/renderer/inbox/inbox.test.ts conecta jira opens the jira row

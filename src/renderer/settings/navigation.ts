@@ -2,6 +2,8 @@ import { createContext } from 'react'
 
 export interface Navigation {
   openSettings(): void
+  /** Ajustes with the Jira row already open on its token form. */
+  openJiraSettings?(): void
   /** Trabajo with that workspace selected, re-listed first: it may have just been opened. */
   openWorkspace?(id: string): void
 }

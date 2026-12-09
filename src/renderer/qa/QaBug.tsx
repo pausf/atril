@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { QaCriterion, QaEntry, QaReport } from '../../preload/api'
+import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
 import { platformLabel } from './kinds'
@@ -7,6 +8,7 @@ import { platformLabel } from './kinds'
 /** W117, W118: a bug prefilled from the failed criterion; nothing leaves until a button is pressed. */
 export function QaBug({ workspaceId, report, criterion, entry, onClose }: { workspaceId: string; report: QaReport; criterion: QaCriterion; entry: QaEntry; onClose: () => void }) {
   const t = useT()
+  const { openSettings } = useContext(NavigationContext)
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)
   const [title, setTitle] = useState(`QA ${report.branch}: ${entry.note || criterion.text}`)
@@ -14,13 +16,21 @@ export function QaBug({ workspaceId, report, criterion, entry, onClose }: { work
   const [env, setEnv] = useState([report.target && platformLabel(t, report.target.platform), report.target?.dir, report.branch, report.head].filter(Boolean).join(' · '))
   const [crit, setCrit] = useState(`${criterion.id}: ${criterion.text}`)
   const [board, setBoard] = useState(false)
+  const [noJira, setNoJira] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ jira: string | null; agent: boolean }>({ jira: null, agent: false })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
-    void window.atril.settings.jira.status().then((s) => live && setBoard(s.saved && s.board !== undefined), () => undefined)
+    void window.atril.settings.jira.status().then(
+      (s) => {
+        if (!live) return
+        setBoard(s.saved && s.board !== undefined)
+        setNoJira(!s.saved)
+      },
+      () => undefined
+    )
     return () => {
       live = false
     }
@@ -47,7 +57,22 @@ export function QaBug({ workspaceId, report, criterion, entry, onClose }: { work
             {t('Close')}
           </button>
         </div>
-        <p className="qa-sub">{t('Prefilled with what the agent saw.')}</p>
+        <p className="qa-sub">{t('Filled in with what the agent saw.')}</p>
+        {noJira && (
+          <p className="qa-sub">
+            {t('With Jira connected you could create this bug there.')}{' '}
+            <button
+              type="button"
+              className="linklike"
+              onClick={() => {
+                onClose()
+                openSettings()
+              }}
+            >
+              {t('Open Settings')}
+            </button>
+          </p>
+        )}
         <div className="f stack">
           <label htmlFor="qa-b-title">{t('Title')}</label>
           <input id="qa-b-title" value={title} spellCheck={false} onChange={(e) => setTitle(e.target.value)} />

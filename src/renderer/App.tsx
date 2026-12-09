@@ -104,6 +104,11 @@ function Shell() {
   const selectedWs = workspaces.find((w) => w.id === selected)
   const agentStates = useAgentStates()
   const [screen, setScreen] = useState<Screen>('work')
+  // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
+  const [jiraOpen, setJiraOpen] = useState(false)
+  useEffect(() => {
+    if (screen !== 'settings') setJiraOpen(false)
+  }, [screen])
   // W77: never stored, focus is for the moment. It only holds on Trabajo with a workspace selected:
   // elsewhere the pill is not on screen, so main must notify as usual (W78).
   const [focusMode, setFocusMode] = useState(false)
@@ -437,6 +442,10 @@ function Shell() {
       <NavigationContext.Provider
         value={{
           openSettings: () => setScreen('settings'),
+          openJiraSettings: () => {
+            setJiraOpen(true)
+            setScreen('settings')
+          },
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
@@ -519,7 +528,7 @@ function Shell() {
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes>
+            <Ajustes jiraOpen={jiraOpen}>
               <Language />
               <Notifications />
             </Ajustes>
