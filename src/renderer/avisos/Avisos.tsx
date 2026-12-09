@@ -3,6 +3,7 @@ import type { Aviso, AvisoKind } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useT, type T } from '../ui'
+import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
 const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota']
@@ -127,15 +128,13 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
   }
   return (
     <section className="tasks-screen avisos" data-tour="avisos">
-      <h1>
-        {t('Notices')}
+      <ScreenHeader title={t('Notices')} lead={t('What changed in your MRs and your agents since last time.')}>
         {avisos.items.length > 0 && (
           <button className="refresh" onClick={() => avisos.markRead('all')} disabled={avisos.unread === 0}>
             {t('Mark all read')}
           </button>
         )}
-      </h1>
-      <p className="lead">{t('What changed in your MRs and your agents since last time.')}</p>
+      </ScreenHeader>
       {avisos.items.length > 0 && (
         <div className="seg avisos-filter" role="group" aria-label={t('Filter by kind')}>
           <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>

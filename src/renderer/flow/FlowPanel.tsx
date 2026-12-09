@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { FlowStage } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
+import { AssumedDecisions } from './AssumedDecisions'
 import { Boxes } from './Boxes'
 import { Problem } from '../components/Problem'
 import { Branches, type SubView } from './Branches'
@@ -75,7 +76,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
           <ActivityFeed workspaceId={workspaceId} />
         ) : (
           <>
-            <LibrettoFlow flow={flow} workspaceId={workspaceId} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} />
+            <LibrettoFlow flow={flow} workspaceId={workspaceId} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} />
             {modal}
           </>
         )}
@@ -84,7 +85,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, boxes, subs, onBig, onOpenLibretto }: Omit<PanelProps, 'workspaceId' | 'stopped'> & { workspaceId: string | null; subs: SubView | null }) {
+function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLibretto }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null }) {
   const t = useT()
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
@@ -113,6 +114,7 @@ function LibrettoFlow({ flow, workspaceId, boxes, subs, onBig, onOpenLibretto }:
           </span>
         </p>
       )}
+      {workspaceId && flow?.change && <AssumedDecisions key={workspaceId} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
       {early && (
         <p className="fmeta">
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}

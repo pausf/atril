@@ -56,7 +56,11 @@ export function createActivity({ run = defaultRun, emit }: ActivityOptions) {
   let paused: FSWatcher | undefined
   let offDecided = (): void => {}
 
-  async function refresh(): Promise<void> {
+  // One pass at a time: an older pass finishing last would emit a line that is already gone (W932's pause).
+  let queue: Promise<void> = Promise.resolve()
+  const refresh = (): Promise<void> => (queue = queue.catch(() => undefined).then(pass))
+
+  async function pass(): Promise<void> {
     for (const ws of await listWorkspacesOrNone(run)) {
       const lines = await readActivity(ws.session)
       const prev = known.get(ws.id)

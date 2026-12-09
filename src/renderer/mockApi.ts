@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
+import type { ActivityLine, AwaySummary, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -61,6 +61,8 @@ interface Options {
   flows?: Record<string, FlowStage>
   /** Newest first, per workspace id. */
   activity?: Record<string, ActivityLine[]>
+  /** W890: what away.visit answers; none means no card. */
+  away?: (id: string | null) => Promise<AwaySummary | null>
   /** What status.wait answers per workspace id; missing means not waiting. */
   waits?: Record<string, AgentWait>
   /** What status.answer answers; missing means sent. */
@@ -204,7 +206,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } })
       return withLang()
     })
   }
@@ -397,6 +399,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return off
       }
     },
+    away: { visit: (id: string | null) => o.away?.(id) ?? Promise.resolve(null) },
     activity: {
       get: async (id: string) => o.activity?.[id] ?? [],
       latest: async () => Object.fromEntries(Object.entries(o.activity ?? {}).flatMap(([id, l]) => (l[0] ? [[id, l[0]]] : []))),

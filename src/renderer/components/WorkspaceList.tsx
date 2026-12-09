@@ -113,7 +113,8 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
               <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
                 <span className="ws-branch">{w.branch}</span>
                 <span className="ws-meta">
-                  {w.repoId} · {w.mode === 'review' ? `${t('Review@@noun')} · ` : ''}{w.agent}
+                  {w.repoId}
+                  {w.mode === 'review' && ` · ${t('Review@@noun')}`}
                   {w.model && w.model !== 'default' && ` · ${w.model}`}
                   {w.auto === true && (
                     <>
@@ -125,6 +126,9 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 <StateLabel state={stateOf(states, w)} merged={w.merged} />
                 <RadarLine hits={radar[w.id]} />
                 {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
+                {stateOf(states, w) === 'needs-you' && (
+                  <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />
+                )}
                 {actText && !stuck && !asking.has(w.id) && !w.merged && (
                   <span className="ws-act" title={actText}>
                     {actText}
@@ -145,9 +149,6 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 </button>
               </div>
             </div>
-            {stateOf(states, w) === 'needs-you' && (
-              <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} />
-            )}
             {confirming === w.id && (
               <div className="ws-confirm">
                 <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>

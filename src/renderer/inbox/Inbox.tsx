@@ -3,6 +3,7 @@ import type { InboxResult, JiraIssue } from '../../preload/api'
 import { NavigationContext } from '../settings/navigation'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { type Failed, Problem, fixLabel } from '../components/Problem'
 import { useT } from '../ui'
 
@@ -71,8 +72,7 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
   const connected = !(result && 'error' in result && result.error === 'unconfigured')
   return (
     <section className="tasks-screen" data-tour="tasks">
-      <h1>
-        {t('Tasks')} {connected && <span className="n">{issues.length}</span>}
+      <ScreenHeader title={t('Tasks')} count={connected ? issues.length : undefined} lead={t('Your open Jira tasks across all projects.')}>
         {connected && (
           <button className="refresh" onClick={() => void refresh()} disabled={loading}>
             {loading ? t('Updating…') : t('Refresh')}
@@ -81,8 +81,7 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
         <button className="refresh" onClick={onNewTask} data-tour="new-task">
           {t('New task')}
         </button>
-      </h1>
-      <p className="lead">{t('Your open Jira tasks across all projects.')}</p>
+      </ScreenHeader>
       {typeof startError === 'string' && startError && (
         <p className="notice" role="alert">
           {startError}

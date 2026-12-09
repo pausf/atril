@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage, shell }
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
+import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { createCost } from './cost'
 import { readHistory } from './history'
@@ -10,7 +11,7 @@ import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
 import { runFix } from './qa-fix'
 import { addManual, chooseTarget, removeManual } from './qa-targets'
 import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './avisos'
-import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, waitOf, composeAgent } from './status'
+import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent } from './status'
 import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
 import { readDocs, saveDoc } from './flow/document'
@@ -64,6 +65,7 @@ import { loginPath } from './login-path'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
+import { waitWithStop } from './stop'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { installMenu } from './menu'
@@ -969,7 +971,19 @@ app.whenReady().then(async () => {
     left: (id) => void avisos.expire(id).catch(() => undefined)
   })
   pushNext = async (): Promise<void> => {
-    lastNext = nextUp(status.snapshot(), lastInbox, await listWorkspacesOrNone(run))
+    const states = status.snapshot()
+    const works = await listWorkspacesOrNone(run)
+    // W870: only the agents waiting can be at the stop; each reads its own change folder.
+    const stops = new Set<string>()
+    await Promise.all(
+      states
+        .filter((s) => s.state === 'needs-you')
+        .map(async (s) => {
+          const ws = works.find((w) => w.id === s.id)
+          if (ws && (await waitWithStop(ws, run).catch(() => null))?.stop) stops.add(s.id)
+        })
+    )
+    lastNext = nextUp(states, lastInbox, works, stops)
     BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:nextup:changed', lastNext))
   }
   ipcMain.handle('atril:nextup:get', async () => {
@@ -995,6 +1009,9 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('atril:activity:get', (_e, id: string) => activity.get(String(id)))
   ipcMain.handle('atril:activity:latest', () => activity.latest())
+  const away = createAway({ run })
+  ipcMain.handle('atril:away:visit', (_e, id: unknown) => away.visit(typeof id === 'string' ? id : null))
+  app.on('before-quit', () => away.stampNow())
   void activity.start()
   const subagents = createSubagents({
     emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries))
@@ -1026,7 +1043,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:status:list', () => status.states())
   ipcMain.handle('atril:status:wait', async (_e, id: unknown) => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
-    return ws ? waitOf(ws.session) : null
+    return ws ? waitWithStop(ws, run) : null
   })
   ipcMain.handle('atril:status:compose', (_e, id: unknown, text: unknown) => composeAgent(String(id), typeof text === 'string' ? text : '', run))
   // answerAgent checks the shape itself: the window's value is never trusted. W339: ok only once the answer landed.

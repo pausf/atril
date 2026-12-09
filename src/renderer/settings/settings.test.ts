@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Ajustes } from './Ajustes'
@@ -167,14 +167,21 @@ describe('session chip', () => {
     expect(openSettings).toHaveBeenCalledTimes(1)
   })
 
-  it('top bar falls back to initials, and says when nothing is connected', async () => {
+  it('top bar falls back to initials, and shows no chip when nothing is connected', async () => {
     const api = mockApi({ saved: true, account: 'Pau Sánchez', site: 'https://x.atlassian.net' })
     const first = render(createElement(TopBar, { problems: [] }))
     expect((await screen.findByRole('button', { name: /Pau Sánchez/ })).textContent).toContain('PS')
     first.unmount()
 
-    api.jira.status.mockResolvedValue({ saved: false })
-    render(createElement(TopBar, { problems: [] }))
-    expect(await screen.findByRole('button', { name: 'Jira: sin conectar' })).toBeTruthy()
+    // No token, a read that fails, and a read still pending: no chip at all.
+    const answers = [() => Promise.resolve({ saved: false }), () => Promise.reject(new Error('keychain')), () => new Promise(() => undefined)]
+    for (const answer of answers) {
+      api.jira.status.mockImplementationOnce(answer as never)
+      const { container, unmount } = render(createElement(TopBar, { problems: [] }))
+      await act(async () => await new Promise((r) => setTimeout(r, 0)))
+      expect(container.querySelector('.chip.session')).toBeNull()
+      expect(screen.queryByText('Jira: sin conectar')).toBeNull()
+      unmount()
+    }
   })
 })

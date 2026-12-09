@@ -158,6 +158,39 @@ describe('next up', () => {
     expect(screen.queryByRole('navigation', { name: 'Qué me toca' })).toBeNull()
   })
 
+  it('approvals come first as one chip', async () => {
+    const ids = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4', 'aaaaaaa5', 'aaaaaaa6']
+    mockApi({
+      workspaces: ids.map((id, n) => workspace(id, `WEB-${n + 1}`, false)),
+      nextup: [
+        { kind: 'agent', id: 'aaaaaaa2', stop: true },
+        { kind: 'agent', id: 'aaaaaaa1', stop: true },
+        { kind: 'agent', id: 'gone0001', stop: true },
+        ...['aaaaaaa3', 'aaaaaaa4', 'aaaaaaa5', 'aaaaaaa6'].map((id) => ({ kind: 'agent' as const, id })),
+        { kind: 'task', key: 'WEB-10' }
+      ],
+      repos
+    })
+    render(createElement(App))
+    const strip = await screen.findByRole('navigation', { name: 'Qué me toca' })
+    // Two known approvals (the gone one is not counted), then W760 for the others: 3 chips and «+1».
+    await within(strip).findByRole('button', { name: '2 por aprobar ›' })
+    expect(within(strip).getAllByRole('button').map((b) => b.textContent)).toEqual(['2 por aprobar ›', 'WEB-3 te necesita', 'WEB-4 te necesita', 'WEB-5 te necesita', '1 tarea por empezar ›'])
+    expect(strip.textContent).toContain('+1')
+    expect(strip.textContent).not.toContain('WEB-1 te necesita')
+
+    // The chip opens the first approval: the oldest.
+    await userEvent.setup().click(within(strip).getByRole('button', { name: '2 por aprobar ›' }))
+    expect(await screen.findByRole('heading', { name: 'WEB-2' })).toBeTruthy()
+    cleanup()
+
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'WEB-1', false)], nextup: [{ kind: 'agent', id: 'aaaaaaa1', stop: true }], repos })
+    render(createElement(App))
+    const one = await screen.findByRole('navigation', { name: 'Qué me toca' })
+    await within(one).findByRole('button', { name: '1 por aprobar ›' })
+    expect(within(one).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 por aprobar ›'])
+  })
+
   it('the tasks chip opens tareas', async () => {
     mockApi({ nextup: [{ kind: 'task', key: 'WEB-10' }], issues: [issue('WEB-10', 'todo')], repos })
     render(createElement(App))

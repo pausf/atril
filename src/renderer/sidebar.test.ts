@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoView, UiState } from '../preload/api'
@@ -123,5 +123,44 @@ describe('merged works', () => {
     expect(section(/^Trabajo en marcha\s*0$/)).toBeTruthy()
     expect(inSection('work').textContent).toContain('Aquí verás cada trabajo con su estado')
     expect(screen.queryByText('Primeros pasos')).toBeNull()
+  })
+})
+
+describe('row and Jira', () => {
+  it('a row names its model, never the agent', async () => {
+    mockApi({
+      workspaces: [
+        { ...workspace('aaaaaaa1', 'PF-1'), model: 'opus' },
+        { ...workspace('aaaaaaa2', 'PF-2'), model: 'default' },
+        workspace('aaaaaaa3', 'PF-3'),
+        { ...workspace('aaaaaaa4', 'PF-4'), mode: 'review', model: 'sonnet', auto: true }
+      ],
+      repos
+    })
+    render(createElement(App))
+    await screen.findByText('PF-4')
+    const meta = (branch: string) =>
+      Array.from(document.querySelectorAll('.ws-item')).find((r) => r.querySelector('.ws-branch')?.textContent === branch)!.querySelector('.ws-meta')!.textContent
+    expect(meta('PF-1')).toBe('web · opus')
+    expect(meta('PF-2')).toBe('web')
+    expect(meta('PF-3')).toBe('web')
+    expect(meta('PF-4')).toBe('web · Revisión · sonnet · Auto')
+    for (const b of ['PF-1', 'PF-2', 'PF-3', 'PF-4']) expect(meta(b)).not.toContain('claude')
+  })
+
+  it('with Jira not connected the sidebar says it once', async () => {
+    const user = userEvent.setup()
+    mockApi({ ...data, noJira: true, jira: { saved: false } }, { tutorialSeen: true, theme: 'auto', folded: {} })
+    const status = vi.spyOn(window.atril.settings.jira, 'status')
+    render(createElement(App))
+    await screen.findByText('PF-2')
+    // The top bar has read the status (and drawn nothing for it) before the text is counted.
+    await waitFor(() => expect(status).toHaveBeenCalled())
+    await act(async () => await status.mock.results[0]!.value)
+    const card = await screen.findByRole('button', { name: /Jira: sin conectar/ })
+    expect(card.closest('.bar')).toBeNull()
+    expect(document.body.textContent!.split('Jira: sin conectar').length - 1).toBe(1)
+    await user.click(card)
+    expect(await screen.findByRole('button', { name: 'Conecta Jira' })).toBeTruthy()
   })
 })
