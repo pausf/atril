@@ -3,6 +3,7 @@ import { useT } from '../ui'
 import { Repos } from './Repos'
 import { Fallos } from '../crash/Fallos'
 import { Appearance } from '../components/Appearance'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
 import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus } from '../../preload/api'
@@ -227,14 +228,16 @@ function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }
 export function Ajustes({ children, reveal, jiraOpen = false }: { children?: ReactNode; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
   return (
-    <main className="ajustes">
-      <header className="ajustes-head">
-        <h1>{t('Settings')}</h1>
-        <p className="intro">
-          {t("Your tokens are stored encrypted in your Mac's Keychain.")} <b>{t('Once saved they cannot be seen again')}</b>
-          {t(': only replace or delete. Your agents never receive them.')}
-        </p>
-      </header>
+    <main className="tasks-screen ajustes">
+      <ScreenHeader
+        title={t('Settings')}
+        lead={
+          <>
+            {t("Your tokens are stored encrypted in your Mac's Keychain.")} <b>{t('Once saved they cannot be seen again')}</b>
+            {t(': only replace or delete. Your agents never receive them.')}
+          </>
+        }
+      />
       <div className="ajustes-col">
         <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
           <h3 id="conns-h">{t('Connections')}</h3>

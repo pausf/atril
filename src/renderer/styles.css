@@ -1503,16 +1503,14 @@ kbd {
   line-height: 16px;
 }
 .ajustes {
-  flex: 1;
   min-width: 0;
-  overflow: auto;
-  padding: 22px 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 780px;
 }
-.ajustes-head,
+.ajustes > .screen-head {
+  margin-bottom: 0;
+}
 .ajustes-col {
   display: flex;
   flex-direction: column;
@@ -1525,20 +1523,10 @@ kbd {
     grid-template-columns: 1fr 1fr;
     align-items: start;
     align-content: start;
-    max-width: 1240px;
   }
-  .ajustes-head {
+  .ajustes > .screen-head {
     grid-column: 1 / -1;
   }
-}
-.ajustes h1 {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.02em;
-}
-.ajustes .intro {
-  margin: 4px 0 0;
-  color: var(--sub);
 }
 .scard {
   background: var(--card);
@@ -1817,15 +1805,37 @@ kbd {
   flex: 1;
   overflow: auto;
   padding: 28px 36px;
-  max-width: 980px;
+  max-width: 1100px;
 }
-.tasks-screen > h1 {
-  margin: 0 0 4px;
+/* W780–W782: one header and one box for every rail screen but Trabajo. */
+.screen-head {
+  margin-bottom: 14px;
+}
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.screen-head h1 {
+  margin: 0;
   font-size: 24px;
   letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.screen-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.screen-actions .refresh {
+  margin-left: 0;
+}
+.screen-head .lead {
+  margin: 4px 0 0;
 }
 .tasks-screen .fold-h {
   font-size: 13px;
@@ -2894,14 +2904,6 @@ kbd {
   color: var(--you-text);
 }
 /* Libretto: repo cards, one-line composer, then the queue and work in flight. */
-.lbw {
-  max-width: 760px;
-}
-.lbw h1 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .lbrepos {
   display: flex;
   gap: 8px;
@@ -5047,14 +5049,6 @@ button.fx-bt {
 }
 
 /* Skills (K5–K7): summary tiles, groups of cards, a side panel for one. */
-.skills {
-  max-width: 1100px;
-}
-.skills > h1 .n {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sub);
-}
 .sk-bar {
   display: flex;
   align-items: center;
