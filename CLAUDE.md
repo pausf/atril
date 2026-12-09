@@ -12,10 +12,8 @@ below point at files on Pau's disk, not in the repo.
 Tareas, Nueva skill, Repos, Jira row, doctor) and gone replies read as a `Problem` with one fix («Abrir en Terminal», «Volver a
 intentar», «Volver a abrir»); a rejected token links its token page, a missing Keychain opens Keychain Access.
 
-Before it, `card-free-answer` (8 Dec, issue #25, W640–W651): a question card with options ends with «Other…», answering in your
-own words through the selector's last entry; a retry reads the pane and never types the line twice.
-
-Before that, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder adds no activity line.
+Before it, `doc-edit-conflict` (9 Dec, audit A8, W671–W674, F16 amended): a flow document changed or deleted on disk under unsaved edits shows a Problem with
+«Copiar mi texto» and «Volver a cargar»; Guardar stays off and the text stays until the person chooses.
 
 ## Next
 

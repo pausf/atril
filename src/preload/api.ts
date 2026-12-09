@@ -1011,7 +1011,7 @@ export interface FlowApi {
   /** The current change's proposal.md and spec-*.md (F13). */
   docs(workspaceId: string): Promise<FlowDocs | null>
   /** F16: main re-reads the agent state and the file's mtime before writing. */
-  save(workspaceId: string, change: string, name: string, text: string, mtimeMs: number): Promise<{ mtimeMs: number } | { error: string }>
+  save(workspaceId: string, change: string, name: string, text: string, mtimeMs: number): Promise<{ mtimeMs: number } | { error: string } | { conflict: true }>
   /** F36: the checklist boxes of the current change, each with the code of its range. */
   boxes(workspaceId: string): Promise<FlowBoxes>
   /** F37: one file's diff over one box's range; empty for anything outside it. */
