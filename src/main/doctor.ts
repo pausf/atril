@@ -11,6 +11,9 @@ const TOOLS: ReadonlyArray<{ tool: string; versionArgs: string[]; install: strin
   { tool: 'jira', versionArgs: ['version'], install: 'brew install ankitpokhrel/jira-cli/jira-cli' }
 ]
 
+/** Installable from the app but not a doctor row: only the spec check needs it (W960). */
+const INSTALL_ONLY: ReadonlyArray<{ tool: string; install: string }> = [{ tool: 'rg', install: 'brew install ripgrep' }]
+
 async function check({ tool, versionArgs, install }: (typeof TOOLS)[number], run: Runner): Promise<ToolReport> {
   const r = await run(tool, versionArgs, { timeoutMs: 5000 })
   if (r.code === 0) {
@@ -44,7 +47,7 @@ export async function inTerminal(command: string, run: Runner): Promise<{ ok: tr
 
 /** Only names in TOOLS reach osascript: the window never sends a command (W21). */
 export async function installTool(tool: unknown, run: Runner): Promise<{ ok: true } | { error: string }> {
-  const found = TOOLS.find((x) => x.tool === tool)
+  const found = [...TOOLS, ...INSTALL_ONLY].find((x) => x.tool === tool)
   if (!found) return { error: t('unknown tool: {tool}', { tool: String(tool) }) }
   return inTerminal(found.install, run)
 }

@@ -3,6 +3,7 @@ import type { LibrettoCounts, LibrettoState, RepoView, WorkFix } from '../../pre
 import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
+import { SpecCheck } from './SpecCheck'
 
 type Loaded = Exclude<LibrettoState, { error: string }>
 type Mode = 'edit' | 'confirm'
@@ -157,6 +158,7 @@ export function Libretto() {
         {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
         {state !== null && 'queued' in state && (
           <>
+            <SpecCheck key={repoId} repoId={repoId as string} />
             <div className="lbcomp">
               <textarea
                 aria-label={t('New idea')}

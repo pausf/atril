@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
+import type { ActivityLine, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, SpecCheck, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -122,6 +122,8 @@ interface Options {
   /** What libretto.queue and libretto.start answer; missing means done (start opens a live workspace on feat/<name>). */
   librettoQueue?: { name: string } | { error: string }
   librettoStart?: WorkspaceResult
+  /** What libretto.specs answers per call; missing means «al día». */
+  librettoSpecs?: SpecCheck | ((repoId: string) => Promise<SpecCheck>)
   /** The stored notification settings over the defaults; notify.set merges into them as main does (V8). */
   notify?: Partial<NotifySettings>
   /** What notify.permission answers; missing means «no lo sé». */
@@ -233,7 +235,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       }
     },
     doctor: async () => o.doctor ?? [],
-    installTool: async () => ({ ok: true }),
+    installTool: vi.fn(async () => ({ ok: true as const })),
     workspaces: {
       list: async () => o.wsProblem ? { problem: o.wsProblem } : [...(o.workspaces ?? []), ...opened].filter((w) => !gone.has(w.id)).map((w) => (revived.has(w.id) ? { ...w, alive: true } : w)),
       open: vi.fn(async (_repo: string, branch: string): Promise<WorkspaceResult> => ({ workspace: workspace('own00001', branch) })),
@@ -494,6 +496,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
           })
         )
       ),
+      specs: vi.fn(async (id: string): Promise<SpecCheck> => (typeof o.librettoSpecs === 'function' ? o.librettoSpecs(id) : (o.librettoSpecs ?? { clear: true }))),
+      openFile: vi.fn(async () => true),
       edit: vi.fn(async (): Promise<IdeaResult> => ({ ok: true })),
       drop: vi.fn(async (): Promise<IdeaResult> => ({ ok: true })),
       jira: vi.fn(async (): Promise<IdeaJiraResult> => ({ key: 'WEB-9' }))

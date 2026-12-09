@@ -2922,6 +2922,22 @@ kbd {
 .lbrepo.off {
   opacity: 0.6;
 }
+.speccheck {
+  margin: 0 0 14px;
+}
+.specfound {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.specfound h3 {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 12px 0 4px;
+}
+.specfound ul {
+  margin: 0;
+  padding-left: 18px;
+}
 .lbcomp {
   display: flex;
   gap: 8px;

@@ -992,6 +992,19 @@ export type IdeaResult = { ok: true } | { error: string; detail?: string; fix?: 
 /** `key` with `error`: the issue exists but the idea could not be removed. */
 export type IdeaJiraResult = { key: string; error?: string; detail?: string; fix?: 'terminal' } | { error: string }
 
+/** W952: the criteria of one spec (or change) file, under the folder's name. */
+export interface SpecGroup {
+  capability: string
+  file: string
+  criteria: string[]
+}
+/** W952/W953/W957: what «Comprobar specs» answers; `error` carries its own sentences and one fix. */
+export type SpecCheck =
+  | { clear: true }
+  | { none: true }
+  | { orphans: string[]; unproven: SpecGroup[]; notEars: SpecGroup[] }
+  | { error: string; cant: string; detail?: string; fix: 'ripgrep' | 'retry' }
+
 export interface LibrettoApi {
   state(repoId: string): Promise<LibrettoState>
   /** Counts for every registered repo, by id. */
@@ -1001,6 +1014,10 @@ export interface LibrettoApi {
   edit(repoId: string, name: string, text: string): Promise<IdeaResult>
   drop(repoId: string, name: string): Promise<IdeaResult>
   jira(repoId: string, name: string): Promise<IdeaJiraResult>
+  /** W951: runs the bundled spec-drift in the repo, no Claude. */
+  specs(repoId: string): Promise<SpecCheck>
+  /** W955: shows a repo-relative file in Finder; false when main refuses it. */
+  openFile(repoId: string, file: string): Promise<boolean>
 }
 
 export interface FlowApi {
