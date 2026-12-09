@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`compact-needs-you` (9 Dec, finding #40, W800–W802, W76/W309/W644/W647 amended): a needs-you row in the sidebar is one amber line
-(«Te pregunta algo · Responder ›», «Te pide permiso», «Ha terminado su turno») that selects the work; the full card lives in the strip and «Todos».
+`current-box-closes` (9 Dec, idea «Casilla actual y lo que la cierra», W970–W977): the current box says «Cierra W640, W641»; hovering or pressing an id shows its
+criterion's text (from the change's proposal, else `.agents/specs`); the `Closes:` segment leaves the box's own line.
 
-Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
-a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
+Before it, `compact-needs-you` (9 Dec, finding #40, W800–W802, W76/W309/W644/W647 amended): a needs-you row in the sidebar is one amber line
+(«Te pregunta algo · Responder ›», «Te pide permiso», «Ha terminado su turno») that selects the work; the full card lives in the strip and «Todos».
 
 ## Next
 

@@ -735,3 +735,9 @@ Seeding live needs-you rows for a drive works when the records' `paneId` is the 
 
 ## 2026-12-09 · compact-needs-you · 6→7
 Reviewer found nothing against the contract (6 proofs re-run, 294 window tests, typecheck and lint green). Box 3's photo had been taken before the review (two needs-you rows 103 px, the same as a working row with its activity line; a click on «Responder ›» showed the full card in the strip) but lived outside the repo, so the reviewer could not see it: a drive that leaves no trace in the diff goes in the PR body and here.
+
+## 2026-12-09 · current-box-closes · 4→5
+spec-reviewer: a criterion left the last-segment rule, the separator left behind, the shape of the new field, the order of spec files and how W974's «not read again» is observed unsaid; W970 joined three promises. Fixed in the document. Also: `land.py` treats any `(amended` on a criterion's first line as an amendment, so a criterion that merely mentions the word fails the landing with an assert; reword it.
+
+## 2026-12-09 · current-box-closes · 6→7
+Reviewer found nothing (8 cited proofs, 75 tests in 17 files). Drive: a temp git repo + hand-written repos.json/workspaces.json in ATRIL_HOME, Escape to close the first-run tour, then the work's row by its branch name; the work reads «parado» (no tmux), the panel still shows the boxes.

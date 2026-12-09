@@ -93,6 +93,13 @@ When a flow document changes on disk while the person has unsaved edits in it, A
 
 The right panel shows the subagents of a stopped work as cut off: «✕» and «cortado», no clock running, and their modal stops asking for the log.
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- The current box in the right panel reads «Cierra W640, W641» under its text; the ids are buttons.
+- Hovering an id shows its criterion's EARS text; pressing it shows the text under the line, pressing again hides it.
+- A box without `Closes:`, with prose after it, or whose ids no document defines shows nothing broken: no line, or ids without text.
+- No `Closes:` segment shows twice: the box's own text no longer carries it.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -191,6 +198,12 @@ accessible names; colour tokens.
 **In:** `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/flow/subagents.test.ts`.
 **Out:** a duration for a cut subagent; anything in main.
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+**In:** `src/main/flow/closes.ts` (new), `src/main/flow/boxes.ts`, `src/preload/api.ts` (`FlowBox`), `src/renderer/flow/Boxes.tsx`, `src/renderer/styles.css` (new rules use colour tokens only), `src/preload/i18n-es.ts`.
+
+**Out:** `Closes:` on closed or pending boxes; marking which criteria a commit proved; editing criteria from the panel; reading `Closes:` for the Libretto screen's `firstOpen`; criteria outside the work's own folder; a live refresh of uncommitted spec edits.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -264,6 +277,14 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 - «Stopped» is the workspaces capability's test (W700): `stateOf` answers `stopped`, passed in as a prop.
+
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- Files are read in main only; the window gets plain data (`FlowBox`).
+- Parsing never throws: a malformed line, a missing file or an unreadable `.agents/specs` gives no `closes` or ids without text.
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours as tokens; no markdown renderer: the criterion text is shown as React text.
+- Box identity across commits (`keys` in `boxes.ts`) stays the raw line, so existing ranges do not move.
+- Tests on their own tmux socket where tmux is used and a temp `ATRIL_HOME`; this change needs neither.
 
 ## Prior decisions
 
@@ -575,6 +596,36 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 
 - (2026-12-09, stopped-looks-stopped) A cut subagent shows «cortado» with no duration (assumed).
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: ids from W970; read from the proposal, or the specs for amended criteria; no `Closes:` → nothing extra.
+- 2026-12-09: current box only; segment removed from the text; both hover and click (all assumed, Decision log).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| (B) the window reads the proposal | No file access in the window; a second parser drifting from `checklist.ts`. |
+| (C) read specs for every box every poll | Only the current box shows it; the plan cache already bounds the cost. |
+| Keep the `Closes:` segment in the box text | It would show twice. |
+| Hover only | Not reachable by keyboard or touch. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: new behaviour in a screen whose boxes F36 already specs; nobody could be sure what «Closes» parses to without writing it down (assumed).
+- Q: how is a `Closes:` segment recognised? → A: the last segment of the box line, split on ` · `, that starts with `Closes:` and holds at least one id (so `… · Closes: W1 · waits on box 2` also counts: write-tasks allows either order); its ids are the tokens matching `^[A-Z]{1,3}\d+$` after splitting on commas and whitespace, in order, without repeats; everything else in the segment (prose, «(amended)») is ignored. A segment with no id is not a `Closes:` (the box keeps its text). Removing it takes one adjacent ` · ` with it: the one before it, or the one after when it is the first segment (assumed). If wrong: the id shape widens in one regex.
+- Q: does the box text keep the segment? → A: no, when it had ids it is removed from the text main sends for every box (the line «Cierra…» replaces it); the matching key across commits stays the raw line, so F36's «matched by its text» holds for the raw line and its `text` field is the one amended (W977) (assumed).
+- Q: which boxes show it? → A: the current box only, the one that already shows branches and code; closed and pending boxes stay one line (assumed).
+- Q: where does the criterion's text come from? → A: first the same change's `proposal.md` (`## Verification criteria` or anywhere: a line `- **ID** …` and its indented continuation lines up to the next `- **`, heading or blank line); an id not there, from the first such block in `.agents/specs/*/spec.md` of the work's folder (amended ones live there, W76 in `workspaces`); else no text. Spec files are read in capability-name order. A criterion with a blank line inside is cut there, accepted (assumed).
+- Q: what is shown of a block? → A: its text without the `Proof:` line and a leading «amended» label, whitespace collapsed first, then cut to 400 characters including the final «…» (assumed).
+- Q: the shape sent? → A: `FlowBox.closes?: { id: string; text?: string }[]` (assumed).
+- Q: second press on another id? → A: the note switches to that id; the same id hides it; ids are separated by «, » after a `Closes` label (assumed).
+- Q: capability and ids? → A: the criteria land on flow-status with W ids (the repo's ids are global); `src/preload/**`, `i18n-es.ts` and `styles.css` are plumbing for the same feature, no other capability's behaviour changes (assumed).
+- Q: hover or click? → A: both: the id is a button whose `title` is the text (hover) and whose press shows it as a note under the line, a second press hides it (assumed; keyboard and touch have no hover).
+- Q: refresh? → A: the criteria are read with the plan, so they follow the plan cache's key (HEAD, checklist file mtime and size). An edit to a spec file, or to `proposal.md` while the checklist source is `tasks.md`, shows on the next commit or checklist change (assumed, accepted).
+- Q: (phase 5 fork) which approach? → A: (A) a pure `closes.ts` in `src/main/flow/` parsing the line and the criteria, called by `boxes.ts` for the current box only, shipped as `FlowBox.closes`. Rejected below.
+  - Rejected (B) the renderer reads the proposal itself: it has no file access, and a second parse would drift from `checklist.ts`'s rules.
+  - Rejected (C) read the spec files for every box on every poll: the current box is the only one shown, and the plan cache already bounds the work.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -822,3 +873,22 @@ Aterrizado**.
 Each test holds every clause of its criterion, one assertion per clause (the ceiling of joining them). The failed clipboard write of W672 is shown by the code (`then(…, () => undefined)`), not by a test (ceiling named).
 
 Saving with nothing changed on disk stays F15 as it is, under its own proof (`edit only while the agent waits`).
+
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- **W970** When the last segment of a checklist box's line, split on ` · `, starts with `Closes:` and holds at least one criterion id (a token matching `^[A-Z]{1,3}\d+$` after splitting on commas and whitespace), main shall send the box's `closes` as `{ id, text? }[]` in that order without repeats when it is the current box. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/closes.test.ts the Closes segment gives its ids
+- **W971** If a box line has no `Closes:` segment, or its segment holds no id (empty, prose only), main shall send the text unchanged, and a box that is closed or pending shall carry no `closes`. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/closes.test.ts a line without usable ids stays as it was
+- **W977** When a box line's `Closes:` segment held at least one id, main shall send that box's text, whichever its state, without the segment and without one adjacent ` · ` (the one before it, or after it when it is the first segment).
+  Proof: src/main/flow/closes.test.ts the Closes segment leaves the text
+- **W972** When the current box has ids, main shall give each one the text of its criterion block in the same change's `proposal.md`: from its `- **ID**` line to the next `- **` line, heading or blank line, without the `Proof:` line and a leading «amended» label, whitespace collapsed and cut to 400 characters including the final «…».
+  Proof: src/main/flow/boxes.test.ts the current box's ids carry their criteria from the proposal
+- **W973** When an id of the current box is not defined in the change's `proposal.md`, main shall take the first `- **ID**` block of the work's `.agents/specs/*/spec.md` files in capability-name order, and when no file defines it, shall send the id with no text; a missing or unreadable `.agents/specs` is the same as no definition.
+  Proof: src/main/flow/boxes.test.ts an id outside the proposal is read from the specs or left without text
+- **W974** When the checklist document changes (its modification date or size), the next read of the boxes shall carry the new ids and criterion texts, and while it did not change, the criteria are not read again, observed as an uncommitted edit of a spec file's criterion not showing. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/boxes.test.ts criteria follow the checklist's key
+- **W975** While the current box has ids, the right panel shall show under its text «Cierra {ids}» (English «Closes {ids}»), each id a button whose `title` is its criterion's text; the ids are separated by «, »; pressing a button shall show that text under the line (replacing another id's note), pressing it again hide it; an id with no text shall be plain text and no button.
+  Proof: src/renderer/flow/boxes.test.ts the current box says what it closes
+- **W976** While the current box has no `closes`, and for every closed and pending box, the panel shall draw no «Cierra» line and no note.
+  Proof: src/renderer/flow/boxes.test.ts a box without Closes draws nothing extra
