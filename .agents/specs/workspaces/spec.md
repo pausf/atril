@@ -511,6 +511,12 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Switching between Tareas, MR, Libretto, QA, Avisos, Skills and Ajustes, the title sits at the same place and size, the description right under it, the actions together at the right end of the title row, and the content starts at the same left edge and stops at the same width.
+- Every screen keeps its texts and actions: Tareas «Actualizar» (connected only) and «Nueva tarea», MR «Actualizar», Libretto «Actualizar», Avisos «Marcar todo leído» (when there are notices); counts on Tareas (connected) and Skills.
+- The headings' names are the title (and count) only: buttons no longer sit inside the `h1`.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1133,6 +1139,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### One screen header (one-screen-header, 9 dic 2026)
+
+**In:** `src/renderer/components/ScreenHeader.tsx` (new); `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/avisos/Avisos.tsx`, `src/renderer/skills/Skills.tsx`, `src/renderer/settings/Ajustes.tsx` (their header markup and container class only); `src/renderer/styles.css` (`.tasks-screen`, `.screen-head`, `.lbw`, `.skills`, `.ajustes`, `.ajustes-head`, `.ajustes .intro`); test `src/renderer/screens.test.ts` (new); any existing test whose query read the old header markup.
+
+**Out:** the Work screen and «Todos» (`.whead`); dialogs and the MR page's own header (M44); what any screen does; texts (no catalog change); the opened MR page's width (M43); Ajustes' columns (S31); a lead cut to one line.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1543,6 +1555,13 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Texts through `t()`/`useT()`; this change adds no text. Colours only as tokens; widths and paddings are plain lengths, as today.
+- jsdom has no layout: the shared width and left edge are proved by the rules in `styles.css` (read as text, as `layout.test.ts` does) and seen in the real window's photos.
+- S31's test reads `\n.ajustes {` for `flex-direction: column` and the `@media (min-width: 1100px)` `.ajustes` rule for the grid: both rules stay.
+- `connections.test.ts` and `crash.test.tsx` select `main.ajustes` and `.ajustes-col`: Ajustes stays a `main.ajustes` with its two `.ajustes-col`.
 
 ## Prior decisions
 
@@ -3775,6 +3794,39 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### One screen header (one-screen-header, 9 dic 2026)
+
+- 2026-12-09: the seven non-Work rail screens share `ScreenHeader` and `.tasks-screen`'s box (28/36 padding, `max-width: 1100px`); Trabajo and «Todos» keep `.whead` (assumed).
+- 2026-12-09: the opened MR page keeps `max-width: none` (M43) (assumed).
+- 2026-12-09: the lead wraps; it is never cut (assumed).
+- 2026-12-09: the criteria live in workspaces, which governs the component, the stylesheet and the cross-screen test (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Only fix the CSS per screen (no component) | Seven copies of the same markup drift again; the finding is exactly that drift. |
+| Put `ScreenHeader` around the whole screen (a `Screen` layout component with the container) | Bigger change: Ajustes is `main`, MR toggles classes, Libretto/QA wrap in `.lbw`; the header alone fixes the jump. |
+| Keep buttons inside the `h1` | The heading's accessible name keeps reading «Tareas 3 Actualizar Nueva tarea». |
+| 980 px (Tareas' width) for all | Ajustes' two columns at ~454 px each are tight for its forms; Skills loses room it has today. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: what «the same header» means can be argued, and the proof must fail when one screen goes its own way (assumed).
+- Q: which screens? → A: the rail's seven non-Work screens: Tareas, MR, Libretto, QA, Avisos, Skills, Ajustes. Trabajo and «Todos» keep `.whead`: their header carries a workspace and the Uno/Todos switch, not a title and a description (assumed). If wrong: they get the same component in a change of their own.
+- Q: one width — which one? → A: 1100 px of `max-width`, padding 28 px top and 36 px sides, for all seven: the widest a list screen already uses (Skills), and wide enough for Ajustes' two columns (S31) at ~514 px each (assumed). If wrong: one number in one rule.
+- Q: the opened MR page (M43, «across the screen»)? → A: keeps `max-width: none` while an MR is open: it is a page, not the list screen, and M43 promises the width; its left edge and padding are the shared ones above 1100 px of window (assumed).
+- Q: «one-line description»: cut with «…»? → A: no: one `p.lead` under the title, wrapping when long. Ajustes' lead says the tokens cannot be seen again, which must never be cut (assumed).
+- Q: a screen with no actions (QA, Skills)? → A: no actions group is drawn; the title row is the same height (assumed).
+- Q: MR's «Fusionada: …» note and Problems used to sit between the title and the lead? → A: the lead moves up under the title, the notes follow the header; the lead still hides while an MR is open, as today (assumed).
+- Q: which capability owns the criteria? → A: workspaces: the shared component (`src/renderer/components/ScreenHeader.tsx`), `styles.css`, Libretto, QA and the cross-screen test live there; the other screens only change how they call it, and no criterion of work-inbox, mr, avisos, skills or settings promises a header layout (K5's heading and lead, S31's columns and M43's width hold as written) (assumed). If wrong: each capability gets a one-line «uses W780» criterion.
+- Q: (spec-reviewer) the `@media (min-width: 1100px)` `.ajustes` rule sets `max-width: 1240px`, against W782? → A: it goes; that media rule keeps only the grid (`display`, `grid-template-columns`, `align-items`, `align-content`), which is all S31's test reads (assumed).
+- Q: (spec-reviewer) the lesson «a criterion goes in the capability whose `Governs:` holds the file it changes» (plain-errors-rest)? → A: seen and kept in workspaces: what changes is the shared component and stylesheet (workspaces), and the screens' own files change only their call site, with every criterion of theirs holding as written (K5, K8, W726, W727, W729, M43, M44, S31 checked by the reviewer). The lesson's case was behaviour coded inside another capability's files; here no behaviour moves (assumed). If wrong: a one-line criterion per capability citing W781.
+- Q: (spec-reviewer) what may `.mr-screen.open` set? → A: anything: its rules are M43's opened page (`max-width: none`, and its narrow-window padding), exempt from W782 as a whole (assumed).
+- Q: (spec-reviewer) `lead`'s type? → A: a `ReactNode`, so Ajustes keeps its `<b>` (assumed).
+- Q: (spec-reviewer) what closes the photo box? → A: the window at 1440×882 driven over CDP, Tareas, Libretto and Ajustes photographed to the session scratchpad (`header-tareas.png`, `header-libretto.png`, `header-ajustes.png`; `bocetos/` is the main checkout's, off limits), and the `h1`'s `getBoundingClientRect()` left and top plus the screen's content width read on all seven screens and equal (assumed). The photos are three; the numbers cover all seven.
+- Q: (spec-reviewer) code existed before the review came back? → A: yes: under the autonomy rule there is no person to stop for, and the red test was written while the reviewer ran. The findings changed the document and the CSS only where it already agreed; nothing built had to be undone (assumed). Logged as a lesson.
+- Q: the count's look? → A: the global `.n` chip, as Tareas has it today; Skills' own larger `.n` rule goes (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5079,3 +5131,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/screens.test.ts the shared header puts title, count, actions and description in that order
+- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR and Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
+  Proof: src/renderer/screens.test.ts every screen uses the shared header
+  Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
+- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px` and `max-width: 1100px`; no other rule shall set `padding`, `max-width` or `margin-left` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at 1440×882 the `h1`'s left and top and the content width are read on all seven screens and are equal (three photos).
+  Proof: src/renderer/screens.test.ts every screen shares one width and left edge
