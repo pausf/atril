@@ -723,3 +723,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · one-screen-header · 4→5
+spec-reviewer: W782 forbade `max-width` on `.ajustes` while the 1100 px media rule kept `max-width: 1240px` and the Constraints said «both rules stay»; «outside `.mr-screen.open`» had two readings; the photo box named no measurement. Fixed in the document (media rule loses 1240, `.mr-screen.open` exempt whole, `h1` left/top and content width read on all seven screens). Also: the red test and the first code were written while the reviewer ran; nothing had to be undone, but under the autonomy rule the review still comes back before code is called done. Rule: a criterion that forbids a property on a selector gets an `rg` for that selector inside every `@media` block before it is written.
+
+## 2026-12-09 · one-screen-header · real app
+Seven screens driven over CDP at 1440×882 with a temp `ATRIL_HOME` (`ui.json` with `tutorialSeen`): the `h1` sat at x 110, y 82 and the content at 1028 px on every one. Reading `getBoundingClientRect()` per screen in one script settled «does it jump» in numbers the photos alone could not.
+
+## 2026-12-09 · one-screen-header · 6→7
+Reviewer found nothing against the contract (4 proofs and 64 tests in 7 files re-run, typecheck and lint). It asked whether W782's CSS check, matching only the exact selectors `.skills`, `.ajustes`…, would miss a compound `.tasks-screen.skills { max-width }`. It would have: the check now matches any compound selector naming a screen (`.mr-screen.open` exempt) and was seen red with such a rule planted. A «no rule sets X» test matches compounds, not only the bare class.
