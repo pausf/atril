@@ -31,7 +31,7 @@ export function NextUpStrip({ items, workspaces, onOpen, onTasks }: Props) {
       ))}
       {agents.length > MAX_AGENTS && <span className="more">+{agents.length - MAX_AGENTS}</span>}
       {tasks > 0 && (
-        <button type="button" className="nx task" onClick={onTasks}>
+        <button type="button" className="nx count" onClick={onTasks}>
           {tasks === 1 ? t('1 task to start ›') : t('{n} tasks to start ›', { n: tasks })}
         </button>
       )}

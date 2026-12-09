@@ -2377,12 +2377,12 @@ kbd {
   color: var(--sub);
 }
 .nextup > b,
-.nx.task,
+.nx.count,
 .nextup .more,
 .nextup .hint-key {
   flex-shrink: 0;
 }
-.nx.task {
+.nx.count {
   max-width: none;
 }
 .nextup .hint-key {

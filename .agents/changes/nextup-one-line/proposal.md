@@ -116,7 +116,7 @@ Electron + TypeScript + React 19, vitest with jsdom for the window (`mockApi`, `
 
 - **Link.** `linkedWork(key, records)` returns the first record with `jiraKey === key`, else the first whose branch's last `/` segment, upper-cased, is `KEY`, `KEY` + one letter A–Z, or starts with `KEY-`. `linkWorkspaces` and `nextUp` call it; `nextUp`'s records type gains `id` and `branch`.
 - **Strip.** `NextUpStrip` builds agent chips as today, slices 3, «+n» for the rest, then one tasks chip if any `task` item; props gain `onTasks`; the `issues` prop goes (the count no longer depends on it).
-- **CSS.** `.nextup { flex-wrap: nowrap; overflow: hidden }`, `.nx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 28ch }`, `.nextup > b, .nx.task, .nextup .more, .nextup .hint-key { flex-shrink: 0 }`; `.nx.task { max-width: none }` so the count is never cut.
+- **CSS.** `.nextup { flex-wrap: nowrap; overflow: hidden }`, `.nx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 28ch }`, `.nextup > b, .nx.count, .nextup .more, .nextup .hint-key { flex-shrink: 0 }`; `.nx.count { max-width: none }` so the count is never cut.
 - **Row.** `Task` gets `section: { id, title }`; the pill is hidden when `id` is `todo` or `doing` or the normalised status equals the normalised title (NFD, accents removed, lower case, trimmed). The «Open work ▸» key becomes «Go to the work ▸».
 - **Notice.** `board.ts` text «Pick your board to see its columns.»; the window's button reads `t('Open Settings')`.
 - **Shown command.** `proposeStart`: `command: flowPrompt(issue.key, opts.auto)`; `display` and `hasLessons` imports go if unused.

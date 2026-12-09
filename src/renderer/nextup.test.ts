@@ -175,8 +175,8 @@ describe('next up', () => {
     }
     expect(rules('.nextup')).toContain('flex-wrap: nowrap')
     for (const decl of ['text-overflow: ellipsis', 'min-width: 0', 'max-width:', 'white-space: nowrap', 'overflow: hidden']) expect(rules('.nx')).toContain(decl)
-    expect(rules('.nextup > b,\n.nx.task,\n.nextup .more,\n.nextup .hint-key')).toContain('flex-shrink: 0')
-    expect(rules('.nx.task')).toContain('max-width: none')
+    expect(rules('.nextup > b,\n.nx.count,\n.nextup .more,\n.nextup .hint-key')).toContain('flex-shrink: 0')
+    expect(rules('.nx.count')).toContain('max-width: none')
 
     // A chip that may be cut keeps its full text to hover.
     mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/a-very-long-branch-name-that-will-not-fit', false)], nextup: [{ kind: 'agent', id: 'aaaaaaa1' }], repos })
