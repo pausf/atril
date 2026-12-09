@@ -1,10 +1,9 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { InboxResult, JiraIssue } from '../../preload/api'
-import { ConnectInSettings } from '../settings/ConnectInSettings'
 import { NavigationContext } from '../settings/navigation'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
-import { Problem, fixLabel } from '../components/Problem'
+import { type Failed, Problem, fixLabel } from '../components/Problem'
 import { useT } from '../ui'
 
 const REFRESH_MS = 5 * 60_000
@@ -56,7 +55,8 @@ interface InboxProps {
   /** Empezar: the app decides between one click and the dialog (I20, I21). */
   onStart: (issue: JiraIssue, optionClick: boolean) => void
   /** Why a one-click Start did not finish. */
-  startError?: string | null
+  /** A plain refusal from main, or a rejected start (W655) with its retry. */
+  startError?: string | Failed | null
   onOpenWorkspace: (id: string) => void
   /** «Nueva tarea»: works with or without Jira (I26). */
   onNewTask: () => void
@@ -67,23 +67,28 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
   const t = useT()
   // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
+  // With no token there is nothing to count or refresh; «New task» still works (I26).
+  const connected = !(result && 'error' in result && result.error === 'unconfigured')
   return (
     <section className="tasks-screen" data-tour="tasks">
       <h1>
-        {t('Tasks')} <span className="n">{issues.length}</span>
-        <button className="refresh" onClick={() => void refresh()} disabled={loading}>
-          {loading ? t('Updating…') : t('Refresh')}
-        </button>
+        {t('Tasks')} {connected && <span className="n">{issues.length}</span>}
+        {connected && (
+          <button className="refresh" onClick={() => void refresh()} disabled={loading}>
+            {loading ? t('Updating…') : t('Refresh')}
+          </button>
+        )}
         <button className="refresh" onClick={onNewTask} data-tour="new-task">
           {t('New task')}
         </button>
       </h1>
       <p className="lead">{t('Your open Jira tasks across all projects.')}</p>
-      {startError && (
+      {typeof startError === 'string' && startError && (
         <p className="notice" role="alert">
           {startError}
         </p>
       )}
+      {startError && typeof startError === 'object' && <Problem what={startError.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={startError.retry} detail={startError.detail} />}
       <Body result={result} issues={issues} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onRetry={() => void refresh()} />
     </section>
   )
@@ -118,7 +123,7 @@ interface TaskActions {
 }
 
 function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: InboxResult | null; issues: JiraIssue[]; onRetry: () => void } & TaskActions) {
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const t = useT()
   if (!result) return <div className="empty">{t('Loading your Jira tasks…')}</div>
   if ('error' in result) {
@@ -134,7 +139,10 @@ function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: I
       )
     return (
       <div className="empty" role="alert">
-        <ConnectInSettings service="Jira" />
+        <p>{t('Connect Jira to see your open tasks here and start each one with its own branch and Libretto. “New task” works without Jira too.')}</p>
+        <button className="btn p" onClick={openJiraSettings ?? openSettings}>
+          {t('Connect Jira')}
+        </button>
       </div>
     )
   }

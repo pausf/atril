@@ -194,3 +194,8 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/renderer/avisos/avisos.test.ts every kind has its label and its filter
 - **V15** Where a `merged` or `closed` notice's MR branch matches a non-review workspace of the same repo, the notice row shall offer «Cerrar su trabajo», which opens that workspace's close confirmation (W136) without closing anything by itself; with no matching workspace the button is absent.
   Proof: src/renderer/avisos/avisos.test.ts a merged MR offers to close its work
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- **W729** While no notice is stored, Avisos shall show «Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI y las QA terminadas.» in place of «Ningún aviso.», and neither «Marcar todo leído» nor the kind filters; with at least one notice both shall show as V5 says.
+  Proof: src/renderer/avisos/avisos.test.ts an empty feed says what will arrive and hides its controls

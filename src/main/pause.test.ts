@@ -129,8 +129,8 @@ describe('pause', () => {
 
     // A gone workspace: nothing is sent and the caller says so (N3).
     expect(await removeWorkspace(b.id)).toEqual({ ok: true })
-    expect(await pauseAgent(b.id, run)).toEqual({ error: replyGone() })
-    expect(await pauseAgent('nosuchid', run)).toEqual({ error: replyGone() })
+    expect(await pauseAgent(b.id, run)).toEqual({ error: replyGone(), fix: 'reopen' })
+    expect(await pauseAgent('nosuchid', run)).toEqual({ error: replyGone(), fix: 'reopen' })
     expect(sent).toEqual([])
   })
 
@@ -210,7 +210,7 @@ describe('pause', () => {
     // Removing a paused workspace takes its mark with it.
     expect(existsSync(join(home, 'paused', a.session))).toBe(false)
     sent.length = 0
-    expect(await resumeAgent(a.id, run)).toEqual({ error: replyGone() })
+    expect(await resumeAgent(a.id, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     expect(sent).toEqual([])
   })
 })

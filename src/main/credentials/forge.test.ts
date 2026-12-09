@@ -56,7 +56,8 @@ describe('forge connections', () => {
     ] as const) {
       const store = createSecretStore(enc)
       const r = await forgeSettings(store, answer(status) as unknown as typeof fetch).save('github', { token: TOKEN })
-      expect(r).toEqual({ error: msg, detail: `HTTP ${status}` })
+      // W662: a token the forge rejects points at its token page.
+      expect(r).toEqual({ error: msg, detail: `HTTP ${status}`, ...(status !== 503 && { fix: 'token' }) })
       expect((await store.hasSecret('github')).saved).toBe(false)
     }
     const thrown = (err: Error) => vi.fn(async () => {

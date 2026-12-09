@@ -2,8 +2,8 @@ import { useT } from '../ui'
 import { StateLabel } from './StateLabel'
 import { useContext, useEffect, useState } from 'react'
 import type { RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
-import { stateOf, useAgentStates, useLatestActivity } from '../agents'
-import { runningCount, useSubagents } from '../subagents'
+import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
+import { subagentCount, useSubagents } from '../subagents'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { AgentCard, useAsking } from './AgentCard'
 import { fixLabel, Problem, sharedFix } from './Problem'
@@ -98,71 +98,83 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   return (
     <div className="ws-list">
       {damaged}
-      {workspaces.map((w) => (
-        <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
-          <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
-            <span className="ws-branch">{w.branch}</span>
-            <span className="ws-meta">
-              {w.repoId} · {w.mode === 'review' ? `${t('Review@@noun')} · ` : ''}{w.agent}
-              {w.model && w.model !== 'default' && ` · ${w.model}`}
-              {w.auto === true && (
-                <>
-                  {' · '}
-                  <span className="auto-badge">{t('Auto@@short')}</span>
-                </>
-              )}
-            </span>
-            <StateLabel state={stateOf(states, w)} merged={w.merged} />
-            <RadarLine hits={radar[w.id]} />
-            {runningCount(subs[w.id]) > 0 && <span className="ws-subs">{runningCount(subs[w.id]) === 1 ? t('1 subagent') : t('{n} subagents', { n: runningCount(subs[w.id]) })}</span>}
-            {latest[w.id] && !asking.has(w.id) && !w.merged && (
-              <span className="ws-act" title={latest[w.id] && localiseActivity(latest[w.id]!.text, t)}>
-                {latest[w.id] && localiseActivity(latest[w.id]!.text, t)}
-              </span>
-            )}
-          </button>
-          {stateOf(states, w) === 'needs-you' && (
-            <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} />
-          )}
-          <button
-            type="button"
-            className="ws-remove"
-            aria-label={t('Remove {branch}', { branch: w.branch })}
-            onClick={() => (w.alive ? setConfirming(w.id) : close(w.id, onRemove))}
-          >
-            {t('Remove')}
-          </button>
-          {confirming === w.id && (
-            <div className="ws-confirm">
-              <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>
-              <button type="button" className="btn p" disabled={closing === w.id} onClick={() => close(w.id, onRemove)}>
-                {closing === w.id ? t('Closing…') : t('Close')}
+      {workspaces.map((w) => {
+        // W700: a stopped work's subagents were cut and its last line is the past.
+        const stopped = isStopped(states, w)
+        const subsText = subagentCount(t, subs[w.id], stopped)
+        const act = latest[w.id] && localiseActivity(latest[w.id]!.text, t)
+        const actText = act && (stopped ? t('Last: {text}', { text: act }) : act)
+        return (
+          <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
+            <div className="ws-card">
+              <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
+                <span className="ws-branch">{w.branch}</span>
+                <span className="ws-meta">
+                  {w.repoId} · {w.mode === 'review' ? `${t('Review@@noun')} · ` : ''}{w.agent}
+                  {w.model && w.model !== 'default' && ` · ${w.model}`}
+                  {w.auto === true && (
+                    <>
+                      {' · '}
+                      <span className="auto-badge">{t('Auto@@short')}</span>
+                    </>
+                  )}
+                </span>
+                <StateLabel state={stateOf(states, w)} merged={w.merged} />
+                <RadarLine hits={radar[w.id]} />
+                {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
+                {actText && !asking.has(w.id) && !w.merged && (
+                  <span className="ws-act" title={actText}>
+                    {actText}
+                  </span>
+                )}
               </button>
-              <button type="button" className="btn" onClick={() => setConfirming(null)}>
-                {t('Cancel')}
-              </button>
+              {/* W702: inside the card, named for what it does; «…» only where W136 asks first. */}
+              <div className="ws-foot">
+                <button
+                  type="button"
+                  className="ws-close"
+                  aria-label={t('Close work {branch}', { branch: w.branch })}
+                  onClick={() => (w.alive ? setConfirming(w.id) : close(w.id, onRemove))}
+                >
+                  {w.alive ? t('Close work…') : t('Close work')}
+                </button>
+              </div>
             </div>
-          )}
-          {refusal?.id === w.id && (
-            <Problem
-              what={refusal.result.error}
-              cant={t('{branch} is still in the list.', { branch: w.branch })}
-              fix={fixLabel(t, refusal.result.fix)}
-              onFix={() =>
-                sharedFix(refusal.result.fix, openSettings) ||
-                (refusal.result.fix === 'forget'
-                  ? close(w.id, onForget)
-                  : refusal.result.fix === 'reveal'
-                    ? void window.atril.revealState(refusal.result.file ?? 'workspaces')
-                    : void window.atril.workspaces.terminal({ id: w.id }))
-              }
-              detail={refusal.result.detail ?? ''}
-              busy={closing === w.id}
-              onClose={() => setRefusal(null)}
-            />
-          )}
-        </div>
-      ))}
+            {stateOf(states, w) === 'needs-you' && (
+              <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} />
+            )}
+            {confirming === w.id && (
+              <div className="ws-confirm">
+                <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>
+                <button type="button" className="btn p" disabled={closing === w.id} onClick={() => close(w.id, onRemove)}>
+                  {closing === w.id ? t('Closing…') : t('Close')}
+                </button>
+                <button type="button" className="btn" onClick={() => setConfirming(null)}>
+                  {t('Cancel')}
+                </button>
+              </div>
+            )}
+            {refusal?.id === w.id && (
+              <Problem
+                what={refusal.result.error}
+                cant={t('{branch} is still in the list.', { branch: w.branch })}
+                fix={fixLabel(t, refusal.result.fix)}
+                onFix={() =>
+                  sharedFix(refusal.result.fix, openSettings) ||
+                  (refusal.result.fix === 'forget'
+                    ? close(w.id, onForget)
+                    : refusal.result.fix === 'reveal'
+                      ? void window.atril.revealState(refusal.result.file ?? 'workspaces')
+                      : void window.atril.workspaces.terminal({ id: w.id }))
+                }
+                detail={refusal.result.detail ?? ''}
+                busy={closing === w.id}
+                onClose={() => setRefusal(null)}
+              />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }

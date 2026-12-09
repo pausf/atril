@@ -18,6 +18,8 @@ type TabId = ReturnType<typeof tabsOf>[number]['id']
 
 interface PanelProps {
   workspaceId: string | null
+  /** W700: the selected work's subagents were cut (F27). */
+  stopped: boolean
   flow: FlowStage | null | undefined
   boxes: BoxesState
   /** «⤢ Ampliar» on a box's code (F39). */
@@ -25,12 +27,12 @@ interface PanelProps {
   onOpenLibretto: () => void
 }
 
-export function FlowPanel({ workspaceId, flow, boxes, onBig, onOpenLibretto }: PanelProps) {
+export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibretto }: PanelProps) {
   const t = useT()
   const TABS = tabsOf(t)
   const [tab, setTab] = useState<TabId>('libretto')
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const { view: subs, modal } = useSubagentView(workspaceId)
+  const { view: subs, modal } = useSubagentView(workspaceId, stopped)
 
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=activity photographs the Actividad tab.
   useEffect(() => {
@@ -82,7 +84,7 @@ export function FlowPanel({ workspaceId, flow, boxes, onBig, onOpenLibretto }: P
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, boxes, subs, onBig, onOpenLibretto }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null }) {
+function LibrettoFlow({ flow, workspaceId, boxes, subs, onBig, onOpenLibretto }: Omit<PanelProps, 'workspaceId' | 'stopped'> & { workspaceId: string | null; subs: SubView | null }) {
   const t = useT()
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0

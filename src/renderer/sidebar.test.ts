@@ -97,7 +97,7 @@ describe('merged works', () => {
     expect(row.querySelector('.ws-branch')?.textContent).toBe('PF-1')
     expect(row.querySelector('.ws-meta')?.textContent).toContain('web')
     expect(row.querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
-    expect(row.querySelector('.ws-remove')?.textContent).toBe('Quitar')
+    expect(row.querySelector('.ws-close')?.textContent).toBe('Cerrar trabajo…')
   })
 
   it('a merged work in Finished opens and is removed', async () => {
@@ -110,7 +110,7 @@ describe('merged works', () => {
     const open = inSection('history').querySelector<HTMLButtonElement>('.ws-row')!
     await user.click(open)
     expect(open.getAttribute('aria-pressed')).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Quitar PF-1' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
     await user.click(await screen.findByRole('button', { name: 'Cerrar' }))
     expect(api.ws.remove).toHaveBeenCalledWith('aaaaaaa1')
     await waitFor(() => expect(inSection('history')).toBeNull())

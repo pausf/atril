@@ -782,6 +782,12 @@ kbd {
 .ws-item {
   margin-bottom: 8px;
 }
+/* W702: the row and its close action share one card, so the close is never a loose link. */
+.ws-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+}
 .ws-row {
   width: 100%;
   display: grid;
@@ -790,14 +796,34 @@ kbd {
   text-align: left;
   font: inherit;
   color: var(--text);
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--card);
+  padding: 8px 12px 4px;
+  border: 0;
+  border-radius: var(--r) var(--r) 0 0;
+  background: none;
   cursor: pointer;
 }
-.ws-row[aria-pressed='true'] {
+.ws-card:has(> .ws-row[aria-pressed='true']) {
   border-color: var(--text);
+}
+.ws-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px 6px;
+}
+.ws-close {
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--sub);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.ws-close:hover,
+.ws-close:focus-visible {
+  color: var(--text);
+  border-color: var(--sub);
 }
 .ws-branch {
   font-weight: 600;
@@ -917,6 +943,11 @@ kbd {
   font-size: 12px;
   color: var(--run-text);
 }
+/* W700, W701: a stopped work's subagents were cut: grey, not the running blue. */
+.ws-subs.cut,
+.ov-subs.cut {
+  color: var(--sub);
+}
 /* F27/F41: the subagents as branches of the current box. Own names: global classes leaked into the panel before. */
 .sbr-list {
   list-style: none;
@@ -963,6 +994,12 @@ kbd {
   border-radius: 50%;
   background: var(--run);
   animation: sbr-pulse 1.2s ease-in-out infinite;
+}
+.sbr-cut {
+  color: var(--sub);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
 }
 .sbr-ok {
   color: var(--run-text);
@@ -1081,7 +1118,7 @@ kbd {
 .state.stopped {
   color: var(--bad-text);
 }
-.ws-item.asks .ws-row {
+.ws-item.asks .ws-card {
   border-color: color-mix(in oklch, var(--you) 50%, var(--line));
   border-radius: var(--r) var(--r) 0 0;
 }
@@ -1292,15 +1329,6 @@ kbd {
 .quick-sent {
   font-size: 12px;
   color: var(--sub);
-}
-.ws-remove {
-  font: inherit;
-  font-size: 11.5px;
-  color: var(--sub);
-  background: none;
-  border: 0;
-  padding: 2px 4px;
-  cursor: pointer;
 }
 /* W161: the terminal could not attach; it stays mounted under this. */
 .term-problem {
@@ -2522,6 +2550,9 @@ kbd {
   color: var(--ed-11);
   font-size: 13px;
   padding: 8px 18px;
+}
+.edmodal .problem {
+  margin: 8px 18px;
 }
 .doc-editor {
   flex: 1;
@@ -5546,4 +5577,9 @@ button.skct[aria-pressed='true'] {
   .seg6:has(.stp.c) > .stp:not(.c) .dk {
     visibility: hidden;
   }
+}
+.lbhint {
+  margin: 4px 2px 0;
+  font-size: 12px;
+  color: var(--sub);
 }

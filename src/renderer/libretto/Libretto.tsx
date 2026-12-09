@@ -1,10 +1,14 @@
 import { Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import type { LibrettoCounts, LibrettoState, RepoView } from '../../preload/api'
+import type { LibrettoCounts, LibrettoState, RepoView, WorkFix } from '../../preload/api'
+import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
 
 type Loaded = Exclude<LibrettoState, { error: string }>
 type Mode = 'edit' | 'confirm'
+
+/** W653: main's refusal (its fix, if any) or a rejected call (`retry` repeats it); `cant` is what it stops. */
+type LbError = { error: string; cant: string; detail?: string; fix?: WorkFix; retry?: () => void }
 
 const day = (iso: string): string => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
@@ -16,15 +20,15 @@ export function Libretto() {
   const [counts, setCounts] = useState<Record<string, LibrettoCounts>>({})
   const [jiraReady, setJiraReady] = useState(false)
   const [state, setState] = useState<Loaded | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<LbError | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [queueError, setQueueError] = useState<string | null>(null)
+  const [queueError, setQueueError] = useState<LbError | null>(null)
   // One row at a time is being edited or confirmed; `pending` is the one waiting for main.
   const [row, setRow] = useState<{ name: string; mode: Mode } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  const [rowError, setRowError] = useState<{ name: string; error: string } | null>(null)
+  const [rowError, setRowError] = useState<(LbError & { name: string }) | null>(null)
   const [created, setCreated] = useState<Record<string, string>>({})
   const latest = useRef(0)
   const noRef = useRef<HTMLButtonElement>(null)
@@ -45,10 +49,11 @@ export function Libretto() {
     if (repoId === null) return
     const mine = ++latest.current
     void window.atril.libretto.repos().then((c) => mine === latest.current && setCounts(c), () => undefined)
-    const s = await window.atril.libretto.state(repoId).catch((e: unknown) => ({ error: String(e) }))
+    const cant = t('I cannot show you its queue.')
+    const s = await window.atril.libretto.state(repoId).catch((e: unknown): LbError => ({ error: t("I couldn't read this repo's Libretto."), cant, detail: rejection(e), retry: () => void read() }))
     if (mine !== latest.current) return
     if ('error' in s) {
-      setLoadError(s.error)
+      setLoadError({ cant, ...s })
       setState(null)
     } else {
       setLoadError(null)
@@ -72,22 +77,24 @@ export function Libretto() {
   const queue = async (): Promise<void> => {
     if (repoId === null || text.trim() === '' || busy) return
     setBusy(true)
-    const r = await window.atril.libretto.queue(repoId, text).catch((e: unknown) => ({ error: String(e) }))
+    const cant = t('The idea is not in the queue.')
+    const r = await window.atril.libretto.queue(repoId, text).catch((e: unknown): LbError => ({ error: t("I couldn't put the idea in the queue."), cant: t('Your text is still in the box.'), detail: rejection(e), retry: () => void queue() }))
     setBusy(false)
-    if ('error' in r) return setQueueError(r.error)
+    if ('error' in r) return setQueueError({ cant, ...r })
     setQueueError(null)
     setText('')
     await read()
   }
 
   // Disables the row's buttons until the answer; an error stays in the row, which keeps its mode.
-  const act = async (name: string, call: () => Promise<object>): Promise<void> => {
+  const act = async (name: string, call: () => Promise<object>, cant = t('The idea stays as it was.')): Promise<void> => {
     if (repoId === null || pending !== null) return
     setPending(name)
     setRowError(null)
-    const r = await call().catch((e: unknown) => ({ error: String(e) }))
+    const again = (): void => void act(name, call, cant)
+    const r: object = await call().catch((e: unknown): LbError => ({ error: t("I couldn't do that with the idea."), cant: t('The idea stays as it was.'), detail: rejection(e), retry: again }))
     setPending(null)
-    if ('error' in r) setRowError({ name, error: String(r.error) })
+    if ('error' in r) setRowError({ name, cant, ...(r as Omit<LbError, 'cant'>) })
     else setRow(null)
   }
 
@@ -98,7 +105,7 @@ export function Libretto() {
       openWorkspace?.(r.workspace.id)
       await read()
       return r
-    })
+    }, t("I haven't created the work."))
 
   const save = (name: string): Promise<void> =>
     act(name, async () => {
@@ -119,7 +126,7 @@ export function Libretto() {
       const r = await window.atril.libretto.jira(repoId as string, name)
       if ('key' in r) setCreated((c) => ({ ...c, [name]: r.key }))
       await read()
-      return r.error === undefined ? {} : { error: r.error }
+      return 'detail' in r ? { error: r.error, detail: r.detail, fix: r.fix } : r.error === undefined ? {} : { error: r.error }
     })
 
   return (
@@ -146,11 +153,7 @@ export function Libretto() {
             })}
           </div>
         )}
-        {loadError !== null && (
-          <p className="notice" role="alert">
-            {loadError}
-          </p>
-        )}
+        {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
         {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
         {state !== null && 'queued' in state && (
           <>
@@ -173,11 +176,8 @@ export function Libretto() {
                 {t('Queue')}
               </button>
             </div>
-            {queueError !== null && (
-              <p className="notice" role="alert">
-                {queueError}
-              </p>
-            )}
+            <p className="lbhint">{t('⌘↩ queues the idea. It commits only its file, on the repo’s current branch.')}</p>
+            {queueError !== null && <LbProblem e={queueError} repoId={repoId} />}
             <h2 className="lbh">
               {t('Queued')}
               <span className="n">{state.queued.length}</span>
@@ -257,11 +257,7 @@ export function Libretto() {
                         </Fragment>
                       )}
                     </span>
-                    {rowError?.name === q.name && (
-                      <p className="notice lb-err" role="alert">
-                        {rowError.error}
-                      </p>
-                    )}
+                    {rowError?.name === q.name && <LbProblem e={rowError} repoId={repoId} />}
                   </li>
                 )
               })}
@@ -296,5 +292,21 @@ export function Libretto() {
         )}
       </div>
     </section>
+  )
+}
+
+/** W653: Terminal at the repo for git, W159's two shared fixes, «Volver a intentar» for a rejected call; nothing else gets a button. */
+function LbProblem({ e, repoId }: { e: LbError; repoId: string | null }) {
+  const t = useT()
+  const { openSettings } = useContext(NavigationContext)
+  const fix = e.fix === 'terminal' || e.fix === 'settings' || e.fix === 'git' ? e.fix : undefined
+  return (
+    <Problem
+      what={e.error}
+      cant={e.cant}
+      fix={e.retry ? t('Try again') : fixLabel(t, fix)}
+      onFix={() => (e.retry ? e.retry() : sharedFix(fix, openSettings) || void (repoId && window.atril.workspaces.terminal({ repoId })))}
+      detail={e.detail ?? ''}
+    />
   )
 }

@@ -416,7 +416,7 @@ function Row({ c, entry, testing, shots, onHow, onBug, onTest, busy }: { c: QaCr
   const status = entry && entry.status !== 'untested' ? entry.status : 'untested'
   const first = entry?.steps.find((s) => s.shot && shots.has(s.shot))
   const total = entry && entry.steps.length > 0 && entry.steps.every((s) => s.ms !== undefined) ? entry.steps.reduce((a, s) => a + s.ms!, 0) : null
-  const summary = entry && entry.steps.length > 0 ? [t('{n} steps', { n: entry.steps.length }), total !== null && t('{n} s', { n: (total / 1000).toLocaleString(locale, { maximumFractionDigits: 0 }) })].filter(Boolean).join(' · ') : ''
+  const summary = entry && entry.steps.length > 0 ? [entry.steps.length === 1 ? t('1 step') : t('{n} steps', { n: entry.steps.length }), total !== null && t('{n} s', { n: (total / 1000).toLocaleString(locale, { maximumFractionDigits: 0 }) })].filter(Boolean).join(' · ') : ''
   return (
     <li className="qa-crit">
       <span className="qa-id">{c.id}</span>

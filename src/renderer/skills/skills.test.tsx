@@ -735,6 +735,38 @@ describe('skills editor', () => {
     expect(d().textContent).toContain('Tienes cambios sin guardar de antes.')
   })
 
+  it('a rejected new skill is a problem with a retry', async () => {
+    const made = item('nueva-1', 'personal', { path: '/x/new2/nueva-1/SKILL.md' })
+    const create = vi.fn().mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: EACCES: permission denied")).mockResolvedValue(list([mine('/x/new2/revisar-cambios/SKILL.md'), made]))
+    const read = vi.fn(async () => '')
+    const { s, user } = await setup('/x/new2/revisar-cambios/SKILL.md', { create, read } as never)
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nombre' }), 'nueva-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Crear' }))
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert.querySelector('b')!.textContent).toBe('No he podido crear la skill.')
+    expect(alert.textContent).toContain('No se ha creado nada.')
+    expect(alert.querySelector('code')!.textContent).toBe('EACCES: permission denied')
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
+    expect(create.mock.calls[1]).toEqual(create.mock.calls[0])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    // A name clash is a cause the person fixes: it is the sentence, and its button goes back to the name.
+    create.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:skills:create': Error: Ya hay una skill con ese nombre."))
+    await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
+    const again = screen.getByRole('dialog')
+    const name = within(again).getByRole('textbox', { name: 'Nombre' })
+    await user.type(name, 'nueva-1')
+    await user.click(within(again).getByRole('button', { name: 'Crear' }))
+    const clash = await within(again).findByRole('alert')
+    expect(clash.querySelector('b')!.textContent).toBe('Ya hay una skill con ese nombre.')
+    expect(within(clash).queryByRole('button', { name: 'Volver a intentar' })).toBeNull()
+    await user.click(within(clash).getByRole('button', { name: 'Cambiar el nombre' }))
+    expect(document.activeElement).toBe(name)
+  })
+
   it('new skill creates and opens it in the editor', async () => {
     const NEW = '---\nname: nueva-1\ndescription: \n---\n\n'
     const made = item('nueva-1', 'personal', { path: '/x/new1/nueva-1/SKILL.md' })

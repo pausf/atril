@@ -195,6 +195,7 @@ const api: AtrilApi = {
       pickBoard: (board) => ipcRenderer.invoke('atril:settings:jira:pickBoard', board)
     },
     openTokenPage: () => ipcRenderer.invoke('atril:settings:openTokenPage'),
+    openKeychain: () => ipcRenderer.invoke('atril:settings:openKeychain'),
     forge: {
       status: (forge) => ipcRenderer.invoke('atril:settings:forge:status', forge),
       save: (forge, creds) => ipcRenderer.invoke('atril:settings:forge:save', forge, creds),

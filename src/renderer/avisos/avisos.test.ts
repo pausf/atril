@@ -64,6 +64,22 @@ describe('avisos', () => {
     expect((await screen.findByRole('button', { name: 'Avisos' })).textContent).toBe('Avisos')
   })
 
+  it('an empty feed says what will arrive and hides its controls', async () => {
+    const api = mockApi({ avisos: [] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: 'Avisos' }))
+    expect(await screen.findByText(/^Aún no hay nada\. Aquí verás los agentes que te necesitan/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Marcar todo leído' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrar por tipo' })).toBeNull()
+
+    // The first notice brings the filters and the button back.
+    api.pushAvisos([aviso('r', 'review', 'Envío con IVA', 5, { url: GH })])
+    expect(await screen.findByRole('button', { name: 'Marcar todo leído' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filtrar por tipo' })).toBeTruthy()
+    expect(screen.queryByText(/^Aún no hay nada/)).toBeNull()
+  })
+
   it('a notice opens what it is about', async () => {
     const api = mockApi({
       mrs: lists({ review: [mr(GH, { title: 'Envío con IVA' })] }),

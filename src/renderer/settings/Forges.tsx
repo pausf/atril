@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import type { ForgeId, ForgeStatus } from '../../preload/api'
+import type { CredentialFix, ForgeId, ForgeStatus } from '../../preload/api'
 import { useT } from '../ui'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
 
@@ -17,6 +17,7 @@ export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<string | undefined>()
+  const [fix, setFix] = useState<CredentialFix | undefined>()
   const [checking, setChecking] = useState(false)
   const state = useConnectionState(status, forge === 'gitlab')
 
@@ -38,6 +39,7 @@ export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }
     if ('error' in r) {
       setError(r.error)
       setDetail(r.detail)
+      setFix(r.fix)
       return
     }
     setReplacing(false)
@@ -87,6 +89,7 @@ export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }
           }
           error={error}
           detail={detail}
+          fix={fix}
           checking={checking}
           onCancel={replacing ? () => setReplacing(false) : undefined}
           onSubmit={(e) => void save(e)}
