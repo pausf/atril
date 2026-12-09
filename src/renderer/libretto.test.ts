@@ -66,14 +66,14 @@ describe('libretto screen', () => {
     lib(api).queue.mockResolvedValueOnce({ error: 'git commit failed' })
     await user.type(screen.getByRole('textbox', { name: 'Nueva idea' }), 'Otra')
     await user.click(screen.getByRole('button', { name: 'Encolar' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('git commit failed')
+    expect((await screen.findByRole('alert')).querySelector('b')!.textContent).toBe('git commit failed')
     expect((screen.getByRole('textbox', { name: 'Nueva idea' }) as HTMLTextAreaElement).value).toBe('Otra')
 
     // A failed start says why under its idea.
     lib(api).start.mockResolvedValueOnce({ error: 'La copia principal tiene cambios' })
     await user.click(within(row('add-discounts')).getByRole('button', { name: 'Empezar' }))
     expect(lib(api).start).toHaveBeenCalledWith('web', 'add-discounts')
-    expect((await within(row('add-discounts')).findByRole('alert')).textContent).toBe('La copia principal tiene cambios')
+    expect((await within(row('add-discounts')).findByRole('alert')).querySelector('b')!.textContent).toBe('La copia principal tiene cambios')
 
     // A start that works goes to the new work.
     await user.click(within(row('add-discounts')).getByRole('button', { name: 'Empezar' }))
@@ -193,7 +193,7 @@ describe('libretto screen', () => {
       lib(api).edit.mockResolvedValueOnce({ error: 'git commit failed' })
       await user.click(btn('add-discounts', 'Editar'))
       await user.click(btn('add-discounts', 'Guardar'))
-      expect((await within(row('add-discounts')).findByRole('alert')).textContent).toBe('git commit failed')
+      expect((await within(row('add-discounts')).findByRole('alert')).querySelector('b')!.textContent).toBe('git commit failed')
       expect(within(row('add-discounts')).getByRole('textbox', { name: 'Editar petición' })).toBeTruthy()
       await user.click(btn('add-discounts', 'Cancelar'))
 
@@ -207,7 +207,7 @@ describe('libretto screen', () => {
       lib(api).drop.mockResolvedValueOnce({ error: 'git rm failed' })
       await user.click(btn('add-discounts', 'Sí'))
       expect(lib(api).drop).toHaveBeenCalledWith('web', 'add-discounts')
-      expect((await within(row('add-discounts')).findByRole('alert')).textContent).toBe('git rm failed')
+      expect((await within(row('add-discounts')).findByRole('alert')).querySelector('b')!.textContent).toBe('git rm failed')
       // The row keeps asking; confirming again goes through.
       const before = lib(api).state.mock.calls.length
       await user.click(btn('add-discounts', 'Sí'))
@@ -229,14 +229,14 @@ describe('libretto screen', () => {
       const { user, api } = await open()
       lib(api).jira.mockResolvedValueOnce({ error: 'Jira respondió 400.' })
       await user.click(await within(row('add-discounts')).findByRole('button', { name: 'Pasar a Jira' }))
-      expect((await within(row('add-discounts')).findByRole('alert')).textContent).toBe('Jira respondió 400.')
+      expect((await within(row('add-discounts')).findByRole('alert')).querySelector('b')!.textContent).toBe('Jira respondió 400.')
       expect(within(row('add-discounts')).getByRole('button', { name: 'Pasar a Jira' })).toBeTruthy()
 
       // Created but not removed: «Creada KEY» plus the error, and no second offer.
       lib(api).jira.mockResolvedValueOnce({ key: 'WEB-10', error: 'git commit failed' })
       await user.click(within(row('add-discounts')).getByRole('button', { name: 'Pasar a Jira' }))
       expect(await within(row('add-discounts')).findByText('Creada WEB-10')).toBeTruthy()
-      expect(within(row('add-discounts')).getByRole('alert').textContent).toBe('git commit failed')
+      expect(within(row('add-discounts')).getByRole('alert').querySelector('b')!.textContent).toBe('git commit failed')
       expect(within(row('add-discounts')).queryByRole('button', { name: 'Pasar a Jira' })).toBeNull()
     })
 
@@ -245,5 +245,56 @@ describe('libretto screen', () => {
       expect(within(row('add-discounts')).getByRole('button', { name: 'Editar' })).toBeTruthy()
       expect(within(row('add-discounts')).queryByRole('button', { name: 'Pasar a Jira' })).toBeNull()
     })
+  })
+
+  it('libretto errors are problems with their fix', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } } })
+    const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+    const terminal = vi.mocked(api.ws.terminal)
+    // A state read that rejects: its own sentence and a retry that reads again.
+    lib(api).state.mockRejectedValueOnce(remote('EACCES'))
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    const load = await screen.findByRole('alert')
+    expect(load.querySelector('b')!.textContent).toBe('No he podido leer el Libretto de este repo.')
+    expect(load.textContent).toContain('No puedo enseñarte su cola.')
+    expect(load.querySelector('code')!.textContent).toBe('EACCES')
+    await user.click(within(load).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('add-discounts')
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // A git refusal from main: its sentence, «La idea no está en la cola.», Terminal at the repo, git's words folded.
+    lib(api).queue.mockResolvedValueOnce({ error: 'git no ha podido poner la idea en la cola.', detail: 'fatal: boom', fix: 'terminal' })
+    await user.type(screen.getByRole('textbox', { name: 'Nueva idea' }), 'Otra')
+    await user.click(screen.getByRole('button', { name: 'Encolar' }))
+    const q = await screen.findByRole('alert')
+    expect(q.querySelector('b')!.textContent).toBe('git no ha podido poner la idea en la cola.')
+    expect(q.textContent).toContain('La idea no está en la cola.')
+    expect(q.querySelector('code')!.textContent).toBe('fatal: boom')
+    await user.click(within(q).getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(terminal).toHaveBeenLastCalledWith({ repoId: 'web' })
+    // The queue call rejects: a retry queues the same text again.
+    lib(api).queue.mockRejectedValueOnce(remote('gone'))
+    await user.click(screen.getByRole('button', { name: 'Encolar' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No he podido poner la idea en la cola.'))
+    expect(screen.getByRole('alert').textContent).toContain('Tu texto sigue en el cuadro.')
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(lib(api).queue).toHaveBeenLastCalledWith('web', 'Otra'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+    // A row action: main's git refusal keeps the idea as it was; a rejection retries the same call.
+    lib(api).start.mockResolvedValueOnce({ error: 'git no ha podido marcar la idea como empezada.', detail: 'fatal: x', fix: 'terminal' })
+    await user.click(within(row('add-discounts')).getByRole('button', { name: 'Empezar' }))
+    const s = await within(row('add-discounts')).findByRole('alert')
+    expect(s.textContent).toContain('No he creado el trabajo.')
+    expect(within(s).getByRole('button', { name: 'Abrir en Terminal' })).toBeTruthy()
+    lib(api).start.mockRejectedValueOnce(remote('x'))
+    await user.click(within(row('add-discounts')).getByRole('button', { name: 'Empezar' }))
+    await waitFor(() => expect(within(row('add-discounts')).getByRole('alert').querySelector('b')!.textContent).toBe('No he podido hacer eso con la idea.'))
+    expect(within(row('add-discounts')).getByRole('alert').textContent).toContain('La idea sigue como estaba.')
+    const starts = lib(api).start.mock.calls.length
+    await user.click(within(within(row('add-discounts')).getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(lib(api).start.mock.calls.length).toBe(starts + 1))
   })
 })

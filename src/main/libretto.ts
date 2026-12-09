@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { IdeaJiraResult, IdeaResult, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkspaceResult } from '../preload/api'
+import type { IdeaJiraResult, IdeaResult, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult } from '../preload/api'
 import type { JiraCreds } from './credentials/check'
 import { t } from './lang'
 import { readChecklist } from './flow/checklist'
@@ -83,8 +83,11 @@ async function freeName(dir: string, text: string): Promise<string> {
   }
 }
 
+/** W652: git's own words go folded in `detail`; Terminal at the repo is where they get fixed. */
+const gitRefused = (error: string, r: { stderr: string }): { error: string; detail: string; fix: 'terminal' } => ({ error, detail: r.stderr.trim(), fix: 'terminal' })
+
 /** What `/libretto-queue` does in its steps 2–3, without a model. The commit names the file so nothing else staged rides along. */
-export async function queueIdea(repoPath: string, text: string, run: Runner = defaultRun): Promise<{ name: string } | { error: string }> {
+export async function queueIdea(repoPath: string, text: string, run: Runner = defaultRun): Promise<{ name: string } | { error: string; detail?: string; fix?: 'terminal' }> {
   const ask = text.trim()
   if (ask === '') return { error: t('Write the idea before queueing it.') }
   const dir = changesDir(repoPath)
@@ -98,7 +101,7 @@ export async function queueIdea(repoPath: string, text: string, run: Runner = de
   if (commit.code !== 0) {
     await run('git', ['-C', repoPath, 'reset', '-q', '--', rel(name)])
     await rm(join(dir, name), { recursive: true, force: true })
-    return { error: commit.stderr.trim() || t('git commit failed') }
+    return gitRefused(t('git could not put the idea in the queue.'), commit)
   }
   return { name }
 }
@@ -111,14 +114,14 @@ export async function startQueued(repoId: string, name: string, run: Runner = de
   if (typeof name !== 'string' || !SAFE_NAME.test(name) || name.includes('..')) return { error: t('That idea does not exist') }
   const repo = (await readRepos()).find((r) => r.id === repoId)
   if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
-  const prepare = async (path: string): Promise<string | undefined> => {
+  const prepare = async (path: string): Promise<string | WorkRefusal | undefined> => {
     const file = join(path, rel(name))
     const text = await readFile(file, 'utf8').catch(() => null)
     if (text === null || !QUEUED.test(header(text))) return t('That idea does not exist')
     const [head, ...rest] = text.split(/^## /m)
     await writeFile(file, [(head ?? '').replace(QUEUED, '').replace(/\n{3,}/g, '\n\n'), ...rest].join('## '))
     const commit = await run('git', ['-C', path, 'commit', '-q', '-m', `docs(queue): start ${name}`, '--', rel(name)])
-    return commit.code === 0 ? undefined : commit.stderr.trim() || t('git commit failed')
+    return commit.code === 0 ? undefined : gitRefused(t('git could not mark the idea as started.'), commit)
   }
   return openWorktree({ repoId, branch: `feat/${name}`, agent: 'claude', prompt: `/libretto:write-spec ${name}` }, run, prepare)
 }
@@ -149,7 +152,7 @@ export async function editIdea(repoPath: string, name: string, text: string, run
   const commit = await run('git', ['-C', repoPath, 'commit', '-q', '-m', `docs(queue): edit ${name}`, '--', rel(name)])
   if (commit.code === 0) return { ok: true }
   await writeFile(found.file, found.text)
-  return { error: commit.stderr.trim() || t('git commit failed') }
+  return gitRefused(t('git could not save the change to the idea.'), commit)
 }
 
 export async function dropIdea(repoPath: string, name: string, run: Runner = defaultRun, message = `docs(queue): drop ${name}`): Promise<IdeaResult> {
@@ -161,7 +164,7 @@ export async function dropIdea(repoPath: string, name: string, run: Runner = def
   if (commit.code !== 0) {
     await run('git', ['-C', repoPath, 'reset', '-q', '--', folder])
     await run('git', ['-C', repoPath, 'checkout', '--', folder])
-    return { error: commit.stderr.trim() || t('git commit failed') }
+    return gitRefused(t('git could not take the idea out of the queue.'), commit)
   }
   await rm(join(repoPath, folder), { recursive: true, force: true })
   return { ok: true }
@@ -235,5 +238,5 @@ export async function ideaToJira(repoPath: string, name: string, deps: JiraDeps)
   const issue = await createIssue(creds, board, request.split('\n')[0] ?? '', request, fetchImpl)
   if ('error' in issue) return issue
   const dropped = await dropIdea(repoPath, name, run, `docs(queue): ${issue.key} en Jira, ${name}`)
-  return 'error' in dropped ? { key: issue.key, error: dropped.error } : { key: issue.key }
+  return 'error' in dropped ? { key: issue.key, ...dropped } : { key: issue.key }
 }

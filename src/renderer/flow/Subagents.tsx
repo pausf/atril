@@ -12,10 +12,11 @@ export function duration(t: T, seconds: number): string {
 }
 
 /** The selected workspace's subagents, the 1 s clock that ticks while any runs (F27) and F28's modal. */
-export function useSubagentView(workspaceId: string | null): { view: SubView | null; modal: ReactNode } {
+export function useSubagentView(workspaceId: string | null, stopped = false): { view: SubView | null; modal: ReactNode } {
   const t = useT()
   const entries = useSubagents(workspaceId ? [workspaceId] : [])[workspaceId ?? ''] ?? []
-  const running = runningCount(entries) > 0
+  // F27: a stopped work's unended subagents were cut; no clock runs for them.
+  const running = !stopped && runningCount(entries) > 0
   const [now, setNow] = useState(() => Date.now())
   const [open, setOpen] = useState<string | null>(null)
 
@@ -33,11 +34,11 @@ export function useSubagentView(workspaceId: string | null): { view: SubView | n
   }, [firstRunning])
 
   const state = (e: SubagentEntry): string =>
-    e.endedAt === undefined ? t('working · {d}', { d: duration(t, now / 1000 - e.startedAt) }) : t('finished · {d}', { d: duration(t, e.endedAt - e.startedAt) })
+    e.endedAt === undefined && stopped ? t('cut off') : e.endedAt === undefined ? t('working · {d}', { d: duration(t, now / 1000 - e.startedAt) }) : t('finished · {d}', { d: duration(t, e.endedAt - e.startedAt) })
   // An entry that left the list (W64) takes its modal with it.
   const shown = entries.find((e) => e.id === open)
   return {
-    view: workspaceId && entries.length > 0 ? { workspaceId, entries, now, state, open: setOpen } : null,
-    modal: workspaceId && shown ? <SubagentModal workspaceId={workspaceId} entry={shown} state={state(shown)} onClose={() => setOpen(null)} /> : null
+    view: workspaceId && entries.length > 0 ? { workspaceId, entries, now, cut: stopped, state, open: setOpen } : null,
+    modal: workspaceId && shown ? <SubagentModal workspaceId={workspaceId} entry={shown} live={!stopped} state={state(shown)} onClose={() => setOpen(null)} /> : null
   }
 }

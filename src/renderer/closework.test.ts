@@ -9,7 +9,7 @@ import { mockApi, mockSystemTheme, workspace } from './mockApi'
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
-const row = (branch: string): HTMLElement => screen.getByRole('button', { name: `Quitar ${branch}` }).closest('.ws-item') as HTMLElement
+const row = (branch: string): HTMLElement => screen.getByRole('button', { name: `Cerrar trabajo ${branch}` }).closest('.ws-item') as HTMLElement
 
 describe('closing a work', () => {
   it('a refused close shows its fix and can be dismissed', async () => {
@@ -25,7 +25,7 @@ describe('closing a work', () => {
     await screen.findByText('PF-2')
 
     // A stopped work closes on the first click; git's output stays folded.
-    await user.click(screen.getByRole('button', { name: 'Quitar PF-2' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-2' }))
     const dirty = await within(row('PF-2')).findByRole('alert')
     expect(dirty.querySelector('b')!.textContent).toBe('PF-2 tiene 1 cambio sin commitear: no lo cierro para no perderlos.')
     expect(dirty.textContent).toContain('PF-2 sigue en la lista.')
@@ -39,7 +39,7 @@ describe('closing a work', () => {
     expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
 
     // A folder that is gone is forgotten on request, and the row goes.
-    await user.click(screen.getByRole('button', { name: 'Quitar PF-1' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
     const missing = await within(row('PF-1')).findByRole('alert')
     expect(missing.querySelector('b')!.textContent).toBe('La carpeta de PF-1 ya no existe.')
     expect(missing.textContent).toContain('PF-1 sigue en la lista.')
@@ -47,8 +47,8 @@ describe('closing a work', () => {
     await user.click(within(missing).getByRole('button', { name: 'Quitar de la lista igualmente' }))
     expect(api.ws.forget).toHaveBeenCalledWith('aaaaaaa1')
     expect(api.ws.terminal).toHaveBeenCalledTimes(1)
-    await screen.findByRole('button', { name: 'Quitar PF-2' })
-    expect(screen.queryByRole('button', { name: 'Quitar PF-1' })).toBeNull()
+    await screen.findByRole('button', { name: 'Cerrar trabajo PF-2' })
+    expect(screen.queryByRole('button', { name: 'Cerrar trabajo PF-1' })).toBeNull()
   })
 
   it('closing a live agent asks first', async () => {
@@ -58,16 +58,34 @@ describe('closing a work', () => {
     await screen.findByText('PF-1')
     const question = '¿Cerrar PF-1? Su agente se para y el trabajo pasa a Terminados.'
 
-    await user.click(screen.getByRole('button', { name: 'Quitar PF-1' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
     expect(within(row('PF-1')).getByText(question)).toBeTruthy()
     expect(api.ws.remove).not.toHaveBeenCalled()
     await user.click(within(row('PF-1')).getByRole('button', { name: 'Cancelar' }))
     expect(within(row('PF-1')).queryByText(question)).toBeNull()
     expect(api.ws.remove).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Quitar PF-1' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }))
     await user.click(within(row('PF-1')).getByRole('button', { name: 'Cerrar' }))
     expect(api.ws.remove).toHaveBeenCalledWith('aaaaaaa1')
     expect(api.ws.remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('the close action sits inside the card', async () => {
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', true), workspace('aaaaaaa2', 'PF-2', false)] })
+    render(createElement(App))
+    await screen.findByText('PF-2')
+    for (const [branch, label] of [['PF-1', 'Cerrar trabajo…'], ['PF-2', 'Cerrar trabajo']] as const) {
+      const button = screen.getByRole('button', { name: `Cerrar trabajo ${branch}` })
+      expect(button.tagName).toBe('BUTTON')
+      expect(button.textContent).toBe(label)
+      // One bordered card holds the row's button and, after it, the close.
+      const cardEl = button.closest('.ws-card')!
+      const rowButton = cardEl.querySelector('.ws-row')!
+      expect(rowButton.textContent).toContain(branch)
+      expect(rowButton.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(row(branch)).queryByRole('button', { name: 'Quitar' })).toBeNull()
+      expect(within(row(branch)).queryByRole('button', { name: `Quitar ${branch}` })).toBeNull()
+    }
   })
 })

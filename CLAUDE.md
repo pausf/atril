@@ -10,8 +10,8 @@ below point at files on Pau's disk, not in the repo.
 
 `copy-polish` (9 Dec, W720–W730, I3 amended): the chip reads «Jira: sin conectar», «Volver a la terminal» is feminine and the pane label goes through `t()`, «1 paso», one «Cerrar» in «Ver cómo», the bug form says «Rellenado con…» and offers «Abrir Ajustes» without Jira, Tareas without Jira drops its counter and «Actualizar» for a «Conecta Jira» button that opens the Jira row, an empty Avisos hides its filters, the Libretto idea box says what ⌘↩ commits.
 
-Before it, `card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
-words through the selector's last entry; a retry reads the pane and never types the line twice.
+Before it, `stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
+its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
 
 ## Next
 
@@ -30,6 +30,7 @@ words through the selector's last entry; a retry reads the pane and never types 
 - Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
+- «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { useT } from '../ui'
-import { Problem } from './Problem'
+import { ReplyProblem } from './Problem'
 
 interface Props {
   workspaceId: string
@@ -81,7 +81,7 @@ function OtherField({ text, busy, onText, onSend, onClose }: { text: string; bus
 export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect }: Props) {
   const t = useT()
   const [wait, setWait] = useState<AgentWait | null>(null)
-  const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice } | null>(null)
+  const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
   // W644: the text of the open «Other…» field, null while it is closed.
   const [other, setOther] = useState<string | null>(null)
 
@@ -175,7 +175,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   const press = (choice: Choice): void => {
     setResult({ sent: false, text: '' })
     void (choice === 'pause' ? window.atril.status.pause(workspaceId) : window.atril.status.answer(workspaceId, choice)).then((r) => {
-      if (!('ok' in r)) return setResult({ sent: false, text: r.error, choice })
+      if (!('ok' in r)) return setResult({ sent: false, text: r.error, choice, gone: r.fix === 'reopen' })
       setResult({ sent: true, text: t('Sent') })
       // Several questions in one call: the next one shows once main has moved on, here and in the other card.
       window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
@@ -240,7 +240,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
       {sending && <span className="quick-sent">{t('Sending…')}</span>}
       {result?.text && result.sent && <span className="quick-sent">{result.text}</span>}
       {result?.text && !result.sent && result.choice && (
-        <Problem what={result.text} cant={t('The agent is still waiting for your answer.')} fix={t('Try again')} onFix={() => press(result.choice!)} detail="" />
+        <ReplyProblem workspaceId={workspaceId} what={result.text} gone={result.gone === true} cant={t('The agent is still waiting for your answer.')} onRetry={() => press(result.choice!)} onReopened={() => setResult(null)} />
       )}
     </div>
   )

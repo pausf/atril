@@ -8,18 +8,20 @@ interface Props {
   entry: SubagentEntry
   /** «trabajando · {d}» as the row shows it, so both tick on the panel's clock. */
   state: string
+  /** F28: false once the work is stopped: a cut subagent's log no longer grows. */
+  live: boolean
   onClose: () => void
 }
 
 const PREFIX: Record<SubagentLine['kind'], string> = { prompt: '> ', text: '⏺ ', tool: '⏺ ', result: '⎿ ', thinking: '✻ ' }
 
 /** F28: a subagent's own transcript, read-only and Claude Code style; asked again every second while it runs. */
-export function SubagentModal({ workspaceId, entry, state, onClose }: Props) {
+export function SubagentModal({ workspaceId, entry, live, state, onClose }: Props) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const [lines, setLines] = useState<SubagentLine[] | null>(null)
   const keys = useModalKeys(dialog, onClose)
-  const ended = entry.endedAt !== undefined
+  const ended = entry.endedAt !== undefined || !live
 
   // A flip to ended reruns this once more and leaves no timer behind.
   useEffect(() => {

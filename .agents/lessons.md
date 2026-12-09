@@ -649,7 +649,6 @@ Comparing a flaky test against `main` used the local `main`, 30 commits behind `
 ## 2026-12-08 · finished-means-done · 6→7
 Reviewer found nothing against the contract (W580–W582 re-run, status+pause 44/44, typecheck, lint). Noted the fixture helpers now write `blocks: 0` like the current hook; no assertion weakened.
 
-<<<<<<< HEAD
 ## 2026-12-08 · idle-no-activity-line · 4→5
 spec-reviewer: W203's proof (`status.test.ts`) fired the idle message and waited for an activity line, so W620 would have timed it out; it was not named in the contract. Fixed: it waits for the state file, scope «In» names it. W620's proof was a `summarise` call that cannot show the hook appends nothing: added a hook-level case firing both spellings. Lesson: a criterion that removes an output needs a grep for the tests that wait for that output.
 
@@ -658,13 +657,12 @@ Reviewer found nothing against the contract (the three W620–W622 proofs and W2
 
 ## 2026-12-08 · idle-no-activity-line · real app
 Driven with a temp `ATRIL_HOME`, a fake `claude` behind `SHELL` and a work opened through `window.atril.workspaces.open`: a finished work whose feed ended with «Claude te necesita» shows «Claude dice: listo, PR abierta» as its subtitle. The first-run tutorial covers the window in the photo; it does not hide the row.
-=======
+
 ## 2026-12-08 · idle-keeps-working · 6→7
 Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
 
 ## 2026-12-08 · idle-keeps-working · 6
 The first full gate in a fresh worktree failed one suite and still printed 706 green: `overview.test.ts` imports Electron, whose binary was half-installed (a «File exists» race between workers), and the exit code was 1. Read `pnpm test`'s own exit code, not the pass count; `node node_modules/electron/install.js` fixes it.
->>>>>>> origin/main
 
 ## 2026-12-08 · card-free-answer · 6→7
 work-reviewer: W648 («a failure after any key leaves the question next») was violated on the call's last question: `progress` moved before the submit Enter, so a failing Enter returned an error with the question already advanced and the retry was refused as stale. The test cited for W648 covered only the landing timeout and a failed text send. Fixed: the submit Enter goes before `progress.set`; a case that fails only the second Enter of the last question was written first and seen red («Esa opción ya no existe.»). Rule: a «leaves X as it was on failure» clause needs a failing step at every key of the sequence, not at the first and the last-but-one.
@@ -683,6 +681,30 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · doc-edit-conflict · 4→5
+spec-reviewer: the window's side of a deleted file was unanswered (the tab vanished with the reload and took the person's text), the Problem's detail and a failed clipboard write had no rule. Settled with W674 and two decision-log lines before the review closed. Lesson: when main treats "gone" like "changed", check what the window does with a list entry that disappears.
+
+## 2026-12-09 · doc-edit-conflict · 6→7
+work-reviewer: two promised clauses had no assertion (no «Ver detalle», «Copiado» resetting) and a reload with no documents at all hid the draft. Fixed: assertions added, W674 widened and the editor stays while a draft is open.
+
+## 2026-12-09 · plain-errors-rest · 2
+The first contract put every new criterion in `workspaces` «the way W150 spans services», but W150's code lives in workspaces and these lived in inbox, skills and settings, which workspaces' `Governs:` excludes. The cold spec-reviewer caught it. Rule: a criterion goes in the capability whose `Governs:` holds the file it changes, whatever its id letter.
+
+## 2026-12-09 · plain-errors-rest · 6
+The doctor's new `Problem` shipped without a `cant` because its criterion named none; the work-reviewer caught it. Rule: an error criterion names all three parts (what, what it stops, the button) or says why one is left out.
+
+## 2026-12-09 · stopped-looks-stopped · 4→5
+spec-reviewer: the close label (`alive`, W136) and the «stopped» look (`stateOf`, W700) use two different tests, and a merged work whose session died reads `done`, so it would have kept the blue subagent count. Both settled in the log (`isStopped` covers merged with no session). Also found: `lessons.md` on `origin/main` carried unresolved merge markers from an earlier landing; removed here keeping both sides. Rule: when a change makes a state look different, list every place the state is computed and every state that hides it (`merged` → `done`).
+
+## 2026-12-09 · stopped-looks-stopped · 6
+Many renderer tests seed `alive: false` (jsdom cannot mount xterm) and no state file, so `stateOf` reads them as «parado». Any change that renders a stopped work differently breaks them silently: three did (`subagents.test.ts`, `activity.test.ts`, `settings/language.test.ts`), found only by the full suite. They now seed `states: working`. Before changing what «stopped» looks like, `rg "workspace\('.*', false\)"` and check which of those tests mean a live work.
+
+## 2026-12-09 · stopped-looks-stopped · 6→7
+Reviewer found nothing against the contract (11 files, 36 tests re-run, typecheck and lint). It noted no test covers a row with `alive: true` (xterm in jsdom), so the live «Cerrar trabajo…» rests on the closework cases and the photo shows only stopped works.
+
+## 2026-12-09 · stopped-looks-stopped · real app
+Driven with a hand-seeded `ATRIL_HOME` (two records, activity lines, a `subagents/atril-<id>.json` with two unended entries): row, «Todos» card and panel read «2 subagentes cortados», «Lo último: …», «✕ … cortado», and the close sits inside the card as «Cerrar trabajo». Photos stayed outside the repo: `bocetos/` lives in the main checkout, which this builder must not touch.
 
 ## 2026-12-09 · copy-polish · 6→7
 spec-reviewer: W723/W724 cited tests that do not exist, W721 had a clause no test could fail, and F39 and I29 quoted the texts this change moves. Fixed in the document: Proof names, F39 and I29 amended, the `t()` rule moved out of the criterion. Work-reviewer found only a stale generated README (regenerated by `libretto wiki`). Lesson: grep the specs for every text a copy change moves, and run land.py only after the work review.

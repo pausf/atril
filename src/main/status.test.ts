@@ -427,9 +427,25 @@ describe('answers', () => {
 
     // A gone workspace or pane: nothing is sent and the caller says so (W53).
     expect(await removeWorkspace(b.id)).toEqual({ ok: true })
-    expect(await answerAgent(b.id, { continue: true }, run)).toEqual({ error: replyGone() })
-    expect(await answerAgent('nosuchid', { option: 0, question: 0 }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(b.id, { continue: true }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
+    expect(await answerAgent('nosuchid', { option: 0, question: 0 }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     expect(sent).toEqual([])
+  }, 30_000)
+
+  it('a reply to a gone agent offers to reopen it', async () => {
+    const { answerAgent, composeAgent, pauseAgent, resumeAgent, replyGone } = await import('./status')
+    const { run } = await import('./run')
+    const gone = { error: replyGone(), fix: 'reopen' }
+    expect(await answerAgent('nosuchid', { continue: true }, run)).toEqual(gone)
+    expect(await composeAgent('nosuchid', 'hola', run)).toEqual(gone)
+    expect(await pauseAgent('nosuchid', run)).toEqual(gone)
+    expect(await resumeAgent('nosuchid', run)).toEqual(gone)
+    // A live pane that refuses the paste is gone too.
+    const a = await open(['cat'], 'feat/gone')
+    const deaf: Runner = (cmd, args, opts) => (args.includes('paste-buffer') || args.includes('load-buffer') ? Promise.resolve({ code: 1, stdout: '', stderr: 'no' }) : run(cmd, args, opts))
+    expect(await composeAgent(a.id, 'hola', deaf)).toEqual(gone)
+    // Its other refusals carry no fix.
+    expect(await composeAgent(a.id, '   ', run)).toEqual({ error: 'No hay nada que enviar.' })
   }, 30_000)
 
   it('a card answer counts only once the agent leaves the prompt', async () => {
@@ -877,7 +893,7 @@ describe('free-text answers', () => {
     const b = await open(['cat'], 'feat/free-fail')
     wait(b.session, { at: 31, kind: 'question', questions: ASK })
     failWhen((args) => args.includes('-l'))
-    expect(await answerAgent(b.id, { question: 0, other: 'mi texto' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(b.id, { question: 0, other: 'mi texto' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     expect(await answerAgent(b.id, { question: 0, other: 'otro texto' }, run)).toEqual({ ok: true })
 
@@ -887,7 +903,7 @@ describe('free-text answers', () => {
     expect(await answerAgent(c.id, { option: 0, question: 0 }, run)).toEqual({ ok: true })
     let enters = 0
     failWhen((args) => args.at(-1) === 'Enter' && ++enters === 2)
-    expect(await answerAgent(c.id, { question: 1, other: 'mi texto' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(c.id, { question: 1, other: 'mi texto' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     expect(await answerAgent(c.id, { question: 1, other: 'mi texto' }, run)).toEqual({ ok: true })
   }, 30_000)
@@ -900,7 +916,7 @@ describe('free-text answers', () => {
     const lostEnter = (args: string[]): boolean => args.at(-1) === 'Enter'
     wait(a.session, { at: 40, kind: 'question', questions: ASK })
     failWhen(lostEnter)
-    expect(await answerAgent(a.id, { question: 0, other: 'mi texto' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 0, other: 'mi texto' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     await seen(a, 'mi texto')
     sent.length = 0
@@ -910,7 +926,7 @@ describe('free-text answers', () => {
 
     // The call's last question: Enter, and the submit Enter.
     failWhen(lostEnter)
-    expect(await answerAgent(a.id, { question: 1, other: 'otra cosa' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 1, other: 'otra cosa' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     await seen(a, 'otra cosa')
     sent.length = 0
@@ -921,7 +937,7 @@ describe('free-text answers', () => {
     const long = Array.from({ length: 16 }, (_, i) => `palabra${i}`).join(' ')
     wait(a.session, { at: 41, kind: 'question', questions: ONE })
     failWhen(lostEnter)
-    expect(await answerAgent(a.id, { question: 0, other: long }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 0, other: long }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     await seen(a, long)
     sent.length = 0
@@ -946,7 +962,7 @@ describe('free-text answers', () => {
     // Remembered, but the text never got typed (tmux refused it): select the entry and type it.
     wait(a.session, { at: 51, kind: 'question', questions: ASK })
     failWhen((args) => args.includes('-l'))
-    expect(await answerAgent(a.id, { question: 0, other: 'texto perdido' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 0, other: 'texto perdido' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     sent.length = 0
     expect(await answerAgent(a.id, { question: 0, other: 'texto perdido' }, run)).toEqual({ ok: true })
@@ -955,7 +971,7 @@ describe('free-text answers', () => {
     // Remembered and on screen, but the person changed the words: a new line, typed whole.
     wait(a.session, { at: 52, kind: 'question', questions: ASK })
     failWhen(lostEnter)
-    expect(await answerAgent(a.id, { question: 0, other: 'texto viejo' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 0, other: 'texto viejo' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     await seen(a, 'texto viejo')
     sent.length = 0
@@ -965,7 +981,7 @@ describe('free-text answers', () => {
     // The wait changed (another `at`): what was remembered ends with it.
     wait(a.session, { at: 53, kind: 'question', questions: ONE })
     failWhen(lostEnter)
-    expect(await answerAgent(a.id, { question: 0, other: 'mismo texto' }, run)).toEqual({ error: replyGone() })
+    expect(await answerAgent(a.id, { question: 0, other: 'mismo texto' }, run)).toEqual({ error: replyGone(), fix: 'reopen' })
     failWhen(null)
     await seen(a, 'mismo texto')
     wait(a.session, { at: 54, kind: 'question', questions: ONE })

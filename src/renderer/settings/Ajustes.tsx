@@ -5,7 +5,8 @@ import { Fallos } from '../crash/Fallos'
 import { Appearance } from '../components/Appearance'
 import { ForgeCard } from './Forges'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
-import type { BoardSearchResult, JiraBoard, JiraSettingsStatus } from '../../preload/api'
+import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus } from '../../preload/api'
+import { rejection } from '../components/Problem'
 
 type Phase = 'idle' | 'checking'
 
@@ -104,6 +105,7 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<string | undefined>()
+  const [fix, setFix] = useState<CredentialFix | undefined>()
   const [tried, setTried] = useState(false)
   const [site, setSite] = useState('')
   const [email, setEmail] = useState('')
@@ -115,7 +117,9 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
       setStatus(await window.atril.settings.jira.status())
     } catch (err) {
       setStatus({ saved: false })
-      setError(String(err))
+      // W658: the sentence is ours; the rejection goes folded.
+      setError(t("I couldn't read your Jira connection."))
+      setDetail(rejection(err))
     }
   }, [])
 
@@ -126,6 +130,8 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
   const save = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setError(null)
+    setDetail(undefined)
+    setFix(undefined)
     setTried(true)
     if (!site || !email || !token) return
     setPhase('checking')
@@ -134,6 +140,7 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
       if ('error' in r) {
         setError(r.error)
         setDetail(r.detail)
+        setFix(r.fix)
         return
       }
       setToken('')
@@ -141,7 +148,8 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
       setReplacing(false)
       await refresh()
     } catch (err) {
-      setError(String(err))
+      setError(t("I couldn't check the Jira token. It was not saved."))
+      setDetail(rejection(err))
     } finally {
       setPhase('idle')
     }
@@ -194,6 +202,7 @@ function JiraCard({ startOpen }: { startOpen: boolean }) {
           }
           error={error}
           detail={detail}
+          fix={fix}
           checking={phase === 'checking'}
           onCancel={replacing ? () => setReplacing(false) : undefined}
           onSubmit={(e) => void save(e)}

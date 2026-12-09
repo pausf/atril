@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CreateRepoDialog } from './CreateRepo'
 import type { AddRepoResult, Listed, Mode, PathProblem, RepoResult, RepoView, StateProblem } from '../../preload/api'
-import { fixLabel, Problem } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection } from '../components/Problem'
 import { HarnessCard } from '../harness/HarnessCard'
 import { useT } from '../ui'
 
@@ -83,6 +83,8 @@ export function Repos() {
   const [repos, setRepos] = useState<RepoView[]>([])
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // W657: a rejected call, with its `cant` and the same call again.
+  const [failed, setFailed] = useState<(Failed & { cant: string }) | null>(null)
   const [creating, setCreating] = useState(false)
   // W444–W446: the typed path, the refusal of its last add, and a ticket that dates every send and every edit.
   const [text, setText] = useState('')
@@ -123,12 +125,16 @@ export function Repos() {
     })
   }, [])
 
-  useEffect(() => {
+  const list = (): void => {
+    setFailed(null)
     window.atril.repos
       .list()
       .then(show)
-      .catch((e: unknown) => setError(t('could not read the repos: {detail}', { detail: String(e) })))
-  }, [])
+      .catch((e: unknown) => setFailed({ what: t("I couldn't read your repos."), cant: t("I can't show you or change your repos."), detail: rejection(e), retry: list }))
+  }
+  useEffect(list, [])
+  const addFailed = (e: unknown, retry: () => void): void =>
+    setFailed({ what: t("I couldn't add the repo."), cant: t('Your list of repos stays as it was.'), detail: rejection(e), retry })
 
   const settle = async (r: AddRepoResult, path: string): Promise<void> => {
     if ('repo' in r) {
@@ -151,11 +157,12 @@ export function Repos() {
 
   const add = async (): Promise<void> => {
     setPathProblem(null)
+    setFailed(null)
     try {
       const r = await window.atril.repos.add()
       if (r) await settle(r, r.path)
     } catch (e) {
-      setError(String(e))
+      addFailed(e, () => void add())
     }
   }
 
@@ -164,13 +171,14 @@ export function Repos() {
     const mine = ++ticket.current
     setError(null)
     setPathProblem(null)
+    setFailed(null)
     try {
       const r = await window.atril.repos.addPath(text)
       if (mine !== ticket.current) return
       if ('what' in r) return setPathProblem(r)
       await settle(r, r.path)
     } catch (e) {
-      if (mine === ticket.current) setError(String(e))
+      if (mine === ticket.current) addFailed(e, () => void addTyped())
     }
   }
 
@@ -276,6 +284,7 @@ export function Repos() {
         </form>
       )}
       {error && <div className="bad">{error}</div>}
+      {failed && <Problem what={failed.what} cant={failed.cant} fix={t('Try again')} onFix={failed.retry} detail={failed.detail} />}
       {!problem && (
         <>
           <form

@@ -16,6 +16,10 @@ export function useAgentStates(): Record<string, AgentState> {
 export const stateOf = (states: Record<string, AgentState>, w: WorkspaceView): AgentState =>
   w.merged ? 'done' : (states[w.id] ?? (w.alive ? 'working' : 'stopped'))
 
+/** W700: nothing runs there any more, so its subagents were cut; a merged work with no session too. */
+export const isStopped = (states: Record<string, AgentState>, w: WorkspaceView): boolean =>
+  stateOf(states, w) === 'stopped' || (w.merged === true && !w.alive)
+
 /** The newest activity line of every workspace that has one. */
 export function useLatestActivity(): Record<string, ActivityLine> {
   const [latest, setLatest] = useState<Record<string, ActivityLine>>({})

@@ -420,6 +420,14 @@ the dialog.
 - **I34** When Enter is pressed in a field of the section, focus shall move to the next field of the section (from the last, to «Que Claude me pregunte»), and nothing shall start; ⌘↩ shall still start (I22).
   Proof: src/renderer/inbox/refine.test.tsx enter moves through the questions
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- **W654** If the repo list or the start of a work rejects in «Nueva tarea» or «Empezar», then the dialog shall show a `Problem` — «No he podido leer tus repos.» or «Atril no ha podido empezar el trabajo.», then «No he creado el trabajo.» — with «Volver a intentar», which lists the repos again or starts again with the same fields, and under «Ver detalle» the rejection's message without Electron's «Error invoking remote method '<channel>': » prefix nor a leading «Error: » (`rejection`); never the message as the sentence. Ceiling: one test per dialog holds both cases.
+  Proof: src/renderer/inbox/owntask.test.ts a rejected call is a problem with a retry
+  Proof: src/renderer/inbox/start.test.ts a rejected call is a problem with a retry
+- **W655** If the one-click start from Tareas rejects, then Tareas shall show a `Problem` «Atril no ha podido empezar el trabajo.» / «No he creado el trabajo.» with «Volver a intentar», which starts the same task again, and the rejection folded as W654; main's own refusals keep their notice.
+  Proof: src/renderer/inbox/inbox.test.ts a rejected quick start is a problem with a retry
+
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
 - **W726** While Tareas has no Jira token (`unconfigured`), it shall show, in place of the list, the sentence «Conecta Jira para ver aquí tus tareas abiertas y empezar cada una con su rama y Libretto. «Nueva tarea» funciona igual sin Jira.» and a button «Conecta Jira»; «Nueva tarea» shall stay.

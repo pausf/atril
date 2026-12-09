@@ -1,14 +1,14 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useT } from '../ui'
 import { composerId } from './AgentCard'
-import { Problem } from './Problem'
+import { ReplyProblem } from './Problem'
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
 export function Composer({ workspaceId, stopped }: { workspaceId: string; stopped: boolean }) {
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<{ error: string; fix?: 'reopen' } | null>(null)
 
   const send = (): void => {
     const line = text.trim()
@@ -19,7 +19,7 @@ export function Composer({ workspaceId, stopped }: { workspaceId: string; stoppe
       if ('ok' in r) {
         setText('')
         setProblem(null)
-      } else setProblem(r.error)
+      } else setProblem(r)
     })
   }
   const submit = (e: FormEvent): void => {
@@ -34,7 +34,7 @@ export function Composer({ workspaceId, stopped }: { workspaceId: string; stoppe
 
   return (
     <form className="composer" onSubmit={submit}>
-      {problem && <Problem what={problem} cant={t('Your message is still in the box.')} fix={t('Try again')} onFix={send} detail="" busy={busy} />}
+      {problem && <ReplyProblem key={problem.error + (problem.fix ?? '')} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => setProblem(null)} />}
       <div className="composer-row">
         <textarea
           id={composerId(workspaceId)}

@@ -85,6 +85,14 @@ while it works.
 
 Below 1240 px the six steps above the work show only the current one («Build 2/4» while building) instead of piling six labels into a narrow column; at 1240 px and up they are as they were.
 
+### Doc edit conflict (doc-edit-conflict, 9 dic 2026)
+
+When a flow document changes on disk while the person has unsaved edits in it, Atril says so in a Problem above the editor, never writes over the file, keeps the person's text in the editor, and offers «Copiar mi texto» and «Volver a cargar». A save with nothing changed on disk saves as before.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+The right panel shows the subagents of a stopped work as cut off: «✕» and «cortado», no clock running, and their modal stops asking for the log.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -178,6 +186,11 @@ accessible names; colour tokens.
 
 **Never scoped out:** a folded step is still read by a screen reader (W523).
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+**In:** `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/flow/subagents.test.ts`.
+**Out:** a duration for a cut subagent; anything in main.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -242,6 +255,15 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 ### Responsive work layout (responsive-work-layout, 8 dic 2026)
 
 - The collapse is CSS over the markup F29 already renders; the criterion that proves it is W523, in `workspaces`, because the rules live in `styles.css`.
+
+### Doc edit conflict (doc-edit-conflict, 9 dic 2026)
+
+- Texts through `t()` with the Spanish in `src/preload/i18n-es.ts`; the message is the shared `Problem` component (no new colours).
+- Tests on the mock API and a temp workspace; no tmux, no real app needed.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- «Stopped» is the workspaces capability's test (W700): `stateOf` answers `stopped`, passed in as a prop.
 
 ## Prior decisions
 
@@ -526,6 +548,33 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 
 - (2026-12-08, responsive-work-layout) F29 is amended rather than left to contradict W523: «six segments» holds from 1240 px up (assumed). If wrong: drop W523 and keep six segments at every width.
 
+### Doc edit conflict (doc-edit-conflict, 9 dic 2026)
+
+#### Alternatives that lost
+
+- Comparing contents in main (send the loaded text along): more bytes per save for the same answer the mtime already gives.
+- «Guardar el mío encima»: the audit asks never to overwrite; copying and pasting after a reload reaches the same end knowingly.
+
+#### Decision log, answers as given (2026-12-09)
+- Q: Does main already refuse the save? → A: yes: F16 compares the mtime the draft started from with the file's and writes nothing when they differ. What is missing is the window's side: it only shows a sentence («copia tu texto y vuelve a abrirlo») with no way to copy or reload, and nothing tells the person before they press Guardar. The change keeps the mtime check (no content comparison) (assumed: keep it simple, it already works).
+- Q: How does the window tell a conflict from another refusal? → A: main answers `{ conflict: true }` instead of the sentence; F16 is amended (assumed: a typed answer, like the skills editor's `{ conflict, disk }` in K19).
+- Q: A deleted file? → A: counts as a conflict too, as today (`!current`) (assumed).
+- Q: Only on save, or as soon as the window knows? → A: both: when the documents reload (F14 already re-reads them within a second) and a file with an unsaved draft now has another mtime than the draft started from, the message shows straight away, so the person learns before typing more (assumed).
+- Q: Can the person save over it anyway? → A: no: Guardar is off while the message shows; the way out is «Copiar mi texto» then «Volver a cargar» and paste. No «Save mine over it» (assumed: the audit asks never to overwrite; one fewer button).
+- Q: What does «Copiar mi texto» do to the message? → A: it copies the draft to the clipboard and its label turns «Copiado»; the message and the text stay, the choice is still «Volver a cargar» or closing (assumed).
+- Q: The old sentence's key? → A: removed from `i18n-es.ts` once nothing uses it (assumed).
+- Q: (spec-reviewer) W ids in flow-status, whose criteria are all `F`? → A: W671+ as the brief asked, the next free range past the highest id in `.agents/specs` (W651) plus 20 so a concurrent change keeps its own; no `W67x` exists in any spec (assumed).
+- Q: (spec-reviewer) What does the window do when the file is deleted? → A: its tab goes with the reload, but the editor keeps the draft on screen with the same Problem until «Volver a cargar», which then opens `proposal.md`; closing still asks about unsaved changes (W674, assumed).
+- Q: (spec-reviewer) The Problem's «Ver detalle»? → A: none: there is no technical code to show (assumed).
+- Q: (spec-reviewer) A clipboard write that fails, and «Copiado» across tabs? → A: a failed write leaves the label «Copiar mi texto» and throws nothing; «Copiado» belongs to the open file and resets on a tab change or a reload (assumed).
+- Q: (spec-reviewer) Several `shall` on one proof? → A: kept, ceiling named: each criterion's test holds every clause of it, one assertion per clause.
+- Q: (work-reviewer) A reload that finds no documents at all (the change folder gone) with a draft open? → A: the same as a deleted file: the draft and the Problem stay; W674 widened, proof extended (assumed).
+- Q: (work-reviewer) Missing assertions for «no Ver detalle» and «Copiado» resetting? → A: added to W671's and W672's tests.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- (2026-12-09, stopped-looks-stopped) A cut subagent shows «cortado» with no duration (assumed).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -592,9 +641,9 @@ Aterrizado**.
 - **F16** If a save arrives while the agent's state read at that moment is working («Claude está
   escribiendo: no se ha guardado»), or names a change that is not a folder under
   `.agents/changes/` or a file other than `proposal.md` or `spec-<name>.md` directly in it («Ese
-  archivo no se puede editar desde Atril»), or the file's mtime differs from the one it was read
-  with («Claude ha cambiado el archivo mientras editabas: copia tu texto y vuelve a abrirlo»), then
-  Atril shall write nothing and return that message; otherwise it shall replace the file atomically.
+  archivo no se puede editar desde Atril»), then Atril shall write nothing and return that message; if the
+  file is gone or its mtime differs from the one it was read with, Atril shall write nothing and return
+  `{ conflict: true }`; otherwise it shall replace the file atomically.
   Proof: src/main/flow/document.test.ts save refuses unless it is safe
 - **F17** The editor's colouring shall build headings, list markers, boxes, code and bold as
   React text nodes, so markup in the file (`<script>`, `<img onerror>`) shows as literal characters.
@@ -642,19 +691,21 @@ Aterrizado**.
   the current box of the timeline (F38) — or under the «Cambio» line when there is no current box, or under a «Subagentes» line at the top of the panel when there is no change — newest
   `startedAt` first, each a button labelled with its description (or its type), its type when a description is
   shown, a live dot while it runs or «✓» when it ended, and «{d}» (F27's durations, refreshed every second while
-  any runs), its accessible name ending in «trabajando · {d}» or «terminado · {d}»; no «Subagentes» section shall show. One test holds a case per clause.
+  any runs), its accessible name ending in «trabajando · {d}» or «terminado · {d}»; while the workspace is stopped (W700), an entry with no `endedAt` shall show «✕» instead of the dot and «cortado» instead of «{d}», its accessible name ending in «cortado», and no clock shall refresh; no «Subagentes» section shall show. One test holds a case per clause.
   Proof: src/renderer/flow/subagents.test.ts subagents hang from the current box
+  Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **F28** When a subagent branch (F27) is pressed, the panel shall open a modal titled with its
-  description (or its type), showing its type and «trabajando · {d}» or «terminado · {d}», and its log
+  description (or its type), showing its type and «trabajando · {d}», «terminado · {d}» or (while the workspace is stopped and it has no `endedAt`) «cortado», and its log
   as monospace text: `> ` before the prompt, `⏺ ` before text and tool lines, `⎿ ` before the first
   result line, «✻ Pensando…» for thinking, and «Sin registro de este subagente» when the log is empty; continuation
-  lines of a line carry no prefix; while the subagent has no `endedAt` the panel shall ask for the log again every
+  lines of a line carry no prefix; the panel shall ask for the log once when the modal opens and, while the subagent has no `endedAt` and the workspace is not stopped, again every
   second, and once more when `endedAt` arrives, then stop; when the entry leaves the list the modal shall
   close; Escape or «Cerrar» shall close it and return focus to the branch. The proof drives the polling with
   fake timers.
   Proof: src/renderer/flow/subagents.test.ts a subagent opens as a terminal
+  Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
 - **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px only the current one on screen (W523); and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
@@ -756,3 +807,18 @@ Aterrizado**.
 
 - **F51** While the agent's state is `done`, the document editor's status bar shall say «✎ editable · Claude ha terminado».
   Proof: src/renderer/flow/documents.test.ts a done agent's document is editable
+
+### Doc edit conflict (doc-edit-conflict, 9 dic 2026)
+
+- **W671** When a save of the open file is answered `{ conflict: true }`, or the documents reload while that file has unsaved changes and its mtime is no longer the one the draft started from, the document modal shall show above the editor a Problem «El archivo ha cambiado en el disco mientras editabas.» with «Guardar ahora pisaría esa versión, así que no se guarda hasta que elijas. Tu texto sigue aquí.» and the buttons «Copiar mi texto» and «Volver a cargar», and no «Ver detalle»; while it shows, the editor shall keep the person's text, Guardar shall be disabled and ⌘S shall call no save.
+  Proof: src/renderer/flow/documents.test.ts a file changed on disk is never overwritten
+- **W672** When the person presses «Copiar mi texto», Atril shall write the editor's text to the clipboard and the button shall read «Copiado» until the open file changes or a reload, with the message and the text left as they were; if the write fails, the label shall stay «Copiar mi texto» and nothing shall throw.
+  Proof: src/renderer/flow/documents.test.ts copy my text keeps the conflict open
+- **W673** When the person presses «Volver a cargar», Atril shall drop that file's unsaved text, read the documents again and show the file as it is on disk, with the message gone; a later edit and save shall send the mtime just read.
+  Proof: src/renderer/flow/documents.test.ts reload shows the file on disk
+- **W674** When the documents reload without a file that has unsaved changes open in the editor, or with no documents at all, the editor shall keep the person's text with W671's Problem and Guardar disabled; «Volver a cargar» shall then drop that text and open `proposal.md`.
+  Proof: src/renderer/flow/documents.test.ts a file deleted on disk keeps the text
+
+Each test holds every clause of its criterion, one assertion per clause (the ceiling of joining them). The failed clipboard write of W672 is shown by the code (`then(…, () => undefined)`), not by a test (ceiling named).
+
+Saving with nothing changed on disk stays F15 as it is, under its own proof (`edit only while the agent waits`).

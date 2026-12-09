@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FlowStage } from '../../preload/api'
@@ -62,9 +62,7 @@ describe('flow documents', () => {
       expect(await saveDoc(path, 'needs-you', change, name, 'mine', proposal.mtimeMs)).toEqual(bad)
     }
     // The agent wrote after the person read it.
-    expect(await saveDoc(path, 'needs-you', 'add-x', 'proposal.md', 'mine', proposal.mtimeMs - 1000)).toEqual({
-      error: 'Claude ha cambiado el archivo mientras editabas: copia tu texto y vuelve a abrirlo'
-    })
+    expect(await saveDoc(path, 'needs-you', 'add-x', 'proposal.md', 'mine', proposal.mtimeMs - 1000)).toEqual({ conflict: true })
     expect(readFileSync(join(dir, 'proposal.md'), 'utf8')).toBe(before)
 
     // Safe: replaced whole, no temp file left behind.
@@ -74,5 +72,9 @@ describe('flow documents', () => {
     expect(readdirSync(dir).sort()).toEqual(['proposal.md', 'spec-other.md'])
     expect(await saveDoc(path, 'stopped', 'add-x', 'spec-other.md', 'other', docs!.files[1]!.mtimeMs)).toHaveProperty('mtimeMs')
     expect(existsSync(join(path, 'proposal.md'))).toBe(false)
+    // The file is gone since it was read.
+    rmSync(join(dir, 'spec-other.md'))
+    expect(await saveDoc(path, 'needs-you', 'add-x', 'spec-other.md', 'other', docs!.files[1]!.mtimeMs)).toEqual({ conflict: true })
+    expect(existsSync(join(dir, 'spec-other.md'))).toBe(false)
   })
 })

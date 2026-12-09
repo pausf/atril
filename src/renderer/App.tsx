@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
+import { type Failed, rejection } from './components/Problem'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
@@ -38,6 +39,7 @@ import { paletteItems } from './palette/items'
 import { UiProvider, useT, useUi } from './ui'
 import { requestFix } from './mr/FixCi'
 import { askClose } from './components/WorkspaceList'
+import { isStopped, useAgentStates } from './agents'
 
 export function App() {
   return (
@@ -70,7 +72,7 @@ function Shell() {
       .doctor()
       .then(setReport)
       .catch((err: unknown) =>
-        setReport([{ tool: 'doctor', ok: false, problem: t('could not check: {detail}', { detail: String(err) }), install: '' }])
+        setReport([{ tool: 'doctor', ok: false, problem: t("I couldn't check your tools."), detail: rejection(err), install: '' }])
       )
   }
   useEffect(check, [])
@@ -99,6 +101,8 @@ function Shell() {
   const [worked, setWorked] = useState<boolean | null>(null)
   const [openDoctor, setOpenDoctor] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
+  const selectedWs = workspaces.find((w) => w.id === selected)
+  const agentStates = useAgentStates()
   const [screen, setScreen] = useState<Screen>('work')
   // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
@@ -152,7 +156,7 @@ function Shell() {
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
-  const [startError, setStartError] = useState<string | null>(null)
+  const [startError, setStartError] = useState<string | Failed | null>(null)
   /** The palette's starting query; null while it is closed. */
   const [palette, setPalette] = useState<string | null>(null)
   const quickBusy = useRef(false)
@@ -393,7 +397,7 @@ function Shell() {
       if (r.transitionError) setStartError(t('It is running, but {detail}', { detail: `${r.transitionError.charAt(0).toLowerCase()}${r.transitionError.slice(1)}` }))
       else openWorkspace(r.workspace.id)
     } catch (e) {
-      setStartError(String(e))
+      setStartError({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void beginStart(issue, optionClick) })
     } finally {
       quickBusy.current = false
     }
@@ -445,7 +449,7 @@ function Shell() {
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} />
+        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check} />
         <div className="shell">
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
@@ -504,6 +508,7 @@ function Shell() {
                 )}
                 <FlowPanel
                   workspaceId={selected}
+                  stopped={selectedWs !== undefined && isStopped(agentStates, selectedWs)}
                   flow={flow}
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
