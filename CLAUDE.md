@@ -8,14 +8,14 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
+`doc-edit-conflict` (9 Dec, audit A8, W671–W674, F16 amended): a flow document changed or deleted on disk under unsaved edits shows a Problem with
+«Copiar mi texto» and «Volver a cargar»; Guardar stays off and the text stays until the person chooses.
+
+Before it, `card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
 words through the selector's last entry (the digit past the last option, the line, Enter); a retry reads the pane and never types the line twice.
 
-Before it, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
+Before that, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
 and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
-
-Before that, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
-background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
 
 ## Next
 
