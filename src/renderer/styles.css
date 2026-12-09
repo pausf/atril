@@ -5598,3 +5598,53 @@ button.skct[aria-pressed='true'] {
   font-size: 12px;
   color: var(--sub);
 }
+
+/* W822: the work screen's shortcuts, one line under the composer. */
+.kbd-line {
+  margin: 0;
+  padding: 4px 12px 6px;
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* F38: the done boxes folded into one line. */
+.fx-done button {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fx-done button:hover {
+  color: var(--text);
+}
+
+/* W823: the welcome's icon and chain. */
+.welcome-icon {
+  width: 56px;
+  height: 56px;
+  display: block;
+  margin: 0 auto 8px;
+}
+.tip .flowmini {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 12px;
+}
+.tip .flowmini li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tip .flowmini li span {
+  color: var(--sub);
+}
