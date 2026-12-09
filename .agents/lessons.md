@@ -711,3 +711,15 @@ spec-reviewer: W723/W724 cited tests that do not exist, W721 had a clause no tes
 
 ## 2026-12-09 · palette-actions · 6
 `src/preload/i18n.test.ts` only counts a catalog text as used when it sits literally in a `t('…')` call, so a key held in a table and translated later reads as unused. Labels that must be said in both languages are stored as `(t) => t('…')` functions and called with the window's translator and with a both-languages one. Rule: for dual-language search, store the label as a function of the translator, not as a key string.
+
+## 2026-12-09 · nextup-one-line · 4→5
+spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W137's «and the command «Empezar» shows carries `--effort`», which the proposal had not amended though it amended W175 for the same reason; W763 restated N1's «no open workspace» in other words (N1 amended instead); the strip's count and the sidebar's I17 count can differ and nobody said so. Rule: before removing what a screen shows, `rg` the specs for every criterion that promises that screen's text, not only the one you were thinking of.
+
+## 2026-12-09 · nextup-one-line · 6
+- `a11y.test.ts` asserted two tags per Tareas row (type and status), not a cited proof of any criterion; W765 removed the status tag on purpose and only the full suite showed it. Relaxed to «the type tag, every tag has text» and logged. Run the full suite after changing what a row draws.
+- The strip's chip carried `nx task`, and `.task` is the Tareas row's grid rule: the chip picked up row padding and `getByText('.task')`-style queries found the chip first. Seen only in the real window. A new class name on a control gets an `rg` over `styles.css` for that bare name first.
+- Seeding a live needs-you agent for a drive: `ATRIL_TMUX_SOCKET` is a socket NAME for `tmux -L`, not a path (`-S`); with a path the sessions are invisible and every row reads «parado». Even on the right socket the seeded rows stayed «parado», so the strip's agent chips were seen in jsdom only.
+
+## 2026-12-09 · nextup-one-line · 6→7
+Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
+

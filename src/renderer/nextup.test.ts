@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -42,7 +44,7 @@ describe('next up', () => {
     cleanup()
     const task = mockApi({ nextup: [{ kind: 'task', key: 'WEB-10' }], issues: [issue('WEB-10', 'todo')], repos })
     render(createElement(App))
-    await screen.findByRole('button', { name: 'WEB-10 por empezar' })
+    await screen.findByRole('button', { name: '1 tarea por empezar ›' })
     await vi.waitFor(() => expect(vi.mocked(task.menuApi.setNext)).toHaveBeenLastCalledWith(true))
     act(() => task.menu({ kind: 'next' }))
     expect((await screen.findByRole('dialog')).textContent).toContain('Empezar WEB-10')
@@ -117,5 +119,69 @@ describe('next up', () => {
     await user.click(await screen.findByRole('button', { name: 'Empezar PF-10' }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(taken.jira.start).not.toHaveBeenCalled()
+  })
+
+  it('the strip shows agents first and one chip for the tasks', async () => {
+    const ids = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4']
+    mockApi({
+      workspaces: ids.map((id, n) => workspace(id, `WEB-${n + 1}`, false)),
+      nextup: [...ids.map((id) => ({ kind: 'agent' as const, id })), { kind: 'task', key: 'WEB-10' }, { kind: 'task', key: 'WEB-11' }, { kind: 'task', key: 'WEB-12' }],
+      issues: [issue('WEB-10', 'todo')],
+      repos
+    })
+    render(createElement(App))
+    const strip = await screen.findByRole('navigation', { name: 'Qué me toca' })
+    await within(strip).findByRole('button', { name: 'WEB-1 te necesita' })
+    // The count is N1's tasks, not the ones the window has loaded (only WEB-10 here).
+    expect(within(strip).getAllByRole('button').map((b) => b.textContent)).toEqual(['WEB-1 te necesita', 'WEB-2 te necesita', 'WEB-3 te necesita', '3 tareas por empezar ›'])
+    expect(strip.textContent).toContain('+1')
+    expect(strip.textContent).not.toContain('WEB-10')
+    expect(strip.textContent!.indexOf('+1')).toBeLessThan(strip.textContent!.indexOf('3 tareas'))
+    expect(strip.textContent!.trim().endsWith('⌘↩ siguiente')).toBe(true)
+
+    // No tasks: no tasks chip. Nothing at all: no strip.
+    cleanup()
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'WEB-1', false)], nextup: [{ kind: 'agent', id: 'aaaaaaa1' }], repos })
+    render(createElement(App))
+    const alone = await screen.findByRole('navigation', { name: 'Qué me toca' })
+    expect(within(alone).getAllByRole('button').map((b) => b.textContent)).toEqual(['WEB-1 te necesita'])
+    cleanup()
+    // An agent the window has no workspace for is neither drawn nor counted; with nothing drawable, no strip.
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'WEB-1', false)], nextup: [{ kind: 'agent', id: 'gone0001' }], repos })
+    render(createElement(App))
+    await screen.findAllByText('WEB-1')
+    expect(screen.queryByRole('navigation', { name: 'Qué me toca' })).toBeNull()
+    cleanup()
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'WEB-1', false)], repos })
+    render(createElement(App))
+    await screen.findAllByText('WEB-1')
+    expect(screen.queryByRole('navigation', { name: 'Qué me toca' })).toBeNull()
+  })
+
+  it('the tasks chip opens tareas', async () => {
+    mockApi({ nextup: [{ kind: 'task', key: 'WEB-10' }], issues: [issue('WEB-10', 'todo')], repos })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: '1 tarea por empezar ›' }))
+    await vi.waitFor(() => expect(rail(/Tareas/).getAttribute('aria-current')).toBe('page'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('the strip never wraps', async () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const rules = (selector: string): string => {
+      const start = css.indexOf(`\n${selector} {`)
+      expect(start, selector).toBeGreaterThan(-1)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    expect(rules('.nextup')).toContain('flex-wrap: nowrap')
+    for (const decl of ['text-overflow: ellipsis', 'min-width: 0', 'max-width:', 'white-space: nowrap', 'overflow: hidden']) expect(rules('.nx')).toContain(decl)
+    expect(rules('.nextup > b,\n.nx.count,\n.nextup .more,\n.nextup .hint-key')).toContain('flex-shrink: 0')
+    expect(rules('.nx.count')).toContain('max-width: none')
+
+    // A chip that may be cut keeps its full text to hover.
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/a-very-long-branch-name-that-will-not-fit', false)], nextup: [{ kind: 'agent', id: 'aaaaaaa1' }], repos })
+    render(createElement(App))
+    const chip = await screen.findByRole('button', { name: 'feat/a-very-long-branch-name-that-will-not-fit te necesita' })
+    expect(chip.getAttribute('title')).toBe('feat/a-very-long-branch-name-that-will-not-fit te necesita')
   })
 })

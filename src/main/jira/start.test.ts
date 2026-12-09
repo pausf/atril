@@ -149,12 +149,15 @@ describe('start', () => {
     mkdirSync(join(home, 'wt', 'demo', 'PF-1B'), { recursive: true })
     expect(await proposeStart(issue, { repoId: 'demo' })).toMatchObject({ branch: 'PF-1C' })
   })
-  it('the shown command points at lessons only when the chosen repo keeps them', async () => {
-    const plain = await proposeStart(issue, { repoId: 'demo' })
-    expect('command' in plain && plain.command).not.toContain('--append-system-prompt')
+  it('the shown command is the libretto command alone', async () => {
+    // W766: whatever the repo keeps, the model or the effort, «Lanza» never shows claude, a flag or a path.
     mkdirSync2(join(repo, '.agents'), { recursive: true })
     writeFileSync2(join(repo, '.agents', 'lessons.md'), 'x\n')
-    const told = await proposeStart(issue, { repoId: 'demo' })
-    expect('command' in told && told.command).toContain('--append-system-prompt')
+    const manual = await proposeStart(issue, { repoId: 'demo', model: 'opus', effort: 'high' })
+    expect('command' in manual && manual.command).toBe('/libretto:libretto-flow PF-1')
+    const auto = await proposeStart(issue, { repoId: 'demo', auto: true })
+    expect('command' in auto && auto.command).toBe('/libretto:libretto-attacca PF-1')
+    const noRepo = await proposeStart({ key: 'PF-9', components: [] })
+    expect('command' in noRepo && noRepo.command).toBe('/libretto:libretto-flow PF-9')
   })
 })

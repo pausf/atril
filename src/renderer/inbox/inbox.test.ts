@@ -150,7 +150,7 @@ describe('jira summary', () => {
       { id: 'todo', title: 'Por empezar', folded: false, keys: ['PF-1'] },
       { id: 'doing', title: 'En curso', folded: false, keys: ['PF-2'] }
     ]
-    const notice = { text: 'Elige tu tablero en Ajustes para ver sus columnas', settings: true }
+    const notice = { text: 'Elige tu tablero para ver sus columnas.', settings: true }
     const inbox: InboxState = { result: { issues, groups, notice }, issues, loading: false, refresh: async () => {} }
     const openSettings = vi.fn()
     render(
@@ -163,9 +163,67 @@ describe('jira summary', () => {
 
     expect(screen.getByRole('button', { name: /Por empezar/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /En curso/ })).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain('Elige tu tablero en Ajustes para ver sus columnas')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Ajustes' }))
+    // I15: one «Ajustes», on the button, after a full stop.
+    expect(screen.getByRole('status').textContent).toBe('Elige tu tablero para ver sus columnas. Abrir Ajustes')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Abrir Ajustes' }))
     expect(openSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('a task with a work offers to go to it in every section', async () => {
+    mockApi()
+    const linked = (key: string, group: 'todo' | 'doing' | 'review') => ({ ...issue(key, group), workspaceId: `ws-${key}` })
+    const issues = [linked('PF-1', 'todo'), issue('PF-2', 'todo'), linked('PF-3', 'doing'), issue('PF-4', 'doing'), linked('PF-5', 'review'), issue('PF-6', 'review')]
+    const groups = [
+      { id: 'todo', title: 'Por empezar', folded: false, keys: ['PF-1', 'PF-2'] },
+      { id: 'doing', title: 'En curso', folded: false, keys: ['PF-3', 'PF-4'] },
+      { id: 'review', title: 'En revisión y despliegue', folded: false, keys: ['PF-5', 'PF-6'] }
+    ]
+    const onOpenWorkspace = vi.fn()
+    const onStart = vi.fn()
+    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, refresh: async () => {} }, onStart, onOpenWorkspace, onNewTask: () => {} }))
+    const user = userEvent.setup()
+    for (const n of [1, 3, 5]) {
+      const row = screen.getByText(`PF-${n}`, { selector: '.k' }).closest('article')!
+      expect(within(row).getByRole('button', { name: `Ir al trabajo de PF-${n}` }).textContent).toBe('Ir al trabajo ▸')
+      expect(within(row).queryByRole('button', { name: /Empezar/ })).toBeNull()
+      await user.click(within(row).getByRole('button', { name: `Ir al trabajo de PF-${n}` }))
+      expect(onOpenWorkspace).toHaveBeenLastCalledWith(`ws-PF-${n}`)
+    }
+    for (const n of [2, 4, 6]) {
+      const row = screen.getByText(`PF-${n}`, { selector: '.k' }).closest('article')!
+      expect(within(row).getByRole('button', { name: `Empezar PF-${n}` }).textContent).toBe('Empezar ▸')
+      expect(within(row).queryByRole('button', { name: /Ir al trabajo/ })).toBeNull()
+    }
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('a row shows its status only where the section does not say it', () => {
+    mockApi()
+    const withStatus = (key: string, group: 'todo' | 'doing' | 'review', status: string) => ({ ...issue(key, group), type: 'Bug', status })
+    const issues = [
+      withStatus('PF-1', 'todo', 'To Do'),
+      withStatus('PF-2', 'doing', 'In Progress'),
+      withStatus('PF-3', 'review', 'Code Review'),
+      withStatus('PF-4', 'review', 'QA'),
+      withStatus('PF-5', 'review', 'En Revisión'),
+      withStatus('PF-6', 'review', 'Blocked')
+    ]
+    const groups = [
+      { id: 'todo', title: 'Por empezar', folded: false, keys: ['PF-1'] },
+      { id: 'doing', title: 'En curso', folded: false, keys: ['PF-2'] },
+      { id: 'review', title: 'En revisión y despliegue', folded: false, keys: ['PF-3', 'PF-4'] },
+      { id: 'col-2', title: 'en revision', folded: false, keys: ['PF-5'] },
+      { id: 'outside', title: 'Fuera del tablero', folded: false, keys: ['PF-6'] }
+    ]
+    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} }))
+    const tags = (key: string): string[] =>
+      Array.from(screen.getByText(key, { selector: '.k' }).closest('article')!.querySelectorAll('.tag')).map((t) => t.textContent ?? '')
+    expect(tags('PF-1')).toEqual(['Bug'])
+    expect(tags('PF-2')).toEqual(['Bug'])
+    expect(tags('PF-3')).toEqual(['Bug', 'Code Review'])
+    expect(tags('PF-4')).toEqual(['Bug', 'QA'])
+    expect(tags('PF-5')).toEqual(['Bug'])
+    expect(tags('PF-6')).toEqual(['Bug', 'Blocked'])
   })
 
   it('summary follows the board columns', () => {

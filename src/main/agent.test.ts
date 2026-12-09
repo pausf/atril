@@ -10,7 +10,7 @@ import { resourcesDir } from './paths'
 import { run } from './run'
 import { agentSpy, cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock, workThatMergedMain } from './test-helpers'
 import { updateClaudeConfig, withTrust } from './trust'
-import { proposeStart, start } from './jira/start'
+import { start } from './jira/start'
 import { openWorktree, removeWorkspace } from './workspaces'
 
 describe('agentArgv', () => {
@@ -117,10 +117,7 @@ describe('model', () => {
     expect(stored[0].effort).toBe('xhigh')
     expect(stored[1]).not.toHaveProperty('effort')
 
-    // «Empezar»: the command it shows and the one it runs carry the effort before the prompt; the record keeps it.
-    const shown = await proposeStart({ key: 'PF-7', components: [] }, { effort: 'high' })
-    if ('error' in shown) throw new Error(shown.error)
-    expect(shown.command).toMatch(/ --effort high "\/libretto:libretto-flow PF-7"$/)
+    // «Empezar»: the command it runs carries the effort before the prompt; the record keeps it. What it shows is W766's.
     const jira = await start({ key: 'PF-8', components: [], repoId: 'demo', branch: 'PF-8', model: 'sonnet', effort: 'medium', group: 'doing' }, { run: spy.run, creds: null })
     if (!('workspace' in jira)) throw new Error(jira.error)
     const argv = spy.argvs[2]!

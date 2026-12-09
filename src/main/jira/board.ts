@@ -72,7 +72,7 @@ export async function inboxGroups(
   issues: JiraIssue[],
   fetchImpl: typeof fetch = fetch
 ): Promise<{ groups: InboxGroup[]; notice?: InboxNotice }> {
-  if (!board) return { groups: groupsByCategory(issues), notice: { text: t('Pick your board in Settings to see its columns'), settings: true } }
+  if (!board) return { groups: groupsByCategory(issues), notice: { text: t('Pick your board to see its columns.'), settings: true } }
   const read = await readBoardColumns(creds, board.id, fetchImpl)
   if ('error' in read)
     return { groups: groupsByCategory(issues), notice: { text: t("I can't read the board: {problem}", { problem: read.error }), ...(read.detail && { detail: read.detail }) } }

@@ -47,10 +47,10 @@ describe('keyboard and labels', () => {
     for (const s of stages) expect(s).toMatch(/hecho|ahora|pendiente/)
     expect(stages.filter((s) => /ahora/.test(s))).toHaveLength(1)
 
-    // Tareas rows: the status colour is a tag with text.
+    // Tareas rows: every tag is text; the type tag always shows, the status one only where its section does not say it (W765).
     await user.click(screen.getByRole('button', { name: 'Tareas' }))
     for (const t of document.querySelectorAll('.task')) {
-      expect(t.querySelectorAll('.tag').length).toBeGreaterThanOrEqual(2)
+      expect(t.querySelectorAll('.tag').length).toBeGreaterThanOrEqual(1)
       for (const tag of t.querySelectorAll('.tag')) expect(tag.textContent?.trim()).not.toBe('')
     }
     await user.click(screen.getByRole('button', { name: 'Trabajo' }))

@@ -40,4 +40,11 @@ describe('next up', () => {
     ])
     expect(nextUp([], null, [])).toEqual([])
   })
+
+  it('a task with a work by branch is not next', () => {
+    // N1: the same link Tareas shows (I9): WEB-1 by its branch, WEB-2 by I10's letter; WEB-30 is not WEB-3.
+    const board = inbox([group('col-0', 'WEB-1', 'WEB-2', 'WEB-3')])
+    const records = [{ branch: 'feat/web-1-filter' }, { branch: 'WEB-2B' }, { branch: 'WEB-30' }]
+    expect(nextUp([], board, records)).toEqual([{ kind: 'task', key: 'WEB-3' }])
+  })
 })

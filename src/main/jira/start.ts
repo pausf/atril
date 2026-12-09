@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { agentArgv, hasLessons, effortError, MODELS } from '../agent'
+import { effortError, MODELS } from '../agent'
 import type { JiraCreds } from '../credentials/check'
 import type { Effort, Model, StartIssue, StartProposalResult, StartRequest, StartResult } from '../../preload/api'
 import { listRepos, rememberedRepo, rememberRepo } from '../repos'
@@ -12,9 +12,6 @@ export const KEY_RE = /^[A-Z][A-Z0-9]+-[0-9]+$/
 const BAD_KEY = (key: string): string => t('“{key}” is not a valid Jira key (for example PF-123)', { key })
 
 const memoryKey = ({ key, components }: StartIssue): string => `${key.slice(0, key.lastIndexOf('-'))}|${components[0] ?? ''}`
-
-// What the dialog shows is what main runs: same argv, quoted only for display.
-const display = (argv: string[]): string => argv.map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `"${a}"`)).join(' ')
 
 async function freeBranch(repo: { id: string; path: string }, key: string, run: Runner): Promise<{ branch: string; note?: string } | null> {
   const taken = async (b: string): Promise<boolean> =>
@@ -42,8 +39,8 @@ export async function proposeStart(
   if (!Array.isArray(repos)) return repos.problem
   const wanted = opts.repoId ?? (await rememberedRepo(memoryKey(issue)))
   const repo = repos.find((r) => r.id === wanted)
-  // W175: the shown command looks at the chosen repo's folder, which the worktree is made from.
-  const command = display(agentArgv({ model: opts.model, effort: opts.effort, prompt: flowPrompt(issue.key, opts.auto), lessons: repo ? await hasLessons(repo.path) : false }))
+  // W766: «Lanza» shows the Libretto command alone, the same prompt `start` sends.
+  const command = flowPrompt(issue.key, opts.auto)
   if (!repo) return { command }
   const free = await freeBranch(repo, issue.key, run)
   if (!free) return { error: t('All the branches {key}, {key}B… {key}Z are taken', { key: issue.key }) }
