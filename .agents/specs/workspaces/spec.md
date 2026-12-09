@@ -488,7 +488,7 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- The top bar's chip reads «Jira: sin conectar» while there is no token.
+- The top bar shows no chip while there is no token; the sidebar's Jira card says «Jira: sin conectar» (W720 amended by rows-and-welcome).
 - Every Spanish mention of the terminal is feminine and the header label of the terminal pane goes through `t()`.
 - A QA row with one step says «1 paso».
 - «Ver cómo» has one «Cerrar»; the bug form says «Rellenado con lo que vio el agente.» and, without Jira, that Jira could create it, with «Abrir Ajustes».
@@ -510,6 +510,14 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - The tour's «Qué me toca» step says the tasks are counted and open Tareas (the exact text is in the Decision log).
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- A work's row reads «shop-web · opus» (or only «shop-web» with no model chosen), never «claude».
+- With Jira not connected, «Jira: sin conectar» shows once, in the sidebar; the top bar shows the account only when connected; the tour skips «Tu sesión» when there is no chip.
+- The checklist's done boxes fold into one «✓ N casillas hechas» line that opens them; the current box shows near the top without scrolling.
+- Under the terminal, one line lists real shortcuts of the work screen.
+- The tour's welcome shows the Atril icon and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita».
 
 ## Scope boundaries
 
@@ -1133,6 +1141,14 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** `src/renderer/components/WorkspaceList.tsx` (the meta line), `src/renderer/components/SessionChip.tsx`, `src/renderer/tour/Tour.tsx` (session step flag and text, welcome), `src/renderer/components/Shortcuts.tsx` (new), `src/renderer/components/Workspace.tsx` (one line under the composer), `src/renderer/flow/Boxes.tsx` (fold; F38 in `spec-flow-status.md`), `src/renderer/styles.css` (welcome icon and chain, shortcuts line, fold row; tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/sidebar.test.ts`, `src/renderer/settings/settings.test.ts` (W720's case), `src/renderer/doctor.test.ts` (it waited for the chip's text), `src/renderer/tutorial.test.ts`, `src/renderer/flow/boxes.test.ts`, `src/renderer/components/workspace.test.tsx`; `CLAUDE.md` «Last landed».
+
+`src/renderer/inbox/Inbox.tsx` is not changed (W824 proves today's text). At landing, the two outcome lines named in the Decision log.
+
+**Out:** `bocetos/` (main checkout only); the per-screen header (`.whead`, its «repo · agent» line: one-screen-header owns it); row signals («✕ Falla un test», «1 sugerencia»), subagent descriptions, «ahora · file · n subagentes», diff line numbers, the doctor chip; the Setup card («Primeros pasos»); the sidebar's Jira card (I12) and Tareas' «Conecta Jira» (W726).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1543,6 +1559,12 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- jsdom has no layout: «one line» and «visible without scrolling» are proved by the DOM and CSS rules, and seen in the real window.
+- Every key the shortcuts line names must be an accelerator of `menuTemplate`'s «Trabajo» menu: the test checks it, so the line cannot promise a key that does not exist.
 
 ## Prior decisions
 
@@ -3775,6 +3797,46 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- 2026-12-09: the row names the model only when one was chosen; never the agent (assumed).
+- 2026-12-09: the top-bar session chip shows only with a saved Jira token; the sidebar card is the one «sin conectar» (assumed).
+- 2026-12-09: «Tu sesión» is an optional tour step (assumed).
+- 2026-12-09: done boxes fold behind one «✓ N casillas hechas» button, folded by default (assumed).
+- 2026-12-09: the shortcuts line lists six «Trabajo» menu accelerators (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep the chip, drop the sidebar card | The card is what leads to connecting (Tareas' «Conecta Jira»); the chip only opened Ajustes, and the finding asked for the account at the top. |
+| Point the tour's session step at the sidebar card when unconnected | The text says «arriba a la derecha»; two targets for one step is a special case for a step whose subject is absent. |
+| Show «claude · opus» | «claude» is always the same; it says nothing. |
+| A static shortcuts text in i18n | Could drift from the menu; the test against `menuTemplate` keeps it honest. |
+| Store the fold state | Nothing asked for it; per mount is enough. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: five visible behaviours, each with a criterion and a red proof (assumed).
+- Q: what does the row's second line say when the record has no model or `default`? → A: only the repo (plus « · Revisión» and « · Auto» as today); the model is not guessed from the CLI's default (assumed).
+- Q: which «Jira: sin conectar» stays? → A: the sidebar card (I12), because it leads to connecting through Tareas' «Conecta Jira»; the top-right chip shows only with a saved token, as the account (assumed). While the status is still being read or reading it fails, no chip either (as today for «reading»; a failed read was shown as «sin conectar», now nothing) (assumed).
+- Q: the tour step «Tu sesión» points at the chip, which may now be missing? → A: it becomes optional (W540's list gains `session`), so with no token it is skipped like the other missing targets; its text drops «, or “Jira: not connected”» and «connect»: «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.» / «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (assumed). The «Conexiones» step in Ajustes already explains connecting.
+- Q: how do the done boxes fold? → A: one row at the top of the timeline, a button «✓ {n} casillas hechas» («✓ 1 casilla hecha»), folded by default, `aria-expanded`; pressed, the closed boxes show under it exactly as F38 draws them today (each its own button with its code); pressed again they hide. No row when there are no closed boxes. The fold is per panel mount, not stored (assumed).
+- Q: which shortcuts go under the terminal? → A: only accelerators of the «Trabajo» menu, the six that help on this screen: «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco» (assumed). ⌘↩ is already in the composer's placeholder; ⌘⇧A, ⌘⇧P and ⌘⌥← are left out for length (the tour's «Trabajo en marcha» step names them). No ⌘D/⌘⇧D: they do not exist.
+- Q: where does the line sit? → A: under the composer, inside the centre column, only while a workspace is selected and the code is not enlarged (the same condition as the composer); one line, cut with «…» if the column is narrow, the full text as `title` (assumed).
+- Q: the welcome's paragraph? → A: kept (it is already translated and says what the app is), with the app icon above the title and the chain as a list under the paragraph, as the sketch draws it (assumed). The icon is `build/icon.svg`, imported as a URL; decorative (`alt=""`).
+- Q: chain words? → A: «Jira», «Empezar» (the existing `Start` key), «agente en su terminal», «flujo Libretto», «te avisa si te necesita»; English keys «Jira», «Start», «agent in its terminal», «Libretto flow», «tells you if it needs you» (assumed).
+- Q: (spec-reviewer) I12 does not promise the sidebar's «Jira: sin conectar» text? → A: W824 (in `spec-work-inbox.md`) promises it, with its own proof (assumed).
+- Q: (spec-reviewer) «once» on every screen? → A: once on Trabajo, where the sidebar card lives (I12); on the other screens nothing says Jira is not connected, and Tareas itself says it (W726) (assumed).
+- Q: (spec-reviewer) a saved token Jira rejects (I29)? → A: the chip shows the account (a token is saved) and the sidebar card keeps its «sin conectar» for any error, as today; changing what the card says for a rejected token is out of scope (assumed).
+- Q: (spec-reviewer) the outcome lines that still promise the chip's «Sin conectar» (`settings/spec.md` Outcomes, `workspaces/spec.md` «The top bar's chip reads…»)? → A: edited by hand at landing to say the chip shows only with a token (assumed).
+- Q: (spec-reviewer) with a token, «Show me» pressed before the chip loads skips «Tu sesión»? → A: accepted: the status answers in milliseconds from the Keychain; W542's proof waits for the chip before «Show me» (assumed).
+- Q: (spec-reviewer) a stored model other than the three? → A: shown as stored; only a missing model or `default` shows none (assumed).
+- Q: (spec-reviewer) the tour's «Casillas» step says «pulsa una casilla cerrada»? → A: amended: «From Build on, the checklist is a timeline: the boxes done fold into one line that opens them, and pressing one shows the code that closed it; on the box due now you see the code Claude is writing, refreshed every 3 seconds. If the branch goes past 400 lines, a warning shows at the top: you can ask it to split it into chained MRs or leave it as it is.» / «Desde Construir, el checklist es una línea de tiempo: las casillas hechas se pliegan en una línea que las abre, y al pulsar una ves el código que la cerró; en la que toca ahora ves el que Claude está escribiendo, al día cada 3 segundos. Si la rama pasa de 400 líneas, sale un aviso arriba: puedes pedirle que la separe en MRs encadenadas o dejarla así.» (assumed).
+- Q: (spec-reviewer) `fx-fold` already marks «+{n} más»? → A: the new row gets its own class, `fx-done` (assumed).
+- Q: (spec-reviewer) `bocetos/novedades.html` and `fase1-nucleo.html`? → A: left out: `bocetos/` lives only in the main checkout, which this builder must not touch; photos go to the session scratchpad (assumed).
+
+- Q: does the per-screen header change? → A: no; another change (one-screen-header) owns `.whead`; this one touches `Workspace.tsx` only below the composer.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4924,8 +4986,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
 
-- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor, session) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
   Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
 - **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
 - **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
@@ -5037,8 +5100,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- **W720** While no Jira token is saved, the top bar's session chip shall read «Jira: sin conectar»; with a token it shall read as before (the account, with its «Jira» tag). Ceiling: one test holds both states.
-  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and says when nothing is connected
+- **W720** While no Jira token is saved, while the status is being read, or if reading it fails, the top bar shall show no session chip; with a token it shall show the account, with its avatar or initials and its «Jira» tag, and open Ajustes on click. (The one «Jira: sin conectar» is the sidebar's, I12.) Ceiling: one test holds both states.
+  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and shows no chip when nothing is connected
 - **W721** Every Spanish text that names the terminal shall use the feminine; F39's button reads «Volver a la terminal ⌘⇧E» (F39 amended in `spec-flow-status.md`). The pane's header label going through `t('terminal')` is a code rule (S16), checked by the i18n scan, not by this criterion.
   Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
 - **W722** A QA criterion row whose entry has one step shall say «1 paso» in its summary, and one with several «{n} pasos».
@@ -5079,3 +5142,14 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- **W820** A workspace row's second line shall read its repo, then « · Revisión» for a review session, then « · {model}» when the record holds a model other than `default` (`opus`, `sonnet`, `haiku`), then « · Auto» when the work is automatic; it shall never show the agent's name. A record with no model or `default` shows no model. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
+- **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer one line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>`, its whole text as `title`, styled `white-space: nowrap` with `text-overflow: ellipsis`; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
+- **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain

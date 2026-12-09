@@ -723,3 +723,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · rows-and-welcome · 4→5
+spec-reviewer: the sidebar's «Jira: sin conectar», the text the change keeps as the only one, had no criterion (I12 promises counts, not that text) — W824 added; the tour's «Casillas» step still said «pulsa una casilla cerrada» after the boxes folded; `fx-fold` was already the pending row's class; two Outcome lines (settings, workspaces) promised the chip and land.py only replaces criteria. Rule: when a change keeps one of two copies, prove the survivor; when it hides elements, `rg` the tour texts that tell the person to press them.
+
+## 2026-12-09 · rows-and-welcome · 6
+Vite inlines `build/icon.svg?url` as a `data:` URL (under 4 KB), so a test matching `icon.svg` in `src` fails; compare against the same `?url` import. Two English keys already existed with another Spanish case («Libretto panel», «Libretto flow»): `@@shortcut`/`@@chain` tell them apart, and only `tsc` caught the duplicate (TS1117). A tour step that crosses screens leaves no dialog for up to 300 ms (W540): walk it with `waitFor`, never a bare `tip()`.
+
+## 2026-12-09 · rows-and-welcome · 6→7
+Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint). Full suite 787/788: `tmux.test.ts` «an agent that exits at once still leaves its session» failed under load and passed alone (7/7). The dev snapshot with a fresh `ATRIL_HOME` showed one «Jira: sin conectar» and no top chip; the welcome, the fold and the shortcuts line were seen in jsdom only (the snapshot opens neither the tour nor a work).

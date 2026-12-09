@@ -93,6 +93,10 @@ When a flow document changes on disk while the person has unsaved edits in it, A
 
 The right panel shows the subagents of a stopped work as cut off: «✕» and «cortado», no clock running, and their modal stops asking for the log.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+The checklist's done boxes fold into one «✓ N casillas hechas» line that opens them, so the current box sits near the top of the panel.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -191,6 +195,12 @@ accessible names; colour tokens.
 **In:** `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/flow/subagents.test.ts`.
 **Out:** a duration for a cut subagent; anything in main.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** `src/renderer/flow/Boxes.tsx`, `src/renderer/flow/boxes.test.ts`, the fold row's rule in `src/renderer/styles.css`.
+The fold row's class is `fx-done`, not the pending row's `fx-fold`.
+**Out:** storing the fold; «ahora · file · n subagentes» on the current box; the pending boxes' «+{n} más».
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -264,6 +274,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 - «Stopped» is the workspaces capability's test (W700): `stateOf` answers `stopped`, passed in as a prop.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- jsdom has no layout: «near the top» is proved by the DOM order (the fold row, then the current box) and seen in the real window.
 
 ## Prior decisions
 
@@ -575,6 +589,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 
 - (2026-12-09, stopped-looks-stopped) A cut subagent shows «cortado» with no duration (assumed).
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- (2026-12-09, rows-and-welcome) Done boxes fold behind one button, folded by default, per panel mount (assumed).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -751,10 +769,11 @@ Aterrizado**.
   range as text, with F23's cut and F24's literal paths, and an empty string for a file outside the range.
   Proof: src/main/flow/boxes.test.ts a box's file diff covers only its range
 - **F38** While the stage is Construir or later and there is a checklist, the panel shall show it as a timeline:
-  closed boxes folded, each a button that opens its files and diff; the current box open with its files and the
+  when there are closed boxes, first one button «✓ {n} casillas hechas» («✓ 1 casilla hecha» for one), folded by default with `aria-expanded`, which when pressed shows the closed boxes under it — each a button, folded, that opens its files and diff — and when pressed again hides them; then the current box open with its files and the
   diff of its first file; the first 3 pending boxes greyed and «+{n} más» for the rest; the timeline asked again every
-  3 seconds while it shows, skipping a tick while one is pending.
+  3 seconds while it shows, skipping a tick while one is pending. Ceiling: the fold's clauses (singular, plural, folded, open, folded again, absent with no closed box) are one test.
   Proof: src/renderer/flow/boxes.test.ts the checklist shows each box with its code
+  Proof: src/renderer/flow/boxes.test.ts done boxes fold into one line
 - **F39** When the person presses «⤢ Ampliar» on a box's code, the centre shall show that box's files and the chosen
   file's diff as text in place of the terminal, which stays mounted but hidden, with «Volver a la terminal ⌘⇧E»;
   pressing it shall bring the terminal back with its focus.
