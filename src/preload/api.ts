@@ -206,7 +206,7 @@ export interface StartProposal {
   reason?: string
   /** Why the branch is not the bare key. */
   note?: string
-  /** The exact command line Start will run, built in main. */
+  /** W766: the Libretto command Start sends to the agent (`/libretto:libretto-flow KEY`), built in main. */
   command: string
 }
 export type StartProposalResult = StartProposal | { error: string } | StateProblem

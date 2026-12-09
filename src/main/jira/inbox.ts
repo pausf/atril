@@ -41,10 +41,21 @@ function parseIssues(body: { issues?: RawIssue[] }): JiraIssue[] {
   })
 }
 
-/** I9: a task whose key is in a workspace record points at that workspace. */
-function linkWorkspaces(issues: JiraIssue[], records: Array<{ id: string; jiraKey?: string }>): JiraIssue[] {
+type Linkable = { branch?: string; jiraKey?: string }
+
+/** I9: the record whose jiraKey is the key, else the first whose branch's last segment is the key, the key plus I10's letter, or `KEY-…`. */
+export function linkedWork<R extends Linkable>(key: string, records: R[]): R | undefined {
+  const k = key.toUpperCase()
+  const byBranch = (r: Linkable): boolean => {
+    const seg = (r.branch ?? '').split('/').pop()!.toUpperCase()
+    return seg === k || (seg.length === k.length + 1 && seg.startsWith(k) && /[A-Z]$/.test(seg)) || seg.startsWith(`${k}-`)
+  }
+  return records.find((r) => r.jiraKey === key) ?? records.find(byBranch)
+}
+
+function linkWorkspaces(issues: JiraIssue[], records: Array<{ id: string } & Linkable>): JiraIssue[] {
   return issues.map((i) => {
-    const ws = records.find((r) => r.jiraKey === i.key)
+    const ws = linkedWork(i.key, records)
     return ws ? { ...i, workspaceId: ws.id } : i
   })
 }
@@ -54,7 +65,7 @@ const failed = (p: NetProblem): InboxResult => ({ error: 'failed', message: p.er
 export async function readInbox(
   creds: JiraCreds | null,
   fetchImpl: typeof fetch = fetch,
-  records: Array<{ id: string; jiraKey?: string }> = [],
+  records: Array<{ id: string; branch?: string; jiraKey?: string }> = [],
   board?: JiraBoard | null
 ): Promise<InboxResult> {
   if (!creds) return { error: 'unconfigured' }

@@ -1,42 +1,40 @@
-import type { JiraIssue, NextItem, WorkspaceView } from '../../preload/api'
+import type { NextItem, WorkspaceView } from '../../preload/api'
 import { useT } from '../ui'
 
-const MAX = 6
-
-interface Chip {
-  item: NextItem
-  id: string
-  label: string
-  cls: 'agent' | 'task'
-}
+const MAX_AGENTS = 3
 
 interface Props {
   items: NextItem[]
   workspaces: WorkspaceView[]
-  issues: JiraIssue[]
   onOpen: (item: NextItem) => void
+  /** W761: the tasks chip opens Tareas. */
+  onTasks: () => void
 }
 
-/** «Qué me toca»: the agents waiting for the person, then the tasks waiting to start. */
-export function NextUpStrip({ items, workspaces, issues, onOpen }: Props) {
+/** «Qué me toca» (W760): the agents waiting for the person, then one chip counting the tasks to start; one line (W762). */
+export function NextUpStrip({ items, workspaces, onOpen, onTasks }: Props) {
   const t = useT()
-  const chips = items.flatMap((item): Chip[] => {
-    if (item.kind === 'agent') {
-      const ws = workspaces.find((w) => w.id === item.id)
-      return ws ? [{ item, id: item.id, label: t('{branch} needs you', { branch: ws.branch }), cls: 'agent' }] : []
-    }
-    return issues.some((i) => i.key === item.key) ? [{ item, id: item.key, label: t('{key} to start', { key: item.key }), cls: 'task' }] : []
+  const agents = items.flatMap((item) => {
+    if (item.kind !== 'agent') return []
+    const ws = workspaces.find((w) => w.id === item.id)
+    return ws ? [{ item, id: ws.id, label: t('{branch} needs you', { branch: ws.branch }) }] : []
   })
-  if (chips.length === 0) return null
+  const tasks = items.filter((i) => i.kind === 'task').length
+  if (agents.length === 0 && tasks === 0) return null
   return (
     <nav className="nextup" aria-label={t('Up next')} data-tour="next-up">
       <b>{t('Up next')}</b>
-      {chips.slice(0, MAX).map((c) => (
-        <button key={`${c.cls}-${c.id}`} type="button" className={`nx ${c.cls}`} onClick={() => onOpen(c.item)}>
-          {c.label}
+      {agents.slice(0, MAX_AGENTS).map((a) => (
+        <button key={a.id} type="button" className="nx agent" title={a.label} onClick={() => onOpen(a.item)}>
+          {a.label}
         </button>
       ))}
-      {chips.length > MAX && <span className="more">+{chips.length - MAX}</span>}
+      {agents.length > MAX_AGENTS && <span className="more">+{agents.length - MAX_AGENTS}</span>}
+      {tasks > 0 && (
+        <button type="button" className="nx task" onClick={onTasks}>
+          {tasks === 1 ? t('1 task to start ›') : t('{n} tasks to start ›', { n: tasks })}
+        </button>
+      )}
       <span className="hint-key">{t('⌘↩ next')}</span>
     </nav>
   )

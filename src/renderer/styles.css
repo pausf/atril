@@ -2335,7 +2335,8 @@ kbd {
 .nextup {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 8px;
   padding: 10px 22px;
   border-bottom: 1px solid var(--line);
@@ -2350,6 +2351,11 @@ kbd {
   margin-right: 4px;
 }
 .nx {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 28ch;
   font: inherit;
   font-weight: 600;
   padding: 5px 12px;
@@ -2369,6 +2375,15 @@ kbd {
 .nextup .more,
 .nextup .hint-key {
   color: var(--sub);
+}
+.nextup > b,
+.nx.task,
+.nextup .more,
+.nextup .hint-key {
+  flex-shrink: 0;
+}
+.nx.task {
+  max-width: none;
 }
 .nextup .hint-key {
   margin-left: auto;

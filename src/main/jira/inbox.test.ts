@@ -70,7 +70,7 @@ describe('inbox', () => {
         { id: 'todo', title: 'Por empezar', folded: false, keys: ['PF-1'] },
         { id: 'doing', title: 'En curso', folded: false, keys: ['PF-2'] }
       ],
-      notice: { text: 'Elige tu tablero en Ajustes para ver sus columnas', settings: true }
+      notice: { text: 'Elige tu tablero para ver sus columnas.', settings: true }
     })
   })
 
@@ -125,6 +125,18 @@ describe('inbox', () => {
     if (!('issues' in r)) throw new Error('no issues')
     expect(r.issues.find((i) => i.key === 'PF-1')?.workspaceId).toBe('ws1')
     expect(r.issues.find((i) => i.key === 'PF-2')).not.toHaveProperty('workspaceId')
+
+    // Without a jiraKey the branch links it: the key, the key with I10's letter, or the key then `-…`; case ignored.
+    const linked = async (records: Array<{ id: string; branch?: string; jiraKey?: string }>): Promise<Record<string, string | undefined>> => {
+      const got = await readInbox(CREDS, (async () => json(BODY)) as typeof fetch, records)
+      if (!('issues' in got)) throw new Error('no issues')
+      return Object.fromEntries(got.issues.map((i) => [i.key, i.workspaceId]))
+    }
+    expect(await linked([{ id: 'ten', branch: 'PF-10' }, { id: 'b', branch: 'feat/pf-1b' }, { id: 'fix', branch: 'PF-2-fix-cart' }])).toEqual({ 'PF-1': 'b', 'PF-2': 'fix' })
+    expect(await linked([{ id: 'byBranch', branch: 'PF-1' }, { id: 'byKey', branch: 'other', jiraKey: 'PF-1' }])).toEqual({ 'PF-1': 'byKey', 'PF-2': undefined })
+    // Two branches match: the first record in workspaces.json's order wins.
+    expect(await linked([{ id: 'first', branch: 'PF-1' }, { id: 'second', branch: 'PF-1B' }])).toMatchObject({ 'PF-1': 'first' })
+    expect(await linked([{ id: 'two', branch: 'PF-1BC' }, { id: 'twelve', branch: 'PF-12' }, { id: 'none' }])).toEqual({ 'PF-1': undefined, 'PF-2': undefined })
   })
 
   it('only my tasks even with a board', async () => {

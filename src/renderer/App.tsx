@@ -450,7 +450,7 @@ function Shell() {
                 onExit={exitFocus}
               />
             ) : (
-              <NextUpStrip items={next} workspaces={workspaces} issues={inbox.issues} onOpen={openNext} />
+              <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} />
             )}
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}`}>
               {!focused && (

@@ -155,7 +155,7 @@ function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: I
             <>
               {' '}
               <button className="linklike" onClick={openSettings}>
-                {t('Settings')}
+                {t('Open Settings')}
               </button>
             </>
           )}
@@ -163,14 +163,20 @@ function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: I
       )}
       {result.groups.map((g) => (
         <FoldSection key={g.id} id={`tasks-${g.id}`} title={g.title} count={g.keys.length} defaultFolded={g.folded} className="tgroup">
-          {g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i).map((i) => <Task key={i.key} i={i} onStart={onStart} onOpenWorkspace={onOpenWorkspace} />)}
+          {g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i).map((i) => <Task key={i.key} i={i} section={g} onStart={onStart} onOpenWorkspace={onOpenWorkspace} />)}
         </FoldSection>
       ))}
     </>
   )
 }
 
-function Task({ i, onStart, onOpenWorkspace }: { i: JiraIssue } & TaskActions) {
+const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+
+/** W765: the status pill only where the section's title does not already say it. */
+const saysStatus = (section: { id: string; title: string }, status: string): boolean =>
+  section.id !== 'todo' && section.id !== 'doing' && plain(status) !== plain(section.title)
+
+function Task({ i, section, onStart, onOpenWorkspace }: { i: JiraIssue; section: { id: string; title: string } } & TaskActions) {
   const t = useT()
   return (
     <article className="task">
@@ -179,10 +185,10 @@ function Task({ i, onStart, onOpenWorkspace }: { i: JiraIssue } & TaskActions) {
       <span className="s" title={i.summary}>
         {i.summary}
       </span>
-      <span className="tag">{i.status}</span>
+      {saysStatus(section, i.status) && <span className="tag">{i.status}</span>}
       {i.workspaceId ? (
-        <button className="go" aria-label={t('Open work for {key}', { key: i.key })} onClick={() => onOpenWorkspace(i.workspaceId!)}>
-          {t('Open work ▸')}
+        <button className="go" aria-label={t('Go to the work for {key}', { key: i.key })} onClick={() => onOpenWorkspace(i.workspaceId!)}>
+          {t('Go to the work ▸')}
         </button>
       ) : (
         <button className="go" aria-label={t('Start {key}', { key: i.key })} onClick={(e) => onStart(i, e.altKey)}>
