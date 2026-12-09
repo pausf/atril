@@ -59,6 +59,10 @@ Governs: src/main/jira/** src/renderer/inbox/**
 
 Whoever creates a task can, if they want, answer four fixed questions or ask Claude Haiku for 3–5 questions about their request, and what is answered travels with the request to the agent. Left untouched, everything is as today.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+With Jira not connected, the sidebar's Jira summary is the one place on Trabajo that says so; the top bar no longer repeats it.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
@@ -108,6 +112,11 @@ the dialog.
 ### Jira, GitHub and GitLab (net-errors, 11 nov 2026)
 
 **In:** `src/main/net-problem.ts` (new), `src/main/jira/inbox.ts`, `src/main/forge/mrs.ts` (`statusText`, `networkText`, the list), `src/main/credentials/forge.ts`, `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/settings/Forges.tsx` and `Connection.tsx`, i18n. **Out:** buttons in threads, scores, lenses and inline comments (MR redesign); the Jira board in Libretto; GitHub against a self-hosted server.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** a test of `JiraSummary`'s unconnected text in `src/renderer/sidebar.test.ts`.
+**Out:** any change to `src/renderer/inbox/Inbox.tsx`; what the summary says for a rejected token (I29).
 
 ## Constraints
 
@@ -285,6 +294,10 @@ the dialog.
 - Q: (work-reviewer) Does `App.tsx`'s photo view belong? → A: yes, in development only, for box 4's photo; added to Scope (assumed).
 - Q: Does Enter in a refine field start the task, like Enter in Rama? → A: no: it moves to the next field; ⌘↩ still starts (assumed; starting half-answered would be a scare).
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- (2026-12-09, rows-and-welcome) The sidebar card keeps «Jira: sin conectar»; the top-bar chip shows only with a token (assumed).
+
 ## Task breakdown
 
 - Jira reader: run the query, parse the raw JSON, map errors to messages.
@@ -443,3 +456,8 @@ the dialog.
   Proof: src/renderer/inbox/inbox.test.ts a row shows its status only where the section does not say it
 - **W766** The Start dialog's «Lanza» line shall show exactly `/libretto:libretto-flow <KEY>`, or `/libretto:libretto-attacca <KEY>` while Automático is chosen, built in main by the prompt the start sends; it shall hold no `claude`, flag or path, whatever the repo, model, effort or lessons file. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/start.test.ts the shown command is the libretto command alone
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- **W824** While no Jira token is saved, the Trabajo sidebar's Jira summary (I12) shall read «Jira: sin conectar» and open Tareas, and the window shall show that text exactly once.
+  Proof: src/renderer/sidebar.test.ts with Jira not connected the sidebar says it once

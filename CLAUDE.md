@@ -8,11 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`stop-approval-card` (9 Dec, ideas «La parada como tarjeta de aprobación» and «Cola de aprobaciones», W870–W874, N1/W760 amended): a work at the
+`stop-approval-card` (9 Dec, two ★ ideas, W870–W874, N1/W760 amended): a work at the
 stop before code reads «Lista para aprobar»; «Revisar y aprobar» opens the proposal's sections with «Seguir»/«Cambiar el documento»/«Parar»;
 «Qué me toca» starts with «N por aprobar ›».
 
-Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line; a task links its work by key or branch.
+Before it, `rows-and-welcome` (9 Dec, findings #41–#42 and #5, W820–W824, W720/W540/F38 amended): the row names the model, not «claude»; «Jira: sin conectar»
+only in the sidebar; done boxes fold into «✓ N casillas hechas»; a shortcuts line under the terminal; the welcome shows icon and chain.
 
 ## Next
 
