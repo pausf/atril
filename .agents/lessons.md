@@ -723,3 +723,15 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · assumed-counter · 4→5
+spec-reviewer: W851 made the section absent with nothing left while W853 showed «Enviado al agente» in it after the last correction; the note had no end; a stopped work and a failed `ui.set` had no rule; F30's proof could not fail on the exception it was amended for. Settled in the log and the criteria before tests. Rule: a confirmation shown inside a list says what happens when it confirms the list's last item.
+
+## 2026-12-09 · assumed-counter · 6
+`Assumed.tsx` next to `assumed.ts` imported as `./Assumed` resolved to the `.ts` on macOS's case-insensitive disk: React got `undefined` («Element type is invalid»). Never name a component file the same as a module beside it, differing only by case.
+
+## 2026-12-09 · assumed-counter · 6→7
+work-reviewer: two clearing triggers of «Enviado al agente» (a «Vale», another work) and the in-flight disable had no assertion; a ``` inside a ~~~ fence closed it. Fixed with cases written first and a fence that only its own marker closes. In a detached section `within(sec)` still finds the stale node: assert absence on `screen`.
+
+## 2026-12-09 · assumed-counter · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one record on a scratch git repo with a `proposal.md` of four `- Q:` lines, three assumed): «3 decisiones asumidas», one wrapped row, two cut with «…». The seeded work reads stopped, so «Corregir» shows disabled, as W853 says. Full suite once failed `activity.test.ts` «a burst of activity writes refreshes once» under load; three runs alone passed.

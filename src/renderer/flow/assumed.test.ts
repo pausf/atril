@@ -20,7 +20,12 @@ const plan: FlowStage = { stage: 'plan', change: 'add-x', others: [] }
 
 async function boot(o: { docs?: FlowDocs; stored?: UiState; state?: AgentState } = {}) {
   const api = mockApi(
-    { workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: o.state ?? 'needs-you' }, flow: plan, docs: o.docs ?? docs() },
+    {
+      workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)],
+      states: { aaaaaaa1: o.state ?? 'needs-you', aaaaaaa2: 'needs-you' },
+      flow: plan,
+      docs: o.docs ?? docs()
+    },
     o.stored ?? { tutorialSeen: true, theme: 'auto', folded: {} }
   )
   render(createElement(App))
@@ -42,6 +47,8 @@ describe('assumed decisions', () => {
       '```',
       '~~~md',
       '- Q: In a tilde fence? → A: no (assumed).',
+      '```',
+      '- Q: Still in the tilde fence? → A: no (assumed).',
       '~~~',
       '- Q: No arrow (assumed)',
       '- Q: Only in the question (assumed)? → A: plain.',
@@ -115,7 +122,7 @@ describe('assumed decisions', () => {
   it('Corregir sends the answer to the agent', async () => {
     // W853: one case per clause.
     const api = await boot()
-    let sec = await section()
+    const sec = await section()
     const user = userEvent.setup()
     const [first] = within(sec).getAllByRole('button', { name: 'Corregir' })
     await user.click(first!)
@@ -132,6 +139,26 @@ describe('assumed decisions', () => {
     await user.type(within(sec).getByRole('textbox', { name: 'Tu respuesta' }), 'x{Escape}')
     expect(within(sec).queryByRole('textbox')).toBeNull()
     expect(api.statusApi.compose).not.toHaveBeenCalled()
+
+    // «Enviar» is disabled while a send is in flight.
+    let land: (r: { ok: true }) => void = () => {}
+    vi.mocked(api.statusApi.compose).mockImplementationOnce(() => new Promise((r) => (land = r)))
+    await user.click(within(sec).getAllByRole('button', { name: 'Corregir' })[0]!)
+    await user.type(within(sec).getByRole('textbox', { name: 'Tu respuesta' }), 'a{Enter}')
+    expect((within(sec).getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => land({ ok: true }))
+    await within(sec).findByText('Enviado al agente')
+    expect(within(sec).queryByText(/Where does it sit/)).toBeNull()
+    // «Vale» clears the note (the last row gone, the section with it).
+    await user.click(within(sec).getAllByRole('button', { name: 'Vale' })[0]!)
+    expect(screen.queryByText('Enviado al agente')).toBeNull()
+    expect(document.querySelector('.fassumed')).toBeNull()
+  })
+
+  it('a failed correction keeps its text and the note leaves with the work', async () => {
+    const api = await boot()
+    let sec = await section()
+    const user = userEvent.setup()
 
     // A failure keeps the text and says so.
     vi.mocked(api.statusApi.compose).mockResolvedValueOnce({ error: 'El agente ya no está.' })
@@ -160,9 +187,11 @@ describe('assumed decisions', () => {
     await within(sec).findByText('Enviado al agente')
     expect(within(sec).queryByText(/asumidas?$/)).toBeNull()
 
-    // A re-read keeps the note.
+    // A re-read keeps the note; another work selected drops it.
     act(() => api.pushFlow('aaaaaaa1', { ...plan }))
     await screen.findByText('Enviado al agente')
+    await user.click(screen.getByRole('button', { name: /^PF-2/ }))
+    await vi.waitFor(() => expect(screen.queryByText('Enviado al agente')).toBeNull())
   })
 
   it('Corregir is disabled on a stopped work', async () => {

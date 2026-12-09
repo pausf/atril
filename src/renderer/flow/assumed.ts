@@ -10,9 +10,11 @@ const ARROW = /→|->/
 /** W850: the `- Q:` lines outside code fences whose answer holds `(assumed)`; a repeated question keeps its last answer. */
 export function assumedOf(text: string): Assumed[] {
   const found = new Map<string, string>()
-  let fenced = false
+  let fenced = ''
   for (const line of text.split('\n')) {
-    if (FENCE.test(line)) fenced = !fenced
+    // Only the marker that opened a fence closes it.
+    const marker = FENCE.exec(line)?.[1]
+    if (marker && (!fenced || marker === fenced)) fenced = fenced ? '' : marker
     const m = fenced ? null : LINE.exec(line)
     const arrow = m && ARROW.exec(m[1]!)
     if (!m || !arrow) continue

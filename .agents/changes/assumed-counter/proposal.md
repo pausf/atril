@@ -36,7 +36,7 @@ When the current change's `proposal.md` holds decisions the agent took on its ow
 
 ## Scope boundaries
 
-**In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), one mount line in `src/renderer/flow/FlowPanel.tsx`, `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
+**In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), the mount in `src/renderer/flow/FlowPanel.tsx` (one line, plus passing `stopped` down to `LibrettoFlow`), `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
 **Out (named):** Atril writing the Decision log itself; reading `spec-*.md`; a count in the sidebar row or «Todos»; un-reviewing a decision; marks per repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (they live in the main checkout, which this builder does not touch; the photo goes outside the repo).
 
 ## Constraints
@@ -61,7 +61,7 @@ When the current change's `proposal.md` holds decisions the agent took on its ow
 
 ## Verification criteria
 
-- **W850** Atril shall read as an assumed decision each line of the current change's `proposal.md` that, after optional leading spaces, starts with `- Q:`, contains an arrow `→` or `->`, and holds `(assumed)` after that arrow, and no line inside a code fence opened by ``` or ~~~; its question shall be the text between `Q:` and the first arrow, trimmed, and its answer the text after that arrow without a leading `A:`, with each `(assumed)` and the spaces before it removed and runs of spaces collapsed, trimmed; when two lines have the same question, only the last line's answer shall be kept, at the first line's position. One test holds a case per clause (fence, no arrow, `(assumed)` only in the question, `->`, leading spaces, a repeated question).
+- **W850** Atril shall read as an assumed decision each line of the current change's `proposal.md` that, after optional leading spaces, starts with `- Q:`, contains an arrow `→` or `->`, and holds `(assumed)` after that arrow, and no line inside a code fence opened by ``` or ~~~ (only the marker that opened a fence closes it); its question shall be the text between `Q:` and the first arrow, trimmed, and its answer the text after that arrow without a leading `A:`, with each `(assumed)` and the spaces before it removed and runs of spaces collapsed, trimmed; when two lines have the same question, only the last line's answer shall be kept, at the first line's position. One test holds a case per clause (fence, no arrow, `(assumed)` only in the question, `->`, leading spaces, a repeated question).
   Proof: src/renderer/flow/assumed.test.ts the decision log is parsed for assumed answers
 - **W851** While the selected work's current change has at least one assumed decision (W850) not marked reviewed for that change, the Libretto tab shall show under the «Cambio:» line a section with class `fassumed` whose title, not a button, reads «{n} decisiones asumidas» («1 decisión asumida») with n the unreviewed count, followed by one row per unreviewed decision whose text button reads «{question} → {answer}» on one line and, when pressed, shows its whole text (`aria-expanded` true) until pressed again; with none unreviewed and no «Enviado al agente» note (W853) showing, the section shall be absent; every `[aria-expanded]` element in the panel shall be such a row button. One test holds a case per clause.
   Proof: src/renderer/flow/assumed.test.ts the panel counts and lists the unreviewed assumed decisions
@@ -69,6 +69,7 @@ When the current change's `proposal.md` holds decisions the agent took on its ow
   Proof: src/renderer/flow/assumed.test.ts Vale marks a decision reviewed outside the repo
 - **W853** When the person presses «Corregir» on a decision's row (disabled while the work is stopped), the row shall open a text field labelled «Tu respuesta» with «Enviar» (disabled while the trimmed text is empty) and «Cancelar»; «Enviar» or Enter shall send through `status.compose` (W204) the text «Sobre «{question}»: {answer}. Actualiza el Decision log y lo que dependa de ello.» with the trimmed answer and no «.» added after an answer ending in `.`, `!`, `?` or `…`; on success the decision shall be stored as reviewed (W852) and leave the list and the section shall show «Enviado al agente» (with no title when no decision is left) until the next «Vale» or «Corregir» press or another work is selected; on failure the field shall keep its text and show a Problem with the error, «Claude no ha recibido tu corrección.» and «Reintentar»; «Cancelar» or Escape shall close the field sending nothing. One test holds a case per clause.
   Proof: src/renderer/flow/assumed.test.ts Corregir sends the answer to the agent
+  Proof: src/renderer/flow/assumed.test.ts a failed correction keeps its text and the note leaves with the work
 - **W854** `ui.json` shall keep `assumedOk` as a map of non-empty string keys to `true`, merging each patch key by key with what is stored and dropping any other value.
   Proof: src/main/ui.test.ts remembers reviewed assumed decisions key by key
 - **F30** (amended) The Libretto panel shall have no foldable sections; a decision row of W851 that unwraps its own text is not a section.
@@ -113,4 +114,4 @@ None.
 
 - [x] Parser, message and `assumedOk` in `ui.json` · Closes: W850, W854
 - [x] The panel section with «Vale» and «Corregir» · Closes: W851, W852, W853, F30
-- [ ] Photo of the panel (outside the repo) · waits on boxes 1–2
+- [x] Photo of the panel (outside the repo)
