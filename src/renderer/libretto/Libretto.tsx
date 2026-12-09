@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { LibrettoCounts, LibrettoState, RepoView, WorkFix } from '../../preload/api'
 import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
 
@@ -131,166 +132,162 @@ export function Libretto() {
 
   return (
     <section className="tasks-screen libretto" data-tour="libretto">
-      <div className="lbw">
-        <h1>
-          {t('Libretto')}
-          <button className="refresh" onClick={() => void read()} disabled={repoId === null}>
-            {t('Refresh')}
-          </button>
-        </h1>
-        <p className="lead">{t('The idea queue and what is in flight in each repo, read from its .agents folder.')}</p>
-        {repos !== null && repos.length === 0 && <div className="empty">{t('Add a repo in Settings to see its Libretto.')}</div>}
-        {repoId !== null && repos !== null && (
-          <div className="lbrepos" role="group" aria-label={t('Repo')}>
-            {repos.map((r) => {
-              const c = counts[r.id]
+      <ScreenHeader title={t('Libretto')} lead={t('The idea queue and what is in flight in each repo, read from its .agents folder.')}>
+        <button className="refresh" onClick={() => void read()} disabled={repoId === null}>
+          {t('Refresh')}
+        </button>
+      </ScreenHeader>
+      {repos !== null && repos.length === 0 && <div className="empty">{t('Add a repo in Settings to see its Libretto.')}</div>}
+      {repoId !== null && repos !== null && (
+        <div className="lbrepos" role="group" aria-label={t('Repo')}>
+          {repos.map((r) => {
+            const c = counts[r.id]
+            return (
+              <button key={r.id} type="button" className={`lbrepo${c?.none ? ' off' : ''}`} aria-pressed={r.id === repoId} onClick={() => setLibrettoRepo(r.id)}>
+                <b>{r.id}</b>
+                {c !== undefined && <span>{c.none ? t('no Libretto') : [c.queued > 0 && t('{n} queued', { n: c.queued }), c.inFlight > 0 && t('{n} in flight', { n: c.inFlight })].filter(Boolean).join(' · ') || t('nothing going on')}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
+      {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
+      {state !== null && 'queued' in state && (
+        <>
+          <div className="lbcomp">
+            <textarea
+              aria-label={t('New idea')}
+              placeholder={t('Jot down an idea… it is saved exactly as you write it')}
+              rows={1}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value)
+                e.target.style.height = 'auto'
+                e.target.style.height = `${e.target.scrollHeight}px`
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void queue()
+              }}
+            />
+            <button type="button" className="refresh" disabled={text.trim() === '' || busy} onClick={() => void queue()}>
+              {t('Queue')}
+            </button>
+          </div>
+          <p className="lbhint">{t('⌘↩ queues the idea. It commits only its file, on the repo’s current branch.')}</p>
+          {queueError !== null && <LbProblem e={queueError} repoId={repoId} />}
+          <h2 className="lbh">
+            {t('Queued')}
+            <span className="n">{state.queued.length}</span>
+          </h2>
+          {state.queued.length === 0 && <div className="empty">{t('Nothing queued.')}</div>}
+          <ul className="lb-list" aria-label={t('Queued')}>
+            {state.queued.map((q) => {
+              const mine = row?.name === q.name ? row.mode : null
+              const wait = pending === q.name
+              const key = created[q.name]
               return (
-                <button key={r.id} type="button" className={`lbrepo${c?.none ? ' off' : ''}`} aria-pressed={r.id === repoId} onClick={() => setLibrettoRepo(r.id)}>
-                  <b>{r.id}</b>
-                  {c !== undefined && <span>{c.none ? t('no Libretto') : [c.queued > 0 && t('{n} queued', { n: c.queued }), c.inFlight > 0 && t('{n} in flight', { n: c.inFlight })].filter(Boolean).join(' · ') || t('nothing going on')}</span>}
-                </button>
+                <li key={q.name} className="lbr">
+                  <div>
+                    <b>{q.name}</b>
+                    {mine === 'edit' ? (
+                      <textarea className="lb-edit" aria-label={t('Edit request')} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                    ) : (
+                      <span>{q.reading !== undefined ? `${day(q.date)} · ${q.reading}` : day(q.date)}</span>
+                    )}
+                  </div>
+                  <span className="lbact">
+                    {q.started ? (
+                      <span className="k">{t('Started · {branch}', { branch: `feat/${q.name}` })}</span>
+                    ) : mine === 'edit' ? (
+                      <Fragment key="edit">
+                        <button type="button" className="lnk" disabled={wait || draft.trim() === ''} onClick={() => void save(q.name)}>
+                          {t('Save')}
+                        </button>
+                        <button type="button" className="lnk" disabled={wait} onClick={() => setRow(null)}>
+                          {t('Cancel')}
+                        </button>
+                      </Fragment>
+                    ) : mine === 'confirm' ? (
+                      <Fragment key="confirm">
+                        <span className="k">{t('Delete {name}?', { name: q.name })}</span>
+                        <button type="button" className="lnk" disabled={wait} onClick={() => void drop(q.name)}>
+                          {t('Yes')}
+                        </button>
+                        <button type="button" className="lnk" ref={noRef} disabled={wait} onClick={() => setRow(null)}>
+                          {t('No')}
+                        </button>
+                      </Fragment>
+                    ) : (
+                      <Fragment key="idle">
+                        {key !== undefined && <span className="k">{t('Created {key}', { key })}</span>}
+                        <button
+                          type="button"
+                          className="lnk"
+                          disabled={wait}
+                          onClick={() => {
+                            setDraft(q.ask)
+                            setRowError(null)
+                            setRow({ name: q.name, mode: 'edit' })
+                          }}
+                        >
+                          {t('Edit@@action')}
+                        </button>
+                        <button
+                          type="button"
+                          className="lnk"
+                          disabled={wait}
+                          onClick={() => {
+                            setRowError(null)
+                            setRow({ name: q.name, mode: 'confirm' })
+                          }}
+                        >
+                          {t('Delete')}
+                        </button>
+                        {jiraReady && key === undefined && (
+                          <button type="button" className="lnk" disabled={wait} onClick={() => void toJira(q.name)}>
+                            {t('Send to Jira')}
+                          </button>
+                        )}
+                        <button type="button" className="refresh" disabled={wait} onClick={() => void start(q.name)}>
+                          {t('Start')}
+                        </button>
+                      </Fragment>
+                    )}
+                  </span>
+                  {rowError?.name === q.name && <LbProblem e={rowError} repoId={repoId} />}
+                </li>
               )
             })}
-          </div>
-        )}
-        {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
-        {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
-        {state !== null && 'queued' in state && (
-          <>
-            <div className="lbcomp">
-              <textarea
-                aria-label={t('New idea')}
-                placeholder={t('Jot down an idea… it is saved exactly as you write it')}
-                rows={1}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value)
-                  e.target.style.height = 'auto'
-                  e.target.style.height = `${e.target.scrollHeight}px`
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void queue()
-                }}
-              />
-              <button type="button" className="refresh" disabled={text.trim() === '' || busy} onClick={() => void queue()}>
-                {t('Queue')}
-              </button>
-            </div>
-            <p className="lbhint">{t('⌘↩ queues the idea. It commits only its file, on the repo’s current branch.')}</p>
-            {queueError !== null && <LbProblem e={queueError} repoId={repoId} />}
-            <h2 className="lbh">
-              {t('Queued')}
-              <span className="n">{state.queued.length}</span>
-            </h2>
-            {state.queued.length === 0 && <div className="empty">{t('Nothing queued.')}</div>}
-            <ul className="lb-list" aria-label={t('Queued')}>
-              {state.queued.map((q) => {
-                const mine = row?.name === q.name ? row.mode : null
-                const wait = pending === q.name
-                const key = created[q.name]
-                return (
-                  <li key={q.name} className="lbr">
-                    <div>
-                      <b>{q.name}</b>
-                      {mine === 'edit' ? (
-                        <textarea className="lb-edit" aria-label={t('Edit request')} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
-                      ) : (
-                        <span>{q.reading !== undefined ? `${day(q.date)} · ${q.reading}` : day(q.date)}</span>
-                      )}
-                    </div>
-                    <span className="lbact">
-                      {q.started ? (
-                        <span className="k">{t('Started · {branch}', { branch: `feat/${q.name}` })}</span>
-                      ) : mine === 'edit' ? (
-                        <Fragment key="edit">
-                          <button type="button" className="lnk" disabled={wait || draft.trim() === ''} onClick={() => void save(q.name)}>
-                            {t('Save')}
-                          </button>
-                          <button type="button" className="lnk" disabled={wait} onClick={() => setRow(null)}>
-                            {t('Cancel')}
-                          </button>
-                        </Fragment>
-                      ) : mine === 'confirm' ? (
-                        <Fragment key="confirm">
-                          <span className="k">{t('Delete {name}?', { name: q.name })}</span>
-                          <button type="button" className="lnk" disabled={wait} onClick={() => void drop(q.name)}>
-                            {t('Yes')}
-                          </button>
-                          <button type="button" className="lnk" ref={noRef} disabled={wait} onClick={() => setRow(null)}>
-                            {t('No')}
-                          </button>
-                        </Fragment>
-                      ) : (
-                        <Fragment key="idle">
-                          {key !== undefined && <span className="k">{t('Created {key}', { key })}</span>}
-                          <button
-                            type="button"
-                            className="lnk"
-                            disabled={wait}
-                            onClick={() => {
-                              setDraft(q.ask)
-                              setRowError(null)
-                              setRow({ name: q.name, mode: 'edit' })
-                            }}
-                          >
-                            {t('Edit@@action')}
-                          </button>
-                          <button
-                            type="button"
-                            className="lnk"
-                            disabled={wait}
-                            onClick={() => {
-                              setRowError(null)
-                              setRow({ name: q.name, mode: 'confirm' })
-                            }}
-                          >
-                            {t('Delete')}
-                          </button>
-                          {jiraReady && key === undefined && (
-                            <button type="button" className="lnk" disabled={wait} onClick={() => void toJira(q.name)}>
-                              {t('Send to Jira')}
-                            </button>
-                          )}
-                          <button type="button" className="refresh" disabled={wait} onClick={() => void start(q.name)}>
-                            {t('Start')}
-                          </button>
-                        </Fragment>
-                      )}
-                    </span>
-                    {rowError?.name === q.name && <LbProblem e={rowError} repoId={repoId} />}
-                  </li>
-                )
-              })}
-              {Object.entries(created)
-                .filter(([name]) => !state.queued.some((q) => q.name === name))
-                .map(([name, key]) => (
-                  <li key={name} className="lbr">
-                    <div>
-                      <b>{name}</b>
-                      <span>{t('Created {key}', { key })}</span>
-                    </div>
-                  </li>
-                ))}
-            </ul>
-            <h2 className="lbh">
-              {t('In progress')}
-              <span className="n">{state.inFlight.length}</span>
-            </h2>
-            {state.inFlight.length === 0 && <div className="empty">{t('Nothing in flight.')}</div>}
-            <ul className="lb-list" aria-label={t('In progress')}>
-              {state.inFlight.map((f) => (
-                <li key={f.name} className="lbr">
+            {Object.entries(created)
+              .filter(([name]) => !state.queued.some((q) => q.name === name))
+              .map(([name, key]) => (
+                <li key={name} className="lbr">
                   <div>
-                    <b>{f.name}</b>
-                    <span>{f.total === 0 ? t('No checklist') : f.closed === f.total ? t('Ready to land') : `${t('Next:')} ${f.firstOpen ?? ''}`}</span>
+                    <b>{name}</b>
+                    <span>{t('Created {key}', { key })}</span>
                   </div>
-                  {f.total > 0 && <span className="k">{`${f.closed}/${f.total}`}</span>}
                 </li>
               ))}
-            </ul>
-          </>
-        )}
-      </div>
+          </ul>
+          <h2 className="lbh">
+            {t('In progress')}
+            <span className="n">{state.inFlight.length}</span>
+          </h2>
+          {state.inFlight.length === 0 && <div className="empty">{t('Nothing in flight.')}</div>}
+          <ul className="lb-list" aria-label={t('In progress')}>
+            {state.inFlight.map((f) => (
+              <li key={f.name} className="lbr">
+                <div>
+                  <b>{f.name}</b>
+                  <span>{f.total === 0 ? t('No checklist') : f.closed === f.total ? t('Ready to land') : `${t('Next:')} ${f.firstOpen ?? ''}`}</span>
+                </div>
+                {f.total > 0 && <span className="k">{`${f.closed}/${f.total}`}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

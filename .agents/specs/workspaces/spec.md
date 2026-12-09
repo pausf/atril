@@ -511,6 +511,18 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- A needs-you row in the sidebar is as tall as a row with an activity line, the line in its place: amber left border, «Te pregunta algo · Responder ›» (or «Te pide permiso» / «Ha terminado su turno»), no question, options, «Otra…» or field.
+- Clicking the row, line included, selects the work (from «Todos» it goes to «Uno») and its strip above the terminal shows the full card, which answers by mouse and by digit keys as before.
+- «Todos» and the strip are unchanged.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Switching between Tareas, MR, Libretto, QA, Avisos, Skills and Ajustes, the title sits at the same place and size, the description right under it, the actions together at the right end of the title row, and the content starts at the same left edge and stops at the same width.
+- Every screen keeps its texts and actions: Tareas «Actualizar» (connected only) and «Nueva tarea», MR «Actualizar», Libretto «Actualizar», Avisos «Marcar todo leído» (when there are notices); counts on Tareas (connected) and Skills.
+- The headings' names are the title (and count) only: buttons no longer sit inside the `h1`.
+
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - A work's row reads «shop-web · opus» (or only «shop-web» with no model chosen), never «claude».
@@ -1141,6 +1153,18 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+**In:** `src/renderer/components/AgentCard.tsx` (a `compact` mode), `src/renderer/components/WorkspaceList.tsx` (the line inside the row, no card after it), `src/renderer/styles.css` (`.ws-ask`, `.ws-item.asks .ws-card`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (the step's text); tests `src/renderer/components/agentcard.test.tsx`, `src/renderer/radar.test.ts` (W309: no line, no card) and any test that answered through the row's card; `CLAUDE.md` «Last landed».
+
+**Out:** the «Todos» card (W82), the strip (W76, W337, W340), main's answer path (W75, W339, W640–W651), notifications, «Qué me toca», the balloon of option 8.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+**In:** `src/renderer/components/ScreenHeader.tsx` (new); `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/avisos/Avisos.tsx`, `src/renderer/skills/Skills.tsx`, `src/renderer/settings/Ajustes.tsx` (their header markup and container class only); `src/renderer/styles.css` (`.tasks-screen`, `.screen-head`, `.lbw`, `.skills`, `.ajustes`, `.ajustes-head`, `.ajustes .intro`); test `src/renderer/screens.test.ts` (new); any existing test whose query read the old header markup.
+
+**Out:** the Work screen and «Todos» (`.whead`); dialogs and the MR page's own header (M44); what any screen does; texts (no catalog change); the opened MR page's width (M43); Ajustes' columns (S31); a lead cut to one line.
+
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 **In:** `src/renderer/components/WorkspaceList.tsx` (the meta line), `src/renderer/components/SessionChip.tsx`, `src/renderer/tour/Tour.tsx` (session step flag and text, welcome), `src/renderer/components/Shortcuts.tsx` (new), `src/renderer/components/Workspace.tsx` (one line under the composer), `src/renderer/flow/Boxes.tsx` (fold; F38 in `spec-flow-status.md`), `src/renderer/styles.css` (welcome icon and chain, shortcuts line, fold row; tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/sidebar.test.ts`, `src/renderer/settings/settings.test.ts` (W720's case), `src/renderer/doctor.test.ts` (it waited for the chip's text), `src/renderer/tutorial.test.ts`, `src/renderer/flow/boxes.test.ts`, `src/renderer/components/workspace.test.tsx`; `CLAUDE.md` «Last landed».
@@ -1559,6 +1583,19 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--you`, `--you-text`).
+- jsdom has no layout: «one line» and the border are proved by the rules in `styles.css` and seen in the real window.
+- W309: a merged work shows no line, as it showed no card. W205: Automático answers before a card would show; nothing changes there.
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- Texts through `t()`/`useT()`; this change adds no text. Colours only as tokens; widths and paddings are plain lengths, as today.
+- jsdom has no layout: the shared width and left edge are proved by the rules in `styles.css` (read as text, as `layout.test.ts` does) and seen in the real window's photos.
+- S31's test reads `\n.ajustes {` for `flex-direction: column` and the `@media (min-width: 1100px)` `.ajustes` rule for the grid: both rules stay.
+- `connections.test.ts` and `crash.test.tsx` select `main.ajustes` and `.ajustes-col`: Ajustes stays a `main.ajustes` with its two `.ajustes-col`.
 
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
@@ -3797,6 +3834,69 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- 2026-12-09: the sidebar row shows one compact line per kind of wait inside its button; the full card lives only in the strip and in «Todos» (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The balloon of `preguntas.html` option 8 | More UI (hover, pin, close) than the brief asks; the strip already is the answering place. |
+| The question itself, truncated | Two words of a long question say less than «Te pregunta algo»; the title still holds it. |
+| A separate «Responder ›» button under the row | A second focus stop and a nested-looking control for the same action as the row. |
+| A new hook shared by the card and a new line component | Moves the wait reading out of `AgentCard` for one caller; the prop is smaller. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a visible behaviour that replaces what W76 and W644 promise for the row (assumed).
+- Q: what does the line say for a permission or an end of turn, which are not questions? → A: one line per kind: a question (multiSelect included) «Te pregunta algo», a permission «Te pide permiso», anything else (end of turn, an unnamed wait) «Ha terminado su turno»; all followed by « · Responder ›» (assumed). If wrong: three keys in one place.
+- Q: the question itself, truncated, instead of «Te pregunta algo»? → A: no: the fixed words, with the whole question as the line's `title` (hover); the state label already reads «te necesita» and the strip is where the question is read (assumed).
+- Q: a button of its own or part of the row's button? → A: part of the row's button (a `<span>` inside `.ws-row`), so the whole row, line included, selects the work with one click and one focus stop; no nested button (assumed).
+- Q: what does the line show once every question of the call is answered (the full card read «Enviado»)? → A: «Enviado», on the same line, until the state changes (assumed).
+- Q: the balloon of `preguntas.html` option 8? → A: out: the brief asks for the line and a click that selects (assumed).
+- Q: the tour's step says you answer «with the quick replies shown in its row» → A: amended to say the row tells you in one line and you answer above its terminal or from the notification (assumed).
+- Q: (spec-reviewer) the Outcomes of quick-replies, ask-card and card-free-answer still describe the row's card → A: left as history: Outcomes are each change's dated record and land.py never rewrites them; the criteria (W76, W644, W647, W309, W800) are the contract (assumed).
+- Q: (spec-reviewer) W309 says «no agent card», always true now → A: W309 amended to «no agent card and no W800 line»; its test asserts both (assumed).
+- Q: (spec-reviewer) W205 Automático: can a row show the line while Automático answers? → A: no: main's `automatic()` answers inside the poll and returns `working`, so the window never reads `needs-you` for a wait it answers; no criterion needed (assumed).
+- Q: (spec-reviewer) the other sides of the border? → A: they keep today's amber tint (`border-color` mixed with `--line`); only the left side is solid `--you` (assumed).
+- Q: (spec-reviewer) the row's height? → A: the line takes the activity line's place, so a needs-you row is as tall as a row with an activity line (measured 103 px both in the real window) (assumed).
+- Q: (spec-reviewer) the tour's exact text → A: «When an agent needs you, your Mac tells you and its row says so in one line («Reply ›»): answer it from the notification, or open it and answer above its terminal.» in place of the quick-replies sentence; Spanish «…tu Mac te avisa y su fila lo dice en una línea («Responder ›»): contéstale desde la notificación, o ábrelo y contesta encima de su terminal.» The step stays within W23's length (assumed).
+- Q: (spec-reviewer) new Spanish keys → A: only `Asks for permission` («Te pide permiso»); «Responder» is the existing `Reply`, «›» a glyph outside `t()`; `Asks you something`, `Finished its turn` and `Sent` exist (assumed).
+- Q: W647 says «the sidebar row (W82)», but W82 and its test are the «Todos» card → A: amended to name the «Todos» card; the field no longer exists in the row (assumed).
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- 2026-12-09: the seven non-Work rail screens share `ScreenHeader` and `.tasks-screen`'s box (28/36 padding, `max-width: 1100px`); Trabajo and «Todos» keep `.whead` (assumed).
+- 2026-12-09: the opened MR page keeps `max-width: none` (M43) (assumed).
+- 2026-12-09: the lead wraps; it is never cut (assumed).
+- 2026-12-09: the criteria live in workspaces, which governs the component, the stylesheet and the cross-screen test (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Only fix the CSS per screen (no component) | Seven copies of the same markup drift again; the finding is exactly that drift. |
+| Put `ScreenHeader` around the whole screen (a `Screen` layout component with the container) | Bigger change: Ajustes is `main`, MR toggles classes, Libretto/QA wrap in `.lbw`; the header alone fixes the jump. |
+| Keep buttons inside the `h1` | The heading's accessible name keeps reading «Tareas 3 Actualizar Nueva tarea». |
+| 980 px (Tareas' width) for all | Ajustes' two columns at ~454 px each are tight for its forms; Skills loses room it has today. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: what «the same header» means can be argued, and the proof must fail when one screen goes its own way (assumed).
+- Q: which screens? → A: the rail's seven non-Work screens: Tareas, MR, Libretto, QA, Avisos, Skills, Ajustes. Trabajo and «Todos» keep `.whead`: their header carries a workspace and the Uno/Todos switch, not a title and a description (assumed). If wrong: they get the same component in a change of their own.
+- Q: one width — which one? → A: 1100 px of `max-width`, padding 28 px top and 36 px sides, for all seven: the widest a list screen already uses (Skills), and wide enough for Ajustes' two columns (S31) at ~514 px each (assumed). If wrong: one number in one rule.
+- Q: the opened MR page (M43, «across the screen»)? → A: keeps `max-width: none` while an MR is open: it is a page, not the list screen, and M43 promises the width; its left edge and padding are the shared ones above 1100 px of window (assumed).
+- Q: «one-line description»: cut with «…»? → A: no: one `p.lead` under the title, wrapping when long. Ajustes' lead says the tokens cannot be seen again, which must never be cut (assumed).
+- Q: a screen with no actions (QA, Skills)? → A: no actions group is drawn; the title row is the same height (assumed).
+- Q: MR's «Fusionada: …» note and Problems used to sit between the title and the lead? → A: the lead moves up under the title, the notes follow the header; the lead still hides while an MR is open, as today (assumed).
+- Q: which capability owns the criteria? → A: workspaces: the shared component (`src/renderer/components/ScreenHeader.tsx`), `styles.css`, Libretto, QA and the cross-screen test live there; the other screens only change how they call it, and no criterion of work-inbox, mr, avisos, skills or settings promises a header layout (K5's heading and lead, S31's columns and M43's width hold as written) (assumed). If wrong: each capability gets a one-line «uses W780» criterion.
+- Q: (spec-reviewer) the `@media (min-width: 1100px)` `.ajustes` rule sets `max-width: 1240px`, against W782? → A: it goes; that media rule keeps only the grid (`display`, `grid-template-columns`, `align-items`, `align-content`), which is all S31's test reads (assumed).
+- Q: (spec-reviewer) the lesson «a criterion goes in the capability whose `Governs:` holds the file it changes» (plain-errors-rest)? → A: seen and kept in workspaces: what changes is the shared component and stylesheet (workspaces), and the screens' own files change only their call site, with every criterion of theirs holding as written (K5, K8, W726, W727, W729, M43, M44, S31 checked by the reviewer). The lesson's case was behaviour coded inside another capability's files; here no behaviour moves (assumed). If wrong: a one-line criterion per capability citing W781.
+- Q: (spec-reviewer) what may `.mr-screen.open` set? → A: anything: its rules are M43's opened page (`max-width: none`, and its narrow-window padding), exempt from W782 as a whole (assumed).
+- Q: (spec-reviewer) `lead`'s type? → A: a `ReactNode`, so Ajustes keeps its `<b>` (assumed).
+- Q: (spec-reviewer) what closes the photo box? → A: the window at 1440×882 driven over CDP, Tareas, Libretto and Ajustes photographed to the session scratchpad (`header-tareas.png`, `header-libretto.png`, `header-ajustes.png`; `bocetos/` is the main checkout's, off limits), and the `h1`'s `getBoundingClientRect()` left and top plus the screen's content width read on all seven screens and equal (assumed). The photos are three; the numbers cover all seven.
+- Q: (spec-reviewer) code existed before the review came back? → A: yes: under the autonomy rule there is no person to stop for, and the red test was written while the reviewer ran. The findings changed the document and the CSS only where it already agreed; nothing built had to be undone (assumed). Logged as a lesson.
+- Q: the count's look? → A: the global `.n` chip, as Tareas has it today; Skills' own larger `.n` rule goes (assumed).
+
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - 2026-12-09: the row names the model only when one was chosen; never the agent (assumed).
@@ -4016,6 +4116,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **N3** When the person replies to an `ask`, `done` or `idle` Mac notification, Atril shall type the reply into that workspace's agent pane as literal text followed by Enter, without bringing Atril to the front — except that, while the session's state file holds `options` (W74) and the trimmed reply is an integer from 1 to the number of options, Atril shall answer it as W75's `{ option: n - 1 }`; with `options` the reply placeholder shall read «Responde con 1–{n}». It shall send nothing for an empty reply, and if the workspace or its pane no longer exists it shall send nothing and show «{work}: no se pudo enviar, ese trabajo ya no está». (Bug 5.)
   Proof: src/main/reply.test.ts reply reaches only its own pane as literal text
   Proof: src/main/reply.test.ts a number answers the option with its key
+
 ### Own tasks (add-own-tasks, 9 nov 2026)
 
 - **W40** When a workspace is opened with a task text, the agent's last argument shall be the
@@ -4114,6 +4215,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/palette/palette.test.ts the palette moves with the keyboard
 - **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas, each action runs its button's handler, and a theme, palette or language item sets it as Settings' button does (W742, W743).
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
+
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
 - **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
@@ -4133,6 +4235,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   en spec y plan; antes de subir te pregunta»; Nuevo trabajo without text offers none; Empezar's one
   click (I20) is always Manual; an automatic workspace's row shows «Auto».
   Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
+
 ### Subagents (add-subagents-view, 10 nov 2026)
 
 - **W62** On SubagentStart with a non-empty `agent_type` and `agent_id`, the hook shall add
@@ -4158,6 +4261,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
   no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
   Proof: src/renderer/subagents.test.ts the row counts running subagents
+
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -4221,8 +4325,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the hook keeps every question and what a permission is for
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status.test.ts each answer shape sends its own keys
-- **W76** While a workspace is needs-you, its row and the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
+- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
+
 ### Atomic writes (atomic-records, 10 nov 2026)
 
 - **W80** Atril shall replace `workspaces.json` and `repos.json` by writing a temporary file and renaming it,
@@ -4259,6 +4364,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   outside it, the button shall not repeat the cut activity line, and answering there shall not open it. One test
   holds a case per clause.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
 ### Live QA (add-qa-lab, 10 nov 2026)
 
 - **W83** Atril shall classify a workspace's folder as expo (an `app.json` or `app.config.*` and an `expo`
@@ -4270,6 +4376,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa.test.ts projects are classified by their files
 - **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, `xcrun mcpbridge` and mobile-mcp; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+
 ### Pause an agent (pause-agent, 10 nov 2026)
 
 - **W86** When the person pauses a working workspace (Trabajo → Pausar, ⌘⇧P, or its card), main shall send
@@ -4312,6 +4419,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/cost.test.ts haiku long prompts and fable cache use their prices
 - **W94** A workspace's row title and its «Todos» card shall show no text with «$», «≈» or «tokens».
   Proof: src/renderer/cost.test.ts no workspace shows a cost
+
 ### History (work-history, 10 nov 2026)
 
 - **W95** Atril shall record `createdAt` (epoch seconds) on every new workspace record, and when a workspace is
@@ -4323,6 +4431,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts a removed workspace leaves one history line
 - **W96** While history has lines or a work is `merged`, Trabajo shall show a «Terminados» section, folded by default (W28), its count the number of history lines plus the number of merged works, with the rows of all the merged works first (the 20-line cap is the history's only) and then the 20 newest history lines, each line with its branch, repo, stage, «duró» as «< 1 min» / «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy» or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
+
 ### First steps (first-run-setup, 10 nov 2026)
 
 - **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
@@ -4494,6 +4603,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/newwork.test.ts a dirty copy offers a worktree this time
   Proof: src/renderer/newwork.test.ts a blank dirty retry opens plain claude in a worktree
   Proof: src/renderer/newwork.test.ts a git failure offers terminal for the repo
+
 ### Open and close without raw errors (ws-errors, 11 nov 2026)
 
 - **W131** If a git step or tmux fails while opening a workspace, then Atril shall create no record and answer one sentence per step — reading the repo's state: «No puedo leer el estado de git de {repo}.»; switching the copy: «git no me deja pasar tu copia a {branch}.»; fetching: «No he podido traer {branch} de {remote}.»; adding the worktree when its stderr matches `/already (checked out|used by worktree)/` (git's own wording; Atril runs git with its default English messages): «La rama {branch} ya está abierta en otra carpeta.», otherwise «git no ha podido crear la carpeta del trabajo.»; starting tmux: «tmux no ha podido arrancar el agente.» — with the command's stderr (or the thrown message) as `detail`, never inside the sentence, and `fix: 'terminal'` with the repo id.
@@ -4508,6 +4618,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
 - **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
   Proof: src/renderer/closework.test.ts closing a live agent asks first
+
 ### Model and effort (model-pick, 11 nov 2026)
 
 - **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs. (What «Empezar» shows is W766's.)
@@ -4606,12 +4717,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes with {branch} in {file}» for the first collision with files and its first file, followed by « and {n} more» where n is the total of files across all its collisions minus one, with every «{branch}: {file}» as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding row says with whom and where
   Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
+
 ### Lessons for every agent (lessons-first, 11 nov 2026)
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
   Proof: src/main/agent.test.ts lessons are pointed out only when the repo keeps them
 - **W175** When a workspace's agent starts or is reopened, it shall get `lessons: true` exactly when, in the workspace's folder, `.agents` is a real directory and `.agents/lessons.md` a regular file (`lstat`, no links); the QA agent never gets it.
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
+
 ### Where it gets stuck (stuck, 11 nov 2026)
 
 - **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
@@ -4619,6 +4732,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts missing marks leave their steps out
 - **W173** Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
+
 ### QA on the MR (qa-to-mr, 11 nov 2026)
 
 - **W170** When «Publicar en la MR» is pressed for a workspace that has its MR (Decision log), main shall post one general comment on that MR: «Pruebas en vivo con Atril · {target}» (or without « · {target}» when there is none), one line per criterion «{Pasa|Falla|Sin probar} · {criterion text}», each failing one followed by a quoted line (`> `) with its note or else its last step, and «Las capturas están en Atril.» — all in the app's language; the screen then shows «Publicado en la MR» with a link to the MR and the button becomes «Publicar de nuevo».
@@ -4671,6 +4785,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/notify.test.ts a click opens what the notice is about
 - **W195** When Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input») while the session's state file says `needs-you` or `done`, the hook shall keep that file's `text`, `kind`, `questions`, `permission` and `at` as they were and set `idle: true`.
   Proof: src/main/agent.test.ts the idle reminder keeps the question
+
 ### Read-only terminal (terminal-read-only, 14 nov 2026)
 
 - **W196** The Trabajo terminal shall attach to the agent's tmux session as a read-only client (`tmux attach -r`) and send no keystroke, paste or mouse input to it, including the shell panes an earlier ⌘D left in the session; selecting text and ⌘C still copy. Main shall ignore `atril:term:input`, and ⌘D / ⌘⇧D shall do nothing.
@@ -4775,6 +4890,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/harness.test.ts the build guard lets everything else through
 - **W235** `CLAUDE.md` shall be at most 7000 bytes, shall name `.githooks/pre-push` and `.claude/settings.json`, shall have the sections `## Last landed`, `## Next` and `## Untested with real data`, and shall not contain the scan command (`git grep -niE`), `Where we left off` nor `Dónde lo dejamos`.
   Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks
+
 ### Fewer go-on cards (fewer-go-on-cards, 26 nov 2026)
 
 - **W217** When the hook gets `Stop`, W228, W229 and W219 do not hold, the session has no pause mark (W86), fewer than 5 blocks are in a row (W218), and at least one `.agents/changes/*/proposal.md` under the repo root has an open box, then the hook shall print `{"decision":"block","reason":…}` whose reason names every change with open boxes and its count, and write `state: working` with no `kind`. The repo root is the nearest folder at or above the payload's `cwd` that holds `.git` (a file or a folder); without one, nothing is open. An open box is a line matching `^\s*[-*]\s+\[ \]`, outside a ``` fence, between the `## Checklist` heading and the next `## ` heading.
@@ -4892,7 +5008,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card and no W800 line even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -5039,6 +5155,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
 - **W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before.
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
+
 ### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
 
 - **W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file.
@@ -5064,7 +5181,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts a retried free-text answer presses Enter when its text is on screen
 - **W651** When the window sends `{ question: i, other: text }` and nothing is remembered for it, or what is remembered differs from its one-line text, or the remembered text is not visible in the pane, main shall follow W640 whatever else is on the screen, so a text that happens to appear in the question or the options on a first attempt is never taken for a typed one, and a line is never typed twice into the field.
   Proof: src/main/status.test.ts a retried free-text answer types again when its text is not on screen
-- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the row, the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
+- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card ends with Other and opens a field
 - **W649** While the field is open, digits typed in it shall never press an option, Enter shall send a non-blank text and nothing otherwise, and while «Sending…» is shown the entries, the field, «Enviar», «Cancelar» and Escape shall all be disabled. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx typing in the field never presses an option
@@ -5072,7 +5189,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx an Other answer sends the words and keeps them on failure
 - **W646** While a card shows a multiSelect question, a question in prose with no options, a permission or a turn end, the card shall show no «Otra…» entry, and its keys 1–4 shall press the buttons it has as before. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
-- **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
+- **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
 
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
@@ -5142,6 +5259,25 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) in the strip above its terminal, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis`, `grid-column: 1 / -1` and `color: var(--you-text)`, `.ws-ask u` a dotted underline (`text-decoration-style: dotted`), and `.ws-item.asks .ws-card` a left border `3px solid var(--you)` over its amber-tinted `border-color` and no squared corners (no `border-radius` rule of its own). Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
+  Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
+
+### One screen header (one-screen-header, 9 dic 2026)
+
+- **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/screens.test.ts the shared header puts title, count, actions and description in that order
+- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR and Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
+  Proof: src/renderer/screens.test.ts every screen uses the shared header
+  Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
+- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px` and `max-width: 1100px`; no other rule shall set `padding`, `max-width` or `margin-left` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at 1440×882 the `h1`'s left and top and the content width are read on all seven screens and are equal (three photos).
+  Proof: src/renderer/screens.test.ts every screen shares one width and left edge
 
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 

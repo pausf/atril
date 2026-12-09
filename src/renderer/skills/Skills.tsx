@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { useT } from '../ui'
 import { PluginAddDialog } from './PluginAddDialog'
 import { PluginProblem } from './PluginProblem'
@@ -334,11 +335,7 @@ export function Skills() {
 
   return (
     <section className="tasks-screen skills" aria-label={t('Skills')}>
-      <h1>
-        {t('Skills')}
-        <span className="n">{items.length}</span>
-      </h1>
-      <p className="lead">{t('The skills and / commands your Claude Code has at hand in every workspace. Read from their folders, without spending quota.')}</p>
+      <ScreenHeader title={t('Skills')} count={items.length} lead={t('The skills and / commands your Claude Code has at hand in every workspace. Read from their folders, without spending quota.')} />
       {data?.warnings.map((w) => (
         <p key={w} className="notice" role="note">
           {w}
