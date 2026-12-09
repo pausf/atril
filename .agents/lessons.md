@@ -723,3 +723,9 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · while-away · 4→5
+spec-reviewer: the summary's `since` was milliseconds and the feed's `ago` takes seconds (every card would have read «desde ahora»); «answered» could mean the next line or any later one; the quit stamp had no proof; «1 pregunta, {m} respondidas» had no singular for m. Rule: when a new value feeds an existing helper, write its unit in the criterion.
+
+## 2026-12-09 · while-away · 6→7
+work-reviewer: `visit` read and rewrote `seen.json` through one shared temp name with nothing serialising calls, so three quick switches lost a stamp or threw ENOENT on rename (seen red). Fixed with a promise chain. Rule: a read-modify-write state file behind an IPC the window can fire in bursts needs one writer at a time.

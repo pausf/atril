@@ -1260,5 +1260,19 @@ export const ES: Record<string, string> = {
   'Atril has read each screenshot on your Mac. Make sure none shows real data before you send.': 'Atril ha leído cada captura en tu Mac. Mira que ninguna muestre datos reales antes de enviar.',
   'Will be sent': 'Se envía',
   'Not sent: {reason}': 'No se envía: {reason}',
-  'Review again': 'Revisar otra vez'
+  'Review again': 'Revisar otra vez',
+  'While you were away': 'Mientras no estabas',
+  'since {ago}': 'desde {ago}',
+  'Understood': 'Entendido',
+  '1 box closed': '1 casilla cerrada',
+  '{n} boxes closed': '{n} casillas cerradas',
+  '1 commit': '1 commit',
+  '{n} commits': '{n} commits',
+  'and {n} more': 'y {n} más',
+  '1 question': '1 pregunta',
+  '{n} questions': '{n} preguntas',
+  'none answered': 'ninguna respondida',
+  '1 answered': '1 respondida',
+  '{n} answered': '{n} respondidas',
+  'Now:': 'Ahora:'
 }

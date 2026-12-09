@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage, shell }
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
+import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { createCost } from './cost'
 import { readHistory } from './history'
@@ -994,6 +995,9 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('atril:activity:get', (_e, id: string) => activity.get(String(id)))
   ipcMain.handle('atril:activity:latest', () => activity.latest())
+  const away = createAway({ run })
+  ipcMain.handle('atril:away:visit', (_e, id: unknown) => away.visit(typeof id === 'string' ? id : null))
+  app.on('before-quit', () => away.stampNow())
   void activity.start()
   const subagents = createSubagents({
     emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries))
