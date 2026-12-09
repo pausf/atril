@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
-a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
+`assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
+«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
 
-Before it, `palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended): ⌘K finds theme, palette, language and «Connect Jira/GitHub/GitLab» in both languages
-(the last three open that Settings row), and each work shows its sidebar state, needs-you first, found by its state words.
+Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
+a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
 
 ## Next
 
