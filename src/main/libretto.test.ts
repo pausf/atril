@@ -111,7 +111,7 @@ describe('libretto', () => {
     writeFileSync(join(changes(), '.gitkeep'), '')
     commitAll()
     const failing: typeof run = (cmd, args, opts) => (args.includes('commit') ? Promise.resolve({ code: 1, stdout: '', stderr: 'boom' }) : run(cmd, args, opts))
-    expect(await queueIdea(repo, 'hola mundo', failing)).toEqual({ error: 'boom' })
+    expect(await queueIdea(repo, 'hola mundo', failing)).toEqual({ error: 'git no ha podido poner la idea en la cola.', detail: 'boom', fix: 'terminal' })
     expect(existsSync(join(changes(), 'hola-mundo'))).toBe(false)
     expect(git(repo, 'status', '--porcelain').trim()).toBe('')
   })
@@ -152,6 +152,24 @@ describe('libretto', () => {
     expect(git(repo, 'branch', '--list', 'feat/ghost').trim()).toBe('')
     expect(git(repo, 'worktree', 'list').trim().split('\n')).toHaveLength(1)
     expect(git(repo, 'rev-parse', 'HEAD').trim()).toBe(head)
+  })
+
+  it("a failed git step in Libretto says what it could not do and folds git's words", async () => {
+    mkdirSync(changes(), { recursive: true })
+    proposal('my-idea', queuedBody('my-idea', '2026-11-02'))
+    commitAll()
+    const failing: typeof run = (cmd, args, opts) => (args.includes('commit') ? Promise.resolve({ code: 1, stdout: '', stderr: ' fatal: boom \n' }) : run(cmd, args, opts))
+    const refused = (error: string) => ({ error, detail: 'fatal: boom', fix: 'terminal' })
+
+    expect(await queueIdea(repo, 'otra idea', failing)).toEqual(refused('git no ha podido poner la idea en la cola.'))
+    expect(await editIdea(repo, 'my-idea', 'nuevo', failing)).toEqual(refused('git no ha podido guardar el cambio de la idea.'))
+    expect(await dropIdea(repo, 'my-idea', failing)).toEqual(refused('git no ha podido quitar la idea de la cola.'))
+    const spy = agentSpy(run)
+    const startFailing: typeof run = (cmd, args, opts) => (args.includes('commit') ? failing(cmd, args, opts) : spy.run(cmd, args, opts))
+    expect(await startQueued('demo', 'my-idea', startFailing)).toEqual(refused('git no ha podido marcar la idea como empezada.'))
+    // The folder and the branch it made are gone again (W102).
+    expect(git(repo, 'branch', '--list', 'feat/my-idea').trim()).toBe('')
+    expect(spy.argvs).toEqual([])
   })
 
   describe('managing the queue', () => {
@@ -230,7 +248,7 @@ describe('libretto', () => {
 
       // A failed commit puts the folder back.
       const failing: typeof run = (cmd, args, opts) => (args.includes('commit') ? Promise.resolve({ code: 1, stdout: '', stderr: 'boom' }) : run(cmd, args, opts))
-      expect(await dropIdea(repo, 'keep', failing)).toEqual({ error: 'boom' })
+      expect(await dropIdea(repo, 'keep', failing)).toEqual({ error: 'git no ha podido quitar la idea de la cola.', detail: 'boom', fix: 'terminal' })
       expect(readFileSync(join(changes(), 'keep', 'proposal.md'), 'utf8')).toBe(queuedBody('keep', '2026-11-03'))
       expect(dirty()).toEqual([])
     })
@@ -310,7 +328,7 @@ describe('libretto', () => {
 
         // The issue exists but the removal fails: both the key and the error come back, the idea stays.
         const failing: typeof run = (cmd, args, opts) => (args.includes('commit') ? Promise.resolve({ code: 1, stdout: '', stderr: 'boom' }) : run(cmd, args, opts))
-        expect(await ideaToJira(repo, 'my-idea', { creds, board, fetchImpl: fake().fetchImpl, run: failing })).toEqual({ key: 'WEB-9', error: 'boom' })
+        expect(await ideaToJira(repo, 'my-idea', { creds, board, fetchImpl: fake().fetchImpl, run: failing })).toEqual({ key: 'WEB-9', error: 'git no ha podido quitar la idea de la cola.', detail: 'boom', fix: 'terminal' })
         expect(existsSync(join(changes(), 'my-idea', 'proposal.md'))).toBe(true)
         expect(git(repo, 'rev-parse', 'HEAD').trim()).toBe(head)
       })

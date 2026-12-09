@@ -1,4 +1,4 @@
-import type { ForgeId, ForgeStatus } from '../../preload/api'
+import type { CredentialFix, ForgeId, ForgeStatus } from '../../preload/api'
 import { t } from '../lang'
 import { netProblem, type NetProblem } from '../net-problem'
 import type { SecretStore } from './store'
@@ -27,10 +27,17 @@ export function networkCode(err: unknown): string {
   return err instanceof Error ? err.name : 'Error'
 }
 
-/** S34: the W150 sentence and «No se ha guardado.»; the code goes to the folded detail. */
-const notSaved = (p: NetProblem): { error: string; detail: string } => ({ error: `${p.error} ${t('It was not saved.')}`, detail: p.detail })
+/**
+ * S34, W662: the W150 sentence and «No se ha guardado.»; the code goes to the folded detail. A 401 or 403 means a wrong
+ * token or one without the scopes: its fix is the token page, not W150's `settings`.
+ */
+export const notSaved = (p: NetProblem): { error: string; detail: string; fix?: 'token' } => ({
+  error: `${p.error} ${t('It was not saved.')}`,
+  detail: p.detail,
+  ...((p.detail === 'HTTP 401' || p.detail === 'HTTP 403') && { fix: 'token' as const })
+})
 
-async function check(forge: ForgeId, site: string, token: string, fetchImpl: typeof fetch): Promise<{ account: string } | { error: string; detail?: string }> {
+async function check(forge: ForgeId, site: string, token: string, fetchImpl: typeof fetch): Promise<{ account: string } | { error: string; detail?: string; fix?: CredentialFix }> {
   const name = FORGE_NAME[forge]
   const { base, headers } = forgeApi(forge, site, token)
   try {
@@ -51,7 +58,7 @@ export const forgeSettings = (store: SecretStore, fetchImpl: typeof fetch = fetc
     return s.saved ? { saved: true, account: s.account, site: s.site } : { saved: false }
   },
 
-  async save(forge: ForgeId, creds: ForgeCreds): Promise<{ account: string } | { error: string; detail?: string }> {
+  async save(forge: ForgeId, creds: ForgeCreds): Promise<{ account: string } | { error: string; detail?: string; fix?: CredentialFix }> {
     let site = 'https://github.com'
     if (forge === 'gitlab') {
       let url: URL

@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { atrilHome } from '../paths'
 import { t } from '../lang'
+import type { Runner } from '../run'
 
 /** safeStorage in the app; a fake reversible one in tests. */
 export interface Encryptor {
@@ -19,7 +20,10 @@ export interface SecretStatus {
   board?: { id: number; name: string }
 }
 
-export type SaveResult = { ok: true } | { error: string }
+export type SaveResult = { ok: true } | { error: string; fix?: 'keychain' }
+
+/** W663: Keychain Access is where a locked or refused keychain gets fixed. */
+export const openKeychain = (run: Runner): Promise<unknown> => run('open', ['-b', 'com.apple.keychainaccess'])
 
 interface Entry {
   cipher: string
@@ -57,7 +61,7 @@ export function createSecretStore(enc: Encryptor) {
       meta: Omit<Entry, 'cipher'> = {}
     ): Promise<SaveResult> {
       if (!enc.isAvailable())
-        return { error: t('The macOS Keychain is not available: Atril does not store tokens unencrypted.') }
+        return { error: t('The macOS Keychain is not available: Atril does not store tokens unencrypted.'), fix: 'keychain' }
       const all = await readAll()
       all[service] = { cipher: enc.encrypt(JSON.stringify(fields)).toString('base64'), ...meta }
       await writeAll(all)
