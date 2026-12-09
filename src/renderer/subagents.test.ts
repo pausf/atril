@@ -20,6 +20,8 @@ describe('subagents', () => {
   it('the row counts running subagents', async () => {
     const api = mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false), workspace('aaaaaaa3', 'PF-3', false)],
+      // Stopped in tmux terms (jsdom cannot mount xterm); the state files say they work (W700 covers stopped ones).
+      states: { aaaaaaa1: 'working', aaaaaaa2: 'working', aaaaaaa3: 'working' },
       subagents: { aaaaaaa1: [run('a'), done('b'), run('c')], aaaaaaa2: [run('d')], aaaaaaa3: [done('e')] }
     })
     render(createElement(App))

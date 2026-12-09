@@ -38,6 +38,7 @@ import { paletteItems } from './palette/items'
 import { UiProvider, useT, useUi } from './ui'
 import { requestFix } from './mr/FixCi'
 import { askClose } from './components/WorkspaceList'
+import { isStopped, useAgentStates } from './agents'
 
 export function App() {
   return (
@@ -99,6 +100,8 @@ function Shell() {
   const [worked, setWorked] = useState<boolean | null>(null)
   const [openDoctor, setOpenDoctor] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
+  const selectedWs = workspaces.find((w) => w.id === selected)
+  const agentStates = useAgentStates()
   const [screen, setScreen] = useState<Screen>('work')
   // W77: never stored, focus is for the moment. It only holds on Trabajo with a workspace selected:
   // elsewhere the pill is not on screen, so main must notify as usual (W78).
@@ -495,6 +498,7 @@ function Shell() {
                 )}
                 <FlowPanel
                   workspaceId={selected}
+                  stopped={selectedWs !== undefined && isStopped(agentStates, selectedWs)}
                   flow={flow}
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
