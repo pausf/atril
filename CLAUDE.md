@@ -8,10 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`copy-polish` (9 Dec, W720–W730, I3 amended): the chip reads «Jira: sin conectar», «Volver a la terminal» is feminine and the pane label goes through `t()`, «1 paso», one «Cerrar» in «Ver cómo», the bug form says «Rellenado con…» and offers «Abrir Ajustes» without Jira, Tareas without Jira drops its counter and «Actualizar» for a «Conecta Jira» button that opens the Jira row, an empty Avisos hides its filters, the Libretto idea box says what ⌘↩ commits.
+`palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended): ⌘K finds theme, palette, language and «Connect Jira/GitHub/GitLab» in both languages
+(the last three open that Settings row), and each work shows its sidebar state, needs-you first, found by its state words.
 
-Before it, `stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
-its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
+Before it, `copy-polish` (9 Dec, W720–W730, I3 amended): the chip reads «Jira: sin conectar», «Volver a la terminal» is feminine,
+«1 paso», one «Cerrar» in «Ver cómo», and Tareas without Jira offers a «Conecta Jira» button that opens the Jira row.
 
 ## Next
 

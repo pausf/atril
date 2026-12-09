@@ -11,7 +11,7 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { Workspace } from './components/Workspace'
 import { Setup } from './components/Setup'
-import { Ajustes } from './settings/Ajustes'
+import { Ajustes, type Reveal } from './settings/Ajustes'
 import { Inbox, useInbox } from './inbox/Inbox'
 import { MrScreen } from './mr/MrScreen'
 import { Libretto } from './libretto/Libretto'
@@ -50,7 +50,9 @@ export function App() {
 }
 
 function Shell() {
-  const { ui, markTutorialSeen, dismissSetup, setLibrettoRepo } = useUi()
+  const { ui, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
+  const states = useAgentStates()
+  const [reveal, setReveal] = useState<Reveal>()
   const t = useT()
   const [tourOpen, setTourOpen] = useState(false)
   const [tourStart, setTourStart] = useState(-1)
@@ -102,7 +104,6 @@ function Shell() {
   const [openDoctor, setOpenDoctor] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const selectedWs = workspaces.find((w) => w.id === selected)
-  const agentStates = useAgentStates()
   const [screen, setScreen] = useState<Screen>('work')
   // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
@@ -416,6 +417,7 @@ function Shell() {
     paletteItems({
       t,
       workspaces,
+      states,
       mrs: mrs.result,
       issues: inbox.issues,
       go,
@@ -434,7 +436,14 @@ function Shell() {
       newTask: () => setDialog('task'),
       refreshMrs: () => void mrs.refresh(),
       markAllRead: () => avisos.markRead('all'),
-      tutorial: () => setTourOpen(true)
+      tutorial: () => setTourOpen(true),
+      setTheme,
+      setPalette: setUiPalette,
+      setLanguage,
+      connect: (card) => {
+        setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+        setScreen('settings')
+      }
     })
 
   return (
@@ -508,7 +517,7 @@ function Shell() {
                 )}
                 <FlowPanel
                   workspaceId={selected}
-                  stopped={selectedWs !== undefined && isStopped(agentStates, selectedWs)}
+                  stopped={selectedWs !== undefined && isStopped(states, selectedWs)}
                   flow={flow}
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
@@ -528,7 +537,7 @@ function Shell() {
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes jiraOpen={jiraOpen}>
+            <Ajustes reveal={reveal} jiraOpen={jiraOpen}>
               <Language />
               <Notifications />
             </Ajustes>

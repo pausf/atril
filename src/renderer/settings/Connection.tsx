@@ -1,4 +1,4 @@
-import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import type { CredentialFix } from '../../preload/api'
 import { useT } from '../ui'
 
@@ -22,11 +22,17 @@ export function ConnectionRow(p: {
   saved: boolean | null
   open: boolean
   onToggle: () => void
+  /** A palette request to show this row (W743): scrolled into view. */
+  reveal?: number
   children: ReactNode
 }) {
   const t = useT()
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (p.reveal) row.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [p.reveal])
   return (
-    <section className="conn" aria-labelledby={`${p.id}-h`}>
+    <section className="conn" aria-labelledby={`${p.id}-h`} ref={row}>
       <div className="conn-head">
         <span className={p.saved ? 'conn-dot on' : 'conn-dot'} aria-hidden />
         <div className="conn-id">
