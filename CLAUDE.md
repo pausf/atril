@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
-a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
+`context-meter` (9 Dec, idea «Contexto del agente casi lleno», W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the
+agent's window (newest answer's input in the transcript's last MiB; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
-Before it, `palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended): ⌘K finds theme, palette, language and «Connect Jira/GitHub/GitLab» in both languages
-(the last three open that Settings row), and each work shows its sidebar state, needs-you first, found by its state words.
+Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
+a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
 
 ## Next
 
@@ -33,6 +33,7 @@ Before it, `palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended):
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules

@@ -1260,5 +1260,11 @@ export const ES: Record<string, string> = {
   'Atril has read each screenshot on your Mac. Make sure none shows real data before you send.': 'Atril ha leído cada captura en tu Mac. Mira que ninguna muestre datos reales antes de enviar.',
   'Will be sent': 'Se envía',
   'Not sent: {reason}': 'No se envía: {reason}',
-  'Review again': 'Revisar otra vez'
+  'Review again': 'Revisar otra vez',
+  'That agent is not waiting at its prompt: compact it when its turn ends.': 'Ese agente no está esperando en su prompt: compacta cuando acabe su turno.',
+  'Context {n} %': 'Contexto {n} %',
+  'Compact': 'Compactar',
+  'Compacting…': 'Compactando…',
+  'Compact the context of {branch}': 'Compactar el contexto de {branch}',
+  'Its context stays as it was.': 'Su contexto sigue como estaba.'
 }

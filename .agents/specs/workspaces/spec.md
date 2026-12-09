@@ -511,6 +511,13 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### Context meter (context-meter, 9 dic 2026)
+
+- A work whose agent has used 70 % or more of its model's context window shows «Contexto 78 %» in its sidebar row, in a neutral grey.
+- From 90 % the same text takes the needs-you accent and the row's footer offers «Compactar».
+- «Compactar» types `/compact` into that work's agent pane only when pressed and only while the agent waits at its prompt; otherwise the row shows why it did not.
+- Below 70 %, with no transcript, or for a stopped work, the row shows nothing new.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1133,6 +1140,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Context meter (context-meter, 9 dic 2026)
+
+**In:** `src/main/cost.ts` (the reading and its push), `src/main/status.ts` (`compactAgent`), `src/main/index.ts` (IPC and emit), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/context.ts` (new hook and rule), `src/renderer/components/WorkspaceList.tsx`, `src/renderer/styles.css` (`.ws-ctx`, `.ws-compact`), `src/renderer/mockApi.ts`; tests `src/main/context.test.ts`, `src/main/compact.test.ts`, `src/renderer/context.test.ts` (all new); `CLAUDE.md` «Last landed» and «Untested with real data».
+
+**Out:** the work screen's header and the «Todos» cards; Claude Code's own auto-compact; automatic compaction or any automatic message; the cost total (W93) and how it is read; output tokens; subagents' contexts.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1543,6 +1556,13 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### Context meter (context-meter, 9 dic 2026)
+
+- No Claude call and no message to an agent without the person's click (CLAUDE.md «Quota»).
+- Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--sub`, `--you-text`).
+- A transcript can be hundreds of MiB: never read whole for this.
+- Tests use their own tmux socket and a temp `ATRIL_HOME`.
 
 ## Prior decisions
 
@@ -3775,6 +3795,48 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Context meter (context-meter, 9 dic 2026)
+
+- 2026-12-09: context in use = input + cache write + cache read of the newest main-transcript answer, from its last 1 MiB (assumed).
+- 2026-12-09: window 1M when the model ends in `[1m]` or a reading above 200k was seen this run; else 200k (assumed).
+- 2026-12-09: the meter lives in the sidebar row only; «Compactar» types `/compact` with `sendText`, only at the prompt (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Window polls `context.get` every 30 s itself | A second timer per window for what the cost poll already walks. |
+| Read the whole transcript incrementally like cost | Keeps every session's offsets; the brief asks for the tail, and the last answer is all that matters. |
+| Paste `/compact` with the composer's `pasteText` | Not measured with Claude Code's command menu; typed keys are what a person does. |
+| Compact on its own at 90 % | Spends quota without a click (CLAUDE.md «Quota»), and Claude Code already auto-compacts near the limit. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a reading rule, a window rule, a row, an action and its refusal (assumed).
+- Q: where does it show? → A: in the sidebar row only (`WorkspaceList`), not in the work screen's header nor the «Todos» cards: the work screen is being changed by another change right now, and the row is what the idea names (assumed). If wrong: the same hook drawn in one more place.
+- Q: what is «context in use»? → A: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` of the last assistant line of the newest listed transcript whose sum is above 0; output tokens do not count (assumed): they become input on the next turn, and that line will count them.
+- Q: which transcript? → A: the last `.jsonl` path in the session's transcripts file: the hook appends a new one when Claude Code starts one (assumed). Subagents' transcripts never count: they have their own context.
+- Q: how much is read? → A: the last 1 MiB of that file, never the whole file (assumed). A tail with no usage line gives no reading, so no meter: a tool result larger than 1 MiB after the last answer hides it until the next answer.
+- Q: after `/compact`? → A: a `{"type":"system","subtype":"compact_boundary"}` line after the last usage line means the number is stale: no reading until the next answer (assumed; the line's shape was not seen on a real transcript, see Untested).
+- Q: window size? → A: 1 000 000 when the usage line's `message.model` ends in `[1m]`, or when any usage line read in this session's tails so far in this run of Atril was above 200 000; else 200 000 (assumed). The memory is per session and lives in main's memory, so a 1M session that compacted below 200k keeps 1M until Atril restarts; after a restart, a compacted 1M session under 140k reads as 200k (shows a meter too early, never too late).
+- Q: rounding? → A: `floor(100 × tokens / window)`, so 69,9 % is 69 and shows nothing; capped at 100 (assumed).
+- Q: thresholds? → A: below 70 nothing; 70–89 «Contexto {n} %» in `--sub`; 90 and up the same text in `--you-text` plus «Compactar» (assumed).
+- Q: a stopped work? → A: no meter and no button: nothing can compact it and its number is the past (assumed).
+- Q: how does the window learn it? → A: on the cost poll (W93): every 30 s `refresh` also computes each work's reading and pushes it only when the percent or window changed, on `atril:context:changed`; the window asks once per listed work on mount (`cost.context`) and then follows the push, as subagents do (assumed). No Claude call: it is a file read.
+- Q: which send path? → A: `sendText` (literal keys then Enter), the one «Reanudar» uses: a slash command typed key by key is what a person does; a bracketed paste of `/compact` was not measured against Claude Code's command menu (assumed). See Untested.
+- Q: «idle at its prompt»? → A: the agent's state (`hookState`) is `done`, or `needs-you` with a turn-end wait (`kindOfWait`). A `paused` agent, a question, a permission, a working agent, an answered wait and a wait behind a running subagent are refused (assumed).
+- Q: the refusal's three parts? → A: what: «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.»; cant: «Su contexto sigue como estaba.»; no fix button, because the fix is waiting for the turn to end, which no button can do; «Cerrar aviso» (the catalog's «Dismiss») closes it (assumed). A gone agent answers with W660's existing «reopen» refusal, shown as the composer shows it (`ReplyProblem`, «Volver a abrir»).
+- Q: while it is sent? → A: the button reads «Compactando…» and is disabled until main answers; then it is back (assumed). The meter changes only with the next reading.
+
+- Q: (spec-reviewer) a session that resumes an earlier transcript inside the pane? → A: accepted: the meter reads the last listed path, which may then be the wrong file until Claude Code starts a new one (assumed). W92 lists a path once, so the order is first use.
+- Q: (spec-reviewer) the first poll with no reading? → A: «nothing pushed yet» counts as null, as cost does (`known.get(id) ?? 'null'`): a work with no reading is never pushed (assumed). W912 says so.
+- Q: (spec-reviewer) names? → A: main's `createCost({ emit, emitContext })` returns `contextFor(session)` (the reading with tokens) and `context(id)` (`{ percent, window }` or null, by workspace id); IPC `atril:cost:context` → `window.atril.cost.context(id)` and `cost.onContext(cb)` on `atril:context:changed`; compact is `atril:status:compact` → `window.atril.status.compact(id)`; the window's hook is `useContextReadings(ids)` (assumed).
+- Q: (spec-reviewer) the answered-wait clause (W460) has no case? → A: compact reads the same `hookState` the row reads; an answered wait is `working` there, proved by W460's own tests. W913 says it in those words and names the ceiling (assumed).
+- Q: (spec-reviewer) a damaged `workspaces.json`, keys refused? → A: as `pauseAgent`: the state Problem's sentence first, no `fix`, nothing typed; keys refused (`sendText` false) is W660's `reopen` refusal. W660 is amended to list compacting (assumed).
+- Q: (spec-reviewer) text the person left in Claude Code's input, and Automático? → A: both accepted, not handled: Atril never types into the pane except through its own controls, so unsent input is unlikely (the pane is read-only, «Abrir en Terminal» aside), and Automático answers a turn end only while the work is in auto; pressing «Compactar» there races its «Sigue» like any composer message does (assumed).
+- Q: (spec-reviewer) the `reopen` refusal on the row? → A: the composer's `ReplyProblem`: cant «Su contexto sigue como estaba.», «Volver a abrir» does W661's reopen-then-select. W661 is amended to list compacting (assumed). The compact refusal has its own slot per row, independent of the close refusal (W135): both can show.
+- Q: (spec-reviewer) «Descartar»? → A: the catalog's «Dismiss», «Cerrar aviso» (fixed above).
+- Q: (spec-reviewer) the real-app photo with a live row? → A: seeded rows read «parado» before (lessons, nextup-one-line · 6), which hides the meter. If that happens again the box closes with jsdom as the only proof of the row, said in the box (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5020,12 +5082,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/libretto.test.ts libretto errors are problems with their fix
 - **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» / «No sé qué herramientas te faltan.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
   Proof: src/renderer/doctor.test.ts a doctor that could not check offers to check again
-- **W660** When answering a card, composing, pausing or resuming finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
+- **W660** When answering a card, composing, pausing, resuming or compacting finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
   Proof: src/main/status.test.ts a reply to a gone agent offers to reopen it
-- **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
+  Proof: src/main/compact.test.ts compact types /compact only at the prompt
+- **W661** When a card answer, the composer or «Compactar» gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar» (W915 says what «Compactar»'s Problem offers otherwise); pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths; for «Compactar», the offer is proved and the reopen path is the shared `ReplyProblem`'s.
   Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
   Proof: src/renderer/components/agentcard.test.tsx a gone answer offers to reopen
-
+  Proof: src/renderer/context.test.ts compact sends once and shows a refusal
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 - **W700** While a work is stopped (`isStopped`: `stateOf` answers `stopped`, or the record is `merged` and its session is not `alive`), its sidebar row shall show its subagent entries with no `endedAt` as «{n} subagentes cortados» («1 subagente cortado») with the class `cut` (secondary grey) in place of W66's count, and its latest activity line as «Lo último: {text}» (its `title` too); a live row in the same test keeps «{n} subagentes» without `cut` and the bare line. One test holds a case per clause.
@@ -5079,3 +5142,18 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### Context meter (context-meter, 9 dic 2026)
+
+- **W910** When main reads a session's context, it shall take the last path ending `.jsonl` in `$ATRIL_HOME/transcripts/<session>`, read at most its last 1 MiB (1 048 576 bytes), and answer the tokens of the last line, in file order, whose `message.usage` sums `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` above 0 (a missing or non-numeric field counts 0; `output_tokens` never counts); it shall answer nothing when the transcripts file or that transcript is missing, when no such line lies in the tail, or when a line with `type` `system` and `subtype` `compact_boundary` comes after it. Lines of other transcripts and of `subagents/` never count. Ceiling: one test holds a case per clause.
+  Proof: src/main/context.test.ts the context is the newest answer's input in the tail
+- **W911** The reading's window shall be 1 000 000 when that line's `message.model` ends in `[1m]`, or when any usage line read from that session's tails since Atril started summed above 200 000; else 200 000. Its percent shall be `floor(100 × tokens / window)`, at most 100. Ceiling: one test holds a case per clause.
+  Proof: src/main/context.test.ts the window is 1M only when the model or the usage says so
+- **W912** Every 30 s, with the cost poll (W93), main shall compute each workspace record's reading and push `atril:context:changed` with the workspace id and `{ percent, window }` (or null) only when it differs from the last one pushed for that id, an id never pushed counting as null; `cost.context(workspaceId)` (`atril:cost:context`) answers the same `{ percent, window }` or null on demand, null for an unknown id.
+  Proof: src/main/context.test.ts the reading is pushed only when it changes
+- **W913** When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, gone); the answered wait is W460's state and is proved by W460's tests.
+  Proof: src/main/compact.test.ts compact types /compact only at the prompt
+- **W914** A sidebar row whose work is not stopped (W700) and whose reading is 70–89 % shall show «Contexto {n} %» (`.ws-ctx`, colour `--sub`) and no «Compactar»; from 90 % it shall show the same text with class `full` (colour `--you-text`) and a «Compactar» button in its footer, before «Cerrar trabajo», named «Compactar el contexto de {branch}»; below 70 %, with no reading, or for a stopped work, neither. Ceiling: one test holds a case per clause; the colours are read from `styles.css`.
+  Proof: src/renderer/context.test.ts the row shows the context only from 70 %
+- **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/context.test.ts compact sends once and shows a refusal

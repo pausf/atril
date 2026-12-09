@@ -723,3 +723,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · context-meter · 4→5
+spec-reviewer: W915 named «Descartar» while `Problem`'s close reads `t('Dismiss')`, «Cerrar aviso», and the already-written test expected the catalog's; the `reopen` refusal was said to show «as the row's other refusals», whose `fixLabel` has no `reopen` at all; W913 leaned on W660 without amending its list of calls; four names for one reader (`readContext`, `contextOf`, `cost.context`, `context(session)`). Fixed in the document, W660 and W661 amended. Rule: before a criterion names a button's text, `rg` the component's `t()` key; write the API names into the Approach before the tests, not after.
+
+## 2026-12-09 · context-meter · 6→7
+work-reviewer: three clauses had code and no assertion (the compact refusal beside the close refusal, «Compactar» before «Cerrar trabajo», main's text in the gone Problem). Assertions added; all green at once, the code already did it. Rule: an order («before X») or a coexistence («independent of Y») in a criterion needs its own `expect`.
+
+## 2026-12-09 · context-meter · real app
+Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
