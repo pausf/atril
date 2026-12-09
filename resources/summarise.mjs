@@ -1,5 +1,6 @@
 // Pure: turns one Claude Code hook payload into one short line. Nothing here may return file
 // contents, command output or a whole prompt: only names, short prefixes and the agent's own words.
+import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
 
 const LINE = 200
@@ -30,6 +31,24 @@ function failed(response) {
   if (!response || typeof response !== 'object') return false
   const code = response.exit_code ?? response.exitCode
   return (typeof code === 'number' && code !== 0) || Boolean(response.error) || response.interrupted === true}
+
+/**
+ * W930: the same failing Bash command in a row, by the main agent only. The command is kept as a hash and its first
+ * 60 characters (A1); other tools leave the streak, a success or the person's prompt ends it.
+ */
+export function stuckAfter(prev, event, payload, now) {
+  if (event === 'UserPromptSubmit') return undefined
+  const p = payload && typeof payload === 'object' ? payload : {}
+  if (p.tool_name !== 'Bash' || p.agent_id || (event !== 'PostToolUse' && event !== 'PostToolUseFailure')) return prev
+  if (event === 'PostToolUse' && !failed(p.tool_response)) return undefined
+  const command = flat(p.tool_input?.command)
+  const key = createHash('sha1').update(command).digest('hex').slice(0, 16)
+  // A Claude Code that reports one failure through both events counts it once.
+  const id = typeof p.tool_use_id === 'string' && p.tool_use_id ? { id: p.tool_use_id } : {}
+  if (prev?.key === key && id.id && prev.id === id.id) return prev
+  if (prev?.key === key) return { ...prev, n: prev.n + 1, at: now, ...id }
+  return { key, cmd: command.slice(0, COMMAND), n: 1, since: now, at: now, ...id }
+}
 
 // The tail may start mid-line, and one assistant turn spans several entries: take the newest one that has text.
 /** The newest assistant text in a transcript tail, as written (W219); '' when there is none. */
@@ -76,6 +95,8 @@ export function summarise(event, payload, readTranscriptTail) {
       if (p.tool_name !== 'Bash' || !failed(p.tool_response)) return null
       return done('fail', `✗ ${flat(p.tool_input?.command).slice(0, COMMAND)} falló`)
     }
+    case 'PostToolUseFailure':
+      return p.tool_name === 'Bash' ? done('fail', `✗ ${flat(p.tool_input?.command).slice(0, COMMAND)} falló`) : null
     case 'Notification': {
       // W203: Claude Code's own English wait messages never reach the person.
       const message = flat(p.message)
