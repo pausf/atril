@@ -723,3 +723,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 ## 2026-12-09 · nextup-one-line · 6→7
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
+
+## 2026-12-09 · stop-approval-card · 4→5
+spec-reviewer: W874 kept the stop agents out of W760's chips but W760 was not amended, so the landed spec would promise both; «clicking it opens» had two readings (the workspace or the modal); two criteria rested several clauses on one proof with no ceiling. Fixed: W760 amended, «open» = what N2 does, ceilings named. Rule: when a new criterion carves items out of an older one's list, amend the older one in the same change.
+
+## 2026-12-09 · stop-approval-card · 6
+A modal mounted inside the card's `role=group` would have its keys bubble to the card's number-key handler (React events bubble through the tree, portals included), and a textarea is not an `HTMLInputElement`: typing «2» in the editor would have answered the stop. The modals are siblings of the card, not children. Rule: never mount a text-taking modal under an element that listens for digit keys.
+
+## 2026-12-09 · stop-approval-card · 6→7
+work-reviewer: the W872 proof cited «the proposal's sections» while the test said «the proposal sections», so running it by name ran nothing; and a change in the old layout (no `proposal.md`) would read «no documents». Fixed both. Rule: copy the `it(...)` title into `Proof:` from the test file, never retype it.

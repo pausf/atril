@@ -47,4 +47,23 @@ describe('next up', () => {
     const records = [{ branch: 'feat/web-1-filter' }, { branch: 'WEB-2B' }, { branch: 'WEB-30' }]
     expect(nextUp([], board, records)).toEqual([{ kind: 'task', key: 'WEB-3' }])
   })
+
+  it('works at the stop come first, oldest first', () => {
+    const states = [
+      { id: 'plain-old', state: 'needs-you' as const, at: 10 },
+      { id: 'stop-late', state: 'needs-you' as const, at: 300 },
+      { id: 'stop-early', state: 'needs-you' as const, at: 200 },
+      { id: 'plain-new', state: 'needs-you' as const, at: 400 },
+      // A stop the agent already left behind is not an approval.
+      { id: 'stop-gone', state: 'working' as const, at: 1 }
+    ]
+    const stops = new Set(['stop-late', 'stop-early', 'stop-gone'])
+    expect(nextUp(states, inbox([group('col-0', 'WEB-1')]), [], stops)).toEqual([
+      { kind: 'agent', id: 'stop-early', stop: true },
+      { kind: 'agent', id: 'stop-late', stop: true },
+      { kind: 'agent', id: 'plain-old' },
+      { kind: 'agent', id: 'plain-new' },
+      { kind: 'task', key: 'WEB-1' }
+    ])
+  })
 })

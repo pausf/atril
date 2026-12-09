@@ -3,6 +3,8 @@ import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { useT } from '../ui'
 import { ReplyProblem } from './Problem'
+import { ApprovalModal } from './ApprovalModal'
+import { DocModal } from '../flow/DocModal'
 
 interface Props {
   workspaceId: string
@@ -84,6 +86,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
   // W644: the text of the open «Other…» field, null while it is closed.
   const [other, setOther] = useState<string | null>(null)
+  // W872–W873: the approval modal, or F13's editor opened from it.
+  const [modal, setModal] = useState<'approve' | 'edit' | null>(null)
 
   // The row and the strip above the terminal show the same wait: an answer in one moves both on.
   const [answers, setAnswers] = useState(0)
@@ -197,51 +201,81 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     press(buttons[n - 1]!.choice)
   }
 
+  const stop = question ? wait.stop : undefined
+
   return (
-    <div ref={box} className="ask" role="group" aria-label={t('What the agent is waiting for')} tabIndex={0} onKeyDown={onKey}>
-      {question?.header && <p className="ask-head">{question.header}</p>}
-      <p className="ask-q">{head}</p>
-      {wait.why === 'cap' && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
-      {buttons.map((b, i) => (
-        <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
-          <kbd aria-hidden="true">{i + 1}</kbd>
-          <span className="ask-text">
-            <span className="ask-label">{b.label}</span>
-            {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
-            {b.description && <span className="ask-desc">{b.description}</span>}
-          </span>
-        </button>
-      ))}
-      {canOther && (
-        <button type="button" className="ask-opt" disabled={busy} aria-label={t('Other…')} onClick={() => setOther((text) => text ?? '')}>
-          <kbd aria-hidden="true">{buttons.length + 1}</kbd>
-          <span className="ask-text">
-            <span className="ask-label">{t('Other…')}</span>
-          </span>
-        </button>
+    <>
+      <div ref={box} className="ask" role="group" aria-label={t('What the agent is waiting for')} tabIndex={0} onKeyDown={onKey}>
+        {stop && (
+          <div className="ask-stop">
+            <span className="ask-ready">{t('Ready to approve')}</span>
+            <button type="button" className="btn p" disabled={busy} onClick={() => setModal('approve')}>
+              {t('Review and approve')}
+            </button>
+          </div>
+        )}
+        {question?.header && <p className="ask-head">{question.header}</p>}
+        <p className="ask-q">{head}</p>
+        {wait.why === 'cap' && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
+        {buttons.map((b, i) => (
+          <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
+            <kbd aria-hidden="true">{i + 1}</kbd>
+            <span className="ask-text">
+              <span className="ask-label">{b.label}</span>
+              {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
+              {b.description && <span className="ask-desc">{b.description}</span>}
+            </span>
+          </button>
+        ))}
+        {canOther && (
+          <button type="button" className="ask-opt" disabled={busy} aria-label={t('Other…')} onClick={() => setOther((text) => text ?? '')}>
+            <kbd aria-hidden="true">{buttons.length + 1}</kbd>
+            <span className="ask-text">
+              <span className="ask-label">{t('Other…')}</span>
+            </span>
+          </button>
+        )}
+        {canOther && other !== null && (
+          <OtherField text={other} busy={busy} onText={setOther} onSend={() => press({ question: wait.next, other })} onClose={() => setOther(null)} />
+        )}
+        {question?.multiSelect && (
+          <>
+            <ul className="ask-multi">
+              {question.options.map((o, i) => (
+                <li key={i}>
+                  <span className="ask-label">{o.label}</span>
+                  {o.description && <span className="ask-desc">{o.description}</span>}
+                </li>
+              ))}
+            </ul>
+            <p className="ask-note">{t('Answer in writing below')}</p>
+          </>
+        )}
+        {wait.idle && <p className="ask-note">{t('It has been waiting for you a while')}</p>}
+        {sending && <span className="quick-sent">{t('Sending…')}</span>}
+        {result?.text && result.sent && <span className="quick-sent">{result.text}</span>}
+        {result?.text && !result.sent && result.choice && (
+          <ReplyProblem workspaceId={workspaceId} what={result.text} gone={result.gone === true} cant={t('The agent is still waiting for your answer.')} onRetry={() => press(result.choice!)} onReopened={() => setResult(null)} />
+        )}
+      </div>
+      {/* Outside the card: its number keys must never see what is typed in a modal. */}
+      {stop && modal === 'approve' && (
+        <ApprovalModal
+          workspaceId={workspaceId}
+          question={question!.question}
+          onApprove={() => {
+            setModal(null)
+            press({ option: stop.approve, question: stop.question })
+          }}
+          onHalt={() => {
+            setModal(null)
+            press({ option: stop.halt, question: stop.question })
+          }}
+          onEdit={() => setModal('edit')}
+          onClose={() => setModal(null)}
+        />
       )}
-      {canOther && other !== null && (
-        <OtherField text={other} busy={busy} onText={setOther} onSend={() => press({ question: wait.next, other })} onClose={() => setOther(null)} />
-      )}
-      {question?.multiSelect && (
-        <>
-          <ul className="ask-multi">
-            {question.options.map((o, i) => (
-              <li key={i}>
-                <span className="ask-label">{o.label}</span>
-                {o.description && <span className="ask-desc">{o.description}</span>}
-              </li>
-            ))}
-          </ul>
-          <p className="ask-note">{t('Answer in writing below')}</p>
-        </>
-      )}
-      {wait.idle && <p className="ask-note">{t('It has been waiting for you a while')}</p>}
-      {sending && <span className="quick-sent">{t('Sending…')}</span>}
-      {result?.text && result.sent && <span className="quick-sent">{result.text}</span>}
-      {result?.text && !result.sent && result.choice && (
-        <ReplyProblem workspaceId={workspaceId} what={result.text} gone={result.gone === true} cant={t('The agent is still waiting for your answer.')} onRetry={() => press(result.choice!)} onReopened={() => setResult(null)} />
-      )}
-    </div>
+      {modal === 'edit' && <DocModal workspaceId={workspaceId} part="spec" onClose={() => setModal(null)} />}
+    </>
   )
 }
