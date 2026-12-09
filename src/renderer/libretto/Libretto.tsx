@@ -173,6 +173,7 @@ export function Libretto() {
                 {t('Queue')}
               </button>
             </div>
+            <p className="lbhint">{t('⌘↩ queues the idea. It commits only its file, on the repo’s current branch.')}</p>
             {queueError !== null && (
               <p className="notice" role="alert">
                 {queueError}

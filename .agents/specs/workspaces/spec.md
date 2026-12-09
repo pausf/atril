@@ -475,6 +475,16 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - In a call with several questions, an Other… answer moves on to the next question like an option does; on the call's last question it also submits the call.
 - Seen in the real app against a fake `claude` that draws a selector with a «Type something else» row and records the keys it receives: the card shows Other…, the field takes the person's words, and the fake's record shows the entry's number, the text and Enter, with no other input.
 
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- The top bar's chip reads «Jira: sin conectar» while there is no token.
+- Every Spanish mention of the terminal is feminine and the header label of the terminal pane goes through `t()`.
+- A QA row with one step says «1 paso».
+- «Ver cómo» has one «Cerrar»; the bug form says «Rellenado con lo que vio el agente.» and, without Jira, that Jira could create it, with «Abrir Ajustes».
+- Tareas without Jira shows what connecting gives, a «Conecta Jira» button that lands on the Jira row open, and «Nueva tarea» still working; no counter, no «Actualizar».
+- Avisos with nothing stored shows what will arrive there and neither «Marcar todo leído» nor the filters.
+- The Libretto idea box says «⌘↩ encola» and what queuing commits.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1066,6 +1076,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** free text for a multiSelect question; free text on a permission or a turn end (the composer is for those); Automático and numbered Mac replies picking Other…; a multi-line answer; a «Chat about this» entry; remembering a draft across questions or reloads; reading Claude Code's screen for anything but the retry's «is my text there»; the same stale-index weakness for a plain option's «Try again» (it predates this change); the fake `claude` and fake shell (outside the repo).
 
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+**In:** `src/renderer/components/SessionChip.tsx`, `Workspace.tsx`; `src/renderer/qa/QaScreen.tsx`, `QaHow.tsx`, `QaBug.tsx`; `src/renderer/inbox/Inbox.tsx`; `.agents/specs/flow-status` (F39); `src/renderer/settings/navigation.ts`, `Ajustes.tsx`; `src/renderer/App.tsx` (the context value and the open flag); `src/renderer/avisos/Avisos.tsx`; `src/renderer/libretto/Libretto.tsx`; `src/renderer/styles.css` (one hint class, tokens only); `src/preload/i18n-es.ts`; the tests named in the criteria; the criteria in `workspaces`, `work-inbox` and `avisos` at landing; one «Last landed» entry in `CLAUDE.md`.
+
+**Out:** the other tour findings (6, 22, 24, 26 …); the tutorial text; a plural system in `t()` (one case, one ternary); `ConnectInSettings` (still used by other screens); naming the branch in the Libretto hint; Tareas' counter for a failing Jira; hiding the chip.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1437,6 +1453,13 @@ Texts through `t()`.
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an error is `Problem` (what happened, what it stops, one fixing button).
 - `CLAUDE.md` is 6950 bytes and W235 caps it at 7000: the line under «Untested» and landing's own «Last landed» entry fit only if the builder trims prose first (Decision log).
 - `answerAgent` stays one function: no wait inside it (W339 lives in `answerLanded`).
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- The tests run in Spanish (the mock's default); a text must be asserted in Spanish.
+- No new IPC, no main-process change.
+- `CLAUDE.md` is 6976 bytes under W235's 7000 cap: landing drops the oldest «Last landed» entry to fit.
 
 ## Prior decisions
 
@@ -3515,6 +3538,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (box 2) Escape in the field does not stop propagation and focus is not restored after an error → A: accepted: the global Escape handlers belong to modals and panels that are not open together with a card's field in practice, and «Try again» is its own button; reported in phase 7 (assumed).
 - Q: (cold review) the `CLAUDE.md` bytes? → A: it is 6950 against W235's 7000. Landing adds a «Last landed» entry and drops the oldest (about even) and this change adds a line under «Untested» (under 250 bytes): the builder trims prose in «Untested with real data» until `wc -c` is under 7000, removing no claim (assumed).
 
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- 2026-12-09, brief: reuse existing texts and components; one button for Jira in Tareas, the same «Abrir Ajustes» wording MR already uses for the bug form's link.
+- 2026-12-09: I3 (Tareas without Jira shows «Conecta Jira en Ajustes» with a link) is amended by W726–W728.
+
+#### Alternatives that lost
+
+- (B) a plural-aware `t()`: more machinery than the one case needs.
+- (C) `openSettings(section)` taking an argument: `openSettings` is passed directly as an `onClick`, so it would receive the click event.
+- (D) dropping the chip for #5: it is the click target the tutorial points at.
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane (several visible promises change, I3 among them); no question asked, the brief settles every fork (assumed).
+- Q: #5 «Jira: not connected» or drop the chip? → A: reuse the existing text «Jira: not connected» / «Jira: sin conectar» (the sidebar summary's key); the chip stays, because it is the click target to Ajustes and the tutorial points at it (assumed). If wrong: the chip hides while not connected.
+- Q: the tutorial's step text still says «Not connected»? → A: left as is; it names the idea, and the chip still starts with «Jira: not connected». Changing the key would change a tutorial promise outside this brief (assumed).
+- Q: #16 which texts? → A: the only masculine use is the Spanish of `Back to the terminal ⌘⇧E`; the header label becomes `t('terminal')` with the Spanish «terminal» (same word, so it now only travels through the i18n scan) (assumed).
+- Q: #21 which «Close» survives in `QaHow`? → A: the bottom, primary one, beside «Mark as bug»; Escape and the focus trap (`useModalKeys`) still close it (assumed). `QaBug`'s header «Close» and its «Cancel» are different buttons and stay.
+- Q: #21 «Prellenado» → A: «Rellenado con lo que vio el agente.» (key `Filled in with what the agent saw.`); it replaces the old key (assumed).
+- Q: #21 when does `QaBug` mention Jira? → A: only when no Jira token is saved. Saved without a board hides «Create in Jira» as today and says nothing new (assumed). The link is `openSettings` from the navigation context and closes the form first.
+- Q: #23 «opens Settings' Jira connection directly» → A: the navigation context gets an optional `openJiraSettings`; the app switches to Ajustes and Ajustes opens the Jira row expanded (the form), reset when the person leaves Ajustes (assumed). Rejected: scrolling to it, because the row is already first in Conexiones.
+- Q: #23 which states hide the counter and «Refresh»? → A: only `unconfigured` (no token). A connected Jira that fails keeps both: the problem is shown with its own retry (I29) (assumed).
+- Q: #25 what counts as empty? → A: no stored notices at all. A filter cannot produce an empty list while the filter chips exist, so the list-with-filter case is unchanged (assumed).
+- Q: #39 name the branch in the hint? → A: no; the state read does not carry it. The hint says «the repo's current branch» (assumed). Claim checked in `queueIdea`: it commits `docs(queue): capture <name>` with the file as pathspec.
+- Q: ids and files? → A: W720–W731 here (workspaces) and in `spec-work-inbox.md`/`spec-avisos.md`; I3 is amended (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4762,3 +4810,22 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- **W720** While no Jira token is saved, the top bar's session chip shall read «Jira: sin conectar»; with a token it shall read as before (the account, with its «Jira» tag). Ceiling: one test holds both states.
+  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and says when nothing is connected
+- **W721** Every Spanish text that names the terminal shall use the feminine; F39's button reads «Volver a la terminal ⌘⇧E» (F39 amended in `spec-flow-status.md`). The pane's header label going through `t('terminal')` is a code rule (S16), checked by the i18n scan, not by this criterion.
+  Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
+- **W722** A QA criterion row whose entry has one step shall say «1 paso» in its summary, and one with several «{n} pasos».
+  Proof: src/renderer/qa-screen.test.ts a criterion row says 1 paso
+- **W723** The «Ver cómo» dialog shall hold exactly one button named «Cerrar», which closes it.
+  Proof: src/renderer/qa-screen.test.ts a criterion shows how it was tested
+- **W724** The bug form's subtitle shall read «Rellenado con lo que vio el agente.»
+  Proof: src/renderer/qa-screen.test.ts a failed criterion becomes a bug
+- **W725** While no Jira token is saved, the bug form shall say «Con Jira conectado podrías crearlo allí.» with a button «Abrir Ajustes» that closes the form and opens Ajustes; with a token saved, while the status is still being read, or if reading it fails, the line and the button shall be absent. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-screen.test.ts a bug form without Jira says Jira could create it
+- **W730** The idea box of the Libretto screen shall show, under it, «⌘↩ encola la idea. Hace un commit solo de su archivo, en la rama actual del repo.», directly under the box's row and above any queue error
+  Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
+
+W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live in `spec-work-inbox.md`, `spec-avisos.md` and `spec-flow-status.md`. The chip's text has no criterion in settings (S8 names no text).

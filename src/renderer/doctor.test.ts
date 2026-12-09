@@ -46,7 +46,7 @@ describe('doctor chip', () => {
 
   it('no problems means no chip', async () => {
     render(createElement(TopBar, { problems: [] }))
-    await screen.findByText('Sin conectar')
+    await screen.findByText('Jira: sin conectar')
     expect(screen.queryByText(/por instalar/)).toBeNull()
   })
 

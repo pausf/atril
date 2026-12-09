@@ -25,7 +25,7 @@ export function SessionChip({ refreshOn }: { refreshOn?: unknown }) {
   }, [refreshOn])
 
   if (status === null) return null
-  const label = status.saved ? status.account || 'Jira' : t('Not connected')
+  const label = status.saved ? status.account || 'Jira' : t('Jira: not connected')
   return (
     <button className="chip session" data-tour="session" onClick={openSettings} title={t('Your session · Settings')}>
       {status.saved && (

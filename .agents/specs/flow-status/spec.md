@@ -705,7 +705,7 @@ Aterrizado**.
   3 seconds while it shows, skipping a tick while one is pending.
   Proof: src/renderer/flow/boxes.test.ts the checklist shows each box with its code
 - **F39** When the person presses «⤢ Ampliar» on a box's code, the centre shall show that box's files and the chosen
-  file's diff as text in place of the terminal, which stays mounted but hidden, with «Volver al terminal ⌘⇧E»;
+  file's diff as text in place of the terminal, which stays mounted but hidden, with «Volver a la terminal ⌘⇧E»;
   pressing it shall bring the terminal back with its focus.
   Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
 - **F40** Trabajo → Ampliar código (⌘⇧E) shall open the current box's code as F39 and, pressed again, close it;

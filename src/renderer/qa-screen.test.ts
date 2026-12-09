@@ -190,11 +190,12 @@ describe('qa screen', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(how)
 
-    // «Cerrar» too; a passing criterion marks no step as failing.
+    // W723: one «Cerrar», at the bottom; a passing criterion marks no step as failing.
     await user.click(within(rowOf('W1')).getByRole('button', { name: 'Ver cómo' }))
     const pass1 = await screen.findByRole('dialog', { name: /W1/ })
     expect(pass1.textContent).not.toContain('Falló aquí')
-    await user.click(within(pass1).getAllByRole('button', { name: 'Cerrar' }).at(-1)!)
+    expect(within(pass1).getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1)
+    await user.click(within(pass1).getByRole('button', { name: 'Cerrar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
@@ -210,7 +211,9 @@ describe('qa screen', () => {
     await user.click(open1)
     const form = await screen.findByRole('dialog', { name: 'Marcar como bug' })
 
-    // Prefilled: title, steps, environment, criterion; all of it editable.
+    // Filled in: title, steps, environment, criterion; all of it editable (W724).
+    expect(within(form).getByText('Rellenado con lo que vio el agente.')).toBeTruthy()
+    expect(within(form).queryByRole('button', { name: 'Abrir Ajustes' })).toBeNull()
     const title = within(form).getByLabelText('Título') as HTMLInputElement
     expect(title.value).toBe('QA feat/pf-1: esperaba sábado 14, sale viernes 13')
     const steps = within(form).getByLabelText('Pasos') as HTMLTextAreaElement
@@ -235,6 +238,27 @@ describe('qa screen', () => {
     await user.click(within(form).getAllByRole('button', { name: 'Cerrar' })[0]!)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(open1)
+  })
+
+  it('a criterion row says 1 paso', async () => {
+    const { api } = await open()
+    await screen.findByText(W1)
+    api.setReport(A, report({ entries: [pass, fail, { id: 'W3', status: 'pass', note: '', steps: [{ text: 'Abrir /checkout', ms: 1000 }] }], at: 2000 }))
+    await settle(3000)
+    await waitFor(() => expect(within(rowOf('W3')).getByText('1 paso · 1 s')).toBeTruthy())
+    expect(rowOf('W1').textContent).toContain('3 pasos')
+  })
+
+  it('a bug form without Jira says Jira could create it', async () => {
+    const { user } = await open({ jira: { saved: false } })
+    await screen.findByText(W1)
+    await user.click(within(rowOf('W2')).getByRole('button', { name: 'Marcar como bug' }))
+    const form = await screen.findByRole('dialog', { name: 'Marcar como bug' })
+    expect(within(form).getByText('Con Jira conectado podrías crearlo allí.')).toBeTruthy()
+    expect(within(form).queryByRole('button', { name: 'Crear en Jira' })).toBeNull()
+    await user.click(within(form).getByRole('button', { name: 'Abrir Ajustes' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
   })
 
   it('a bug reaches the agent or says why not', async () => {

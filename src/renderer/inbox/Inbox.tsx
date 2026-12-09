@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { InboxResult, JiraIssue } from '../../preload/api'
-import { ConnectInSettings } from '../settings/ConnectInSettings'
 import { NavigationContext } from '../settings/navigation'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
@@ -67,13 +66,17 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
   const t = useT()
   // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
+  // With no token there is nothing to count or refresh; «New task» still works (I26).
+  const connected = !(result && 'error' in result && result.error === 'unconfigured')
   return (
     <section className="tasks-screen" data-tour="tasks">
       <h1>
-        {t('Tasks')} <span className="n">{issues.length}</span>
-        <button className="refresh" onClick={() => void refresh()} disabled={loading}>
-          {loading ? t('Updating…') : t('Refresh')}
-        </button>
+        {t('Tasks')} {connected && <span className="n">{issues.length}</span>}
+        {connected && (
+          <button className="refresh" onClick={() => void refresh()} disabled={loading}>
+            {loading ? t('Updating…') : t('Refresh')}
+          </button>
+        )}
         <button className="refresh" onClick={onNewTask} data-tour="new-task">
           {t('New task')}
         </button>
@@ -118,7 +121,7 @@ interface TaskActions {
 }
 
 function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: InboxResult | null; issues: JiraIssue[]; onRetry: () => void } & TaskActions) {
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const t = useT()
   if (!result) return <div className="empty">{t('Loading your Jira tasks…')}</div>
   if ('error' in result) {
@@ -134,7 +137,10 @@ function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: I
       )
     return (
       <div className="empty" role="alert">
-        <ConnectInSettings service="Jira" />
+        <p>{t('Connect Jira to see your open tasks here and start each one with its own branch and Libretto. “New task” works without Jira too.')}</p>
+        <button className="btn p" onClick={openJiraSettings ?? openSettings}>
+          {t('Connect Jira')}
+        </button>
       </div>
     )
   }

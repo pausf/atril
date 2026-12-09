@@ -5543,3 +5543,8 @@ button.skct[aria-pressed='true'] {
     visibility: hidden;
   }
 }
+.lbhint {
+  margin: 4px 2px 0;
+  font-size: 12px;
+  color: var(--sub);
+}

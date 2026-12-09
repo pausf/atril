@@ -151,6 +151,8 @@ describe('libretto screen', () => {
     expect(box.compareDocumentPosition(queued) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(queueButton.compareDocumentPosition(queued) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(queued.textContent).toBe('En cola2')
+    // W730: what ⌘↩ does and what queuing commits, under the box.
+    expect(screen.getByText('⌘↩ encola la idea. Hace un commit solo de su archivo, en la rama actual del repo.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: /^En curso/ }).textContent).toBe('En curso3')
   })
 
