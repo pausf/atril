@@ -6,7 +6,7 @@ import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from '
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** S20, S25, S29, S30: like Jira's row — the token goes in once and is never shown again. */
-export function ForgeCard({ forge }: { forge: ForgeId }) {
+export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }) {
   const t = useT()
   const name = NAME[forge]
   const [status, setStatus] = useState<ForgeStatus | null>(null)
@@ -22,6 +22,9 @@ export function ForgeCard({ forge }: { forge: ForgeId }) {
 
   const refresh = useCallback(async () => setStatus(await window.atril.settings.forge.status(forge)), [forge])
   useEffect(() => void refresh(), [refresh])
+  useEffect(() => {
+    if (reveal) setOpen(true)
+  }, [reveal])
 
   const save = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -55,6 +58,7 @@ export function ForgeCard({ forge }: { forge: ForgeId }) {
       purpose={t('Your MRs, reviews and new repos')}
       state={state}
       saved={status && status.saved}
+      reveal={reveal}
       open={open}
       onToggle={() => {
         setOpen(!open)

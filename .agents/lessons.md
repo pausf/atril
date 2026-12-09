@@ -683,3 +683,6 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · palette-actions · 6
+`src/preload/i18n.test.ts` only counts a catalog text as used when it sits literally in a `t('…')` call, so a key held in a table and translated later reads as unused. Labels that must be said in both languages are stored as `(t) => t('…')` functions and called with the window's translator and with a both-languages one. Rule: for dual-language search, store the label as a function of the translator, not as a key string.

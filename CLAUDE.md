@@ -8,14 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
-words through the selector's last entry (the digit past the last option, the line, Enter); a retry reads the pane and never types the line twice.
+`palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended): ⌘K finds theme, palette, language and «Connect Jira/GitHub/GitLab» in both languages
+(the last three open that Settings row), and each work shows its sidebar state, needs-you first, found by its state words.
 
-Before it, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
-and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
+Before it, `card-free-answer` (8 Dec, issue #25, W640–W651): a question card with options ends with «Other…», answered in your own words through the selector's last entry; a retry reads the pane and never types the line twice.
 
-Before that, `idle-keeps-working` (8 Dec, issue #23, W600–W601, W195/W197 amended): Claude Code's idle reminder no longer turns an agent waiting on its
-background shell into needs-you; any other working state (an Esc leaves no hook) still waits on it.
+Before that, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder adds no activity line, so a finished work's row keeps its last real line.
 
 ## Next
 

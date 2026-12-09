@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useModalKeys } from '../flow/modalKeys'
+import { StateLabel } from '../components/StateLabel'
 import { useT } from '../ui'
 import { filterItems, type ItemKind, type PaletteItem } from './items'
 
@@ -82,6 +83,7 @@ export function Palette({ items, onClose, initialQuery = '' }: Props) {
               onClick={() => run(i)}
             >
               <span className="pl-label">{i.label}</span>
+              {i.state && <StateLabel state={i.state} merged={i.merged} />}
               <span className="pl-kind">{kinds[i.kind]}</span>
             </div>
           ))}

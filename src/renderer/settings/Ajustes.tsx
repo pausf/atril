@@ -9,6 +9,13 @@ import type { BoardSearchResult, JiraBoard, JiraSettingsStatus } from '../../pre
 
 type Phase = 'idle' | 'checking'
 
+export type ConnectionId = 'jira' | 'github' | 'gitlab'
+/** `n` changes each time the palette asks for a row, so asking again reopens a folded one. */
+export interface Reveal {
+  card: ConnectionId
+  n: number
+}
+
 const MIN_LETTERS = 2
 const DEBOUNCE_MS = 300
 
@@ -96,7 +103,7 @@ function BoardField({ board, onPicked }: { board?: JiraBoard; onPicked: () => Pr
   )
 }
 
-function JiraCard() {
+function JiraCard({ reveal }: { reveal?: number }) {
   const t = useT()
   const [status, setStatus] = useState<JiraSettingsStatus | null>(null)
   const [open, setOpen] = useState(false)
@@ -122,6 +129,10 @@ function JiraCard() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  useEffect(() => {
+    if (reveal) setOpen(true)
+  }, [reveal])
 
   const save = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
@@ -170,6 +181,7 @@ function JiraCard() {
       purpose={t('Your tasks, and starting workspaces')}
       state={state}
       saved={status && status.saved}
+      reveal={reveal}
       open={open}
       onToggle={() => {
         setOpen(!open)
@@ -203,7 +215,7 @@ function JiraCard() {
   )
 }
 
-export function Ajustes({ children }: { children?: ReactNode }) {
+export function Ajustes({ children, reveal }: { children?: ReactNode; reveal?: Reveal }) {
   const t = useT()
   return (
     <main className="ajustes">
@@ -217,9 +229,9 @@ export function Ajustes({ children }: { children?: ReactNode }) {
       <div className="ajustes-col">
         <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
           <h3 id="conns-h">{t('Connections')}</h3>
-          <JiraCard />
-          <ForgeCard forge="github" />
-          <ForgeCard forge="gitlab" />
+          <JiraCard reveal={reveal?.card === 'jira' ? reveal.n : undefined} />
+          <ForgeCard forge="github" reveal={reveal?.card === 'github' ? reveal.n : undefined} />
+          <ForgeCard forge="gitlab" reveal={reveal?.card === 'gitlab' ? reveal.n : undefined} />
         </section>
         <Repos />
         <Fallos />

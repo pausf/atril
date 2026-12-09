@@ -1,4 +1,7 @@
-import type { JiraIssue, MrLists, WorkspaceView } from '../../preload/api'
+import type { AgentState, JiraIssue, MrLists, Palette, Theme, WorkspaceView } from '../../preload/api'
+import { stateOf } from '../agents'
+import { translate, type LangChoice } from '../../preload/i18n'
+import type { ConnectionId } from '../settings/Ajustes'
 import type { Screen } from '../components/Rail'
 
 export type ItemKind = 'screen' | 'action' | 'workspace' | 'mr' | 'task'
@@ -8,13 +11,19 @@ export interface PaletteItem {
   kind: ItemKind
   label: string
   run: () => void
+  /** Hidden text the query also matches: the label in both languages (W741). */
+  search?: string
+  /** Workspaces only: drawn beside the label as the sidebar writes it (W744). */
+  state?: AgentState
+  merged?: boolean
 }
 
 export const MAX_SHOWN = 50
 
 export interface PaletteSources {
-  t: (key: string) => string
+  t: Say
   workspaces: WorkspaceView[]
+  states: Record<string, AgentState>
   mrs: MrLists | null
   issues: JiraIssue[]
   go: (s: Screen) => void
@@ -26,35 +35,62 @@ export interface PaletteSources {
   refreshMrs: () => void
   markAllRead: () => void
   tutorial: () => void
+  setTheme: (theme: Theme) => void
+  setPalette: (palette: Palette) => void
+  setLanguage: (language: LangChoice) => void
+  connect: (card: ConnectionId) => void
 }
+
+type Say = (key: string, vars?: Record<string, string>) => string
+/** A label as a function of the translator, so the same text is said in the window's language and, for search, in both. */
+type Say1 = (t: Say) => string
+/** A text in English and in Spanish, whichever language the window speaks. */
+const both: Say = (key, vars) => (['en', 'es'] as const).map((l) => translate(l, key, vars)).join(' ')
+const STATE_KEYS: Record<AgentState, string> = { working: 'working', 'needs-you': 'needs you', done: 'done@@state', paused: 'paused', stopped: 'stopped' }
 
 /** Screens, actions, workspaces, MRs, tasks: every item runs the handler its own control runs (W57). */
 export function paletteItems(s: PaletteSources): PaletteItem[] {
   const { t } = s
-  const screens: [Screen, string][] = [
-    ['work', t('Work')],
-    ['tasks', t('Tasks')],
-    ['mr', t('MR')],
-    ['libretto', t('Libretto')],
-    ['qa', t('QA')],
-    ['avisos', t('Notices')],
-    ['skills', t('Skills')],
-    ['settings', t('Settings')]
+  const screens: [Screen, Say1][] = [
+    ['work', (t) => t('Work')],
+    ['tasks', (t) => t('Tasks')],
+    ['mr', (t) => t('MR')],
+    ['libretto', (t) => t('Libretto')],
+    ['qa', (t) => t('QA')],
+    ['avisos', (t) => t('Notices')],
+    ['skills', (t) => t('Skills')],
+    ['settings', (t) => t('Settings')]
   ]
-  const actions: [string, string, () => void][] = [
-    ['new-work', t('New work'), s.newWork],
-    ['new-task', t('New task'), s.newTask],
-    ['refresh-mrs', t('Refresh MRs'), s.refreshMrs],
-    ['mark-read', t('Mark notices read'), s.markAllRead],
-    ['tutorial', t('Tutorial'), s.tutorial]
+  const actions: [string, Say1, () => void][] = [
+    ['new-work', (t) => t('New work'), s.newWork],
+    ['new-task', (t) => t('New task'), s.newTask],
+    ['refresh-mrs', (t) => t('Refresh MRs'), s.refreshMrs],
+    ['mark-read', (t) => t('Mark notices read'), s.markAllRead],
+    ['tutorial', (t) => t('Tutorial'), s.tutorial],
+    ['theme-light', (t) => t('Light theme'), () => s.setTheme('light')],
+    ['theme-dark', (t) => t('Dark theme'), () => s.setTheme('dark')],
+    ['theme-auto', (t) => t('Auto theme'), () => s.setTheme('auto')],
+    ['palette-original', (t) => t('Original palette'), () => s.setPalette('original')],
+    ['palette-grafito', (t) => t('Graphite palette'), () => s.setPalette('grafito')],
+    ['lang-es', (t) => t('Language: {name}', { name: 'Español' }), () => s.setLanguage('es')], // i18n-ignore
+    ['lang-en', (t) => t('Language: {name}', { name: 'English' }), () => s.setLanguage('en')],
+    ['lang-system', (t) => t('Language: {name}', { name: t('System') }), () => s.setLanguage('system')],
+    ['connect-jira', (t) => t('Connect Jira@@action'), () => s.connect('jira')],
+    ['connect-github', (t) => t('Connect GitHub'), () => s.connect('github')],
+    ['connect-gitlab', (t) => t('Connect GitLab'), () => s.connect('gitlab')]
   ]
+  // Stable: only a work that needs you moves, to the front of the works (W745).
+  const works = [...s.workspaces].sort((a, b) => Number(s.states[b.id] === 'needs-you') - Number(s.states[a.id] === 'needs-you'))
   const r = s.mrs
   // The same MR can sit in Mías and Sigo at once.
   const mrs = r ? [...new Map([...r.mine, ...r.review, ...r.following].map((m) => [m.url, m])).values()] : []
   return [
-    ...screens.map(([id, label]): PaletteItem => ({ id: `screen:${id}`, kind: 'screen', label, run: () => s.go(id) })),
-    ...actions.map(([id, label, run]): PaletteItem => ({ id: `action:${id}`, kind: 'action', label, run })),
-    ...s.workspaces.map((w): PaletteItem => ({ id: `ws:${w.id}`, kind: 'workspace', label: `${w.branch} · ${w.repoId}`, run: () => s.openWorkspace(w.id) })),
+    ...screens.map(([id, say]): PaletteItem => ({ id: `screen:${id}`, kind: 'screen', label: say(t), search: say(both), run: () => s.go(id) })),
+    ...actions.map(([id, say, run]): PaletteItem => ({ id: `action:${id}`, kind: 'action', label: say(t), search: say(both), run })),
+    ...works.map((w): PaletteItem => {
+      const state = stateOf(s.states, w)
+      return { id: `ws:${w.id}`, kind: 'workspace', label: `${w.branch} · ${w.repoId}`, search: both(w.merged ? 'Merged' : STATE_KEYS[state]), state, merged: w.merged, run: () => s.openWorkspace(w.id) }
+    }),
     ...mrs.map((m): PaletteItem => ({ id: `mr:${m.url}`, kind: 'mr', label: `${m.title} · ${m.project}`, run: () => s.openMr(m.url) })),
     ...s.issues.map((i): PaletteItem => ({ id: `task:${i.key}`, kind: 'task', label: `${i.key} ${i.summary}`, run: () => s.startTask(i) }))
   ]
@@ -65,5 +101,5 @@ const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').to
 /** Every typed word must appear in the label, ignoring case and accents; at most 50 kept. */
 export function filterItems(items: PaletteItem[], query: string): PaletteItem[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
-  return items.filter((i) => words.every((w) => fold(i.label).includes(w))).slice(0, MAX_SHOWN)
+  return items.filter((i) => words.every((w) => fold(`${i.label} ${i.search ?? ''}`).includes(w))).slice(0, MAX_SHOWN)
 }

@@ -3095,6 +3095,10 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pl-item .state {
+  flex: none;
+  font-size: 12px;
+}
 .pl-kind {
   color: var(--sub);
   font-size: 12px;

@@ -10,7 +10,8 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { Workspace } from './components/Workspace'
 import { Setup } from './components/Setup'
-import { Ajustes } from './settings/Ajustes'
+import { Ajustes, type Reveal } from './settings/Ajustes'
+import { useAgentStates } from './agents'
 import { Inbox, useInbox } from './inbox/Inbox'
 import { MrScreen } from './mr/MrScreen'
 import { Libretto } from './libretto/Libretto'
@@ -48,7 +49,9 @@ export function App() {
 }
 
 function Shell() {
-  const { ui, markTutorialSeen, dismissSetup, setLibrettoRepo } = useUi()
+  const { ui, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
+  const states = useAgentStates()
+  const [reveal, setReveal] = useState<Reveal>()
   const t = useT()
   const [tourOpen, setTourOpen] = useState(false)
   const [tourStart, setTourStart] = useState(-1)
@@ -407,6 +410,7 @@ function Shell() {
     paletteItems({
       t,
       workspaces,
+      states,
       mrs: mrs.result,
       issues: inbox.issues,
       go,
@@ -425,7 +429,14 @@ function Shell() {
       newTask: () => setDialog('task'),
       refreshMrs: () => void mrs.refresh(),
       markAllRead: () => avisos.markRead('all'),
-      tutorial: () => setTourOpen(true)
+      tutorial: () => setTourOpen(true),
+      setTheme,
+      setPalette: setUiPalette,
+      setLanguage,
+      connect: (card) => {
+        setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+        setScreen('settings')
+      }
     })
 
   return (
@@ -514,7 +525,7 @@ function Shell() {
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes>
+            <Ajustes reveal={reveal}>
               <Language />
               <Notifications />
             </Ajustes>

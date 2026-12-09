@@ -475,6 +475,12 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - In a call with several questions, an Other… answer moves on to the next question like an option does; on the call's last question it also submits the call.
 - Seen in the real app against a fake `claude` that draws a selector with a «Type something else» row and records the keys it receives: the card shows Other…, the field takes the person's words, and the fake's record shows the entry's number, the text and Enter, with no other input.
 
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- Typing «oscuro», «dark», «idioma», «jira», «github», «paleta», «tareas» or «tasks» finds the matching action or screen whichever language the window speaks; running it changes the theme, palette or language, or opens Settings on that connection's row.
+- Each work in the list shows its state as the sidebar writes it, with its colour token; works that need you come first among works; «necesita» finds them.
+- Seen in the real app when it starts: ⌘K, «oscuro», Enter turns the app dark; ⌘K, «jira» opens Settings on Jira.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1066,6 +1072,14 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** free text for a multiSelect question; free text on a permission or a turn end (the composer is for those); Automático and numbered Mac replies picking Other…; a multi-line answer; a «Chat about this» entry; remembering a draft across questions or reloads; reading Claude Code's screen for anything but the retry's «is my text there»; the same stale-index weakness for a plain option's «Try again» (it predates this change); the fake `claude` and fake shell (outside the repo).
 
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+**In:** `src/renderer/palette/items.ts`, `Palette.tsx`, `palette.test.ts`; `src/renderer/App.tsx` (sources, the reveal nonce, `useAgentStates`); `src/renderer/settings/Ajustes.tsx`, `Forges.tsx`, `Connection.tsx` (the reveal); `src/renderer/styles.css` (the state beside the label, tokens only); `src/preload/i18n-es.ts` (new texts); `.agents/specs`, `CLAUDE.md`.
+
+**Settings spec:** `src/renderer/settings/**` belongs to `settings`; the reveal is a prop on its rows and changes none of its criteria (assumed), noted here and not amended there.
+
+**Out:** palette items for every Settings control (notifications, repos, crash reports); a `>` commands mode; fuzzy ranking; showing the state of MRs or tasks; moving works that need you above screens; a new IPC.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1437,6 +1451,14 @@ Texts through `t()`.
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an error is `Problem` (what happened, what it stops, one fixing button).
 - `CLAUDE.md` is 6950 bytes and W235 caps it at 7000: the line under «Untested» and landing's own «Last landed» entry fit only if the builder trims prose first (Decision log).
 - `answerAgent` stays one function: no wait inside it (W339 lives in `answerLanded`).
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; no state colour is invented: `StateLabel` is reused.
+- Hidden search text never shows; a query still needs every word (W55); at most 50 shown.
+- The theme, palette and language items call exactly the functions Settings' controls call (`useUi`).
+- Settings' cards load their own status; revealing must not call anything new.
+- `CLAUDE.md` stays under W235's 7000 bytes.
 
 ## Prior decisions
 
@@ -3515,6 +3537,36 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (box 2) Escape in the field does not stop propagation and focus is not restored after an error → A: accepted: the global Escape handlers belong to modals and panels that are not open together with a card's field in practice, and «Try again» is its own button; reported in phase 7 (assumed).
 - Q: (cold review) the `CLAUDE.md` bytes? → A: it is 6950 against W235's 7000. Landing adds a «Last landed» entry and drops the oldest (about even) and this change adds a line under «Untested» (under 250 bytes): the builder trims prose in «Untested with real data» until `wc -c` is under 7000, removing no claim (assumed).
 
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: reuse setters and navigation, no new IPC.
+- 2026-12-09: order, hidden search text, reveal nonce as in the Decision log (assumed).
+- W55 and W57 are amended below; none of their other words change.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| One item per language | Doubles the list, shows the wrong language |
+| A `>` commands mode | A second grammar for 11 items |
+| A new IPC to open a card | The window owns navigation |
+| DOM-poking the Connect button after navigating | Races the mount; a prop is testable |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: behaviour W55–W57 promise only partly; new criteria, red proofs first (assumed).
+- Q: «searchable in both languages' visible text» means? → A: every static item (screens, actions) carries hidden search text, its label in English and in Spanish, matched with the same every-word, accent- and case-blind rule; the visible label stays the window's language (assumed). If wrong: match only the visible label.
+- Q: which items? → A: the existing five screens' eight entries and five actions stay; new actions: Light theme, Dark theme, Auto theme, Original palette, Graphite palette, Language: Español, Language: English, Language: System, Connect Jira, Connect GitHub, Connect GitLab (assumed). Palettes are exactly those `Appearance` offers (`original`, `grafito`).
+- Q: what do the theme, palette and language items run? → A: `useUi()`'s `setTheme`, `setPalette`, `setLanguage`, the same functions Settings' buttons call: no new IPC (assumed).
+- Q: «Connect …» opens which card, and how? → A: Settings with that connection's row expanded and scrolled into view (the row's own Connect/Manage press), by a `reveal` nonce held in App and passed down `Ajustes` → card → `ConnectionRow`; it works when Settings is already open (assumed). Label is «Connect Jira» even when already connected: the row then shows its Manage body.
+- Q: state wording and colours? → A: the item renders the same `StateLabel` the sidebar uses (icon, wording, `.state.<state>` token colours, «Merged» for a merged work), computed with the same `stateOf` over the same `status` feed (assumed).
+- Q: order? → A: inside the workspaces group, needs-you first, every other state keeps the list's order (stable); the group stays after screens and actions, so an empty box still shows screens first (assumed). If wrong: put the needing works before the screens.
+- Q: is the state searchable? → A: yes: the state's words in both languages are hidden search text of the work, so «necesita» or «needs you» finds the works that need you (assumed).
+- Q: `status.list` once more in App? → A: yes, `useAgentStates()` in App, a second subscriber like the sidebar's; no new IPC (assumed).
+- Q: (phase 5 fork) approach? → A: extend `PaletteItem` with `search?: string` (hidden text) and `state?`/`merged?`; the filter tests label plus search; (assumed, recommended).
+  - Rejected: one item per language: doubles the list and shows the wrong language.
+  - Rejected: a separate «commands» mode (`>`): a second input grammar for 11 items.
+  - Rejected: new IPC to open a Settings card: the window already owns navigation.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -3783,22 +3835,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   shall do nothing.
   Proof: src/main/i18n.test.ts main speaks the chosen language
   Proof: src/renderer/palette/palette.test.ts command k opens the palette and runs an item
-- **W55** The palette shall list the five screens, every workspace («{branch} · {repo}»), every MR of
-  the latest listing («{title} · {project}»), every Jira task already loaded («{key} {title}») and the
-  actions Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos and Tutorial; typing shall
-  keep only the items whose text contains every typed word, ignoring case and accents; the list shall
-  show at most 50 after filtering (the first 50 with an empty box).
-  (The proof asserts the five screens and one item of each other kind with an empty box, a two-word
-  query matching across accents and case, and 60 tasks cut to 50.)
+- **W55** The palette shall list the five screens, the actions Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos and Tutorial (W740's settings actions follow them), every workspace («{branch} · {repo}», W744, W745), every MR of the latest listing («{title} · {project}») and every Jira task already loaded («{key} {title}»); typing shall keep only the items whose text, or hidden search text in either language (W741, W746), contains every typed word, ignoring case and accents; the list shall show at most 50 after filtering (the first 50 with an empty box). (The proof asserts the screens, the actions, one item of each other kind with an empty box, a two-word query matching across accents and case, and 60 tasks cut to 50.)
   Proof: src/renderer/palette/palette.test.ts the palette filters by every word
 - **W56** ↓ and ↑ shall move the highlight, wrapping at both ends; Enter shall run the highlighted item
   and close the palette; Escape shall close it and give focus back to where it was.
   Proof: src/renderer/palette/palette.test.ts the palette moves with the keyboard
-- **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects
-  it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas,
-  and each action runs its button's handler.
+- **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas, each action runs its button's handler, and a theme, palette or language item sets it as Settings' button does (W742, W743).
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
-
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
 - **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
@@ -4762,3 +4805,20 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- **W740** With an empty box, after W55's items the palette shall list the actions Light theme, Dark theme, Auto theme, Original palette, Graphite palette, «Language: Español», «Language: English», «Language: System», Connect Jira, Connect GitHub and Connect GitLab, in that order, after Tutorial and before the works, written in the window's language (Spanish: Tema claro, Tema oscuro, Tema automático, Paleta original, Paleta grafito, «Idioma: Español», «Idioma: English», «Idioma: Sistema», Conectar Jira, Conectar GitHub, Conectar GitLab; the language names are each language's own, in both windows). The five screens are the eight entries Trabajo to Ajustes.
+  Proof: src/renderer/palette/palette.test.ts the palette lists settings actions
+- **W741** When the box holds words of an item's label in either language, whichever language the window speaks, the palette shall keep the item: «oscuro» and «dark» keep the dark-theme action, «idioma» and «language» the three language actions, «tasks» and «tareas» the Tareas screen and «jira» the Connect Jira action; every typed word must still match: «dark claro» keeps no item, because no item's text holds both. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/palette/palette.test.ts the palette finds actions in both languages
+- **W742** Running the theme, palette or language items shall call `ui.set` with the chosen value (`{ theme: 'dark' }`, `{ theme: 'light' }`, `{ theme: 'auto' }`, `{ palette: 'grafito' }`, `{ palette: 'original' }`, `{ language: 'en' }`, `{ language: 'es' }`, `{ language: 'system' }`), through the same functions Settings' controls call. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/palette/palette.test.ts theme palette and language items set their value
+- **W743** Running Connect Jira, Connect GitHub or Connect GitLab shall show Settings with that connection's row expanded (its `aria-expanded` true once its status has loaded) and leave every other row as it was, both from another screen and when Settings is already open with the row folded.
+  Proof: src/renderer/palette/palette.test.ts connect items open their settings row
+- **W744** Each workspace item shall show its state beside its label as the sidebar writes it (`StateLabel`: working, needs you, done, paused, stopped, or Merged for a merged work, with the `.state.<state>` class), while its label stays «{branch} · {repo}».
+  Proof: src/renderer/palette/palette.test.ts a work shows its state
+- **W745** Among the workspace items, those whose state is needs-you shall come first, every other keeping the workspaces' own order, with an empty box and after filtering alike; screens and actions stay before the works. The order is computed when the palette renders; a state change while it is open reorders on the next render and keeps the highlight index (assumed).
+  Proof: src/renderer/palette/palette.test.ts works that need you come first
+- **W746** The words of a work's state, in both languages («needs you»/«necesita», «working»/«trabajando», «stopped»/«parado», «done»/«terminado», «paused»/«en pausa», «Merged»/«Fusionado»), shall be search text of that work only (a merged work answers to «Merged»/«Fusionada» and not to its agent's state), so «necesita» keeps the works that need you and no screen, action, MR or task.
+  Proof: src/renderer/palette/palette.test.ts a work is found by its state
