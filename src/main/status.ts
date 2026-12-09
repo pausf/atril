@@ -427,6 +427,18 @@ export async function resumeAgent(id: string, run: Runner = defaultRun): Promise
   return { ok: true }
 }
 
+/** W913: `/compact` typed into an agent that waits at its prompt; never on its own. */
+export async function compactAgent(id: string, run: Runner = defaultRun): Promise<QuickAnswer> {
+  const blocked = await orProblem(() => readState('workspaces'))
+  if ('error' in blocked) return { error: blocked.error }
+  const ws = await liveWorkspace(id, run)
+  if (!ws) return gone()
+  const state = await hookState(ws.session)
+  const atPrompt = state === 'done' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
+  if (!atPrompt) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
+  return (await sendText(ws.paneId, '/compact', run)) ? { ok: true } : gone()
+}
+
 export interface StatusOptions {
   run?: Runner
   onChange: (id: string, state: AgentState) => void

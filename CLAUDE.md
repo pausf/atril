@@ -11,7 +11,7 @@ below point at files on Pau's disk, not in the repo.
 `agent-going-round` (9 Dec, idea «Avisar si un agente da vueltas», W930–W935): the same failing Bash 3 times in a row (hook memory from
 `PostToolUseFailure`, now registered) puts «Atascado en <cmd>» with «Pausar» on the row and header, and one `stuck` notice on the «Te pregunta» row.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists what changed since you left it.
+Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» from 70 % of the agent's window, accent and «Compactar» from 90 %.
 
 ## Next
 
@@ -33,6 +33,7 @@ Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a 
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules
