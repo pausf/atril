@@ -161,7 +161,7 @@ describe('new work dialog', () => {
       if (refusal.fix === 'settings') settingsCalls++
       api(() => undefined)
       render(withNav(createElement(WorkspaceList, { workspaces: [ws], selected: null, onSelect: () => undefined, onRemove: async () => refusal, onForget: async () => ({ ok: true as const }) })))
-      await user.click(screen.getByRole('button', { name: 'Quitar feat/x' }))
+      await user.click(screen.getByRole('button', { name: 'Cerrar trabajo feat/x' }))
       await press(refusal)
       expectDone(refusal, settingsCalls)
       cleanup()

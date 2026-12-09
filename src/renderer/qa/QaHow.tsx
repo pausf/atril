@@ -23,9 +23,6 @@ export function QaHow({ criterion, entry, shots, onClose, onBug }: { criterion: 
       <div className="dlg qa-dlg" role="dialog" aria-modal="true" aria-labelledby="qa-how-title" ref={dialog} tabIndex={-1}>
         <div className="qa-dhead">
           <h3 id="qa-how-title">{t('{id} · how the agent tested it', { id: criterion.id })}</h3>
-          <button type="button" className="btn" onClick={onClose}>
-            {t('Close')}
-          </button>
         </div>
         <p className="qa-sub">{criterion.text}</p>
         {framed.length > 0 && (

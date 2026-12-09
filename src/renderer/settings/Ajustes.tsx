@@ -5,9 +5,17 @@ import { Fallos } from '../crash/Fallos'
 import { Appearance } from '../components/Appearance'
 import { ForgeCard } from './Forges'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
-import type { BoardSearchResult, JiraBoard, JiraSettingsStatus } from '../../preload/api'
+import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus } from '../../preload/api'
+import { rejection } from '../components/Problem'
 
 type Phase = 'idle' | 'checking'
+
+export type ConnectionId = 'jira' | 'github' | 'gitlab'
+/** `n` changes each time the palette asks for a row, so asking again reopens a folded one. */
+export interface Reveal {
+  card: ConnectionId
+  n: number
+}
 
 const MIN_LETTERS = 2
 const DEBOUNCE_MS = 300
@@ -96,14 +104,15 @@ function BoardField({ board, onPicked }: { board?: JiraBoard; onPicked: () => Pr
   )
 }
 
-function JiraCard() {
+function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }) {
   const t = useT()
   const [status, setStatus] = useState<JiraSettingsStatus | null>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [replacing, setReplacing] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<string | undefined>()
+  const [fix, setFix] = useState<CredentialFix | undefined>()
   const [tried, setTried] = useState(false)
   const [site, setSite] = useState('')
   const [email, setEmail] = useState('')
@@ -115,7 +124,9 @@ function JiraCard() {
       setStatus(await window.atril.settings.jira.status())
     } catch (err) {
       setStatus({ saved: false })
-      setError(String(err))
+      // W658: the sentence is ours; the rejection goes folded.
+      setError(t("I couldn't read your Jira connection."))
+      setDetail(rejection(err))
     }
   }, [])
 
@@ -123,9 +134,15 @@ function JiraCard() {
     void refresh()
   }, [refresh])
 
+  useEffect(() => {
+    if (reveal) setOpen(true)
+  }, [reveal])
+
   const save = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setError(null)
+    setDetail(undefined)
+    setFix(undefined)
     setTried(true)
     if (!site || !email || !token) return
     setPhase('checking')
@@ -134,6 +151,7 @@ function JiraCard() {
       if ('error' in r) {
         setError(r.error)
         setDetail(r.detail)
+        setFix(r.fix)
         return
       }
       setToken('')
@@ -141,7 +159,8 @@ function JiraCard() {
       setReplacing(false)
       await refresh()
     } catch (err) {
-      setError(String(err))
+      setError(t("I couldn't check the Jira token. It was not saved."))
+      setDetail(rejection(err))
     } finally {
       setPhase('idle')
     }
@@ -170,6 +189,7 @@ function JiraCard() {
       purpose={t('Your tasks, and starting workspaces')}
       state={state}
       saved={status && status.saved}
+      reveal={reveal}
       open={open}
       onToggle={() => {
         setOpen(!open)
@@ -194,6 +214,7 @@ function JiraCard() {
           }
           error={error}
           detail={detail}
+          fix={fix}
           checking={phase === 'checking'}
           onCancel={replacing ? () => setReplacing(false) : undefined}
           onSubmit={(e) => void save(e)}
@@ -203,7 +224,7 @@ function JiraCard() {
   )
 }
 
-export function Ajustes({ children }: { children?: ReactNode }) {
+export function Ajustes({ children, reveal, jiraOpen = false }: { children?: ReactNode; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
   return (
     <main className="ajustes">
@@ -217,9 +238,9 @@ export function Ajustes({ children }: { children?: ReactNode }) {
       <div className="ajustes-col">
         <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
           <h3 id="conns-h">{t('Connections')}</h3>
-          <JiraCard />
-          <ForgeCard forge="github" />
-          <ForgeCard forge="gitlab" />
+          <JiraCard reveal={reveal?.card === 'jira' ? reveal.n : undefined} startOpen={jiraOpen} />
+          <ForgeCard forge="github" reveal={reveal?.card === 'github' ? reveal.n : undefined} />
+          <ForgeCard forge="gitlab" reveal={reveal?.card === 'gitlab' ? reveal.n : undefined} />
         </section>
         <Repos />
         <Fallos />

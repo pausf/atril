@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { NextItem, WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
-import { overviewOrder, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
+import { isStopped, overviewOrder, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { stagesOf } from '../flow/stages'
-import { runningCount, useSubagents } from '../subagents'
+import { subagentCount, useSubagents } from '../subagents'
 import { useT } from '../ui'
 import { Icon } from './Icon'
 import { StateLabel } from './StateLabel'
@@ -62,7 +62,9 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
           const flow = flows[w.id]
           const stage = STAGES.find((s) => s.name === flow?.stage)
           const act = latest[w.id]
-          const running = runningCount(subs[w.id])
+          // W701: a stopped work's subagents were cut and its last line is the past.
+          const stopped = isStopped(states, w)
+          const running = subagentCount(t, subs[w.id], stopped)
           return (
             <div className={`ov-card ${state}`} key={w.id}>
               <button
@@ -93,7 +95,7 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
                   <span className="ov-act">
                     {act ? (
                       <>
-                        <span className="ov-act-text">{localiseActivity(act.text, t)}</span>
+                        <span className="ov-act-text">{stopped ? t('Last: {text}', { text: localiseActivity(act.text, t) }) : localiseActivity(act.text, t)}</span>
                         <span className="ov-ago">{ago(t, act.at, now)}</span>
                       </>
                     ) : (
@@ -101,7 +103,7 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
                     )}
                   </span>
                 )}
-                {running > 0 && <span className="ov-subs">{running === 1 ? t('1 subagent') : t('{n} subagents', { n: running })}</span>}
+                {running && <span className={stopped ? 'ov-subs cut' : 'ov-subs'}>{running}</span>}
               </button>
               {/* Outside the card's button: answering must not open it (W82). */}
               {state === 'needs-you' && (

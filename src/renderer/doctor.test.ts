@@ -46,7 +46,7 @@ describe('doctor chip', () => {
 
   it('no problems means no chip', async () => {
     render(createElement(TopBar, { problems: [] }))
-    await screen.findByText('Sin conectar')
+    await screen.findByText('Jira: sin conectar')
     expect(screen.queryByText(/por instalar/)).toBeNull()
   })
 
@@ -108,5 +108,22 @@ describe('doctor install', () => {
       fireEvent(window, new Event('focus'))
     })
     expect(doctor.mock.calls.length).toBe(after)
+  })
+
+  it('a doctor that could not check offers to check again', async () => {
+    mockSystemTheme(false)
+    mockApi()
+    const doctor = vi.fn().mockRejectedValueOnce(new Error("Error invoking remote method 'atril:doctor': Error: spawn ENOENT")).mockResolvedValue([])
+    window.atril.doctor = doctor
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: '1 herramienta por instalar' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.querySelector('b')!.textContent).toBe('No he podido comprobar tus herramientas.')
+    expect(alert.textContent).toContain('No sé qué herramientas te faltan.')
+    expect(alert.querySelector('code')!.textContent).toBe('spawn ENOENT')
+    await user.click(within(alert).getByRole('button', { name: 'Volver a comprobar' }))
+    await waitFor(() => expect(doctor).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '1 herramienta por instalar' })).toBeNull())
   })
 })

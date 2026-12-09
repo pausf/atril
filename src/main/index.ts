@@ -37,7 +37,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { createSecretStore } from './credentials/store'
+import { createSecretStore, openKeychain } from './credentials/store'
 import { installCrashHooks } from './crash/hooks'
 import { createCrash, OFFICIAL_REPO } from './crash/send'
 import { jiraSettings } from './credentials/jira'
@@ -440,6 +440,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:settings:jira:pickBoard', (_e, board: { id: unknown; name: unknown } | null) =>
     jiraCreds.pickBoard(board && { id: Number(board.id), name: String(board.name) })
   )
+  ipcMain.handle('atril:settings:openKeychain', async () => void (await openKeychain(run)))
   ipcMain.handle('atril:settings:openTokenPage', () =>
     shell.openExternal('https://id.atlassian.com/manage-profile/security/api-tokens')
   )

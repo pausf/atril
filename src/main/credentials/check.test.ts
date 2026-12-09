@@ -18,6 +18,13 @@ describe('checkJira', () => {
     expect(await checkJira({ ...creds, site: 'http://x.atlassian.net' }, reply(200))).toHaveProperty('error')
   })
 
+  it('a rejected jira token names the cause and points at the token page', async () => {
+    expect(await checkJira(creds, reply(401))).toEqual({ error: 'Jira ha rechazado tu token. No se ha guardado.', detail: 'HTTP 401', fix: 'token' })
+    expect(await checkJira(creds, reply(403))).toEqual({ error: 'Jira no te deja ver esto con ese token. No se ha guardado.', detail: 'HTTP 403', fix: 'token' })
+    // Any other status: W150's sentence, no token button.
+    expect(await checkJira(creds, reply(503))).toEqual({ error: 'Jira está fallando ahora mismo. No se ha guardado.', detail: 'HTTP 503' })
+  })
+
   it('network failure names the cause and folds the code', async () => {
     const failing = (code?: string) =>
       (async () => {

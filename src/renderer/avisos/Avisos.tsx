@@ -126,27 +126,31 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
     <section className="tasks-screen avisos" data-tour="avisos">
       <h1>
         {t('Notices')}
-        <button className="refresh" onClick={() => avisos.markRead('all')} disabled={avisos.unread === 0}>
-          {t('Mark all read')}
-        </button>
+        {avisos.items.length > 0 && (
+          <button className="refresh" onClick={() => avisos.markRead('all')} disabled={avisos.unread === 0}>
+            {t('Mark all read')}
+          </button>
+        )}
       </h1>
       <p className="lead">{t('What changed in your MRs and your agents since last time.')}</p>
-      <div className="seg avisos-filter" role="group" aria-label={t('Filter by kind')}>
-        <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>
-          {t('All')}
-        </button>
-        {kinds.map((k) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {label[k]}
+      {avisos.items.length > 0 && (
+        <div className="seg avisos-filter" role="group" aria-label={t('Filter by kind')}>
+          <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>
+            {t('All')}
           </button>
-        ))}
-      </div>
+          {kinds.map((k) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {label[k]}
+            </button>
+          ))}
+        </div>
+      )}
       {said && (
         <p className="notice" role="status">
           {said}
         </p>
       )}
-      {shown.length === 0 && <div className="empty">{t('No notices.')}</div>}
+      {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
       <ul className="avisos-list" aria-label={t('Notices')}>
         {shown.map((n) => {
           const detail = (n.kind === 'ask' || n.kind === 'done') && n.detail ? localiseActivity(n.detail, t) : null

@@ -66,7 +66,7 @@ describe('the collision radar', () => {
     expect(row('PF-3').querySelector('.ws-act')?.textContent).toBe('Claude te necesita')
     expect(row('PF-1').querySelector('.ws-act')).toBeNull()
     expect(row('PF-1').textContent).not.toContain('te necesita')
-    expect(row('PF-1').querySelector('.ws-remove')?.textContent).toBe('Quitar')
+    expect(row('PF-1').querySelector('.ws-close')?.textContent).toBe('Cerrar trabajo…')
   })
 
   it('a row with shared criterion ids says which and with whom', async () => {

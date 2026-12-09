@@ -24,7 +24,8 @@ const highlighted = (): string => list().querySelector('[aria-selected="true"] .
 
 // A stopped workspace: a live one would mount xterm, which jsdom cannot run.
 const data = () => ({
-  workspaces: [workspace('aaaaaaa1', 'feat/festivos', false)],
+  workspaces: [workspace('aaaaaaa1', 'feat/festivos', false), workspace('bbbbbbb2', 'fix/iva', false)],
+  states: { bbbbbbb2: 'needs-you' as const },
   mrs: lists({ review: [mr(GH, 'Envío con IVA')] }),
   issues: [issue('PF-10', 'todo', 'Días festivos de Madrid'), issue('PF-11', 'todo', 'Festivos sin días')],
   repos
@@ -71,7 +72,7 @@ describe('command palette', () => {
     const user = userEvent.setup()
     act(() => api.menu({ kind: 'palette' }))
 
-    // Screens, actions, workspaces, MRs, tasks, in that order.
+    // Screens, actions, workspaces (needs-you first), MRs, tasks, in that order.
     expect(labels()).toEqual([
       'Trabajo',
       'Tareas',
@@ -86,6 +87,18 @@ describe('command palette', () => {
       'Actualizar MR',
       'Marcar avisos leídos',
       'Tutorial',
+      'Tema claro',
+      'Tema oscuro',
+      'Tema automático',
+      'Paleta original',
+      'Paleta grafito',
+      'Idioma: Español',
+      'Idioma: English',
+      'Idioma: Sistema',
+      'Conectar Jira',
+      'Conectar GitHub',
+      'Conectar GitLab',
+      'fix/iva · web',
       'feat/festivos · web',
       'Envío con IVA · acme/web',
       'PF-10 Días festivos de Madrid',
@@ -112,9 +125,9 @@ describe('command palette', () => {
     render(createElement(App))
     await vi.waitFor(() => expect(many.mrApi.list).toHaveBeenCalled())
     act(() => many.menu({ kind: 'palette' }))
-    await vi.waitFor(() => expect(labels()).toContain('PF-136 Tarea 36'))
+    await vi.waitFor(() => expect(labels()).toContain('PF-125 Tarea 25'))
     expect(labels()).toHaveLength(50)
-    expect(labels()).not.toContain('PF-137 Tarea 37')
+    expect(labels()).not.toContain('PF-126 Tarea 26')
     await user.type(box(), 'tarea')
     expect(labels()).toHaveLength(50)
     expect(labels().slice(0, 3)).toEqual(['Tareas', 'Nueva tarea', 'PF-100 Tarea 0'])
@@ -197,5 +210,138 @@ describe('command palette', () => {
 
     await run('tutorial')
     expect(await screen.findByRole('dialog', { name: 'Bienvenido a Atril' })).toBeTruthy()
+  })
+
+  const open = async (api: Awaited<ReturnType<typeof ready>>, query: string) => {
+    act(() => api.menu({ kind: 'palette' }))
+    await userEvent.setup().type(within(screen.getByRole('dialog')).getByRole('combobox'), query)
+  }
+
+  it('the palette lists settings actions', async () => {
+    const api = await ready()
+    act(() => api.menu({ kind: 'palette' }))
+    const all = labels()
+    const from = all.indexOf('Tutorial') + 1
+    expect(all.slice(from, from + 11)).toEqual([
+      'Tema claro', 'Tema oscuro', 'Tema automático', 'Paleta original', 'Paleta grafito',
+      'Idioma: Español', 'Idioma: English', 'Idioma: Sistema', 'Conectar Jira', 'Conectar GitHub', 'Conectar GitLab'
+    ])
+    expect(all[from + 11]).toBe('fix/iva · web')
+  })
+
+  it('the palette finds actions in both languages', async () => {
+    const api = await ready()
+    for (const [q, want] of [
+      ['oscuro', ['Tema oscuro']],
+      ['dark', ['Tema oscuro']],
+      ['idioma', ['Idioma: Español', 'Idioma: English', 'Idioma: Sistema']],
+      ['language', ['Idioma: Español', 'Idioma: English', 'Idioma: Sistema']],
+      ['tasks', ['Tareas']],
+      ['jira', ['Conectar Jira']],
+      ['dark claro', []]
+    ] as const) {
+      await open(api, q)
+      expect(labels(), q).toEqual(want)
+      await userEvent.setup().keyboard('{Escape}')
+    }
+    // The same in an English window: the labels are English, the Spanish words still find them.
+    cleanup()
+    const en = mockApi({ ...data(), ui: { language: 'en' } })
+    render(createElement(App))
+    await vi.waitFor(() => expect(en.mrApi.list).toHaveBeenCalled())
+    await open(en as never, 'oscuro')
+    const shown = within(screen.getByRole('dialog')).getAllByRole('option').map((o) => o.querySelector('.pl-label')?.textContent)
+    expect(shown).toEqual(['Dark theme'])
+  })
+
+  it('theme palette and language items set their value', async () => {
+    const api = await ready()
+    for (const [q, patch] of [
+      ['tema oscuro', { theme: 'dark' }],
+      ['tema claro', { theme: 'light' }],
+      ['tema automatico', { theme: 'auto' }],
+      ['paleta grafito', { palette: 'grafito' }],
+      ['paleta original', { palette: 'original' }],
+      ['idioma english', { language: 'en' }],
+      ['idioma español', { language: 'es' }],
+      ['idioma sistema', { language: 'system' }]
+    ] as const) {
+      await open(api, `${q}{Enter}`)
+      await vi.waitFor(() => expect(api.ui.set).toHaveBeenLastCalledWith(patch), { timeout: 2000 })
+    }
+    await vi.waitFor(() => expect(document.documentElement.dataset['palette']).toBe('original'))
+  })
+
+  it('connect items open their settings row', async () => {
+    const api = await ready()
+    const row = (name: string): HTMLElement => screen.getByRole('region', { name })
+    const expanded = (name: string): string | null => within(row(name)).getAllByRole('button')[0]!.getAttribute('aria-expanded')
+
+    await open(api, 'conectar jira{Enter}')
+    expect(rail(/Ajustes/).getAttribute('aria-current')).toBe('page')
+    await vi.waitFor(() => expect(expanded('Jira')).toBe('true'))
+    expect(expanded('GitHub')).toBe('false')
+    expect(expanded('GitLab')).toBe('false')
+
+    // Already on Settings with the row folded again: it opens once more.
+    await userEvent.setup().click(within(row('Jira')).getAllByRole('button')[0]!)
+    expect(expanded('Jira')).toBe('false')
+    await open(api, 'conectar jira{Enter}')
+    await vi.waitFor(() => expect(expanded('Jira')).toBe('true'))
+
+    await open(api, 'conectar github{Enter}')
+    await vi.waitFor(() => expect(expanded('GitHub')).toBe('true'))
+    await open(api, 'conectar gitlab{Enter}')
+    await vi.waitFor(() => expect(expanded('GitLab')).toBe('true'))
+  })
+
+  it('a work shows its state', async () => {
+    const api = await ready()
+    act(() => api.menu({ kind: 'palette' }))
+    const opt = (label: string): HTMLElement => within(list()).getAllByRole('option').find((o) => o.querySelector('.pl-label')?.textContent === label)!
+    const needs = opt('fix/iva · web').querySelector('.state')
+    expect(needs?.className).toContain('needs-you')
+    expect(needs?.textContent?.trim()).toBe('te necesita')
+    const stopped = opt('feat/festivos · web').querySelector('.state')
+    expect(stopped?.className).toContain('stopped')
+    expect(stopped?.textContent?.trim()).toBe('parado')
+    expect(opt('Ajustes').querySelector('.state')).toBeNull()
+    expect(opt('Envío con IVA · acme/web').querySelector('.state')).toBeNull()
+  })
+
+  it('works that need you come first', async () => {
+    const api = await ready()
+    act(() => api.menu({ kind: 'palette' }))
+    const works = labels().filter((l) => l.endsWith('· web'))
+    expect(works).toEqual(['fix/iva · web', 'feat/festivos · web'])
+    await userEvent.setup().type(box(), 'web')
+    expect(labels()).toEqual(['fix/iva · web', 'feat/festivos · web', 'Envío con IVA · acme/web'])
+  })
+
+  it('a work is found by its state', async () => {
+    const api = await ready()
+    await open(api, 'necesita')
+    expect(labels()).toEqual(['fix/iva · web'])
+    await userEvent.setup().clear(box())
+    await userEvent.setup().type(box(), 'needs you')
+    expect(labels()).toEqual(['fix/iva · web'])
+    await userEvent.setup().clear(box())
+    await userEvent.setup().type(box(), 'parado')
+    expect(labels()).toEqual(['feat/festivos · web'])
+    await userEvent.setup().clear(box())
+    await userEvent.setup().type(box(), 'stopped')
+    expect(labels()).toEqual(['feat/festivos · web'])
+  })
+
+  it('a merged work says Merged and is found by it, not by its agent state', async () => {
+    const api = mockApi({ workspaces: [{ ...workspace('ccccccc3', 'feat/hecho', false), merged: true }], states: { ccccccc3: 'needs-you' } })
+    render(createElement(App))
+    await screen.findAllByText('feat/hecho')
+    await open(api, 'fusionada')
+    expect(labels()).toEqual(['feat/hecho · web'])
+    expect(list().querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
+    await userEvent.setup().clear(box())
+    await userEvent.setup().type(box(), 'necesita')
+    expect(labels()).toEqual([])
   })
 })

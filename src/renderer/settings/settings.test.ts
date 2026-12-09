@@ -175,6 +175,6 @@ describe('session chip', () => {
 
     api.jira.status.mockResolvedValue({ saved: false })
     render(createElement(TopBar, { problems: [] }))
-    expect(await screen.findByRole('button', { name: 'Sin conectar' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Jira: sin conectar' })).toBeTruthy()
   })
 })

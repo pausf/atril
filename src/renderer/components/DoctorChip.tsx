@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ToolReport } from '../../preload/api'
 import { useT } from '../ui'
+import { Problem } from './Problem'
 
-export function DoctorChip({ problems, openRequest = 0 }: { problems: ToolReport[]; openRequest?: number }) {
+export function DoctorChip({ problems, openRequest = 0, onRecheck }: { problems: ToolReport[]; openRequest?: number; onRecheck?: () => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
@@ -50,27 +51,32 @@ export function DoctorChip({ problems, openRequest = 0 }: { problems: ToolReport
       </button>
       {open && (
         <div className="popover" role="dialog" aria-label={t('Missing tools')}>
-          {problems.map((p) => (
-            <div className="doctor-item" key={p.tool}>
-              <b>{p.tool}</b>
-              <span className="doctor-problem">{p.problem}</span>
-              {p.install && (
-                <span className="doctor-cmd">
-                  <code>{p.install}</code>
-                  <button className="btn" onClick={() => copy(p.install)}>
-                    {copied === p.install ? t('Copied') : t('Copy')}
-                  </button>
-                  {installs[p.tool] !== 'running' && (
-                    <button className="btn p" onClick={() => install(p.tool)}>
-                      {t('Install')}
+          {problems.map((p) =>
+            p.tool === 'doctor' ? (
+              // W659: the doctor itself failed: nothing to install, only to check again.
+              <Problem key={p.tool} what={p.problem ?? ''} cant={t("I don't know which tools you are missing.")} fix={t('Check again')} onFix={onRecheck} detail={p.detail ?? ''} />
+            ) : (
+              <div className="doctor-item" key={p.tool}>
+                <b>{p.tool}</b>
+                <span className="doctor-problem">{p.problem}</span>
+                {p.install && (
+                  <span className="doctor-cmd">
+                    <code>{p.install}</code>
+                    <button className="btn" onClick={() => copy(p.install)}>
+                      {copied === p.install ? t('Copied') : t('Copy')}
                     </button>
-                  )}
-                </span>
-              )}
-              {installs[p.tool] === 'running' && <span className="doctor-problem">{t('Installing in Terminal…')}</span>}
-              {installs[p.tool] !== undefined && installs[p.tool] !== 'running' && <span className="doctor-error" role="alert">{installs[p.tool]}</span>}
-            </div>
-          ))}
+                    {installs[p.tool] !== 'running' && (
+                      <button className="btn p" onClick={() => install(p.tool)}>
+                        {t('Install')}
+                      </button>
+                    )}
+                  </span>
+                )}
+                {installs[p.tool] === 'running' && <span className="doctor-problem">{t('Installing in Terminal…')}</span>}
+                {installs[p.tool] !== undefined && installs[p.tool] !== 'running' && <span className="doctor-error" role="alert">{installs[p.tool]}</span>}
+              </div>
+            )
+          )}
         </div>
       )}
     </span>

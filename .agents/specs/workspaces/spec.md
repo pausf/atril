@@ -475,6 +475,33 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - In a call with several questions, an Other… answer moves on to the next question like an option does; on the call's last question it also submits the call.
 - Seen in the real app against a fake `claude` that draws a selector with a «Type something else» row and records the keys it receives: the card shows Other…, the field takes the person's words, and the fake's record shows the entry's number, the text and Enter, with no other input.
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- No screen named in the audit shows git's stderr or Electron's «Error invoking remote method» as its sentence: each says what happened in plain words, what that stops, offers one button that fixes it, and folds the raw words under «Ver detalle».
+- A failed git step in Libretto offers «Abrir en Terminal» at the repo.
+- A reply that could not reach a gone agent offers «Volver a abrir», which reopens it the way the stopped bar does.
+- A token Jira, GitHub or GitLab rejects offers the page where a new one is made; a Keychain that is not available offers to open Keychain Access.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+A work whose agent has stopped reads as stopped everywhere it is shown: its sidebar row and its «Todos» card show its unfinished subagents as cut off in grey and its last action as «Lo último: …»; the right panel shows those subagents with «✕» and «cortado», with no clock running. Each row's close action is a button inside its card called «Cerrar trabajo…» (or «Cerrar trabajo» when nothing is running), with the same confirmation and refusals as before.
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- The top bar's chip reads «Jira: sin conectar» while there is no token.
+- Every Spanish mention of the terminal is feminine and the header label of the terminal pane goes through `t()`.
+- A QA row with one step says «1 paso».
+- «Ver cómo» has one «Cerrar»; the bug form says «Rellenado con lo que vio el agente.» and, without Jira, that Jira could create it, with «Abrir Ajustes».
+- Tareas without Jira shows what connecting gives, a «Conecta Jira» button that lands on the Jira row open, and «Nueva tarea» still working; no counter, no «Actualizar».
+- Avisos with nothing stored shows what will arrive there and neither «Marcar todo leído» nor the filters.
+- The Libretto idea box says «⌘↩ encola» and what queuing commits.
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- Typing «oscuro», «dark», «idioma», «jira», «github», «paleta», «tareas» or «tasks» finds the matching action or screen whichever language the window speaks; running it changes the theme, palette or language, or opens Settings on that connection's row.
+- Each work in the list shows its state as the sidebar writes it, with its colour token; works that need you come first among works; «necesita» finds them.
+- Seen in the real app when it starts: ⌘K, «oscuro», Enter turns the app dark; ⌘K, «jira» opens Settings on Jira.
+
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
 - «Qué me toca» is always one line: the agents that need you (oldest first, up to 3, then «+n»), then one chip «1 tarea por empezar ›» / «{n} tareas por empezar ›» that opens Tareas, then «⌘↩ siguiente».
@@ -1075,6 +1102,31 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** free text for a multiSelect question; free text on a permission or a turn end (the composer is for those); Automático and numbered Mac replies picking Other…; a multi-line answer; a «Chat about this» entry; remembering a draft across questions or reloads; reading Claude Code's screen for anything but the retry's «is my text there»; the same stale-index weakness for a plain option's «Try again» (it predates this change); the fake `claude` and fake shell (outside the repo).
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+**In:** `src/main/libretto.ts`, `src/main/workspaces.ts` (`openWorktree`'s `prepare` may answer a refusal), `src/main/status.ts`, `src/main/credentials/check.ts`, `src/main/credentials/forge.ts`, `src/main/credentials/store.ts`, `src/main/credentials/jira.ts`, `src/main/index.ts` (the `openKeychain` IPC), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/Problem.tsx` (the `rejection` helper), `src/renderer/libretto/Libretto.tsx`, `src/renderer/inbox/StartDialog.tsx`, `src/renderer/inbox/OwnTaskDialog.tsx`, `src/renderer/inbox/Inbox.tsx`, `src/renderer/App.tsx`, `src/renderer/components/DoctorChip.tsx`, `src/renderer/components/TopBar.tsx`, `src/renderer/skills/SkillNewDialog.tsx`, `src/renderer/settings/Repos.tsx`, `src/renderer/settings/Ajustes.tsx`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Forges.tsx`, `src/renderer/components/Composer.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/mockApi.ts`, and their tests.
+
+**Out:** audit items 1–5 and 8 (other changes); `Skills.tsx`, `SkillDetail.tsx`, `HarnessCard.tsx`, `Refine.tsx`, `Notifications.tsx` (already a `Problem` with the rejection in the detail); the FlowPanel's «Dividir en MRs encadenadas» gone reply (keeps «Volver a intentar»); main's plain refusals that already have no raw words (e.g. «Esa idea no existe»), which keep their current place; telling main's plain sentences apart from raw ones in a rejection; `gitBroken` in Libretto; Mac notification replies (`fromAnswer`, N3), `qa-report` and lenses, which use `replyGone` as a string and stay as they are.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+**In:** `src/renderer/components/WorkspaceList.tsx`, `AgentsOverview.tsx`, `src/renderer/subagents.ts`, `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/App.tsx` (the `stopped` prop), `src/renderer/styles.css`, `src/preload/i18n-es.ts`; tests `src/renderer/stopped.test.ts` (new), `closework.test.ts`, `subagents.test.ts`, `activity.test.ts`, `settings/language.test.ts`, `flow/subagents.test.ts`, and the tests that find the close button by its old name or class (`sidebar.test.ts`, `radar.test.ts`, `newwork.test.ts`, `statefiles.test.ts`); `spec-flow-status.md` (F27, F28 amended); `bocetos/novedades.html`, `bocetos/fase1-nucleo.html` and a photo (local only).
+**Out (named):** regenerating `.agents/specs/README.md` by hand (the landing's `libretto wiki` does it); rewriting activity verbs into the past tense; a duration for a cut subagent; marking subagents ended in main's records (the window decides from the work's state; a reopened work's old unended entries read as running again, as today); the «⋯» menu; finding #10 (refusal texts and buttons); changing which works close without asking.
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+**In:** `src/renderer/components/SessionChip.tsx`, `Workspace.tsx`; `src/renderer/qa/QaScreen.tsx`, `QaHow.tsx`, `QaBug.tsx`; `src/renderer/inbox/Inbox.tsx`; `.agents/specs/flow-status` (F39); `src/renderer/settings/navigation.ts`, `Ajustes.tsx`; `src/renderer/App.tsx` (the context value and the open flag); `src/renderer/avisos/Avisos.tsx`; `src/renderer/libretto/Libretto.tsx`; `src/renderer/styles.css` (one hint class, tokens only); `src/preload/i18n-es.ts`; the tests named in the criteria; the criteria in `workspaces`, `work-inbox` and `avisos` at landing; one «Last landed» entry in `CLAUDE.md`.
+
+**Out:** the other tour findings (6, 22, 24, 26 …); the tutorial text; a plural system in `t()` (one case, one ternary); `ConnectInSettings` (still used by other screens); naming the branch in the Libretto hint; Tareas' counter for a failing Jira; hiding the chip.
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+**In:** `src/renderer/palette/items.ts`, `Palette.tsx`, `palette.test.ts`; `src/renderer/App.tsx` (sources, the reveal nonce, `useAgentStates`); `src/renderer/settings/Ajustes.tsx`, `Forges.tsx`, `Connection.tsx` (the reveal); `src/renderer/styles.css` (the state beside the label, tokens only); `src/preload/i18n-es.ts` (new texts); `.agents/specs`, `CLAUDE.md`.
+
+**Settings spec:** `src/renderer/settings/**` belongs to `settings`; the reveal is a prop on its rows and changes none of its criteria (assumed), noted here and not amended there.
+
+**Out:** palette items for every Settings control (notifications, repos, crash reports); a `>` commands mode; fuzzy ranking; showing the state of MRs or tasks; moving works that need you above screens; a new IPC.
+
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
 **In:** `src/renderer/components/NextUpStrip.tsx`, `src/renderer/App.tsx` (the chip's handler), `src/renderer/styles.css` (`.nextup`, `.nx`), `src/renderer/inbox/Inbox.tsx` (row button, status pill), `src/main/jira/inbox.ts` (the link), `src/main/nextup.ts`, `src/main/jira/board.ts` (notice text), `src/main/jira/start.ts` (`command`), `src/preload/api.ts` (comment of `command`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (step text); `src/renderer/tour/Tour.tsx`; tests `src/renderer/nextup.test.ts`, `src/main/nextup.test.ts`, `src/main/jira/inbox.test.ts`, `src/renderer/inbox/inbox.test.ts`, `src/main/jira/start.test.ts`, `src/main/agent.test.ts` (its «shown command» line), `src/renderer/a11y.test.ts` (the Tareas tags count), `src/main/jira/board.test.ts` if it holds the notice text; `CLAUDE.md` «Last landed».
@@ -1452,6 +1504,38 @@ Texts through `t()`.
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an error is `Problem` (what happened, what it stops, one fixing button).
 - `CLAUDE.md` is 6950 bytes and W235 caps it at 7000: the line under «Untested» and landing's own «Last landed» entry fit only if the builder trims prose first (Decision log).
 - `answerAgent` stays one function: no wait inside it (W339 lives in `answerLanded`).
+
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- The detail never holds a token: rejections and stderr come from git or IPC, never from a request carrying the token (S3).
+- `fromAnswer` compares `r.error === replyGone()`: the gone answer keeps that exact `error` and only adds `fix`.
+- `openWorktree` already undoes the folder and the branch when `prepare` refuses (W102): that stays; only the shape of what it answers changes.
+- Electron serialises an IPC rejection as an `Error` whose `message` starts «Error invoking remote method '<channel>': »; jsdom tests have no Electron, so they reject with that text by hand.
+
+- (2026-12-09, work-reviewer) The doctor's problem had no «what it stops»: it now says «No sé qué herramientas te faltan.»; a reopen refusal says W143's consequence, not the reply's.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- Texts through `t()` with the English text as key and the Spanish entry in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: the state and the subagent entries the window already has decide.
+- The close button keeps W136's confirmation, W135's refusals and W187's «Cerrar su trabajo» path (`askClose`).
+- Keyboard: the close button stays a real `<button>` reachable by Tab after its row.
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- The tests run in Spanish (the mock's default); a text must be asserted in Spanish.
+- No new IPC, no main-process change.
+- `CLAUDE.md` is 6976 bytes under W235's 7000 cap: landing drops the oldest «Last landed» entry to fit.
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; no state colour is invented: `StateLabel` is reused.
+- Hidden search text never shows; a query still needs every word (W55); at most 50 shown.
+- The theme, palette and language items call exactly the functions Settings' controls call (`useUi`).
+- Settings' cards load their own status; revealing must not call anything new.
+- `CLAUDE.md` stays under W235's 7000 bytes.
 
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
@@ -3537,6 +3621,122 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (box 2) Escape in the field does not stop propagation and focus is not restored after an error → A: accepted: the global Escape handlers belong to modals and panels that are not open together with a card's field in practice, and «Try again» is its own button; reported in phase 7 (assumed).
 - Q: (cold review) the `CLAUDE.md` bytes? → A: it is 6950 against W235's 7000. Landing adds a «Last landed» entry and drops the oldest (about even) and this change adds a line under «Untested» (under 250 bytes): the builder trims prose in «Untested with real data» until `wc -c` is under 7000, removing no claim (assumed).
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: every error is a `Problem`; reopen through the existing reopen path (W141–W143); ids are the next free W range.
+- 2026-12-09: IPC rejections read as the place's own sentence plus the rejection's text in the detail, prefix removed, with «Volver a intentar» (assumed).
+- 2026-12-09: git failures in Libretto carry `fix: 'terminal'` (assumed).
+- 2026-12-09: a gone reply carries `fix: 'reopen'`; the card and composer reopen with `workspaces.reopen(id, false)` then `openWorkspace(id)` (assumed).
+- 2026-12-09: 401/403 on Jira, GitHub or GitLab carry `fix: 'token'`; Keychain not available carries `fix: 'keychain'` and opens Keychain Access (assumed). S34 is amended.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Strip the prefix and show main's thrown message as the sentence | Main also throws raw Node errors (EACCES …); the screen could not tell them apart. |
+| A `fix: 'retry'` from main for rejections | A rejection never reaches main's answer; only the window sees it. |
+| Reopen inside main when a reply finds the agent gone | Starts an agent the person did not ask for; W141 is a button. |
+| Open the Keychain's own settings pane (`x-apple.systempreferences:`) | There is no pane for the login keychain; Keychain Access is where it is unlocked. |
+
+#### Decision log, answers as given (2026-12-09)
+
+- Q: Where do the new criteria live? → A: W652–W664 keep W ids (Pau's brief), each in the capability that governs its code: W652, W653, W659, W660, W661 in `workspaces` (this file); W654, W655 in `spec-work-inbox.md`; W656 in `spec-skills.md`; W657, W658, W662, W663, W664 plus amended S20 and S34 in `spec-settings.md` (assumed, after the cold review).
+- Q: What does an IPC rejection say? → A: a sentence of the place's own («No he podido …»), what it stops, «Volver a intentar» repeating the same call, and the rejection's text, with Electron's «Error invoking remote method '<channel>': » and a leading «Error: » removed, folded under «Ver detalle». That is K8/K17's and M51's shape (assumed).
+- Q: The «Nueva skill» dialog: main throws plain sentences («Ya hay una skill con ese nombre.») and raw ones (a filesystem error) alike; which shows? → A: the dialog's own sentence, «No he podido crear la skill.», and main's words in the detail; telling the two apart needs main to mark its sentences, which is out (assumed). Ceiling: a name clash now needs one click on «Ver detalle» to read why.
+- Q: A git failure in Libretto: which button? → A: «Abrir en Terminal» at the repo (`workspaces.terminal({ repoId })`), as W131/W132 do for git in a workspace (assumed). `gitBroken` (git missing) is not split out here: the Terminal shows it.
+- Q: How does «Volver a abrir» reach a gone reply? → A: main marks the gone answer `fix: 'reopen'` (`answerAgent`, `composeAgent`, `pauseAgent`, `resumeAgent`); the card and the composer show «Volver a abrir», which calls `workspaces.reopen(id, false)` (W141) and then `NavigationContext.openWorkspace(id)` (re-lists and selects it, so the terminal attaches as after W143's button); a W142 refusal replaces the problem with its own sentence and detail (assumed). The text in the composer stays.
+- Q: The rejected token's button? → A: the button the row's step 1 already has («Crear token en Atlassian / GitHub / GitLab»), repeated under the error, for a 401 or a 403 (the token is wrong or lacks scopes) on Jira, GitHub and GitLab (assumed). Other statuses keep no button: «Guardar y comprobar» is the retry (S34).
+- Q: Jira's non-2xx sentence? → A: W150's sentence for Jira plus «No se ha guardado.», `HTTP <n>` in the detail, the same as S34 does for forges; the number leaves the sentence (assumed).
+- Q: Keychain not available: which button? → A: «Abrir Acceso a Llaveros», which opens macOS's Keychain Access (`open -b com.apple.keychainaccess`) through a new `settings.openKeychain` IPC; after unlocking it the person presses «Guardar y comprobar» again (assumed).
+- Q: The doctor that could not check: which button? → A: «Volver a comprobar», which runs the doctor again; the row's sentence is «No he podido comprobar tus herramientas.» and the rejection goes to the detail (assumed).
+- Q: The quick start from Tareas (one click, no dialog) rejected: where does it show? → A: in Tareas where `startError` shows today, now as a `Problem` with «Volver a intentar» that starts the same task again; main's own refusals there keep their current plain notice (assumed).
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- (2026-12-09, stopped-looks-stopped) A work is stopped when `stateOf` answers `stopped` — the state label's own test — or when it is merged with no session (assumed). The close label instead follows W136's `alive`.
+- (2026-12-09, stopped-looks-stopped) A cut subagent shows no duration: «cortado» and «✕», grey (assumed). Ceiling: when main learns when a session died, a frozen duration can replace it.
+- (2026-12-09, stopped-looks-stopped) The last action of a stopped work keeps the hook's text behind «Lo último: » (assumed); past-tense verbs would need their own table.
+- (2026-12-09, stopped-looks-stopped) The close action is a button inside the row's card, «Cerrar trabajo…» when alive and «Cerrar trabajo» when stopped; accessible name «Cerrar trabajo {branch}» (assumed).
+- (2026-12-09, stopped-looks-stopped) F27/F28 are amended in flow-status; new ids are W (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `!w.alive` as the test | disagrees with the state label for up to one poll; existing tests seed `alive: false` with a working state |
+| Main ends the subagent entries when the session dies | writes records for a display question; a reopened work would lose the truth that they never ended |
+| A «⋯» menu for the close | a popup and its keyboard handling for one item |
+| Close button absolutely positioned on the row | overlaps the full-width activity and radar lines |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: What is «a stopped work» in the window? → A: one whose state reads «parado»: `stateOf(states, w) === 'stopped'` (the status poll says so as soon as tmux has no session, status.ts; with no state file, `!alive`). The same test the state label uses, so the row never says «parado» and «working» at once (assumed). If wrong: `!w.alive` alone, which would also cut a work whose state file still says working for up to one poll.
+- Q: How does a cut subagent look? → A: in the row and the card, «{n} subagentes cortados» («1 subagente cortado») in the secondary grey instead of the blue count; in the panel, «✕» instead of the dot or «✓», «cortado» instead of the time, no clock ticking (assumed: we do not know when it died, so no duration is shown rather than a made-up one). If wrong: a frozen duration to the last activity line.
+- Q: Last action in the past? → A: the latest activity line is prefixed «Lo último: {text}» in the row and the card; the text itself is the hook's and is not rewritten (assumed: turning «Editando» into «Editó» would need a second table of every activity verb). If wrong: a past-tense table in `activity-i18n.ts`.
+- Q: Where does the close action go? → A: a small bordered button at the bottom right inside the row's card: the row button and a footer share one bordered `.ws-card` (a button cannot hold a button) (assumed). Rejected: a «⋯» menu (one more click and a popup to build, for one item). If wrong: the menu.
+- Q: Its name? → A: «Cerrar trabajo…» while the agent is alive (a confirmation follows, W136) and «Cerrar trabajo» while it is stopped (it closes on the first click, so no ellipsis); accessible name «Cerrar trabajo {branch}» in both (assumed). The confirmation and the refusals (W135, W136) stay as they are.
+- Q: Tests whose fixtures used a stopped work to prove live behaviour (`subagents.test.ts` W66 seeded `alive: false` and no state file, which reads «parado»)? → A: the fixture gains `states: working` (jsdom cannot mount xterm for `alive: true`); the assertion is unchanged, and the stopped case is a new test beside it (assumed: W66 now promises the blue count only for a work that is not stopped). The same `states: working` seed went into `activity.test.ts` «feed and row show the latest activity» and `settings/language.test.ts` «claude and jira text stay as written», whose rows are live works; no assertion changed.
+- Q: The panel's subagent criteria F27/F28 live in flow-status with F ids; the change was given W700+? → A: F27 and F28 are amended in `spec-flow-status.md` (an amendment keeps its id); every new criterion is a W id (assumed).
+- Q: (spec-reviewer) The close label follows `alive` and W700 follows `stateOf`: which wins? → A: each keeps its own test on purpose (assumed): the label says «…» exactly when W136 will ask, which is decided by `alive` (whether there is a session to kill); W700 is about what the row reads. A row whose tmux session survives a dead pane can show cut subagents and «Cerrar trabajo…»: accepted, the confirmation is still true there.
+- Q: (spec-reviewer) A merged work whose session died: `stateOf` answers `done`, so it would keep the blue count? → A: it counts as stopped too: W700's test is `stateOf === 'stopped'` or (`merged` and not `alive`), one helper `isStopped` in `agents.ts` used by the row, the card and the panel (assumed).
+- Q: (spec-reviewer) An entry that gets an `endedAt` after the stop? → A: ended wins: «✓» and its duration, as F27 says for any ended entry (assumed).
+- Q: (spec-reviewer) Where does the close sit against a hanging question card? → A: inside `.ws-card`, before the `AgentCard`, so Tab goes row → close → card, and the asking corners move to `.ws-card`; the class is renamed `.ws-remove` → `.ws-close` (assumed).
+- Q: (spec-reviewer) `.agents/specs/README.md` still says «Quitar»? → A: it is generated by `libretto wiki`, which the landing runs; the prose at spec.md lines ~453 and ~1045 is history of earlier changes and is left as written (assumed).
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- 2026-12-09, brief: reuse existing texts and components; one button for Jira in Tareas, the same «Abrir Ajustes» wording MR already uses for the bug form's link.
+- 2026-12-09: I3 (Tareas without Jira shows «Conecta Jira en Ajustes» with a link) is amended by W726–W728.
+
+#### Alternatives that lost
+
+- (B) a plural-aware `t()`: more machinery than the one case needs.
+- (C) `openSettings(section)` taking an argument: `openSettings` is passed directly as an `onClick`, so it would receive the click event.
+- (D) dropping the chip for #5: it is the click target the tutorial points at.
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane (several visible promises change, I3 among them); no question asked, the brief settles every fork (assumed).
+- Q: #5 «Jira: not connected» or drop the chip? → A: reuse the existing text «Jira: not connected» / «Jira: sin conectar» (the sidebar summary's key); the chip stays, because it is the click target to Ajustes and the tutorial points at it (assumed). If wrong: the chip hides while not connected.
+- Q: the tutorial's step text still says «Not connected»? → A: left as is; it names the idea, and the chip still starts with «Jira: not connected». Changing the key would change a tutorial promise outside this brief (assumed).
+- Q: #16 which texts? → A: the only masculine use is the Spanish of `Back to the terminal ⌘⇧E`; the header label becomes `t('terminal')` with the Spanish «terminal» (same word, so it now only travels through the i18n scan) (assumed).
+- Q: #21 which «Close» survives in `QaHow`? → A: the bottom, primary one, beside «Mark as bug»; Escape and the focus trap (`useModalKeys`) still close it (assumed). `QaBug`'s header «Close» and its «Cancel» are different buttons and stay.
+- Q: #21 «Prellenado» → A: «Rellenado con lo que vio el agente.» (key `Filled in with what the agent saw.`); it replaces the old key (assumed).
+- Q: #21 when does `QaBug` mention Jira? → A: only when no Jira token is saved. Saved without a board hides «Create in Jira» as today and says nothing new (assumed). The link is `openSettings` from the navigation context and closes the form first.
+- Q: #23 «opens Settings' Jira connection directly» → A: the navigation context gets an optional `openJiraSettings`; the app switches to Ajustes and Ajustes opens the Jira row expanded (the form), reset when the person leaves Ajustes (assumed). Rejected: scrolling to it, because the row is already first in Conexiones.
+- Q: #23 which states hide the counter and «Refresh»? → A: only `unconfigured` (no token). A connected Jira that fails keeps both: the problem is shown with its own retry (I29) (assumed).
+- Q: #25 what counts as empty? → A: no stored notices at all. A filter cannot produce an empty list while the filter chips exist, so the list-with-filter case is unchanged (assumed).
+- Q: #39 name the branch in the hint? → A: no; the state read does not carry it. The hint says «the repo's current branch» (assumed). Claim checked in `queueIdea`: it commits `docs(queue): capture <name>` with the file as pathspec.
+- Q: ids and files? → A: W720–W731 here (workspaces) and in `spec-work-inbox.md`/`spec-avisos.md`; I3 is amended (assumed).
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: reuse setters and navigation, no new IPC.
+- 2026-12-09: order, hidden search text, reveal nonce as in the Decision log (assumed).
+- W55 and W57 are amended below; none of their other words change.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| One item per language | Doubles the list, shows the wrong language |
+| A `>` commands mode | A second grammar for 11 items |
+| A new IPC to open a card | The window owns navigation |
+| DOM-poking the Connect button after navigating | Races the mount; a prop is testable |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: behaviour W55–W57 promise only partly; new criteria, red proofs first (assumed).
+- Q: «searchable in both languages' visible text» means? → A: every static item (screens, actions) carries hidden search text, its label in English and in Spanish, matched with the same every-word, accent- and case-blind rule; the visible label stays the window's language (assumed). If wrong: match only the visible label.
+- Q: which items? → A: the existing five screens' eight entries and five actions stay; new actions: Light theme, Dark theme, Auto theme, Original palette, Graphite palette, Language: Español, Language: English, Language: System, Connect Jira, Connect GitHub, Connect GitLab (assumed). Palettes are exactly those `Appearance` offers (`original`, `grafito`).
+- Q: what do the theme, palette and language items run? → A: `useUi()`'s `setTheme`, `setPalette`, `setLanguage`, the same functions Settings' buttons call: no new IPC (assumed).
+- Q: «Connect …» opens which card, and how? → A: Settings with that connection's row expanded and scrolled into view (the row's own Connect/Manage press), by a `reveal` nonce held in App and passed down `Ajustes` → card → `ConnectionRow`; it works when Settings is already open (assumed). Label is «Connect Jira» even when already connected: the row then shows its Manage body.
+- Q: state wording and colours? → A: the item renders the same `StateLabel` the sidebar uses (icon, wording, `.state.<state>` token colours, «Merged» for a merged work), computed with the same `stateOf` over the same `status` feed (assumed).
+- Q: order? → A: inside the workspaces group, needs-you first, every other state keeps the list's order (stable); the group stays after screens and actions, so an empty box still shows screens first (assumed). If wrong: put the needing works before the screens.
+- Q: is the state searchable? → A: yes: the state's words in both languages are hidden search text of the work, so «necesita» or «needs you» finds the works that need you (assumed).
+- Q: `status.list` once more in App? → A: yes, `useAgentStates()` in App, a second subscriber like the sidebar's; no new IPC (assumed).
+- Q: (phase 5 fork) approach? → A: extend `PaletteItem` with `search?: string` (hidden text) and `state?`/`merged?`; the filter tests label plus search; (assumed, recommended).
+  - Rejected: one item per language: doubles the list and shows the wrong language.
+  - Rejected: a separate «commands» mode (`>`): a second input grammar for 11 items.
+  - Rejected: new IPC to open a Settings card: the window already owns navigation.
+
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
 - 2026-12-09: agents first, at most 3 chips, the tasks as one counted chip that opens Tareas (assumed).
@@ -3845,22 +4045,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   shall do nothing.
   Proof: src/main/i18n.test.ts main speaks the chosen language
   Proof: src/renderer/palette/palette.test.ts command k opens the palette and runs an item
-- **W55** The palette shall list the five screens, every workspace («{branch} · {repo}»), every MR of
-  the latest listing («{title} · {project}»), every Jira task already loaded («{key} {title}») and the
-  actions Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos and Tutorial; typing shall
-  keep only the items whose text contains every typed word, ignoring case and accents; the list shall
-  show at most 50 after filtering (the first 50 with an empty box).
-  (The proof asserts the five screens and one item of each other kind with an empty box, a two-word
-  query matching across accents and case, and 60 tasks cut to 50.)
+- **W55** The palette shall list the five screens, the actions Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos and Tutorial (W740's settings actions follow them), every workspace («{branch} · {repo}», W744, W745), every MR of the latest listing («{title} · {project}») and every Jira task already loaded («{key} {title}»); typing shall keep only the items whose text, or hidden search text in either language (W741, W746), contains every typed word, ignoring case and accents; the list shall show at most 50 after filtering (the first 50 with an empty box). (The proof asserts the screens, the actions, one item of each other kind with an empty box, a two-word query matching across accents and case, and 60 tasks cut to 50.)
   Proof: src/renderer/palette/palette.test.ts the palette filters by every word
 - **W56** ↓ and ↑ shall move the highlight, wrapping at both ends; Enter shall run the highlighted item
   and close the palette; Escape shall close it and give focus back to where it was.
   Proof: src/renderer/palette/palette.test.ts the palette moves with the keyboard
-- **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects
-  it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas,
-  and each action runs its button's handler.
+- **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas, each action runs its button's handler, and a theme, palette or language item sets it as Settings' button does (W742, W743).
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
-
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
 - **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
@@ -3903,9 +4094,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   deletes its file.
   Proof: src/main/subagents.test.ts the subagent list reaches the window
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
-  no `endedAt`, and nothing otherwise.
+  no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
   Proof: src/renderer/subagents.test.ts the row counts running subagents
-
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -3996,7 +4186,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W81** When the person picks «Todos» (or ⌘⇧A) on Trabajo, the workspace area shall show one card per
   workspace with its branch, repo, written state, Libretto stage and checklist «{closed}/{total}» when it
   has one (else «sin Libretto»), last activity aged «ahora» / «hace {n} min» / «hace {n} h» / «hace {n} d»
-  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any, ordered
+  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any (W701 while the work is stopped), ordered
   needs-you (N1, longest waiting first), then working (latest activity first), then stopped (by branch),
   ties by id; arrow keys shall move between cards; «Uno» (or ⌘⇧A again) shall return to the terminal;
   ⌘⇧A shall be enabled only on Trabajo with a workspace; entering «Todos» shall turn focus mode off; the
@@ -4254,9 +4444,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts terminal opens only a known folder, quoted
 - **W135** When a close is refused, the workspace row shall show it as a problem whose title is main's sentence, with «{branch} sigue en la lista.» under it, the button «Abrir en Terminal» or «Quitar de la lista igualmente» by its `fix`, the detail folded, and a «Cerrar aviso» button that hides it.
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
-- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Quitar» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace closes on the first click.
+- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
   Proof: src/renderer/closework.test.ts closing a live agent asks first
-
 ### Model and effort (model-pick, 11 nov 2026)
 
 - **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs. (What «Empezar» shows is W766's.)
@@ -4641,7 +4830,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Remove» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -4772,9 +4961,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W560** While a work's record is `merged`, «Trabajo en marcha» shall hold no row for it and the count in its section title shall be the number of works that are not merged, folded or not.
   Proof: src/renderer/sidebar.test.ts a merged work leaves Work in progress and its count
-- **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Quitar».
+- **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Cerrar trabajo» button (W702).
   Proof: src/renderer/sidebar.test.ts a merged work is a row in Finished
-- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
+- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Cerrar trabajo», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
   Proof: src/renderer/sidebar.test.ts a merged work in Finished opens and is removed
 - **W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97).
   Proof: src/renderer/sidebar.test.ts with every work merged Work in progress is empty and no first steps show
@@ -4822,6 +5011,65 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.
+  Proof: src/main/libretto.test.ts a failed git step in Libretto says what it could not do and folds git's words
+- **W653** When the Libretto screen gets a refusal with `fix` (W652, or a W131-style refusal from starting), it shall show it as a `Problem` — below the box for a queue, under the idea's row for its actions — with «La idea no está en la cola.» (queue), «No he creado el trabajo.» (start) or «La idea sigue como estaba.» (edit, drop, to Jira), the fix's button (`terminal` opens Terminal at the repo, `settings` and `git` as W159; any other fix shows no button) and the detail folded; if its IPC call rejects, it shall show «No he podido leer el Libretto de este repo.» / «No puedo enseñarte su cola.», «No he podido poner la idea en la cola.» / «Tu texto sigue en el cuadro.», or «No he podido hacer eso con la idea.» / «La idea sigue como estaba.», with «Volver a intentar» that repeats the same call and the rejection as W654 folds it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts libretto errors are problems with their fix
+- **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» / «No sé qué herramientas te faltan.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
+  Proof: src/renderer/doctor.test.ts a doctor that could not check offers to check again
+- **W660** When answering a card, composing, pausing or resuming finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
+  Proof: src/main/status.test.ts a reply to a gone agent offers to reopen it
+- **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
+  Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
+  Proof: src/renderer/components/agentcard.test.tsx a gone answer offers to reopen
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- **W700** While a work is stopped (`isStopped`: `stateOf` answers `stopped`, or the record is `merged` and its session is not `alive`), its sidebar row shall show its subagent entries with no `endedAt` as «{n} subagentes cortados» («1 subagente cortado») with the class `cut` (secondary grey) in place of W66's count, and its latest activity line as «Lo último: {text}» (its `title` too); a live row in the same test keeps «{n} subagentes» without `cut` and the bare line. One test holds a case per clause.
+  Proof: src/renderer/stopped.test.ts a stopped row reads as stopped
+- **W701** While a work is stopped, its «Todos» card (W81) shall show the same «… cortados» text with the class `cut` in place of the running count, and its last activity as «Lo último: {text}» followed by its age; a live card in the same test keeps «{n} subagentes» and the bare text. One test holds a case per clause.
+  Proof: src/renderer/stopped.test.ts a stopped card reads as stopped
+- **W702** Each workspace row shall hold its close action as a `<button>` inside the same bordered `.ws-card` element as the row's button, after it, showing «Cerrar trabajo…» while the workspace's `alive` is true and «Cerrar trabajo» while it is false, with the accessible name «Cerrar trabajo {branch}» in both; no button named «Quitar» or «Quitar {branch}» shall remain in a workspace row. One test holds a case per clause.
+  Proof: src/renderer/closework.test.ts the close action sits inside the card
+
+### Copy and empty-state polish (copy-polish, 9 dic 2026)
+
+- **W720** While no Jira token is saved, the top bar's session chip shall read «Jira: sin conectar»; with a token it shall read as before (the account, with its «Jira» tag). Ceiling: one test holds both states.
+  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and says when nothing is connected
+- **W721** Every Spanish text that names the terminal shall use the feminine; F39's button reads «Volver a la terminal ⌘⇧E» (F39 amended in `spec-flow-status.md`). The pane's header label going through `t('terminal')` is a code rule (S16), checked by the i18n scan, not by this criterion.
+  Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
+- **W722** A QA criterion row whose entry has one step shall say «1 paso» in its summary, and one with several «{n} pasos».
+  Proof: src/renderer/qa-screen.test.ts a criterion row says 1 paso
+- **W723** The «Ver cómo» dialog shall hold exactly one button named «Cerrar», which closes it.
+  Proof: src/renderer/qa-screen.test.ts a criterion shows how it was tested
+- **W724** The bug form's subtitle shall read «Rellenado con lo que vio el agente.»
+  Proof: src/renderer/qa-screen.test.ts a failed criterion becomes a bug
+- **W725** While no Jira token is saved, the bug form shall say «Con Jira conectado podrías crearlo allí.» with a button «Abrir Ajustes» that closes the form and opens Ajustes; with a token saved, while the status is still being read, or if reading it fails, the line and the button shall be absent. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-screen.test.ts a bug form without Jira says Jira could create it
+- **W730** The idea box of the Libretto screen shall show, under it, «⌘↩ encola la idea. Hace un commit solo de su archivo, en la rama actual del repo.», directly under the box's row and above any queue error
+  Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
+
+W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live in `spec-work-inbox.md`, `spec-avisos.md` and `spec-flow-status.md`. The chip's text has no criterion in settings (S8 names no text).
+
+### Palette actions and work states (palette-actions, 9 dic 2026)
+
+- **W740** With an empty box, after W55's items the palette shall list the actions Light theme, Dark theme, Auto theme, Original palette, Graphite palette, «Language: Español», «Language: English», «Language: System», Connect Jira, Connect GitHub and Connect GitLab, in that order, after Tutorial and before the works, written in the window's language (Spanish: Tema claro, Tema oscuro, Tema automático, Paleta original, Paleta grafito, «Idioma: Español», «Idioma: English», «Idioma: Sistema», Conectar Jira, Conectar GitHub, Conectar GitLab; the language names are each language's own, in both windows). The five screens are the eight entries Trabajo to Ajustes.
+  Proof: src/renderer/palette/palette.test.ts the palette lists settings actions
+- **W741** When the box holds words of an item's label in either language, whichever language the window speaks, the palette shall keep the item: «oscuro» and «dark» keep the dark-theme action, «idioma» and «language» the three language actions, «tasks» and «tareas» the Tareas screen and «jira» the Connect Jira action; every typed word must still match: «dark claro» keeps no item, because no item's text holds both. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/palette/palette.test.ts the palette finds actions in both languages
+- **W742** Running the theme, palette or language items shall call `ui.set` with the chosen value (`{ theme: 'dark' }`, `{ theme: 'light' }`, `{ theme: 'auto' }`, `{ palette: 'grafito' }`, `{ palette: 'original' }`, `{ language: 'en' }`, `{ language: 'es' }`, `{ language: 'system' }`), through the same functions Settings' controls call. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/palette/palette.test.ts theme palette and language items set their value
+- **W743** Running Connect Jira, Connect GitHub or Connect GitLab shall show Settings with that connection's row expanded (its `aria-expanded` true once its status has loaded) and leave every other row as it was, both from another screen and when Settings is already open with the row folded.
+  Proof: src/renderer/palette/palette.test.ts connect items open their settings row
+- **W744** Each workspace item shall show its state beside its label as the sidebar writes it (`StateLabel`: working, needs you, done, paused, stopped, or Merged for a merged work, with the `.state.<state>` class), while its label stays «{branch} · {repo}».
+  Proof: src/renderer/palette/palette.test.ts a work shows its state
+- **W745** Among the workspace items, those whose state is needs-you shall come first, every other keeping the workspaces' own order, with an empty box and after filtering alike; screens and actions stay before the works. The order is computed when the palette renders; a state change while it is open reorders on the next render and keeps the highlight index (assumed).
+  Proof: src/renderer/palette/palette.test.ts works that need you come first
+- **W746** The words of a work's state, in both languages («needs you»/«necesita», «working»/«trabajando», «stopped»/«parado», «done»/«terminado», «paused»/«en pausa», «Merged»/«Fusionado»), shall be search text of that work only (a merged work answers to «Merged»/«Fusionada» and not to its agent's state), so «necesita» keeps the works that need you and no screen, action, MR or task.
+  Proof: src/renderer/palette/palette.test.ts a work is found by its state
 
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 

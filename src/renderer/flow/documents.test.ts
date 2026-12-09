@@ -98,9 +98,9 @@ describe('flow documents', () => {
     expect(screen.getByRole('tab', { name: /proposal\.md.*sin guardar/ })).toBeTruthy()
 
     // A refused save keeps the text and says why.
-    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ error: 'Claude ha cambiado el archivo mientras editabas: copia tu texto y vuelve a abrirlo' })
+    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ error: 'Claude está escribiendo: no se ha guardado' })
     await user.keyboard('{Meta>}s{/Meta}')
-    expect(await screen.findByText(/Claude ha cambiado el archivo mientras editabas/)).toBeTruthy()
+    expect(await screen.findByText('Claude está escribiendo: no se ha guardado')).toBeTruthy()
     expect(editor().value).toContain('X')
 
     await user.click(screen.getByRole('button', { name: /Guardar/ }))
@@ -149,5 +149,112 @@ describe('flow documents', () => {
     }
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a file changed on disk is never overwritten', async () => {
+    const CHANGED = 'El archivo ha cambiado en el disco mientras editabas.'
+    // On save: main answers conflict.
+    const { api, user } = await boot()
+    await user.click(await screen.findByRole('button', { name: /^Plan/ }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    await user.type(editor(), ' mío')
+    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ conflict: true })
+    await user.keyboard('{Meta>}s{/Meta}')
+    const problem = await screen.findByRole('alert')
+    expect(within(problem).getByText(CHANGED)).toBeTruthy()
+    expect(within(problem).getByText('Guardar ahora pisaría esa versión, así que no se guarda hasta que elijas. Tu texto sigue aquí.')).toBeTruthy()
+    expect(within(problem).getByRole('button', { name: 'Copiar mi texto' })).toBeTruthy()
+    expect(within(problem).getByRole('button', { name: 'Volver a cargar' })).toBeTruthy()
+    expect(within(problem).queryByText('Ver detalle')).toBeNull()
+    expect(editor().value).toBe(PROPOSAL + ' mío')
+    expect((screen.getByRole('button', { name: /Guardar/ }) as HTMLButtonElement).disabled).toBe(true)
+    await user.keyboard('{Meta>}s{/Meta}')
+    expect(api.flowApi.save).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    // Before saving: the documents reload with another mtime under an unsaved draft.
+    const live = await boot()
+    await live.user.click(await screen.findByRole('button', { name: /^Plan/ }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    await live.user.type(editor(), ' mío')
+    const disk = docs(PROPOSAL.replace('plan v1', 'plan v2'))
+    disk.files[0]!.mtimeMs = 5
+    vi.mocked(live.api.flowApi.docs).mockResolvedValue(disk)
+    act(() => live.api.pushFlow('aaaaaaa1', plan))
+    expect(await screen.findByText(CHANGED)).toBeTruthy()
+    expect(editor().value).toBe(PROPOSAL + ' mío')
+    expect((screen.getByRole('button', { name: /Guardar/ }) as HTMLButtonElement).disabled).toBe(true)
+    await live.user.keyboard('{Meta>}s{/Meta}')
+    expect(live.api.flowApi.save).not.toHaveBeenCalled()
+  })
+
+  it('copy my text keeps the conflict open', async () => {
+    const { api, user } = await boot()
+    await user.click(await screen.findByRole('button', { name: /^Plan/ }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    await user.type(editor(), ' mío')
+    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ conflict: true })
+    await user.keyboard('{Meta>}s{/Meta}')
+    await user.click(await screen.findByRole('button', { name: 'Copiar mi texto' }))
+    expect(await navigator.clipboard.readText()).toBe(PROPOSAL + ' mío')
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy()
+    expect(screen.getByText('El archivo ha cambiado en el disco mientras editabas.')).toBeTruthy()
+    expect(editor().value).toBe(PROPOSAL + ' mío')
+
+    // A reload ends it; the next conflict offers the copy again.
+    await user.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    await user.type(editor(), ' otra')
+    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ conflict: true })
+    await user.keyboard('{Meta>}s{/Meta}')
+    expect(await screen.findByRole('button', { name: 'Copiar mi texto' })).toBeTruthy()
+  })
+
+  it('reload shows the file on disk', async () => {
+    const { api, user } = await boot()
+    await user.click(await screen.findByRole('button', { name: /^Plan/ }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    await user.type(editor(), ' mío')
+    vi.mocked(api.flowApi.save).mockResolvedValueOnce({ conflict: true })
+    await user.keyboard('{Meta>}s{/Meta}')
+    const disk = docs(PROPOSAL.replace('plan v1', 'plan v2'))
+    disk.files[0]!.mtimeMs = 7
+    vi.mocked(api.flowApi.docs).mockResolvedValue(disk)
+    await user.click(await screen.findByRole('button', { name: 'Volver a cargar' }))
+    await vi.waitFor(() => expect(editor().value).toBe(disk.files[0]!.text))
+    expect(screen.queryByText('El archivo ha cambiado en el disco mientras editabas.')).toBeNull()
+    expect(screen.queryByRole('tab', { name: /sin guardar/ })).toBeNull()
+
+    await user.type(editor(), 'Y')
+    await user.keyboard('{Meta>}s{/Meta}')
+    await vi.waitFor(() => expect(api.flowApi.save).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(api.flowApi.save).mock.calls.at(-1)).toEqual(['aaaaaaa1', 'add-x', 'proposal.md', disk.files[0]!.text + 'Y', 7])
+  })
+
+  it('a file deleted on disk keeps the text', async () => {
+    const { api, user } = await boot()
+    await user.click(await screen.findByRole('button', { name: /^Spec/ }))
+    const dialog = await screen.findByRole('dialog', { name: /Spec/ })
+    await user.click(await within(dialog).findByRole('tab', { name: /spec-other\.md/ }))
+    await user.type(editor(), 'mío')
+    const gone = docs()
+    gone.files = gone.files.filter((f) => f.name === 'proposal.md')
+    vi.mocked(api.flowApi.docs).mockResolvedValue(gone)
+    act(() => api.pushFlow('aaaaaaa1', plan))
+    expect(await screen.findByText('El archivo ha cambiado en el disco mientras editabas.')).toBeTruthy()
+    expect(editor().value).toBe('# other\nmío')
+    expect((screen.getByRole('button', { name: /Guardar/ }) as HTMLButtonElement).disabled).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+    await vi.waitFor(() => expect(editor().value).toBe(PROPOSAL))
+    expect(screen.queryByText('El archivo ha cambiado en el disco mientras editabas.')).toBeNull()
+
+    // The whole change gone: the text stays too.
+    await user.type(editor(), ' mío')
+    vi.mocked(api.flowApi.docs).mockResolvedValue(null)
+    act(() => api.pushFlow('aaaaaaa1', plan))
+    expect(await screen.findByText('El archivo ha cambiado en el disco mientras editabas.')).toBeTruthy()
+    expect(editor().value).toBe(PROPOSAL + ' mío')
+    expect(api.flowApi.save).not.toHaveBeenCalled()
   })
 })

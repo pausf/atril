@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
 
 /** K21/K25: same rule as main; main still decides. */
@@ -25,11 +26,13 @@ export function SkillNewDialog({ origin, create, onNo }: { origin: 'personal' | 
     try {
       await create(name)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      // W656: main's words, plain or not, go folded; the sentence is the dialog's own.
+      setError(rejection(e))
     } finally {
       setBusy(false)
     }
   }
+  const clashes = [t('There is already a skill with that name.'), t('There is already a folder with that name.')]
   const title = origin === 'personal' ? t('New personal skill') : t('New project skill')
   return (
     <div className="skw-back">
@@ -51,7 +54,13 @@ export function SkillNewDialog({ origin, create, onNo }: { origin: 'personal' | 
         <p id="sk-new-rule" className="where">
           {t('Lowercase letters, numbers and hyphens.')}
         </p>
-        {error !== null && <p role="alert">{error}</p>}
+        {error !== null &&
+          // W656: a name already taken is the person's to fix, so it is the sentence; anything else goes folded.
+          (clashes.includes(error) ? (
+            <Problem what={error} cant={t('Nothing was created.')} fix={t('Change the name')} onFix={() => input.current?.focus()} detail="" />
+          ) : (
+            <Problem what={t("I couldn't create the skill.")} cant={t('Nothing was created.')} fix={t('Try again')} onFix={() => void go()} busy={busy} detail={error} />
+          ))}
         <div className="skw-act">
           <button type="button" className="btn" onClick={onNo}>
             {t('Cancel')}

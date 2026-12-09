@@ -138,8 +138,8 @@ describe('boxes timeline', () => {
     expect(api.flowApi.boxDiff).toHaveBeenLastCalledWith('aaaaaaa1', 2, 'src/e.ts')
     expect(timeline()).toBeTruthy()
 
-    // «Volver al terminal ⌘⇧E» brings it back, with its focus.
-    await user.click(within(big).getByRole('button', { name: 'Volver al terminal ⌘⇧E' }))
+    // «Volver a la terminal ⌘⇧E» brings it back, with its focus.
+    await user.click(within(big).getByRole('button', { name: 'Volver a la terminal ⌘⇧E' }))
     expect(screen.queryByRole('region', { name: 'Código ampliado' })).toBeNull()
     expect(host.closest('[hidden]')).toBeNull()
     expect(document.activeElement).toBe(host.querySelector('textarea'))

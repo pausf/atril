@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SubagentEntry } from '../preload/api'
+import type { T } from './ui'
 
 /** One map per workspace: loaded with `get`, then following `changed`. */
 export function useSubagents(ids: string[]): Record<string, SubagentEntry[]> {
@@ -26,3 +27,11 @@ export function useSubagents(ids: string[]): Record<string, SubagentEntry[]> {
 }
 
 export const runningCount = (entries: SubagentEntry[] | undefined): number => (entries ?? []).filter((e) => e.endedAt === undefined).length
+
+/** W66, W700, W701: the row's and the card's count; a stopped work's unended subagents were cut, not running. */
+export function subagentCount(t: T, entries: SubagentEntry[] | undefined, cut: boolean): string | null {
+  const n = runningCount(entries)
+  if (n === 0) return null
+  if (cut) return n === 1 ? t('1 subagent cut off') : t('{n} subagents cut off', { n })
+  return n === 1 ? t('1 subagent') : t('{n} subagents', { n })
+}

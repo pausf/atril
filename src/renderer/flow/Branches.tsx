@@ -8,6 +8,8 @@ export interface SubView {
   entries: SubagentEntry[]
   /** The panel's clock, in ms. */
   now: number
+  /** F27: the work is stopped, so an unended entry was cut. */
+  cut: boolean
   /** «trabajando · {d}» or «terminado · {d}». */
   state: (e: SubagentEntry) => string
   open: (id: string) => void
@@ -55,6 +57,7 @@ export function Branches({ view }: { view: SubView }) {
         .map((e) => {
           const title = e.description || e.type
           const ended = e.endedAt !== undefined
+          const cut = !ended && view.cut
           const last = peek?.id === e.id ? peek.text : null
           const secs = ended ? e.endedAt! - e.startedAt : view.now / 1000 - e.startedAt
           return (
@@ -69,12 +72,18 @@ export function Branches({ view }: { view: SubView }) {
                 onFocus={() => enter(e.id)}
                 onBlur={leave}
               >
-                {ended ? <span className="sbr-ok" aria-hidden="true">✓</span> : <i className="sbr-dot" aria-hidden="true" />}
+                {ended ? (
+                  <span className="sbr-ok" aria-hidden="true">✓</span>
+                ) : cut ? (
+                  <span className="sbr-cut" aria-hidden="true">✕</span>
+                ) : (
+                  <i className="sbr-dot" aria-hidden="true" />
+                )}
                 <span className="sbr-body">
                   <b>{e.description ? e.type : title}</b>
                   {last ? <span className="sbr-act">{last}</span> : e.description && <span className="sbr-d">{e.description}</span>}
                 </span>
-                <span className="sbr-tm">{duration(t, secs)}</span>
+                <span className="sbr-tm">{cut ? t('cut off') : duration(t, secs)}</span>
               </button>
             </li>
           )

@@ -56,8 +56,8 @@ describe('damaged state files', () => {
     // W147: a row's refusal with fix 'reveal' offers Finder too.
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], remove: { aaaaaaa1: WS } })
     render(createElement(App))
-    await user.click(await screen.findByRole('button', { name: 'Quitar PF-1' }))
-    const row = (screen.getByRole('button', { name: 'Quitar PF-1' }).closest('.ws-item') as HTMLElement)
+    await user.click(await screen.findByRole('button', { name: 'Cerrar trabajo PF-1' }))
+    const row = (screen.getByRole('button', { name: 'Cerrar trabajo PF-1' }).closest('.ws-item') as HTMLElement)
     await user.click(await within(row).findByRole('button', { name: 'Mostrar en Finder' }))
     expect(window.atril.revealState).toHaveBeenCalledWith('workspaces')
     cleanup()

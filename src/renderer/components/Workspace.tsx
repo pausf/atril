@@ -128,7 +128,7 @@ export function Workspace({
       <div className="panes" hidden={Boolean(big)} ref={panes}>
         <div className="pane" data-tour="terminal">
           <div className="ph">
-            <b>terminal</b>
+            <b>{t('terminal')}</b>
             {ws && <span>tmux · {ws.session}</span>}
           </div>
           {stopped && (
