@@ -8,12 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
-«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
+`while-away` (9 Dec, idea «Mientras no estabas», W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
+questions asked/answered and its state since you left it; stamps per work in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
 
-Before it, `stop-approval-card` (9 Dec, two ★ ideas, W870–W874, N1/W760 amended): a work at the
-stop before code reads «Lista para aprobar»; «Revisar y aprobar» opens the proposal's sections with «Seguir»/«Cambiar el documento»/«Parar»;
-«Qué me toca» starts with «N por aprobar ›».
+Before it, `assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
+«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
 
 ## Next
 

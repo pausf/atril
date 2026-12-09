@@ -774,3 +774,9 @@ work-reviewer: two clearing triggers of «Enviado al agente» (a «Vale», anoth
 
 ## 2026-12-09 · assumed-counter · real app
 Driven over CDP with a hand-seeded `ATRIL_HOME` (one record on a scratch git repo with a `proposal.md` of four `- Q:` lines, three assumed): «3 decisiones asumidas», one wrapped row, two cut with «…». The seeded work reads stopped, so «Corregir» shows disabled, as W853 says. Full suite once failed `activity.test.ts` «a burst of activity writes refreshes once» under load; three runs alone passed.
+
+## 2026-12-09 · while-away · 4→5
+spec-reviewer: the summary's `since` was milliseconds and the feed's `ago` takes seconds (every card would have read «desde ahora»); «answered» could mean the next line or any later one; the quit stamp had no proof; «1 pregunta, {m} respondidas» had no singular for m. Rule: when a new value feeds an existing helper, write its unit in the criterion.
+
+## 2026-12-09 · while-away · 6→7
+work-reviewer: `visit` read and rewrote `seen.json` through one shared temp name with nothing serialising calls, so three quick switches lost a stamp or threw ENOENT on rename (seen red). Fixed with a promise chain. Rule: a read-modify-write state file behind an IPC the window can fire in bursts needs one writer at a time.

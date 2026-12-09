@@ -681,6 +681,23 @@ export interface ActivityLine {
   text: string
 }
 
+/** W891: what happened in a work while it was not the selected one. */
+export interface AwaySummary {
+  /** The stamp it is measured from, epoch ms. */
+  since: number
+  /** Newest first, the work's own (`workBase..HEAD`). */
+  commits: { sha: string; subject: string }[]
+  /** Texts of the current change's boxes closed by those commits, in checklist order. */
+  boxes: string[]
+  asked: number
+  answered: number
+}
+
+export interface AwayApi {
+  /** W890: the window selected this work (or none); the summary when it was left for 10 min or more. */
+  visit(workspaceId: string | null): Promise<AwaySummary | null>
+}
+
 export interface ActivityApi {
   /** Newest first. */
   get(workspaceId: string): Promise<ActivityLine[]>
@@ -1285,6 +1302,7 @@ export interface AtrilApi {
   status: StatusApi
   nextup: NextUpApi
   activity: ActivityApi
+  away: AwayApi
   subagents: SubagentsApi
   cost: CostApi
   radar: RadarApi
