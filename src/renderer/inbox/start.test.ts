@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JiraIssue, WorkspaceView } from '../../preload/api'
@@ -46,5 +46,31 @@ describe('start dialog', () => {
     await waitFor(() => expect(proposeStart).toHaveBeenCalled())
     expect(screen.queryByText(/Sugerido:/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Usar' })).toBeNull()
+  })
+
+  it('a rejected call is a problem with a retry', async () => {
+    const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+    const list = vi.fn().mockRejectedValueOnce(remote('EACCES: no')).mockResolvedValue([{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }])
+    const proposeStart = vi.fn().mockResolvedValue({ repoId: 'shop-web', branch: 'PF-1', mode: 'worktree', reason: '', command: 'claude' })
+    const start = vi.fn().mockRejectedValueOnce(remote('tmux died')).mockResolvedValue({ workspace: { id: 'w1', branch: 'PF-1' } as WorkspaceView })
+    mockApi({}, undefined, { repos: { list }, jira: { proposeStart, start } })
+    const user = userEvent.setup()
+    render(createElement(StartDialog, { issue: issue('Bug'), onClose: () => undefined, onStarted: async () => undefined, onOpenWorkspace: () => undefined }))
+    const listed = await screen.findByRole('alert')
+    expect(listed.querySelector('b')!.textContent).toBe('No he podido leer tus repos.')
+    expect(listed.textContent).toContain('No he creado el trabajo.')
+    expect(listed.querySelector('code')!.textContent).toBe('EACCES: no')
+    await user.click(within(listed).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'Empezar' }))
+    const failed = await screen.findByRole('alert')
+    expect(failed.querySelector('b')!.textContent).toBe('Atril no ha podido empezar el trabajo.')
+    expect(failed.querySelector('code')!.textContent).toBe('tmux died')
+    await user.click(within(failed).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+    expect(start.mock.calls[1]).toEqual(start.mock.calls[0])
   })
 })

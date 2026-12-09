@@ -1,4 +1,7 @@
+import type { CredentialFix } from '../../preload/api'
 import { t } from '../lang'
+import { netProblem } from '../net-problem'
+import { notSaved } from './forge'
 
 export interface JiraCreds {
   site: string
@@ -6,7 +9,7 @@ export interface JiraCreds {
   token: string
 }
 
-export type CheckResult = { account: string; avatar?: string } | { error: string; detail?: string }
+export type CheckResult = { account: string; avatar?: string } | { error: string; detail?: string; fix?: CredentialFix }
 
 const MAX_AVATAR = 200 * 1024
 
@@ -55,7 +58,7 @@ export async function checkJira(
       headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(10_000)
     })
-    if (!res.ok) return { error: t('Jira rejected the token ({status}). It was not saved.', { status: res.status }) }
+    if (!res.ok) return notSaved(netProblem('Jira', { status: res.status }))
     const me = (await res.json()) as { displayName?: string; emailAddress?: string; avatarUrls?: Record<string, string> }
     const url = me.avatarUrls?.['48x48']
     const avatar = url ? await fetchAvatar(url, base, auth, fetchImpl) : undefined

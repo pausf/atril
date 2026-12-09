@@ -11,11 +11,9 @@ below point at files on Pau's disk, not in the repo.
 `stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
 its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
 
-Before it, `card-free-answer` (8 Dec, issue #25, W640–W651, W75/W76/W200 amended): a question card with options ends with «Other…», a field that answers in your own
-words through the selector's last entry (the digit past the last option, the line, Enter); a retry reads the pane and never types the line twice.
-
-Before that, `idle-no-activity-line` (8 Dec, issue #29, W620–W622): Claude Code's idle reminder (`idle_prompt`, «waiting for your input») adds no activity line,
-and the two stored texts older hooks wrote for it are skipped by `readLines`, so a finished work's row keeps its last real line.
+Before it, `plain-errors-rest` (9 Dec, audit 6/7/9/10, W652–W664, S20/S34 amended): Libretto's git failures, rejected IPC calls (dialogs,
+Tareas, Nueva skill, Repos, Jira row, doctor) and gone replies read as a `Problem` with one fix («Abrir en Terminal», «Volver a
+intentar», «Volver a abrir»); a rejected token links its token page, a missing Keychain opens Keychain Access.
 
 ## Next
 
@@ -34,6 +32,7 @@ and the two stored texts older hooks wrote for it are skipped by `readLines`, so
 - Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
+- «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 

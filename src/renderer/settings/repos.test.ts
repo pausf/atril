@@ -329,5 +329,42 @@ describe('repos card', () => {
       expect(await within(card).findByText('No puedo leer repos.json: está dañado.')).toBeTruthy()
     })
   })
-})
 
+  it('a rejected repos call is a problem with a retry', async () => {
+    const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+    const listed = [...repos]
+    // Every reader of the list fails until it is fixed: the card's read is not the app's first.
+    let down = true
+    const list = vi.fn(async () => {
+      if (down) throw remote('EACCES: list')
+      return listed
+    })
+    const add = vi.fn().mockRejectedValueOnce(remote('picker died')).mockResolvedValue(null)
+    const addPath = vi.fn().mockRejectedValueOnce(remote('path died')).mockResolvedValue({ repo: listed[0], path: '/w' })
+    mockApi({ repos }, undefined, { repos: { list, add, addPath } })
+    const { user, card } = await openCard()
+    const problem = async (what: string, cant: string, detail: string): Promise<HTMLElement> => {
+      const alert = await within(card).findByRole('alert')
+      expect(alert.querySelector('b')!.textContent).toBe(what)
+      expect(alert.textContent).toContain(cant)
+      expect(alert.querySelector('code')!.textContent).toBe(detail)
+      return alert
+    }
+    let alert = await problem('No he podido leer tus repos.', 'No puedo enseñarte ni cambiar tus repos.', 'EACCES: list')
+    down = false
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    expect(await within(card).findByText('/w')).toBeTruthy()
+
+    await user.click(within(card).getByRole('button', { name: /Añadir repo/ }))
+    alert = await problem('No he podido añadir el repo.', 'Tu lista de repos sigue como estaba.', 'picker died')
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(add).toHaveBeenCalledTimes(2))
+
+    await user.type(within(card).getByLabelText('Ruta de un repo de git'), '~/code/x')
+    await user.click(within(card).getByRole('button', { name: 'Añadir esta ruta' }))
+    alert = await problem('No he podido añadir el repo.', 'Tu lista de repos sigue como estaba.', 'path died')
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(addPath).toHaveBeenCalledTimes(2))
+    expect(addPath.mock.calls[1]).toEqual(['~/code/x'])
+  })
+})

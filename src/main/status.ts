@@ -209,6 +209,8 @@ export async function agentState(ws: WorkspaceView, run: Runner = defaultRun): P
 // Functions, not constants: the text must be in the language of the moment it is shown (W48).
 export const replyPlaceholder = (): string => t('Reply to Claude…')
 export const replyGone = (): string => t('Could not send: that workspace is gone')
+/** W660: the same words, so N3 still reads it as gone, and the way back. */
+const gone = (): QuickAnswer => ({ error: replyGone(), fix: 'reopen' })
 
 export type ReplyPlan = { kind: 'send'; paneId: string; text: string } | { kind: 'ignore' } | { kind: 'gone' }
 
@@ -295,10 +297,10 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   const noOption = { error: t('That option no longer exists.') }
   if (!isChoice(choice)) return noOption
   const ws = await actingWorkspace(id, run)
-  if (!ws?.alive || !/^%\d+$/.test(ws.paneId) || (await paneDead(ws.paneId, run))) return { error: replyGone() }
+  if (!ws?.alive || !/^%\d+$/.test(ws.paneId) || (await paneDead(ws.paneId, run))) return gone()
   const file = await hookFile(ws.session)
   if (file.state !== 'needs-you' || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
-  const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : { error: replyGone() })
+  const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : gone())
   if ('continue' in choice) return sent(await pasteText(ws.paneId, CONTINUE, run))
   if ('allow' in choice || 'deny' in choice) {
     if (kindOfWait(file) !== 'permission') return noOption
@@ -320,12 +322,12 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
     // The digit alone opens the free-text field (measured on a real selector); the typed line brings its own Enter, and the last question needs a second one to submit.
     const ok = onScreen ? await pressKey(ws.paneId, 'Enter', run) : (await pressKey(ws.paneId, String(q.options.length + 1), run)) && (await sendText(ws.paneId, line, run))
     // W648: the submit Enter belongs before `progress` moves, so a failure at any key leaves the question next.
-    if (!ok || (choice.question === questions.length - 1 && !(await pressKey(ws.paneId, 'Enter', run)))) return { error: replyGone() }
+    if (!ok || (choice.question === questions.length - 1 && !(await pressKey(ws.paneId, 'Enter', run)))) return gone()
     progress.set(ws.session, { at: file.at, next: choice.question + 1 })
     return { ok: true }
   }
   if (choice.option < 0 || choice.option >= q.options.length) return noOption
-  if (!(await sendKey(ws.paneId, String(choice.option + 1), run))) return { error: replyGone() }
+  if (!(await sendKey(ws.paneId, String(choice.option + 1), run))) return gone()
   progress.set(ws.session, { at: file.at, next: choice.question + 1 })
   // After the call's last question, Claude Code waits for its answers to be submitted.
   return choice.question === questions.length - 1 ? sent(await pressKey(ws.paneId, 'Enter', run)) : { ok: true }
@@ -373,8 +375,8 @@ export async function composeAgent(id: string, text: string, run: Runner = defau
   const line = text.trim()
   if (!line) return { error: t('There is nothing to send.') }
   const ws = await liveWorkspace(id, run)
-  if (!ws) return { error: replyGone() }
-  return (await pasteText(ws.paneId, line, run)) ? { ok: true } : { error: replyGone() }
+  if (!ws) return gone()
+  return (await pasteText(ws.paneId, line, run)) ? { ok: true } : gone()
 }
 
 export async function liveWorkspace(id: string, run: Runner): Promise<WorkspaceView | undefined> {
@@ -387,12 +389,12 @@ export async function pauseAgent(id: string, run: Runner = defaultRun): Promise<
   const blocked = await orProblem(() => readState('workspaces'))
   if ('error' in blocked) return { error: blocked.error }
   const ws = await liveWorkspace(id, run)
-  if (!ws) return { error: replyGone() }
+  if (!ws) return gone()
   const state = await hookState(ws.session)
   // W294: a turn end is already stopped: only the mark, no Escape.
   const turnEnd = state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end'
   if (state !== 'working' && !turnEnd) return { error: t('That agent is not working.') }
-  if (!turnEnd && !(await pressKey(ws.paneId, 'Escape', run))) return { error: replyGone() }
+  if (!turnEnd && !(await pressKey(ws.paneId, 'Escape', run))) return gone()
   await mkdir(join(atrilHome(), 'paused'), { recursive: true })
   await writeFile(pauseFile(ws.session), String(Math.floor(Date.now() / 1000)))
   return { ok: true }
@@ -403,9 +405,9 @@ export async function resumeAgent(id: string, run: Runner = defaultRun): Promise
   const blocked = await orProblem(() => readState('workspaces'))
   if ('error' in blocked) return { error: blocked.error }
   const ws = await liveWorkspace(id, run)
-  if (!ws) return { error: replyGone() }
+  if (!ws) return gone()
   if ((await hookState(ws.session)) !== 'paused') return { error: t('That agent is not paused.') }
-  if (!(await sendText(ws.paneId, t('Carry on where you left off.'), run))) return { error: replyGone() }
+  if (!(await sendText(ws.paneId, t('Carry on where you left off.'), run))) return gone()
   await rm(pauseFile(ws.session), { force: true })
   return { ok: true }
 }

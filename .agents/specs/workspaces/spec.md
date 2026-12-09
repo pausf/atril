@@ -475,6 +475,13 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - In a call with several questions, an Other… answer moves on to the next question like an option does; on the call's last question it also submits the call.
 - Seen in the real app against a fake `claude` that draws a selector with a «Type something else» row and records the keys it receives: the card shows Other…, the field takes the person's words, and the fake's record shows the entry's number, the text and Enter, with no other input.
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- No screen named in the audit shows git's stderr or Electron's «Error invoking remote method» as its sentence: each says what happened in plain words, what that stops, offers one button that fixes it, and folds the raw words under «Ver detalle».
+- A failed git step in Libretto offers «Abrir en Terminal» at the repo.
+- A reply that could not reach a gone agent offers «Volver a abrir», which reopens it the way the stopped bar does.
+- A token Jira, GitHub or GitLab rejects offers the page where a new one is made; a Keychain that is not available offers to open Keychain Access.
+
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 A work whose agent has stopped reads as stopped everywhere it is shown: its sidebar row and its «Todos» card show its unfinished subagents as cut off in grey and its last action as «Lo último: …»; the right panel shows those subagents with «✕» and «cortado», with no clock running. Each row's close action is a button inside its card called «Cerrar trabajo…» (or «Cerrar trabajo» when nothing is running), with the same confirmation and refusals as before.
@@ -1070,6 +1077,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** free text for a multiSelect question; free text on a permission or a turn end (the composer is for those); Automático and numbered Mac replies picking Other…; a multi-line answer; a «Chat about this» entry; remembering a draft across questions or reloads; reading Claude Code's screen for anything but the retry's «is my text there»; the same stale-index weakness for a plain option's «Try again» (it predates this change); the fake `claude` and fake shell (outside the repo).
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+**In:** `src/main/libretto.ts`, `src/main/workspaces.ts` (`openWorktree`'s `prepare` may answer a refusal), `src/main/status.ts`, `src/main/credentials/check.ts`, `src/main/credentials/forge.ts`, `src/main/credentials/store.ts`, `src/main/credentials/jira.ts`, `src/main/index.ts` (the `openKeychain` IPC), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/Problem.tsx` (the `rejection` helper), `src/renderer/libretto/Libretto.tsx`, `src/renderer/inbox/StartDialog.tsx`, `src/renderer/inbox/OwnTaskDialog.tsx`, `src/renderer/inbox/Inbox.tsx`, `src/renderer/App.tsx`, `src/renderer/components/DoctorChip.tsx`, `src/renderer/components/TopBar.tsx`, `src/renderer/skills/SkillNewDialog.tsx`, `src/renderer/settings/Repos.tsx`, `src/renderer/settings/Ajustes.tsx`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Forges.tsx`, `src/renderer/components/Composer.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/mockApi.ts`, and their tests.
+
+**Out:** audit items 1–5 and 8 (other changes); `Skills.tsx`, `SkillDetail.tsx`, `HarnessCard.tsx`, `Refine.tsx`, `Notifications.tsx` (already a `Problem` with the rejection in the detail); the FlowPanel's «Dividir en MRs encadenadas» gone reply (keeps «Volver a intentar»); main's plain refusals that already have no raw words (e.g. «Esa idea no existe»), which keep their current place; telling main's plain sentences apart from raw ones in a rejection; `gitBroken` in Libretto; Mac notification replies (`fromAnswer`, N3), `qa-report` and lenses, which use `replyGone` as a string and stay as they are.
+
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 **In:** `src/renderer/components/WorkspaceList.tsx`, `AgentsOverview.tsx`, `src/renderer/subagents.ts`, `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/App.tsx` (the `stopped` prop), `src/renderer/styles.css`, `src/preload/i18n-es.ts`; tests `src/renderer/stopped.test.ts` (new), `closework.test.ts`, `subagents.test.ts`, `activity.test.ts`, `settings/language.test.ts`, `flow/subagents.test.ts`, and the tests that find the close button by its old name or class (`sidebar.test.ts`, `radar.test.ts`, `newwork.test.ts`, `statefiles.test.ts`); `spec-flow-status.md` (F27, F28 amended); `bocetos/novedades.html`, `bocetos/fase1-nucleo.html` and a photo (local only).
@@ -1446,6 +1459,16 @@ Texts through `t()`.
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an error is `Problem` (what happened, what it stops, one fixing button).
 - `CLAUDE.md` is 6950 bytes and W235 caps it at 7000: the line under «Untested» and landing's own «Last landed» entry fit only if the builder trims prose first (Decision log).
 - `answerAgent` stays one function: no wait inside it (W339 lives in `answerLanded`).
+
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- The detail never holds a token: rejections and stderr come from git or IPC, never from a request carrying the token (S3).
+- `fromAnswer` compares `r.error === replyGone()`: the gone answer keeps that exact `error` and only adds `fix`.
+- `openWorktree` already undoes the folder and the branch when `prepare` refuses (W102): that stays; only the shape of what it answers changes.
+- Electron serialises an IPC rejection as an `Error` whose `message` starts «Error invoking remote method '<channel>': »; jsdom tests have no Electron, so they reject with that text by hand.
+
+- (2026-12-09, work-reviewer) The doctor's problem had no «what it stops»: it now says «No sé qué herramientas te faltan.»; a reopen refusal says W143's consequence, not the reply's.
 
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
@@ -3531,6 +3554,36 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (box 2) Escape in the field does not stop propagation and focus is not restored after an error → A: accepted: the global Escape handlers belong to modals and panels that are not open together with a card's field in practice, and «Try again» is its own button; reported in phase 7 (assumed).
 - Q: (cold review) the `CLAUDE.md` bytes? → A: it is 6950 against W235's 7000. Landing adds a «Last landed» entry and drops the oldest (about even) and this change adds a line under «Untested» (under 250 bytes): the builder trims prose in «Untested with real data» until `wc -c` is under 7000, removing no claim (assumed).
 
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: every error is a `Problem`; reopen through the existing reopen path (W141–W143); ids are the next free W range.
+- 2026-12-09: IPC rejections read as the place's own sentence plus the rejection's text in the detail, prefix removed, with «Volver a intentar» (assumed).
+- 2026-12-09: git failures in Libretto carry `fix: 'terminal'` (assumed).
+- 2026-12-09: a gone reply carries `fix: 'reopen'`; the card and composer reopen with `workspaces.reopen(id, false)` then `openWorkspace(id)` (assumed).
+- 2026-12-09: 401/403 on Jira, GitHub or GitLab carry `fix: 'token'`; Keychain not available carries `fix: 'keychain'` and opens Keychain Access (assumed). S34 is amended.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Strip the prefix and show main's thrown message as the sentence | Main also throws raw Node errors (EACCES …); the screen could not tell them apart. |
+| A `fix: 'retry'` from main for rejections | A rejection never reaches main's answer; only the window sees it. |
+| Reopen inside main when a reply finds the agent gone | Starts an agent the person did not ask for; W141 is a button. |
+| Open the Keychain's own settings pane (`x-apple.systempreferences:`) | There is no pane for the login keychain; Keychain Access is where it is unlocked. |
+
+#### Decision log, answers as given (2026-12-09)
+
+- Q: Where do the new criteria live? → A: W652–W664 keep W ids (Pau's brief), each in the capability that governs its code: W652, W653, W659, W660, W661 in `workspaces` (this file); W654, W655 in `spec-work-inbox.md`; W656 in `spec-skills.md`; W657, W658, W662, W663, W664 plus amended S20 and S34 in `spec-settings.md` (assumed, after the cold review).
+- Q: What does an IPC rejection say? → A: a sentence of the place's own («No he podido …»), what it stops, «Volver a intentar» repeating the same call, and the rejection's text, with Electron's «Error invoking remote method '<channel>': » and a leading «Error: » removed, folded under «Ver detalle». That is K8/K17's and M51's shape (assumed).
+- Q: The «Nueva skill» dialog: main throws plain sentences («Ya hay una skill con ese nombre.») and raw ones (a filesystem error) alike; which shows? → A: the dialog's own sentence, «No he podido crear la skill.», and main's words in the detail; telling the two apart needs main to mark its sentences, which is out (assumed). Ceiling: a name clash now needs one click on «Ver detalle» to read why.
+- Q: A git failure in Libretto: which button? → A: «Abrir en Terminal» at the repo (`workspaces.terminal({ repoId })`), as W131/W132 do for git in a workspace (assumed). `gitBroken` (git missing) is not split out here: the Terminal shows it.
+- Q: How does «Volver a abrir» reach a gone reply? → A: main marks the gone answer `fix: 'reopen'` (`answerAgent`, `composeAgent`, `pauseAgent`, `resumeAgent`); the card and the composer show «Volver a abrir», which calls `workspaces.reopen(id, false)` (W141) and then `NavigationContext.openWorkspace(id)` (re-lists and selects it, so the terminal attaches as after W143's button); a W142 refusal replaces the problem with its own sentence and detail (assumed). The text in the composer stays.
+- Q: The rejected token's button? → A: the button the row's step 1 already has («Crear token en Atlassian / GitHub / GitLab»), repeated under the error, for a 401 or a 403 (the token is wrong or lacks scopes) on Jira, GitHub and GitLab (assumed). Other statuses keep no button: «Guardar y comprobar» is the retry (S34).
+- Q: Jira's non-2xx sentence? → A: W150's sentence for Jira plus «No se ha guardado.», `HTTP <n>` in the detail, the same as S34 does for forges; the number leaves the sentence (assumed).
+- Q: Keychain not available: which button? → A: «Abrir Acceso a Llaveros», which opens macOS's Keychain Access (`open -b com.apple.keychainaccess`) through a new `settings.openKeychain` IPC; after unlocking it the person presses «Guardar y comprobar» again (assumed).
+- Q: The doctor that could not check: which button? → A: «Volver a comprobar», which runs the doctor again; the row's sentence is «No he podido comprobar tus herramientas.» and the rejection goes to the detail (assumed).
+- Q: The quick start from Tareas (one click, no dialog) rejected: where does it show? → A: in Tareas where `startError` shows today, now as a `Problem` with «Volver a intentar» that starts the same task again; main's own refusals there keep their current plain notice (assumed).
+
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 - (2026-12-09, stopped-looks-stopped) A work is stopped when `stateOf` answers `stopped` — the state label's own test — or when it is merged with no session (assumed). The close label instead follows W136's `alive`.
@@ -4807,6 +4860,20 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
+### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
+
+- **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.
+  Proof: src/main/libretto.test.ts a failed git step in Libretto says what it could not do and folds git's words
+- **W653** When the Libretto screen gets a refusal with `fix` (W652, or a W131-style refusal from starting), it shall show it as a `Problem` — below the box for a queue, under the idea's row for its actions — with «La idea no está en la cola.» (queue), «No he creado el trabajo.» (start) or «La idea sigue como estaba.» (edit, drop, to Jira), the fix's button (`terminal` opens Terminal at the repo, `settings` and `git` as W159; any other fix shows no button) and the detail folded; if its IPC call rejects, it shall show «No he podido leer el Libretto de este repo.» / «No puedo enseñarte su cola.», «No he podido poner la idea en la cola.» / «Tu texto sigue en el cuadro.», or «No he podido hacer eso con la idea.» / «La idea sigue como estaba.», with «Volver a intentar» that repeats the same call and the rejection as W654 folds it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts libretto errors are problems with their fix
+- **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» / «No sé qué herramientas te faltan.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
+  Proof: src/renderer/doctor.test.ts a doctor that could not check offers to check again
+- **W660** When answering a card, composing, pausing or resuming finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
+  Proof: src/main/status.test.ts a reply to a gone agent offers to reopen it
+- **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
+  Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
+  Proof: src/renderer/components/agentcard.test.tsx a gone answer offers to reopen
 
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 

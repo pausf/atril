@@ -657,6 +657,7 @@ Reviewer found nothing against the contract (the three W620–W622 proofs and W2
 
 ## 2026-12-08 · idle-no-activity-line · real app
 Driven with a temp `ATRIL_HOME`, a fake `claude` behind `SHELL` and a work opened through `window.atril.workspaces.open`: a finished work whose feed ended with «Claude te necesita» shows «Claude dice: listo, PR abierta» as its subtitle. The first-run tutorial covers the window in the photo; it does not hide the row.
+
 ## 2026-12-08 · idle-keeps-working · 6→7
 Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
 
@@ -680,6 +681,18 @@ The first cut put the card's digit guard (a digit typed in the field pressed an 
 
 ## 2026-12-08 · card-free-answer · 6
 `spec-drift --trace` marks a criterion `joined` unless the word «ceiling» appears in it: «One test holds a case per clause.» alone did not clear it. Write «Ceiling: one test holds a case per clause.» when one test really does hold several clauses.
+
+## 2026-12-09 · doc-edit-conflict · 4→5
+spec-reviewer: the window's side of a deleted file was unanswered (the tab vanished with the reload and took the person's text), the Problem's detail and a failed clipboard write had no rule. Settled with W674 and two decision-log lines before the review closed. Lesson: when main treats "gone" like "changed", check what the window does with a list entry that disappears.
+
+## 2026-12-09 · doc-edit-conflict · 6→7
+work-reviewer: two promised clauses had no assertion (no «Ver detalle», «Copiado» resetting) and a reload with no documents at all hid the draft. Fixed: assertions added, W674 widened and the editor stays while a draft is open.
+
+## 2026-12-09 · plain-errors-rest · 2
+The first contract put every new criterion in `workspaces` «the way W150 spans services», but W150's code lives in workspaces and these lived in inbox, skills and settings, which workspaces' `Governs:` excludes. The cold spec-reviewer caught it. Rule: a criterion goes in the capability whose `Governs:` holds the file it changes, whatever its id letter.
+
+## 2026-12-09 · plain-errors-rest · 6
+The doctor's new `Problem` shipped without a `cant` because its criterion named none; the work-reviewer caught it. Rule: an error criterion names all three parts (what, what it stops, the button) or says why one is left out.
 
 ## 2026-12-09 · stopped-looks-stopped · 4→5
 spec-reviewer: the close label (`alive`, W136) and the «stopped» look (`stateOf`, W700) use two different tests, and a merged work whose session died reads `done`, so it would have kept the blue subagent count. Both settled in the log (`isStopped` covers merged with no session). Also found: `lessons.md` on `origin/main` carried unresolved merge markers from an earlier landing; removed here keeping both sides. Rule: when a change makes a state look different, list every place the state is computed and every state that hides it (`merged` → `done`).

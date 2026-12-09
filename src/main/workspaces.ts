@@ -218,7 +218,7 @@ export async function carryFiles(checkout: string, worktree: string, files: stri
 export async function openWorktree(
   input: OpenInput,
   run: Runner = defaultRun,
-  prepare?: (path: string) => Promise<string | undefined>
+  prepare?: (path: string) => Promise<string | WorkRefusal | undefined>
 ): Promise<WorkspaceResult> {
   const { repoId, branch, agent } = input
   const prompt = input.task === undefined ? input.prompt : taskPrompt(input.task, input.auto)
@@ -327,7 +327,7 @@ export async function openWorktree(
   const prepared = prepare ? await prepare(path) : undefined
   if (prepared !== undefined) {
     await undo()
-    return { error: prepared }
+    return typeof prepared === 'string' ? { error: prepared } : prepared
   }
 
   const head = fetched ?? base?.sha ?? (await run('git', ['-C', repo.path, 'rev-parse', 'HEAD'])).stdout.trim()
