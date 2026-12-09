@@ -1,9 +1,10 @@
-import { stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { FileChange, FlowBox, FlowBoxes } from '../../preload/api'
 import type { Runner } from '../run'
 import { fileDiff, listChanges } from './changes'
 import { checklistSource, CHECKLIST_FILES, listBoxes, type BoxItem } from './checklist'
+import { criterionText, splitCloses } from './closes'
 import { quietly } from './quiet'
 
 interface Range {
@@ -17,6 +18,8 @@ interface Plan {
   ranges: (Range | null)[]
   /** Short id of the commit that closed each box, when one did. */
   commits: (string | undefined)[]
+  /** The ids the current box closes, with their criteria. */
+  closes: NonNullable<FlowBox['closes']>
 }
 
 // A box is matched across commits by its text; the same text twice is told apart by order.
@@ -97,7 +100,29 @@ async function plan(path: string, base: string, change: string, source: { file: 
     // Ticked in the working tree only: it shares what is being written now.
     return sha ? { from: cuts[cuts.indexOf(sha) - 1] ?? base, to: sha } : { from: last }
   })
-  return { items, ranges, commits: items.map((item, i) => (item.closed ? closedBy.get(itemKeys[i]!)?.slice(0, 7) : undefined)) }
+  const commits = items.map((item, i) => (item.closed ? closedBy.get(itemKeys[i]!)?.slice(0, 7) : undefined))
+  return { items, ranges, commits, closes: open < 0 ? [] : await criteria(path, change, source, splitCloses(items[open]!.text).ids) }
+}
+
+/** The text of each id: the change's proposal first, then the specs in capability-name order; none when nothing defines it. */
+async function criteria(path: string, change: string, source: { file: string; text: string }, ids: string[]): Promise<NonNullable<FlowBox['closes']>> {
+  if (ids.length === 0) return []
+  const text = async (file: string): Promise<string> => readFile(file, 'utf8').catch(() => '')
+  const doc = source.file === 'proposal.md' ? source.text : await text(join(path, '.agents', 'changes', change, 'proposal.md'))
+  let specs: string[] | undefined
+  return Promise.all(
+    ids.map(async (id) => {
+      let found = criterionText(doc, id)
+      if (found === undefined) {
+        specs ??= (await readdir(join(path, '.agents', 'specs')).catch(() => [] as string[])).sort()
+        for (const cap of specs) {
+          found = criterionText(await text(join(path, '.agents', 'specs', cap, 'spec.md')), id)
+          if (found !== undefined) break
+        }
+      }
+      return found === undefined ? { id } : { id, text: found }
+    })
+  )
 }
 
 const code = (files: FileChange[]): FileChange[] => files.filter((f) => !f.path.startsWith('.agents/'))
@@ -122,9 +147,10 @@ async function computeRanges(path: string, base: string, change: string | undefi
   const current = p.items.findIndex((i) => !i.closed)
   const boxes = await Promise.all(
     p.items.map(async (item, index): Promise<FlowBox> => {
-      const box: FlowBox = { index, text: item.text, state: item.closed ? 'closed' : index === current ? 'current' : 'pending' }
+      const box: FlowBox = { index, text: splitCloses(item.text).text, state: item.closed ? 'closed' : index === current ? 'current' : 'pending' }
       const commit = p.commits[index]
       if (commit) box.commit = commit
+      if (index === current && p.closes.length > 0) box.closes = p.closes
       const range = p.ranges[index]
       if (range) box.files = await filesOf(range)
       return box

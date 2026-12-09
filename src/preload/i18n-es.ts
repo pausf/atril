@@ -326,6 +326,7 @@ export const ES: Record<string, string> = {
   'Review': 'Revisar',
   'Land': 'Aterrizar',
   'Checklist boxes': 'Casillas del checklist',
+  Closes: 'Cierra',
   'No code changes.': 'Sin cambios de código.',
   'Enlarge': 'Ampliar',
   'Enlarge (⌘⇧E)': 'Ampliar (⌘⇧E)',

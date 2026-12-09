@@ -129,6 +129,6 @@ New tests: `closes.test.ts` (W970, W971, W977), `boxes.test.ts` main (W972–W97
 
 ## Checklist
 
-- [ ] main reads `Closes:` and its criteria: `closes.ts`, the current box's `closes` in `FlowBox` with the proposal's text, the specs' as fallback and none as last resort, kept in the plan cache; the segment leaves every box's text · Closes: W970, W971, W972, W973, W974, W977
-- [ ] the current box says «Cierra …» with hoverable, pressable ids and shows nothing extra without them; Spanish, tokens in CSS · waits on box 1 · Closes: W975, W976
-- [ ] the real app shows it on a seeded work, photographed (evidence of W975, closes no criterion of its own) · waits on box 2
+- [x] main reads `Closes:` and its criteria: `closes.ts`, the current box's `closes` in `FlowBox` with the proposal's text, the specs' as fallback and none as last resort, kept in the plan cache; the segment leaves every box's text · Closes: W970, W971, W972, W973, W974, W977
+- [x] the current box says «Cierra …» with hoverable, pressable ids and shows nothing extra without them; Spanish, tokens in CSS · waits on box 1 · Closes: W975, W976
+- [x] the real app shows it on a seeded work, photographed (evidence of W975, closes no criterion of its own) · waits on box 2

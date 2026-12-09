@@ -3609,6 +3609,20 @@ button.fx-bt {
   font-weight: 600;
   color: var(--text);
 }
+.fx-cl,
+.fx-cn {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.fx-cl .lnk {
+  padding: 0 2px;
+}
+.fx-cn {
+  padding-left: 8px;
+  border-left: 2px solid var(--run);
+  color: var(--text);
+}
 .fx-m {
   font-size: 11.5px;
   color: var(--sub);

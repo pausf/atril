@@ -949,6 +949,8 @@ export interface FlowBox {
   /** Short id of the commit that closed it; absent when it was ticked without one. */
   commit?: string
   files?: FileChange[]
+  /** Only on the current box: the criterion ids its `Closes:` names, with the text of each when a document defines it. */
+  closes?: { id: string; text?: string }[]
 }
 
 export interface FlowBoxes {

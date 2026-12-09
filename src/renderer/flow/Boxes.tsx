@@ -89,6 +89,33 @@ function ClosedBox({ workspaceId, box, onBig }: { workspaceId: string; box: Flow
   )
 }
 
+/** The criteria the current box closes: each id hovers (title) and presses to show its text under the line. */
+function Closes({ closes }: { closes: NonNullable<FlowBox['closes']> }) {
+  const t = useT()
+  const [shown, setShown] = useState<string | null>(null)
+  const note = closes.find((c) => c.id === shown)?.text
+  return (
+    <>
+      <p className="fx-cl">
+        {t('Closes')}{' '}
+        {closes.map((c, i) => (
+          <span key={c.id}>
+            {i > 0 && ', '}
+            {c.text === undefined ? (
+              c.id
+            ) : (
+              <button type="button" className="lnk" title={c.text} aria-expanded={shown === c.id} onClick={() => setShown(shown === c.id ? null : c.id)}>
+                {c.id}
+              </button>
+            )}
+          </span>
+        ))}
+      </p>
+      {note && <p className="fx-cn">{note}</p>}
+    </>
+  )
+}
+
 /** F38: the checklist as a timeline; each box brings the code that closed it, the current one the code being written. */
 export function Boxes({ workspaceId, boxes, tick, onBig, subs }: { workspaceId: string; boxes: FlowBox[]; tick: number; onBig: Big; subs: SubView | null }) {
   const t = useT()
@@ -106,6 +133,7 @@ export function Boxes({ workspaceId, boxes, tick, onBig, subs }: { workspaceId: 
                 {b.text}
                 <span className="sr-only"> {t('now')}</span>
               </span>
+              {b.closes && <Closes key={b.index} closes={b.closes} />}
               {subs && <Branches view={subs} />}
               <BoxCode workspaceId={workspaceId} box={b} version={tick} onBig={onBig} />
             </li>

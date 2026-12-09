@@ -218,3 +218,47 @@ describe('boxes timeline', () => {
     expect(screen.queryByRole('region', { name: 'Código ampliado' })).toBeNull()
   })
 })
+
+describe('what the current box closes', () => {
+  const withCloses = (closes?: FlowBox['closes']): FlowBoxes => ({
+    total: 1,
+    boxes: [
+      { index: 0, text: 'done', state: 'closed', commit: 'a1b2c3d' },
+      { index: 1, text: 'the line', state: 'current', ...(closes ? { closes } : {}) },
+      pending(2, 'later')
+    ]
+  })
+
+  it('the current box says what it closes', async () => {
+    const { user } = await boot(building, withCloses([{ id: 'W640', text: 'When x, the app shall y.' }, { id: 'W641', text: 'Second one.' }, { id: 'W9' }]))
+    const line = await screen.findByText(/^Cierra/)
+    expect(line.textContent).toBe('Cierra W640, W641, W9')
+    const first = within(line).getByRole('button', { name: 'W640' })
+    expect(first.getAttribute('title')).toBe('When x, the app shall y.')
+    // An id nothing defines is plain text.
+    expect(within(line).queryByRole('button', { name: 'W9' })).toBeNull()
+    expect(screen.queryByText('When x, the app shall y.', { selector: 'p' })).toBeNull()
+    await user.click(first)
+    expect(screen.getByText('When x, the app shall y.', { selector: 'p' })).toBeTruthy()
+    // Another id replaces the note; the same id hides it.
+    await user.click(within(line).getByRole('button', { name: 'W641' }))
+    expect(screen.queryByText('When x, the app shall y.', { selector: 'p' })).toBeNull()
+    expect(screen.getByText('Second one.', { selector: 'p' })).toBeTruthy()
+    await user.click(within(line).getByRole('button', { name: 'W641' }))
+    expect(screen.queryByText('Second one.', { selector: 'p' })).toBeNull()
+  })
+
+  it('a box without Closes draws nothing extra', async () => {
+    await boot(building, withCloses())
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    expect(screen.queryByText(/^Cierra/)).toBeNull()
+    cleanup()
+    // Closed and pending boxes never draw it, even if main sent ids.
+    const odd = withCloses([{ id: 'W1', text: 't' }])
+    odd.boxes[0] = { ...odd.boxes[0]!, closes: [{ id: 'W2', text: 'x' }] }
+    odd.boxes[2] = { ...odd.boxes[2]!, closes: [{ id: 'W3', text: 'y' }] }
+    await boot(building, odd)
+    await screen.findByText(/^Cierra/)
+    expect(screen.getAllByText(/^Cierra/)).toHaveLength(1)
+  })
+})
