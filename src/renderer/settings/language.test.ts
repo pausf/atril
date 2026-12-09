@@ -79,6 +79,7 @@ describe('language', () => {
     mockApi({
       ui: { language: 'en' },
       workspaces: [workspace('aaaaaaa1', 'PF-1', false)],
+      states: { aaaaaaa1: 'working' },
       activity: { aaaaaaa1: [{ at: now - 5, kind: 'edit', text: 'Editando ListOrders.php' }] },
       issues: [issue('PF-10', 'todo')]
     })

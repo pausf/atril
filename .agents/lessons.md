@@ -693,3 +693,16 @@ The first contract put every new criterion in `workspaces` «the way W150 spans 
 
 ## 2026-12-09 · plain-errors-rest · 6
 The doctor's new `Problem` shipped without a `cant` because its criterion named none; the work-reviewer caught it. Rule: an error criterion names all three parts (what, what it stops, the button) or says why one is left out.
+
+## 2026-12-09 · stopped-looks-stopped · 4→5
+spec-reviewer: the close label (`alive`, W136) and the «stopped» look (`stateOf`, W700) use two different tests, and a merged work whose session died reads `done`, so it would have kept the blue subagent count. Both settled in the log (`isStopped` covers merged with no session). Also found: `lessons.md` on `origin/main` carried unresolved merge markers from an earlier landing; removed here keeping both sides. Rule: when a change makes a state look different, list every place the state is computed and every state that hides it (`merged` → `done`).
+
+## 2026-12-09 · stopped-looks-stopped · 6
+Many renderer tests seed `alive: false` (jsdom cannot mount xterm) and no state file, so `stateOf` reads them as «parado». Any change that renders a stopped work differently breaks them silently: three did (`subagents.test.ts`, `activity.test.ts`, `settings/language.test.ts`), found only by the full suite. They now seed `states: working`. Before changing what «stopped» looks like, `rg "workspace\('.*', false\)"` and check which of those tests mean a live work.
+
+## 2026-12-09 · stopped-looks-stopped · 6→7
+Reviewer found nothing against the contract (11 files, 36 tests re-run, typecheck and lint). It noted no test covers a row with `alive: true` (xterm in jsdom), so the live «Cerrar trabajo…» rests on the closework cases and the photo shows only stopped works.
+
+## 2026-12-09 · stopped-looks-stopped · real app
+Driven with a hand-seeded `ATRIL_HOME` (two records, activity lines, a `subagents/atril-<id>.json` with two unended entries): row, «Todos» card and panel read «2 subagentes cortados», «Lo último: …», «✕ … cortado», and the close sits inside the card as «Cerrar trabajo». Photos stayed outside the repo: `bocetos/` lives in the main checkout, which this builder must not touch.
+

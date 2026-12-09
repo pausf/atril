@@ -234,4 +234,38 @@ describe('subagents', () => {
     await settle()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it("a stopped work's subagents read cut off", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(NOW * 1000)
+    const entries: SubagentEntry[] = [
+      { id: 'a1', type: 'explorer', description: 'Leer pagos', startedAt: NOW - 200, endedAt: NOW - 155 },
+      { id: 'a2', type: 'Plan', description: 'Planear', startedAt: NOW - 80 }
+    ]
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'stopped' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
+    const calls = vi.spyOn(window.atril.subagents, 'log')
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+    const list = await screen.findByRole('list', { name: 'Subagentes' })
+    const names = (): string[] => within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? '')
+
+    // The unended one is cut: «✕», «cortado», no live dot, no time; the ended one keeps its «✓» and duration.
+    expect(names()).toEqual(['Planear, Plan, cortado', 'Leer pagos, explorer, terminado · 45 s'])
+    const rows = within(list).getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(rows).toEqual(['✕PlanPlanearcortado', '✓explorerLeer pagos45 s'])
+    expect(list.querySelector('.sbr-dot')).toBeNull()
+
+    // No clock moves.
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(names()[0]).toBe('Planear, Plan, cortado')
+
+    // Its modal says «cortado» and asks for the log once, not every second.
+    await user.click(within(list).getByRole('button', { name: /^Planear/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('Plan · cortado')
+    const asked = calls.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(calls.mock.calls.length).toBe(asked)
+  })
 })

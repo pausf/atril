@@ -89,6 +89,10 @@ Below 1240 px the six steps above the work show only the current one («Build 2/
 
 When a flow document changes on disk while the person has unsaved edits in it, Atril says so in a Problem above the editor, never writes over the file, keeps the person's text in the editor, and offers «Copiar mi texto» and «Volver a cargar». A save with nothing changed on disk saves as before.
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+The right panel shows the subagents of a stopped work as cut off: «✕» and «cortado», no clock running, and their modal stops asking for the log.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -182,6 +186,11 @@ accessible names; colour tokens.
 
 **Never scoped out:** a folded step is still read by a screen reader (W523).
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+**In:** `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/flow/subagents.test.ts`.
+**Out:** a duration for a cut subagent; anything in main.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -251,6 +260,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 
 - Texts through `t()` with the Spanish in `src/preload/i18n-es.ts`; the message is the shared `Problem` component (no new colours).
 - Tests on the mock API and a temp workspace; no tmux, no real app needed.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- «Stopped» is the workspaces capability's test (W700): `stateOf` answers `stopped`, passed in as a prop.
 
 ## Prior decisions
 
@@ -558,6 +571,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (work-reviewer) A reload that finds no documents at all (the change folder gone) with a draft open? → A: the same as a deleted file: the draft and the Problem stay; W674 widened, proof extended (assumed).
 - Q: (work-reviewer) Missing assertions for «no Ver detalle» and «Copiado» resetting? → A: added to W671's and W672's tests.
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- (2026-12-09, stopped-looks-stopped) A cut subagent shows «cortado» with no duration (assumed).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -674,19 +691,21 @@ Aterrizado**.
   the current box of the timeline (F38) — or under the «Cambio» line when there is no current box, or under a «Subagentes» line at the top of the panel when there is no change — newest
   `startedAt` first, each a button labelled with its description (or its type), its type when a description is
   shown, a live dot while it runs or «✓» when it ended, and «{d}» (F27's durations, refreshed every second while
-  any runs), its accessible name ending in «trabajando · {d}» or «terminado · {d}»; no «Subagentes» section shall show. One test holds a case per clause.
+  any runs), its accessible name ending in «trabajando · {d}» or «terminado · {d}»; while the workspace is stopped (W700), an entry with no `endedAt` shall show «✕» instead of the dot and «cortado» instead of «{d}», its accessible name ending in «cortado», and no clock shall refresh; no «Subagentes» section shall show. One test holds a case per clause.
   Proof: src/renderer/flow/subagents.test.ts subagents hang from the current box
+  Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **F28** When a subagent branch (F27) is pressed, the panel shall open a modal titled with its
-  description (or its type), showing its type and «trabajando · {d}» or «terminado · {d}», and its log
+  description (or its type), showing its type and «trabajando · {d}», «terminado · {d}» or (while the workspace is stopped and it has no `endedAt`) «cortado», and its log
   as monospace text: `> ` before the prompt, `⏺ ` before text and tool lines, `⎿ ` before the first
   result line, «✻ Pensando…» for thinking, and «Sin registro de este subagente» when the log is empty; continuation
-  lines of a line carry no prefix; while the subagent has no `endedAt` the panel shall ask for the log again every
+  lines of a line carry no prefix; the panel shall ask for the log once when the modal opens and, while the subagent has no `endedAt` and the workspace is not stopped, again every
   second, and once more when `endedAt` arrives, then stop; when the entry leaves the list the modal shall
   close; Escape or «Cerrar» shall close it and return focus to the branch. The proof drives the polling with
   fake timers.
   Proof: src/renderer/flow/subagents.test.ts a subagent opens as a terminal
+  Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
 - **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px only the current one on screen (W523); and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.

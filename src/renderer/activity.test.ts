@@ -17,6 +17,8 @@ describe('activity', () => {
     const api = mockApi({
       // Stopped workspaces: a live one would mount xterm, which jsdom cannot run.
       workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)],
+      // Their state files say they work: a stopped one reads «Lo último: …» (W700).
+      states: { aaaaaaa1: 'working', aaaaaaa2: 'working' },
       activity: {
         aaaaaaa1: [
           { at: now - 5, kind: 'fail', text: '✗ vendor/bin/phpunit falló' },

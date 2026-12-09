@@ -8,12 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`plain-errors-rest` (9 Dec, audit 6/7/9/10, W652–W664, S20/S34 amended): Libretto's git failures, rejected IPC calls (dialogs,
+`stopped-looks-stopped` (9 Dec, findings #11/#12, W700–W702, 8 amended): a stopped work's subagents read «cortados» in grey, no clock,
+its last line «Lo último: …»; «Quitar» is «Cerrar trabajo…» inside the row's card.
+
+Before it, `plain-errors-rest` (9 Dec, audit 6/7/9/10, W652–W664, S20/S34 amended): Libretto's git failures, rejected IPC calls (dialogs,
 Tareas, Nueva skill, Repos, Jira row, doctor) and gone replies read as a `Problem` with one fix («Abrir en Terminal», «Volver a
 intentar», «Volver a abrir»); a rejected token links its token page, a missing Keychain opens Keychain Access.
-
-Before it, `doc-edit-conflict` (9 Dec, audit A8, W671–W674, F16 amended): a flow document changed or deleted on disk under unsaved edits shows a Problem with
-«Copiar mi texto» and «Volver a cargar»; Guardar stays off and the text stays until the person chooses.
 
 ## Next
 

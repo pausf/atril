@@ -482,6 +482,10 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - A reply that could not reach a gone agent offers «Volver a abrir», which reopens it the way the stopped bar does.
 - A token Jira, GitHub or GitLab rejects offers the page where a new one is made; a Keychain that is not available offers to open Keychain Access.
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+A work whose agent has stopped reads as stopped everywhere it is shown: its sidebar row and its «Todos» card show its unfinished subagents as cut off in grey and its last action as «Lo último: …»; the right panel shows those subagents with «✕» and «cortado», with no clock running. Each row's close action is a button inside its card called «Cerrar trabajo…» (or «Cerrar trabajo» when nothing is running), with the same confirmation and refusals as before.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1079,6 +1083,11 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** audit items 1–5 and 8 (other changes); `Skills.tsx`, `SkillDetail.tsx`, `HarnessCard.tsx`, `Refine.tsx`, `Notifications.tsx` (already a `Problem` with the rejection in the detail); the FlowPanel's «Dividir en MRs encadenadas» gone reply (keeps «Volver a intentar»); main's plain refusals that already have no raw words (e.g. «Esa idea no existe»), which keep their current place; telling main's plain sentences apart from raw ones in a rejection; `gitBroken` in Libretto; Mac notification replies (`fromAnswer`, N3), `qa-report` and lenses, which use `replyGone` as a string and stay as they are.
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+**In:** `src/renderer/components/WorkspaceList.tsx`, `AgentsOverview.tsx`, `src/renderer/subagents.ts`, `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/App.tsx` (the `stopped` prop), `src/renderer/styles.css`, `src/preload/i18n-es.ts`; tests `src/renderer/stopped.test.ts` (new), `closework.test.ts`, `subagents.test.ts`, `activity.test.ts`, `settings/language.test.ts`, `flow/subagents.test.ts`, and the tests that find the close button by its old name or class (`sidebar.test.ts`, `radar.test.ts`, `newwork.test.ts`, `statefiles.test.ts`); `spec-flow-status.md` (F27, F28 amended); `bocetos/novedades.html`, `bocetos/fase1-nucleo.html` and a photo (local only).
+**Out (named):** regenerating `.agents/specs/README.md` by hand (the landing's `libretto wiki` does it); rewriting activity verbs into the past tense; a duration for a cut subagent; marking subagents ended in main's records (the window decides from the work's state; a reopened work's old unended entries read as running again, as today); the «⋯» menu; finding #10 (refusal texts and buttons); changing which works close without asking.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1460,6 +1469,13 @@ Texts through `t()`.
 - Electron serialises an IPC rejection as an `Error` whose `message` starts «Error invoking remote method '<channel>': »; jsdom tests have no Electron, so they reject with that text by hand.
 
 - (2026-12-09, work-reviewer) The doctor's problem had no «what it stops»: it now says «No sé qué herramientas te faltan.»; a reopen refusal says W143's consequence, not the reply's.
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- Texts through `t()` with the English text as key and the Spanish entry in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: the state and the subagent entries the window already has decide.
+- The close button keeps W136's confirmation, W135's refusals and W187's «Cerrar su trabajo» path (`askClose`).
+- Keyboard: the close button stays a real `<button>` reachable by Tab after its row.
 
 ## Prior decisions
 
@@ -3568,6 +3584,37 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: The doctor that could not check: which button? → A: «Volver a comprobar», which runs the doctor again; the row's sentence is «No he podido comprobar tus herramientas.» and the rejection goes to the detail (assumed).
 - Q: The quick start from Tareas (one click, no dialog) rejected: where does it show? → A: in Tareas where `startError` shows today, now as a `Problem` with «Volver a intentar» that starts the same task again; main's own refusals there keep their current plain notice (assumed).
 
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- (2026-12-09, stopped-looks-stopped) A work is stopped when `stateOf` answers `stopped` — the state label's own test — or when it is merged with no session (assumed). The close label instead follows W136's `alive`.
+- (2026-12-09, stopped-looks-stopped) A cut subagent shows no duration: «cortado» and «✕», grey (assumed). Ceiling: when main learns when a session died, a frozen duration can replace it.
+- (2026-12-09, stopped-looks-stopped) The last action of a stopped work keeps the hook's text behind «Lo último: » (assumed); past-tense verbs would need their own table.
+- (2026-12-09, stopped-looks-stopped) The close action is a button inside the row's card, «Cerrar trabajo…» when alive and «Cerrar trabajo» when stopped; accessible name «Cerrar trabajo {branch}» (assumed).
+- (2026-12-09, stopped-looks-stopped) F27/F28 are amended in flow-status; new ids are W (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `!w.alive` as the test | disagrees with the state label for up to one poll; existing tests seed `alive: false` with a working state |
+| Main ends the subagent entries when the session dies | writes records for a display question; a reopened work would lose the truth that they never ended |
+| A «⋯» menu for the close | a popup and its keyboard handling for one item |
+| Close button absolutely positioned on the row | overlaps the full-width activity and radar lines |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: What is «a stopped work» in the window? → A: one whose state reads «parado»: `stateOf(states, w) === 'stopped'` (the status poll says so as soon as tmux has no session, status.ts; with no state file, `!alive`). The same test the state label uses, so the row never says «parado» and «working» at once (assumed). If wrong: `!w.alive` alone, which would also cut a work whose state file still says working for up to one poll.
+- Q: How does a cut subagent look? → A: in the row and the card, «{n} subagentes cortados» («1 subagente cortado») in the secondary grey instead of the blue count; in the panel, «✕» instead of the dot or «✓», «cortado» instead of the time, no clock ticking (assumed: we do not know when it died, so no duration is shown rather than a made-up one). If wrong: a frozen duration to the last activity line.
+- Q: Last action in the past? → A: the latest activity line is prefixed «Lo último: {text}» in the row and the card; the text itself is the hook's and is not rewritten (assumed: turning «Editando» into «Editó» would need a second table of every activity verb). If wrong: a past-tense table in `activity-i18n.ts`.
+- Q: Where does the close action go? → A: a small bordered button at the bottom right inside the row's card: the row button and a footer share one bordered `.ws-card` (a button cannot hold a button) (assumed). Rejected: a «⋯» menu (one more click and a popup to build, for one item). If wrong: the menu.
+- Q: Its name? → A: «Cerrar trabajo…» while the agent is alive (a confirmation follows, W136) and «Cerrar trabajo» while it is stopped (it closes on the first click, so no ellipsis); accessible name «Cerrar trabajo {branch}» in both (assumed). The confirmation and the refusals (W135, W136) stay as they are.
+- Q: Tests whose fixtures used a stopped work to prove live behaviour (`subagents.test.ts` W66 seeded `alive: false` and no state file, which reads «parado»)? → A: the fixture gains `states: working` (jsdom cannot mount xterm for `alive: true`); the assertion is unchanged, and the stopped case is a new test beside it (assumed: W66 now promises the blue count only for a work that is not stopped). The same `states: working` seed went into `activity.test.ts` «feed and row show the latest activity» and `settings/language.test.ts` «claude and jira text stay as written», whose rows are live works; no assertion changed.
+- Q: The panel's subagent criteria F27/F28 live in flow-status with F ids; the change was given W700+? → A: F27 and F28 are amended in `spec-flow-status.md` (an amendment keeps its id); every new criterion is a W id (assumed).
+- Q: (spec-reviewer) The close label follows `alive` and W700 follows `stateOf`: which wins? → A: each keeps its own test on purpose (assumed): the label says «…» exactly when W136 will ask, which is decided by `alive` (whether there is a session to kill); W700 is about what the row reads. A row whose tmux session survives a dead pane can show cut subagents and «Cerrar trabajo…»: accepted, the confirmation is still true there.
+- Q: (spec-reviewer) A merged work whose session died: `stateOf` answers `done`, so it would keep the blue count? → A: it counts as stopped too: W700's test is `stateOf === 'stopped'` or (`merged` and not `alive`), one helper `isStopped` in `agents.ts` used by the row, the card and the panel (assumed).
+- Q: (spec-reviewer) An entry that gets an `endedAt` after the stop? → A: ended wins: «✓» and its duration, as F27 says for any ended entry (assumed).
+- Q: (spec-reviewer) Where does the close sit against a hanging question card? → A: inside `.ws-card`, before the `AgentCard`, so Tab goes row → close → card, and the asking corners move to `.ws-card`; the class is renamed `.ws-remove` → `.ws-close` (assumed).
+- Q: (spec-reviewer) `.agents/specs/README.md` still says «Quitar»? → A: it is generated by `libretto wiki`, which the landing runs; the prose at spec.md lines ~453 and ~1045 is history of earlier changes and is left as written (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -3894,9 +3941,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   deletes its file.
   Proof: src/main/subagents.test.ts the subagent list reaches the window
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
-  no `endedAt`, and nothing otherwise.
+  no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
   Proof: src/renderer/subagents.test.ts the row counts running subagents
-
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -3987,7 +4033,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W81** When the person picks «Todos» (or ⌘⇧A) on Trabajo, the workspace area shall show one card per
   workspace with its branch, repo, written state, Libretto stage and checklist «{closed}/{total}» when it
   has one (else «sin Libretto»), last activity aged «ahora» / «hace {n} min» / «hace {n} h» / «hace {n} d»
-  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any, ordered
+  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any (W701 while the work is stopped), ordered
   needs-you (N1, longest waiting first), then working (latest activity first), then stopped (by branch),
   ties by id; arrow keys shall move between cards; «Uno» (or ⌘⇧A again) shall return to the terminal;
   ⌘⇧A shall be enabled only on Trabajo with a workspace; entering «Todos» shall turn focus mode off; the
@@ -4245,9 +4291,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts terminal opens only a known folder, quoted
 - **W135** When a close is refused, the workspace row shall show it as a problem whose title is main's sentence, with «{branch} sigue en la lista.» under it, the button «Abrir en Terminal» or «Quitar de la lista igualmente» by its `fix`, the detail folded, and a «Cerrar aviso» button that hides it.
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
-- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Quitar» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace closes on the first click.
+- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
   Proof: src/renderer/closework.test.ts closing a live agent asks first
-
 ### Model and effort (model-pick, 11 nov 2026)
 
 - **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command (and the command «Empezar» shows) shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs.
@@ -4634,7 +4679,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Remove» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -4765,9 +4810,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W560** While a work's record is `merged`, «Trabajo en marcha» shall hold no row for it and the count in its section title shall be the number of works that are not merged, folded or not.
   Proof: src/renderer/sidebar.test.ts a merged work leaves Work in progress and its count
-- **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Quitar».
+- **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Cerrar trabajo» button (W702).
   Proof: src/renderer/sidebar.test.ts a merged work is a row in Finished
-- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Quitar», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
+- **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Cerrar trabajo», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
   Proof: src/renderer/sidebar.test.ts a merged work in Finished opens and is removed
 - **W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97).
   Proof: src/renderer/sidebar.test.ts with every work merged Work in progress is empty and no first steps show
@@ -4829,3 +4874,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W661** When a card answer or the composer gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar»; pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths.
   Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
   Proof: src/renderer/components/agentcard.test.tsx a gone answer offers to reopen
+
+### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
+
+- **W700** While a work is stopped (`isStopped`: `stateOf` answers `stopped`, or the record is `merged` and its session is not `alive`), its sidebar row shall show its subagent entries with no `endedAt` as «{n} subagentes cortados» («1 subagente cortado») with the class `cut` (secondary grey) in place of W66's count, and its latest activity line as «Lo último: {text}» (its `title` too); a live row in the same test keeps «{n} subagentes» without `cut` and the bare line. One test holds a case per clause.
+  Proof: src/renderer/stopped.test.ts a stopped row reads as stopped
+- **W701** While a work is stopped, its «Todos» card (W81) shall show the same «… cortados» text with the class `cut` in place of the running count, and its last activity as «Lo último: {text}» followed by its age; a live card in the same test keeps «{n} subagentes» and the bare text. One test holds a case per clause.
+  Proof: src/renderer/stopped.test.ts a stopped card reads as stopped
+- **W702** Each workspace row shall hold its close action as a `<button>` inside the same bordered `.ws-card` element as the row's button, after it, showing «Cerrar trabajo…» while the workspace's `alive` is true and «Cerrar trabajo» while it is false, with the accessible name «Cerrar trabajo {branch}» in both; no button named «Quitar» or «Quitar {branch}» shall remain in a workspace row. One test holds a case per clause.
+  Proof: src/renderer/closework.test.ts the close action sits inside the card
