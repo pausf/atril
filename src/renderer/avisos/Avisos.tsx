@@ -5,7 +5,7 @@ import { ago } from '../flow/ActivityFeed'
 import { useT, type T } from '../ui'
 
 /** V14: the filter's order; only the kinds stored show. */
-const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota']
+const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota']
 
 export interface AvisosState {
   items: Aviso[]
@@ -13,7 +13,7 @@ export interface AvisosState {
   markRead: (ids: string[] | 'all') => void
 }
 
-const AGENT: ReadonlySet<AvisoKind> = new Set(['ask', 'done', 'idle', 'agent'])
+const AGENT: ReadonlySet<AvisoKind> = new Set(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** V20: a workspace's unread agent notices count once; every other unread notice counts itself. */
 export function badgeCount(items: Aviso[]): number {
   const unread = items.filter((n) => !n.read)
@@ -60,6 +60,8 @@ function line(t: T, n: Aviso): string {
       return t('{work} asks you', { work })
     case 'done':
       return t('{work} finished its turn', { work })
+    case 'stuck':
+      return t('{work} is stuck', { work })
     case 'stopped':
       return t('{work} has stopped', { work })
     case 'idle':
@@ -94,6 +96,7 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
     closed: t('MR closed'),
     ask: t('Asks you something'),
     done: t('Finished its turn'),
+    stuck: t('Stuck'),
     stopped: t('Has stopped'),
     idle: t('Waiting for you'),
     radar: t('Clashes with another work'),
@@ -153,7 +156,7 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
       <ul className="avisos-list" aria-label={t('Notices')}>
         {shown.map((n) => {
-          const detail = (n.kind === 'ask' || n.kind === 'done') && n.detail ? localiseActivity(n.detail, t) : null
+          const detail = (n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck') && n.detail ? localiseActivity(n.detail, t) : null
           const ws = closable[n.id]
           return (
             <li key={n.id}>

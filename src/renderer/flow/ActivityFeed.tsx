@@ -14,7 +14,8 @@ export const ACTIVITY_ICON: Record<ActivityKind, IconName> = {
   agent: 'a-agent',
   tool: 'a-tool',
   says: 'a-says',
-  asks: 'needs-you'
+  asks: 'needs-you',
+  stuck: 'needs-you'
 }
 
 export function ago(t: T, at: number, now: number): string {

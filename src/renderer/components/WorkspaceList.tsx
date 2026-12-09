@@ -6,6 +6,7 @@ import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents
 import { subagentCount, useSubagents } from '../subagents'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { AgentCard, useAsking } from './AgentCard'
+import { StuckLine } from './StuckLine'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useRadar } from '../radar'
@@ -104,6 +105,8 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
         const subsText = subagentCount(t, subs[w.id], stopped)
         const act = latest[w.id] && localiseActivity(latest[w.id]!.text, t)
         const actText = act && (stopped ? t('Last: {text}', { text: act }) : act)
+        // W933: a dead pane can leave a working state file behind; only a working agent is going round.
+        const stuck = latest[w.id]?.kind === 'stuck' && stateOf(states, w) === 'working'
         return (
           <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
             <div className="ws-card">
@@ -122,12 +125,14 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 <StateLabel state={stateOf(states, w)} merged={w.merged} />
                 <RadarLine hits={radar[w.id]} />
                 {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
-                {actText && !asking.has(w.id) && !w.merged && (
+                {actText && !stuck && !asking.has(w.id) && !w.merged && (
                   <span className="ws-act" title={actText}>
                     {actText}
                   </span>
                 )}
               </button>
+              {/* W933: beside the row's button, never inside it. */}
+              {stuck && !w.merged && <StuckLine workspaceId={w.id} line={latest[w.id]} />}
               {/* W702: inside the card, named for what it does; «…» only where W136 asks first. */}
               <div className="ws-foot">
                 <button

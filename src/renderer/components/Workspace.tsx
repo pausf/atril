@@ -9,6 +9,7 @@ import { StateLabel } from './StateLabel'
 import { Terminal } from './Terminal'
 import { AgentCard } from './AgentCard'
 import { Composer } from './Composer'
+import { StuckLine } from './StuckLine'
 
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (paneId: string) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
@@ -119,6 +120,7 @@ export function Workspace({
             <h1>{ws ? ws.branch : t('Pick a workspace')}</h1>
             {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
           </div>
+          {ws && stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
           {ws?.carried && <CarriedLines carried={ws.carried} />}
         </div>
         <span className="sp" />

@@ -116,8 +116,8 @@ describe('pause', () => {
     expect(existsSync(join(home, 'paused', b.session))).toBe(false)
     expect(await agentState(b, run)).toBe('needs-you')
 
-    // The mark lives on after Escape: a late PreToolUse or PostToolUse from the real hook keeps it.
-    const c = await open('feat/pc', hookSteps(['PreToolUse', 'PostToolUse']))
+    // The mark lives on after Escape: a late PreToolUse, PostToolUse or PostToolUseFailure from the real hook keeps it.
+    const c = await open('feat/pc', hookSteps(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']))
     hook(c, 'working', 1)
     expect(await pauseAgent(c.id, run)).toEqual({ ok: true })
     tmuxOut(sock, 'send-keys', '-t', c.paneId, 'Enter')

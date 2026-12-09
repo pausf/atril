@@ -360,7 +360,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       }),
       // As main does: the agent notices of that workspace are read and every window hears it.
       seen: vi.fn(async (id: string) => {
-        avisos = avisos.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
+        avisos = avisos.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'stuck', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
         avisoListeners.forEach((l) => l(avisos))
         return avisos
       }),

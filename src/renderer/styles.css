@@ -938,6 +938,28 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* W933: an agent going round, in the one accent for what needs the person. */
+.stuck-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--you-text);
+}
+.ws-card > .stuck-line {
+  padding: 0 12px 4px;
+}
+.stuck-line > .quick-reply {
+  flex-shrink: 0;
+  max-width: none;
+}
+.stuck-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ws-subs {
   grid-column: 1 / -1;
   font-size: 12px;

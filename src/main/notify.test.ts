@@ -70,6 +70,7 @@ describe('notify', () => {
       [aviso('ask', { ...work, detail: 'Te pregunta: ¿Uso la tabla del BOE?' }), 'WEB-3535 te pregunta', '¿Uso la tabla del BOE?'],
       [aviso('ask', work), 'WEB-3535 te pregunta', 'Claude te necesita'],
       [aviso('done', { ...work, detail: 'Claude dice: Plan listo.' }), 'WEB-3535 ha terminado su turno', 'Claude dice: Plan listo.'],
+      [aviso('stuck', { ...work, detail: 'Atascado en pnpm test' }), 'WEB-3535 está atascado', 'Atascado en pnpm test'],
       [aviso('stopped', work), 'WEB-3535 se ha parado', 'Su terminal se ha cerrado.'],
       [aviso('idle', { ...work, vars: { m: 15 } }), 'WEB-3535 te espera', 'Desde hace 15 min. Solo te lo recuerdo una vez.'],
       [aviso('qa', { ...work, vars: { p: 5, f: 1 } }), 'QA terminada en WEB-3535', '5 pasan, 1 falla.'],
@@ -87,6 +88,8 @@ describe('notify', () => {
       [mr('opened'), 'Has abierto una MR', 'Festivos por provincia'],
       [aviso('quota', { title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(2026, 10, 12, 14, 0).toISOString() } }), 'Cuota de Claude al 80 %', '5 h al 82 % · se reinicia a las 14:00']
     ]
+    // W177: a stuck agent's notice has no reply field.
+    expect(present(aviso('stuck', { ...work, detail: 'Atascado en pnpm test' })).hasReply).toBeFalsy()
     for (const [a, title, body] of cases) {
       const p = present(a)
       expect([p.title, p.body]).toEqual([title, body])

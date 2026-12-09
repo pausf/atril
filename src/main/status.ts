@@ -40,6 +40,8 @@ interface HookFile {
   why?: unknown
   box?: unknown
   said?: unknown
+  /** W930: the hook's run of the same failing command. */
+  stuck?: { cmd?: unknown; n?: unknown; key?: unknown; since?: unknown; at?: unknown }
   /** W218: written on every write by a hook that knows W220; absent from older files (W580). */
   blocks?: unknown
   /** Before W197: the first question's labels. */
@@ -133,6 +135,19 @@ export async function waitingLine(session: string): Promise<{ at: number; text: 
   // W290: a stop behind its own background shell, written as working by the hook.
   if (file.state === 'working' && file.waiting === 'shell') return { at: file.at ?? 0, text: 'Esperando a una shell en segundo plano' } // i18n-ignore: an activity line, localised when shown
   return (await behindSubagent(session, file)) ? { at: file.at ?? 0, text: 'Esperando a un subagente' } : null // i18n-ignore: an activity line, localised when shown
+}
+
+/** W932: stuck-visible — no pause mark, the file says working with no wait of its own, the same command failed 3 times. */
+function stuckOf(session: string, file: HookFile): { at: number; text: string; streak: string } | null {
+  const st = file.stuck
+  if (file.state !== 'working' || file.waiting !== undefined || !st || typeof st.n !== 'number' || st.n < 3 || existsSync(pauseFile(session))) return null
+  return { at: typeof st.at === 'number' ? st.at : (file.at ?? 0), text: `Atascado en ${str(st.cmd)}`, streak: `${str(st.key)}|${String(st.since)}` } // i18n-ignore: an activity line, localised when shown
+}
+
+/** W932: the line on top of the feed while an agent runs the same failing command again and again. */
+export async function stuckLine(session: string): Promise<{ at: number; text: string } | null> {
+  const s = stuckOf(session, await hookFile(session))
+  return s && { at: s.at, text: s.text }
 }
 
 /**
@@ -422,6 +437,8 @@ export interface StatusOptions {
   /** W180: once per entry, after `idleMinutes` of main's clock. */
   idle?: (ws: WorkspaceView, minutes: number) => void
   idleMinutes?: () => Promise<number>
+  /** W934: once per streak of the same failing command, never on the first pass. */
+  stuck?: (ws: WorkspaceView, text: string) => void
   /** V11: a workspace that left the list. */
   left?: (id: string) => void
   /** W178: a workspace Atril is closing does not count as a stop. */
@@ -429,11 +446,13 @@ export interface StatusOptions {
   now?: () => number
 }
 
-export function createStatus({ run = defaultRun, onChange, notify, stopped = () => {}, idle = () => {}, idleMinutes = async () => 15, closing = () => false, left = () => {}, now = Date.now }: StatusOptions) {
+export function createStatus({ run = defaultRun, onChange, notify, stopped = () => {}, idle = () => {}, idleMinutes = async () => 15, closing = () => false, left = () => {}, stuck = () => {}, now = Date.now }: StatusOptions) {
   const known = new Map<string, AgentState>()
   const since = new Map<string, number>()
   /** Per session in needs-you: main's clock at the entry, the hook text last seen, whether W180 fired. */
   const waits = new Map<string, { at: number; text: string | undefined; reminded: boolean }>()
+  /** W934: per workspace, the streak already seen. */
+  const streaks = new Map<string, string>()
   /** W221: per workspace, the turn, kind and text of the last entry notified. */
   const notified = new Map<string, string>()
   const fresh = (ws: WorkspaceView, file: HookFile, next: AgentState): boolean => {
@@ -465,6 +484,11 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       for (const ws of list) {
         const next = await automatic(ws, await agentState(ws, run))
         const prev = known.get(ws.id)
+        const going = next === 'working' ? stuckOf(ws.session, await hookFile(ws.session)) : null
+        if (going && streaks.get(ws.id) !== going.streak) {
+          streaks.set(ws.id, going.streak)
+          if (seeded) stuck(ws, going.text)
+        }
         if (prev !== next) {
           known.set(ws.id, next)
           const file = await hookFile(ws.session)
@@ -501,6 +525,7 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
           since.delete(id)
           waits.delete(id)
           notified.delete(id)
+          streaks.delete(id)
           left(id)
         }
       if (stops.length) stopped(stops)

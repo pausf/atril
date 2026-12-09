@@ -963,6 +963,7 @@ app.whenReady().then(async () => {
         .then((added) => notifier.stopped(added.flat()))
         .catch(() => undefined),
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
+    stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
     closing: (id) => closingIds.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)
