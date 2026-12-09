@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { menuTemplate } from '../main/menu'
@@ -8,6 +8,7 @@ import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
 import { translate } from '../preload/i18n'
 import { stepsOf } from './tour/Tour'
+import iconUrl from '../../build/icon.svg?url'
 
 const STEPS = stepsOf((k) => translate('es', k))
 const data = { workspaces: [workspace('aaaaaaa1', 'PF-1', false)], issues: [issue('PF-10', 'todo')] }
@@ -78,6 +79,8 @@ describe('tutorial', () => {
     expect((await screen.findByRole('heading', { name: 'Bienvenido a Atril' })).textContent).toBeTruthy()
     expect(spot()).toBeNull()
     await user.click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    // The session chip is read from the Keychain: wait for it, as «Show me» decides which targets exist (W540).
+    await waitFor(() => expect(document.querySelector('[data-tour="session"]')).not.toBeNull())
     await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
 
     // The 25 steps of «Pasos», in order.
@@ -186,6 +189,35 @@ describe('tutorial', () => {
     expect(api.stored.tutorialSeen).toBe(true)
   })
 
+  it('the welcome shows the icon and the chain', async () => {
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    render(createElement(App))
+    const title = await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
+    const card = tip()
+    const parts = Array.from(card.children)
+    const icon = card.querySelector('img')!
+    expect(icon.getAttribute('alt')).toBe('')
+    expect(icon.getAttribute('src')).toBe(iconUrl)
+    const chain = card.querySelector('ol')!
+    const lead = card.querySelector('p')!
+    expect(lead.textContent).toBe('Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.')
+    const skip = within(card).getByRole('button', { name: 'Saltar' })
+    const go = within(card).getByRole('button', { name: 'Enséñamelo · 3 min' })
+    // In this order: icon, title, paragraph, chain, buttons.
+    const order = [icon, title, lead, chain, skip, go]
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(parts.length).toBeGreaterThan(0)
+    const items = Array.from(chain.querySelectorAll(':scope > li'))
+    const words = (li: Element) => Array.from(li.childNodes).filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim()
+    expect(items.map(words)).toEqual(['Jira', 'Empezar', 'agente en su terminal', 'flujo Libretto', 'te avisa si te necesita'])
+    expect(items[0]!.querySelector('[aria-hidden="true"]')).toBeNull()
+    for (const li of items.slice(1)) {
+      const arrow = li.firstElementChild!
+      expect(arrow.getAttribute('aria-hidden')).toBe('true')
+      expect(arrow.textContent).toBe('→')
+    }
+  })
+
   describe('a first launch with no works', () => {
     const SKIPPED = ['next-up', 'stages', 'flow-checklist', 'flow-subagents', 'mr-tools', 'doctor']
 
@@ -207,10 +239,14 @@ describe('tutorial', () => {
       }
     }
 
-    const start = async (user: ReturnType<typeof userEvent.setup>) => {
-      mockApi({}, { tutorialSeen: false, theme: 'auto', folded: {} })
+    const start = async (user: ReturnType<typeof userEvent.setup>, jira = true) => {
+      mockApi(jira ? {} : { noJira: true, jira: { saved: false } }, { tutorialSeen: false, theme: 'auto', folded: {} })
+      const status = vi.spyOn(window.atril.settings.jira, 'status')
       render(createElement(App))
       await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
+      await waitFor(() => expect(status).toHaveBeenCalled())
+      await act(async () => await status.mock.results[0]!.value)
+      if (jira) await waitFor(() => expect(document.querySelector('[data-tour="session"]')).not.toBeNull())
       await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
     }
 
@@ -231,6 +267,30 @@ describe('tutorial', () => {
       expect(seen[0]).toMatchObject({ n: 1, total: 20 })
       expect(seen.at(-1)).toMatchObject({ n: 19, total: 19 })
       expect(seen.map((c) => c.n)).toEqual(seen.map((_, i) => i + 1))
+    })
+
+    it('without Jira the session step is skipped', async () => {
+      const user = userEvent.setup()
+      // With a token: the step shows, on the chip, with its text.
+      await start(user)
+      const session = STEPS.find((x) => x.target === 'session')!.title
+      for (let i = 0; i < 30; i++) {
+        // Between screens the card is briefly away (W540's 300 ms): wait for it each time.
+        if ((await waitFor(() => tip().querySelector('h4')!.textContent)) === session) break
+        await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+      }
+      expect(tip().querySelector('p')?.textContent).toBe('Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.')
+      await waitFor(() => expect(spot()?.dataset['target']).toBe('session'))
+      cleanup()
+
+      // Without: no chip, no step, and one step less than the 20 → 19 of a first launch with Jira.
+      await start(user, false)
+      expect(document.querySelector('[data-tour="session"]')).toBeNull()
+      const seen = await walk(user)
+      expect(seen.map((c) => c.target)).not.toContain('session')
+      expect(seen.map((c) => c.target)).toEqual(STEPS.map((s) => s.target).filter((t) => !SKIPPED.includes(t) && t !== 'session'))
+      expect(seen[0]).toMatchObject({ n: 1, total: 19 })
+      expect(seen.at(-1)).toMatchObject({ n: 18, total: 18 })
     })
 
     it('first launch with no works goes back over the skipped steps', async () => {

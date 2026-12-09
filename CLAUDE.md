@@ -11,8 +11,8 @@ below point at files on Pau's disk, not in the repo.
 `while-away` (9 Dec, idea «Mientras no estabas», W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
 questions asked/answered and its state since you left it; stamps per work in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
 
-Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
-a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
+Before it, `assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
+«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
 
 ## Next
 
@@ -33,6 +33,7 @@ a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows 
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules

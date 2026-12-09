@@ -724,6 +724,57 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
 
+## 2026-12-09 · compact-needs-you · 4→5
+spec-reviewer: W309's «no agent card» became always true once no row had a card, so its proof would have asserted nothing; three Outcomes paragraphs of older changes still describe the row's card (left as dated history, logged). Also the border's other sides, the underline and the tour's exact text were only implied. Rule: when a change removes a thing from a screen, every criterion that says «no X there» needs the new thing named, or it proves nothing.
+
+## 2026-12-09 · compact-needs-you · 6
+Building order slipped: tests and code were written while the cold spec-reviewer was still running; its findings were all contract wording and were folded in before the work review. Rule: wait for the spec-reviewer's report before code, even when the change looks small.
+
+## 2026-12-09 · compact-needs-you · real app
+Seeding live needs-you rows for a drive works when the records' `paneId` is the real pane of a `tmux -L <name> new-session -d … "sleep 3600"` and `ATRIL_TMUX_SOCKET=<name>`: `agentState` reads `stopped` unless `paneListedDead` finds that exact pane (nextup-one-line's «stayed parado»). The terminal view itself still fails to attach to such a pane («No he podido abrir la terminal»), which does not matter for the sidebar or the strip.
+
+## 2026-12-09 · compact-needs-you · 6→7
+Reviewer found nothing against the contract (6 proofs re-run, 294 window tests, typecheck and lint green). Box 3's photo had been taken before the review (two needs-you rows 103 px, the same as a working row with its activity line; a click on «Responder ›» showed the full card in the strip) but lived outside the repo, so the reviewer could not see it: a drive that leaves no trace in the diff goes in the PR body and here.
+
+## 2026-12-09 · one-screen-header · 4→5
+spec-reviewer: W782 forbade `max-width` on `.ajustes` while the 1100 px media rule kept `max-width: 1240px` and the Constraints said «both rules stay»; «outside `.mr-screen.open`» had two readings; the photo box named no measurement. Fixed in the document (media rule loses 1240, `.mr-screen.open` exempt whole, `h1` left/top and content width read on all seven screens). Also: the red test and the first code were written while the reviewer ran; nothing had to be undone, but under the autonomy rule the review still comes back before code is called done. Rule: a criterion that forbids a property on a selector gets an `rg` for that selector inside every `@media` block before it is written.
+
+## 2026-12-09 · one-screen-header · real app
+Seven screens driven over CDP at 1440×882 with a temp `ATRIL_HOME` (`ui.json` with `tutorialSeen`): the `h1` sat at x 110, y 82 and the content at 1028 px on every one. Reading `getBoundingClientRect()` per screen in one script settled «does it jump» in numbers the photos alone could not.
+
+## 2026-12-09 · one-screen-header · 6→7
+Reviewer found nothing against the contract (4 proofs and 64 tests in 7 files re-run, typecheck and lint). It asked whether W782's CSS check, matching only the exact selectors `.skills`, `.ajustes`…, would miss a compound `.tasks-screen.skills { max-width }`. It would have: the check now matches any compound selector naming a screen (`.mr-screen.open` exempt) and was seen red with such a rule planted. A «no rule sets X» test matches compounds, not only the bare class.
+
+## 2026-12-09 · rows-and-welcome · 4→5
+spec-reviewer: the sidebar's «Jira: sin conectar», the text the change keeps as the only one, had no criterion (I12 promises counts, not that text) — W824 added; the tour's «Casillas» step still said «pulsa una casilla cerrada» after the boxes folded; `fx-fold` was already the pending row's class; two Outcome lines (settings, workspaces) promised the chip and land.py only replaces criteria. Rule: when a change keeps one of two copies, prove the survivor; when it hides elements, `rg` the tour texts that tell the person to press them.
+
+## 2026-12-09 · rows-and-welcome · 6
+Vite inlines `build/icon.svg?url` as a `data:` URL (under 4 KB), so a test matching `icon.svg` in `src` fails; compare against the same `?url` import. Two English keys already existed with another Spanish case («Libretto panel», «Libretto flow»): `@@shortcut`/`@@chain` tell them apart, and only `tsc` caught the duplicate (TS1117). A tour step that crosses screens leaves no dialog for up to 300 ms (W540): walk it with `waitFor`, never a bare `tip()`.
+
+## 2026-12-09 · rows-and-welcome · 6→7
+Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint). Full suite 787/788: `tmux.test.ts` «an agent that exits at once still leaves its session» failed under load and passed alone (7/7). The dev snapshot with a fresh `ATRIL_HOME` showed one «Jira: sin conectar» and no top chip; the welcome, the fold and the shortcuts line were seen in jsdom only (the snapshot opens neither the tour nor a work).
+
+## 2026-12-09 · stop-approval-card · 4→5
+spec-reviewer: W874 kept the stop agents out of W760's chips but W760 was not amended, so the landed spec would promise both; «clicking it opens» had two readings (the workspace or the modal); two criteria rested several clauses on one proof with no ceiling. Fixed: W760 amended, «open» = what N2 does, ceilings named. Rule: when a new criterion carves items out of an older one's list, amend the older one in the same change.
+
+## 2026-12-09 · stop-approval-card · 6
+A modal mounted inside the card's `role=group` would have its keys bubble to the card's number-key handler (React events bubble through the tree, portals included), and a textarea is not an `HTMLInputElement`: typing «2» in the editor would have answered the stop. The modals are siblings of the card, not children. Rule: never mount a text-taking modal under an element that listens for digit keys.
+
+## 2026-12-09 · stop-approval-card · 6→7
+work-reviewer: the W872 proof cited «the proposal's sections» while the test said «the proposal sections», so running it by name ran nothing; and a change in the old layout (no `proposal.md`) would read «no documents». Fixed both. Rule: copy the `it(...)` title into `Proof:` from the test file, never retype it.
+
+## 2026-12-09 · assumed-counter · 4→5
+spec-reviewer: W851 made the section absent with nothing left while W853 showed «Enviado al agente» in it after the last correction; the note had no end; a stopped work and a failed `ui.set` had no rule; F30's proof could not fail on the exception it was amended for. Settled in the log and the criteria before tests. Rule: a confirmation shown inside a list says what happens when it confirms the list's last item.
+
+## 2026-12-09 · assumed-counter · 6
+`Assumed.tsx` next to `assumed.ts` imported as `./Assumed` resolved to the `.ts` on macOS's case-insensitive disk: React got `undefined` («Element type is invalid»). Never name a component file the same as a module beside it, differing only by case.
+
+## 2026-12-09 · assumed-counter · 6→7
+work-reviewer: two clearing triggers of «Enviado al agente» (a «Vale», another work) and the in-flight disable had no assertion; a ``` inside a ~~~ fence closed it. Fixed with cases written first and a fence that only its own marker closes. In a detached section `within(sec)` still finds the stale node: assert absence on `screen`.
+
+## 2026-12-09 · assumed-counter · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one record on a scratch git repo with a `proposal.md` of four `- Q:` lines, three assumed): «3 decisiones asumidas», one wrapped row, two cut with «…». The seeded work reads stopped, so «Corregir» shows disabled, as W853 says. Full suite once failed `activity.test.ts` «a burst of activity writes refreshes once» under load; three runs alone passed.
+
 ## 2026-12-09 · while-away · 4→5
 spec-reviewer: the summary's `since` was milliseconds and the feed's `ago` takes seconds (every card would have read «desde ahora»); «answered» could mean the next line or any later one; the quit stamp had no proof; «1 pregunta, {m} respondidas» had no singular for m. Rule: when a new value feeds an existing helper, write its unit in the criterion.
 

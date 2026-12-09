@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Shortcuts } from './Shortcuts'
 import type { Carried, CarryFail, FlowStage, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { Steps } from '../flow/Steps'
@@ -164,6 +165,7 @@ export function Workspace({
         </div>
       </div>
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} />}
+      {ws && !big && <Shortcuts />}
     </main>
   )
 }
