@@ -8,11 +8,10 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`while-away` (9 Dec, idea «Mientras no estabas», W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions asked/answered and its state since you left it; stamps per work in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+`agent-going-round` (9 Dec, idea «Avisar si un agente da vueltas», W930–W935): the same failing Bash 3 times in a row (hook memory from
+`PostToolUseFailure`, now registered) puts «Atascado en <cmd>» with «Pausar» on the row and header, and one `stuck` notice on the «Te pregunta» row.
 
-Before it, `assumed-counter` (9 Dec, W850–W854, F30 amended): the Libretto panel counts the change's unreviewed «(assumed)» decisions and lists them one line each;
-«Vale» marks one reviewed in `ui.json` (never the repo), «Corregir» sends «Sobre «q»: …» to the agent through W204.
+Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists what changed since you left it.
 
 ## Next
 

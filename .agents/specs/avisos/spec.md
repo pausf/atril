@@ -164,13 +164,13 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/main/avisos.test.ts ci fail and pass count the last settled state across running
 - **V17** When an URL that was in Mías is in no list after a listing, Atril shall add «MR fusionada» (`merged`) or «MR cerrada» (`closed`) as W184 answers, or «Ya no está abierta» (`gone`) when it answers nothing.
   Proof: src/main/avisos.test.ts an MR leaving Mías is merged, closed or gone
-- **V18** When Atril adds an `ask`, `done` or `idle` notice for a workspace that already has an unread `ask`, `done`, `idle` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice.
+- **V18** When Atril adds an `ask`, `done`, `idle` or `stuck` notice for a workspace that already has an unread `ask`, `done`, `idle`, `stuck` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice.
   Proof: src/main/avisos.test.ts one unread agent notice per workspace
 - **V19** Avisos shall drop read notices older than 7 days and, past 300 stored notices, the oldest read ones first, whenever it writes.
   Proof: src/main/avisos.test.ts old read notices are dropped
-- **V20** The Avisos badge count shall be the number of workspaces with an unread agent notice (`ask`, `done`, `idle`, legacy `agent`) plus the other unread notices, counted once per notice (so with V18 it never exceeds one per workspace for agents). The count is computed in the window (`src/renderer/avisos/Avisos.tsx`).
+- **V20** The Avisos badge count shall be the number of workspaces with an unread agent notice (`ask`, `done`, `idle`, `stuck`, legacy `agent`) plus the other unread notices, counted once per notice (so with V18 it never exceeds one per workspace for agents). The count is computed in the window (`src/renderer/avisos/Avisos.tsx`).
   Proof: src/renderer/avisos/avisos.test.ts the badge counts what waits for you
-- **V21** When the person opens a workspace (selects it in Trabajo or its notice), Atril shall mark read every unread `ask`, `done`, `idle` and legacy `agent` notice of that workspace. The window tells main through `avisos.seen(workspaceId)`.
+- **V21** When the person opens a workspace (selects it in Trabajo or its notice), Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace. The window tells main through `avisos.seen(workspaceId)`.
   Proof: src/main/avisos.test.ts opening a work reads its agent notices
 - **V7** Atril shall keep the notification settings in `$ATRIL_HOME/notifications.json` as `{ types: Record<key, 'mac'|'list'|'mute'>, idleMinutes, focus, group, quiet: { on, from, to, days } }`; a missing file, unreadable JSON, an unknown key or an invalid value shall read as that field's default (the table above, `idleMinutes` 15, `focus` true, `group` true, `quiet` `{ on: false, from: '19:00', to: '09:00', days: ['sat','sun'] }`); `idleMinutes` outside 5–120 or not a multiple of 5 shall read as 15; `from`/`to` not matching `HH:MM` shall read as their defaults.
   Proof: src/main/avisos.test.ts notification settings default and clean
@@ -180,7 +180,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/main/avisos.test.ts a muted type is neither stored nor shown
 - **V10** Atril shall route each new notice with the pure `route(type, settings, { now, focusOn, windowFocused })`: `mute` → `mute`; `list` → `list`; `mac` → `list` while `settings.focus` and `focusOn` and `windowFocused`, `list` while W190's quiet hours hold at `now`, otherwise `mac`. A notice held by W189 is routed again when released. The eight focus combinations are W78's proof; this one holds `mute`, `list` and quiet hours.
   Proof: src/main/avisos.test.ts route honours the type, focus and quiet hours
-- **V11** When a workspace leaves `needs-you` or `done` (to any state but those two) or leaves the workspace list, Atril shall mark read every unread `ask`, `done`, `idle` and legacy `agent` notice of that workspace, and leave its other notices as they were; entering `done` marks nothing read. (Bug 1.)
+- **V11** When a workspace's agent state changes to any state but `needs-you` and `done`, or it leaves the workspace list, Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace, and leave its other notices as they were; entering `done` marks nothing read. (Bug 1.)
   Proof: src/main/avisos.test.ts answered questions stop counting as unread
   Proof: src/main/status.test.ts entering done adds one done notice
 - **V12** When the person clicks a Mac notification that came from a stored notice, Atril shall mark that notice read; a grouped notification, or W179's, shall mark read every stored notice id it carries. (Bug 2.)
@@ -188,7 +188,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 ### Notifications (Ajustes and Avisos) (notify-ui, 14 nov 2026)
 
-- **V13** The Avisos screen shall show, under the title of an `ask` or `done` notice that has a `detail`, that text localised as the needs-you body is (S28), as plain text; a notice without `detail` shows its title alone. (Bug 4.)
+- **V13** The Avisos screen shall show, under the title of an `ask`, `done` or `stuck` notice that has a `detail`, that text localised as the needs-you body is (S28), as plain text; a notice without `detail` shows its title alone. (Bug 4.)
   Proof: src/renderer/avisos/avisos.test.ts a question keeps what it asked
 - **V14** The Avisos screen shall give each kind its own label — «te pregunta», «ha terminado su turno», «se ha parado», «te espera», «choca con otro trabajo», «QA terminada», «La CI vuelve a pasar», «MR fusionada», «MR cerrada», plus today's — and the kind filter shall list every kind present in the stored notices.
   Proof: src/renderer/avisos/avisos.test.ts every kind has its label and its filter
@@ -199,3 +199,9 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 - **W729** While no notice is stored, Avisos shall show «Aún no hay nada. Aquí verás los agentes que te necesitan, las revisiones y comentarios de tus MR, los fallos de CI y las QA terminadas.» in place of «Ningún aviso.», and neither «Marcar todo leído» nor the kind filters; with at least one notice both shall show as V5 says.
   Proof: src/renderer/avisos/avisos.test.ts an empty feed says what will arrive and hides its controls
+
+### Agent going round (agent-going-round, 9 dic 2026)
+
+- **W935** Avisos shall show a `stuck` notice as «{work} está atascado» with its `detail` localised under it as V13 does, label its kind «Atascado» in the filter, (V13, V14), count it as an agent notice (V20) and mark it read when its work is opened (V21); `typeOf('stuck')` shall be `ask`, so the «Te pregunta» setting routes and mutes it (V9, V10).
+  Proof: src/renderer/avisos/avisos.test.ts a stuck notice says its work is stuck
+  Proof: src/main/avisos.test.ts a stuck notice follows the ask setting
