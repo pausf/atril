@@ -511,6 +511,12 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### While you were away (while-away, 9 dic 2026)
+
+- Coming back to a work after 10 minutes or more away from it, a card «Mientras no estabas» sits on top of the work: since when, the boxes closed by name, how many commits and their subjects, how many questions it asked and how many got answered, and how the work is now.
+- If nothing happened, there is no card. «Entendido» hides it; selecting another work hides it too.
+- Atril remembers when you last had each work selected, across restarts, in `seen.json` under its home folder.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1133,6 +1139,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### While you were away (while-away, 9 dic 2026)
+
+**In:** `src/main/away.ts` (new), `src/main/index.ts` (IPC and `before-quit`), `src/preload/api.ts`, `src/preload/index.ts`, `src/renderer/mockApi.ts`, `src/renderer/App.tsx` (visit on selection, card state), `src/renderer/components/AwayCard.tsx` (new), `src/renderer/components/Workspace.tsx` (slot for the card), `src/renderer/styles.css` (`.away`), `src/preload/i18n-es.ts`; tests `src/main/away.test.ts`, `src/renderer/away.test.ts`; `CLAUDE.md` «Last landed».
+
+**Out:** the flow panel (another change adds a section there), the sidebar row, notifications, «Todos», a summary of several works at once, any Claude call, a setting for the threshold, cleaning stamps of closed works.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1543,6 +1555,13 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### While you were away (while-away, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- Zero quota: main reads files and runs `git` only.
+- W337: the terminal keeps its 180 px minimum; the card scrolls inside itself.
+- W91: review sessions have no flow workspace.
 
 ## Prior decisions
 
@@ -3775,6 +3794,51 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### While you were away (while-away, 9 dic 2026)
+
+- 2026-12-09: last seen is stored per work in main, `<ATRIL_HOME>/seen.json`, stamped on leaving, arriving and quitting (assumed).
+- 2026-12-09: «away» means ≥ 10 min since the stamp; commits are `workBase..HEAD` since the stamp; boxes are those whose closing commit is among them (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `localStorage` in the window | Shared between a temp-`ATRIL_HOME` run and the person's real app; nothing in Atril uses it; lost on a quit without unload. |
+| Snapshot the closed boxes on leaving and diff on return | A second record of what git already knows; the closing commit plus its date says it. |
+| Compute in the window from `boxes` and `activity.get` | Needs commit dates the window has no API for, and the panel's boxes load after selection. |
+| Stamp only on leaving | A crash while selected would repeat everything since you left it before, not only since you arrived. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a new card, a new stored file and a new IPC; each behaviour gets a criterion with a red proof (assumed).
+- Q: where does «last seen» live? → A: in main, `<ATRIL_HOME>/seen.json` as `{ "<workspace id>": <epoch ms> }` (assumed). Main is where state files live; the window has no storage today, and a temp `ATRIL_HOME` keeps tests and photo runs apart from the person's.
+- Q: what counts as «having it selected»? → A: the window tells main each change of the selected work (`away.visit(id | null)`). Main stamps the time on the work it leaves and on the work it arrives at; on quit (`before-quit`) it stamps the selected one (assumed). Stamping on arrival too bounds what a crash costs: the next summary starts at the arrival, so it may repeat what you saw while it was selected, never miss anything. Switching screens (Tareas, MR…) with the same work selected is not a switch (assumed).
+- Q: threshold? → A: 10 minutes since the stamp, one constant `AWAY_MS` (assumed).
+- Q: a work never stamped? → A: no card: there is no «since» to compare with (assumed). Visiting the same work again (a window reload) returns no card either.
+- Q: which commits? → A: the work's own, `git log <workBase>..HEAD` with committer date at or after the stamp, newest first (assumed). Merged-in base commits are left out by the range.
+- Q: which boxes? → A: boxes of the current change (the panel's, F36) that are closed and whose closing commit is one of those commits, in checklist order (assumed). A box ticked only in the working tree, or closed before the stamp, is not listed.
+- Q: asked and answered? → A: asked = `asks` lines with `at` at or after the stamp (seconds); answered = those followed by a later line of any other kind (the agent moved on after it). The idle reminder is already dropped by `readLines` (W622) (assumed).
+- Q: current state? → A: the window's own `StateLabel` for the work, as the header shows it; it is not «something happened» on its own (assumed).
+- Q: «nothing happened»? → A: no box, no commit and no question: main returns `null` and no card shows (assumed).
+- Q: how many subjects? → A: the first 5, then «y {n} más»; each subject one line cut with «…» and the full text as `title` (assumed).
+- Q: where on screen? → A: between the work's header and its terminal, under the steps; `max-height` with its own scroll so W337's terminal minimum holds (assumed).
+- Q: a damaged `seen.json`? → A: read as empty and rewritten on the next stamp; no error shown: it only decides whether a summary shows (assumed). Writes go through a temp file and a rename.
+- Q: review sessions? → A: no card: `flowWorkspace` excludes them (W91), and their activity is someone else's MR (assumed).
+- Q: (spec-reviewer) unit of `since`? → A: epoch milliseconds, as stored; the card passes `since / 1000` to `ago`, which takes seconds (assumed).
+- Q: (spec-reviewer) «answered» is the next line or any later line? → A: any later line of another kind (`asks, asks, tool` → 2 answered); `asked` and `answered` are counts (assumed).
+- Q: (spec-reviewer) the quit stamp had no proof? → A: `stampNow()` is in W890's first proof, and the proof checks no temp file is left; the `before-quit` wiring in `index.ts` is one line, seen in the real-app run (ceiling).
+- Q: (spec-reviewer) W894 joined three promises? → A: split: W894 (Entendido, another work), W896 (a late reply) (assumed).
+- Q: (spec-reviewer) W895's `max-height` could be anything? → A: `max-height: 30vh`, `overflow-y: auto`, `flex-shrink: 0` (assumed): the card never takes more than a third of the window, the terminal keeps W337's 180 px from the rest.
+- Q: (spec-reviewer) where exactly? → A: a direct child of `main.center`, right after `.whead` and before the enlarged code (`big`) and `.panes`; it also shows while the code is enlarged (assumed).
+- Q: (spec-reviewer) plurals? → A: «1 pregunta» / «{n} preguntas», then «ninguna respondida» / «1 respondida» / «{m} respondidas», joined by «, » (assumed).
+- Q: (spec-reviewer) `find`? → A: `flowWorkspace(id, run)` in the app; tests pass their own (assumed).
+- Q: (spec-reviewer) photos in `bocetos/novedades`? → A: `bocetos/` lives only in the main checkout, which this builder must not touch; the photo goes to the session scratchpad and the novedades entry is left for the main checkout (assumed, as stopped-looks-stopped did).
+- Q: (spec-reviewer) how is the real app seeded? → A: a temp `ATRIL_HOME` with a repo, a `workspaces.json` record of it, commits and a closed box dated after a `seen.json` stamp an hour old, and `asks` lines in its activity file (assumed).
+
+- Q: (work-reviewer) overlapping switches race on `seen.json` (a lost stamp, a failed rename)? → A: yes, seen red with three switches at once (ENOENT on the shared temp file); writes now go one at a time through a promise chain in `createAway`, and W890 says each switch keeps the others' stamps (assumed).
+- Q: (work-reviewer) the card's place and the «…» cut had no assertion? → A: added to W893's and W895's tests (parent `main.center`, siblings `.whead` and `.panes`; `nowrap`, `hidden`, `ellipsis`).
+
+- Q: a forgotten or closed work? → A: its stamp stays in `seen.json` (a few bytes per work); never read again unless the id returns (assumed). Ceiling, not cleaned.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5079,3 +5143,22 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### While you were away (while-away, 9 dic 2026)
+
+- **W890** When the window reports a new selected work (`away.visit(id | null)`), main shall write the current time (epoch ms) to `<ATRIL_HOME>/seen.json` for the work it leaves and for the work it arrives at, keeping every other entry, also when switches overlap (one write at a time); on `before-quit` (`stampNow()`) it shall write it for the work selected then, and nothing when none is. Each write goes through a temp file and a rename, and leaves no temp file. A missing, unreadable or non-object `seen.json`, or a non-number entry, reads as empty and is replaced whole on the next write. Ceiling: one test holds a case per clause; the `before-quit` line in `index.ts` is seen in the real app.
+  Proof: src/main/away.test.ts stamps the work left, the work arrived at and the one selected at quit
+  Proof: src/main/away.test.ts switches that overlap keep every stamp
+  Proof: src/main/away.test.ts a damaged seen file reads as empty
+- **W891** When `visit(id)` arrives at a work whose stamp is at least 10 minutes old, main shall return, from the stamp on: `commits`, the work's commits over `workBase..HEAD` with committer time at or after the stamp, newest first, each with its short id and subject; `boxes`, the texts of the current change's closed boxes (F36) whose closing commit is one of `commits`, in checklist order; `asked`, the number of the work's `asks` activity lines with `at` (seconds) at or after the stamp; `answered`, how many of those have any later activity line of another kind (not only the next one); and `since`, the stamp in epoch ms. It shall run no command but `git`. Ceiling: one test holds a case per field.
+  Proof: src/main/away.test.ts a work left for a while is summarised since then
+- **W892** `visit` shall return `null` when the work has no stamp, when its stamp is less than 10 minutes old, when it is the work already selected, when it is not a flow workspace (W91), when `id` is `null`, or when the summary has no commit, no box and `asked` is 0.
+  Proof: src/main/away.test.ts no summary without a stamp, too soon, the same work or nothing new
+- **W893** When a summary arrives for the selected work, the work screen shall show, as a child of `main.center` right after `.whead` and before the enlarged code and `.panes` (also while the code is enlarged), a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of `since / 1000`); «{n} casillas cerradas» / «1 casilla cerrada» followed by the box texts; «{n} commits» / «1 commit» followed by up to 5 subjects, then «y {n} más»; «1 pregunta» / «{n} preguntas», then «, » and «ninguna respondida» / «1 respondida» / «{m} respondidas»; each of those rows only when its count is above 0; and «Ahora:» with the work's `StateLabel`. A subject or box text shall be one line cut with «…» and carry its full text as `title`. Ceiling: one test holds a case per row.
+  Proof: src/renderer/away.test.ts the card says what happened while you were away
+- **W894** The card shall hide when the person presses «Entendido», and when another work is selected. Ceiling: one test holds a case per way.
+  Proof: src/renderer/away.test.ts understood or another work hides the card
+- **W896** A summary that arrives after its work stopped being the selected one shall not show.
+  Proof: src/renderer/away.test.ts a late summary for a work left meanwhile never shows
+- **W895** The card (`.away`) shall have `max-height: 30vh`, `overflow-y: auto` and `flex-shrink: 0`, and its rules (`.away…`) shall use only colour tokens, so W337's terminal minimum holds. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, the real window is seen in the photo.
+  Proof: src/renderer/away.test.ts the card scrolls inside itself

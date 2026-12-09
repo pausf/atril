@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
-a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
+`while-away` (9 Dec, idea «Mientras no estabas», W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
+questions asked/answered and its state since you left it; stamps per work in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
 
-Before it, `palette-actions` (9 Dec, finding #37, W740–W746, W55/W57 amended): ⌘K finds theme, palette, language and «Connect Jira/GitHub/GitLab» in both languages
-(the last three open that Settings row), and each work shows its sidebar state, needs-you first, found by its state words.
+Before it, `nextup-one-line` (9 Dec, findings #34–#35, W760–W766): «Qué me toca» is one line (3 agents, «+n», one «N tareas por empezar ›» chip→Tareas);
+a task links its work by key or branch («Ir al trabajo ▸»); «Lanza» shows only the Libretto command.
 
 ## Next
 
