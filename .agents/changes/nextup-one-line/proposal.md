@@ -151,6 +151,6 @@ Each criterion's test is written first and seen red. Rollback is a revert of the
 
 ## Checklist
 
-- [ ] main: `linkedWork` for I9 and N1, the board notice (I15), `proposeStart`'s command (W766, W175, W137), each test red first
-- [ ] window: the strip (W760–W762) with `onTasks` in App, the Tareas row (W764, W765) and the notice button (I15), tour text, Spanish, each test red first
-- [ ] the real app: Trabajo with an agent and tasks on one line, and Tareas; photo saved under the session scratchpad
+- [x] main: `linkedWork` for I9 and N1, the board notice (I15), `proposeStart`'s command (W766, W175, W137), each test red first
+- [x] window: the strip (W760–W762) with `onTasks` in App, the Tareas row (W764, W765) and the notice button (I15), tour text, Spanish, each test red first
+- [x] the real app: Trabajo with the tasks chip on one line (52 px) and Tareas without status pills and with the fixed notice; photos under the session scratchpad. The agent chips were not seen in the real window (seeded agents read «parado»): jsdom only
