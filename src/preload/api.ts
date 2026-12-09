@@ -642,6 +642,14 @@ export interface AgentWait {
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string
+  /** W870: the flow's stop before code; absent for any other wait. */
+  stop?: ApprovalStop
+}
+/** W870: the question due now and its options' indexes that approve and stop. */
+export interface ApprovalStop {
+  question: number
+  approve: number
+  halt: number
 }
 /** W660: `fix: 'reopen'` when the agent was gone; the window offers «Volver a abrir». */
 export type QuickAnswer = { ok: true } | { error: string; fix?: 'reopen' }
@@ -1037,7 +1045,7 @@ export interface UsageApi {
 }
 
 /** One entry of «Qué me toca», already ordered by main. */
-export type NextItem = { kind: 'agent'; id: string } | { kind: 'task'; key: string }
+export type NextItem = { kind: 'agent'; id: string; stop?: true } | { kind: 'task'; key: string }
 
 export interface NextUpApi {
   get(): Promise<NextItem[]>

@@ -12,7 +12,7 @@ Governs: src/main/credentials/** src/renderer/settings/**
   ("Conecta Jira en Ajustes") instead of failing.
 - Saving a token checks it with one call and shows the account it belongs to, or the error.
 - The top bar shows **who is signed in**: the Jira account's avatar and display name, as a
-  session chip; clicking it opens Ajustes. With no token, the chip says "Sin conectar". In
+  session chip; clicking it opens Ajustes. With no token there is no chip: the sidebar's Jira card says «Jira: sin conectar» (W720, rows-and-welcome). In
   phase 2 the GitHub and GitLab avatars join it.
 - **Once saved, a token is never shown again** — not in Ajustes, not anywhere. The card shows
   "Guardado · <cuenta>" with **Reemplazar** and **Borrar**. Replacing means pasting a new one.

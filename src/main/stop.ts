@@ -1,0 +1,28 @@
+import type { AgentWait, ApprovalStop, FlowStage, WorkspaceView } from '../preload/api'
+import { stageOf } from './flow/stage'
+import type { Runner } from './run'
+import { RECOMMENDED, waitOf } from './status'
+
+// The skill's «stop here» option, in the words Claude tends to use for it (review-spec, «The stop»).
+const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
+
+/** W870: the flow's one stop before code — a stop-worded question while the checklist is written and untouched. */
+export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | undefined {
+  if (wait.kind !== 'question' || flow?.stage !== 'construir' || !flow.checklist) return undefined
+  if (flow.checklist.total < 1 || flow.checklist.closed !== 0) return undefined
+  const q = wait.questions[wait.next]
+  if (!q || q.multiSelect) return undefined
+  const halt = q.options.findIndex((o) => STOP_WORD.test(o.label.replace(RECOMMENDED, '').trim()))
+  if (halt < 0) return undefined
+  const marked = q.options.findIndex((o) => RECOMMENDED.test(o.label))
+  const approve = marked < 0 ? 0 : marked
+  return approve === halt ? undefined : { question: wait.next, approve, halt }
+}
+
+/** The work's wait with W870's `stop`; the change folder is read only for a question. */
+export async function waitWithStop(ws: Pick<WorkspaceView, 'session' | 'path' | 'baseCommit'>, run: Runner): Promise<AgentWait | null> {
+  const wait = await waitOf(ws.session)
+  if (wait?.kind !== 'question') return wait
+  const stop = stopOf(wait, await stageOf(ws.path, ws.baseCommit, run).catch(() => null))
+  return stop ? { ...wait, stop } : wait
+}
