@@ -1,4 +1,5 @@
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import type { CredentialFix } from '../../preload/api'
 import { useT } from '../ui'
 
 type Saved = { saved: false } | { saved: true; account?: string; site?: string }
@@ -74,6 +75,8 @@ export function ConnectSteps(p: {
   error: string | null
   /** S32: the technical code, folded under «Ver detalle». */
   detail?: string
+  /** W664: `token` repeats step 1's button under the error, `keychain` opens Keychain Access. */
+  fix?: CredentialFix
   checking: boolean
   onCancel?: () => void
   onSubmit: (e: FormEvent) => void
@@ -100,6 +103,16 @@ export function ConnectSteps(p: {
           {p.error && (
             <div className="serr" role="alert">
               ✕ {p.error}
+              {p.fix === 'token' && (
+                <button type="button" className="btn" onClick={p.onCreate}>
+                  {p.createLabel}
+                </button>
+              )}
+              {p.fix === 'keychain' && (
+                <button type="button" className="btn" onClick={() => void window.atril.settings.openKeychain()}>
+                  {t('Open Keychain Access')}
+                </button>
+              )}
               {p.detail && (
                 <details>
                   <summary>{t('Show detail')}</summary>

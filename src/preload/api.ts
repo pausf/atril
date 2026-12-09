@@ -4,6 +4,8 @@ export interface ToolReport {
   ok: boolean
   version?: string
   problem?: string
+  /** W659: a doctor that could not check: the rejection, folded. */
+  detail?: string
   install: string
 }
 
@@ -267,7 +269,9 @@ export interface JiraBoard {
 
 export type BoardSearchResult = Array<JiraBoard & { type: string }> | { error: string }
 
-export type JiraSaveResult = { account: string } | { error: string; detail?: string }
+/** W662, W663: `token` points at the token page, `keychain` at Keychain Access. */
+export type CredentialFix = 'token' | 'keychain'
+export type JiraSaveResult = { account: string } | { error: string; detail?: string; fix?: CredentialFix }
 
 /** Nothing here ever returns a token: it goes in once and never comes back. */
 export interface SettingsApi {
@@ -281,10 +285,12 @@ export interface SettingsApi {
   }
   /** Opens Atlassian's API token page in the default browser; nothing else. */
   openTokenPage(): Promise<void>
+  /** W663: opens macOS's Keychain Access; nothing else. */
+  openKeychain(): Promise<void>
   /** S20, S25: GitHub and GitLab tokens; the window sees saved, account and site only. */
   forge: {
     status(forge: ForgeId): Promise<ForgeStatus>
-    save(forge: ForgeId, creds: { site?: string; token: string }): Promise<{ account: string } | { error: string; detail?: string }>
+    save(forge: ForgeId, creds: { site?: string; token: string }): Promise<{ account: string } | { error: string; detail?: string; fix?: CredentialFix }>
     delete(forge: ForgeId): Promise<void>
     /** Opens the forge's new-token page with the scopes Atril needs. */
     openTokenPage(forge: ForgeId, site?: string): Promise<void>
@@ -637,7 +643,8 @@ export interface AgentWait {
   /** W293: the agent's own last sentence. */
   said?: string
 }
-export type QuickAnswer = { ok: true } | { error: string }
+/** W660: `fix: 'reopen'` when the agent was gone; the window offers «Volver a abrir». */
+export type QuickAnswer = { ok: true } | { error: string; fix?: 'reopen' }
 
 export interface StatusApi {
   list(): Promise<Record<string, AgentState>>
@@ -980,15 +987,16 @@ export interface LibrettoCounts {
   queued: number
   inFlight: number
 }
-export type IdeaResult = { ok: true } | { error: string }
+/** W652: a git step that failed carries git's words in `detail` and Terminal as its fix. */
+export type IdeaResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }
 /** `key` with `error`: the issue exists but the idea could not be removed. */
-export type IdeaJiraResult = { key: string; error?: string } | { error: string }
+export type IdeaJiraResult = { key: string; error?: string; detail?: string; fix?: 'terminal' } | { error: string }
 
 export interface LibrettoApi {
   state(repoId: string): Promise<LibrettoState>
   /** Counts for every registered repo, by id. */
   repos(): Promise<Record<string, LibrettoCounts>>
-  queue(repoId: string, text: string): Promise<{ name: string } | { error: string }>
+  queue(repoId: string, text: string): Promise<{ name: string } | { error: string; detail?: string; fix?: 'terminal' }>
   start(repoId: string, name: string): Promise<WorkspaceResult>
   edit(repoId: string, name: string, text: string): Promise<IdeaResult>
   drop(repoId: string, name: string): Promise<IdeaResult>

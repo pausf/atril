@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from '../test-helpers'
 import { jiraSettings } from './jira'
-import { createSecretStore, type Encryptor } from './store'
+import { createSecretStore, openKeychain, type Encryptor } from './store'
 
 const TOKEN = 'ATATT3xFfGF0-super-secret-token'
 
@@ -37,8 +37,12 @@ describe('secret store', () => {
   it('refuses to save without keychain encryption', async () => {
     const store = createSecretStore(enc(false))
     const r = await store.saveSecret('jira', { token: TOKEN })
-    expect(r).toHaveProperty('error')
+    // W663: the one button that helps is Keychain Access.
+    expect(r).toEqual({ error: 'El Llavero de macOS no está disponible: Atril no guarda tokens sin cifrarlos.', fix: 'keychain' })
     expect((await store.hasSecret('jira')).saved).toBe(false)
+    const calls: string[][] = []
+    await openKeychain(async (cmd, args) => (calls.push([cmd, ...args]), { code: 0, stdout: '', stderr: '' }))
+    expect(calls).toEqual([['open', '-b', 'com.apple.keychainaccess']])
   })
 
   it('token never leaves the main process', async () => {

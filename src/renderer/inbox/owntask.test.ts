@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RepoView } from '../../preload/api'
 import { App } from '../App'
+import { OwnTaskDialog } from './OwnTaskDialog'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
 const repos: RepoView[] = [{ id: 'web', path: '/w', mode: 'worktree', reason: '', health: 'ok' }]
@@ -101,5 +102,31 @@ describe('own task', () => {
     expect(vi.mocked(api.ws.open).mock.calls.at(-1)).toEqual(['web', 'mi-rama', 'claude', 'default'])
     await start('Arreglar el aviso')
     expect(vi.mocked(api.ws.open).mock.calls.at(-1)).toEqual(['web', 'mi-rama', 'claude', 'default', 'Arreglar el aviso'])
+  })
+
+  it('a rejected call is a problem with a retry', async () => {
+    const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+    const list = vi.fn().mockRejectedValueOnce(remote('EACCES: no')).mockResolvedValue(repos)
+    const api = mockApi({ repos }, undefined, { repos: { list } })
+    const user = userEvent.setup()
+    render(createElement(OwnTaskDialog, { onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    const dialog = await screen.findByRole('dialog')
+    const listed = await within(dialog).findByRole('alert')
+    expect(listed.querySelector('b')!.textContent).toBe('No he podido leer tus repos.')
+    expect(listed.textContent).toContain('No he creado el trabajo.')
+    expect(listed.querySelector('code')!.textContent).toBe('EACCES: no')
+    await user.click(within(listed).getByRole('button', { name: 'Volver a intentar' }))
+    await within(dialog).findByRole('option', { name: 'web' })
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+
+    vi.mocked(api.ws.open).mockRejectedValueOnce(remote('tmux died'))
+    await user.type(within(dialog).getByLabelText('¿Qué hay que hacer?'), 'Arreglar')
+    await user.click(within(dialog).getByRole('button', { name: 'Empezar' }))
+    const failed = await within(dialog).findByRole('alert')
+    expect(failed.querySelector('b')!.textContent).toBe('Atril no ha podido empezar el trabajo.')
+    expect(failed.querySelector('code')!.textContent).toBe('tmux died')
+    await user.click(within(failed).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(api.ws.open).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(api.ws.open).mock.calls[1]).toEqual(vi.mocked(api.ws.open).mock.calls[0])
   })
 })

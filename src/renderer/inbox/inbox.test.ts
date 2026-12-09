@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Inbox, JiraSummary, type InboxState } from './Inbox'
 import { NavigationContext } from '../settings/navigation'
-import { mockApi } from '../mockApi'
+import { App } from '../App'
+import { issue as mockIssue, mockApi, mockSystemTheme } from '../mockApi'
 
 const issue = (key: string, group: 'todo' | 'doing' | 'review') => ({
   key, summary: key, type: 'Story', status: '', statusId: '', project: 'PF', components: [], group
@@ -130,5 +131,22 @@ describe('jira summary', () => {
     const inbox: InboxState = { result: { issues, groups }, issues, loading: false, refresh: async () => {} }
     render(createElement(JiraSummary, { inbox, onOpen: () => {} }))
     expect(screen.getByRole('button').textContent).toContain('Jira: 3 en curso · 1 por empezar')
+  })
+
+  it('a rejected quick start is a problem with a retry', async () => {
+    mockSystemTheme(false)
+    const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+    const api = mockApi({ issues: [mockIssue('PF-10', 'todo')], repos: [{ id: 'web', path: '/w', mode: 'worktree', reason: '', health: 'ok' }], proposal: { repoId: 'web', branch: 'PF-10', mode: 'worktree', reason: '', command: 'claude' } })
+    vi.mocked(api.jira.start).mockRejectedValueOnce(remote('tmux died'))
+    render(createElement(App))
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Tareas/ }))
+    await user.click(await screen.findByRole('button', { name: 'Empezar PF-10' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.querySelector('b')!.textContent).toBe('Atril no ha podido empezar el trabajo.')
+    expect(alert.textContent).toContain('No he creado el trabajo.')
+    expect(alert.querySelector('code')!.textContent).toBe('tmux died')
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => expect(api.jira.start).toHaveBeenCalledTimes(2))
   })
 })

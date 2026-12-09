@@ -687,3 +687,9 @@ spec-reviewer: the window's side of a deleted file was unanswered (the tab vanis
 
 ## 2026-12-09 · doc-edit-conflict · 6→7
 work-reviewer: two promised clauses had no assertion (no «Ver detalle», «Copiado» resetting) and a reload with no documents at all hid the draft. Fixed: assertions added, W674 widened and the editor stays while a draft is open.
+
+## 2026-12-09 · plain-errors-rest · 2
+The first contract put every new criterion in `workspaces` «the way W150 spans services», but W150's code lives in workspaces and these lived in inbox, skills and settings, which workspaces' `Governs:` excludes. The cold spec-reviewer caught it. Rule: a criterion goes in the capability whose `Governs:` holds the file it changes, whatever its id letter.
+
+## 2026-12-09 · plain-errors-rest · 6
+The doctor's new `Problem` shipped without a `cant` because its criterion named none; the work-reviewer caught it. Rule: an error criterion names all three parts (what, what it stops, the button) or says why one is left out.

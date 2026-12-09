@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Effort, Model, RepoView, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { effortOptions, modelOptions } from '../components/models'
-import { fixLabel, Problem, sharedFix } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { useT } from '../ui'
 import { slugBranch } from './branch'
 import { ModePicker } from './ModePicker'
@@ -41,6 +41,8 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
   const [error, setError] = useState<string | null>(null)
   // W130: a refusal main can get past with a worktree this once, or from Terminal in the repo.
   const [problem, setProblem] = useState<WorkRefusal | null>(null)
+  // W654: a rejected call, with the same call again.
+  const [failed, setFailed] = useState<Failed | null>(null)
   const [busy, setBusy] = useState(false)
   const [fixed, setFixed] = useState(seed?.fixed ?? ['', '', '', ''])
   const [asked, setAsked] = useState<Asked[]>(seed?.asked ?? [])
@@ -51,13 +53,21 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
     setEffort(s.effort)
   }
 
+  const listRepos = (): void => {
+    setFailed(null)
+    window.atril.repos.list().then(
+      (r) => {
+        if (!Array.isArray(r)) return setProblem(r.problem)
+        setRepos(r)
+        if (r.length === 1 && r[0]) setRepoId(r[0].id)
+      },
+      (e: unknown) => setFailed({ what: t("I couldn't read your repos."), detail: rejection(e), retry: listRepos })
+    )
+  }
+
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    window.atril.repos.list().then((r) => {
-      if (!Array.isArray(r)) return setProblem(r.problem)
-      setRepos(r)
-      if (r.length === 1 && r[0]) setRepoId(r[0].id)
-    }, (e: unknown) => setError(String(e)))
+    listRepos()
     dialog.current?.querySelector('textarea')?.focus()
     return () => opener?.focus?.()
   }, [])
@@ -75,6 +85,7 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
     setBusy(true)
     setError(null)
     setProblem(null)
+    setFailed(null)
     try {
       const args: Parameters<typeof window.atril.workspaces.open> = [repoId, branch.trim(), 'claude', model, blank ? undefined : composed, !blank && auto, worktree, effort === 'default' ? undefined : effort]
       // Trailing options left unset are not sent: main reads a missing argument as off.
@@ -83,7 +94,7 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
     } catch (e) {
-      setError(String(e))
+      setFailed({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void submit(worktree) })
     } finally {
       setBusy(false)
     }
@@ -189,6 +200,7 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
                 : auto ? t('/libretto:libretto-attacca “{text}”', { text: composed }) : t('/libretto:libretto-flow “{text}”', { text: composed })}</code>
         </div>
 
+        {failed && <Problem what={failed.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={failed.retry} busy={busy} detail={failed.detail} />}
         {problem && (
           <Problem
             what={problem.error}

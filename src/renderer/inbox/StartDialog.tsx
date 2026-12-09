@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'rea
 import type { Effort, JiraIssue, Model, RepoView, StartProposal, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { effortOptions, modelOptions } from '../components/models'
-import { fixLabel, Problem, sharedFix } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { ModePicker } from './ModePicker'
 import { suggest, type Suggestion } from './suggest'
@@ -34,6 +34,8 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
   const [error, setError] = useState<string | null>(null)
   // W130: a refusal with its way past (a worktree this once, or Terminal in the repo).
   const [problem, setProblem] = useState<WorkRefusal | null>(null)
+  // W654: a rejected call, with the same call again.
+  const [failed, setFailed] = useState<Failed | null>(null)
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState<{ ws: WorkspaceView; text: string } | null>(null)
   const suggestion = warning ? null : suggest(t, issue.summary, issue.type)
@@ -42,9 +44,17 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
     setEffort(s.effort)
   }
 
+  const listRepos = (): void => {
+    setFailed(null)
+    window.atril.repos.list().then(
+      (r) => (Array.isArray(r) ? setRepos(r) : setProblem(r.problem)),
+      (e: unknown) => setFailed({ what: t("I couldn't read your repos."), detail: rejection(e), retry: listRepos })
+    )
+  }
+
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    window.atril.repos.list().then((r) => (Array.isArray(r) ? setRepos(r) : setProblem(r.problem)), (e: unknown) => setError(String(e)))
+    listRepos()
     return () => opener?.focus?.()
   }, [])
 
@@ -68,6 +78,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
     setBusy(true)
     setError(null)
     setProblem(null)
+    setFailed(null)
     try {
       const r = await window.atril.jira.start({ key: issue.key, components: issue.components, group: issue.group, repoId, branch: branch.trim(), model, ...(effort !== 'default' && { effort }), ...(auto && { auto: true }), ...(worktree && { worktree: true }) })
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
@@ -75,7 +86,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
       if (r.transitionError) setWarning({ ws: r.workspace, text: r.transitionError })
       else onOpenWorkspace(r.workspace.id)
     } catch (e) {
-      setError(String(e))
+      setFailed({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void submit(worktree) })
     } finally {
       setBusy(false)
     }
@@ -183,6 +194,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
           <span className="why-inline">{issue.group === 'doing' ? t('already in progress') : t('will move to In Progress')}</span>
         </div>
 
+        {failed && <Problem what={failed.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={failed.retry} busy={busy} detail={failed.detail} />}
         {problem && (
           <Problem
             what={problem.error}

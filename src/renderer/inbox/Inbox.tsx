@@ -4,7 +4,7 @@ import { ConnectInSettings } from '../settings/ConnectInSettings'
 import { NavigationContext } from '../settings/navigation'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
-import { Problem, fixLabel } from '../components/Problem'
+import { type Failed, Problem, fixLabel } from '../components/Problem'
 import { useT } from '../ui'
 
 const REFRESH_MS = 5 * 60_000
@@ -56,7 +56,8 @@ interface InboxProps {
   /** Empezar: the app decides between one click and the dialog (I20, I21). */
   onStart: (issue: JiraIssue, optionClick: boolean) => void
   /** Why a one-click Start did not finish. */
-  startError?: string | null
+  /** A plain refusal from main, or a rejected start (W655) with its retry. */
+  startError?: string | Failed | null
   onOpenWorkspace: (id: string) => void
   /** «Nueva tarea»: works with or without Jira (I26). */
   onNewTask: () => void
@@ -79,11 +80,12 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
         </button>
       </h1>
       <p className="lead">{t('Your open Jira tasks across all projects.')}</p>
-      {startError && (
+      {typeof startError === 'string' && startError && (
         <p className="notice" role="alert">
           {startError}
         </p>
       )}
+      {startError && typeof startError === 'object' && <Problem what={startError.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={startError.retry} detail={startError.detail} />}
       <Body result={result} issues={issues} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onRetry={() => void refresh()} />
     </section>
   )
