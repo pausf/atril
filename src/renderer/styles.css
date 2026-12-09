@@ -1118,9 +1118,22 @@ kbd {
 .state.stopped {
   color: var(--bad-text);
 }
+/* W800, W802: a row that needs you is one amber line; the card itself lives in the strip. */
 .ws-item.asks .ws-card {
   border-color: color-mix(in oklch, var(--you) 50%, var(--line));
-  border-radius: var(--r) var(--r) 0 0;
+  border-left: 3px solid var(--you);
+}
+.ws-ask {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--you-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-ask u {
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
 }
 .ask {
   border: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));

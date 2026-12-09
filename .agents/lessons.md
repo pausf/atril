@@ -724,6 +724,18 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
 
+## 2026-12-09 · compact-needs-you · 4→5
+spec-reviewer: W309's «no agent card» became always true once no row had a card, so its proof would have asserted nothing; three Outcomes paragraphs of older changes still describe the row's card (left as dated history, logged). Also the border's other sides, the underline and the tour's exact text were only implied. Rule: when a change removes a thing from a screen, every criterion that says «no X there» needs the new thing named, or it proves nothing.
+
+## 2026-12-09 · compact-needs-you · 6
+Building order slipped: tests and code were written while the cold spec-reviewer was still running; its findings were all contract wording and were folded in before the work review. Rule: wait for the spec-reviewer's report before code, even when the change looks small.
+
+## 2026-12-09 · compact-needs-you · real app
+Seeding live needs-you rows for a drive works when the records' `paneId` is the real pane of a `tmux -L <name> new-session -d … "sleep 3600"` and `ATRIL_TMUX_SOCKET=<name>`: `agentState` reads `stopped` unless `paneListedDead` finds that exact pane (nextup-one-line's «stayed parado»). The terminal view itself still fails to attach to such a pane («No he podido abrir la terminal»), which does not matter for the sidebar or the strip.
+
+## 2026-12-09 · compact-needs-you · 6→7
+Reviewer found nothing against the contract (6 proofs re-run, 294 window tests, typecheck and lint green). Box 3's photo had been taken before the review (two needs-you rows 103 px, the same as a working row with its activity line; a click on «Responder ›» showed the full card in the strip) but lived outside the repo, so the reviewer could not see it: a drive that leaves no trace in the diff goes in the PR body and here.
+
 ## 2026-12-09 · one-screen-header · 4→5
 spec-reviewer: W782 forbade `max-width` on `.ajustes` while the 1100 px media rule kept `max-width: 1240px` and the Constraints said «both rules stay»; «outside `.mr-screen.open`» had two readings; the photo box named no measurement. Fixed in the document (media rule loses 1240, `.mr-screen.open` exempt whole, `h1` left/top and content width read on all seven screens). Also: the red test and the first code were written while the reviewer ran; nothing had to be undone, but under the autonomy rule the review still comes back before code is called done. Rule: a criterion that forbids a property on a selector gets an `rg` for that selector inside every `@media` block before it is written.
 

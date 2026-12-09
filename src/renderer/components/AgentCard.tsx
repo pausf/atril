@@ -14,6 +14,8 @@ interface Props {
   focusComposer?: boolean
   /** W82: a card in «Todos» shows no multiSelect question. */
   skipMultiSelect?: boolean
+  /** W800: the sidebar row says what it waits for in one line; the card itself shows in the strip. */
+  compact?: boolean
 }
 
 /** Which workspaces have their card on screen right now. */
@@ -78,7 +80,7 @@ function OtherField({ text, busy, onText, onSend, onClose }: { text: string; bus
 }
 
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
-export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect }: Props) {
+export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect, compact }: Props) {
   const t = useT()
   const [wait, setWait] = useState<AgentWait | null>(null)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
@@ -137,6 +139,15 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   if (!wait || !shown) return null
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
   // Every question of the call answered: the agent takes it from here.
+  if (compact) {
+    if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask">{t('Sent')}</span>
+    const what = wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn')
+    return (
+      <span className="ws-ask" title={question?.question}>
+        {what} · <u>{t('Reply')} ›</u>
+      </span>
+    )
+  }
   if (wait.kind === 'question' && !question && wait.questions.length > 0)
     return (
       <div className="ask" role="group" aria-label={t('What the agent is waiting for')}>
