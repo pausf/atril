@@ -732,3 +732,6 @@ Building order slipped: tests and code were written while the cold spec-reviewer
 
 ## 2026-12-09 · compact-needs-you · real app
 Seeding live needs-you rows for a drive works when the records' `paneId` is the real pane of a `tmux -L <name> new-session -d … "sleep 3600"` and `ATRIL_TMUX_SOCKET=<name>`: `agentState` reads `stopped` unless `paneListedDead` finds that exact pane (nextup-one-line's «stayed parado»). The terminal view itself still fails to attach to such a pane («No he podido abrir la terminal»), which does not matter for the sidebar or the strip.
+
+## 2026-12-09 · compact-needs-you · 6→7
+Reviewer found nothing against the contract (6 proofs re-run, 294 window tests, typecheck and lint green). Box 3's photo had been taken before the review (two needs-you rows 103 px, the same as a working row with its activity line; a click on «Responder ›» showed the full card in the strip) but lived outside the repo, so the reviewer could not see it: a drive that leaves no trace in the diff goes in the PR body and here.

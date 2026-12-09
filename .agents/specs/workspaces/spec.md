@@ -511,6 +511,12 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- A needs-you row in the sidebar is as tall as a row with an activity line, the line in its place: amber left border, «Te pregunta algo · Responder ›» (or «Te pide permiso» / «Ha terminado su turno»), no question, options, «Otra…» or field.
+- Clicking the row, line included, selects the work (from «Todos» it goes to «Uno») and its strip above the terminal shows the full card, which answers by mouse and by digit keys as before.
+- «Todos» and the strip are unchanged.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1133,6 +1139,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+**In:** `src/renderer/components/AgentCard.tsx` (a `compact` mode), `src/renderer/components/WorkspaceList.tsx` (the line inside the row, no card after it), `src/renderer/styles.css` (`.ws-ask`, `.ws-item.asks .ws-card`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (the step's text); tests `src/renderer/components/agentcard.test.tsx`, `src/renderer/radar.test.ts` (W309: no line, no card) and any test that answered through the row's card; `CLAUDE.md` «Last landed».
+
+**Out:** the «Todos» card (W82), the strip (W76, W337, W340), main's answer path (W75, W339, W640–W651), notifications, «Qué me toca», the balloon of option 8.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1543,6 +1555,12 @@ Texts through `t()`.
 - jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--you`, `--you-text`).
+- jsdom has no layout: «one line» and the border are proved by the rules in `styles.css` and seen in the real window.
+- W309: a merged work shows no line, as it showed no card. W205: Automático answers before a card would show; nothing changes there.
 
 ## Prior decisions
 
@@ -3775,6 +3793,36 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- 2026-12-09: the sidebar row shows one compact line per kind of wait inside its button; the full card lives only in the strip and in «Todos» (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The balloon of `preguntas.html` option 8 | More UI (hover, pin, close) than the brief asks; the strip already is the answering place. |
+| The question itself, truncated | Two words of a long question say less than «Te pregunta algo»; the title still holds it. |
+| A separate «Responder ›» button under the row | A second focus stop and a nested-looking control for the same action as the row. |
+| A new hook shared by the card and a new line component | Moves the wait reading out of `AgentCard` for one caller; the prop is smaller. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a visible behaviour that replaces what W76 and W644 promise for the row (assumed).
+- Q: what does the line say for a permission or an end of turn, which are not questions? → A: one line per kind: a question (multiSelect included) «Te pregunta algo», a permission «Te pide permiso», anything else (end of turn, an unnamed wait) «Ha terminado su turno»; all followed by « · Responder ›» (assumed). If wrong: three keys in one place.
+- Q: the question itself, truncated, instead of «Te pregunta algo»? → A: no: the fixed words, with the whole question as the line's `title` (hover); the state label already reads «te necesita» and the strip is where the question is read (assumed).
+- Q: a button of its own or part of the row's button? → A: part of the row's button (a `<span>` inside `.ws-row`), so the whole row, line included, selects the work with one click and one focus stop; no nested button (assumed).
+- Q: what does the line show once every question of the call is answered (the full card read «Enviado»)? → A: «Enviado», on the same line, until the state changes (assumed).
+- Q: the balloon of `preguntas.html` option 8? → A: out: the brief asks for the line and a click that selects (assumed).
+- Q: the tour's step says you answer «with the quick replies shown in its row» → A: amended to say the row tells you in one line and you answer above its terminal or from the notification (assumed).
+- Q: (spec-reviewer) the Outcomes of quick-replies, ask-card and card-free-answer still describe the row's card → A: left as history: Outcomes are each change's dated record and land.py never rewrites them; the criteria (W76, W644, W647, W309, W800) are the contract (assumed).
+- Q: (spec-reviewer) W309 says «no agent card», always true now → A: W309 amended to «no agent card and no W800 line»; its test asserts both (assumed).
+- Q: (spec-reviewer) W205 Automático: can a row show the line while Automático answers? → A: no: main's `automatic()` answers inside the poll and returns `working`, so the window never reads `needs-you` for a wait it answers; no criterion needed (assumed).
+- Q: (spec-reviewer) the other sides of the border? → A: they keep today's amber tint (`border-color` mixed with `--line`); only the left side is solid `--you` (assumed).
+- Q: (spec-reviewer) the row's height? → A: the line takes the activity line's place, so a needs-you row is as tall as a row with an activity line (measured 103 px both in the real window) (assumed).
+- Q: (spec-reviewer) the tour's exact text → A: «When an agent needs you, your Mac tells you and its row says so in one line («Reply ›»): answer it from the notification, or open it and answer above its terminal.» in place of the quick-replies sentence; Spanish «…tu Mac te avisa y su fila lo dice en una línea («Responder ›»): contéstale desde la notificación, o ábrelo y contesta encima de su terminal.» The step stays within W23's length (assumed).
+- Q: (spec-reviewer) new Spanish keys → A: only `Asks for permission` («Te pide permiso»); «Responder» is the existing `Reply`, «›» a glyph outside `t()`; `Asks you something`, `Finished its turn` and `Sent` exist (assumed).
+- Q: W647 says «the sidebar row (W82)», but W82 and its test are the «Todos» card → A: amended to name the «Todos» card; the field no longer exists in the row (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4159,7 +4207,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the hook keeps every question and what a permission is for
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status.test.ts each answer shape sends its own keys
-- **W76** While a workspace is needs-you, its row and the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
+- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
 
@@ -4830,7 +4878,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new work's fetch marks siblings whose branch already landed
 - **W308** The radar shall leave every `merged` record out on both sides: it gets an empty list and appears in nobody's.
   Proof: src/main/radar.test.ts a merged work is out of the clash check
-- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
+- **W309** While a work's record is `merged`, its row shall show «Merged» in place of its agent state, no agent card and no W800 line even while its agent waits for the person, and no latest-activity line, whatever the hook's last text, in whichever section the row sits; «Cerrar trabajo» behaves as before (W136).
   Proof: src/renderer/radar.test.ts a merged work reads Merged with no agent card
 - **W313** `stateOf` shall answer `done` for a `merged` work whatever its agent's state.
   Proof: src/renderer/agents.test.ts a merged work counts as done
@@ -5001,7 +5049,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts a retried free-text answer presses Enter when its text is on screen
 - **W651** When the window sends `{ question: i, other: text }` and nothing is remembered for it, or what is remembered differs from its one-line text, or the remembered text is not visible in the pane, main shall follow W640 whatever else is on the screen, so a text that happens to appear in the question or the options on a first attempt is never taken for a typed one, and a line is never typed twice into the field.
   Proof: src/main/status.test.ts a retried free-text answer types again when its text is not on screen
-- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the row, the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
+- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card ends with Other and opens a field
 - **W649** While the field is open, digits typed in it shall never press an option, Enter shall send a non-blank text and nothing otherwise, and while «Sending…» is shown the entries, the field, «Enviar», «Cancelar» and Escape shall all be disabled. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx typing in the field never presses an option
@@ -5009,9 +5057,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx an Other answer sends the words and keeps them on failure
 - **W646** While a card shows a multiSelect question, a question in prose with no options, a permission or a turn end, the card shall show no «Otra…» entry, and its keys 1–4 shall press the buttons it has as before. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
-- **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
+- **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
-
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
 - **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.
@@ -5079,3 +5126,12 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
+
+### Compact needs-you row (compact-needs-you, 9 dic 2026)
+
+- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) in the strip above its terminal, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
+- **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis`, `grid-column: 1 / -1` and `color: var(--you-text)`, `.ws-ask u` a dotted underline (`text-decoration-style: dotted`), and `.ws-item.asks .ws-card` a left border `3px solid var(--you)` over its amber-tinted `border-color` and no squared corners (no `border-radius` rule of its own). Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
+  Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
