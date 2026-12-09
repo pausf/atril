@@ -1077,6 +1077,8 @@ export interface UiState {
   lang?: Lang
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
   bigDismissed?: Record<string, number>
+  /** W852/W854: `<change>\n<question>` of each «(assumed)» decision the person reviewed; merges key by key. */
+  assumedOk?: Record<string, true>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */
