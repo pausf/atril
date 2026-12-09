@@ -475,6 +475,15 @@ A repo can hold a short list of ignored files (`.env`, `web/config.local`). In A
 - In a call with several questions, an Other… answer moves on to the next question like an option does; on the call's last question it also submits the call.
 - Seen in the real app against a fake `claude` that draws a selector with a «Type something else» row and records the keys it receives: the card shows Other…, the field takes the person's words, and the fake's record shows the entry's number, the text and Enter, with no other input.
 
+### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
+
+- «Qué me toca» is always one line: the agents that need you (oldest first, up to 3, then «+n»), then one chip «1 tarea por empezar ›» / «{n} tareas por empezar ›» that opens Tareas, then «⌘↩ siguiente».
+- In Tareas, every task with a work, whether opened through Empezar or on a branch named after its key, offers «Ir al trabajo ▸» and opens it; only tasks with no work offer «Empezar ▸»; such a task is not counted in the strip either.
+- A row shows its Jira status only where the section does not already say it.
+- The tour's «Qué me toca» step says the tasks are counted and open Tareas (the exact text is in the Decision log).
+- With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
+- The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1066,6 +1075,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** free text for a multiSelect question; free text on a permission or a turn end (the composer is for those); Automático and numbered Mac replies picking Other…; a multi-line answer; a «Chat about this» entry; remembering a draft across questions or reloads; reading Claude Code's screen for anything but the retry's «is my text there»; the same stale-index weakness for a plain option's «Try again» (it predates this change); the fake `claude` and fake shell (outside the repo).
 
+### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
+
+**In:** `src/renderer/components/NextUpStrip.tsx`, `src/renderer/App.tsx` (the chip's handler), `src/renderer/styles.css` (`.nextup`, `.nx`), `src/renderer/inbox/Inbox.tsx` (row button, status pill), `src/main/jira/inbox.ts` (the link), `src/main/nextup.ts`, `src/main/jira/board.ts` (notice text), `src/main/jira/start.ts` (`command`), `src/preload/api.ts` (comment of `command`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (step text); `src/renderer/tour/Tour.tsx`; tests `src/renderer/nextup.test.ts`, `src/main/nextup.test.ts`, `src/main/jira/inbox.test.ts`, `src/renderer/inbox/inbox.test.ts`, `src/main/jira/start.test.ts`, `src/main/agent.test.ts` (its «shown command» line), `src/renderer/a11y.test.ts` (the Tareas tags count), `src/main/jira/board.test.ts` if it holds the notice text; `CLAUDE.md` «Last landed».
+
+**Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1437,6 +1452,13 @@ Texts through `t()`.
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an error is `Problem` (what happened, what it stops, one fixing button).
 - `CLAUDE.md` is 6950 bytes and W235 caps it at 7000: the line under «Untested» and landing's own «Last landed» entry fit only if the builder trims prose first (Decision log).
 - `answerAgent` stays one function: no wait inside it (W339 lives in `answerLanded`).
+
+### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- jsdom has no layout: «one line» is proved by the rules in `styles.css` and seen in the real window.
+- The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
+- W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
 
 ## Prior decisions
 
@@ -3515,6 +3537,44 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (box 2) Escape in the field does not stop propagation and focus is not restored after an error → A: accepted: the global Escape handlers belong to modals and panels that are not open together with a card's field in practice, and «Try again» is its own button; reported in phase 7 (assumed).
 - Q: (cold review) the `CLAUDE.md` bytes? → A: it is 6950 against W235's 7000. Landing adds a «Last landed» entry and drops the oldest (about even) and this change adds a line under «Untested» (under 250 bytes): the builder trims prose in «Untested with real data» until `wc -c` is under 7000, removing no claim (assumed).
 
+### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
+
+- 2026-12-09: agents first, at most 3 chips, the tasks as one counted chip that opens Tareas (assumed).
+- 2026-12-09: I9 links by `jiraKey`, else by the branch's last segment (key, key + one letter, key + `-…`), case ignored; N1 uses the same link (assumed).
+- 2026-12-09: the status pill is hidden in «Por empezar», «En curso» and wherever it equals its section's title (assumed).
+- 2026-12-09: «Lanza» shows `flowPrompt(key, auto)` alone, built in main (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep task chips and only stop wrapping | Hides the overflow instead of summarising it; the agent is still one chip among many. |
+| A horizontal scroll in the strip | One line, but the agent that needs you can still be off screen. |
+| Build the Libretto command in the window | Two definitions of the prompt; main's `flowPrompt` already is the one the start runs. |
+| Drop `command` from the proposal | More churn (API, fixtures, IPC) for the same screen. |
+| Hide every status pill | Loses which step a task is in under «En revisión y despliegue» and «Fuera del tablero». |
+| Link only by `jiraKey` (today) | Rows with a work opened from «Nuevo trabajo» keep offering «Empezar», the finding. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: five visible behaviours, each with a criterion and a red proof (assumed).
+- Q: how many agent chips fit one line? → A: at most 3, then «+{n}» for the rest; each chip is cut with «…» past its room and keeps its full text as `title` (assumed). If wrong: a different cap, one constant.
+- Q: what does the tasks chip count? → A: N1's task items as main sends them, not the issues the window happens to have loaded (assumed): the count must not change with Tareas' refresh.
+- Q: does ⌘↩ (N2) change? → A: no. It still opens the first item; agents come first, so with an agent waiting it opens that agent, and with only tasks it opens the first task's Start (assumed).
+- Q: why did rows with a work still show «Empezar»? → A: the row already switches on `workspaceId`; the link misses works with no `jiraKey` (opened from «Nuevo trabajo» or «Nueva tarea» on a branch named after the key). I9 now also links by branch: its part after the last `/`, ignoring case, being the key, the key plus one letter (I10's suffix) or the key plus `-…` (assumed). If wrong: only `jiraKey` again, one function.
+- Q: and the strip? → A: N1 leaves out a task by the same link (N1 amended), so a task with a work is in neither the strip nor offers «Empezar» (assumed).
+- Q: label? → A: «Ir al trabajo ▸» (the Spanish the dialog's «Go to the work» already uses), aria «Ir al trabajo de {key}» (assumed).
+- Q: which status pills go? → A: none in «Por empezar» or «En curso» (I11 defines them by the status, so the pill only repeats it in another word), and none whose text equals its section's title ignoring case and accents (a board column named after its status); in «En revisión y despliegue», «Fuera del tablero» and any other column the status says which step, so it stays (assumed).
+- Q: the board notice? → A: «Elige tu tablero para ver sus columnas.» then a button «Abrir Ajustes» (the catalog's existing «Open Settings») (assumed).
+- Q: what does «Lanza» show? → A: exactly the Libretto command, `/libretto:libretto-flow <KEY>` or `/libretto:libretto-attacca <KEY>` in Automático, built in main by the same `flowPrompt` the start runs; no `claude`, flag or path, as «Nuevo trabajo» (assumed). W175's clause about the shown command and its lessons flag goes: nothing shown carries flags any more.
+- Q: the tour's step for the strip? → A: its text becomes «This strip gathers what is waiting for you: first the agents that need you, then how many tasks are waiting to start. Click an agent to go to its workspace or the tasks to see them in Tasks, or press ⌘↩ to go to the first. When nothing is waiting, it does not show.» / «Esta franja reúne lo que te espera: primero los agentes que te necesitan y luego cuántas tareas hay por empezar. Pulsa un agente para ir a su trabajo o las tareas para verlas en Tareas, o pulsa ⌘↩ para ir al primero. Cuando no hay nada esperando, no aparece.» (assumed).
+
+- Q: (spec-reviewer) W766 contradicts W137's «and the command «Empezar» shows»? → A: yes; W137 is amended to drop that clause, its proof stays the run command's (assumed).
+- Q: (spec-reviewer) the strip's count and the sidebar's «{todo} por empezar» (I12, I17) can differ? → A: yes, on purpose: the sidebar counts Jira's first column; the strip counts what is still to start, without the tasks that already have a work (assumed). W760 says so.
+- Q: (spec-reviewer) N1 restated N1's «no open workspace» in other words? → A: N1 is amended to use I9's link and N1 is dropped; its test cites N1 (assumed).
+- Q: (spec-reviewer) an `agent` item the window cannot match to a workspace? → A: not drawn and not counted in «+{n}»; when nothing is drawable the strip does not render, as today (assumed).
+- Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
+- Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -3682,9 +3742,11 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Next up (add-next-up, 9 nov 2026)
 
 - **N1** The «Qué me toca» list shall order agents in `needs-you` by how long they have been
-  waiting (oldest first), then the tasks with no open workspace from the first board column — or
-  from «Por empezar» when there is no board or it cannot be read (I18) — in Jira's order.
+  waiting (oldest first), then the tasks from the first board column — or
+  from «Por empezar» when there is no board or it cannot be read (I18) — in Jira's order, leaving out every task
+  that I9 links to a workspace record (by key or by branch, the link Tareas shows).
   Proof: src/main/nextup.test.ts orders waiting agents before tasks
+  Proof: src/main/nextup.test.ts a task with a work by branch is not next
 - **N2** While Trabajo or Tareas is shown and the list is not empty, ⌘↩ shall open its first
   item — the workspace for an agent, the Start for a task, or Tareas when that task is not loaded yet;
   otherwise the menu item is disabled; while focus mode is on, W79 governs ⌘↩ instead.
@@ -4197,7 +4259,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Model and effort (model-pick, 11 nov 2026)
 
-- **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command (and the command «Empezar» shows) shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs.
+- **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs. (What «Empezar» shows is W766's.)
   Proof: src/main/agent.test.ts effort reaches the command only from the list
   Proof: src/main/jira/start.test.ts an unknown effort is refused before anything runs
 - **W138** The suggestion shall come from the task text in «Nuevo trabajo», or the Jira summary and type in «Empezar», matched case-insensitively: a Jira type Bug, or a word starting with `arregl`, `fallo`, `error`, `bug`, `fix`, `typo`, `corrige` or `errata`, gives `sonnet` with `medium` and «Un arreglo acotado: Sonnet lo hace bien a mitad de precio que Opus.»; else a word starting with `refactor`, `migra`, `arquitectura`, `reescrib` or `rediseñ` gives `opus` with `high` and «Un cambio grande: mejor Opus con más esfuerzo.»; else none. A missing Jira type counts as not Bug. («fixture» counts as a fix: the rule is a hint, not a classifier.)
@@ -4297,10 +4359,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
   Proof: src/main/agent.test.ts lessons are pointed out only when the repo keeps them
-- **W175** When a workspace's agent starts or is reopened, it shall get `lessons: true` exactly when, in the workspace's folder, `.agents` is a real directory and `.agents/lessons.md` a regular file (`lstat`, no links); the command «Empezar» shows applies the same rule to the chosen repo's folder; the QA agent never gets it.
+- **W175** When a workspace's agent starts or is reopened, it shall get `lessons: true` exactly when, in the workspace's folder, `.agents` is a real directory and `.agents/lessons.md` a regular file (`lstat`, no links); the QA agent never gets it.
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
-  Proof: src/main/jira/start.test.ts the shown command points at lessons only when the chosen repo keeps them
-
 ### Where it gets stuck (stuck, 11 nov 2026)
 
 - **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
@@ -4762,3 +4822,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in the sidebar row (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
+### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
+
+- **W760** «Qué me toca» shall show, in this order: one chip «{branch} te necesita» per `agent` item of N1 whose workspace the window knows, in N1's order, at most 3, then «+{n}» with n the rest of those known agents; then, when N1 holds `task` items, exactly one chip «1 tarea por empezar ›» or «{n} tareas por empezar ›», n being the number of `task` items (this count leaves out tasks with a work, so it may differ from the sidebar's I12/I17 count); then «⌘↩ siguiente». It shall show no chip naming a task. An `agent` item with no known workspace is neither drawn nor counted; when nothing is drawable the strip shall not render. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/nextup.test.ts the strip shows agents first and one chip for the tasks
+- **W761** When the person clicks the tasks chip, Atril shall show Tareas and open no dialog.
+  Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
+- **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
+  Proof: src/renderer/nextup.test.ts the strip never wraps
