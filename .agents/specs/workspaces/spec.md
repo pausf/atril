@@ -488,7 +488,7 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- The top bar's chip reads «Jira: sin conectar» while there is no token.
+- The top bar shows no chip while there is no token; the sidebar's Jira card says «Jira: sin conectar» (W720 amended by rows-and-welcome).
 - Every Spanish mention of the terminal is feminine and the header label of the terminal pane goes through `t()`.
 - A QA row with one step says «1 paso».
 - «Ver cómo» has one «Cerrar»; the bug form says «Rellenado con lo que vio el agente.» and, without Jira, that Jira could create it, with «Abrir Ajustes».
@@ -522,6 +522,14 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - Switching between Tareas, MR, Libretto, QA, Avisos, Skills and Ajustes, the title sits at the same place and size, the description right under it, the actions together at the right end of the title row, and the content starts at the same left edge and stops at the same width.
 - Every screen keeps its texts and actions: Tareas «Actualizar» (connected only) and «Nueva tarea», MR «Actualizar», Libretto «Actualizar», Avisos «Marcar todo leído» (when there are notices); counts on Tareas (connected) and Skills.
 - The headings' names are the title (and count) only: buttons no longer sit inside the `h1`.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- A work's row reads «shop-web · opus» (or only «shop-web» with no model chosen), never «claude».
+- With Jira not connected, «Jira: sin conectar» shows once, in the sidebar; the top bar shows the account only when connected; the tour skips «Tu sesión» when there is no chip.
+- The checklist's done boxes fold into one «✓ N casillas hechas» line that opens them; the current box shows near the top without scrolling.
+- Under the terminal, one line lists real shortcuts of the work screen.
+- The tour's welcome shows the Atril icon and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita».
 
 ## Scope boundaries
 
@@ -1157,6 +1165,14 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** the Work screen and «Todos» (`.whead`); dialogs and the MR page's own header (M44); what any screen does; texts (no catalog change); the opened MR page's width (M43); Ajustes' columns (S31); a lead cut to one line.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** `src/renderer/components/WorkspaceList.tsx` (the meta line), `src/renderer/components/SessionChip.tsx`, `src/renderer/tour/Tour.tsx` (session step flag and text, welcome), `src/renderer/components/Shortcuts.tsx` (new), `src/renderer/components/Workspace.tsx` (one line under the composer), `src/renderer/flow/Boxes.tsx` (fold; F38 in `spec-flow-status.md`), `src/renderer/styles.css` (welcome icon and chain, shortcuts line, fold row; tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/sidebar.test.ts`, `src/renderer/settings/settings.test.ts` (W720's case), `src/renderer/doctor.test.ts` (it waited for the chip's text), `src/renderer/tutorial.test.ts`, `src/renderer/flow/boxes.test.ts`, `src/renderer/components/workspace.test.tsx`; `CLAUDE.md` «Last landed».
+
+`src/renderer/inbox/Inbox.tsx` is not changed (W824 proves today's text). At landing, the two outcome lines named in the Decision log.
+
+**Out:** `bocetos/` (main checkout only); the per-screen header (`.whead`, its «repo · agent» line: one-screen-header owns it); row signals («✕ Falla un test», «1 sugerencia»), subagent descriptions, «ahora · file · n subagentes», diff line numbers, the doctor chip; the Setup card («Primeros pasos»); the sidebar's Jira card (I12) and Tareas' «Conecta Jira» (W726).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1580,6 +1596,12 @@ Texts through `t()`.
 - jsdom has no layout: the shared width and left edge are proved by the rules in `styles.css` (read as text, as `layout.test.ts` does) and seen in the real window's photos.
 - S31's test reads `\n.ajustes {` for `flex-direction: column` and the `@media (min-width: 1100px)` `.ajustes` rule for the grid: both rules stay.
 - `connections.test.ts` and `crash.test.tsx` select `main.ajustes` and `.ajustes-col`: Ajustes stays a `main.ajustes` with its two `.ajustes-col`.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- jsdom has no layout: «one line» and «visible without scrolling» are proved by the DOM and CSS rules, and seen in the real window.
+- Every key the shortcuts line names must be an accelerator of `menuTemplate`'s «Trabajo» menu: the test checks it, so the line cannot promise a key that does not exist.
 
 ## Prior decisions
 
@@ -3875,6 +3897,46 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) code existed before the review came back? → A: yes: under the autonomy rule there is no person to stop for, and the red test was written while the reviewer ran. The findings changed the document and the CSS only where it already agreed; nothing built had to be undone (assumed). Logged as a lesson.
 - Q: the count's look? → A: the global `.n` chip, as Tareas has it today; Skills' own larger `.n` rule goes (assumed).
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- 2026-12-09: the row names the model only when one was chosen; never the agent (assumed).
+- 2026-12-09: the top-bar session chip shows only with a saved Jira token; the sidebar card is the one «sin conectar» (assumed).
+- 2026-12-09: «Tu sesión» is an optional tour step (assumed).
+- 2026-12-09: done boxes fold behind one «✓ N casillas hechas» button, folded by default (assumed).
+- 2026-12-09: the shortcuts line lists six «Trabajo» menu accelerators (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep the chip, drop the sidebar card | The card is what leads to connecting (Tareas' «Conecta Jira»); the chip only opened Ajustes, and the finding asked for the account at the top. |
+| Point the tour's session step at the sidebar card when unconnected | The text says «arriba a la derecha»; two targets for one step is a special case for a step whose subject is absent. |
+| Show «claude · opus» | «claude» is always the same; it says nothing. |
+| A static shortcuts text in i18n | Could drift from the menu; the test against `menuTemplate` keeps it honest. |
+| Store the fold state | Nothing asked for it; per mount is enough. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: five visible behaviours, each with a criterion and a red proof (assumed).
+- Q: what does the row's second line say when the record has no model or `default`? → A: only the repo (plus « · Revisión» and « · Auto» as today); the model is not guessed from the CLI's default (assumed).
+- Q: which «Jira: sin conectar» stays? → A: the sidebar card (I12), because it leads to connecting through Tareas' «Conecta Jira»; the top-right chip shows only with a saved token, as the account (assumed). While the status is still being read or reading it fails, no chip either (as today for «reading»; a failed read was shown as «sin conectar», now nothing) (assumed).
+- Q: the tour step «Tu sesión» points at the chip, which may now be missing? → A: it becomes optional (W540's list gains `session`), so with no token it is skipped like the other missing targets; its text drops «, or “Jira: not connected”» and «connect»: «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.» / «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (assumed). The «Conexiones» step in Ajustes already explains connecting.
+- Q: how do the done boxes fold? → A: one row at the top of the timeline, a button «✓ {n} casillas hechas» («✓ 1 casilla hecha»), folded by default, `aria-expanded`; pressed, the closed boxes show under it exactly as F38 draws them today (each its own button with its code); pressed again they hide. No row when there are no closed boxes. The fold is per panel mount, not stored (assumed).
+- Q: which shortcuts go under the terminal? → A: only accelerators of the «Trabajo» menu, the six that help on this screen: «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco» (assumed). ⌘↩ is already in the composer's placeholder; ⌘⇧A, ⌘⇧P and ⌘⌥← are left out for length (the tour's «Trabajo en marcha» step names them). No ⌘D/⌘⇧D: they do not exist.
+- Q: where does the line sit? → A: under the composer, inside the centre column, only while a workspace is selected and the code is not enlarged (the same condition as the composer); one line, cut with «…» if the column is narrow, the full text as `title` (assumed).
+- Q: the welcome's paragraph? → A: kept (it is already translated and says what the app is), with the app icon above the title and the chain as a list under the paragraph, as the sketch draws it (assumed). The icon is `build/icon.svg`, imported as a URL; decorative (`alt=""`).
+- Q: chain words? → A: «Jira», «Empezar» (the existing `Start` key), «agente en su terminal», «flujo Libretto», «te avisa si te necesita»; English keys «Jira», «Start», «agent in its terminal», «Libretto flow», «tells you if it needs you» (assumed).
+- Q: (spec-reviewer) I12 does not promise the sidebar's «Jira: sin conectar» text? → A: W824 (in `spec-work-inbox.md`) promises it, with its own proof (assumed).
+- Q: (spec-reviewer) «once» on every screen? → A: once on Trabajo, where the sidebar card lives (I12); on the other screens nothing says Jira is not connected, and Tareas itself says it (W726) (assumed).
+- Q: (spec-reviewer) a saved token Jira rejects (I29)? → A: the chip shows the account (a token is saved) and the sidebar card keeps its «sin conectar» for any error, as today; changing what the card says for a rejected token is out of scope (assumed).
+- Q: (spec-reviewer) the outcome lines that still promise the chip's «Sin conectar» (`settings/spec.md` Outcomes, `workspaces/spec.md` «The top bar's chip reads…»)? → A: edited by hand at landing to say the chip shows only with a token (assumed).
+- Q: (spec-reviewer) with a token, «Show me» pressed before the chip loads skips «Tu sesión»? → A: accepted: the status answers in milliseconds from the Keychain; W542's proof waits for the chip before «Show me» (assumed).
+- Q: (spec-reviewer) a stored model other than the three? → A: shown as stored; only a missing model or `default` shows none (assumed).
+- Q: (spec-reviewer) the tour's «Casillas» step says «pulsa una casilla cerrada»? → A: amended: «From Build on, the checklist is a timeline: the boxes done fold into one line that opens them, and pressing one shows the code that closed it; on the box due now you see the code Claude is writing, refreshed every 3 seconds. If the branch goes past 400 lines, a warning shows at the top: you can ask it to split it into chained MRs or leave it as it is.» / «Desde Construir, el checklist es una línea de tiempo: las casillas hechas se pliegan en una línea que las abre, y al pulsar una ves el código que la cerró; en la que toca ahora ves el que Claude está escribiendo, al día cada 3 segundos. Si la rama pasa de 400 líneas, sale un aviso arriba: puedes pedirle que la separe en MRs encadenadas o dejarla así.» (assumed).
+- Q: (spec-reviewer) `fx-fold` already marks «+{n} más»? → A: the new row gets its own class, `fx-done` (assumed).
+- Q: (spec-reviewer) `bocetos/novedades.html` and `fase1-nucleo.html`? → A: left out: `bocetos/` lives only in the main checkout, which this builder must not touch; photos go to the session scratchpad (assumed).
+
+- Q: does the per-screen header change? → A: no; another change (one-screen-header) owns `.whead`; this one touches `Workspace.tsx` only below the composer.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4054,6 +4116,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **N3** When the person replies to an `ask`, `done` or `idle` Mac notification, Atril shall type the reply into that workspace's agent pane as literal text followed by Enter, without bringing Atril to the front — except that, while the session's state file holds `options` (W74) and the trimmed reply is an integer from 1 to the number of options, Atril shall answer it as W75's `{ option: n - 1 }`; with `options` the reply placeholder shall read «Responde con 1–{n}». It shall send nothing for an empty reply, and if the workspace or its pane no longer exists it shall send nothing and show «{work}: no se pudo enviar, ese trabajo ya no está». (Bug 5.)
   Proof: src/main/reply.test.ts reply reaches only its own pane as literal text
   Proof: src/main/reply.test.ts a number answers the option with its key
+
 ### Own tasks (add-own-tasks, 9 nov 2026)
 
 - **W40** When a workspace is opened with a task text, the agent's last argument shall be the
@@ -4152,6 +4215,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/palette/palette.test.ts the palette moves with the keyboard
 - **W57** Running an item shall do what its own control does: a screen opens it, a workspace selects it on Trabajo, an MR opens its MR view (switching to MR), a task does what Empezar does in Tareas, each action runs its button's handler, and a theme, palette or language item sets it as Settings' button does (W742, W743).
   Proof: src/renderer/palette/palette.test.ts each kind of item goes where it says
+
 ### Automatic or manual mode (add-auto-mode, 9 nov 2026)
 
 - **W58** Where the start request carries `auto: true` (Empezar's dialog, Nueva tarea, or Nuevo trabajo
@@ -4171,6 +4235,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   en spec y plan; antes de subir te pregunta»; Nuevo trabajo without text offers none; Empezar's one
   click (I20) is always Manual; an automatic workspace's row shows «Auto».
   Proof: src/renderer/inbox/mode.test.ts the start dialogs offer manual or automatic
+
 ### Subagents (add-subagents-view, 10 nov 2026)
 
 - **W62** On SubagentStart with a non-empty `agent_type` and `agent_id`, the hook shall add
@@ -4196,6 +4261,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
   no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
   Proof: src/renderer/subagents.test.ts the row counts running subagents
+
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -4261,6 +4327,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
+
 ### Atomic writes (atomic-records, 10 nov 2026)
 
 - **W80** Atril shall replace `workspaces.json` and `repos.json` by writing a temporary file and renaming it,
@@ -4297,6 +4364,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   outside it, the button shall not repeat the cut activity line, and answering there shall not open it. One test
   holds a case per clause.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
 ### Live QA (add-qa-lab, 10 nov 2026)
 
 - **W83** Atril shall classify a workspace's folder as expo (an `app.json` or `app.config.*` and an `expo`
@@ -4308,6 +4376,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa.test.ts projects are classified by their files
 - **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, `xcrun mcpbridge` and mobile-mcp; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+
 ### Pause an agent (pause-agent, 10 nov 2026)
 
 - **W86** When the person pauses a working workspace (Trabajo → Pausar, ⌘⇧P, or its card), main shall send
@@ -4350,6 +4419,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/cost.test.ts haiku long prompts and fable cache use their prices
 - **W94** A workspace's row title and its «Todos» card shall show no text with «$», «≈» or «tokens».
   Proof: src/renderer/cost.test.ts no workspace shows a cost
+
 ### History (work-history, 10 nov 2026)
 
 - **W95** Atril shall record `createdAt` (epoch seconds) on every new workspace record, and when a workspace is
@@ -4361,6 +4431,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts a removed workspace leaves one history line
 - **W96** While history has lines or a work is `merged`, Trabajo shall show a «Terminados» section, folded by default (W28), its count the number of history lines plus the number of merged works, with the rows of all the merged works first (the 20-line cap is the history's only) and then the 20 newest history lines, each line with its branch, repo, stage, «duró» as «< 1 min» / «{m} min» / «{h} h {m} min» / «{d} d {h} h» when `createdAt` is known, no text with «$», «≈» or «tokens», and «hoy» or «hace {n} d» by calendar day; it shall update when main pushes a new line. One test holds a case per clause.
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
+
 ### First steps (first-run-setup, 10 nov 2026)
 
 - **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
@@ -4532,6 +4603,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/newwork.test.ts a dirty copy offers a worktree this time
   Proof: src/renderer/newwork.test.ts a blank dirty retry opens plain claude in a worktree
   Proof: src/renderer/newwork.test.ts a git failure offers terminal for the repo
+
 ### Open and close without raw errors (ws-errors, 11 nov 2026)
 
 - **W131** If a git step or tmux fails while opening a workspace, then Atril shall create no record and answer one sentence per step — reading the repo's state: «No puedo leer el estado de git de {repo}.»; switching the copy: «git no me deja pasar tu copia a {branch}.»; fetching: «No he podido traer {branch} de {remote}.»; adding the worktree when its stderr matches `/already (checked out|used by worktree)/` (git's own wording; Atril runs git with its default English messages): «La rama {branch} ya está abierta en otra carpeta.», otherwise «git no ha podido crear la carpeta del trabajo.»; starting tmux: «tmux no ha podido arrancar el agente.» — with the command's stderr (or the thrown message) as `detail`, never inside the sentence, and `fix: 'terminal'` with the repo id.
@@ -4546,6 +4618,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
 - **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
   Proof: src/renderer/closework.test.ts closing a live agent asks first
+
 ### Model and effort (model-pick, 11 nov 2026)
 
 - **W137** When a workspace opens from «Nuevo trabajo» or «Empezar» with an effort of `low`, `medium`, `high` or `xhigh`, the agent command shall carry `--effort <level>` before the prompt and the record shall keep `effort`; with `default` or no effort the command has no `--effort` and the record has no `effort` field; any other value is refused in main with ««{effort}» no es un esfuerzo disponible» before anything runs. (What «Empezar» shows is W766's.)
@@ -4644,12 +4717,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes with {branch} in {file}» for the first collision with files and its first file, followed by « and {n} more» where n is the total of files across all its collisions minus one, with every «{branch}: {file}» as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding row says with whom and where
   Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
+
 ### Lessons for every agent (lessons-first, 11 nov 2026)
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
   Proof: src/main/agent.test.ts lessons are pointed out only when the repo keeps them
 - **W175** When a workspace's agent starts or is reopened, it shall get `lessons: true` exactly when, in the workspace's folder, `.agents` is a real directory and `.agents/lessons.md` a regular file (`lstat`, no links); the QA agent never gets it.
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
+
 ### Where it gets stuck (stuck, 11 nov 2026)
 
 - **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
@@ -4657,6 +4732,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/history.test.ts missing marks leave their steps out
 - **W173** Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
   Proof: src/renderer/history.test.ts merged works lead the Finished section and count with it
+
 ### QA on the MR (qa-to-mr, 11 nov 2026)
 
 - **W170** When «Publicar en la MR» is pressed for a workspace that has its MR (Decision log), main shall post one general comment on that MR: «Pruebas en vivo con Atril · {target}» (or without « · {target}» when there is none), one line per criterion «{Pasa|Falla|Sin probar} · {criterion text}», each failing one followed by a quoted line (`> `) with its note or else its last step, and «Las capturas están en Atril.» — all in the app's language; the screen then shows «Publicado en la MR» with a link to the MR and the button becomes «Publicar de nuevo».
@@ -4709,6 +4785,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/notify.test.ts a click opens what the notice is about
 - **W195** When Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input») while the session's state file says `needs-you` or `done`, the hook shall keep that file's `text`, `kind`, `questions`, `permission` and `at` as they were and set `idle: true`.
   Proof: src/main/agent.test.ts the idle reminder keeps the question
+
 ### Read-only terminal (terminal-read-only, 14 nov 2026)
 
 - **W196** The Trabajo terminal shall attach to the agent's tmux session as a read-only client (`tmux attach -r`) and send no keystroke, paste or mouse input to it, including the shell panes an earlier ⌘D left in the session; selecting text and ⌘C still copy. Main shall ignore `atril:term:input`, and ⌘D / ⌘⇧D shall do nothing.
@@ -4813,6 +4890,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/harness.test.ts the build guard lets everything else through
 - **W235** `CLAUDE.md` shall be at most 7000 bytes, shall name `.githooks/pre-push` and `.claude/settings.json`, shall have the sections `## Last landed`, `## Next` and `## Untested with real data`, and shall not contain the scan command (`git grep -niE`), `Where we left off` nor `Dónde lo dejamos`.
   Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks
+
 ### Fewer go-on cards (fewer-go-on-cards, 26 nov 2026)
 
 - **W217** When the hook gets `Stop`, W228, W229 and W219 do not hold, the session has no pause mark (W86), fewer than 5 blocks are in a row (W218), and at least one `.agents/changes/*/proposal.md` under the repo root has an open box, then the hook shall print `{"decision":"block","reason":…}` whose reason names every change with open boxes and its count, and write `state: working` with no `kind`. The repo root is the nearest folder at or above the payload's `cwd` that holds `.git` (a file or a folder); without one, nothing is open. An open box is a line matching `^\s*[-*]\s+\[ \]`, outside a ``` fence, between the `## Checklist` heading and the next `## ` heading.
@@ -5024,8 +5102,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
 
-- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor, session) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
   Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
 - **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
 - **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
@@ -5076,6 +5155,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
 - **W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before.
   Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
+
 ### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
 
 - **W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file.
@@ -5111,6 +5191,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
+
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
 - **W652** If a `git` step fails while queueing, starting, editing or dropping a Libretto idea (or dropping it after sending it to Jira), then `libretto.ts` shall undo what it does today and answer, instead of git's words, «git no ha podido poner la idea en la cola.» (queue), «git no ha podido marcar la idea como empezada.» (start), «git no ha podido guardar el cambio de la idea.» (edit) or «git no ha podido quitar la idea de la cola.» (drop, and to Jira next to the issue's `key`), with git's stderr trimmed as `detail` and `fix: 'terminal'`; starting answers that through `openWorktree`, which still undoes its folder and branch (W102). Ceiling: one test holds a case per action.
@@ -5136,8 +5217,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-- **W720** While no Jira token is saved, the top bar's session chip shall read «Jira: sin conectar»; with a token it shall read as before (the account, with its «Jira» tag). Ceiling: one test holds both states.
-  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and says when nothing is connected
+- **W720** While no Jira token is saved, while the status is being read, or if reading it fails, the top bar shall show no session chip; with a token it shall show the account, with its avatar or initials and its «Jira» tag, and open Ajustes on click. (The one «Jira: sin conectar» is the sidebar's, I12.) Ceiling: one test holds both states.
+  Proof: src/renderer/settings/settings.test.ts top bar falls back to initials, and shows no chip when nothing is connected
 - **W721** Every Spanish text that names the terminal shall use the feminine; F39's button reads «Volver a la terminal ⌘⇧E» (F39 amended in `spec-flow-status.md`). The pane's header label going through `t('terminal')` is a code rule (S16), checked by the i18n scan, not by this criterion.
   Proof: src/renderer/flow/boxes.test.ts the code can be seen large in the centre
 - **W722** A QA criterion row whose entry has one step shall say «1 paso» in its summary, and one with several «{n} pasos».
@@ -5197,3 +5278,14 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
 - **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px` and `max-width: 1100px`; no other rule shall set `padding`, `max-width` or `margin-left` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at 1440×882 the `h1`'s left and top and the content width are read on all seven screens and are equal (three photos).
   Proof: src/renderer/screens.test.ts every screen shares one width and left edge
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- **W820** A workspace row's second line shall read its repo, then « · Revisión» for a review session, then « · {model}» when the record holds a model other than `default` (`opus`, `sonnet`, `haiku`), then « · Auto» when the work is automatic; it shall never show the agent's name. A record with no model or `default` shows no model. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
+- **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
+  Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer one line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>`, its whole text as `title`, styled `white-space: nowrap` with `text-overflow: ellipsis`; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
+- **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain

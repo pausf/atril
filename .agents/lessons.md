@@ -744,3 +744,12 @@ Seven screens driven over CDP at 1440×882 with a temp `ATRIL_HOME` (`ui.json` w
 
 ## 2026-12-09 · one-screen-header · 6→7
 Reviewer found nothing against the contract (4 proofs and 64 tests in 7 files re-run, typecheck and lint). It asked whether W782's CSS check, matching only the exact selectors `.skills`, `.ajustes`…, would miss a compound `.tasks-screen.skills { max-width }`. It would have: the check now matches any compound selector naming a screen (`.mr-screen.open` exempt) and was seen red with such a rule planted. A «no rule sets X» test matches compounds, not only the bare class.
+
+## 2026-12-09 · rows-and-welcome · 4→5
+spec-reviewer: the sidebar's «Jira: sin conectar», the text the change keeps as the only one, had no criterion (I12 promises counts, not that text) — W824 added; the tour's «Casillas» step still said «pulsa una casilla cerrada» after the boxes folded; `fx-fold` was already the pending row's class; two Outcome lines (settings, workspaces) promised the chip and land.py only replaces criteria. Rule: when a change keeps one of two copies, prove the survivor; when it hides elements, `rg` the tour texts that tell the person to press them.
+
+## 2026-12-09 · rows-and-welcome · 6
+Vite inlines `build/icon.svg?url` as a `data:` URL (under 4 KB), so a test matching `icon.svg` in `src` fails; compare against the same `?url` import. Two English keys already existed with another Spanish case («Libretto panel», «Libretto flow»): `@@shortcut`/`@@chain` tell them apart, and only `tsc` caught the duplicate (TS1117). A tour step that crosses screens leaves no dialog for up to 300 ms (W540): walk it with `waitFor`, never a bare `tip()`.
+
+## 2026-12-09 · rows-and-welcome · 6→7
+Reviewer found nothing against the contract (9 proofs re-run, typecheck and lint). Full suite 787/788: `tmux.test.ts` «an agent that exits at once still leaves its session» failed under load and passed alone (7/7). The dev snapshot with a fresh `ATRIL_HOME` showed one «Jira: sin conectar» and no top chip; the welcome, the fold and the shortcuts line were seen in jsdom only (the snapshot opens neither the tour nor a work).

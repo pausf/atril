@@ -110,7 +110,8 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
               <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
                 <span className="ws-branch">{w.branch}</span>
                 <span className="ws-meta">
-                  {w.repoId} · {w.mode === 'review' ? `${t('Review@@noun')} · ` : ''}{w.agent}
+                  {w.repoId}
+                  {w.mode === 'review' && ` · ${t('Review@@noun')}`}
                   {w.model && w.model !== 'default' && ` · ${w.model}`}
                   {w.auto === true && (
                     <>
