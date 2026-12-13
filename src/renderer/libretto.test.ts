@@ -25,6 +25,7 @@ const web: LibrettoState = {
   ]
 }
 const lib = (a: ReturnType<typeof mockApi>) => vi.mocked(a.librettoApi)
+const onApi = (): UiState => ({ tutorialSeen: true, theme: 'auto', folded: {}, librettoRepo: 'api' })
 const row = (name: string): HTMLElement => screen.getByText(name).closest('li') as HTMLElement
 const board = { saved: true, account: 'Pau', site: 'https://x.atlassian.net', board: { id: 7, name: 'TEAM' } }
 
@@ -88,6 +89,93 @@ describe('libretto screen', () => {
     expect(await screen.findByText('Este repo no usa Libretto')).toBeTruthy()
     expect(screen.queryByRole('textbox', { name: 'Nueva idea' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Encolar' })).toBeNull()
+  })
+
+  it('a repo without Libretto offers to start it', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } } }, onApi())
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    expect(await screen.findByText('Este repo no usa Libretto')).toBeTruthy()
+    expect(screen.getByText('Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: 'Nueva idea' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^api/ }).textContent).toBe('apisin Libretto')
+
+    // While main runs it: «Iniciando…», disabled; one call with the picked repo.
+    let answer: () => void = () => undefined
+    const real = lib(api).init.getMockImplementation()!
+    lib(api).init.mockImplementationOnce((id: string) => new Promise((r) => (answer = () => r(real(id)))))
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    const busy = screen.getByRole('button', { name: 'Iniciando…' }) as HTMLButtonElement
+    expect(busy.disabled).toBe(true)
+    expect(lib(api).init).toHaveBeenCalledTimes(1)
+    expect(lib(api).init).toHaveBeenLastCalledWith('api')
+    const reads = lib(api).state.mock.calls.length
+    const counts = lib(api).repos.mock.calls.length
+    await act(async () => answer())
+
+    // Read again: the box and «En cola» show, the button is gone, the chip has Libretto.
+    expect(await screen.findByRole('textbox', { name: 'Nueva idea' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /En cola/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Iniciar Libretto' })).toBeNull()
+    expect(lib(api).state.mock.calls.length).toBeGreaterThan(reads)
+    expect(lib(api).repos.mock.calls.length).toBeGreaterThan(counts)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^api/ }).textContent).toBe('apinada en marcha'))
+  })
+
+  it('an Iniciar Libretto answer after a repo change is dropped', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos: [repo('web'), repo('api'), repo('ops')], libretto: { web, api: { none: true }, ops: { none: true } } }, onApi())
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    let answer: (v: { error: string; detail: string; fix: 'terminal' }) => void = () => undefined
+    lib(api).init.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    expect(screen.getByRole('button', { name: 'Iniciando…' })).toBeTruthy()
+    // Another repo before the answer: not busy there, and the late refusal shows nowhere.
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    const fresh = (await screen.findByRole('button', { name: 'Iniciar Libretto' })) as HTMLButtonElement
+    expect(fresh.disabled).toBe(false)
+    const reads = lib(api).state.mock.calls.length
+    await act(async () => answer({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' }))
+    expect(lib(api).init.mock.calls).toEqual([['api']])
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(lib(api).state.mock.calls.length).toBe(reads)
+  })
+
+  it('a failed Iniciar Libretto is a problem with its fix', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } } }, onApi())
+    const terminal = vi.mocked(api.ws.terminal)
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    lib(api).init.mockResolvedValueOnce({ error: 'Libretto no ha podido empezar en este repo.', detail: 'libretto: this project already consolidates elsewhere: specs/', fix: 'terminal' })
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('Libretto no ha podido empezar en este repo.')
+    expect(p.textContent).toContain('El repo sigue sin Libretto.')
+    expect(within(p).getByText('Ver detalle')).toBeTruthy()
+    expect(p.querySelector('code')!.textContent).toBe('libretto: this project already consolidates elsewhere: specs/')
+    // Under the button, which stays.
+    const button = screen.getByRole('button', { name: 'Iniciar Libretto' })
+    expect(button.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(within(p).getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(terminal).toHaveBeenLastCalledWith({ repoId: 'api' })
+
+    // A rejected call: its own sentence, «Volver a intentar» calls init again, the rejection folded.
+    lib(api).init.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:libretto:init': Error: gone"))
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No he podido iniciar Libretto.'))
+    const r = screen.getByRole('alert')
+    expect(r.textContent).toContain('El repo sigue sin Libretto.')
+    expect(r.querySelector('code')!.textContent).toBe('gone')
+    lib(api).init.mockResolvedValueOnce({ error: 'No encuentro el comando libretto en este Mac.', detail: 'spawn libretto ENOENT', fix: 'terminal' })
+    const calls = lib(api).init.mock.calls.length
+    await user.click(within(r).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(lib(api).init.mock.calls.length).toBe(calls + 1))
+    expect(lib(api).init).toHaveBeenLastCalledWith('api')
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No encuentro el comando libretto en este Mac.'))
+    expect(screen.getByRole('button', { name: 'Iniciar Libretto' })).toBeTruthy()
   })
 
   it('the Libretto screen is reachable and keeps its repo', async () => {

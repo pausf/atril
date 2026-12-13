@@ -31,7 +31,10 @@ export function Libretto() {
   const [draft, setDraft] = useState('')
   const [rowError, setRowError] = useState<(LbError & { name: string }) | null>(null)
   const [created, setCreated] = useState<Record<string, string>>({})
+  const [initBusy, setInitBusy] = useState(false)
+  const [initError, setInitError] = useState<LbError | null>(null)
   const latest = useRef(0)
+  const shown = useRef<string | null>(null)
   const noRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -63,7 +66,10 @@ export function Libretto() {
   }, [repoId])
 
   useEffect(() => {
+    shown.current = repoId
     setState(null)
+    setInitBusy(false)
+    setInitError(null)
     setRow(null)
     setRowError(null)
     setCreated({})
@@ -84,6 +90,20 @@ export function Libretto() {
     if ('error' in r) return setQueueError({ cant, ...r })
     setQueueError(null)
     setText('')
+    await read()
+  }
+
+  // W1062: an answer for a repo no longer shown is dropped.
+  const init = async (): Promise<void> => {
+    if (repoId === null || initBusy) return
+    const id = repoId
+    setInitBusy(true)
+    setInitError(null)
+    const cant = t('The repo is still without Libretto.')
+    const r = await window.atril.libretto.init(id).catch((e: unknown): LbError => ({ error: t("I couldn't start Libretto."), cant, detail: rejection(e), retry: () => void init() }))
+    if (shown.current !== id) return
+    setInitBusy(false)
+    if ('error' in r) return setInitError({ cant, ...r })
     await read()
   }
 
@@ -152,7 +172,16 @@ export function Libretto() {
         </div>
       )}
       {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
-      {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
+      {state !== null && 'none' in state && (
+        <>
+          <div className="empty">{t('This repo does not use Libretto')}</div>
+          <p className="lbhint">{t('Creates .agents/ with specs/, changes/ and lessons.md at the repo root, without committing.')}</p>
+          <button type="button" className="refresh" disabled={initBusy} onClick={() => void init()}>
+            {initBusy ? t('Starting…@@libretto') : t('Start Libretto')}
+          </button>
+          {initError !== null && <LbProblem e={initError} repoId={repoId} />}
+        </>
+      )}
       {state !== null && 'queued' in state && (
         <>
           <div className="lbcomp">

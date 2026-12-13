@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { IdeaJiraResult, IdeaResult, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult } from '../preload/api'
+import type { IdeaJiraResult, IdeaResult, LibrettoInitResult, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult } from '../preload/api'
 import type { JiraCreds } from './credentials/check'
 import { t } from './lang'
 import { readChecklist } from './flow/checklist'
@@ -104,6 +104,19 @@ export async function queueIdea(repoPath: string, text: string, run: Runner = de
     return gitRefused(t('git could not put the idea in the queue.'), commit)
   }
   return { name }
+}
+
+/** W1060–W1061: the person's own `libretto init` (login PATH; Atril bundles no binary). It never commits. */
+export async function initLibretto(repoId: string, run: Runner = defaultRun): Promise<LibrettoInitResult> {
+  const repo = (await readRepos()).find((r) => r.id === repoId)
+  if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
+  const r = await run('libretto', ['init'], { cwd: repo.path, timeoutMs: 15000 })
+  if (r.code === 0) return { ok: true }
+  return {
+    error: r.code === 127 ? t('I cannot find the libretto command on this Mac.') : t('Libretto could not start in this repo.'),
+    detail: r.stderr.trim() || r.stdout.trim() || `exit ${r.code}`,
+    fix: 'terminal'
+  }
 }
 
 /**

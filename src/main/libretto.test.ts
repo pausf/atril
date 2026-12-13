@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
-import { run } from './run'
+import { dropIdea, editIdea, ideaToJira, initLibretto, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
+import { run, type Runner } from './run'
 
 let sock: string
 let home: string
@@ -332,6 +333,63 @@ describe('libretto', () => {
         expect(existsSync(join(changes(), 'my-idea', 'proposal.md'))).toBe(true)
         expect(git(repo, 'rev-parse', 'HEAD').trim()).toBe(head)
       })
+    })
+  })
+
+  describe('libretto init', () => {
+    // A runner whose PATH holds only a temp folder: `libretto` there is a fake, never the person's.
+    const fakeBin = (script?: string): { bin: string; runner: Runner } => {
+      const bin = tmp()
+      if (script !== undefined) {
+        writeFileSync(join(bin, 'libretto'), `#!/bin/sh\n${script}\n`)
+        chmodSync(join(bin, 'libretto'), 0o755)
+      }
+      return { bin, runner: (c, a, o) => run(c, a, { ...o, env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` } }) }
+    }
+
+    it('libretto init runs in the repo and its layout reads as Libretto', async () => {
+      const { bin, runner } = fakeBin(`printf '%s\\n' "$@" > "${'$'}{0%/*}/argv"; pwd > "${'$'}{0%/*}/cwd"; mkdir -p .agents/changes && : > .agents/changes/.gitkeep`)
+      expect(await librettoState(repo)).toEqual({ none: true })
+      expect(await initLibretto('demo', runner)).toEqual({ ok: true })
+      expect(readFileSync(join(bin, 'argv'), 'utf8')).toBe('init\n')
+      expect(readFileSync(join(bin, 'cwd'), 'utf8').trim()).toBe(repo)
+      expect(await librettoState(repo)).toEqual({ queued: [], inFlight: [] })
+
+      // An unknown id runs nothing.
+      const calls: string[][] = []
+      const spy: Runner = async (c, a) => (calls.push([c, ...a]), { code: 0, stdout: '', stderr: '' })
+      expect(await initLibretto('nope', spy)).toEqual({ error: 'No hay ningún repo «nope»' })
+      expect(calls).toEqual([])
+
+      // The 15 s limit reaches the runner.
+      const opts: unknown[] = []
+      await initLibretto('demo', async (_c, _a, o) => (opts.push(o), { code: 0, stdout: '', stderr: '' }))
+      expect(opts[0]).toEqual({ cwd: repo, timeoutMs: 15000 })
+    })
+
+    // Extra check, not a clause's proof: the person's real CLI, only ever in a temp repo.
+    it.runIf(spawnSync('libretto', ['--help']).status === 0)('the real libretto init bootstraps a temp repo', async () => {
+      const fresh = tmp()
+      git(fresh, 'init', '-q')
+      writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'fresh', path: fresh }] }))
+      expect(await initLibretto('fresh')).toEqual({ ok: true })
+      for (const f of ['specs/.gitkeep', 'changes/.gitkeep', 'lessons.md']) expect(existsSync(join(fresh, '.agents', f)), f).toBe(true)
+      expect(git(fresh, 'status', '--porcelain').trim()).toBe('?? .agents/')
+      expect(await librettoState(fresh)).toEqual({ queued: [], inFlight: [] })
+    })
+
+    it('a failed libretto init says why and offers Terminal', async () => {
+      expect(await initLibretto('demo', fakeBin().runner)).toMatchObject({ error: 'No encuentro el comando libretto en este Mac.', fix: 'terminal' })
+      expect(await initLibretto('demo', fakeBin('echo "libretto: this project already consolidates elsewhere: specs/" >&2; exit 1').runner)).toEqual({
+        error: 'Libretto no ha podido empezar en este repo.',
+        detail: 'libretto: this project already consolidates elsewhere: specs/',
+        fix: 'terminal'
+      })
+      expect(await initLibretto('demo', fakeBin('echo only-out; exit 3').runner)).toEqual({ error: 'Libretto no ha podido empezar en este repo.', detail: 'only-out', fix: 'terminal' })
+      expect(await initLibretto('demo', fakeBin('exit 2').runner)).toEqual({ error: 'Libretto no ha podido empezar en este repo.', detail: 'exit 2', fix: 'terminal' })
+      const timeout: Runner = async () => ({ code: 124, stdout: '', stderr: '' })
+      expect(await initLibretto('demo', timeout)).toEqual({ error: 'Libretto no ha podido empezar en este repo.', detail: 'exit 124', fix: 'terminal' })
+      expect(existsSync(join(repo, '.agents'))).toBe(false)
     })
   })
 })

@@ -1038,7 +1038,11 @@ export interface LibrettoApi {
   edit(repoId: string, name: string, text: string): Promise<IdeaResult>
   drop(repoId: string, name: string): Promise<IdeaResult>
   jira(repoId: string, name: string): Promise<IdeaJiraResult>
+  /** W1060: runs the person's `libretto init` in that repo. */
+  init(repoId: string): Promise<LibrettoInitResult>
 }
+
+export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }
 
 export interface FlowApi {
   /** Also starts watching that workspace (and stops watching any other); null stops all. */
