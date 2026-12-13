@@ -141,6 +141,21 @@ describe('work report', () => {
     const bare = reportText({ change: 'b', docs: [{ name: 'proposal.md', text: '## Outcomes\n\n- one\n\n## Scope boundaries\n\n**In:** all.\n\n## Verification criteria\n\nnone yet\n' }], boxes: [], commits: [] })
     expect(bare).toContain('### Qué se hizo\n\n- one\n\n**Criterios**\n\nEl documento del cambio no lo dice.\n')
     expect(bare).toContain('### Qué no se hizo\n\nEl documento del cambio no lo dice.\n')
+
+    // Specs in name order whatever order they come in; a `#` line ends a criterion; a fenced `## ` cuts no section.
+    const spec = (id: string): string => `## Verification criteria\n\n- **${id}** text\n# note\nnot joined\n`
+    const ordered = reportText({
+      change: 'o',
+      docs: [
+        { name: 'proposal.md', text: '## Scope boundaries\n\n```\n## Not a section\n```\n**Out:** later.\n' },
+        { name: 'spec-b.md', text: spec('B1') },
+        { name: 'spec-a.md', text: spec('A1') }
+      ],
+      boxes: [],
+      commits: []
+    })
+    expect(ordered).toContain('**Criterios**\n\n- **A1** text\n- **B1** text\n\n')
+    expect(ordered).toContain('### Qué no se hizo\n\nlater.\n')
   })
 })
 

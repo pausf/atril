@@ -789,3 +789,12 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-13 · work-report · 4→5
+spec-reviewer: W1042 put a button on the «Cambio» line that F32 and its `panel.test.ts` assertion («no buttons on that `.fmeta`») forbid; `{total}` could be read as `FlowBoxes.total` (changed lines, not boxes); «the paragraph that starts `**Out:**`» missed this repo's `**In:** … **Out:** …` lines; `--no-merges` alone kept the base branch's commits brought in by a merge. All settled before tests (F32 amended, `--first-parent`, a literal Markdown example in W1040). Rule: before adding a control to an existing line, `rg` the specs and tests for what that line promises not to hold.
+
+## 2026-12-13 · work-report · 6→7
+work-reviewer: three W1040 clauses (spec files in name order, a `#` line ends a criterion, a fenced `## ` cuts no section) had code and no assertion. Added a case; each seen red by removing its line of code. It also noted CLAUDE.md and the specs are reconciled only at landing (done there). A parser criterion with several boundary rules needs one input per rule, not only the happy fixture.
+
+## 2026-12-13 · work-report · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one stopped record on a scratch repo with a proposal, two commits): «Copiado» beside the button and `pbpaste` held the whole report. The palette run could not be driven: ⌘K is a native menu accelerator that CDP key presses never reach, so a palette proof stays in jsdom. Save and restore the person's clipboard around a drive that writes it.
