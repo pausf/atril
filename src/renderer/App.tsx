@@ -153,6 +153,7 @@ function Shell() {
   const [big, setBig] = useState<{ index: number; file?: string } | null>(null)
   // W522: below 1240 px the Libretto panel is a drawer; opening a box's code closes it so the code is not covered.
   const [panelOpen, setPanelOpen] = useState(false)
+  const [reportAsk, setReportAsk] = useState(0)
   useEffect(() => {
     if (big) setPanelOpen(false)
   }, [big])
@@ -457,7 +458,15 @@ function Shell() {
       connect: (card) => {
         setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
         setScreen('settings')
-      }
+      },
+      copyReport:
+        selected && flow?.change
+          ? () => {
+              openWorkspace(selected)
+              setPanelOpen(true)
+              setReportAsk((n) => n + 1)
+            }
+          : undefined
     })
 
   return (
@@ -538,6 +547,7 @@ function Shell() {
                   flow={flow}
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
+                  reportAsk={reportAsk}
                   onOpenLibretto={() => {
                     const repoId = workspaces.find((w) => w.id === selected)?.repoId
                     if (repoId) setLibrettoRepo(repoId)

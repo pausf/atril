@@ -39,6 +39,8 @@ export interface PaletteSources {
   setPalette: (palette: Palette) => void
   setLanguage: (language: LangChoice) => void
   connect: (card: ConnectionId) => void
+  /** W1043: set only while the selected work's flow names a change. */
+  copyReport?: () => void
 }
 
 type Say = (key: string, vars?: Record<string, string>) => string
@@ -77,7 +79,8 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['lang-system', (t) => t('Language: {name}', { name: t('System') }), () => s.setLanguage('system')],
     ['connect-jira', (t) => t('Connect Jira@@action'), () => s.connect('jira')],
     ['connect-github', (t) => t('Connect GitHub'), () => s.connect('github')],
-    ['connect-gitlab', (t) => t('Connect GitLab'), () => s.connect('gitlab')]
+    ['connect-gitlab', (t) => t('Connect GitLab'), () => s.connect('gitlab')],
+    ...(s.copyReport ? [['copy-report', (t: Say) => t('Copy report'), s.copyReport] as [string, Say1, () => void]] : [])
   ]
   // Stable: only a work that needs you moves, to the front of the works (W745).
   const works = [...s.workspaces].sort((a, b) => Number(s.states[b.id] === 'needs-you') - Number(s.states[a.id] === 'needs-you'))

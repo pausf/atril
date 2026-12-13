@@ -1306,5 +1306,17 @@ export const ES: Record<string, string> = {
   'Compact': 'Compactar',
   'Compacting…': 'Compactando…',
   'Compact the context of {branch}': 'Compactar el contexto de {branch}',
-  'Its context stays as it was.': 'Su contexto sigue como estaba.'
+  'Its context stays as it was.': 'Su contexto sigue como estaba.',
+  'Work report: {change}': 'Informe del trabajo: {change}',
+  'What was done': 'Qué se hizo',
+  'Criteria': 'Criterios',
+  'Evidence': 'Evidencia',
+  'Boxes closed: {closed} of {total}': 'Casillas cerradas: {closed} de {total}',
+  'Commits ({n})': 'Commits ({n})',
+  'No commits yet.': 'Aún no hay commits.',
+  'What was not built': 'Qué no se hizo',
+  'The change document does not say.': 'El documento del cambio no lo dice.',
+  'I could not copy the report.': 'No he podido copiar el informe.',
+  'Copy report': 'Copiar informe',
+  'Your clipboard is as it was.': 'Tu portapapeles sigue como estaba.'
 }

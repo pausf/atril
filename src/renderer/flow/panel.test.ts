@@ -110,8 +110,8 @@ describe('libretto panel', () => {
     const early = await boot({ stage: 'spec', change: 'add-x', others: [] })
     const steps = await screen.findByRole('group', { name: 'Pasos de Libretto' })
     expect(Array.from(steps.querySelectorAll('button')).map(text)).toEqual(['Spec'])
-    // The panel names the change and carries no document buttons of its own.
-    expect(screen.getByText('add-x').closest('.fmeta')!.querySelectorAll('button')).toHaveLength(0)
+    // The panel names the change and carries no document buttons of its own: only «Copiar informe» (W1042).
+    expect(Array.from(screen.getByText('add-x').closest('.fmeta')!.querySelectorAll('button')).map(text)).toEqual(['Copiar informe'])
     await early.click(within(steps).getByRole('button', { name: 'Spec' }))
     expect(await screen.findByRole('dialog', { name: /Spec/ })).toBeTruthy()
     cleanup()
