@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -88,31 +90,114 @@ describe('agent card', () => {
     expect(answer).toHaveBeenLastCalledWith('w3', { deny: true })
     cleanup()
 
-    // In the app: the waiting row and the strip above its terminal carry the card, not today's quick replies.
+    // In the app: the strip above the terminal carries the card (the row carries one line, W800).
     mockSystemTheme(false)
     vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
     const api = mockApi({
-      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')],
-      states: { aaaaaaa1: 'needs-you', aaaaaaa2: 'working' },
-      activity: { aaaaaaa1: [{ at: 5, kind: 'asks', text: 'Te pregunta: ¿Sigo?' }], aaaaaaa2: [{ at: 5, kind: 'read', text: 'Leyendo a.ts' }] },
+      workspaces: [workspace('aaaaaaa1', 'PF-1')],
+      states: { aaaaaaa1: 'needs-you' },
       waits: { aaaaaaa1: { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false } }
     })
     render(createElement(App))
-    const found = (sel: string): HTMLElement => {
-      const el = document.querySelector<HTMLElement>(sel)
-      if (!el) throw new Error(`no ${sel}`)
+    await user.click(await waitFor(() => document.querySelector<HTMLElement>('.ws-row') ?? Promise.reject(new Error('no row'))))
+    const strip = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('.term-ask')
+      if (!el) throw new Error('no strip')
       return el
-    }
-    const row = await waitFor(() => found('.ws-item.asks'))
-    expect(row.querySelector('.ws-branch')?.textContent).toBe('PF-1')
-    expect(within(row).getByRole('group', { name: 'Lo que espera el agente' })).toBeTruthy()
-    expect(row.querySelector('.ws-act')).toBeNull()
-    expect(document.querySelectorAll('.ws-item .ask')).toHaveLength(1)
-    await user.click(within(row).getByRole('button', { name: 'Permitir' }))
+    })
+    await within(strip).findByText('Quiere ejecutar ls')
+    await user.click(within(strip).getByRole('button', { name: 'Permitir' }))
     expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa1', { allow: true })
-    await user.click(row.querySelector<HTMLElement>('.ws-row')!)
-    const strip = await waitFor(() => found('.term-ask'))
-    expect(within(strip).getByText('Quiere ejecutar ls')).toBeTruthy()
+  })
+
+  it('a needs-you row is one line that opens the work', async () => {
+    // W800, W801: the sidebar row says what it waits for in one line; the strip is where it is answered.
+    const user = userEvent.setup()
+    mockSystemTheme(false)
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+    const ask = (question: string): AgentWait => ({ kind: 'question', questions: [q(question, [['Corto', 'uno'], ['Largo']])], next: 0, idle: false })
+    const api = mockApi({
+      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), workspace('aaaaaaa4', 'PF-4'), workspace('aaaaaaa5', 'PF-5'), workspace('aaaaaaa6', 'PF-6')],
+      states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you', aaaaaaa3: 'needs-you', aaaaaaa4: 'needs-you', aaaaaaa5: 'needs-you', aaaaaaa6: 'needs-you' },
+      activity: {
+        aaaaaaa1: [{ at: 5, kind: 'read', text: 'Leyendo a.ts' }],
+        aaaaaaa2: [{ at: 5, kind: 'asks', text: 'Te pregunta: ¿Cómo seguimos?' }]
+      },
+      waits: {
+        aaaaaaa2: ask('¿Cómo seguimos?'),
+        aaaaaaa3: { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false },
+        aaaaaaa4: { kind: 'turn-end', questions: [], next: 0, idle: false },
+        aaaaaaa5: { ...ask('¿Ya?'), next: 1 },
+        aaaaaaa6: { kind: 'question', questions: [q('¿Cuáles?', [['A'], ['B']], true)], next: 0, idle: false }
+      }
+    })
+    render(createElement(App))
+    const item = (branch: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('.ws-list .ws-item')).find((i) => i.querySelector('.ws-branch')?.textContent === branch)!
+    const line = (branch: string): HTMLElement | null => item(branch).querySelector('.ws-row .ws-ask')
+    await waitFor(() => expect(line('PF-6')).not.toBeNull())
+
+    // One line per kind, inside the row's button, the question only as its title.
+    expect(line('PF-2')!.textContent).toBe('Te pregunta algo · Responder ›')
+    expect(line('PF-2')!.title).toBe('¿Cómo seguimos?')
+    expect(line('PF-3')!.textContent).toBe('Te pide permiso · Responder ›')
+    expect(line('PF-4')!.textContent).toBe('Ha terminado su turno · Responder ›')
+    expect(line('PF-5')!.textContent).toBe('Enviado')
+    expect(line('PF-6')!.textContent).toBe('Te pregunta algo · Responder ›')
+    expect(line('PF-1')).toBeNull()
+    // In place of the activity line, with the row marked as asking; a working row keeps its line.
+    await waitFor(() => expect(item('PF-2').classList.contains('asks')).toBe(true))
+    expect(item('PF-2').querySelector('.ws-act')).toBeNull()
+    expect(item('PF-1').classList.contains('asks')).toBe(false)
+    expect(item('PF-1').querySelector('.ws-act')?.textContent).toBe('Leyendo a.ts')
+    // No card in the sidebar: no question, option, Other, field or answer button.
+    const list = document.querySelector<HTMLElement>('.ws-list')!
+    expect(list.querySelector('.ask, .ask-q, .ask-opt, .ask-other, input')).toBeNull()
+    expect(list.textContent).not.toContain('¿Cómo seguimos?')
+    expect(list.textContent).not.toContain('Corto')
+    expect(list.textContent).not.toContain('Otra…')
+    expect(within(item('PF-2')).getAllByRole('button').map((b) => b.className)).toEqual(['ws-row', 'ws-close'])
+
+    // A click on the line selects the work and sends nothing; its strip holds the full card, answered by a digit key.
+    await user.click(line('PF-2')!)
+    expect(api.statusApi.answer).not.toHaveBeenCalled()
+    expect(item('PF-2').querySelector('.ws-row')?.getAttribute('aria-pressed')).toBe('true')
+    const strip = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('.term-ask .ask')
+      if (!el?.textContent?.includes('¿Cómo seguimos?')) throw new Error('no strip card')
+      return el
+    })
+    expect(within(strip).getByRole('button', { name: 'Otra…' })).toBeTruthy()
+    strip.focus()
+    await user.keyboard('2')
+    expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa2', { option: 1, question: 0 })
+
+    // From «Todos», the row's line goes to «Uno» with that work.
+    await user.click(screen.getByRole('button', { name: 'Todos' }))
+    const uno = document.querySelector<HTMLElement>('.uno')!
+    await waitFor(() => expect(uno.hidden).toBe(true))
+    await user.click(line('PF-3')!)
+    await waitFor(() => expect(uno.hidden).toBe(false))
+    await waitFor(() => expect(document.querySelector('.term-ask')?.textContent).toContain('Quiere ejecutar ls'))
+    expect(item('PF-3').querySelector('.ws-row')?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('the needs-you row stays one line', () => {
+    // W802: jsdom has no layout, so the rules that keep it one line and amber are read from the stylesheet.
+    const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
+    const rule = (selector: string): Record<string, string> =>
+      Object.assign(
+        {},
+        ...[...css.matchAll(new RegExp(`^${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`, 'gm'))].map((m) =>
+          Object.fromEntries([...m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]))
+        )
+      )
+    expect(rule('.ws-ask')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'grid-column': '1 / -1', color: 'var(--you-text)' })
+    expect(rule('.ws-ask u')['text-decoration-style']).toBe('dotted')
+    const asks = rule('.ws-item.asks .ws-card')
+    expect(asks['border-left']).toBe('3px solid var(--you)')
+    expect(asks['border-color']).toContain('var(--you)')
+    expect(asks['border-radius']).toBeUndefined()
   })
 
   it('a question in prose shows without buttons', async () => {
@@ -453,5 +538,144 @@ describe('agent card', () => {
     reopen.mockResolvedValueOnce({ error: 'Ese trabajo ya no existe' })
     await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Volver a abrir' }))
     await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('Ese trabajo ya no existe'))
+  })
+})
+
+describe('approval stop', () => {
+  const STOP = q('¿Seguimos con la casilla 1?', [['Seguir con la fase 6 (Recomendado)'], ['Cambiar el documento antes'], ['Parar aquí']])
+  const PROPOSAL = [
+    '# c',
+    '',
+    '## Decision log',
+    '- secret log',
+    '',
+    '## Outcomes',
+    '- the outcome',
+    '```',
+    '## Checklist inside a fence',
+    '```',
+    '',
+    '## Scope boundaries',
+    '- out of view',
+    '',
+    '## Verification criteria',
+    '- **W1** a criterion',
+    '',
+    '## Approach',
+    '### Summary',
+    'the approach',
+    '',
+    '## Checklist',
+    '- [ ] 1. first box',
+    ''
+  ].join('\n')
+  const stopWait = (): AgentWait => ({ kind: 'question', questions: [STOP], next: 0, idle: false, stop: { question: 0, approve: 0, halt: 2 } })
+  const withDocs = (text: string | null): void => {
+    mockApi({ docs: text === null ? undefined : { change: 'c', files: [{ name: 'proposal.md', text, mtimeMs: 1 }] }, states: { w1: 'needs-you' } }, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+  }
+  const modal = (): HTMLElement => screen.getByRole('dialog', { name: 'Revisar y aprobar' })
+
+  it('a stop card offers to review and approve', async () => {
+    wait = stopWait()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('Lista para aprobar')
+    // The line and the button come before the question's own options, which stay.
+    expect(buttons()).toEqual(['Revisar y aprobar', 'Seguir con la fase 6', 'Cambiar el documento antes', 'Parar aquí', 'Otra…'])
+    expect(card().textContent!.indexOf('Lista para aprobar')).toBeLessThan(card().textContent!.indexOf('¿Seguimos con la casilla 1?'))
+    cleanup()
+
+    // Without `stop` the same question is a plain card.
+    wait = { ...stopWait(), stop: undefined }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('¿Seguimos con la casilla 1?')
+    expect(screen.queryByText('Lista para aprobar')).toBeNull()
+    expect(buttons()).not.toContain('Revisar y aprobar')
+  })
+
+  it('the approval modal shows the proposal sections', async () => {
+    const user = userEvent.setup()
+    withDocs(PROPOSAL)
+    wait = stopWait()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    const text = await waitFor(() => {
+      const area = within(modal()).getByRole('textbox') as HTMLTextAreaElement
+      expect(area.value).not.toBe('')
+      return area
+    })
+    expect(within(modal()).getByText('¿Seguimos con la casilla 1?')).toBeTruthy()
+    // Outcomes, criteria, approach and checklist, in file order; the log and the scope stay out; a fenced heading is not a section.
+    expect(text.value).toBe(['## Outcomes', '- the outcome', '```', '## Checklist inside a fence', '```', '', '## Verification criteria', '- **W1** a criterion', '', '## Approach', '### Summary', 'the approach', '', '## Checklist', '- [ ] 1. first box', ''].join('\n'))
+    expect(text.readOnly).toBe(true)
+    expect(within(modal()).getAllByRole('button').map((b) => b.textContent)).toEqual(expect.arrayContaining(['Seguir', 'Cambiar el documento', 'Parar', 'Cerrar']))
+
+    // Escape closes it without answering; so does «Cerrar».
+    fireEvent.keyDown(modal(), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(answer).not.toHaveBeenCalled()
+    cleanup()
+
+    // None of those sections: the whole proposal.
+    withDocs('# c\n\n## Ask\n- only this\n')
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await waitFor(() => expect((within(modal()).getByRole('textbox') as HTMLTextAreaElement).value).toBe('# c\n\n## Ask\n- only this\n'))
+    cleanup()
+
+    // The old layout: no proposal.md, its documents whole.
+    mockApi({ docs: { change: 'c', files: [{ name: 'delta.md', text: 'the delta', mtimeMs: 1 }, { name: 'plan.md', text: 'the plan', mtimeMs: 1 }] }, states: { w1: 'needs-you' } }, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await waitFor(() => expect((within(modal()).getByRole('textbox') as HTMLTextAreaElement).value).toBe('the delta\nthe plan'))
+    cleanup()
+
+    // No documents.
+    withDocs(null)
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    expect(await within(modal()).findByText('Este trabajo aún no tiene documentos de Libretto.')).toBeTruthy()
+    expect(within(modal()).getByRole('button', { name: 'Seguir' })).toBeTruthy()
+  })
+
+  it('the approval modal answers the stop or opens the editor', async () => {
+    const user = userEvent.setup()
+    withDocs(PROPOSAL)
+    wait = { ...stopWait(), stop: { question: 0, approve: 0, halt: 2 } }
+    let land: (r: QuickAnswer) => void = () => undefined
+    answer.mockImplementationOnce(() => new Promise<QuickAnswer>((r) => (land = r)))
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+
+    // «Seguir»: the approve option, through the card: «Enviando…», then «Enviado».
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Seguir' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { option: 0, question: 0 })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText('Enviando…')).toBeTruthy()
+    await act(async () => land({ ok: true }))
+    expect(await screen.findByText('Enviado')).toBeTruthy()
+    cleanup()
+
+    // «Parar»: the stop option; a failure shows the problem with «Volver a intentar».
+    answer.mockResolvedValueOnce({ error: 'Ese agente ya no está esperando una respuesta.' })
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Parar' }))
+    expect(answer).toHaveBeenLastCalledWith('w1', { option: 2, question: 0 })
+    expect(await screen.findByText('Ese agente ya no está esperando una respuesta.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeTruthy()
+    cleanup()
+
+    // «Cambiar el documento»: nothing sent, the editor on Spec.
+    answer.mockClear()
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await user.click(await screen.findByRole('button', { name: 'Revisar y aprobar' }))
+    await user.click(within(modal()).getByRole('button', { name: 'Cambiar el documento' }))
+    expect(answer).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Revisar y aprobar' })).toBeNull()
+    const editor = await screen.findByRole('dialog', { name: 'Spec' })
+    await waitFor(() => expect((within(editor).getByRole('textbox') as HTMLTextAreaElement).value).toBe(PROPOSAL))
   })
 })

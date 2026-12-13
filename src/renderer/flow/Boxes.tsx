@@ -95,10 +95,19 @@ export function Boxes({ workspaceId, boxes, tick, onBig, subs }: { workspaceId: 
   const pending = boxes.filter((b) => b.state === 'pending')
   const hidden = pending.length - PENDING_SHOWN
   const shownPending = new Set(pending.slice(0, PENDING_SHOWN).map((b) => b.index))
+  const done = boxes.filter((b) => b.state === 'closed').length
+  const [doneOpen, setDoneOpen] = useState(false)
   return (
     <ol className="fx-tl" aria-label={t('Checklist boxes')} data-tour="flow-checklist">
+      {done > 0 && (
+        <li className="fx-done">
+          <button type="button" aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>
+            {done === 1 ? t('✓ 1 box done') : t('✓ {n} boxes done', { n: done })}
+          </button>
+        </li>
+      )}
       {boxes.map((b) => {
-        if (b.state === 'closed') return <ClosedBox key={b.index} workspaceId={workspaceId} box={b} onBig={onBig} />
+        if (b.state === 'closed') return doneOpen ? <ClosedBox key={b.index} workspaceId={workspaceId} box={b} onBig={onBig} /> : null
         if (b.state === 'current')
           return (
             <li className="fx-bx c" key={b.index}>

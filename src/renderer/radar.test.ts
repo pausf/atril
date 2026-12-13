@@ -59,8 +59,8 @@ describe('the collision radar', () => {
     })
     render(createElement(App))
     // The unmerged one shows its card: the merged one must not, though its agent waits the same way.
-    await waitFor(() => expect(row('PF-2').querySelector('.ask')).not.toBeNull())
-    expect(row('PF-1').querySelector('.ask')).toBeNull()
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-ask')).not.toBeNull())
+    expect(row('PF-1').querySelector('.ws-ask, .ask')).toBeNull()
     expect(row('PF-1').querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
     // An unmerged row with no card still shows the same line, so the absence below is the merge's doing.
     expect(row('PF-3').querySelector('.ws-act')?.textContent).toBe('Claude te necesita')

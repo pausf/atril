@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ActivityLine, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost } from './api'
+import type { ActivityLine, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -106,6 +106,9 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:flow:changed', h)
     }
   },
+  away: {
+    visit: (id) => ipcRenderer.invoke('atril:away:visit', id)
+  },
   activity: {
     get: (id) => ipcRenderer.invoke('atril:activity:get', id),
     latest: () => ipcRenderer.invoke('atril:activity:latest'),
@@ -137,6 +140,12 @@ const api: AtrilApi = {
   },
   cost: {
     get: (id) => ipcRenderer.invoke('atril:cost:get', id),
+    context: (id) => ipcRenderer.invoke('atril:cost:context', id),
+    onContext: (cb) => {
+      const h = (_e: Electron.IpcRendererEvent, id: string, reading: ContextReading | null): void => cb(id, reading)
+      ipcRenderer.on('atril:context:changed', h)
+      return () => ipcRenderer.removeListener('atril:context:changed', h)
+    },
     onChange: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, cost: WorkCost | null): void => cb(id, cost)
       ipcRenderer.on('atril:cost:changed', h)
@@ -212,6 +221,7 @@ const api: AtrilApi = {
     answer: (id, choice) => ipcRenderer.invoke('atril:status:answer', id, choice),
     pause: (id) => ipcRenderer.invoke('atril:status:pause', id),
     resume: (id) => ipcRenderer.invoke('atril:status:resume', id),
+    compact: (id) => ipcRenderer.invoke('atril:status:compact', id),
     onChange: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, state: AgentState): void => cb(id, state)
       ipcRenderer.on('atril:status:change', h)

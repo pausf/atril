@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, SpecCheck, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -61,6 +61,8 @@ interface Options {
   flows?: Record<string, FlowStage>
   /** Newest first, per workspace id. */
   activity?: Record<string, ActivityLine[]>
+  /** W890: what away.visit answers; none means no card. */
+  away?: (id: string | null) => Promise<AwaySummary | null>
   /** What status.wait answers per workspace id; missing means not waiting. */
   waits?: Record<string, AgentWait>
   /** What status.answer answers; missing means sent. */
@@ -71,6 +73,10 @@ interface Options {
   radar?: Record<string, RadarHit[]>
   /** What cost.get answers per workspace id; missing means no transcript. */
   costs?: Record<string, WorkCost | null>
+  /** What cost.context answers per workspace id; missing means no reading. */
+  contexts?: Record<string, ContextReading | null>
+  /** What status.compact answers; missing means sent. */
+  compact?: (id: string) => Promise<QuickAnswer>
   /** What history.list answers, newest first. */
   history?: HistoryEntry[]
   /** What qa.status answers per workspace id; missing means an unclassified project. */
@@ -176,6 +182,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const activityListeners = new Set<(id: string, lines: ActivityLine[]) => void>()
   const subagentListeners = new Set<(id: string, entries: SubagentEntry[]) => void>()
   const costListeners = new Set<(id: string, cost: WorkCost | null) => void>()
+  const contextListeners = new Set<(id: string, reading: ContextReading | null) => void>()
   const historyListeners = new Set<(entries: HistoryEntry[]) => void>()
   const flowListeners = new Set<(id: string, stage: FlowStage) => void>()
   const scoreListeners = new Set<(url: string, state: MrScoreState) => void>()
@@ -206,7 +213,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } })
       return withLang()
     })
   }
@@ -389,6 +396,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       compose: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       answer: vi.fn(async (): Promise<QuickAnswer> => o.answer ?? { ok: true }),
       pause: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
+      compact: vi.fn(async (id: string): Promise<QuickAnswer> => (o.compact ? o.compact(id) : { ok: true })),
       resume: vi.fn(async (): Promise<QuickAnswer> => ({ ok: true })),
       onChange: (cb: (id: string, state: AgentState) => void) => {
         stateListeners.add(cb)
@@ -399,6 +407,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return off
       }
     },
+    away: { visit: (id: string | null) => o.away?.(id) ?? Promise.resolve(null) },
     activity: {
       get: async (id: string) => o.activity?.[id] ?? [],
       latest: async () => Object.fromEntries(Object.entries(o.activity ?? {}).flatMap(([id, l]) => (l[0] ? [[id, l[0]]] : []))),
@@ -427,6 +436,11 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     },
     cost: {
       get: async (id: string) => o.costs?.[id] ?? null,
+      context: async (id: string) => o.contexts?.[id] ?? null,
+      onContext: (cb: (id: string, reading: ContextReading | null) => void) => {
+        contextListeners.add(cb)
+        return () => contextListeners.delete(cb)
+      },
       onChange: (cb: (id: string, cost: WorkCost | null) => void) => {
         costListeners.add(cb)
         return () => costListeners.delete(cb)
@@ -547,6 +561,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     pushSubagents: (id: string, entries: SubagentEntry[]) => subagentListeners.forEach((cb) => cb(id, entries)),
     pushHistory: (entries: HistoryEntry[]) => historyListeners.forEach((cb) => cb(entries)),
     pushCost: (id: string, cost: WorkCost | null) => costListeners.forEach((cb) => cb(id, cost)),
+    pushContext: (id: string, reading: ContextReading | null) => contextListeners.forEach((cb) => cb(id, reading)),
     pushFlow: (id: string, stage: FlowStage) => flowListeners.forEach((cb) => cb(id, stage)),
     pushScore: (url: string, state: MrScoreState) => scoreListeners.forEach((cb) => cb(url, state))
   }

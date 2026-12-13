@@ -93,6 +93,14 @@ When a flow document changes on disk while the person has unsaved edits in it, A
 
 The right panel shows the subagents of a stopped work as cut off: «✕» and «cortado», no clock running, and their modal stops asking for the log.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+The checklist's done boxes fold into one «✓ N casillas hechas» line that opens them, so the current box sits near the top of the panel.
+
+### Assumed decisions (assumed-counter, 9 dic 2026)
+
+When the current change's `proposal.md` holds decisions the agent took on its own («(assumed)»), the Libretto panel says how many are still unreviewed and lists them, one line each. «Vale» marks one reviewed, outside the repo, and it leaves the list; «Corregir» sends the person's answer to the agent and leaves the list too.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -191,6 +199,17 @@ accessible names; colour tokens.
 **In:** `src/renderer/flow/{FlowPanel,Subagents,Branches,SubagentModal}.tsx`, `src/renderer/flow/subagents.test.ts`.
 **Out:** a duration for a cut subagent; anything in main.
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+**In:** `src/renderer/flow/Boxes.tsx`, `src/renderer/flow/boxes.test.ts`, the fold row's rule in `src/renderer/styles.css`.
+The fold row's class is `fx-done`, not the pending row's `fx-fold`.
+**Out:** storing the fold; «ahora · file · n subagentes» on the current box; the pending boxes' «+{n} más».
+
+### Assumed decisions (assumed-counter, 9 dic 2026)
+
+**In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), the mount in `src/renderer/flow/FlowPanel.tsx` (one line, plus passing `stopped` down to `LibrettoFlow`), `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
+**Out (named):** Atril writing the Decision log itself; reading `spec-*.md`; a count in the sidebar row or «Todos»; un-reviewing a decision; marks per repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (they live in the main checkout, which this builder does not touch; the photo goes outside the repo).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -264,6 +283,17 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 ### Stopped looks stopped (stopped-looks-stopped, 9 dic 2026)
 
 - «Stopped» is the workspaces capability's test (W700): `stateOf` answers `stopped`, passed in as a prop.
+
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- jsdom has no layout: «near the top» is proved by the DOM order (the fold row, then the current box) and seen in the real window.
+
+### Assumed decisions (assumed-counter, 9 dic 2026)
+
+- Texts through `t()` with the English text as key and the Spanish entry in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: `flow.docs`, `ui.get`/`ui.set` and `status.compose` (W204) already exist.
+- The repo is never written: the marks live in `ui.json` under ATRIL_HOME.
+- No call to Claude other than the person's own «Enviar».
 
 ## Prior decisions
 
@@ -575,6 +605,45 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 
 - (2026-12-09, stopped-looks-stopped) A cut subagent shows «cortado» with no duration (assumed).
 
+### Rows and welcome (rows-and-welcome, 9 dic 2026)
+
+- (2026-12-09, rows-and-welcome) Done boxes fold behind one button, folded by default, per panel mount (assumed).
+
+### Assumed decisions (assumed-counter, 9 dic 2026)
+
+- (2026-12-09, assumed-counter) An assumed decision is a `- Q:` line outside code fences with `(assumed)` after its arrow, read from the current change's `proposal.md` only (assumed).
+- (2026-12-09, assumed-counter) «Vale» and a sent correction are stored in `ui.json` as `assumedOk["<change>\n<question>"] = true`; the repo is not touched (assumed).
+- (2026-12-09, assumed-counter) «Corregir» does not edit the Decision log: it sends «Sobre «q»: a. Actualiza el Decision log y lo que dependa de ello.» through W204 and the agent rewrites it (assumed).
+- (2026-12-09, assumed-counter) The section never folds (F30); each row unwraps on its own (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Parse in main and add an IPC | `flow.docs` already brings the text; a new IPC is surface for no gain |
+| A separate `assumed.json` under ATRIL_HOME | `ui.json` already holds per-panel choices (F25) with a tested merge |
+| Atril writing the answer into the Decision log | writes the repo while the agent may write it (F16's conflict); the brief sends it to the agent |
+| A foldable section | F30 forbids it |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: «Corregir escribe tu respuesta en el Decision log» (idea) or «sent to the agent» (brief)? → A: the agent writes it: Atril only sends the message; the repo is never written by this change (assumed, the brief is the newer word and keeps «Atril never edits while the agent may write», F16).
+- Q: Which document is read? → A: the current change's `proposal.md` only, as `flow.docs` already returns it (the newest change folder, the one the panel shows); `spec-*.md` are not read (assumed: the Decision log lives in proposal.md by Libretto's layout). If wrong: parse every file of `docs.files`.
+- Q: What is an assumed decision? → A: a line that, after optional leading spaces, starts `- Q:`, has an arrow `→` (or `->`) and holds `(assumed)` after the arrow; lines inside a ``` or ~~~ fence are ignored. Question = the text between `Q:` and the first arrow, trimmed; answer = the text after the arrow, without a leading `A:`, with every `(assumed)` and the spaces before it removed and spaces collapsed, trimmed (assumed). A `- Q:` line with no arrow, or with `(assumed)` only in the question, is not one.
+- Q: The same question twice in one document? → A: one entry, with the answer of the last line (assumed: the later line is the newer answer; the key is change + question, so they could not be reviewed apart anyway).
+- Q: Where is «reviewed» stored? → A: in `ui.json` under ATRIL_HOME, field `assumedOk: Record<string, true>`, key `<change>\n<question>`, merged key by key like `bigDismissed` (F25's precedent: a panel choice kept in `ui.json`); only `true` values with a non-empty string key survive (assumed). No new IPC. A change name repeated in two repos shares its marks: accepted.
+- Q: Where does it sit, and folded? → A: in the Libretto tab, right under the «Cambio:» line, a section `.fassumed`: a plain title «N decisiones asumidas» («1 decisión asumida») that is not a button, then one row per unreviewed decision (assumed). F30 forbids foldable sections, so the section never folds; the list is always shown when there is something unreviewed, and the section is absent with none.
+- Q: «One line each, expandable»? → A: each row's text «question → answer» is a button, one line with an ellipsis; pressing it shows the whole text wrapped (`aria-expanded` on that row only), pressing again goes back to one line (assumed). F30 is amended to say a decision row that unwraps is not a foldable section.
+- Q: What does «Corregir» look like? → A: it opens, under that row, a one-line text field (label «Tu respuesta») with «Enviar» and «Cancelar»; Enter sends; Escape or «Cancelar» closes it; «Enviar» is disabled while the trimmed text is empty or a send is in flight; only one row's field is open at a time (assumed).
+- Q: The message's exact text? → A: `Sobre «<question>»: <text>. Actualiza el Decision log y lo que dependa de ello.`, where `<text>` is the trimmed answer and the «.» after it is left out when the answer already ends in `.`, `!`, `?` or `…` (assumed). Spanish whatever the window's language: words for Claude, not the person (as F25's `SPLIT`).
+- Q: After a correction is sent? → A: the row counts as reviewed (stored like «Vale») and folds away, and the section shows «Enviado al agente» until another action (assumed: the agent will rewrite the line; leaving it would ask twice). On failure the field keeps the text and a Problem says what happened, «Claude no ha recibido tu corrección.» and «Reintentar».
+- Q: When is the list read again? → A: whenever the panel's `flow` prop is a new object: `useFlow` sets a fresh one on every `flow.onChange` event, and the change folder's watcher (F8) notifies on any write, a Decision log rewrite included; and when the workspace changes (assumed: no timer and no listener of its own).
+- Q: (spec-reviewer) The last row corrected removes the section that should carry «Enviado al agente»? → A: the note wins: while it shows, the section stays, with only the note when no unreviewed decision is left (assumed).
+- Q: (spec-reviewer) When does «Enviado al agente» go away? → A: on the next press of «Vale» or «Corregir» in the section, or when the selected work changes (the section is mounted per workspace); not on a re-read (assumed).
+- Q: (spec-reviewer) A stopped work? → A: «Corregir» is disabled while the work is stopped (FlowPanel's `stopped`, W700): W204 would send nothing; «Vale» still works (assumed).
+- Q: (spec-reviewer) `ui.set` rejects on «Vale»? → A: the row stays hidden for as long as the section lives; nothing is said; the next mount reads `ui.json` and shows it again if it was not stored (assumed: a lost mark costs one more «Vale»).
+- Q: (spec-reviewer) F30's proof cannot fail on the exception? → A: W851's test also asserts that, with assumed rows shown, every `[aria-expanded]` in the panel is a `.fassumed` row button; F30's own proof is unchanged (assumed).
+- Q: (spec-reviewer) W854 and its files sit under workspaces' `Governs:`? → A: the criterion stays in flow-status, as F25's `bigDismissed` did: the field exists for the panel (assumed). If wrong: W854 moves to a `spec-workspaces.md` with no change to its text.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -710,7 +779,7 @@ Aterrizado**.
 
 - **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px only the current one on screen (W523); and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
   Proof: src/renderer/flow/panel.test.ts the steps show as six named segments above the work
-- **F30** The Libretto panel shall have no foldable sections.
+- **F30** The Libretto panel shall have no foldable sections; a decision row of W851 that unwraps its own text is not a section.
   Proof: src/renderer/flow/subagents.test.ts the panel has no foldable sections
 - **F31** The Libretto panel shall show no list of the branch's files and no «+{n} más» files button.
   Proof: src/renderer/flow/changes.test.ts the panel shows no list of changes
@@ -751,10 +820,11 @@ Aterrizado**.
   range as text, with F23's cut and F24's literal paths, and an empty string for a file outside the range.
   Proof: src/main/flow/boxes.test.ts a box's file diff covers only its range
 - **F38** While the stage is Construir or later and there is a checklist, the panel shall show it as a timeline:
-  closed boxes folded, each a button that opens its files and diff; the current box open with its files and the
+  when there are closed boxes, first one button «✓ {n} casillas hechas» («✓ 1 casilla hecha» for one), folded by default with `aria-expanded`, which when pressed shows the closed boxes under it — each a button, folded, that opens its files and diff — and when pressed again hides them; then the current box open with its files and the
   diff of its first file; the first 3 pending boxes greyed and «+{n} más» for the rest; the timeline asked again every
-  3 seconds while it shows, skipping a tick while one is pending.
+  3 seconds while it shows, skipping a tick while one is pending. Ceiling: the fold's clauses (singular, plural, folded, open, folded again, absent with no closed box) are one test.
   Proof: src/renderer/flow/boxes.test.ts the checklist shows each box with its code
+  Proof: src/renderer/flow/boxes.test.ts done boxes fold into one line
 - **F39** When the person presses «⤢ Ampliar» on a box's code, the centre shall show that box's files and the chosen
   file's diff as text in place of the terminal, which stays mounted but hidden, with «Volver a la terminal ⌘⇧E»;
   pressing it shall bring the terminal back with its focus.
@@ -822,3 +892,17 @@ Aterrizado**.
 Each test holds every clause of its criterion, one assertion per clause (the ceiling of joining them). The failed clipboard write of W672 is shown by the code (`then(…, () => undefined)`), not by a test (ceiling named).
 
 Saving with nothing changed on disk stays F15 as it is, under its own proof (`edit only while the agent waits`).
+
+### Assumed decisions (assumed-counter, 9 dic 2026)
+
+- **W850** Atril shall read as an assumed decision each line of the current change's `proposal.md` that, after optional leading spaces, starts with `- Q:`, contains an arrow `→` or `->`, and holds `(assumed)` after that arrow, and no line inside a code fence opened by ``` or ~~~ (only the marker that opened a fence closes it); its question shall be the text between `Q:` and the first arrow, trimmed, and its answer the text after that arrow without a leading `A:`, with each `(assumed)` and the spaces before it removed and runs of spaces collapsed, trimmed; when two lines have the same question, only the last line's answer shall be kept, at the first line's position. One test holds a case per clause (fence, no arrow, `(assumed)` only in the question, `->`, leading spaces, a repeated question).
+  Proof: src/renderer/flow/assumed.test.ts the decision log is parsed for assumed answers
+- **W851** While the selected work's current change has at least one assumed decision (W850) not marked reviewed for that change, the Libretto tab shall show under the «Cambio:» line a section with class `fassumed` whose title, not a button, reads «{n} decisiones asumidas» («1 decisión asumida») with n the unreviewed count, followed by one row per unreviewed decision whose text button reads «{question} → {answer}» on one line and, when pressed, shows its whole text (`aria-expanded` true) until pressed again; with none unreviewed and no «Enviado al agente» note (W853) showing, the section shall be absent; every `[aria-expanded]` element in the panel shall be such a row button. One test holds a case per clause.
+  Proof: src/renderer/flow/assumed.test.ts the panel counts and lists the unreviewed assumed decisions
+- **W852** When the person presses «Vale» on a decision's row, the window shall store `assumedOk["<change>\n<question>"] = true` through `ui.set`, the row shall leave the list and the count shall drop by one; on the next read of the panel a decision so marked shall not be shown, while the same question under another change name still is. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/assumed.test.ts Vale marks a decision reviewed outside the repo
+- **W853** When the person presses «Corregir» on a decision's row (disabled while the work is stopped), the row shall open a text field labelled «Tu respuesta» with «Enviar» (disabled while the trimmed text is empty) and «Cancelar»; «Enviar» or Enter shall send through `status.compose` (W204) the text «Sobre «{question}»: {answer}. Actualiza el Decision log y lo que dependa de ello.» with the trimmed answer and no «.» added after an answer ending in `.`, `!`, `?` or `…`; on success the decision shall be stored as reviewed (W852) and leave the list and the section shall show «Enviado al agente» (with no title when no decision is left) until the next «Vale» or «Corregir» press or another work is selected; on failure the field shall keep its text and show a Problem with the error, «Claude no ha recibido tu corrección.» and «Reintentar»; «Cancelar» or Escape shall close the field sending nothing. One test holds a case per clause.
+  Proof: src/renderer/flow/assumed.test.ts Corregir sends the answer to the agent
+  Proof: src/renderer/flow/assumed.test.ts a failed correction keeps its text and the note leaves with the work
+- **W854** `ui.json` shall keep `assumedOk` as a map of non-empty string keys to `true`, merging each patch key by key with what is stored and dropping any other value.
+  Proof: src/main/ui.test.ts remembers reviewed assumed decisions key by key
