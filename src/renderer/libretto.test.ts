@@ -141,6 +141,25 @@ describe('libretto screen', () => {
     expect(lib(api).init.mock.calls).toEqual([['api']])
     expect(screen.queryByRole('alert')).toBeNull()
     expect(lib(api).state.mock.calls.length).toBe(reads)
+
+    // Back to the first repo before its answer: still a stale answer, dropped.
+    let again: (v: { error: string; detail: string; fix: 'terminal' }) => void = () => undefined
+    lib(api).init.mockImplementationOnce(() => new Promise((r) => (again = r)))
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    expect(((await screen.findByRole('button', { name: 'Iniciar Libretto' })) as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => again({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // A Problem already on screen goes when another repo is picked.
+    lib(api).init.mockResolvedValueOnce({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' })
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    await screen.findByRole('button', { name: 'Iniciar Libretto' })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('a failed Iniciar Libretto is a problem with its fix', async () => {

@@ -45,6 +45,10 @@ How Atril reaches the CLI: **it does not bundle it.** `resources/libretto/` hold
 - Q: (spec-reviewer) the mock after init? → A: `mockApi`'s `libretto.init` answers `o.librettoInit ?? { ok: true }`, and on `{ ok: true }` sets that repo's state to `{ queued: [], inFlight: [] }`, so the next `state` and `repos` read it as having Libretto.
 - Q: (spec-reviewer) `bocetos/novedades.html` and `fase1-nucleo.html`? → A: out: `bocetos/` lives only in Pau's main checkout, which this builder does not touch (as stopped-looks-stopped did); the photo stays in the session scratchpad and is named in the PR (assumed). The real-app box photographs the button and, when the drive works, the screen after pressing it.
 
+### Session 2026-12-13, after the work review
+- Q: (work-reviewer) a Problem already shown, then another repo: no assertion? → A: added to «an Iniciar Libretto answer after a repo change is dropped» (it passed at once: the reset effect already cleared it).
+- Q: (work-reviewer) api → ops → api while init runs: the id guard let the late answer through? → A: yes, seen red; the guard is now a press counter bumped on every repo change, so any repo change drops the answer (assumed).
+
 ## Outcomes
 
 - On the Libretto screen, a repo without Libretto shows «Iniciar Libretto» with one line saying what it creates.
@@ -83,7 +87,7 @@ How Atril reaches the CLI: **it does not bundle it.** `resources/libretto/` hold
 - **W103** (amended) The «Libretto» screen shall show, for the picked repo, the queue with «Empezar» per idea (or «Empezada · feat/<name>» when started), the work in flight with «{closed}/{total}» and its first open box or «Lista para aterrizar», a text box whose «Encolar» is disabled while blank, an error from queueing or starting under what caused it, and for `{ none: true }` «Este repo no usa Libretto» without the text box, followed by the line «Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.» and an «Iniciar Libretto» button.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
   Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it
-- **W1062** When the person presses «Iniciar Libretto», the screen shall call `libretto.init` once with the picked repo's id, show the button as «Iniciando…» and disabled until main answers, and on `{ ok: true }` read the repo's state and the chips' counts again, so the text box and «En cola» show and «Iniciar Libretto» is gone. If the person picks another repo before the answer, the busy state and any init Problem are cleared and the late answer is dropped. Ceiling: one test holds a case per clause.
+- **W1062** When the person presses «Iniciar Libretto», the screen shall call `libretto.init` once with the picked repo's id, show the button as «Iniciando…» and disabled until main answers, and on `{ ok: true }` read the repo's state and the chips' counts again, so the text box and «En cola» show and «Iniciar Libretto» is gone. If the person picks another repo before the answer (even coming back to the same one), the busy state and any init Problem are cleared and the late answer is dropped; a repo change also clears an init Problem already shown. Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it
   Proof: src/renderer/libretto.test.ts an Iniciar Libretto answer after a repo change is dropped
 - **W1063** If starting Libretto fails, then the screen shall show under the button a `Problem` with main's sentence, «El repo sigue sin Libretto.», «Abrir en Terminal», which opens Terminal at the repo, and main's `detail` folded under «Ver detalle»; if the IPC call rejects, «No he podido iniciar Libretto.», «El repo sigue sin Libretto.», «Volver a intentar», which calls `libretto.init` again, and the rejection folded as W654; the button stays. Ceiling: one test holds a case per clause.
@@ -103,7 +107,7 @@ Electron + TypeScript + React 19; vitest (jsdom with `mockApi` for the window; n
 
 - **Main.** Code 0 → `{ ok: true }`; 127 → not found; else → refused; `detail = stderr.trim() || stdout.trim() || 'exit ' + code`.
 - **Tests, main.** A test-only runner wraps `run` with `env.PATH` = a temp bin folder holding a fake `libretto` (a shell script that records argv and cwd, or prints to stderr and exits 1), or an empty folder for 127; the real CLI case runs with `it.runIf(libretto on PATH)` in a temp repo from `makeRegisteredRepo`.
-- **Window.** pressing → `setInitBusy(true)`, call, `setInitBusy(false)`; an `error` answer → `LbProblem` with cant; a rejection → retry; ok → `await read()`. A ref holds the current repo id; an answer for another id is dropped. The error and busy flag clear on a new press and on a repo change (the existing reset effect).
+- **Window.** pressing → `setInitBusy(true)`, call, `setInitBusy(false)`; an `error` answer → `LbProblem` with cant; a rejection → retry; ok → `await read()`. A press counter, bumped on every press and every repo change, drops an answer whose press is no longer the latest. The error and busy flag clear on a new press and on a repo change (the existing reset effect).
 - **Mock.** `librettoInit` override; `{ ok: true }` sets the repo's state to an empty one.
 
 ### The alternatives it beat
