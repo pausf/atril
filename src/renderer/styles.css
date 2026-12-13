@@ -1584,6 +1584,7 @@ kbd {
   font-size: 12.5px;
   margin: 0 0 12px;
 }
+.diag-ok { margin-left: 10px; }
 .srow {
   display: grid;
   grid-template-columns: 120px 1fr;

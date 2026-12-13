@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`copy-diagnostics` (13 Dec, W1020–W1024, S31 amended): Ajustes' «Diagnóstico» copies a plain-text report (versions, doctor tools,
+hooks, tmux, works by session name, services yes/no, language/theme); built from fixed words only, so no token, e-mail or path can reach it.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window,
+accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
 ## Next
 

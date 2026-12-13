@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useT } from '../ui'
 import { Repos } from './Repos'
 import { Fallos } from '../crash/Fallos'
+import { Diagnostico } from './Diagnostico'
 import { Appearance } from '../components/Appearance'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
@@ -251,6 +252,7 @@ export function Ajustes({ children, reveal, jiraOpen = false }: { children?: Rea
       <div className="ajustes-col">
         <Appearance />
         {children}
+        <Diagnostico />
       </div>
     </main>
   )

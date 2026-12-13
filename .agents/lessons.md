@@ -789,3 +789,9 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-13 · copy-diagnostics · 4→5
+spec-reviewer: the work line's name came from `record.session` while «alive» was checked by `sessionName(id)` (two truths); `tmux sessions: unavailable` had no input that triggers it because `panes()` never rejects; one proof carried W1024's many promises; the card's column was owned by two capabilities. Fixed in the document, S31 amended. Rule: when a report line has a name and a check, derive both from one value; before naming a failure case, read whether the source can reject.
+
+## 2026-12-13 · copy-diagnostics · 6→7
+work-reviewer: nothing against the contract (CLAUDE.md «Last landed» is the landing's). Gates green: typecheck, lint, 158 files and 831 tests, no flake.

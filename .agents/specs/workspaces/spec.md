@@ -551,6 +551,11 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - «Compactar» types `/compact` into that work's agent pane only when pressed and only while the agent waits at its prompt; otherwise the row shows why it did not.
 - Below 70 %, with no transcript, or for a stopped work, the row shows nothing new.
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- Ajustes has a «Diagnostics» card with «Copy diagnostics»; pressing it puts a plain-text report on the clipboard and shows «Copied».
+- The report holds versions, tool checks, tmux and hooks state, yes/no connections and language/theme, and never a token, address, e-mail or account name.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1211,6 +1216,14 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** the work screen's header and the «Todos» cards; Claude Code's own auto-compact; automatic compaction or any automatic message; the cost total (W93) and how it is read; output tokens; subagents' contexts.
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+**In:** `src/main/diagnostics.ts` (new), `src/main/index.ts` (IPC and clipboard), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/settings/Diagnostico.tsx` (new), `src/renderer/settings/Ajustes.tsx`, `src/renderer/mockApi.ts`; tests `src/main/diagnostics.test.ts`, `src/renderer/settings/diagnostics.test.ts` (new); `CLAUDE.md` «Last landed».
+
+**Out:** an error log and the errors section; gh/glab checks; saving the report to a file; sending it anywhere; anything from the work records beyond the session name.
+
+**Never scoped out:** tokens live only in main; the report has no free text (Reading).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1660,6 +1673,13 @@ Texts through `t()`.
 - Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--sub`, `--you-text`).
 - A transcript can be hundreds of MiB: never read whole for this.
 - Tests use their own tmux socket and a temp `ATRIL_HOME`.
+
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- No Claude call; no network.
+- Never read `~/.atril/secrets.bin`: connections come from `status().saved`.
+- Texts in the window through `t()`; colours as tokens; every control native and labelled.
+- Tests use a temp `ATRIL_HOME` and a fake runner.
 
 ## Prior decisions
 
@@ -4117,6 +4137,40 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) «Descartar»? → A: the catalog's «Dismiss», «Cerrar aviso» (fixed above).
 - Q: (spec-reviewer) the real-app photo with a live row? → A: seeded rows read «parado» before (lessons, nextup-one-line · 6), which hides the meter. If that happens again the box closes with jsdom as the only proof of the row, said in the box (assumed).
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- 2026-12-13: the report is built from booleans, counts, fixed words and pattern-checked names only; fixed English (assumed).
+- 2026-12-13: no error log exists, so no errors section (assumed).
+- 2026-12-13: main writes the clipboard; the window never sees the report (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Build a fuller report and scrub tokens and e-mails with a regex | A scrub misses something (the crash report says as much); a report with no free text has nothing to miss. |
+| The window assembles the report from its own IPC calls and `navigator.clipboard` | Puts account names and site URLs in the window's memory for no reason and splits the privacy rule over two places. |
+| A ring buffer of errors for the «last 20 errors» line | The brief says skip when there is no log; a buffer is a new feature with its own privacy question. |
+
+#### Decision log, answers as given (2026-12-13)
+- Q: lane? → A: contract lane: a new IPC, a new main module, a card and a privacy promise (assumed).
+- Q: which tools? → A: exactly the doctor's list (git, tmux, claude, jira); gh and glab are not in it and this change does not widen it (assumed). If wrong: add them to `TOOLS`, the report follows.
+- Q: «no responde» for a tool? → A: when `ok` is false the line reads `not responding`; the doctor's `problem` text (the tool's own stderr, which may hold a path or an address) is never copied (assumed). The report is plain English, fixed, not through `t()`: the person pastes it to a helper whose language is unknown, and a fixed layout is easier to read by tools (assumed).
+- Q: a version? → A: the first `\d+(\.\d+)*` of the doctor's version line; a version line with no digits reads `ok` (assumed).
+- Q: the error log? → A: Atril keeps none (see Reading), so the report has no errors section (assumed). Adding a ring buffer only for this was judged out of the ask («if there is an error log; otherwise skip»). If wrong: a follow-up change adds the log and a section.
+- Q: «names only» for works? → A: the session Atril creates for the record, `sessionName(record.id)` (`atril-<id>`), kept only when it matches `^atril-[A-Za-z0-9]{1,16}$`, else the line reads `(unnamed)`; never a branch, jira key, path, repo or the record's own `session` field (assumed). The same name decides `alive` (it is among the panes' sessions) or `stopped`, so the name and the check are one thing. Ids are Atril's own random ids, not secrets; a file that holds anything else in `id` prints `(unnamed)` unless it is up to 16 letters and digits, which no token seen here is.
+- Q: versions of Atril and macOS? → A: cleaned like the tools': the first `\d+(\.\d+)*`, else `unknown` (assumed).
+- Q: which sources can fail? → A: the doctor, the tmux listing (only when the runner itself rejects: a tmux that exits non-zero, e.g. no server, reads as no sessions, so every work `stopped`, by design), `workspaces.json` damaged and each `status()`; the hooks file unreadable reads `not registered` and `readUi()` already falls back to defaults, so those two never read `unavailable` (assumed).
+- Q: ownership and ids? → A: `Targets: workspaces` carries W1020–W1023 (main, preload); the card's file is settings-governed, so its criterion lives in `spec-settings.md` with the next free W id, W1024, as the flow numbers one sequence; the In list names the settings files only to say what this change touches (assumed).
+- Q: where does the card sit? (amended) → A: last in Ajustes' second column, after «Cuándo», not under «Failures»: the first column's order is asserted by S47 and `Fallos` belongs to the crash capability; S31 is amended to list it (assumed).
+- Q: tmux sessions count? → A: the number of distinct session names beginning `atril-` among all panes (the default sessions of the person are not counted nor named) (assumed).
+- Q: hooks «registered»? → A: `$ATRIL_HOME/hooks.json` exists, parses, and holds every event of `hooksSettings()`; anything else reads `not registered`. The path is never printed (it holds the person's user name) (assumed).
+- Q: connections? → A: `yes`/`no` from `status().saved` only; the account, site and token are never read into the report (assumed).
+- Q: language/theme? → A: `Language: <resolved> (<choice>)` e.g. `es (system)` and `Theme: <choice>`, each cut to the known values, else `unknown` (assumed).
+- Q: a part fails? → A: that line reads `unavailable` and the rest stays; the copy still happens (assumed).
+- Q: who writes the clipboard? → A: main, with Electron's `clipboard.writeText`: the window never receives the report, only `{ copied: true }` or `{ error }` (assumed). The window's `navigator.clipboard` would put the text through the renderer for nothing.
+- Q: «Copiado» how long? → A: it stays until the button is pressed again; pressing hides it while main works (assumed).
+- Q: a refusal? → A: a `Problem` («I could not copy the diagnostics.», «Try again»), detail folded (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5495,3 +5549,14 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/context.test.ts the row shows the context only from 70 %
 - **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts compact sends once and shows a refusal
+
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- **W1020** When main builds the report (`diagnose`), it shall answer plain text of these lines in this order: `Atril diagnostics`, `Atril: <version>`, `macOS: <version>` (each the first `\d+(\.\d+)*` of the app's string, else `unknown`), `Language: <resolved> (<choice>)`, `Theme: <choice>`, a `Tools:` block with one `  <tool>: <version>` line per doctor tool (`  <tool>: not responding` when it is not `ok`, `ok` when its line has no digit), `Hooks: registered` only when `$ATRIL_HOME/hooks.json` parses and holds every event of `hooksSettings()` (else `Hooks: not registered`), `tmux sessions: <n>` counting distinct session names beginning `atril-` among all panes, a `Works:` block with one `  atril-<id>: alive|stopped` line per work record (`  (unnamed): alive|stopped` when the name fails the pattern; `  (none)` for no records), the name and the check both from `sessionName(record.id)`, and a `Connections:` block with `  Jira: yes|no`, `  GitHub: yes|no`, `  GitLab: yes|no` from each `status().saved`; the report shall have no errors section. Ceiling: one test holds the whole text with a case per clause (a missing tool, a hooks file lacking an event, a stopped work, an `atril-` session of no work, a non-`atril-` session not counted).
+  Proof: src/main/diagnostics.test.ts the report lists versions, tools, hooks, sessions, works and connections
+- **W1021** The report shall hold nothing but those fixed words, numbers and names: given a Jira status with a token, an e-mail, an account name and a site URL with credentials, a GitHub and a GitLab status the same, a tool whose version line and stderr hold an e-mail and a token, a work record whose branch, jira key and path hold an e-mail and a token, a session named `atril-` followed by a token, and a home folder holding the user's name, then none of those strings, no `@`, no `://` and no copy of `ATRIL_HOME` shall appear in the text. Ceiling: the seeded strings are asserted absent one by one, and the text is checked against an allow-list pattern per line.
+  Proof: src/main/diagnostics.test.ts no token, e-mail, address or path can reach the report
+- **W1022** When the window calls `diagnostics.copy()` (`atril:diagnostics:copy`), main shall write the W1020 report to the clipboard once and answer `{ copied: true }`; when the clipboard write throws it shall answer `{ error }` with a sentence in the person's language and the error's message as `detail`. Neither answer carries the report text. Ceiling: one test holds the success and the throwing write (building the report cannot throw, W1023).
+  Proof: src/main/diagnostics.test.ts copy writes the clipboard once and answers copied
+- **W1023** When one source of the report fails (the doctor rejecting, the tmux runner rejecting, `workspaces.json` damaged, a `status()` rejecting), its lines shall read `unavailable` (`Tools: unavailable`, `tmux sessions: unavailable` and `Works: unavailable`, `Works: unavailable`, `  Jira: unavailable`) and every other line shall still be written. Ceiling: one test holds a case per source; a tmux that exits non-zero is not a failure and reads `tmux sessions: 0`.
+  Proof: src/main/diagnostics.test.ts a failing source reads unavailable and the rest stays

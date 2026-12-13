@@ -1300,9 +1300,15 @@ export interface CrashApi {
   openLast(): Promise<void>
 }
 
+/** The Diagnostics card: main builds the report and writes the clipboard; the window never receives the text. */
+export interface DiagnosticsApi {
+  copy(): Promise<{ copied: true } | { error: string; detail?: string }>
+}
+
 export interface AtrilApi {
   menu: MenuApi
   crash: CrashApi
+  diagnostics: DiagnosticsApi
   ui: UiApi
   usage: UsageApi
   flow: FlowApi

@@ -88,6 +88,10 @@ Governs: src/main/credentials/** src/renderer/settings/**
 
 In Ajustes → Repos each healthy repo row has a «Carried files» button. It opens a panel listing, one checkbox each, the repo's saved carry list (ticked) and the ignored files Atril suggests (unticked); ticking or unticking saves at once, and a field adds a typed path. A refusal says what happened and that nothing was saved.
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- Ajustes has a **Diagnóstico** card, last in the right column, with «Copiar diagnóstico»; pressing it shows «Copiado».
+
 ## Scope boundaries
 
 **In:** storing, checking, replacing and deleting the Jira token, through a store and a card
@@ -188,6 +192,12 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 **Never scoped out:** every control is a native, labelled checkbox, input or button, reachable by keyboard; the window never decides what is a valid path, main does (W480).
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+**In:** `src/renderer/settings/Diagnostico.tsx` and its place in `Ajustes.tsx`. **Out:** the report's content (workspaces W1020–W1023).
+
+**Never scoped out:** the button is a native, labelled `<button>`; a refusal is a `Problem` with its detail folded.
+
 ## Constraints
 
 - Electron `safeStorage` (macOS Keychain-backed key) encrypts each token; the ciphertext lives
@@ -259,6 +269,10 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 - The window sends ids and the list only; main answers the repos as listed or a refusal.
 - Texts through `useT()`, Spanish entries in `i18n-es.ts`.
+
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- The window never receives the report: it only asks main to copy it.
 
 ## Prior decisions
 
@@ -488,6 +502,10 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 - (2026-11-27, carry-ignored-config) An unticked typed entry leaves the panel; a refusal keeps the typed text; a refusal's `Problem` has only «Close» (assumed, from the cold review). If wrong: only `Repos.tsx` changes.
 - (2026-11-27, carry-ignored-config) Each change saves at once, no «Save» button (assumed: the mode select already saves on change). If wrong: only `Repos.tsx` changes.
 
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- 2026-12-13: the card sits last in the second column, after «Cuándo»; «Copiado» stays until the next press (assumed).
+
 ## Task breakdown
 
 - Encrypted store with save / exists / delete.
@@ -607,7 +625,7 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
   comprobar» is disabled only while a check runs («Comprobando…») and, if a field is empty, says which
   next to that field without calling main. One test holds a case per clause.
   Proof: src/renderer/settings/connections.test.ts connect guides in three steps
-- **S31** Ajustes shall group Conexiones and Repos in a left column and Apariencia, Idioma, Notificaciones and Cuándo in a right one, and `.ajustes` shall show them side by side while the window is at least 1100 px wide and as one column, left first, below that.
+- **S31** Ajustes shall group Conexiones and Repos in a left column and Apariencia, Idioma, Notificaciones, Cuándo and Diagnóstico in a right one, and `.ajustes` shall show them side by side while the window is at least 1100 px wide and as one column, left first, below that.
   Proof: src/renderer/settings/connections.test.ts settings use two columns when wide
 ### Plain errors (plain-errors, 11 nov 2026)
 
@@ -701,3 +719,9 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
   Proof: src/main/credentials/store.test.ts refuses to save without keychain encryption
 - **W664** When a connection row's error carries `fix: 'token'`, Ajustes shall show under it the row's own token button («Crear token en Atlassian», «Crear token en GitHub», «Crear token en GitLab»), which opens the same page as step 1; with `fix: 'keychain'` it shall show «Abrir Acceso a Llaveros», which calls `settings.openKeychain`; no other error shows a button there.
   Proof: src/renderer/settings/connections.test.ts a rejected token links to its token page
+
+### Copy diagnostics (copy-diagnostics, 13 dic 2026)
+
+- **W1024** Ajustes shall show a «Diagnostics» card (Spanish «Diagnóstico») as the last section of the second column, with the button «Copy diagnostics» (Spanish «Copiar diagnóstico») and the line «Un informe en texto plano para quien te ayude: versiones, qué herramientas responden, las sesiones de tus trabajos, qué servicios tienes conectados (sí o no) y tu idioma y tema. Nunca lleva tokens, direcciones, correos ni nombres de cuenta.»; pressing the button shall call `diagnostics.copy()` once, be disabled and show no «Copied» meanwhile, and on `{ copied: true }` show «Copied» (Spanish «Copiado») in a `role="status"`; on `{ error, detail }` it shall show a `Problem` with that error and the detail folded, and on a rejection the same Problem with «I could not copy the diagnostics.» and the rejection's message (`rejection(err)`) as detail, in both cases with «Try again» (the one button, which calls `copy()` again) and no «Copied»; pressing the button again clears the last answer. Ceiling: one test holds the card and success, one the two failures.
+  Proof: src/renderer/settings/diagnostics.test.ts the card copies and says so
+  Proof: src/renderer/settings/diagnostics.test.ts a refusal and a rejection show a problem with the detail folded

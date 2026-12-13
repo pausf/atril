@@ -541,6 +541,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       pluginTerminal: vi.fn(async () => ({ ok: true as const }))
     },
     crash: { report: vi.fn(), openLast: vi.fn(async () => undefined) },
+    diagnostics: { copy: vi.fn(async () => ({ copied: true as const })) },
     revealState: vi.fn(async () => true),
     snapshotView: async () => null,
     snapshotWorkspace: async () => false
