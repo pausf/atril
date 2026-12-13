@@ -140,4 +140,4 @@ Each criterion's test is written first and seen red. Rollback is a revert: nothi
 
 - [x] main: `reportText` (W1040) and `createReport` with the IPC (W1041), tests red first
 - [x] window: the panel button (W1042, F32) and the palette action (W1043, W55), Spanish, CSS, tests red first
-- [ ] the real app (no criterion; CLAUDE.md's drive): press «Copiar informe» over CDP, read the clipboard with `pbpaste`; photo under the session scratchpad, since `bocetos/` lives in the main checkout
+- [x] the real app (no criterion; CLAUDE.md's drive): press «Copiar informe» over CDP, read the clipboard with `pbpaste`; photo under the session scratchpad, since `bocetos/` lives in the main checkout. Seen: a hand-seeded stopped work on a scratch repo, «Copiado» beside the button and the clipboard holding the whole report (outcomes, two criteria with proofs, «Casillas cerradas: 1 de 2» with the closing commit, two commits, the Out text). The palette's run was not seen for real: ⌘K is a native menu accelerator that CDP key presses do not reach; jsdom covers it
