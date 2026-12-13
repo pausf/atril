@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
+person's own `libretto init` (login PATH; Atril bundles no binary) and re-reads; a failure is a Problem with Terminal.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's
+window and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
 ## Next
 
