@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`land-fix-empty-panel` (13 Dec, W1000–W1001): with no work chosen the Libretto tab says what will appear there; `land.py` takes only
+`**ID** (amended…)` as an amendment, so a criterion that mentions the word lands as new.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
+(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
 ## Next
 

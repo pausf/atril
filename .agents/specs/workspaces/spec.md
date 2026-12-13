@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -5495,3 +5495,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/context.test.ts the row shows the context only from 70 %
 - **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts compact sends once and shows a refusal
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- **W1001** When `scripts/land.py` lands a change, it shall treat a criterion as an amendment only when its first line has `(amended` directly after the bold id (`- **ID** (amended…)`), replacing the existing criterion in place; a criterion that mentions «(amended» anywhere else is a new criterion and shall be appended, with exit code 0, and one that reuses an existing id is refused with a non-zero exit and «{id} already in {cap}». Ceiling: one test holds a case per clause.
+  Proof: scripts/land.test.ts a criterion that mentions the word is new, a marked one replaces

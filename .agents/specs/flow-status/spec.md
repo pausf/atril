@@ -101,6 +101,11 @@ The checklist's done boxes fold into one «✓ N casillas hechas» line that ope
 
 When the current change's `proposal.md` holds decisions the agent took on its own («(assumed)»), the Libretto panel says how many are still unreviewed and lists them, one line each. «Vale» marks one reviewed, outside the repo, and it leaves the list; «Corregir» sends the person's answer to the agent and leaves the list too.
 
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- `land.py` lands a criterion that mentions «(amended» in its prose as a new criterion, and still replaces the existing one for a real `**ID** (amended…)` marker.
+- First run, no work chosen: the Libretto tab reads one line saying what will appear there.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -210,6 +215,12 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 **In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), the mount in `src/renderer/flow/FlowPanel.tsx` (one line, plus passing `stopped` down to `LibrettoFlow`), `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
 **Out (named):** Atril writing the Decision log itself; reading `spec-*.md`; a count in the sidebar row or «Todos»; un-reviewing a decision; marks per repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (they live in the main checkout, which this builder does not touch; the photo goes outside the repo).
 
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+**In:** `scripts/land.py` (the marker regex), `scripts/land.test.ts` (new), `src/renderer/flow/FlowPanel.tsx`, `src/renderer/flow/flowempty.test.ts`, `src/preload/i18n-es.ts`, `.agents/specs/workspaces/spec.md` (Governs line only: already edited in phase 2, so box 2 does not redo it), `CLAUDE.md` (Last landed).
+
+**Out:** the Actividad tab's empty state; any other land.py behaviour; the no-work state of other screens.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -294,6 +305,11 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - No new IPC: `flow.docs`, `ui.get`/`ui.set` and `status.compose` (W204) already exist.
 - The repo is never written: the marks live in `ui.json` under ATRIL_HOME.
 - No call to Claude other than the person's own «Enviar».
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- Text through `t()`, English as key, Spanish in `src/preload/i18n-es.ts`; no new colours.
+- The land test runs in a temp folder and never touches the repo's `.agents`.
 
 ## Prior decisions
 
@@ -644,6 +660,32 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (spec-reviewer) F30's proof cannot fail on the exception? → A: W851's test also asserts that, with assumed rows shown, every `[aria-expanded]` in the panel is a `.fassumed` row button; F30's own proof is unchanged (assumed).
 - Q: (spec-reviewer) W854 and its files sit under workspaces' `Governs:`? → A: the criterion stays in flow-status, as F25's `bigDismissed` did: the field exists for the panel (assumed). If wrong: W854 moves to a `spec-workspaces.md` with no change to its text.
 
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- 2026-12-13: marker is `**ID** (amended…)`; test through the real script in a temp folder; line in the Libretto tab only (all assumed, Decision log).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `--self-test` flag in land.py | A second code path in a script that runs on import. |
+| Show the line in both tabs | Actividad has its own empty state. |
+
+#### Decision log, answers as given (2026-12-13)
+- Q: lane? → A: contract lane: the amendment marker's exact shape is a contract (assumed).
+- Q: why does W1000 (flow-status, whose criteria are F-numbered) carry a W id? → A: the repo's ids are global and Pau's brief says start at W1000; `current-box-closes` did the same (W970 on flow-status). `land.py` appends it to flow-status as is; F49/F50's text stays unchanged (assumed).
+- Q: «no other line of the tab» and the subagent branches? → A: reading A: the tab body is that one line. `useSubagentView(null)` returns `view: null`, so no branches can exist with no work chosen; the early return drops nothing real (assumed, read in `Subagents.tsx`).
+- Q: locale of the proof? → A: Spanish, like every test in `flowempty.test.ts` (the mock's default); the English key is the `t()` argument (assumed).
+- Q: a prose mention whose id already exists in the capability? → A: it is a new criterion, so the existing `assert f'**{k}**' not in s` refuses it with «{k} already in {cap}» and a non-zero exit: an id clash is the author's error, not an amendment. Tested (assumed).
+- Q: what is removed from an amended block? → A: only ` (amended…)` after the id, up to the first `)`: `- **W1** (amended) text` lands as `- **W1** text`. `(amended W661 (x))` reads to the first `)`; two spaces before the marker is prose. Both accepted (assumed).
+- Q: which land.py lands this change? → A: the fixed one, run from this worktree (assumed).
+- Q: what counts as an amendment? → A: the marker `(amended` directly after the bold id, as every landed amendment writes it (`- **W86** (amended) …`, `- **W660** (amended W661…)`): `^- \*\*ID\*\* \(amended[^)]*\)`. The word anywhere else in the first line, or on a later line, is prose (assumed). If wrong: the regex widens in one place.
+- Q: how is the script checked? → A: a vitest file `scripts/land.test.ts`, like the other `scripts/*.test.ts`: it makes a temp folder with a small spec and change, runs `python3 <repo>/scripts/land.py` there (the script reads paths relative to its cwd) and reads the spec back. No `--self-test` mode: the script stays untouched apart from the regex (assumed).
+- Q: capability of the land.py criterion? → A: `workspaces`, whose Governs already lists `scripts/cdp-drive.mjs`; this change adds `scripts/land.py scripts/land.test.ts` to that line, in the same commit, and the criterion goes in `spec-workspaces.md` (assumed).
+- Q: where does the empty-panel text show? → A: in the Libretto tab only, when `workspaceId` is null; the Actividad tab keeps its own empty state. It is the same `empty` class as F49's line (assumed).
+- Q: text? → A: English key «Here you will see the steps, the boxes and the code of the work you choose.», Spanish «Aquí verás los pasos, las casillas y el código del trabajo que elijas.» (assumed).
+- Q: approach? → A: (A) the regex plus one early `return` in `LibrettoFlow`. Rejected: a `--self-test` flag (adds a code path to a script that otherwise runs on import); showing the line in every tab (Actividad has its own).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -906,3 +948,8 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/assumed.test.ts a failed correction keeps its text and the note leaves with the work
 - **W854** `ui.json` shall keep `assumedOk` as a map of non-empty string keys to `true`, merging each patch key by key with what is stored and dropping any other value.
   Proof: src/main/ui.test.ts remembers reviewed assumed decisions key by key
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- **W1000** While no workspace is selected, the Libretto tab shall show «Aquí verás los pasos, las casillas y el código del trabajo que elijas.» and nothing else (no «Leyendo…», no «no sigue el flujo»); with a workspace selected the line is not shown. Ceiling: one test holds a case per clause: `workspaces: []`, then a list with one work, unselected, then that work selected.
+  Proof: src/renderer/flow/flowempty.test.ts with no work chosen the panel says what will appear

@@ -789,3 +789,6 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-13 · land-fix-empty-panel · 6→7
+Spec-reviewer: W1000 sat on flow-status with a W id (ids are global, said in the log), «no other line» left the subagent branches open (none exist with no work: `useSubagentView(null)` is null), and a prose mention with an existing id had no rule (the old assert refuses it; now tested). Work-reviewer found nothing; it noted the marker substitution lost `count=1` (restored). Rule: a script that parses a marker anchors it to its position, and its fixture holds both the marked and the merely-mentioning case.

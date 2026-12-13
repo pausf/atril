@@ -956,6 +956,7 @@ export const ES: Record<string, string> = {
   'Your agent is still running in tmux: only this view failed.': 'Tu agente sigue en tmux: solo falla esta vista.',
   'Try again': 'Volver a intentar',
   "Reading this work's flow…": 'Leyendo el flujo de este trabajo…',
+  'Here you will see the steps, the boxes and the code of the work you choose.': 'Aquí verás los pasos, las casillas y el código del trabajo que elijas.',
   'No boxes yet: they appear once the plan has its checklist.': 'Aún no hay casillas: salen cuando el plan tenga su checklist.',
   'This work has no Libretto change yet: the first step creates it.': 'Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.',
   'This work does not follow the Libretto flow.': 'Este trabajo no sigue el flujo de Libretto.',
