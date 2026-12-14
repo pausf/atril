@@ -174,14 +174,14 @@ export function Libretto() {
       )}
       {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
       {state !== null && 'none' in state && (
-        <>
-          <div className="empty">{t('This repo does not use Libretto')}</div>
+        <div className="empty lbnone">
+          <div>{t('This repo does not use Libretto')}</div>
           <p className="lbhint">{t('Creates .agents/ with specs/, changes/ and lessons.md at the repo root, without committing.')}</p>
           <button type="button" className="refresh" disabled={initBusy} onClick={() => void init()}>
             {initBusy ? t('Starting…@@libretto') : t('Start Libretto')}
           </button>
           {initError !== null && <LbProblem e={initError} repoId={repoId} />}
-        </>
+        </div>
       )}
       {state !== null && 'queued' in state && (
         <>
