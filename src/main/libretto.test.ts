@@ -390,8 +390,12 @@ describe('libretto', () => {
           'Harness.',
           '## 2026-11-09 · add-g · 4→5',
           'Four.',
+          'Not Resolved: mid-line, and',
+          '  Resolved: indented, do not count.',
+          '## lonely',
+          'One part.',
           ''
-        ].join('\n')
+        ].join('\n') + '## 2026-11-10 · add-h · 4→5\r\nWindows line.\r\nSecond.\r\n'
       )
       const r = await readLessons(repo)
       if (!('groups' in r)) throw new Error(r.error)
@@ -404,7 +408,15 @@ describe('libretto', () => {
         { date: '2026-11-03', change: 'add-c', seam: '6', text: 'Plain six.\nResolved: 2026-11-04 · one-off', resolved: true }
       ])
       expect(r.groups.find((g) => g.seam === '8')?.lessons[0]?.change).toBe('a · b')
-      expect(r.groups.at(-1)?.lessons).toEqual([{ date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only.', resolved: false }])
+      expect(r.groups.at(-1)?.lessons).toEqual([
+        { date: 'lonely', change: '', seam: '', text: 'One part.', resolved: false },
+        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only.', resolved: false }
+      ])
+      // «Resolved:» counts only at a line's start; CRLF reads as LF.
+      expect(r.groups[0]?.lessons).toEqual([
+        { date: '2026-11-10', change: 'add-h', seam: '4→5', text: 'Windows line.\nSecond.', resolved: false },
+        { date: '2026-11-09', change: 'add-g', seam: '4→5', text: 'Four.\nNot Resolved: mid-line, and\n  Resolved: indented, do not count.', resolved: false }
+      ])
     })
 
     it('an unreadable lessons file says so with its code', async () => {

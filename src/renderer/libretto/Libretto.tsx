@@ -37,6 +37,7 @@ export function Libretto() {
   const [retroBusy, setRetroBusy] = useState(false)
   const [retroError, setRetroError] = useState<LbError | null>(null)
   const latest = useRef(0)
+  const retroFor = useRef(0)
   const noRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export function Libretto() {
   const read = useCallback(async (): Promise<void> => {
     if (repoId === null) return
     const mine = ++latest.current
+    setRetroError(null)
     void window.atril.libretto.repos().then((c) => mine === latest.current && setCounts(c), () => undefined)
     const lcant = t('I cannot show you its lessons.')
     void window.atril.libretto
@@ -80,6 +82,8 @@ export function Libretto() {
     setLessons(null)
     setLessonsError(null)
     setRetroError(null)
+    setRetroBusy(false)
+    retroFor.current++
     setState(null)
     setRow(null)
     setRowError(null)
@@ -152,7 +156,10 @@ export function Libretto() {
     setRetroBusy(true)
     setRetroError(null)
     const cant = t("I haven't created the work.")
+    const mine = retroFor.current
     const r = await window.atril.libretto.retro(repoId).catch((e: unknown): LbError => ({ error: t("I couldn't start the retro."), cant, detail: rejection(e), retry: () => void retro() }))
+    // Another repo picked meanwhile: neither its refusal nor a jump to its work belongs on this screen.
+    if (mine !== retroFor.current) return
     setRetroBusy(false)
     if ('error' in r) return setRetroError({ cant, ...r })
     openWorkspace?.(r.workspace.id)

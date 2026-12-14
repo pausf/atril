@@ -81,7 +81,7 @@ export async function readLessons(repoPath: string): Promise<LessonsState> {
   if (!(await hasLessons(repoPath))) return { groups: [] }
   let text: string
   try {
-    text = await readFile(join(repoPath, '.agents', 'lessons.md'), 'utf8')
+    text = (await readFile(join(repoPath, '.agents', 'lessons.md'), 'utf8')).replace(/\r\n/g, '\n')
   } catch (err) {
     return { error: t("I couldn't read this repo's lessons."), detail: (err as NodeJS.ErrnoException).code ?? String(err) }
   }

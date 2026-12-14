@@ -348,9 +348,11 @@ describe('libretto screen', () => {
       await user.click(screen.getByRole('button', { name: 'Actualizar' }))
       await waitFor(() => expect(lib(api).lessons.mock.calls.length).toBe(before + 1))
       await user.click(screen.getByRole('button', { name: /^api/ }))
-      await screen.findByText('Este repo no usa Libretto')
+      const none = await screen.findByText('Este repo no usa Libretto')
       await waitFor(() => expect(lib(api).lessons).toHaveBeenLastCalledWith('api'))
-      expect((await screen.findByRole('heading', { name: /^Lecciones/ })).textContent).toBe('Lecciones4')
+      const again = await screen.findByRole('heading', { name: /^Lecciones/ })
+      expect(again.textContent).toBe('Lecciones4')
+      expect(none.compareDocumentPosition(again) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       await user.click(rail(/Trabajo/))
       await user.click(rail(/Libretto/))
       await waitFor(() => expect(lib(api).lessons.mock.calls.length).toBe(before + 3))
@@ -365,12 +367,14 @@ describe('libretto screen', () => {
       await user.click(rail(/Libretto/))
       expect(await within(await screen.findByRole('region', { name: /^Lecciones/ })).findByText('Este repo aún no tiene lecciones.')).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Retro' })).toBeNull()
-      expect(screen.getAllByRole('alert')[0]!.querySelector('b')!.textContent).toBe('No he podido leer el Libretto de este repo.')
+      const failed = screen.getAllByRole('alert')[0]!
+      expect(failed.querySelector('b')!.textContent).toBe('No he podido leer el Libretto de este repo.')
+      expect(failed.compareDocumentPosition(screen.getByRole('region', { name: /^Lecciones/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('Retro opens a retro work only when pressed', async () => {
       const user = userEvent.setup()
-      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger } })
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger }, workspaces: [workspace('other01', 'feat/other', false), workspace('retro001', 'retro/2026-12-14', false)] })
       render(createElement(App))
       await user.click(rail(/Libretto/))
       const retro = (await screen.findByRole('button', { name: 'Retro' })) as HTMLButtonElement
@@ -386,6 +390,12 @@ describe('libretto screen', () => {
       expect(p.querySelector('b')!.textContent).toBe('git no ha podido crear la carpeta del trabajo.')
       expect(p.textContent).toContain('No he creado el trabajo.')
       expect(within(p).getByRole('button', { name: 'Abrir en Terminal' })).toBeTruthy()
+      // «Actualizar» takes a refusal away.
+      await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+      await waitFor(() => expect(within(section()).queryByRole('alert')).toBeNull())
+      lib(api).retro.mockResolvedValueOnce({ error: 'git no ha podido crear la carpeta del trabajo.', detail: 'fatal: x', fix: 'terminal' })
+      await user.click(retro)
+      await within(section()).findByRole('alert')
 
       // A rejected call: its own sentence and a retry that calls again.
       lib(api).retro.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:x': Error: gone"))
@@ -403,10 +413,29 @@ describe('libretto screen', () => {
       await user.click(retro)
       expect(retro.disabled).toBe(true)
       await user.click(retro)
-      expect(lib(api).retro).toHaveBeenCalledTimes(4)
+      expect(lib(api).retro).toHaveBeenCalledTimes(5)
       expect(lib(api).retro).toHaveBeenLastCalledWith('web')
-      await act(async () => finish({ workspace: workspace('retro001', 'retro/2026-12-14') }))
+      await act(async () => finish({ workspace: workspace('retro001', 'retro/2026-12-14', false) }))
       await waitFor(() => expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page'))
+      // The work selected is the retro's, not the first in the list.
+      expect((await screen.findByRole('heading', { level: 1, name: 'retro/2026-12-14' })).textContent).toBe('retro/2026-12-14')
+    })
+
+    it("a retro answer for a repo left meanwhile is dropped", async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger, api: ledger } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      let finish: (r: Awaited<ReturnType<typeof api.librettoApi.retro>>) => void = () => undefined
+      lib(api).retro.mockReturnValueOnce(new Promise((res) => (finish = res)))
+      await user.click(await screen.findByRole('button', { name: 'Retro' }))
+      await user.click(screen.getByRole('button', { name: /^api/ }))
+      await waitFor(() => expect(lib(api).lessons).toHaveBeenLastCalledWith('api'))
+      // The new repo's Retro is free at once; the old answer neither jumps nor shows.
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Retro' }) as HTMLButtonElement).disabled).toBe(false))
+      await act(async () => finish({ error: 'tarde' }))
+      expect(rail(/Libretto/).getAttribute('aria-current')).toBe('page')
+      expect(within(section()).queryByRole('alert')).toBeNull()
     })
 
     it('unreadable lessons read as a problem with try again', async () => {
@@ -439,6 +468,10 @@ describe('libretto screen', () => {
       const rules = [...css.matchAll(/\.lbles[\w-]*[^{]*\{([^}]*)\}/g)].map((m) => m[1]!)
       expect(rules.length).toBeGreaterThan(0)
       expect(rules.join('\n')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+      // Every colour a rule sets is a token.
+      const colours = rules.flatMap((r) => [...r.matchAll(/(?:^|;)\s*(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke)\s*:\s*([^;]+)/g)].map((m) => m[1]!.trim()))
+      expect(colours.length).toBeGreaterThan(0)
+      for (const c of colours) expect(c).toMatch(/^var\(--[\w-]+\)$/)
     })
   })
 })
