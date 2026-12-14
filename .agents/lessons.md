@@ -789,3 +789,9 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-14 · reviewer-findings · 4→5
+spec-reviewer found W1103 asking the parser to read an example the parser by contract ignores (fenced lines), «nothing found» meaning any unparsed section, the `##` spacing differing between the log and W1100, and instruction clauses no test could fail on. Settled: the test parses the fenced block's body, «nothing found» needs the `Nothing found.` line, the instruction is pinned as one verbatim sentence. Lesson: when a proof reads a document through the same parser, check the parser's own exclusions first.
+
+## 2026-12-14 · reviewer-findings · 6
+Mounting a second panel section with the same `key={workspaceId}` as its sibling made React keep the old AssumedDecisions across a work switch (assumed.test.ts went red). Fixed with a distinct key. Lesson: sibling sections keyed by the same id need their own prefix.

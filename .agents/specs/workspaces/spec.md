@@ -551,6 +551,10 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - «Compactar» types `/compact` into that work's agent pane only when pressed and only while the agent waits at its prompt; otherwise the row shows why it did not.
 - Below 70 %, with no transcript, or for a stopped work, the row shows nothing new.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+The bundled review-work skill writes the settled findings of the cold reviewer into the change document, in the one shape the Libretto panel reads (flow-status W1100).
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1211,6 +1215,11 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** the work screen's header and the «Todos» cards; Claude Code's own auto-compact; automatic compaction or any automatic message; the cost total (W93) and how it is read; output tokens; subagents' contexts.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+**In:** `resources/libretto/skills/review-work/SKILL.md` (a step in Step 4, the Output, its version).
+**Out (named):** a section for old-layout changes with no `proposal.md`; the work-reviewer agent (it still writes nothing); the upstream Libretto repo.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1660,6 +1669,10 @@ Texts through `t()`.
 - Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--sub`, `--you-text`).
 - A transcript can be hundreds of MiB: never read whole for this.
 - Tests use their own tmux socket and a temp `ATRIL_HOME`.
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- The reviewer subagent still writes nothing: the section is review-work's write, as its lessons entry is.
 
 ## Prior decisions
 
@@ -4117,6 +4130,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) «Descartar»? → A: the catalog's «Dismiss», «Cerrar aviso» (fixed above).
 - Q: (spec-reviewer) the real-app photo with a live row? → A: seeded rows read «parado» before (lessons, nextup-one-line · 6), which hides the meter. If that happens again the box closes with jsdom as the only proof of the row, said in the box (assumed).
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- (2026-12-14, reviewer-findings) review-work writes `## Review findings` at the end of `proposal.md` once its fix pass ends: one `- fixed:|stopped:|not ours: <finding> — <what was done>` line per finding in the order they came back, or `Nothing found.` (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5495,3 +5512,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/context.test.ts the row shows the context only from 70 %
 - **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts compact sends once and shows a refusal
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- **W1103** The bundled `resources/libretto/skills/review-work/SKILL.md` shall contain, verbatim, the sentence «Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:` or `- not ours:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.»; and it shall carry a fenced block whose first line is `## Review findings` and whose body, without its fence lines, W1100's parser reads as three findings, `fixed`, `stopped` and `not ours` in that order.
+  Proof: src/renderer/flow/findings.test.ts the bundled review-work skill writes the section the panel reads

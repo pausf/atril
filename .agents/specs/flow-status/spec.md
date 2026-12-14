@@ -101,6 +101,10 @@ The checklist's done boxes fold into one «✓ N casillas hechas» line that ope
 
 When the current change's `proposal.md` holds decisions the agent took on its own («(assumed)»), the Libretto panel says how many are still unreviewed and lists them, one line each. «Vale» marks one reviewed, outside the repo, and it leaves the list; «Corregir» sends the person's answer to the agent and leaves the list too.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+When review-work has settled the cold reviewer's findings, the work's Libretto panel lists them, one row each with its state: arreglado, parado or no era nuestro; a clean review says so. The bundled review-work skill writes that list into the change document in a fixed shape, so Atril reads it with no Claude call.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -210,6 +214,11 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 **In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), the mount in `src/renderer/flow/FlowPanel.tsx` (one line, plus passing `stopped` down to `LibrettoFlow`), `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
 **Out (named):** Atril writing the Decision log itself; reading `spec-*.md`; a count in the sidebar row or «Todos»; un-reviewing a decision; marks per repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (they live in the main checkout, which this builder does not touch; the photo goes outside the repo).
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+**In:** `src/renderer/flow/findings.ts` (new, the parser), `src/renderer/flow/ReviewFindings.tsx` (new, the section), its mount in `src/renderer/flow/FlowPanel.tsx` (one line), `src/renderer/styles.css` (its own `.ffindings` block, tokens only), `src/preload/i18n-es.ts`; test `src/renderer/flow/findings.test.ts` (new). The skill amendment is in `spec-workspaces.md`.
+**Out (named):** reading the subagent transcript or `.agents/lessons.md`; acting on a finding from the panel (no button); findings of earlier changes or after landing (the folder is removed on landing); a count in the sidebar row; a dev snapshot view; syncing the skill to the upstream Libretto repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (main checkout, not this builder's; the photo goes outside the repo).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -294,6 +303,13 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - No new IPC: `flow.docs`, `ui.get`/`ui.set` and `status.compose` (W204) already exist.
 - The repo is never written: the marks live in `ui.json` under ATRIL_HOME.
 - No call to Claude other than the person's own «Enviar».
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- Texts through `t()` with the English text as key and the Spanish entry in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: `flow.docs` already returns `proposal.md`'s text.
+- The repo is never written by Atril.
+- No call to Claude.
 
 ## Prior decisions
 
@@ -644,6 +660,34 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (spec-reviewer) F30's proof cannot fail on the exception? → A: W851's test also asserts that, with assumed rows shown, every `[aria-expanded]` in the panel is a `.fassumed` row button; F30's own proof is unchanged (assumed).
 - Q: (spec-reviewer) W854 and its files sit under workspaces' `Governs:`? → A: the criterion stays in flow-status, as F25's `bigDismissed` did: the field exists for the panel (assumed). If wrong: W854 moves to a `spec-workspaces.md` with no change to its text.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- (2026-12-14, reviewer-findings) The review's findings are read from a `## Review findings` section of the current change's `proposal.md`, written by review-work, as `- fixed:|stopped:|not ours: <text>` lines or `Nothing found.` (assumed).
+- (2026-12-14, reviewer-findings) The panel shows them read-only, under the assumed decisions, with no foldable part (F30) (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The work-reviewer's subagent transcript | holds the reviewer's raw findings but not their state, which review-work decides after; matching the agent by type and its last text is brittle |
+| `.agents/lessons.md` `6→7` entries | prose with no state field, shared by every change of the repo, and the parallel `lessons-view` change's ground |
+| A JSON file beside `proposal.md` | a second file to keep in step; the change document is already read, watched and removed on landing |
+| Parse in main and add an IPC | `flow.docs` already brings the text |
+
+#### Decision log, answers as given (2026-12-14)
+- Q: Which source? → A: a `## Review findings` section that review-work writes into the change's `proposal.md`, read through the existing `flow.docs` (assumed). The subagent transcript holds only the reviewer's raw verdict: the state (fixed, stopped, not ours) is decided afterwards by review-work's Step 4, so it is in no transcript; and `.agents/lessons.md` gets one `6→7` entry per finding but in free prose with no state field, is shared by every change of the repo, and is what the parallel `lessons-view` change reads. The change document is already read (W850's `flow.docs`), already watched (F8), and is per change.
+- Q: What does review-work write? → A: one line per finding, in the order they came back, under `## Review findings` at the end of `proposal.md`: `- fixed: <finding> — <what was done>`, `- stopped: <finding> — <what failed>`, `- not ours: <finding> — <the decision it needs>`; the single line `Nothing found.` for a clean review (assumed). The three tags are review-work's own three outcomes (Step 4 and its Output). The section is written once the fix pass ends, rewritten whole, never appended across passes (assumed: there is one fix pass, no re-review).
+- Q: How strict is the parser? → A: the section runs from a line `## Review findings` (trailing spaces allowed, exactly one space after `##`) to the next line starting `## ` or the end; inside a code fence (``` or ~~~, only the opening marker closes, as W850) no line counts, heading lines included; inside the section, a line that after optional leading spaces starts `- ` then `fixed:`, `stopped:` or `not ours:` (tag case-insensitive, any spaces between `not` and `ours`) is a finding; its text is the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and every other line is ignored; order kept, no dedupe (assumed). No section → nothing.
+- Q: (spec-reviewer) What makes «nothing found»? → A: a section with no finding and a line that, trimmed, reads `Nothing found.` (case-insensitive); a section with neither is shown as nothing, like no section (assumed: words in another shape are not a clean review, and an unparsed line is not shown).
+- Q: (spec-reviewer) Old-layout changes with no `proposal.md`, and a reviewer that never returned? → A: the skill writes the section only where `proposal.md` exists, the only file the panel reads; a reviewer that failed twice is written as a `- stopped:` line, since Step 2 already calls it a stopped item (assumed).
+- Q: (spec-reviewer) How does W1103's test read the skill's example when fenced lines are ignored? → A: it takes the body of the fenced block in SKILL.md whose first line is `## Review findings`, without its fence lines, and parses that; the instruction's clauses are pinned as one sentence the test finds verbatim (assumed).
+- Q: The tag in Spanish? → A: «arreglado», «parado», «no era nuestro» (the idea's words), a small label before the text (assumed).
+- Q: Where in the panel? → A: in the Libretto tab, under the «Cambio:» line and after the assumed decisions (W851), a section `.ffindings` with a plain title (not a button) «{n} hallazgos del revisor» («1 hallazgo del revisor»), then one row per finding: the state label, then the text on one line with an ellipsis and its whole text in `title` (assumed). No button and no `aria-expanded` in it, so F30 holds unchanged.
+- Q: A clean review? → A: the section shows only «El revisor no encontró nada» (assumed: «nothing found» is a statement, not an absence, review-work Step 3).
+- Q: When is it read again? → A: as W851: whenever the panel's `flow` prop is a new object (any write in the change folder, F8) or the workspace changes (assumed).
+- Q: Does Atril write the section? → A: never; it only reads (assumed, F16: Atril never edits while the agent may write).
+- Q: Who governs the skill amendment? → A: `resources/**` is under workspaces' `Governs:`, so W1103 lives in `spec-workspaces.md`; its proof is in the renderer's test because only the renderer may import the parser (eslint boundary) (assumed).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -906,3 +950,12 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/assumed.test.ts a failed correction keeps its text and the note leaves with the work
 - **W854** `ui.json` shall keep `assumedOk` as a map of non-empty string keys to `true`, merging each patch key by key with what is stored and dropping any other value.
   Proof: src/main/ui.test.ts remembers reviewed assumed decisions key by key
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- **W1100** Atril shall read the review findings of the current change's `proposal.md` from the section opened by a line `## Review findings` (trailing spaces allowed) and ended by the next line starting `## ` or the end of the text, where no line inside a code fence opened by ``` or ~~~ counts, heading lines included (only the marker that opened a fence closes it): each line of the section that after optional leading spaces starts with `- ` followed by the tag `fixed:`, `stopped:` or `not ours:` (case-insensitive, one or more spaces between `not` and `ours`) shall be a finding with that state and as text the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and any other line shall be ignored; findings keep their order and repeats; when the section holds no finding but a line that, trimmed, reads `Nothing found.` (case-insensitive), the result shall be «nothing found»; with no section, or a section with neither, the result shall be none. One test holds a case per clause (no section, a fenced heading, each tag, case, `not  ours`, a fenced finding, a line after the next `## `, an untagged line, empty text, order and a repeat, `Nothing found.`, a section with neither).
+  Proof: src/renderer/flow/findings.test.ts the review findings section is parsed
+- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado» or «no era nuestro» (class `ff-fixed`, `ff-stopped` or `ff-notours`) and the finding's text on one line with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the three labels and classes, `title`, no button, absence, a rewrite).
+  Proof: src/renderer/flow/findings.test.ts the panel lists the review findings with their state
+- **W1102** While W1100's result for the current change is «nothing found», the `ffindings` section shall show only «El revisor no encontró nada».
+  Proof: src/renderer/flow/findings.test.ts a clean review says the reviewer found nothing

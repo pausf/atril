@@ -8,11 +8,10 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`reviewer-findings` (14 Dec, W1100–W1103): review-work writes `## Review findings` at the end of `proposal.md`
+(`- fixed:|stopped:|not ours:` lines or `Nothing found.`); the Libretto panel lists them with «arreglado/parado/no era nuestro».
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» from 70 % of the agent's window, «Compactar» from 90 %.
 
 ## Next
 
