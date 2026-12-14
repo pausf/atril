@@ -2968,6 +2968,54 @@ kbd {
   min-width: 0;
 }
 
+/* W1101: the cold reviewer's findings as review-work settled them. */
+.ffindings {
+  margin: 4px 0 6px;
+  font-size: 12.5px;
+}
+.ffindings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ff-title {
+  margin: 0 0 4px;
+  color: var(--sub);
+}
+.ffindings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.ff-state {
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ff-fixed {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--text);
+}
+.ff-stopped {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.ff-notours {
+  background: var(--chip);
+  color: var(--sub);
+}
+.ff-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The create-repo dialog (S23, S26). */
 .dlg:focus {
   outline: none;

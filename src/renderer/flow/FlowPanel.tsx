@@ -5,6 +5,7 @@ import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { Boxes } from './Boxes'
 import { Problem } from '../components/Problem'
+import { ReviewFindings } from './ReviewFindings'
 import { Branches, type SubView } from './Branches'
 import { useSubagentView } from './Subagents'
 import { BUILDING, type BoxesState } from './useFlow'
@@ -115,6 +116,7 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
         </p>
       )}
       {workspaceId && flow?.change && <AssumedDecisions key={workspaceId} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
+      {workspaceId && flow?.change && <ReviewFindings key={`findings-${workspaceId}`} workspaceId={workspaceId} flow={flow} />}
       {early && (
         <p className="fmeta">
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}
