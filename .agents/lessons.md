@@ -789,3 +789,9 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-14 · lessons-view · 4→5
+spec-reviewer: the retro would open from the default ref while the screen showed the checkout's file, and a dirty in-place copy refused it with a `worktree` fix W653 draws no button for; the clock behind `retro/<date>`, the section's place while the queue failed, whether the read triggers were exhaustive, a non-ISO date and the group's type were all left to the builder. Settled: Retro always opens its own worktree (`worktree: true`), local date, section always last, lessons read with every queue read. Rule: when a button starts a work, say which ref it reads and what an in-place repo does.
+
+## 2026-12-14 · lessons-view · 6→7
+work-reviewer: proofs covered less than their criteria (one of three positions; «go to it» checked only the screen, not the work; named colours passed the hex/rgb regex), CRLF bodies kept `\r`, and a Retro pressed before switching repo stayed busy and later jumped to the old repo's work. Fixed with assertions seen red by mutation, CRLF normalised, a repo-scoped counter. Rule: an async button on a screen with a repo picker needs a counter like the screen's own `latest`.

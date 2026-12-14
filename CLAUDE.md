@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`lessons-view` (14 Dec, W1080–W1087): Libretto shows the repo's `.agents/lessons.md` grouped by seam, folded; «Retro» opens a
+work on `retro/<date>` that runs `/libretto:libretto-retro`, only when pressed. No ledger: a one-line empty state, no Retro.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window;
+accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
 
 ## Next
 
