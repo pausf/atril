@@ -1,7 +1,8 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { IdeaJiraResult, IdeaResult, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult } from '../preload/api'
+import type { IdeaJiraResult, IdeaResult, Lesson, LessonsState, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult } from '../preload/api'
 import type { JiraCreds } from './credentials/check'
+import { hasLessons } from './agent'
 import { t } from './lang'
 import { readChecklist } from './flow/checklist'
 import { changeFolders } from './flow/stage'
@@ -51,6 +52,55 @@ export async function librettoState(repoPath: string, run: Runner = defaultRun):
   }
   queued.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
   return { queued, inFlight }
+}
+
+const SEP = ' · '
+const RESOLVED = /^Resolved:/m
+const blank = /^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/g
+
+function lesson(entry: string): Lesson {
+  const [head = '', ...body] = entry.split('\n')
+  const parts = head.trim().split(SEP)
+  const text = body.join('\n').replace(blank, '')
+  const three = parts.length >= 3
+  return { date: parts[0] ?? '', change: three ? parts.slice(1, -1).join(SEP) : parts.slice(1).join(SEP), seam: three ? (parts.at(-1) ?? '') : '', text, resolved: RESOLVED.test(text) }
+}
+
+// Digit-led seams by their number, then the rest by text; '' (no seam) last.
+const seamKey = (seam: string): [number, number, string] => {
+  const n = /^\d+/.exec(seam)?.[0]
+  return seam === '' ? [2, 0, ''] : n !== undefined ? [0, Number(n), seam] : [1, 0, seam]
+}
+const bySeam = (a: string, b: string): number => {
+  const [x, y] = [seamKey(a), seamKey(b)]
+  return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
+}
+
+/** W1080, W1081: the ledger grouped by the seam each heading names, newest first (the file is append-only). */
+export async function readLessons(repoPath: string): Promise<LessonsState> {
+  if (!(await hasLessons(repoPath))) return { groups: [] }
+  let text: string
+  try {
+    text = await readFile(join(repoPath, '.agents', 'lessons.md'), 'utf8')
+  } catch (err) {
+    return { error: t("I couldn't read this repo's lessons."), detail: (err as NodeJS.ErrnoException).code ?? String(err) }
+  }
+  const groups = new Map<string, Lesson[]>()
+  for (const entry of text.split(/^## /m).slice(1).reverse()) {
+    const l = lesson(entry)
+    groups.set(l.seam, [...(groups.get(l.seam) ?? []), l])
+  }
+  return { groups: [...groups.keys()].sort(bySeam).map((seam) => ({ seam, lessons: groups.get(seam) ?? [] })) }
+}
+
+/** W1082: the retro is a work of its own on `retro/<today>`, its first message the bundled command. */
+export async function startRetro(repoId: string, run: Runner = defaultRun): Promise<WorkspaceResult> {
+  const repo = (await readRepos()).find((r) => r.id === repoId)
+  if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
+  const base = `retro/${today()}`
+  let branch = base
+  for (let n = 2; (await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])).code === 0; n++) branch = `${base}-${n}`
+  return openWorktree({ repoId, branch, agent: 'claude', prompt: '/libretto:libretto-retro', worktree: true }, run)
 }
 
 export async function librettoCounts(repoPath: string, run: Runner = defaultRun): Promise<LibrettoCounts> {

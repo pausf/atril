@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LessonsState, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -128,6 +128,8 @@ interface Options {
   /** What libretto.queue and libretto.start answer; missing means done (start opens a live workspace on feat/<name>). */
   librettoQueue?: { name: string } | { error: string }
   librettoStart?: WorkspaceResult
+  /** What libretto.lessons answers per repo id; missing means no lessons. */
+  lessons?: Record<string, LessonsState>
   /** The stored notification settings over the defaults; notify.set merges into them as main does (V8). */
   notify?: Partial<NotifySettings>
   /** What notify.permission answers; missing means «no lo sé». */
@@ -510,7 +512,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       ),
       edit: vi.fn(async (): Promise<IdeaResult> => ({ ok: true })),
       drop: vi.fn(async (): Promise<IdeaResult> => ({ ok: true })),
-      jira: vi.fn(async (): Promise<IdeaJiraResult> => ({ key: 'WEB-9' }))
+      jira: vi.fn(async (): Promise<IdeaJiraResult> => ({ key: 'WEB-9' })),
+      lessons: vi.fn(async (id: string): Promise<LessonsState> => o.lessons?.[id] ?? { groups: [] }),
+      retro: vi.fn(async (): Promise<WorkspaceResult> => ({ workspace: workspace('retro001', 'retro/2026-12-14') }))
     },
     usage: {
       get: async () => ({ fiveHour: { pct: 20, resetsAt: null }, sevenDay: { pct: 40, resetsAt: null } }),

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LibrettoState, RepoView, UiState } from '../preload/api'
+import type { LessonsState, LibrettoState, RepoView, UiState } from '../preload/api'
 import { App } from './App'
-import { mockApi, mockSystemTheme } from './mockApi'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -296,5 +298,147 @@ describe('libretto screen', () => {
     const starts = lib(api).start.mock.calls.length
     await user.click(within(within(row('add-discounts')).getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
     await waitFor(() => expect(lib(api).start.mock.calls.length).toBe(starts + 1))
+  })
+  describe('lessons', () => {
+    const ledger: LessonsState = {
+      groups: [
+        {
+          seam: '6→7',
+          lessons: [
+            { date: '2026-11-04', change: 'add-d', seam: '6→7', text: 'Second.\nWith a break.', resolved: false },
+            { date: '2026-11-01', change: 'add-a', seam: '6→7', text: 'First.', resolved: true }
+          ]
+        },
+        { seam: 'real app', lessons: [{ date: '2026-11-02', change: 'add-b', seam: 'real app', text: 'Seen live.', resolved: false }] },
+        { seam: '', lessons: [{ date: 'someday', change: 'odd', seam: '', text: 'No seam.', resolved: false }] }
+      ]
+    }
+    const section = (): HTMLElement => screen.getByRole('region', { name: /^Lecciones/ })
+
+    it("the Libretto screen shows the repo's lessons grouped by seam", async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger, api: ledger } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      await screen.findByText('add-discounts')
+      await waitFor(() => expect(lib(api).lessons).toHaveBeenLastCalledWith('web'))
+
+      // After «En curso», a heading with the count.
+      const heading = await screen.findByRole('heading', { name: /^Lecciones/ })
+      expect(heading.textContent).toBe('Lecciones4')
+      expect(screen.getByRole('heading', { name: /^En curso/ }).compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // One folded group per seam, «Sin fase» for the empty one.
+      const groups = [...section().querySelectorAll('details')]
+      expect(groups.map((d) => d.querySelector('summary')!.textContent)).toEqual(['6→72', 'real app1', 'Sin fase1'])
+      expect(groups.every((d) => !d.open)).toBe(true)
+      // Opened: date and change, the text with its breaks, «resuelta» only where resolved.
+      await user.click(groups[0]!.querySelector('summary')!)
+      expect(groups[0]!.open).toBe(true)
+      const items = [...groups[0]!.querySelectorAll('li')]
+      expect(items[0]!.textContent).toContain('04/11 · add-d')
+      expect(items[0]!.querySelector('p')!.textContent).toBe('Second.\nWith a break.')
+      expect(within(items[0]!).queryByText('resuelta')).toBeNull()
+      expect(within(items[1]!).getByText('resuelta')).toBeTruthy()
+      // A date that is not YYYY-MM-DD shows as written.
+      await user.click(groups[2]!.querySelector('summary')!)
+      expect(groups[2]!.querySelector('li')!.textContent).toContain('someday · odd')
+
+      // Read again on «Actualizar», on changing repo and on coming back: the repo without Libretto shows them too.
+      const before = lib(api).lessons.mock.calls.length
+      await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+      await waitFor(() => expect(lib(api).lessons.mock.calls.length).toBe(before + 1))
+      await user.click(screen.getByRole('button', { name: /^api/ }))
+      await screen.findByText('Este repo no usa Libretto')
+      await waitFor(() => expect(lib(api).lessons).toHaveBeenLastCalledWith('api'))
+      expect((await screen.findByRole('heading', { name: /^Lecciones/ })).textContent).toBe('Lecciones4')
+      await user.click(rail(/Trabajo/))
+      await user.click(rail(/Libretto/))
+      await waitFor(() => expect(lib(api).lessons.mock.calls.length).toBe(before + 3))
+    })
+
+    it('a repo without lessons says so and offers no retro', async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } } })
+      // The section does not wait on the queue: it shows under a queue that failed to load.
+      lib(api).state.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:x': Error: EACCES"))
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      expect(await within(await screen.findByRole('region', { name: /^Lecciones/ })).findByText('Este repo aún no tiene lecciones.')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Retro' })).toBeNull()
+      expect(screen.getAllByRole('alert')[0]!.querySelector('b')!.textContent).toBe('No he podido leer el Libretto de este repo.')
+    })
+
+    it('Retro opens a retro work only when pressed', async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      const retro = (await screen.findByRole('button', { name: 'Retro' })) as HTMLButtonElement
+      expect(within(section()).getByText('Retro abre un trabajo nuevo que lanza /libretto:libretto-retro sobre estas lecciones.')).toBeTruthy()
+      // Nothing starts it but the press.
+      await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+      expect(lib(api).retro).not.toHaveBeenCalled()
+
+      // A refusal: W653's problem under the heading, with its fix.
+      lib(api).retro.mockResolvedValueOnce({ error: 'git no ha podido crear la carpeta del trabajo.', detail: 'fatal: x', fix: 'terminal' })
+      await user.click(retro)
+      const p = await within(section()).findByRole('alert')
+      expect(p.querySelector('b')!.textContent).toBe('git no ha podido crear la carpeta del trabajo.')
+      expect(p.textContent).toContain('No he creado el trabajo.')
+      expect(within(p).getByRole('button', { name: 'Abrir en Terminal' })).toBeTruthy()
+
+      // A rejected call: its own sentence and a retry that calls again.
+      lib(api).retro.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:x': Error: gone"))
+      await user.click(retro)
+      await waitFor(() => expect(within(section()).getByRole('alert').querySelector('b')!.textContent).toBe('No he podido empezar la retro.'))
+      const rejected = within(section()).getByRole('alert')
+      expect(rejected.textContent).toContain('No he creado el trabajo.')
+      lib(api).retro.mockResolvedValueOnce({ error: 'otra vez no' })
+      await user.click(within(rejected).getByRole('button', { name: 'Volver a intentar' }))
+      await waitFor(() => expect(within(section()).getByRole('alert').querySelector('b')!.textContent).toBe('otra vez no'))
+
+      // Disabled until the answer, called once, then to the new work.
+      let finish: (r: Awaited<ReturnType<typeof api.librettoApi.retro>>) => void = () => undefined
+      lib(api).retro.mockReturnValueOnce(new Promise((res) => (finish = res)))
+      await user.click(retro)
+      expect(retro.disabled).toBe(true)
+      await user.click(retro)
+      expect(lib(api).retro).toHaveBeenCalledTimes(4)
+      expect(lib(api).retro).toHaveBeenLastCalledWith('web')
+      await act(async () => finish({ workspace: workspace('retro001', 'retro/2026-12-14') }))
+      await waitFor(() => expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page'))
+    })
+
+    it('unreadable lessons read as a problem with try again', async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: { error: 'No he podido leer las lecciones de este repo.', detail: 'EACCES' } } })
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      const p = await within(await screen.findByRole('region', { name: /^Lecciones/ })).findByRole('alert')
+      expect(p.querySelector('b')!.textContent).toBe('No he podido leer las lecciones de este repo.')
+      expect(p.textContent).toContain('No puedo enseñarte sus lecciones.')
+      expect(p.querySelector('code')!.textContent).toBe('EACCES')
+      lib(api).lessons.mockResolvedValueOnce(ledger)
+      await user.click(within(p).getByRole('button', { name: 'Volver a intentar' }))
+      await waitFor(() => expect(within(section()).queryByRole('alert')).toBeNull())
+      expect(screen.getByRole('heading', { name: /^Lecciones/ }).textContent).toBe('Lecciones4')
+
+      // A rejected call: the same sentence, the rejection folded, and a retry.
+      lib(api).lessons.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:x': Error: gone"))
+      await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+      const r = await within(section()).findByRole('alert')
+      expect(r.querySelector('b')!.textContent).toBe('No he podido leer las lecciones de este repo.')
+      expect(r.querySelector('code')!.textContent).toBe('gone')
+      lib(api).lessons.mockResolvedValueOnce(ledger)
+      await user.click(within(r).getByRole('button', { name: 'Volver a intentar' }))
+      await waitFor(() => expect(within(section()).queryByRole('alert')).toBeNull())
+    })
+
+    it('the lessons styles use only colour tokens', () => {
+      const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+      const rules = [...css.matchAll(/\.lbles[\w-]*[^{]*\{([^}]*)\}/g)].map((m) => m[1]!)
+      expect(rules.length).toBeGreaterThan(0)
+      expect(rules.join('\n')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+    })
   })
 })
