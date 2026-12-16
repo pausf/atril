@@ -1057,7 +1057,11 @@ export interface LibrettoApi {
   specs(repoId: string): Promise<SpecCheck>
   /** W955: shows a repo-relative file in Finder; false when main refuses it. */
   openFile(repoId: string, file: string): Promise<boolean>
+  /** W1060: runs the person's `libretto init` in that repo. */
+  init(repoId: string): Promise<LibrettoInitResult>
 }
+
+export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }
 
 export interface FlowApi {
   /** Also starts watching that workspace (and stops watching any other); null stops all. */

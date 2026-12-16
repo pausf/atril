@@ -60,7 +60,7 @@ import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
 import { createRefiner } from './refine'
 import { orProblem, revealState } from './state'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
+import { dropIdea, editIdea, ideaToJira, initLibretto, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
 import * as pty from './pty'
 import { loginPath } from './login-path'
 import { checkSpecs, revealablePath } from './speccheck'
@@ -756,6 +756,7 @@ app.whenReady().then(async () => {
     return typeof text === 'string' ? queueIdea(path, text, run) : { error: t('Write the idea before queueing it.') }
   })
   ipcMain.handle('atril:libretto:start', (_e, id: unknown, name: unknown) => startQueued(String(id), name as string, run))
+  ipcMain.handle('atril:libretto:init', (_e, id: unknown) => initLibretto(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
     Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.path, run)] as const)))
   )

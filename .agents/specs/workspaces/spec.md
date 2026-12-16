@@ -568,6 +568,12 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - Ajustes has a «Diagnostics» card with «Copy diagnostics»; pressing it puts a plain-text report on the clipboard and shows «Copied».
 - The report holds versions, tool checks, tmux and hooks state, yes/no connections and language/theme, and never a token, address, e-mail or account name.
 
+### Start Libretto in a repo (init-libretto, 13 dic 2026)
+
+- On the Libretto screen, a repo without Libretto shows «Iniciar Libretto» with one line saying what it creates.
+- Pressing it runs `libretto init` in that repo and nothing else; on success the screen reads the repo again and shows its (empty) queue.
+- A failure shows as a Problem under the button: what happened, that the repo is still without Libretto, «Abrir en Terminal» and the CLI's own words folded.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1248,6 +1254,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Never scoped out:** tokens live only in main; the report has no free text (Reading).
 
+### Start Libretto in a repo (init-libretto, 13 dic 2026)
+
+**In:** `src/main/libretto.ts` (`initLibretto`), `src/main/index.ts` (IPC `atril:libretto:init`), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/mockApi.ts`; tests in `src/main/libretto.test.ts` and `src/renderer/libretto.test.ts`; `CLAUDE.md` «Last landed».
+
+**Out:** `bocetos/` (local-only, Pau's checkout); bundling the `libretto` binary; committing the created files; the workspace panel's and the «Todos» cards' «sin Libretto»; the repo chips' text (W111); any Claude call.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1719,6 +1731,12 @@ Texts through `t()`.
 - Never read `~/.atril/secrets.bin`: connections come from `status().saved`.
 - Texts in the window through `t()`; colours as tokens; every control native and labelled.
 - Tests use a temp `ATRIL_HOME` and a fake runner.
+
+### Start Libretto in a repo (init-libretto, 13 dic 2026)
+
+- No Claude call (CLAUDE.md «Quota»); the CLI runs only on the person's click.
+- Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- Tests run `libretto init` only in a temp git repo under a temp `ATRIL_HOME`, never in a real one; the failure cases use a fake `libretto` on a test-only PATH.
 
 ## Prior decisions
 
@@ -4283,6 +4301,42 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: «Copiado» how long? → A: it stays until the button is pressed again; pressing hides it while main works (assumed).
 - Q: a refusal? → A: a `Problem` («I could not copy the diagnostics.», «Try again»), detail folded (assumed).
 
+### Start Libretto in a repo (init-libretto, 13 dic 2026)
+
+- 2026-12-13: «Iniciar Libretto» runs the person's own `libretto init` (login PATH), not a bundled binary; Atril bundles none (assumed).
+- 2026-12-13: what init creates stays uncommitted (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Write the three files from Atril itself | Duplicates init's rules (foreign layouts, symlinks, the lessons header) and drifts from the CLI; the brief asks for `libretto init`. |
+| Bundle the `libretto` binary in `resources/` | Arch-specific binary in the app for one command; the person who uses Libretto has it on PATH. Logged as the alternative if PATH proves unreliable. |
+| Commit the created files | `libretto init` never commits on purpose; a commit on the person's current branch is a surprise. |
+
+#### Decision log, answers as given (2026-12-13)
+- Q: lane? → A: contract lane: a new main action with three outcomes, a screen change and its Problem (assumed).
+- Q: which CLI? → A: `libretto` from the login PATH, as above; Atril bundles no binary and the brief's «the bundled CLI the app already uses» does not exist, so nothing is added to the bundle (assumed). If wrong: a binary copied by `bundle-libretto.mjs` and run by path instead.
+- Q: where does the button show? → A: on the Libretto screen, in the picked repo's body, exactly where `{ none: true }` shows today: «Este repo no usa Libretto», then one line «Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.» and «Iniciar Libretto» (assumed). The chip keeps «sin Libretto» (W111). The workspace panel's «sin Libretto: este trabajo no tiene carpeta .agents» (flow-status) and the «Todos» cards are out: a workspace is a branch of a repo, and its layout comes from the repo.
+- Q: `{ none: true }` means no `.agents/changes/`, not no `.agents/`: what if `.agents/` exists without `changes/`? → A: the button shows too; `libretto init` fills what is missing and never overwrites (assumed).
+- Q: does Atril commit what init creates? → A: no: `libretto init` never commits and neither does Atril; the files stay untracked for the person to commit (assumed). The explanation line says «sin hacer commit».
+- Q: how is it run? → A: `initLibretto(repoId, run)` in `libretto.ts` looks the id up in `readRepos()` (as `startQueued` does), then `run('libretto', ['init'], { cwd: <repo path>, timeoutMs: 15000 })`; the window sends only the id, never a path (assumed).
+- Q: what does a failure say? → A: exit 127 (no binary): «No encuentro el comando libretto en este Mac.»; any other non-zero exit, a timeout (124) included: «Libretto no ha podido empezar en este repo.»; both with `detail` = stderr trimmed, else stdout trimmed, else «exit <code>», and `fix: 'terminal'` (Terminal at the repo, where the person can install the CLI or run init and read it) (assumed).
+- Q: what does the Problem show? → A: as W653's other refusals: main's sentence, cant «El repo sigue sin Libretto.», «Abrir en Terminal», the detail folded under «Ver detalle»; a rejected IPC call: «No he podido iniciar Libretto.» / «El repo sigue sin Libretto.», «Volver a intentar», which repeats the call, and the rejection folded as W654 (assumed). It shows below the button.
+- Q: while it runs? → A: the button reads «Iniciando…» and is disabled until main answers (assumed).
+- Q: after success? → A: the screen reads the repo again (state and chips, the same `read()` as «Actualizar»): the text box and the empty «En cola» / «En curso» show and the chip reads «nada en marcha» (assumed).
+- Q: a repo with a foreign layout (`specs/`, `openspec/`, `changes/`…), which init always refuses? → A: the button still shows; pressing it gives W1061's «Libretto no ha podido empezar en este repo.» with the CLI's own sentence, which names the folder, under «Ver detalle» (assumed). Atril does not copy init's list of foreign roots: that list belongs to the CLI and would drift.
+- Q: a tutorial step (W23)? → A: no: the button only exists for a repo without Libretto, which the tour cannot count on; it is not a rail screen nor a primary control of every visit (assumed).
+
+- Q: (spec-reviewer) the unknown-id clause cannot be reached from `libretto.test.ts`? → A: the id is resolved inside `initLibretto` (above), so the test calls it with an unknown id.
+- Q: (spec-reviewer) the real-CLI case is skipped where the CLI is absent? → A: the success clause is proved by a fake `libretto` that writes the layout and always runs; the real CLI case is an extra check that runs only where `libretto` is on PATH, and is not the proof of any clause (assumed).
+- Q: (spec-reviewer) the person picks another repo while init runs? → A: the busy flag and the init Problem belong to the repo they were pressed for: changing repo clears both, and an answer that arrives after the repo changed is dropped (no Problem, no read); the chips are read again on the next read anyway (assumed). W1062 says so.
+- Q: (spec-reviewer) the mock after init? → A: `mockApi`'s `libretto.init` answers `o.librettoInit ?? { ok: true }`, and on `{ ok: true }` sets that repo's state to `{ queued: [], inFlight: [] }`, so the next `state` and `repos` read it as having Libretto.
+- Q: (spec-reviewer) `bocetos/novedades.html` and `fase1-nucleo.html`? → A: out: `bocetos/` lives only in Pau's main checkout, which this builder does not touch (as stopped-looks-stopped did); the photo stays in the session scratchpad and is named in the PR (assumed). The real-app box photographs the button and, when the drive works, the screen after pressing it.
+
+- Q: (work-reviewer) a Problem already shown, then another repo: no assertion? → A: added to «an Iniciar Libretto answer after a repo change is dropped» (it passed at once: the reset effect already cleared it).
+- Q: (work-reviewer) api → ops → api while init runs: the id guard let the late answer through? → A: yes, seen red; the guard is now a press counter bumped on every repo change, so any repo change drops the answer (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4815,11 +4869,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   and send `/libretto:write-spec <name>` as the first message; if opening fails, then it shall return the error and
   commit nothing.
   Proof: src/main/libretto.test.ts starting a queued idea opens its work at write-spec
-- **W103** The «Libretto» screen shall show, for the picked repo, the queue with «Empezar» per idea (or «Empezada ·
-  feat/<name>» when started), the work in flight with «{closed}/{total}» and its first open box or «Lista para
-  aterrizar», a text box whose «Encolar» is disabled while blank, an error from queueing or starting under what
-  caused it, and «Este repo no usa Libretto» without the text box for `{ none: true }`.
+- **W103** The «Libretto» screen shall show, for the picked repo, the queue with «Empezar» per idea (or «Empezada · feat/<name>» when started), the work in flight with «{closed}/{total}» and its first open box or «Lista para aterrizar», a text box whose «Encolar» is disabled while blank, an error from queueing or starting under what caused it, and for `{ none: true }` «Este repo no usa Libretto» without the text box, followed by the line «Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.» and an «Iniciar Libretto» button.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the queue and queues an idea
+  Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it
 - **W104** The «Libretto» screen shall be reachable from the rail and from ⌘K, remember the last picked repo across
   restarts in the interface state, and read the state again on entering, on changing repo, after queueing or starting,
   and on «Actualizar».
@@ -5727,3 +5779,15 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/diagnostics.test.ts copy writes the clipboard once and answers copied
 - **W1023** When one source of the report fails (the doctor rejecting, the tmux runner rejecting, `workspaces.json` damaged, a `status()` rejecting), its lines shall read `unavailable` (`Tools: unavailable`, `tmux sessions: unavailable` and `Works: unavailable`, `Works: unavailable`, `  Jira: unavailable`) and every other line shall still be written. Ceiling: one test holds a case per source; a tmux that exits non-zero is not a failure and reads `tmux sessions: 0`.
   Proof: src/main/diagnostics.test.ts a failing source reads unavailable and the rest stays
+
+### Start Libretto in a repo (init-libretto, 13 dic 2026)
+
+- **W1060** When the window asks main to start Libretto in a registered repo (`libretto.init(repoId)`, IPC `atril:libretto:init`, `initLibretto(repoId)` in `libretto.ts`), main shall run `libretto init` (argv exactly `['init']`, no shell) with the repo's registered path as `cwd` and a 15 s limit, and answer `{ ok: true }` when it exits 0; an unknown repo id answers «No hay ningún repo «{id}»» and runs nothing. Ceiling: one test holds a case per clause, with a fake `libretto` on a test-only PATH that records its argv and cwd and writes `.agents/changes/.gitkeep`, after which `librettoState` no longer answers `{ none: true }`; where the real CLI is on PATH, «the real libretto init bootstraps a temp repo» (`src/main/libretto.test.ts`) also runs it in a temp git repo (never a real one) and sees its three files, uncommitted — an extra check, skipped elsewhere, not the clause's proof.
+  Proof: src/main/libretto.test.ts libretto init runs in the repo and its layout reads as Libretto
+- **W1061** If `libretto` is not found (exit 127), then main shall answer «No encuentro el comando libretto en este Mac.»; if it exits with any other non-zero code (a timeout's 124 included), then «Libretto no ha podido empezar en este repo.»; both with `detail` the trimmed stderr, else the trimmed stdout, else «exit {code}», and `fix: 'terminal'`. Ceiling: one test holds a case per clause.
+  Proof: src/main/libretto.test.ts a failed libretto init says why and offers Terminal
+- **W1062** When the person presses «Iniciar Libretto», the screen shall call `libretto.init` once with the picked repo's id, show the button as «Iniciando…» and disabled until main answers, and on `{ ok: true }` read the repo's state and the chips' counts again, so the text box and «En cola» show and «Iniciar Libretto» is gone. If the person picks another repo before the answer (even coming back to the same one), the busy state and any init Problem are cleared and the late answer is dropped; a repo change also clears an init Problem already shown. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts a repo without Libretto offers to start it
+  Proof: src/renderer/libretto.test.ts an Iniciar Libretto answer after a repo change is dropped
+- **W1063** If starting Libretto fails, then the screen shall show under the button a `Problem` with main's sentence, «El repo sigue sin Libretto.», «Abrir en Terminal», which opens Terminal at the repo, and main's `detail` folded under «Ver detalle»; if the IPC call rejects, «No he podido iniciar Libretto.», «El repo sigue sin Libretto.», «Volver a intentar», which calls `libretto.init` again, and the rejection folded as W654; the button stays. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts a failed Iniciar Libretto is a problem with its fix

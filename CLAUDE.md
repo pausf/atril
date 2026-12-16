@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`copy-diagnostics` (13 Dec, W1020–W1024, S31 amended): Ajustes' «Diagnóstico» copies a plain-text report (versions, doctor tools,
-hooks, tmux, works by session name, services yes/no, language/theme); built from fixed words only, so no token, e-mail or path can reach it.
+`init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
+person's own `libretto init` (login PATH; Atril bundles no binary) and re-reads; a failure is a Problem with Terminal.
 
 ## Next
 

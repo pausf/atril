@@ -820,3 +820,12 @@ spec-reviewer: the work line's name came from `record.session` while «alive» w
 
 ## 2026-12-13 · copy-diagnostics · 6→7
 work-reviewer: nothing against the contract (CLAUDE.md «Last landed» is the landing's). Gates green: typecheck, lint, 158 files and 831 tests, no flake.
+
+## 2026-12-13 · init-libretto · 4→5
+spec-reviewer: W1060's unknown-id clause was proved by a main test that could not reach the id lookup (it lived in `index.ts`); the real-CLI case was skipped silently where the CLI is absent; a risk named `~/.local/bin` missing from a PATH that `loginPath` always appends; a foreign-layout repo always refused had no decision; a repo change during init had no rule. Fixed in the document: the id is resolved in `initLibretto`, a fake CLI proves every clause and the real one is an extra check, the foreign layout keeps the button and folds the CLI's words. Rule: a clause's proof must be able to reach the code that decides it; move the decision or the proof.
+
+## 2026-12-13 · init-libretto · 6→7
+work-reviewer: the stale-answer guard compared repo ids, so api → ops → api while init ran let the old answer through (seen red); now a press counter bumped on every repo change. Also a Problem already shown before a repo change had no assertion (added). Rule: a guard against stale async answers counts presses, not the identity of what is shown.
+
+## 2026-12-13 · init-libretto · real app
+`libretto` is not bundled: the app reaches the person's own CLI through the login PATH. Driven over CDP with two temp repos (one bare, one with a `specs/` folder): the real `libretto init` ran in the first and left `?? .agents/`; the second showed the CLI's refusal folded under «Ver detalle».
