@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `spec-check-button` (9 Dec, W950–W963): Libretto's «Comprobar specs» runs the bundled `spec-drift --trace`/`--ears` from main
 and lists orphans, criteria without `Proof:` and non-EARS ones with a Finder button per file, or «Las specs están al día»; failures are Problems (ripgrep installs from Terminal).
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript), accent and «Compactar» from 90 %.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.
