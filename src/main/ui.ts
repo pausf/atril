@@ -28,6 +28,10 @@ function clean(raw: unknown): UiState {
   if (typeof r['bigDismissed'] === 'object' && r['bigDismissed'] !== null) {
     for (const [k, v] of Object.entries(r['bigDismissed'])) if (Number.isInteger(v) && (v as number) > 0) big[k] = v as number
   }
+  const ok: Record<string, true> = {}
+  if (typeof r['assumedOk'] === 'object' && r['assumedOk'] !== null) {
+    for (const [k, v] of Object.entries(r['assumedOk'])) if (k !== '' && v === true) ok[k] = true
+  }
   const last = crashLast(r['crashLast'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
@@ -39,6 +43,7 @@ function clean(raw: unknown): UiState {
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] !== '' ? { librettoRepo: r['librettoRepo'] } : {}),
     ...(Object.keys(big).length > 0 ? { bigDismissed: big } : {}),
+    ...(Object.keys(ok).length > 0 ? { assumedOk: ok } : {}),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {})
   }
@@ -55,7 +60,7 @@ export async function readUi(): Promise<UiState> {
 // Patches are serialised: two quick fold clicks must not overwrite each other.
 let queue: Promise<unknown> = Promise.resolve()
 
-/** `folded` and `bigDismissed` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
+/** `folded`, `bigDismissed` and `assumedOk` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
@@ -64,6 +69,8 @@ export function patchUi(patch: unknown): Promise<UiState> {
     p.folded = { ...current.folded, ...clean({ folded: incoming }).folded }
     const big = { ...current.bigDismissed, ...clean({ bigDismissed: (patch as { bigDismissed?: unknown } | null)?.bigDismissed }).bigDismissed }
     if (Object.keys(big).length > 0) p.bigDismissed = big
+    const ok = { ...current.assumedOk, ...clean({ assumedOk: (patch as { assumedOk?: unknown } | null)?.assumedOk }).assumedOk }
+    if (Object.keys(ok).length > 0) p.assumedOk = ok
     await mkdir(atrilHome(), { recursive: true })
     const tmp = `${file()}.tmp`
     await writeFile(tmp, JSON.stringify(p, null, 2))

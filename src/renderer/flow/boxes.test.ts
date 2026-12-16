@@ -52,9 +52,10 @@ describe('boxes timeline', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api, user } = await boot(building)
     await screen.findByRole('list', { name: 'Casillas del checklist' })
+    await user.click(within(timeline()).getByRole('button', { name: '✓ 2 casillas hechas' }))
 
     // Closed boxes folded (buttons), the current one open, the first 3 pending greyed and «+2 más» for the rest.
-    const rows = Array.from(timeline().children)
+    const rows = Array.from(timeline().children).slice(1)
     expect(rows.map((r) => r.className.split(' ').filter((c) => ['d', 'c', 'p'].includes(c)).join(''))).toEqual(['d', 'd', 'c', 'p', 'p', 'p', ''])
     expect(rows.at(-1)!.textContent).toBe('+2 más')
     expect(within(timeline()).queryByText('photo')).not.toBeNull()
@@ -102,13 +103,53 @@ describe('boxes timeline', () => {
     expect(early.api.flowApi.boxes).not.toHaveBeenCalled()
   })
 
+  it('done boxes fold into one line', async () => {
+    await (async () => {
+      const { user } = await boot(building)
+      const list = await screen.findByRole('list', { name: 'Casillas del checklist' })
+      // Folded by default: one line first, the current box right under it.
+      const fold = within(list).getByRole('button', { name: '✓ 2 casillas hechas' })
+      expect(fold.getAttribute('aria-expanded')).toBe('false')
+      expect(fold.closest('li')).toBe(list.firstElementChild)
+      expect(fold.closest('li')!.className).toBe('fx-done')
+      expect((list.children[1] as HTMLElement).className).toContain('c')
+      expect(within(list).queryByRole('button', { name: /ranges in main/ })).toBeNull()
+      expect(within(list).queryByRole('button', { name: /the steps/ })).toBeNull()
+
+      // Pressed: the closed boxes, each its own folded button, between the line and the current box.
+      await user.click(fold)
+      expect(fold.getAttribute('aria-expanded')).toBe('true')
+      const shown = Array.from(list.children).slice(1, 3) as HTMLElement[]
+      expect(shown.map((li) => li.className)).toEqual(['fx-bx d', 'fx-bx d'])
+      expect(within(shown[0]!).getByRole('button', { name: /ranges in main/ }).getAttribute('aria-expanded')).toBe('false')
+      expect(within(shown[1]!).getByRole('button', { name: /the steps/ })).toBeTruthy()
+
+      // Pressed again: hidden.
+      await user.click(fold)
+      expect(fold.getAttribute('aria-expanded')).toBe('false')
+      expect(within(list).queryByRole('button', { name: /ranges in main/ })).toBeNull()
+    })()
+    cleanup()
+
+    // One closed box reads singular.
+    await boot(building, { total: 2, boxes: [boxes.boxes[0]!, boxes.boxes[2]!] })
+    expect(within(await screen.findByRole('list', { name: 'Casillas del checklist' })).getByRole('button', { name: '✓ 1 casilla hecha' })).toBeTruthy()
+    cleanup()
+
+    // No closed box: no line.
+    await boot(building, { total: 2, boxes: [boxes.boxes[2]!, pending(3, 'ampliar')] })
+    const list = await screen.findByRole('list', { name: 'Casillas del checklist' })
+    expect(list.querySelector('.fx-done')).toBeNull()
+    expect(within(list).queryByRole('button', { name: /casilla/ })).toBeNull()
+  })
+
   it('the live diff shows even when it answers slower than the 3 s poll', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api, user } = await boot(building)
     const slow = vi.mocked(api.flowApi.boxDiff)
     slow.mockImplementation(() => new Promise((ok) => setTimeout(() => ok(DIFF), 8000)))
     await screen.findByRole('list', { name: 'Casillas del checklist' })
-    const now = Array.from(timeline().children)[2] as HTMLElement
+    const now = Array.from(timeline().children)[1] as HTMLElement
     await user.click(within(now).getByRole('button', { name: /e\.ts/ }))
     // One second at a time: each poll lands before the diff answers.
     for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(1000))
@@ -118,7 +159,8 @@ describe('boxes timeline', () => {
   it('the code can be seen large in the centre', async () => {
     const { api, user } = await boot(building, boxes, true)
     // The checklist arrives after the first flow read: wait for it instead of racing it.
-    const rows = Array.from((await screen.findByRole('list', { name: 'Casillas del checklist' })).children) as HTMLElement[]
+    await user.click(within(await screen.findByRole('list', { name: 'Casillas del checklist' })).getByRole('button', { name: '✓ 2 casillas hechas' }))
+    const rows = Array.from(timeline().children).slice(1) as HTMLElement[]
     const host = document.querySelector('.xterm-host')!
     expect(host.closest('[hidden]')).toBeNull()
 

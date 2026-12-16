@@ -46,7 +46,7 @@ describe('doctor chip', () => {
 
   it('no problems means no chip', async () => {
     render(createElement(TopBar, { problems: [] }))
-    await screen.findByText('Jira: sin conectar')
+    await waitFor(() => expect(window.atril.settings.jira.status).toHaveBeenCalled())
     expect(screen.queryByText(/por instalar/)).toBeNull()
   })
 

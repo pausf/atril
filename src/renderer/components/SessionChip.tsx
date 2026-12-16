@@ -24,17 +24,16 @@ export function SessionChip({ refreshOn }: { refreshOn?: unknown }) {
       .catch(() => setStatus({ saved: false }))
   }, [refreshOn])
 
-  if (status === null) return null
-  const label = status.saved ? status.account || 'Jira' : t('Jira: not connected')
+  // W720: with no token the sidebar's Jira card is the one that says so.
+  if (status === null || !status.saved) return null
+  const label = status.account || 'Jira'
   return (
     <button className="chip session" data-tour="session" onClick={openSettings} title={t('Your session · Settings')}>
-      {status.saved && (
-        <span className="avatar" aria-hidden>
-          {status.avatar ? <img src={status.avatar} alt="" /> : initials(label)}
-        </span>
-      )}
+      <span className="avatar" aria-hidden>
+        {status.avatar ? <img src={status.avatar} alt="" /> : initials(label)}
+      </span>
       <span className="who">{label}</span>
-      {status.saved && <span className="tag">Jira</span>}
+      <span className="tag">Jira</span>
     </button>
   )
 }

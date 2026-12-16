@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `current-box-closes` (9 Dec, idea «Casilla actual y lo que la cierra», W970–W977): the current box says «Cierra W640, W641»; hovering or pressing an id shows its
 criterion's text (from the change's proposal, else `.agents/specs`); the `Closes:` segment leaves the box's own line.
 
-Before it, `compact-needs-you` (9 Dec, finding #40, W800–W802, W76/W309/W644/W647 amended): a needs-you row in the sidebar is one amber line
-(«Te pregunta algo · Responder ›», «Te pide permiso», «Ha terminado su turno») that selects the work; the full card lives in the strip and «Todos».
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.
@@ -33,6 +30,8 @@ Before it, `compact-needs-you` (9 Dec, finding #40, W800–W802, W76/W309/W644/W
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
 ## Working rules

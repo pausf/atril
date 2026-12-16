@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import type { CiState, ForgeId, MrItem, MrListName, MrScoreState, NetFix } from '../../preload/api'
 import { FoldSection } from '../components/Fold'
 import { Problem, fixLabel } from '../components/Problem'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
@@ -84,12 +85,11 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   stepRef.current = (d) => (at >= 0 ? order[at + d] : undefined)
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
-      <h1>
-        {t('MR')}
+      <ScreenHeader title={t('MR')} lead={opened ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
         <button className="refresh" onClick={() => void refresh()} disabled={loading}>
           {loading ? t('Updating…') : t('Refresh')}
         </button>
-      </h1>
+      </ScreenHeader>
       {merged && (
         <p className="f-note mr-merged" role="status">
           {t('Merged: {title}', { title: merged.title })}
@@ -98,7 +98,6 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
       {merged?.list && (
         <Problem what={merged.list.error} cant={t('I cannot show you your MRs up to date.')} fix={fixLabel(t, merged.list.fix)} onFix={merged.list.fix === 'settings' ? openSettings : () => void refresh()} detail={merged.list.detail} />
       )}
-      {!opened && <p className="lead">{t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}</p>}
       {result?.errors.map((e) => (
         <Problem
           key={e.forge}

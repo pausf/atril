@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { createElement } from 'react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { QuickAnswer } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+beforeEach(() => mockSystemTheme(false))
+afterEach(cleanup)
+
+// jsdom cannot mount xterm: every row is stopped in tmux terms, and the state files say which still live.
+const data = () => ({
+  workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false), workspace('aaaaaaa3', 'PF-3', false), workspace('aaaaaaa4', 'PF-4', false), workspace('aaaaaaa5', 'PF-5', false)],
+  states: { aaaaaaa1: 'working', aaaaaaa2: 'done', aaaaaaa3: 'working', aaaaaaa4: 'stopped', aaaaaaa5: 'done' } as const,
+  contexts: {
+    aaaaaaa1: { percent: 78, window: 200_000 },
+    aaaaaaa2: { percent: 92, window: 200_000 },
+    aaaaaaa3: { percent: 69, window: 200_000 },
+    aaaaaaa4: { percent: 95, window: 200_000 }
+  }
+})
+
+const row = (branch: string): HTMLElement =>
+  Array.from(document.querySelectorAll<HTMLElement>('.ws-item')).find((i) => i.querySelector('.ws-branch')?.textContent === branch)!
+
+const rule = (selector: string): string => {
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+  const at = css.indexOf(`\n${selector} {`)
+  return at < 0 ? '' : css.slice(at, css.indexOf('}', at))
+}
+
+describe('context meter', () => {
+  it('the row shows the context only from 70 %', async () => {
+    const api = mockApi(data())
+    render(createElement(App))
+    await screen.findByText('PF-5')
+    await waitFor(() => expect(row('PF-1').querySelector('.ws-ctx')?.textContent).toBe('Contexto 78 %'))
+    expect(row('PF-1').querySelector('.ws-ctx')?.classList.contains('full')).toBe(false)
+    expect(within(row('PF-1')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+
+    expect(row('PF-2').querySelector('.ws-ctx.full')?.textContent).toBe('Contexto 92 %')
+    const button = within(row('PF-2')).getByRole('button', { name: 'Compactar el contexto de PF-2' })
+    expect(button.textContent).toBe('Compactar')
+    // In the footer, before «Cerrar trabajo».
+    expect(Array.from(button.closest('.ws-foot')!.querySelectorAll('button')).map((b) => b.className)).toEqual(['ws-compact', 'ws-close'])
+
+    // Below 70, a stopped work, no reading.
+    expect(row('PF-3').querySelector('.ws-ctx')).toBeNull()
+    expect(row('PF-4').querySelector('.ws-ctx')).toBeNull()
+    expect(within(row('PF-4')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+    expect(row('PF-5').querySelector('.ws-ctx')).toBeNull()
+
+    // A push moves the row.
+    act(() => api.pushContext('aaaaaaa5', { percent: 71, window: 1_000_000 }))
+    await waitFor(() => expect(row('PF-5').querySelector('.ws-ctx')?.textContent).toBe('Contexto 71 %'))
+    act(() => api.pushContext('aaaaaaa2', null))
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-ctx')).toBeNull())
+    expect(within(row('PF-2')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+
+    expect(rule('.ws-ctx')).toContain('color: var(--sub)')
+    expect(rule('.ws-ctx.full')).toContain('color: var(--you-text)')
+  })
+
+  it('compact sends once and shows a refusal', async () => {
+    const user = userEvent.setup()
+    let answer!: (a: QuickAnswer) => void
+    const api = mockApi({ ...data(), remove: { aaaaaaa2: { error: 'Tiene cambios sin commitear.' } }, compact: () => new Promise<QuickAnswer>((r) => (answer = r)) })
+    render(createElement(App))
+    await screen.findByText('PF-5')
+    const button = await within(row('PF-2')).findByRole('button', { name: 'Compactar el contexto de PF-2' })
+    await user.click(button)
+    expect(button.textContent).toBe('Compactando…')
+    expect((button as HTMLButtonElement).disabled).toBe(true)
+    await user.click(button)
+    expect(api.statusApi.compact).toHaveBeenCalledTimes(1)
+    expect(api.statusApi.compact).toHaveBeenCalledWith('aaaaaaa2')
+
+    await act(async () => answer({ error: 'Ese agente no está esperando en su prompt: compacta cuando acabe su turno.' }))
+    const problem = await within(row('PF-2')).findByRole('alert')
+    expect(problem.textContent).toContain('Ese agente no está esperando en su prompt: compacta cuando acabe su turno.')
+    expect(problem.textContent).toContain('Su contexto sigue como estaba.')
+    // No fix button: only «Cerrar aviso».
+    expect(within(problem).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cerrar aviso'])
+    expect(button.textContent).toBe('Compactar')
+    expect((button as HTMLButtonElement).disabled).toBe(false)
+
+    // The close refusal (W135) shows beside it; neither replaces the other.
+    await user.click(within(row('PF-2')).getByRole('button', { name: 'Cerrar trabajo PF-2' }))
+    await waitFor(() => expect(within(row('PF-2')).getAllByRole('alert')).toHaveLength(2))
+    const [first, second] = within(row('PF-2')).getAllByRole('alert')
+    expect(first!.textContent).toContain('Su contexto sigue como estaba.')
+    expect(second!.textContent).toContain('Tiene cambios sin commitear.')
+    await user.click(within(second!).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(within(row('PF-2')).getAllByRole('alert')).toHaveLength(1)
+
+    await user.click(within(problem).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
+
+    // Gone: «Volver a abrir», as the composer's.
+    await user.click(button)
+    await act(async () => answer({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' }))
+    const gone = await within(row('PF-2')).findByRole('alert')
+    expect(gone.textContent).toContain('No se pudo enviar: ese trabajo ya no está')
+    expect(gone.textContent).toContain('Su contexto sigue como estaba.')
+    expect(within(gone).getByRole('button', { name: 'Volver a abrir' })).toBeTruthy()
+
+    // Pressing again clears the last refusal; sent: no Problem.
+    await user.click(button)
+    expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
+    await act(async () => answer({ ok: true }))
+    expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
+  })
+})

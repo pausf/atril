@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
 import { fixLabel as netFixLabel, Problem } from '../components/Problem'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
 import { QaBug } from './QaBug'
@@ -210,172 +211,169 @@ export function QaScreen({ workspaces, selected, pending, setPending, openSettin
 
   return (
     <section className="tasks-screen qa-screen" data-tour="qa">
-      <div className="lbw">
-        <h1>{t('QA')}</h1>
-        <p className="lead">{t('Test live what each work builds, in a browser or an emulator.')}</p>
-        {list.length === 0 && <div className="empty">{t('Open a work to test it.')}</div>}
-        {list.length > 0 && (
-          <div className="qa-cards" role="group" aria-label={t('Works')}>
-            {list.map((w) => (
-              <button key={w.id} type="button" className={`qa-card${reports[w.id] && !reports[w.id]!.target ? ' off' : ''}`} aria-pressed={w.id === id} onClick={() => setPicked(w.id)}>
-                <b>{w.jiraKey ?? w.branch}</b> <span>{w.id in reports ? platformLabel(t, reports[w.id]?.target?.platform) : ''}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {ws && report && (
-          <>
-            {report.targets.length > 1 && (
-              <div className="qat-tabs" role="group" aria-label={t('Targets')}>
-                {report.targets.map((x) => (
-                  <button key={x.key} type="button" className="qat-tab" aria-pressed={x.key === report.target?.key} disabled={busy} onClick={() => void choose(x.key)}>
-                    {targetLabel(t, x)}
-                  </button>
-                ))}
-              </div>
-            )}
-            {report.target ? (
-              <p className="qat-why">
-                <span>{report.target.why}</span>
-                {report.target.source === 'manual' && (
-                  <button type="button" className="btn" onClick={() => void unmanual(report.target!.key)}>
-                    {t('Remove')}
-                  </button>
-                )}
-                <span className="qa-sp" />
-                {!picking && (
-                  <button type="button" className="btn" onClick={() => setPicking(true)}>
-                    {t('Pick by hand')}
-                  </button>
-                )}
-              </p>
-            ) : (
-              <div className="qat-none">
-                <b>{t('I do not know how to open this project')}</b>
-                <p>{t("I looked for package.json with dev, start or preview, Expo's app.json, pubspec.yaml, settings.gradle, .xcodeproj or Package.swift, at the root and two levels down")}</p>
-                {!picking && (
-                  <button type="button" className="btn p" onClick={() => setPicking(true)}>
-                    {t('Pick by hand')}
-                  </button>
-                )}
-              </div>
-            )}
-            {report.note && <p className="qat-note">{report.note}</p>}
-            {picking && id && (
-              <QaPick
-                workspaceId={id}
-                onCancel={() => setPicking(false)}
-                onSaved={(r) => {
-                  applyTargets(id, r)
-                  setPicking(false)
-                  setProblem(null)
-                }}
-              />
-            )}
-            <div className="qa-bar">
-              <div className="qa-grow">
-                <b>{report.target ? targetLabel(t, report.target) : platformLabel(t, null)}</b>
-                <span>{report.change ? t('Change: {change}', { change: report.change }) : t('No open change')}</span>
-              </div>
-              {status?.live && <span className="qa-live">● {t('live')}</span>}
-              <button type="button" className="btn" disabled={busy || report.criteria.length === 0} onClick={() => void retest(null)}>
-                {t('Test all again')}
-              </button>
-              {status && (status.live || report.target) && (
-                <button type="button" className={status.live ? 'btn' : 'btn p'} disabled={busy} onClick={() => void press()}>
-                  {status.live ? t('Stop QA') : t('Test live')}
+      <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
+      {list.length === 0 && <div className="empty">{t('Open a work to test it.')}</div>}
+      {list.length > 0 && (
+        <div className="qa-cards" role="group" aria-label={t('Works')}>
+          {list.map((w) => (
+            <button key={w.id} type="button" className={`qa-card${reports[w.id] && !reports[w.id]!.target ? ' off' : ''}`} aria-pressed={w.id === id} onClick={() => setPicked(w.id)}>
+              <b>{w.jiraKey ?? w.branch}</b> <span>{w.id in reports ? platformLabel(t, reports[w.id]?.target?.platform) : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {ws && report && (
+        <>
+          {report.targets.length > 1 && (
+            <div className="qat-tabs" role="group" aria-label={t('Targets')}>
+              {report.targets.map((x) => (
+                <button key={x.key} type="button" className="qat-tab" aria-pressed={x.key === report.target?.key} disabled={busy} onClick={() => void choose(x.key)}>
+                  {targetLabel(t, x)}
+                </button>
+              ))}
+            </div>
+          )}
+          {report.target ? (
+            <p className="qat-why">
+              <span>{report.target.why}</span>
+              {report.target.source === 'manual' && (
+                <button type="button" className="btn" onClick={() => void unmanual(report.target!.key)}>
+                  {t('Remove')}
+                </button>
+              )}
+              <span className="qa-sp" />
+              {!picking && (
+                <button type="button" className="btn" onClick={() => setPicking(true)}>
+                  {t('Pick by hand')}
+                </button>
+              )}
+            </p>
+          ) : (
+            <div className="qat-none">
+              <b>{t('I do not know how to open this project')}</b>
+              <p>{t("I looked for package.json with dev, start or preview, Expo's app.json, pubspec.yaml, settings.gradle, .xcodeproj or Package.swift, at the root and two levels down")}</p>
+              {!picking && (
+                <button type="button" className="btn p" onClick={() => setPicking(true)}>
+                  {t('Pick by hand')}
                 </button>
               )}
             </div>
-            {id && id in mrs && (
-              <div className="qa-mr">
-                {mrs[id] ? (
-                  <>
-                    {published[id] && !postFail && (
-                      <button type="button" className="lnk" onClick={() => void window.atril.mr.open(published[id]!)}>
-                        {t('Published on the MR')}
-                      </button>
-                    )}
-                    <button type="button" className="btn" disabled={posting || preparing} onClick={() => void publish()}>
-                      {preparing ? t('Checking the screenshots…') : published[id] ? t('Publish again') : t('Publish on the MR')}
+          )}
+          {report.note && <p className="qat-note">{report.note}</p>}
+          {picking && id && (
+            <QaPick
+              workspaceId={id}
+              onCancel={() => setPicking(false)}
+              onSaved={(r) => {
+                applyTargets(id, r)
+                setPicking(false)
+                setProblem(null)
+              }}
+            />
+          )}
+          <div className="qa-bar">
+            <div className="qa-grow">
+              <b>{report.target ? targetLabel(t, report.target) : platformLabel(t, null)}</b>
+              <span>{report.change ? t('Change: {change}', { change: report.change }) : t('No open change')}</span>
+            </div>
+            {status?.live && <span className="qa-live">● {t('live')}</span>}
+            <button type="button" className="btn" disabled={busy || report.criteria.length === 0} onClick={() => void retest(null)}>
+              {t('Test all again')}
+            </button>
+            {status && (status.live || report.target) && (
+              <button type="button" className={status.live ? 'btn' : 'btn p'} disabled={busy} onClick={() => void press()}>
+                {status.live ? t('Stop QA') : t('Test live')}
+              </button>
+            )}
+          </div>
+          {id && id in mrs && (
+            <div className="qa-mr">
+              {mrs[id] ? (
+                <>
+                  {published[id] && !postFail && (
+                    <button type="button" className="lnk" onClick={() => void window.atril.mr.open(published[id]!)}>
+                      {t('Published on the MR')}
                     </button>
-                  </>
-                ) : (
-                  <span>{t('Open the MR to publish the QA here.')}</span>
-                )}
-              </div>
-            )}
-            {sheet && report && (
-              <QaSheet
-                rows={sheet.rows}
-                criteria={report.criteria}
-                busy={posting || preparing}
-                fail={sheetFail}
-                onSend={() => void send(sheet.token)}
-                onFix={() => (sheetFail?.fix === 'recheck' ? void publish() : sheetFail?.fix === 'settings' ? openSettings() : void send(sheet.token))}
-                onClose={() => {
-                  setSheet(null)
-                  setSheetFail(null)
-                }}
-              />
-            )}
-            {postFail && (
-              <Problem
-                what={postFail.error}
-                cant={t('The QA did not reach the MR.')}
-                fix={postFail.fix === 'recheck' ? t('Review again') : netFixLabel(t, postFail.fix)}
-                busy={posting}
-                onFix={() => (postFail.fix === 'settings' ? openSettings() : void publish())}
-                detail={postFail.detail ?? ''}
-              />
-            )}
-            {problem && <Problem what={problem.what} cant={problem.cant} fix={fixLabel(t, problem.fix)} detail={problem.detail} busy={busy} onFix={() => void fix(problem)} />}
-            {error && (
-              <p className="qa-err" role="alert">
-                {error}
-              </p>
-            )}
-            {report.criteria.length === 0 ? (
-              <div className="empty">{t('This work has no criteria to test')}</div>
-            ) : (
-              <>
-                <Summary report={report} />
-                <ul className="qa-crits">
-                  {report.criteria.map((c) => (
-                    <Row
-                      key={c.id}
-                      c={c}
-                      entry={entryOf(c.id)}
-                      testing={testing(c.id)}
-                      shots={shots}
-                      onHow={() => setHow(c.id)}
-                      onBug={() => setBug({ id: c.id, fromHow: false })}
-                      onTest={() => void retest(c.id)}
-                      busy={busy}
-                    />
-                  ))}
-                </ul>
-              </>
-            )}
-            <section className="qa-all" aria-labelledby="qa-all-h">
-              <h2 id="qa-all-h">{t('All screenshots')}</h2>
-              {status && status.shots.length > 0 ? (
-                <ul className="qa-shots">
-                  {status.shots.map((s) => (
-                    <li key={s.name}>
-                      <button type="button" title={s.name} aria-label={t('View {name} large', { name: s.name })} onClick={() => setBig(s)}>
-                        <img src={s.src} alt={s.name} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                  )}
+                  <button type="button" className="btn" disabled={posting || preparing} onClick={() => void publish()}>
+                    {preparing ? t('Checking the screenshots…') : published[id] ? t('Publish again') : t('Publish on the MR')}
+                  </button>
+                </>
               ) : (
-                <p className="fmeta">{t('No screenshots yet')}</p>
+                <span>{t('Open the MR to publish the QA here.')}</span>
               )}
-            </section>
-          </>
-        )}
-      </div>
+            </div>
+          )}
+          {sheet && report && (
+            <QaSheet
+              rows={sheet.rows}
+              criteria={report.criteria}
+              busy={posting || preparing}
+              fail={sheetFail}
+              onSend={() => void send(sheet.token)}
+              onFix={() => (sheetFail?.fix === 'recheck' ? void publish() : sheetFail?.fix === 'settings' ? openSettings() : void send(sheet.token))}
+              onClose={() => {
+                setSheet(null)
+                setSheetFail(null)
+              }}
+            />
+          )}
+          {postFail && (
+            <Problem
+              what={postFail.error}
+              cant={t('The QA did not reach the MR.')}
+              fix={postFail.fix === 'recheck' ? t('Review again') : netFixLabel(t, postFail.fix)}
+              busy={posting}
+              onFix={() => (postFail.fix === 'settings' ? openSettings() : void publish())}
+              detail={postFail.detail ?? ''}
+            />
+          )}
+          {problem && <Problem what={problem.what} cant={problem.cant} fix={fixLabel(t, problem.fix)} detail={problem.detail} busy={busy} onFix={() => void fix(problem)} />}
+          {error && (
+            <p className="qa-err" role="alert">
+              {error}
+            </p>
+          )}
+          {report.criteria.length === 0 ? (
+            <div className="empty">{t('This work has no criteria to test')}</div>
+          ) : (
+            <>
+              <Summary report={report} />
+              <ul className="qa-crits">
+                {report.criteria.map((c) => (
+                  <Row
+                    key={c.id}
+                    c={c}
+                    entry={entryOf(c.id)}
+                    testing={testing(c.id)}
+                    shots={shots}
+                    onHow={() => setHow(c.id)}
+                    onBug={() => setBug({ id: c.id, fromHow: false })}
+                    onTest={() => void retest(c.id)}
+                    busy={busy}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+          <section className="qa-all" aria-labelledby="qa-all-h">
+            <h2 id="qa-all-h">{t('All screenshots')}</h2>
+            {status && status.shots.length > 0 ? (
+              <ul className="qa-shots">
+                {status.shots.map((s) => (
+                  <li key={s.name}>
+                    <button type="button" title={s.name} aria-label={t('View {name} large', { name: s.name })} onClick={() => setBig(s)}>
+                      <img src={s.src} alt={s.name} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="fmeta">{t('No screenshots yet')}</p>
+            )}
+          </section>
+        </>
+      )}
       {big && <ShotModal shot={big} onClose={() => setBig(null)} />}
       {how && crit(how) && entryOf(how) && (
         <QaHow
