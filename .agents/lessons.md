@@ -789,3 +789,9 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-09 · current-box-closes · 4→5
+spec-reviewer: a criterion left the last-segment rule, the separator left behind, the shape of the new field, the order of spec files and how W974's «not read again» is observed unsaid; W970 joined three promises. Fixed in the document. Also: `land.py` treats any `(amended` on a criterion's first line as an amendment, so a criterion that merely mentions the word fails the landing with an assert; reword it.
+
+## 2026-12-09 · current-box-closes · 6→7
+Reviewer found nothing (8 cited proofs, 75 tests in 17 files). Drive: a temp git repo + hand-written repos.json/workspaces.json in ATRIL_HOME, Escape to close the first-run tour, then the work's row by its branch name; the work reads «parado» (no tmux), the panel still shows the boxes.
