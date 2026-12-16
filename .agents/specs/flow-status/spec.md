@@ -130,6 +130,11 @@ When review-work has settled the cold reviewer's findings, the work's Libretto p
 - The dot is evidence read from the agent's transcripts (the command, whether it failed, and the runner's output), not what the agent says it did.
 - Nothing is called, sent or written to read it.
 
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- A queued idea (`Queued:` above the first heading of its `proposal.md`) is never a work's «Cambio»: the stage, the documents, the report and every other reader of the current change skip it.
+- «Copiar informe» lists the closed boxes as done and the open boxes as still open; the Outcomes and criteria read as what the change set out to do.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -958,9 +963,9 @@ Aterrizado**.
   its stage within one second.
   Proof: src/main/flow/watch.test.ts agents dir appearing leaves sin libretto
 - **F12** Where several change folders exist, Atril shall show the most recently modified one
-  and list the others.
+  and list the others; a queued folder (W1160) is not a change folder for F1–F12, so a workspace whose only folders are queued reads as F6 or F10 say.
   Proof: src/main/flow/stage.test.ts several changes shows the latest and lists the rest
-
+  Proof: src/main/flow/stage.test.ts a queued idea is not the work's change
 ### Flow documents (add-flow-documents, 9 nov 2026)
 
 - **F13** When the person clicks the Spec or Plan step (F29), Atril shall open a modal over the app with
@@ -1207,21 +1212,23 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 - **W1040** `reportText` shall return Markdown with, in this order:
   (a) `## Work report: {change}` («Informe del trabajo: {change}»);
-  (b) `### What was done` («Qué se hizo») followed by the body of the proposal's `## Outcomes` section as written, then the line `**Criteria**` («Criterios») and one top-level bullet per criterion of `proposal.md` and then of each `spec-*.md` in name order. A criterion starts at a line that begins `- **<capital letters><digits>**` inside that document's `## Verification criteria` section; it ends before the next such line, a blank line, a line starting `#`, or the section's end; each following line that, trimmed, starts `Proof:` becomes a nested bullet `  - Proof: …` under it, and every other line is joined to its text with one space, trimmed.
-  (c) `### Evidence` («Evidencia»), written exactly as
+  (b) `### What it set out to do` («Qué se proponía») followed by the body of the proposal's `## Outcomes` section as written, then the line `**Criteria**` («Criterios») and one top-level bullet per criterion of `proposal.md` and then of each `spec-*.md` in name order. A criterion starts at a line that begins `- **<capital letters><digits>**` inside that document's `## Verification criteria` section; it ends before the next such line, a blank line, a line starting `#`, or the section's end; each following line that, trimmed, starts `Proof:` becomes a nested bullet `  - Proof: …` under it, and every other line is joined to its text with one space, trimmed;
+  (c) `### What was done` («Qué se hizo») followed by one bullet `- <text>` per closed box in checklist order, with `` — `<commit>` `` after it only when it has a closing commit; with boxes and none closed, «No box is closed yet.» («Aún no hay ninguna casilla cerrada.»);
+  (d) `### Still open` («Qué falta») followed by one bullet `- [ ] <text>` per box whose state is not `closed` (`current` and `pending`, the panel's boxes, F36), in checklist order; with every box closed, «Nothing: every box is closed.» («Nada: todas las casillas están cerradas.»);
+  with no boxes at all, (c) and (d) each read «The change has no checklist yet.» («El cambio aún no tiene casillas.»);
+  (e) `### Evidence` («Evidencia»), written exactly as
   ```
   - Boxes closed: 1 of 2
-    - [x] first box — `abc1234`
-    - [ ] second box
   - Commits (2)
     - `abc1234` feat: one
     - `def5678` fix: two
   ```
-  where `{closed} of {total}` («{closed} de {total}», «Casillas cerradas») counts the closed boxes and all the boxes, a closed box gets ``  — `<commit>` `` only when it has a closing commit, and with no commits the second bullet reads `- No commits yet.` («Aún no hay commits.»); with no boxes the first bullet reads `- Boxes closed: 0 of 0` with no nested bullets;
-  (d) `### What was not built` («Qué no se hizo») followed by the text of the proposal's `## Scope boundaries` section from just after its first `**Out:**` (anywhere in a line) to the section's end, trimmed.
+  where `{closed} of {total}` («{closed} de {total}», «Casillas cerradas») counts the closed boxes and all the boxes, with no boxes the first bullet reads `- Boxes closed: 0 of 0`; no box is listed under Evidence any more (they are in (c) and (d)); and with no commits the second bullet reads `- No commits yet.` («Aún no hay commits.»);
+  (f) `### What was not built` («Qué no se hizo») followed by the text of the proposal's `## Scope boundaries` section from just after its first `**Out:**` (anywhere in a line) to the section's end, trimmed.
   Sections are cut at `## ` lines outside ``` fences; lines inside a fence are never read as a criterion. A part the documents lack (no `proposal.md`, no Outcomes, no criterion, no `**Out:**`) reads «The change document does not say.» («El documento del cambio no lo dice.») in its place. The fixed texts follow main's language (`t()`). Ceiling: one test holds a case per clause, in English and in Spanish.
   Proof: src/main/flow/report.test.ts the report holds what was done, its evidence and what was left out
   Proof: src/main/flow/report.test.ts a change document without sections says so
+  Proof: src/main/flow/report.test.ts the report tells closed boxes from open ones
 - **W1041** When the window calls `flow.report(workspaceId)`, main shall find that work as the flow panel does (`flowWorkspace`: a review session is not one), take its newest change folder (the panel's «Cambio:»), build W1040 from that folder's `proposal.md` and `spec-*.md`, its boxes as the panel reads them over W303's base, and the work's own commits — `git log --first-parent --no-merges --reverse` from that base to `HEAD`, so commits brought in by merging the base branch are left out — each as its sha cut to 7 characters and its subject; write it to the clipboard and answer `{ copied: true }`; the window never receives the text. It shall answer `{ error: «I could not copy the report.» («No he podido copiar el informe.»), detail }` and not write the clipboard when the work is not found (detail «no work <id>»), it has no change folder (detail «no change in .agents/changes»), `git log` exits non-zero (detail its stderr, trimmed), or reading or writing throws (detail the message). It runs only `git` (no `claude`), sends nothing to the agent and leaves the work's tree as it was (`git status --porcelain` unchanged). The handler lives in `src/main/index.ts` (workspaces' `Governs:`) as wiring only, as W854's field did for the panel (assumed). Ceiling: one test holds a case per clause.
   Proof: src/main/flow/report.test.ts copying writes the clipboard and answers only whether it worked
   Proof: src/main/flow/report.test.ts a copy that cannot be made says why and leaves the clipboard alone
@@ -1257,3 +1264,9 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/newtests.test.ts a failed listing shows a problem that retries
   Proof: src/renderer/flow/newtests.test.ts an error then a null answer leaves nothing, and a rejected ask is a problem
   Proof: src/renderer/flow/newtests.test.ts volver a intentar asks at once even while a poll ask is pending
+
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- **W1160** `changeFolders(dir)` shall leave out every folder whose `proposal.md` is queued by `isQueued(text)`, exported from `stage.ts` and the only definition (`librettoState` and `startQueued` use it too): the text before its first line starting `## ` (the whole text when it has none; a fence is not looked at, as today) holds a line `Queued: YYYY-MM-DD` with only spaces or tabs around the date. With `{ queued: true }` it shall list them too, and only `librettoState` asks for that. A folder with no `proposal.md`, or with `Queued:` below its first heading, is listed. Every reader of a work's current change takes it from `changeFolders` (stage, documents `readDocs`, the report W1041, QA criteria, the «while away» card, the lens review's ask, the panel's `currentChange`). Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/stage.test.ts change folders leave queued ideas out unless asked
+  Proof: src/main/flow/report.test.ts a queued idea is never the reported change

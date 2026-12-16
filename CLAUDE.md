@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`qa-status-flow` (16 Dec, W1160–W1167): queued ideas are no work's «Cambio»; a turn before the checklist «te necesita»;
+an idle agent «en espera»; the report splits done from open; no «claude» in the header; «Todos» in sidebar order with context.
 
 ## Next
 
@@ -34,6 +34,7 @@ agent's transcript runs: red then green, only green, or red; none when no run na
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
+- `idle` (W1162): no real Claude Code hook at start-up or `--continue` before a first message.
 
 ## Working rules
 

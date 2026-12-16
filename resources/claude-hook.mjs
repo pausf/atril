@@ -222,7 +222,6 @@ try {
   }
   let line = summarise(event, payload, readTail)
 
-
   const dir = join(home, 'state')
   mkdirSync(dir, { recursive: true })
   const stateFile = join(dir, `${name}.json`)
