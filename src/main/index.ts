@@ -71,6 +71,7 @@ import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
+import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
 import { createNotifier, parseNcprefs } from './notify'
 import { patchUi, readUi } from './ui'
@@ -810,6 +811,7 @@ app.whenReady().then(async () => {
   })
   const report = createReport({ find: (id) => flowWorkspace(id, run), base: (ws) => workBase(ws, run), run, write: (text) => clipboard.writeText(text) })
   ipcMain.handle('atril:flow:report', (_e, id: unknown) => report.copy(String(id)))
+  ipcMain.handle('atril:flow:tests', (_e, id: unknown) => (typeof id === 'string' ? redGreen.tests(id, run) : null))
   ipcMain.handle('atril:flow:save', async (_e, id: string, change: unknown, name: unknown, text: unknown, mtimeMs: unknown) => {
     const ws = await flowWorkspace(id, run)
     if (!ws || typeof change !== 'string' || typeof name !== 'string' || typeof text !== 'string' || typeof mtimeMs !== 'number') {

@@ -105,6 +105,7 @@ const api: AtrilApi = {
     boxes: (id) => ipcRenderer.invoke('atril:flow:boxes', id),
     boxDiff: (id, index, path) => ipcRenderer.invoke('atril:flow:boxdiff', id, index, path),
     report: (id) => ipcRenderer.invoke('atril:flow:report', id),
+    tests: (id) => ipcRenderer.invoke('atril:flow:tests', id),
     onChange: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, stage: FlowStage): void => cb(id, stage)
       ipcRenderer.on('atril:flow:changed', h)

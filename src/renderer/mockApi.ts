@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LessonsState, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -40,6 +40,7 @@ interface Options {
   boxes?: FlowBoxes
   /** What flow.boxDiff answers. */
   boxDiff?: string
+  tests?: NewTests | null
   /** Connected forges, by id; missing means not connected. */
   forges?: Partial<Record<ForgeId, ForgeStatus>>
   /** What the folder picker answers when the person adds a repo. */
@@ -501,6 +502,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       save: vi.fn(async (): Promise<{ mtimeMs: number } | { error: string } | { conflict: true }> => ({ mtimeMs: 2 })),
       boxes: vi.fn(async (): Promise<FlowBoxes> => o.boxes ?? { boxes: [], total: (o.changes ?? []).reduce((n, f) => n + f.added + f.removed, 0) }),
       boxDiff: vi.fn(async () => o.boxDiff ?? ''),
+      tests: vi.fn(async (): Promise<NewTests | null> => o.tests ?? { files: [] }),
       report: vi.fn(async (): Promise<{ copied: true } | { error: string; detail?: string }> => ({ copied: true }))
     },
     libretto: {

@@ -45,6 +45,7 @@
   --you-text: #8a5a00;
   --ask-bg: #fff8ec;
   --bad: #ff3b30;
+  --ok: #34c759;
   --bad-text: #c4281c;
   --bad-bg: #ffefee;
   --ok-bg: #f2fbf4;
@@ -115,6 +116,7 @@
   --you-text: #ffb340;
   --ask-bg: #3b342b;
   --bad: #ff453a;
+  --ok: #30d158;
   --bad-text: #ff8f86;
   --bad-bg: #3d1f1d;
   --ok-bg: #16301f;
@@ -166,6 +168,7 @@
   --you-text: #3e6596;
   --ask-bg: #f2f5f8;
   --bad: #9f4d48;
+  --ok: #4c7f57;
   --bad-text: #984742;
   --bad-bg: #feebe9;
   --ok-bg: #ebf8ec;
@@ -205,6 +208,7 @@
   --you-text: #97c1f7;
   --ask-bg: #1c2026;
   --bad: #c06a64;
+  --ok: #79ad84;
   --bad-text: #e59b94;
   --bad-bg: #381e1c;
   --ok-bg: #17261a;
@@ -2956,6 +2960,46 @@ kbd {
 .fa-sent {
   margin: 0 0 4px;
   color: var(--sub);
+}
+.ftests {
+  margin: 8px 0 6px;
+  font-size: 12.5px;
+}
+.ftests ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ftests li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding-left: 14px;
+}
+.ftests li:has(.rg) {
+  padding-left: 0;
+}
+.rg-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+.rg {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.rg.green {
+  background: var(--ok);
+}
+.rg.red {
+  background: var(--bad);
+}
+.rg.both {
+  background: linear-gradient(90deg, var(--bad) 50%, var(--ok) 50%);
 }
 .fa-row {
   display: grid;

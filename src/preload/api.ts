@@ -996,6 +996,15 @@ export interface FlowBoxes {
   total: number
 }
 
+/** W1123: what the agent's own test runs showed for a new test file. */
+export type TestSeen = 'red-green' | 'green' | 'red'
+export interface NewTest {
+  path: string
+  seen: TestSeen | null
+}
+/** W1124: the work's new test files, or why they could not be listed. */
+export type NewTests = { files: NewTest[] } | { error: string; detail: string }
+
 export interface FlowDocs {
   change: string
   files: FlowDoc[]
@@ -1098,6 +1107,8 @@ export interface FlowApi {
   boxDiff(workspaceId: string, index: number, path: string): Promise<string>
   /** W1041: main builds the work report and writes the clipboard; the window never receives the text. */
   report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
+  /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
+  tests(workspaceId: string): Promise<NewTests | null>
 }
 
 export interface UsageWindow {

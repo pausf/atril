@@ -850,3 +850,12 @@ spec-reviewer: the retro would open from the default ref while the screen showed
 
 ## 2026-12-14 · lessons-view · 6→7
 work-reviewer: proofs covered less than their criteria (one of three positions; «go to it» checked only the screen, not the work; named colours passed the hex/rgb regex), CRLF bodies kept `\r`, and a Retro pressed before switching repo stayed busy and later jumped to the old repo's work. Fixed with assertions seen red by mutation, CRLF normalised, a repo-scoped counter. Rule: an async button on a screen with a repo picker needs a counter like the screen's own `latest`.
+
+## 2026-12-16 · red-green-seen · 4→5
+spec-reviewer: a background Bash start (`Command running in background…`, no `is_error`) would have read as a passing run; `\bvitest\b` anywhere in a command made `git commit -m "vitest …"` a green run; `failed` as a substring turned `failed-login.test.ts` red in any failing run; «only appended bytes» named a step, not an effect. Rule: a rule that reads tool output must say what a background start, a quoted word and a file's own name do, and an «only reads X» promise names the change it cannot see (bytes rewritten in place).
+
+## 2026-12-16 · red-green-seen · 6→7
+work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the section went silent with no Problem (copied from `useBoxes`, which still has it); «Volver a intentar» was swallowed by the same flag while a poll ask hung; a linked folder inside `tool-results/` passed an `lstat` of the last segment only. All fixed and seen red. Rule: a busy guard is cleared on rejection too, and a button that promises «at once» bypasses the poll's guard and keeps only the newest answer.
+
+## 2026-12-16 · red-green-seen · real app
+A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
