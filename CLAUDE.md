@@ -8,7 +8,10 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
+`work-report` (13 Dec, W1040–W1043, F32/W55 amended): «Copiar informe» on the panel's «Cambio:» line (or palette)
+copies a Markdown report: outcomes, criteria, proofs, boxes, commits, the Out text. Built in main, no Claude.
+
+Before it, `init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
 person's own `libretto init` (login PATH; Atril bundles no binary) and re-reads; a failure is a Problem with Terminal.
 
 ## Next

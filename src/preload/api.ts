@@ -1076,6 +1076,8 @@ export interface FlowApi {
   boxes(workspaceId: string): Promise<FlowBoxes>
   /** F37: one file's diff over one box's range; empty for anything outside it. */
   boxDiff(workspaceId: string, index: number, path: string): Promise<string>
+  /** W1041: main builds the work report and writes the clipboard; the window never receives the text. */
+  report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
 }
 
 export interface UsageWindow {

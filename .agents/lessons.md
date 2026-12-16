@@ -829,3 +829,12 @@ work-reviewer: the stale-answer guard compared repo ids, so api → ops → api 
 
 ## 2026-12-13 · init-libretto · real app
 `libretto` is not bundled: the app reaches the person's own CLI through the login PATH. Driven over CDP with two temp repos (one bare, one with a `specs/` folder): the real `libretto init` ran in the first and left `?? .agents/`; the second showed the CLI's refusal folded under «Ver detalle».
+
+## 2026-12-13 · work-report · 4→5
+spec-reviewer: W1042 put a button on the «Cambio» line that F32 and its `panel.test.ts` assertion («no buttons on that `.fmeta`») forbid; `{total}` could be read as `FlowBoxes.total` (changed lines, not boxes); «the paragraph that starts `**Out:**`» missed this repo's `**In:** … **Out:** …` lines; `--no-merges` alone kept the base branch's commits brought in by a merge. All settled before tests (F32 amended, `--first-parent`, a literal Markdown example in W1040). Rule: before adding a control to an existing line, `rg` the specs and tests for what that line promises not to hold.
+
+## 2026-12-13 · work-report · 6→7
+work-reviewer: three W1040 clauses (spec files in name order, a `#` line ends a criterion, a fenced `## ` cuts no section) had code and no assertion. Added a case; each seen red by removing its line of code. It also noted CLAUDE.md and the specs are reconciled only at landing (done there). A parser criterion with several boundary rules needs one input per rule, not only the happy fixture.
+
+## 2026-12-13 · work-report · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one stopped record on a scratch repo with a proposal, two commits): «Copiado» beside the button and `pbpaste` held the whole report. The palette run could not be driven: ⌘K is a native menu accelerator that CDP key presses never reach, so a palette proof stays in jsdom. Save and restore the person's clipboard around a drive that writes it.
