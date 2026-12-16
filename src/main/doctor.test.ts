@@ -86,3 +86,29 @@ describe('install', () => {
     expect(quoteAppleScript('echo "a\\b"')).toBe('echo \\"a\\\\b\\"')
   })
 })
+
+describe('rg install', () => {
+  it('rg installs from Terminal', async () => {
+    const calls: string[][] = []
+    const ok: Runner = async (_cmd, args) => {
+      calls.push(args)
+      return { code: 0, stdout: '', stderr: '' }
+    }
+    expect(await installTool('rg', ok)).toEqual({ ok: true })
+    expect(calls[0]![3]).toBe('tell application "Terminal" to do script "brew install ripgrep"')
+    calls.length = 0
+    expect(await installTool('ripgrep', ok)).toHaveProperty('error')
+    expect(await installTool('rg; ls', ok)).toHaveProperty('error')
+    expect(calls).toEqual([])
+  })
+
+  it('rg is not a doctor row', async () => {
+    const seen: string[] = []
+    const ok: Runner = async (cmd) => {
+      seen.push(cmd)
+      return { code: 0, stdout: `${cmd} 1\n`, stderr: '' }
+    }
+    expect((await doctor(ok)).map((r) => r.tool)).toEqual(['git', 'tmux', 'claude', 'jira'])
+    expect(seen).not.toContain('rg')
+  })
+})

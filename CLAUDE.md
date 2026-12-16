@@ -11,8 +11,8 @@ below point at files on Pau's disk, not in the repo.
 `work-report` (13 Dec, W1040–W1043, F32/W55 amended): «Copiar informe» on the panel's «Cambio:» line (or palette)
 copies a Markdown report: outcomes, criteria, proofs, boxes, commits, the Out text. Built in main, no Claude.
 
-Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+Before it, `init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
+person's own `libretto init` (login PATH; Atril bundles no binary) and re-reads; a failure is a Problem with Terminal.
 
 ## Next
 

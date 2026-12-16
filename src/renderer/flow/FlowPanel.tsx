@@ -138,6 +138,8 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
   const hung = timeline && boxes.boxes.some((b) => b.state === 'current')
   const lone = subs && !flow?.change
+  // W1000: first run, no work chosen: say what will appear instead of a bare tab.
+  if (!workspaceId) return <div className="empty">{t('Here you will see the steps, the boxes and the code of the work you choose.')}</div>
   // F49: never blank while the first answer is on its way.
   if (workspaceId && flow === undefined) return <div className="empty">{t("Reading this work's flow…")}</div>
   // A review session (or a work main no longer knows) has no flow: say so instead of a blank tab.

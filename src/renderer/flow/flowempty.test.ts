@@ -44,4 +44,19 @@ describe('libretto panel when there is nothing to list', () => {
     const fresh = await boot({ stage: 'entrada', others: [] })
     await vi.waitFor(() => expect(fresh.textContent).toContain('Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.'))
   })
+
+  it('with no work chosen the panel says what will appear', async () => {
+    mockApi({ workspaces: [] })
+    render(createElement(App))
+    const line = 'Aquí verás los pasos, las casillas y el código del trabajo que elijas.'
+    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toBe(line))
+    // A listed work that is not chosen yet reads the same; choosing it takes the line away.
+    cleanup()
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'needs-you' } })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toBe(line))
+    await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+    await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).not.toContain(line))
+  })
 })
