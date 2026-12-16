@@ -60,6 +60,7 @@
   --jira-2: #2684ff;
   --on-jira: #ffffff;
   --term-bg: #16161a;
+  --term-edge: transparent;
   --term-fg: #d1d1d6;
   --term-sub: #9a9aa0;
   --term-line: #26262b;
@@ -131,6 +132,7 @@
   --jira-2: #2684ff;
   --on-jira: #ffffff;
   --term-bg: #16161a;
+  --term-edge: #3a3a3c;
   --term-fg: #d1d1d6;
   --term-sub: #9a9aa0;
   --term-line: #26262b;
@@ -180,6 +182,7 @@
   --ip-text: #395f8f;
   --ring: #3e6596;
   --term-bg: #111315;
+  --term-edge: transparent;
   --term-fg: #d5d8db;
   --term-sub: #9c9fa2;
   --term-line: #242729;
@@ -220,6 +223,7 @@
   --ip-text: #97c1f7;
   --ring: #97c1f7;
   --term-bg: #0c0d10;
+  --term-edge: #30343a;
 }
 * {
   box-sizing: border-box;
@@ -407,6 +411,7 @@ h2[tabindex]:focus {
 }
 .pane {
   background: var(--term-bg);
+  border: 1px solid var(--term-edge);
   border-radius: var(--r);
   display: flex;
   flex-direction: column;
@@ -492,7 +497,8 @@ h2[tabindex]:focus {
 .foot-err summary {
   display: inline;
   cursor: pointer;
-  color: var(--faint);
+  color: var(--sub);
+  text-decoration: underline;
 }
 /* The detail opens above the one-line footer instead of pushing it taller. */
 .foot-err details code {
@@ -1335,7 +1341,12 @@ kbd {
 /* W337: a tall card scrolls inside the strip instead of squeezing the terminal under it (issue #6); one option stays in view. */
 .term-ask {
   min-height: 64px;
+  max-height: 32vh;
   overflow-y: auto;
+}
+/* W337: in the strip an option's description sits on its label's line, so a question leaves the terminal in view. */
+.term-ask .ask-desc {
+  flex-basis: auto;
 }
 /* Above the terminal the card stands alone, not joined to a row. */
 .term-ask .ask {
@@ -2381,7 +2392,7 @@ kbd {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 440px;
+  width: 560px;
   text-align: center;
 }
 .tip.welcome .nav {
@@ -3002,27 +3013,24 @@ kbd {
   background: linear-gradient(90deg, var(--bad) 50%, var(--ok) 50%);
 }
 .fa-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+/* W851: the whole question, then the whole answer on its own line, both wrapping. */
+.fa-q,
+.fa-a {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fa-a {
+  font-weight: 600;
+}
+.fa-acts {
+  display: flex;
+  justify-content: flex-end;
   gap: 4px;
-  margin-bottom: 3px;
-}
-.fa-line {
-  min-width: 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.fa-line.wide {
-  white-space: normal;
 }
 .fa-fix {
   display: flex;
@@ -3052,7 +3060,7 @@ kbd {
 .ffindings li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   margin-bottom: 3px;
 }
@@ -3078,9 +3086,7 @@ kbd {
 }
 .ff-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* The create-repo dialog (S23, S26). */
@@ -5825,12 +5831,18 @@ button.skct[aria-pressed='true'] {
     font-size: 11.5px;
     line-height: 20px;
   }
-  /* W523: only the current step on screen; the others stay in the accessibility tree, clipped like .sr-only.
-     The :has guard leaves all six visible when none is current. A hidden step's Spec/Plan button leaves the tab order. */
-  .seg6 {
-    grid-template-columns: 1fr;
+  /* W1147: the «Libretto» tab gets its own strip above the steps. */
+  .body .col.center {
+    padding-top: 34px;
   }
-  .seg6:has(.stp.c) > .stp:not(.c) {
+  /* W523: six bars stay; only the current name shows and may run over the next columns. The others' names stay in the
+     accessibility tree, clipped like .sr-only; the :has guard leaves every name when none is current. A hidden
+     step's Spec/Plan button leaves the tab order. */
+  .seg6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: end;
+  }
+  .seg6:has(.stp.c) > .stp:not(.c) .stp-n {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -5872,9 +5884,10 @@ button.skct[aria-pressed='true'] {
   padding: 4px 12px 6px;
   font-size: 11px;
   color: var(--sub);
+}
+/* W822: the line wraps between shortcuts, never inside one. */
+.kbd-i {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* F38: the done boxes folded into one line. */
@@ -5899,9 +5912,9 @@ button.skct[aria-pressed='true'] {
 }
 .tip .flowmini {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
@@ -5910,7 +5923,8 @@ button.skct[aria-pressed='true'] {
 .tip .flowmini li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
 }
 .tip .flowmini li span {
   color: var(--sub);

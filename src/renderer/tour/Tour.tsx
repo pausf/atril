@@ -21,7 +21,7 @@ const KEYS = /(⌘⇧?[A-Z0-9↩]|⌥|↑|↓|\bEnter\b|\bEsc\b)/
 const keys = (text: string): ReactNode => text.split(KEYS).map((part, n) => (n % 2 ? <kbd key={n}>{part}</kbd> : part))
 
 export const stepsOf = (t: T): readonly Step[] => [
-  { target: 'rail', screen: 'work', title: t('Your screens'), text: keys(t('On the left are the seven screens: Work, Tasks, MR, Libretto, QA, Notices and Settings. Click one to switch; whatever you have in Work stays alive while you are elsewhere. The number on MR counts the ones waiting for your review, and the one on Notices, the ones you have not read yet.')) },
+  { target: 'rail', screen: 'work', title: t('Your screens'), text: keys(t('On the left are the eight screens: Work, Tasks, MR, Libretto, QA, Notices, Skills and Settings. Click one to switch; whatever you have in Work stays alive while you are elsewhere. The number on MR counts the ones waiting for your review, and the one on Notices, the ones you have not read yet.')) },
   { target: 'next-up', screen: 'work', optional: true, title: t('Up next'), text: keys(t('This strip gathers what is waiting for you: first the agents that need you, then how many tasks are waiting to start. Click an agent to go to its workspace or the tasks to see them in Tasks, or press ⌘↩ to go to the first. When nothing is waiting, it does not show.')) },
   { target: 'new-work', screen: 'work', title: t('New work'), text: keys(t('Opens a workspace in one of your repos: Atril creates the branch, in a worktree or in your copy depending on the repo, and launches Claude inside tmux. If you write what needs doing, Libretto starts with the spec and you pick the mode; if you leave it blank, it opens plain Claude. ⌘↩ starts it without leaving the keyboard.')) },
   { target: 'workspaces', screen: 'work', title: t('Work in progress'), text: keys(t('Each workspace with its agent, its status written out (working, needs you, paused or stopped), the last thing it did and how many subagents it has running. When an agent needs you, your Mac tells you and its row says so in one line («Reply ›»): answer it from the notification, or open it and answer above its terminal. ⌘1 to ⌘9 pick the first nine; ⌘⇧A («All») shows them all as cards, those that need you first, ⌘⇧F (focus mode) leaves only the chosen one and tells you at the top if another needs you, and ⌘⇧P pauses or resumes it.')) },
@@ -35,10 +35,11 @@ export const stepsOf = (t: T): readonly Step[] => [
   { target: 'start-mode', screen: 'tasks', title: t('Manual or automatic'), text: keys(t('When you start a task, or a workspace with text, you pick the mode. Manual stops with the spec and the plan written and asks you before building; Automatic goes on without stopping, but asks you before pushing anything. In automatic mode, the Spec and the Plan are read-only.')) },
   { target: 'new-task', screen: 'tasks', title: t('New task'), text: keys(t('For something that is not in Jira: write what needs doing and pick repo, branch, model and mode. Libretto takes your text as the request and starts with the spec. ⌘↩ starts it right away.')) },
   { target: 'mr', screen: 'mr', title: t('Your MRs'), text: keys(t('Three lists from GitHub and GitLab: Mine, To review and Following, with their CI, their size, when they last moved and whether they are in conflict. Click one and its page fills the screen (J and K move to the next or previous one): the code with each thread and each draft on its line, the conversation and, on the right, the score, “Against its spec”, the reviewers and the CI. On yours that the forge lets merge, “Merge” asks you before doing it.')) },
-  { target: 'mr-tools', screen: 'mr', optional: true, title: t('Score and review'), text: keys(t('On an MR’s page, “Review ▾” offers Score (difficulty and risk from 1 to 5, with Claude Sonnet), Comment (drafts per lens on their line, which you publish, discard or send to the agent) and In depth (Libretto reviewing it in your repo). Score and Comment show in Mine and To review, and in the inbox each of those rows also has “Score”. They only spend quota when you click them.')) },
+  { target: 'mr-tools', screen: 'mr', title: t('Score and review'), text: keys(t('On an MR’s page, “Review ▾” offers Score (difficulty and risk from 1 to 5, with Claude Sonnet), Comment (drafts per lens on their line, which you publish, discard or send to the agent) and In depth (Libretto reviewing it in your repo). Score and Comment show in Mine and To review, and in the inbox each of those rows also has “Score”. They only spend quota when you click them.')) },
   { target: 'avisos', screen: 'avisos', title: t('Notices'), text: keys(t('What changed in your MRs and your agents: reviews requested from you, new comments, failing CI, new MRs in what you follow and agents that need you. Click one to go to its MR or workspace, and it is marked read; “Mark all read” clears them at once. At the top you can filter them by type.')) },
   { target: 'libretto', screen: 'libretto', title: t('Libretto'), text: keys(t("Each repo's idea queue and what is in flight, read from its .agents folder: it costs no quota. Type an idea and “Queue” saves it and commits it on the current branch by itself; “Start” opens its work on a feat/ branch with Libretto already at the spec. Pick the repo at the top and “Refresh” reads it again.")) },
   { target: 'qa', screen: 'qa', title: t('QA'), text: keys(t('You pick a work and see each criterion of its change as Pass, Fail or Untested. «Test live» opens a Claude alongside that walks through the app and leaves a report and screenshots; «See how» shows its steps, «Test this» repeats one criterion and «Mark as bug» takes it to Jira or to the agent.')) },
+  { target: 'skills', screen: 'skills', title: t('Skills'), text: keys(t('The skills and plugins of your Claude Code, from your Mac and from each repo: search them, turn them on or off and see when you last used each one. «New skill» writes one with its editor. Reading them spends no quota.')) },
   { target: 'doctor', screen: 'work', optional: true, title: t('Missing tools'), text: keys(t('If a tool Atril needs is missing (git, tmux, claude or jira), a red warning at the top says how many. Click it: “Copy” copies the install command and “Install” runs it in Terminal. When you come back to the Atril window, it checks again and the warning goes away once everything is there.')) },
   { target: 'palette', screen: 'work', title: t('Search with ⌘K'), text: keys(t('⌘K opens a search across all of Atril: screens, actions, workspaces, MRs and tasks. Type a few letters, move with ↑ and ↓ and press Enter to go; Esc closes it.')) },
   { target: 'usage', screen: 'work', title: t('Your Claude quota'), text: keys(t('At the bottom you see how much Claude you have used in the last 5 hours and 7 days, and when the week resets. The bars change colour past 80 %, so you know if you have room for another agent.')) },
@@ -106,8 +107,6 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const tip = useRef<HTMLDivElement>(null)
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set())
-  const goneRef = useRef(gone)
-  const dir = useRef<1 | -1>(1)
   const step = STEPS[i]
   const last = i === STEPS.length - 1
   const shown = STEPS.filter((s) => !gone.has(s.target))
@@ -115,17 +114,14 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
 
   const begin = (): void => {
     // Work stays mounted whatever screen is up, so its missing elements are known before the first step.
-    goneRef.current = new Set(STEPS.filter((s) => s.optional && s.screen === 'work' && !present(s.target)).map((s) => s.target))
-    setGone(goneRef.current)
+    setGone(new Set(STEPS.filter((s) => s.optional && s.screen === 'work' && !present(s.target)).map((s) => s.target)))
     setI(0)
   }
   const next = (): void => {
-    dir.current = 1
     if (last) onClose()
     else setI(hop(STEPS, i, 1, gone))
   }
   const prev = (): void => {
-    dir.current = -1
     if (i > 0) setI(hop(STEPS, i, -1, gone))
   }
 
@@ -135,22 +131,16 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
 
   useEffect(() => {
     if (!step || step.screen !== screen) return setBox(null)
-    const measure = (final = false): void => {
+    const measure = (): void => {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
       el?.scrollIntoView?.({ block: 'nearest' })
       const r = el?.getBoundingClientRect()
       // A target that is there but folded away (display: none) measures 0×0: show it like a missing one.
       setBox(r && r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null)
-      // ponytail: one 300 ms look after arriving, for the screens «Show me» could not scan; a list that loads later (MRs) is skipped too
-      if (final && !el && step.optional && step.screen !== 'work') {
-        goneRef.current = new Set(goneRef.current).add(step.target)
-        setGone(goneRef.current)
-        setI((j) => hop(STEPS, j, dir.current, goneRef.current))
-      }
     }
     measure()
     // The footer and the session chip fill in after their data arrives and move.
-    const late = setTimeout(() => measure(true), 300)
+    const late = setTimeout(measure, 300)
     const onResize = (): void => measure()
     window.addEventListener('resize', onResize)
     return () => {
@@ -215,7 +205,12 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
               {t('Step {n} of {total}', { n: shown.indexOf(step) + 1, total: shown.length })}
             </div>
             <h4 id="tour-title">{step.title}</h4>
-            <p>{step.text}</p>
+            <p>
+              {/* W1143: without a session the footer shows why, not bars. */}
+              {step.target === 'usage' && document.querySelector('.foot-err')
+                ? t('At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.')
+                : step.text}
+            </p>
             <div className="dots" aria-hidden>
               {shown.map((s) => (
                 <i key={s.target} className={s === step ? 'on' : undefined} />

@@ -8,7 +8,16 @@ import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 // jsdom cannot run xterm: a stand-in shows whether the terminal attached, and to which pane.
-vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => createElement('div', { 'data-testid': 'term' }, id) }))
+const mounts: string[] = []
+vi.mock('./components/Terminal', async () => {
+  const { useEffect, createElement: h } = await import('react')
+  return {
+    Terminal: ({ id }: { id: string }) => {
+      useEffect(() => void mounts.push(id), [])
+      return h('div', { 'data-testid': 'term' }, id)
+    }
+  }
+})
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -111,5 +120,25 @@ describe('reopening a stopped work', () => {
     await pick(user, 'PF-6')
     await waitFor(() => expect(within(center()).queryByRole('button', { name: 'Volver a abrir' })).toBeNull())
     expect(composer().disabled).toBe(false)
+  })
+
+  it('a reopen on a reused pane id attaches a new terminal', async () => {
+    // W1141: a killed server leaves the list alive with a dead pane; the new server numbers its pane as before.
+    const user = userEvent.setup()
+    const ws = { ...workspace('aaaaaaa1', 'PF-1', true), paneId: '%0' }
+    const api = mockApi({ workspaces: [ws], states: { aaaaaaa1: 'stopped' } })
+    vi.mocked(api.ws.reopen).mockImplementation(async () => {
+      ws.openedAt = 1_700_000_000_000
+      return { workspace: { ...ws, alive: true } }
+    })
+    render(createElement(App))
+    await pick(user, 'PF-1')
+    await waitFor(() => expect(center().textContent).toContain('PF-1 está parado'))
+    await within(center()).findByTestId('term')
+    mounts.length = 0
+    await user.click(within(center()).getByRole('button', { name: 'Volver a abrir' }))
+    await waitFor(() => expect(center().textContent).not.toContain('está parado'))
+    // Same pane id, new start: a new terminal, so a new tmux client.
+    await waitFor(() => expect(mounts).toEqual(['aaaaaaa1']))
   })
 })

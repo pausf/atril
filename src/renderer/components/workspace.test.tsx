@@ -87,11 +87,13 @@ describe('shortcuts line', () => {
       for (const a of each) expect(accels, `${k} → ${a}`).toContain(a)
     }
 
-    // The CSS keeps it to one line.
+    // Each shortcut is a nowrap span with its key; the line wraps between them and never ends in an ellipsis.
+    const items = Array.from(line.querySelectorAll(':scope > .kbd-i'))
+    expect(items.map((i) => i.querySelector('kbd')?.textContent)).toEqual(keys)
     const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
     const rule = /\.kbd-line\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(rule).toMatch(/white-space:\s*nowrap/)
-    expect(rule).toMatch(/text-overflow:\s*ellipsis/)
+    expect(rule).not.toMatch(/nowrap|ellipsis/)
+    expect(/\.kbd-i\s*\{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/white-space:\s*nowrap/)
 
     // Not while the code is enlarged, nor with no work selected.
     rerender(createElement(Workspace, { ws, flow: null, big: createElement('div') }))

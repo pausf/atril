@@ -83,10 +83,17 @@ describe('doctor install', () => {
     expect(await within(row('jira')).findByText('not allowed')).toBeTruthy()
 
     const before = doctor.mock.calls.length
+    // Terminal takes the focus: the list closes (W1149); back in Atril the doctor runs again and the list stays closed.
+    act(() => {
+      fireEvent(window, new Event('blur'))
+    })
     act(() => {
       fireEvent(window, new Event('focus'))
     })
     await waitFor(() => expect(doctor.mock.calls.length).toBe(before + 1))
+    await screen.findByRole('button', { name: '3 herramientas por instalar' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(screen.getByRole('button', { name: '3 herramientas por instalar' }))
     await waitFor(() => expect(screen.queryByText('Instalando en Terminal…')).toBeNull())
     expect(screen.queryByText('not allowed')).toBeNull()
     expect(within(row('tmux')).getByRole('button', { name: 'Instalar' })).toBeTruthy()
@@ -108,6 +115,23 @@ describe('doctor install', () => {
       fireEvent(window, new Event('focus'))
     })
     expect(doctor.mock.calls.length).toBe(after)
+  })
+
+  it('the tools list closes when the window loses focus', async () => {
+    // W1149: «Instalar» leaves for Terminal; the list goes with the focus and does not cover the panel on return.
+    const user = userEvent.setup()
+    render(createElement(TopBar, { problems }))
+    await user.click(await screen.findByRole('button', { name: '2 herramientas por instalar' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => {
+      fireEvent(window, new Event('focus'))
+    })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => {
+      fireEvent(window, new Event('blur'))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: '2 herramientas por instalar' })).toBeTruthy()
   })
 
   it('a doctor that could not check offers to check again', async () => {

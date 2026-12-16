@@ -135,6 +135,8 @@ export interface WorkspaceRecord {
   paneId: string
   /** Epoch seconds; records older than W95 have none. */
   createdAt?: number
+  /** W141: epoch ms of the last reopen; it changes even when the new tmux reuses the pane id (W1141). */
+  openedAt?: number
   /** W483: set only when the repo had a carry list and the work got a new worktree. */
   carried?: Carried
 }
