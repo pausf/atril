@@ -90,7 +90,9 @@ const api: AtrilApi = {
     repos: () => ipcRenderer.invoke('atril:libretto:repos'),
     edit: (repoId, name, text) => ipcRenderer.invoke('atril:libretto:edit', repoId, name, text),
     drop: (repoId, name) => ipcRenderer.invoke('atril:libretto:drop', repoId, name),
-    jira: (repoId, name) => ipcRenderer.invoke('atril:libretto:jira', repoId, name)
+    jira: (repoId, name) => ipcRenderer.invoke('atril:libretto:jira', repoId, name),
+    specs: (repoId) => ipcRenderer.invoke('atril:libretto:specs', repoId),
+    openFile: (repoId, file) => ipcRenderer.invoke('atril:libretto:open', repoId, file)
   },
   flow: {
     get: (id) => ipcRenderer.invoke('atril:flow:get', id),

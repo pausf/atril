@@ -11,8 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `agent-going-round` (9 Dec, idea «Avisar si un agente da vueltas», W930–W935): the same failing Bash 3 times in a row (hook memory from
 `PostToolUseFailure`, now registered) puts «Atascado en <cmd>» with «Pausar» on the row and header, and one `stuck` notice on the «Te pregunta» row.
 
-Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» from 70 % of the agent's window, accent and «Compactar» from 90 %.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.

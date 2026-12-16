@@ -3049,6 +3049,22 @@ kbd {
 .lbrepo.off {
   opacity: 0.6;
 }
+.speccheck {
+  margin: 0 0 14px;
+}
+.specfound {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.specfound h3 {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 12px 0 4px;
+}
+.specfound ul {
+  margin: 0;
+  padding-left: 18px;
+}
 .lbcomp {
   display: flex;
   gap: 8px;
@@ -3721,6 +3737,20 @@ button.fx-bt {
 }
 .fx-bx.c .fx-bt {
   font-weight: 600;
+  color: var(--text);
+}
+.fx-cl,
+.fx-cn {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.fx-cl .lnk {
+  padding: 0 2px;
+}
+.fx-cn {
+  padding-left: 8px;
+  border-left: 2px solid var(--run);
   color: var(--text);
 }
 .fx-m {
