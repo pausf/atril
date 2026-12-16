@@ -57,6 +57,15 @@ Seven **bugs**: each is something already built that behaves against what it pro
 - Q: Pulido 6, which order wins? → A: the sidebar's: the cards follow the records' order, unmerged works first, then merged ones, as the sidebar's two sections do (assumed). A grid that reorders on every state change also moves the card under the pointer; the strip «Qué me toca» already ranks who waits.
 - Q: Pulido 6, the context on the card? → A: the same `contextLevel` as the row (W914): «Contexto {n} %» from 70 %, `full` and a «Compactar» button from 90 %, the same refusals (W915) under the card (assumed). The compacting logic moves into one hook both use.
 
+- Q: (spec-reviewer) W1165 contradicted W112's «{repo} · {agent}»? → A: W112 amended instead; no W1165.
+- Q: (spec-reviewer) W1161's wait text, its notice and Automático? → A: the stored text as is; one notice whose kind V3 reads; Automático's «Sigue» as for any turn end (W1161).
+- Q: (spec-reviewer) a work that never gets a checklist? → A: «te necesita» until its first commit, then `done` (Aterrizado) (assumed, W1161).
+- Q: (spec-reviewer) where W1161 sits against W580, W460, W199? → A: after them, on the final `done` only.
+- Q: (spec-reviewer) the other readers of `idle`, the reminder's flag, the icon, «task», a reopen over a live wait? → A: settled in W1162–W1164: not stopped, not in N1, no Pausar, no card; the file stays byte for byte; icon `idle` without `spin`; any first message counts; a reopen replaces a pending wait.
+- Q: (spec-reviewer) «the records' order», a stopped work's place, per-card refusals? → A: `workspaces.json` order as main sends it; stopped keeps its place; refusals per card (W224, W1167).
+- Q: (spec-reviewer) W1040's Evidence with no boxes, «not closed»? → A: `0 of 0`, no listed boxes; not closed = `current` or `open`.
+- Q: (spec-reviewer) only the stage proves the queued rule? → A: W1160 names every reader and a report proof is added; the queued rule is one exported `isQueued`.
+
 ## Outcomes
 
 - A new work, or one opened from a repo with queued ideas, shows «Entrada» and no «Cambio:» line until it has a change of its own; the queued ideas still show on the Libretto screen.
@@ -88,23 +97,28 @@ Seven **bugs**: each is something already built that behaves against what it pro
 
 ## Task breakdown
 
-- Tests first, red: queued folders (F12, W1160), report (W1040), early turn (W1161), idle (W1162–W1164, W913), header (W1165), blocked line (W1166), Todos order and context (W81, W224, W1167).
+- Tests first, red: queued folders (F12, W1160), report (W1040), early turn (W1161), idle (W1162–W1164, W913), header (W112), blocked line (W1166), Todos order and context (W81, W224, W1167).
 - Main, hook, window.
 - Real-app photos with a fake `claude`.
 
 ## Verification criteria
 
-- **W1161** While a work's hook state reads `done` (W220, or W580's reading) and the work is not a review and its flow stage (F1–F12, over its record's path and base commit) is Entrada, Spec or Plan, main shall read the work as `needs-you` and `waitOf` shall answer a `turn-end` wait with the state file's text; with the stage Terminado, Aterrizado or «sin Libretto», or a review, `done` stays. «Compactar» (W913) still sees an agent at its prompt. Ceiling: one test holds a case per clause.
+- **W1161** While a work's hook state reads `done` (W220, or W580's reading; applied after W460 and W199, so it only ever turns a final `done`) and the work is not a review and its flow stage (F1–F12 over its record's path and base commit) is Entrada, Spec or Plan, main shall read the work as `needs-you`, and `waitOf` shall answer `{ kind: 'turn-end', text }` with the state file's `text` exactly as stored («Claude dice: <words>», or «Claude ha terminado» for a Stop with no words). It then behaves as any turn end does today: one notice per entry whose kind V3 reads from that text (`done` for both texts), shown on the Mac as W15 routes it, and Automático answers it with «Sigue» (W205's turn-end rule). With the stage Construir, Terminado, Aterrizado or «sin Libretto», or a review, `done` stays. A work with no change folder and no commit past its base is Entrada (F10), so a work that never uses a checklist reads «te necesita» until its first commit and `done` after it (Aterrizado, F6). Ceiling: one test holds a case per clause.
   Proof: src/main/status.test.ts a turn that ends before the change has a checklist needs you
-- **W1162** When main starts an agent with no first message (a new work with no text or task, and every reopen, W141), it shall write the session's state file as `{ state: 'idle', at }` before the agent starts, replacing any older one; a work started with a first message gets no such file. `hookState` shall answer `idle` for that file, Atril shall send no notice for it (W15 counts only `needs-you` and `done`), Automático shall leave it alone (W205), and the first hook event replaces it. Ceiling: one test holds a case per clause.
+- **W1162** When main starts an agent whose command carries no first message — a new work with no request text and no task, and every reopen (W141, which never sends one) — it shall write the session's state file as `{ state: 'idle', at }` before the agent starts, replacing any older one, a pending question or permission included (the reopened agent starts at its prompt and no longer holds it); a work started with a first message (a request, a task, «Empezar» on a queued idea) gets no such file and, until its first hook event, reads `working` as today. `hookState` shall answer `idle` for that file; Atril shall send no notice for it (W15 counts only `needs-you` and `done`); Automático shall leave it alone (W205); the first hook event replaces it. Every other reader that compares the state with a named one treats `idle` as none of them: it is not stopped (W700), not listed in the strip «Qué me toca» (N1 lists `needs-you`), shows no «Pausar» (W86, `working` only) and no agent card (`needs-you` only). Ceiling: one test holds a case per clause.
   Proof: src/main/status.test.ts an agent started with nothing to do waits at its prompt
-- **W1163** If the hook gets Claude Code's idle reminder (W195) while the state file says `idle`, then it shall leave the file as it was (no `needs-you`, no text) and write no activity line.
+- **W1163** If the hook gets Claude Code's idle reminder (W195) while the state file says `idle`, then it shall leave the file byte for byte as it was (no `needs-you`, no text, no `idle: true` flag) and write no activity line.
   Proof: src/main/status.test.ts the idle reminder keeps an agent waiting at its prompt
-- **W1164** `StateLabel` shall write `idle` as «en espera» («waiting») with the class `idle` and an icon that does not spin; the palette's state words (`STATE_KEYS`) include it.
+- **W1164** `StateLabel` shall write `idle` as «en espera» («waiting») in a `span.state.idle`, whose colour is `.state`'s own `--sub`, with the icon `idle` (a circle with three dots) carrying no `spin` class; the palette's state words (`STATE_KEYS`) include it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/statelabel.test.tsx an agent at its prompt reads en espera
 - **W913** (amended) When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, `idle` (W1162), or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, idle, gone); the answered wait is W460's state and is proved by W460's tests.
   Proof: src/main/compact.test.ts compact types /compact only at the prompt
-- **W1165** The work header's line above the branch shall read the work's repo id, then « · Revisión» («Review») for a review session and « · {model}» for a model other than `default`, in that order — never the agent's name; with no work it reads «Ningún trabajo abierto» as today. Ceiling: one test holds a case per clause.
+- **W112** (amended) While «Uno» shows a workspace, the work header shall show, above the branch, the work's repo id, then « · Revisión» («Review») for a review session and « · {model}» for a model other than `default`, in that order, never the agent's name; beside the
+  branch the same state label and icon as its row in the list (no pill), and to the right one group with the
+  Uno/Todos switch and an icon button named «Modo foco», titled «Modo foco (⌘⇧F)», `aria-pressed` while focus is on,
+  that turns focus on and off as the menu item does (W77), disabled while no workspace is selected; «Todos» shall not
+  show that button. One test holds a case per clause.
+  Proof: src/renderer/focus.test.ts the work header shows the state and a focus button
   Proof: src/renderer/workheader.test.ts the work header names the repo and model, never claude
 - **W1166** When the hook gets `Stop` and answers it with a block (W217), the activity line it appends shall be «Claude dice: <words>» when the transcript tail has words (as today) and otherwise «Sigue: le quedan casillas abiertas», never «Claude ha terminado»; an unblocked Stop keeps today's line. While the language is English the window shows that line as «Keeps going: boxes still open». Ceiling: one test holds a case per clause.
   Proof: src/main/agent.test.ts a blocked stop with no words says it keeps going
@@ -115,11 +129,11 @@ Seven **bugs**: each is something already built that behaves against what it pro
   refreshed every 30 s (else «sin actividad»), and the count of running subagents when any (W701 while the work is stopped), in W224's order;
   arrow keys shall move between cards; «Uno» (or ⌘⇧A again) shall return to the terminal;
   ⌘⇧A shall be enabled only on Trabajo with a workspace; entering «Todos» shall turn focus mode off; the
-  mode shall not be stored across restarts. One test holds a case per clause.
+  mode shall not be stored across restarts. Ceiling: one test holds a case per clause.
   Proof: src/renderer/overview.test.ts all agents show as ordered cards
-- **W224** (amended) «Todos» shall order its cards as the sidebar lists the works: the unmerged ones in the records' order, then the merged ones in the records' order; a state change, a new activity line or the strip's order (N1) moves no card. Ceiling: one test holds a case per clause.
+- **W224** (amended) «Todos» shall order its cards as the sidebar's two lists show the works: the works that are not merged, in the order of the `workspaces` list main sends (the order of `workspaces.json`, the same list the sidebar's «Trabajo en marcha» renders as given), then the merged ones in that same order (its «Terminados»); a stopped or paused work keeps its place among the unmerged; a state change, a new activity line or the strip's order (N1) moves no card. Ceiling: one test holds a case per clause.
   Proof: src/renderer/agents.test.ts todos keeps the sidebar order
-- **W1167** A «Todos» card shall show W914's context text and classes under the same conditions as the work's row (70–89 % «Contexto {n} %», from 90 % class `full` and a «Compactar» button named «Compactar el contexto de {branch}», nothing for a stopped work or below 70 %), the button outside the card's main button so pressing it never opens the work (W82), and W915's busy text, refusals and their «Cerrar aviso» / «Volver a abrir» under that card. Ceiling: one test holds a case per clause.
+- **W1167** A «Todos» card shall show W914's context text and classes under the same conditions as the work's row (70–89 % «Contexto {n} %», from 90 % class `full` and a «Compactar» button named «Compactar el contexto de {branch}», nothing for a stopped work or below 70 %), the button outside the card's main button so pressing it never opens the work (W82), and W915's busy text, refusals and their «Cerrar aviso» / «Volver a abrir» under that card; each card's refusal is its own (another card's press neither shows nor clears it), and a refusal on a card and on the same work's row are independent. Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts a todos card shows the context and compacts
 
 ## Approach
@@ -149,6 +163,7 @@ Seven **bugs**: each is something already built that behaves against what it pro
 - [ ] M5: the report tells done from still open (W1040)
 - [ ] M3: a turn before the checklist needs you (W1161)
 - [ ] M4: `idle` written on start, kept by the idle reminder, labelled, compactable (W1162–W1164, W913)
-- [ ] Pulido 4 and 5: header and blocked-Stop line (W1165, W1166)
+- [ ] Pulido 4 and 5: header and blocked-Stop line (W112, W1166)
 - [ ] Pulido 6: «Todos» order and context (W81, W224, W1167)
 - [ ] Real-app photos with a fake `claude`; gates green; CLAUDE.md «Last landed»
+
