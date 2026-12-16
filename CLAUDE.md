@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`qa-libretto-repos` (16 Dec, W1180–W1196): QA fixes. Libretto counts works in flight, a second Retro goes to
+the open one, a missing repo folder points to Ajustes and can be closed, and a worktree reuses an existing branch.
 
 ## Next
 

@@ -3,8 +3,10 @@ import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
+import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, librettoStateFor, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
+import { readRecords, writeRecords } from './workspaces'
 import { run, type Runner } from './run'
+import type { WorkspaceRecord } from '../preload/api'
 
 let sock: string
 let home: string
@@ -63,8 +65,9 @@ describe('libretto', () => {
     ])
     const flight = Object.fromEntries(s.inFlight.map((f) => [f.name, f]))
     expect(Object.keys(flight).sort()).toEqual(['doing', 'empty', 'late', 'nobox'])
-    expect(await librettoCounts(repo)).toEqual({ none: false, queued: 4, inFlight: 4 })
-    expect(await librettoCounts(join(repo, 'nowhere'))).toEqual({ none: true, queued: 0, inFlight: 0 })
+    expect(await librettoCounts('demo')).toEqual({ none: false, queued: 4, inFlight: 4 })
+    writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo }, { id: 'nowhere', path: join(repo, 'nowhere') }] }))
+    expect(await librettoCounts('nowhere')).toEqual({ none: true, queued: 0, inFlight: 0 })
     expect(flight['doing']).toEqual({ name: 'doing', closed: 1, total: 3, firstOpen: 'two' })
     expect(flight['nobox']).toEqual({ name: 'nobox', closed: 0, total: 0 })
   })
@@ -497,12 +500,14 @@ describe('libretto', () => {
       expect(first.workspace.branch).toBe(`retro/${day}`)
       expect(first.workspace.agent).toBe('claude')
       expect(spy.argvs[0]?.at(-1)).toBe('/libretto:libretto-retro')
-      // A second retro the same day takes the next free name.
+      // Once that work is closed (its record gone), a second retro the same day takes the next free name.
+      await writeRecords([])
       git(repo, 'branch', `retro/${day}-2`)
       const second = await startRetro('demo', spy.run)
       if (!('workspace' in second)) throw new Error(second.error)
       expect(second.workspace.branch).toBe(`retro/${day}-3`)
       expect(spy.argvs[1]?.at(-1)).toBe('/libretto:libretto-retro')
+      await writeRecords([])
       // A repo that works in place, with a dirty copy: the retro still opens its own folder and leaves the copy alone.
       writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
       writeFileSync(join(repo, 'a.txt'), 'dirty')
@@ -516,5 +521,122 @@ describe('libretto', () => {
       expect(await startRetro('nope', spy.run)).toEqual({ error: 'No hay ningún repo «nope»' })
       expect(spy.argvs).toHaveLength(3)
     })
+  })
+})
+
+describe('libretto across works and repos', () => {
+  const record = (id: string, path: string, over: Partial<WorkspaceRecord> = {}): WorkspaceRecord => ({
+    id,
+    repoId: 'demo',
+    branch: `feat/${id}`,
+    mode: 'worktree',
+    path,
+    baseCommit: 'x',
+    agent: 'claude',
+    session: `atril-${id}`,
+    paneId: '%0',
+    ...over
+  })
+  const boxes = (closed: number, open: number): string =>
+    `# x\n\n## Checklist\n\n${[...Array(closed).fill('- [x] done'), ...Array(open).fill('- [ ] next')].join('\n')}\n`
+
+  it("works in flight in a work's folder count on the repo", async () => {
+    proposal('shared', boxes(0, 2))
+    proposal('later', queuedBody('later', '2026-11-02'))
+    proposal('begun', queuedBody('begun', '2026-11-01'))
+    commitAll()
+    const a = tmp()
+    // Started from the queue: the checkout still holds it queued, the work holds it in flight.
+    proposal('begun', boxes(0, 1), a)
+    proposal('shared', boxes(1, 1), a)
+    proposal('mine', boxes(2, 1), a)
+    proposal('qidea', queuedBody('qidea', '2026-11-03'), a)
+    const b = tmp()
+    proposal('shared', boxes(2, 0), b)
+    proposal('other-b', boxes(0, 1), b)
+    const merged = tmp()
+    proposal('landed', boxes(1, 0), merged)
+    const review = tmp()
+    proposal('reviewed', boxes(1, 0), review)
+    const foreign = tmp()
+    proposal('foreign', boxes(1, 0), foreign)
+    await writeRecords([
+      record('a', a),
+      record('b', b),
+      record('m', merged, { merged: true }),
+      record('r', review, { mode: 'review' }),
+      record('gone', join(a, 'nowhere')),
+      record('f', foreign, { repoId: 'other' }),
+      record('here', repo, { mode: 'in-place' })
+    ])
+
+    const s = await librettoStateFor('demo')
+    if (!('queued' in s)) throw new Error('expected a state')
+    expect(s.queued.map((q) => q.name)).toEqual(['later'])
+    const flight = Object.fromEntries(s.inFlight.map((f) => [f.name, f]))
+    expect(Object.keys(flight).sort()).toEqual(['begun', 'mine', 'other-b', 'shared'])
+    // The work's copy wins over the checkout's, and the first work over a later one.
+    expect(flight['shared']).toEqual({ name: 'shared', closed: 1, total: 2, firstOpen: 'next' })
+    expect(flight['mine']).toEqual({ name: 'mine', closed: 2, total: 3, firstOpen: 'next' })
+    expect(await librettoCounts('demo')).toEqual({ none: false, queued: 1, inFlight: 4 })
+
+    // A checkout without Libretto stays without it, whatever its works hold.
+    rmSync(join(repo, '.agents'), { recursive: true, force: true })
+    expect(await librettoStateFor('demo')).toEqual({ none: true })
+  })
+
+  it('a second retro goes to the open one', async () => {
+    const spy = agentSpy(run)
+    const first = await startRetro('demo', spy.run)
+    if (!('workspace' in first)) throw new Error(first.error)
+    const calls: string[][] = []
+    const watch: Runner = (c, a, o) => (calls.push([c, ...a]), spy.run(c, a, o))
+    const again = await startRetro('demo', watch)
+    if (!('workspace' in again)) throw new Error(again.error)
+    expect(again.workspace.id).toBe(first.workspace.id)
+    expect(again.workspace.alive).toBe(true)
+    // Only a read of the panes, for `alive`.
+    expect(calls.filter((c) => c[0] === 'git' || (c[0] === 'tmux' && !c.includes('list-panes')))).toEqual([])
+    expect(spy.argvs).toHaveLength(1)
+    // Any date counts; a merged one does not.
+    const recs = await readRecords()
+    await writeRecords(recs.map((r) => ({ ...r, branch: 'retro/2026-01-02-3' })))
+    const old = await startRetro('demo', watch)
+    expect('workspace' in old && old.workspace.id).toBe(first.workspace.id)
+    await writeRecords(recs.map((r) => ({ ...r, merged: true as const })))
+    const fresh = await startRetro('demo', spy.run)
+    if (!('workspace' in fresh)) throw new Error(fresh.error)
+    expect(fresh.workspace.id).not.toBe(first.workspace.id)
+    expect(spy.argvs).toHaveLength(2)
+  })
+
+  it('a missing repo folder is said as such, not as a missing libretto', async () => {
+    const gone = join(repo, 'moved-away')
+    writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'docs', path: gone }] }))
+    const calls: string[][] = []
+    const spy: Runner = async (c, a) => (calls.push([c, ...a]), { code: 0, stdout: '', stderr: '' })
+    const said = { error: `La carpeta de docs ya no existe (${gone}).`, fix: 'settings' }
+    expect(await librettoStateFor('docs', spy)).toEqual(said)
+    expect(await initLibretto('docs', spy)).toEqual(said)
+    expect(await librettoCounts('docs', spy)).toEqual({ none: true, queued: 0, inFlight: 0 })
+    expect(calls).toEqual([])
+  })
+
+  it('an uncommitted .agents folder is flagged', async () => {
+    mkdirSync(changes(), { recursive: true })
+    writeFileSync(join(repo, '.agents', 'lessons.md'), '')
+    const s = await librettoStateFor('demo')
+    expect(s).toEqual({ queued: [], inFlight: [], untracked: true })
+    // Ignored on purpose: the repo chose not to track it.
+    writeFileSync(join(repo, '.gitignore'), '.agents/\n')
+    expect(await librettoStateFor('demo')).toEqual({ queued: [], inFlight: [] })
+    rmSync(join(repo, '.gitignore'))
+    // A failing ls-files says nothing.
+    const broken: Runner = (c, a, o) => (a.includes('ls-files') ? Promise.resolve({ code: 128, stdout: '', stderr: 'fatal' }) : run(c, a, o))
+    expect(await librettoStateFor('demo', broken)).toEqual({ queued: [], inFlight: [] })
+    // Tracked: no flag.
+    git(repo, 'add', '-f', '.agents/lessons.md')
+    git(repo, 'commit', '-q', '-m', 'agents')
+    expect(await librettoStateFor('demo')).toEqual({ queued: [], inFlight: [] })
   })
 })

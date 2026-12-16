@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AtrilApi, JiraIssue, WorkRefusal, WorkspaceView } from '../preload/api'
@@ -14,13 +14,40 @@ import { mockApi } from './mockApi'
 afterEach(cleanup)
 
 describe('new work dialog', () => {
+  it('a repo whose folder is gone is marked and cannot be picked', async () => {
+    const repo = (id: string, health: 'ok' | 'missing' | 'not-git') => ({ id, path: `/r/${id}`, mode: 'worktree', reason: '', health })
+    mockApi({}, undefined, { repos: { list: async () => [repo('shop-web', 'ok'), repo('acme-docs', 'missing'), repo('notes', 'not-git')] } })
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    const select = (await screen.findByLabelText('Repo')) as HTMLSelectElement
+    await screen.findByRole('option', { name: 'shop-web' })
+    const options = [...select.options].map((o) => [o.textContent, o.disabled])
+    expect(options).toEqual([
+      ['Elige un repo…', false],
+      ['shop-web', false],
+      ['acme-docs · carpeta no encontrada', true],
+      ['notes · no es un repo git', true]
+    ])
+    cleanup()
+
+    // A single repo is preselected only when it is there; then nothing is picked and Empezar stays off.
+    mockApi({}, undefined, { repos: { list: async () => [repo('acme-docs', 'missing')] } })
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    await screen.findByRole('option', { name: 'acme-docs · carpeta no encontrada' })
+    expect((screen.getByLabelText('Repo') as HTMLSelectElement).value).toBe('')
+    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true)
+    cleanup()
+    mockApi({}, undefined, { repos: { list: async () => [repo('shop-web', 'ok')] } })
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    await waitFor(() => expect((screen.getByLabelText('Repo') as HTMLSelectElement).value).toBe('shop-web'))
+  })
+
   it('a dirty copy offers a worktree this time', async () => {
     const started = { id: 'w1', branch: 'qa-auto' } as WorkspaceView
     const open = vi
       .fn()
       .mockResolvedValueOnce({ error: 'Tu copia de shop-web tiene 5 cambios sin commitear en feat/x: no puedo pasarla a qa-auto sin mezclarlos.', detail: ' M main.js', fix: 'worktree' })
       .mockResolvedValueOnce({ workspace: started })
-    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '' }] }, workspaces: { open } })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '', health: 'ok' }] }, workspaces: { open } })
     const onStarted = vi.fn(async () => undefined)
     const user = userEvent.setup()
     render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted }))
@@ -48,7 +75,7 @@ describe('new work dialog', () => {
       .fn()
       .mockResolvedValueOnce({ error: 'Tu copia…', detail: '', fix: 'worktree' })
       .mockResolvedValueOnce({ workspace: { id: 'w2', branch: 'solo' } as WorkspaceView })
-    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '' }] }, workspaces: { open } })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '', health: 'ok' }] }, workspaces: { open } })
     const user = userEvent.setup()
     render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
     await user.type(await screen.findByLabelText('Rama'), 'solo')
@@ -58,7 +85,7 @@ describe('new work dialog', () => {
   })
   it('a suggestion is shown and used only on click', async () => {
     const open = vi.fn().mockResolvedValue({ workspace: { id: 'w3', branch: 'b' } as WorkspaceView })
-    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }] }, workspaces: { open } })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }] }, workspaces: { open } })
     const user = userEvent.setup()
     render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
     const model = screen.getByLabelText<HTMLSelectElement>('Modelo')
@@ -88,7 +115,7 @@ describe('new work dialog', () => {
   it('a git failure offers terminal for the repo', async () => {
     const open = vi.fn().mockResolvedValue({ error: 'git no ha podido crear la carpeta del trabajo.', detail: "fatal: '/wt/x' already exists", fix: 'terminal' })
     const terminal = vi.fn().mockResolvedValue({ ok: true })
-    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }] }, workspaces: { open, terminal } })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }] }, workspaces: { open, terminal } })
     const user = userEvent.setup()
     render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
     await user.type(await screen.findByLabelText('Rama'), 'x')

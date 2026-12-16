@@ -859,3 +859,12 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-16 · qa-libretto-repos · 4→5
+spec-reviewer: amended criteria (W300, W1083, W132, V14) were left stale next to the new ones; W1187 named one file where any file under `.agents` counts and said nothing of an ignored folder; the missing-folder counts, a merged retro and the first-work-wins order were left to the builder. Settled with `(amended)` criteria and explicit clauses. Rule: a QA fix that changes a shown text greps every criterion quoting that text before writing a new one.
+
+## 2026-12-16 · qa-libretto-repos · 6→7
+work-reviewer: an idea started from the queue counted twice (queued in the checkout, in flight in its work); the empty lessons section flashed before the state answered and a missing folder's Problem outlived a repo switch; four clauses (no-origin base, tmux undo keeping the branch, «Actualizar» while pending, «Probar todo» retesting) had no assertion. All fixed and seen red. Rule: when two sources feed one count, say which wins for a name present in both.
+
+## 2026-12-16 · qa-libretto-repos · real app
+A fake `claude` resolved through a fake `SHELL` (`$SHELL -ilc 'command -v claude'` checked before launch) let Retro be pressed twice in the real app with no real agent: one `retro/<date>` work, pane command `sleep`. A missing repo folder is seeded by registering a path and removing it after launch.

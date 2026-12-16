@@ -61,7 +61,7 @@ import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
 import { createRefiner } from './refine'
 import { orProblem, revealState } from './state'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
+import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoStateFor, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
 import * as pty from './pty'
 import { loginPath } from './login-path'
 import { checkSpecs, revealablePath } from './speccheck'
@@ -748,10 +748,7 @@ app.whenReady().then(async () => {
   })
   const repoPath = async (id: unknown): Promise<string | undefined> => (await readRepos()).find((r) => r.id === id)?.path
   const noRepo = (id: unknown): { error: string } => ({ error: t('There is no repo “{id}”', { id: String(id) }) })
-  ipcMain.handle('atril:libretto:state', async (_e, id: unknown) => {
-    const path = await repoPath(id)
-    return path === undefined ? noRepo(id) : librettoState(path, run)
-  })
+  ipcMain.handle('atril:libretto:state', (_e, id: unknown) => librettoStateFor(String(id), run))
   ipcMain.handle('atril:libretto:queue', async (_e, id: unknown, text: unknown) => {
     const path = await repoPath(id)
     if (path === undefined) return noRepo(id)
@@ -765,7 +762,7 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
-    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.path, run)] as const)))
+    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.id, run)] as const)))
   )
   ipcMain.handle('atril:libretto:edit', async (_e, id: unknown, name: unknown, text: unknown) => {
     const path = await repoPath(id)

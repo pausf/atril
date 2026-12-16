@@ -285,6 +285,11 @@ export async function openWorktree(
   } else {
     path = worktreePath(repoId, branch)
     let where = base ? ['--no-track', '-b', branch, path, base.ref] : ['-b', branch, path]
+    // W1180: a local branch of that name is reused as it is, never recreated or deleted.
+    if (input.existing !== true && !review && (await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])).code === 0) {
+      where = [path, branch]
+      madeBranch = false
+    }
     if (input.existing === true) {
       const remote = input.remote ?? 'origin'
       const fetch = await run('git', ['-C', repo.path, 'fetch', remote, branch])
@@ -405,8 +410,10 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
     return { ok: true }
   }
 
+  // W1185: with the repo gone no git can run; forgetting is the way out.
   const repo = (await readRepos()).find((r) => r.id === rec.repoId)
-  if (!repo) return { error: t('There is no repo “{id}”', { id: rec.repoId }) }
+  if (!repo) return { error: t('There is no repo “{id}”', { id: rec.repoId }), fix: 'forget' }
+  if (!existsSync(repo.path)) return { error: t('The folder of {repo} no longer exists ({path}).', { repo: repo.id, path: repo.path }), fix: 'forget' }
 
   const branch = rec.branch
   if (!existsSync(rec.path)) return { error: t('The folder of {branch} no longer exists.', { branch }), fix: 'forget' }

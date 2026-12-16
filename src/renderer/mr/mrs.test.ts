@@ -83,12 +83,22 @@ describe('mr screen', () => {
   })
 
   it('no forge connected points to ajustes', async () => {
-    mockApi()
+    const api = mockApi()
+    // While the first answer is pending, «Actualizar» shows as before.
+    let answer: () => void = () => undefined
+    const real = vi.mocked(api.mrApi.list).getMockImplementation()!
+    vi.mocked(api.mrApi.list).mockImplementationOnce(() => new Promise((r) => (answer = () => r(real()))))
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^MR/ }))
-    expect(await screen.findByText('Conecta GitHub o GitLab en Ajustes')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /^(Actualizar|Actualizando…)$/ })).toBeTruthy()
+    await act(async () => answer())
+    const empty = (await screen.findByText('Conecta GitHub o GitLab en Ajustes')).closest('.empty') as HTMLElement
+    expect(empty).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Mías/ })).toBeNull()
+    // Like Tareas unconnected: nothing to refresh, one primary button.
+    expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
+    expect(within(empty).getByRole('button', { name: 'Abrir Ajustes' }).className).toBe('btn p')
     await user.click(screen.getByRole('button', { name: 'Abrir Ajustes' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
   })

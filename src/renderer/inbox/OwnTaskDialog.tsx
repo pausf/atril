@@ -59,7 +59,7 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
       (r) => {
         if (!Array.isArray(r)) return setProblem(r.problem)
         setRepos(r)
-        if (r.length === 1 && r[0]) setRepoId(r[0].id)
+        if (r.length === 1 && r[0]?.health === 'ok') setRepoId(r[0].id)
       },
       (e: unknown) => setFailed({ what: t("I couldn't read your repos."), detail: rejection(e), retry: listRepos })
     )
@@ -145,9 +145,10 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
           <label htmlFor="own-repo">{t('Repo')}</label>
           <select id="own-repo" value={repoId} onChange={(e) => setRepoId(e.target.value)} disabled={!repos?.length}>
             {repoId === '' && <option value="">{repos?.length === 0 ? t('No repos registered') : t('Pick a repo…')}</option>}
+            {/* W1192: a repo Atril cannot open is shown marked, never picked. */}
             {(repos ?? []).map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id}
+              <option key={r.id} value={r.id} disabled={r.health === 'missing' || r.health === 'not-git'}>
+                {r.health === 'missing' ? t('{id} · folder not found', { id: r.id }) : r.health === 'not-git' ? t('{id} · not a git repo', { id: r.id }) : r.id}
               </option>
             ))}
           </select>

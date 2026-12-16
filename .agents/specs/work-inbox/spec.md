@@ -63,6 +63,10 @@ Whoever creates a task can, if they want, answer four fixed questions or ask Cla
 
 With Jira not connected, the sidebar's Jira summary is the one place on Trabajo that says so; the top bar no longer repeats it.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- In «Nuevo trabajo» a repo whose folder is gone, or is not a git repo, is marked and cannot be picked.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
@@ -118,6 +122,12 @@ the dialog.
 **In:** a test of `JiraSummary`'s unconnected text in `src/renderer/sidebar.test.ts`.
 **Out:** any change to `src/renderer/inbox/Inbox.tsx`; what the summary says for a rejected token (I29).
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+**In:** `src/renderer/inbox/OwnTaskDialog.tsx`; `src/renderer/newwork.test.ts`.
+
+**Out:** the Jira «Empezar» dialog (`StartDialog.tsx`), whose refusal after Empezar already names the folder; main's W155 refusal, unchanged.
+
 ## Constraints
 
 - The Jira REST API with the site, email and token saved in Ajustes (`.agents/specs/settings/spec.md`):
@@ -162,6 +172,10 @@ the dialog.
 - No calls to Claude without pressing the button (CLAUDE.md, quota).
 - Texts through `t()` with their English entry; errors with `Problem`.
 - The call uses the same `run` as the scores (`claude -p … --tools '' --no-session-persistence --json-schema`), with the request on stdin, never in argv.
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- Health comes from `RepoView.health` (W154), as Ajustes reads it; texts through `t()`.
 
 ## Prior decisions
 
@@ -297,6 +311,10 @@ the dialog.
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - (2026-12-09, rows-and-welcome) The sidebar card keeps «Jira: sin conectar»; the top-bar chip shows only with a token (assumed).
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- 2026-12-16: a repo with `health` other than `ok` is marked and disabled in «Nuevo trabajo»/«Nueva tarea» (QA pulido 22) (assumed).
 
 ## Task breakdown
 
@@ -461,3 +479,8 @@ the dialog.
 
 - **W824** While no Jira token is saved, the Trabajo sidebar's Jira summary (I12) shall read «Jira: sin conectar» and open Tareas, and the window shall show that text exactly once.
   Proof: src/renderer/sidebar.test.ts with Jira not connected the sidebar says it once
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- **W1192** In the «Nuevo trabajo» and «Nueva tarea» dialog, a repo whose `health` is `missing` shall be listed as «{id} · carpeta no encontrada» and one that is `not-git` as «{id} · no es un repo git», both as disabled options; with a single registered repo it shall be preselected only when its `health` is `ok`; with no healthy repo picked, Empezar stays disabled. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/newwork.test.ts a repo whose folder is gone is marked and cannot be picked

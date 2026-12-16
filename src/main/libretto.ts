@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { IdeaJiraResult, IdeaResult, Lesson, LessonsState, JiraBoard, LibrettoCounts, LibrettoInFlight, LibrettoQueued, LibrettoState, WorkRefusal, WorkspaceResult, LibrettoInitResult } from '../preload/api'
@@ -8,7 +9,7 @@ import { readChecklist } from './flow/checklist'
 import { changeFolders } from './flow/stage'
 import { readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
-import { openWorktree } from './workspaces'
+import { listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
 import { netProblem } from './net-problem'
 
 const QUEUED = /^Queued:[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$/m
@@ -33,25 +34,64 @@ const askText = (text: string): string => askLines(text).join('\n').trim()
 const firstLine = (text: string): string | undefined => askLines(text).find((l) => l.trim() !== '')?.trim()
 const quote = (ask: string): string => ask.split('\n').map((l) => `> ${l.trimEnd()}`.trimEnd()).join('\n')
 
-export async function librettoState(repoPath: string, run: Runner = defaultRun): Promise<LibrettoState> {
-  const dir = changesDir(repoPath)
-  if (!(await stat(dir).then((s) => s.isDirectory(), () => false))) return { none: true }
-  const branches = new Set((await run('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
-  const queued: LibrettoQueued[] = []
+async function inFlightOf(dir: string): Promise<{ queued: Array<[string, string]>; inFlight: LibrettoInFlight[] }> {
+  const queued: Array<[string, string]> = []
   const inFlight: LibrettoInFlight[] = []
   for (const name of await changeFolders(dir)) {
     const text = await readFile(join(dir, name, 'proposal.md'), 'utf8').catch(() => '')
-    const date = QUEUED.exec(header(text))?.[1]
-    if (date !== undefined) {
-      const r = reading(text) ?? firstLine(text)
-      queued.push({ name, date, ask: askText(text), ...(r !== undefined && { reading: r }), started: branches.has(`feat/${name}`) })
+    if (QUEUED.test(header(text))) {
+      queued.push([name, text])
       continue
     }
     const c = await readChecklist(join(dir, name))
     inFlight.push({ name, closed: c?.closed ?? 0, total: c?.total ?? 0, ...(c?.firstOpen !== undefined && { firstOpen: c.firstOpen }) })
   }
-  queued.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
   return { queued, inFlight }
+}
+
+/** W1181: `works` are the repo's work folders; a change in flight there replaces the checkout's copy, the first work winning. */
+export async function librettoState(repoPath: string, run: Runner = defaultRun, works: string[] = []): Promise<LibrettoState> {
+  const dir = changesDir(repoPath)
+  if (!(await stat(dir).then((s) => s.isDirectory(), () => false))) return { none: true }
+  const branches = new Set((await run('git', ['-C', repoPath, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/feat/'])).stdout.split('\n'))
+  const own = await inFlightOf(dir)
+  const queued: LibrettoQueued[] = own.queued.map(([name, text]) => {
+    const r = reading(text) ?? firstLine(text)
+    return { name, date: QUEUED.exec(header(text))![1]!, ask: askText(text), ...(r !== undefined && { reading: r }), started: branches.has(`feat/${name}`) }
+  })
+  const flight = new Map(own.inFlight.map((f) => [f.name, f]))
+  const fromWork = new Set<string>()
+  for (const path of works) {
+    for (const f of (await inFlightOf(changesDir(path))).inFlight) {
+      if (fromWork.has(f.name)) continue
+      fromWork.add(f.name)
+      flight.set(f.name, f)
+    }
+  }
+  queued.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+  // An idea started from the queue stays queued in the checkout; its work's copy is the one in flight.
+  return { queued: queued.filter((q) => !fromWork.has(q.name)), inFlight: [...flight.values()] }
+}
+
+const missingFolder = (repo: { id: string; path: string }): { error: string; fix: 'settings' } => ({
+  error: t('The folder of {repo} no longer exists ({path}).', { repo: repo.id, path: repo.path }),
+  fix: 'settings'
+})
+
+/** W1181, W1183, W1193: a registered repo's state, with its works' changes in flight and whether `.agents/` is in git. */
+export async function librettoStateFor(repoId: string, run: Runner = defaultRun): Promise<LibrettoState> {
+  const repo = (await readRepos()).find((r) => r.id === repoId)
+  if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
+  if (!existsSync(repo.path)) return missingFolder(repo)
+  const works = (await readRecordsOrNone())
+    .filter((r) => r.repoId === repoId && r.mode !== 'review' && !r.merged && r.path !== repo.path && existsSync(r.path))
+    .map((r) => r.path)
+  const s = await librettoState(repo.path, run, works)
+  if (!('queued' in s)) return s
+  const ls = await run('git', ['-C', repo.path, 'ls-files', '--', '.agents'])
+  if (ls.code !== 0 || ls.stdout.trim() !== '') return s
+  const ignored = (await run('git', ['-C', repo.path, 'check-ignore', '-q', '.agents'])).code === 0
+  return ignored ? s : { ...s, untracked: true }
 }
 
 const SEP = ' · '
@@ -93,18 +133,25 @@ export async function readLessons(repoPath: string): Promise<LessonsState> {
   return { groups: [...groups.keys()].sort(bySeam).map((seam) => ({ seam, lessons: groups.get(seam) ?? [] })) }
 }
 
-/** W1082: the retro is a work of its own on `retro/<today>`, its first message the bundled command. */
+const RETRO = /^retro\/\d{4}-\d{2}-\d{2}(-\d+)?$/
+
+/** W1082: the retro is a work of its own on `retro/<today>`, its first message the bundled command; W1182: one at a time. */
 export async function startRetro(repoId: string, run: Runner = defaultRun): Promise<WorkspaceResult> {
   const repo = (await readRepos()).find((r) => r.id === repoId)
   if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
+  const open = (await readRecordsOrNone()).find((r) => r.repoId === repoId && !r.merged && RETRO.test(r.branch))
+  if (open) {
+    const view = (await listWorkspaces(run).catch(() => [])).find((w) => w.id === open.id)
+    return { workspace: view ?? { ...open, alive: false } }
+  }
   const base = `retro/${today()}`
   let branch = base
   for (let n = 2; (await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])).code === 0; n++) branch = `${base}-${n}`
   return openWorktree({ repoId, branch, agent: 'claude', prompt: '/libretto:libretto-retro', worktree: true }, run)
 }
 
-export async function librettoCounts(repoPath: string, run: Runner = defaultRun): Promise<LibrettoCounts> {
-  const s = await librettoState(repoPath, run)
+export async function librettoCounts(repoId: string, run: Runner = defaultRun): Promise<LibrettoCounts> {
+  const s = await librettoStateFor(repoId, run)
   return 'queued' in s ? { none: false, queued: s.queued.length, inFlight: s.inFlight.length } : { none: true, queued: 0, inFlight: 0 }
 }
 
@@ -160,6 +207,8 @@ export async function queueIdea(repoPath: string, text: string, run: Runner = de
 export async function initLibretto(repoId: string, run: Runner = defaultRun): Promise<LibrettoInitResult> {
   const repo = (await readRepos()).find((r) => r.id === repoId)
   if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }
+  // W1183: a missing cwd would read as a missing libretto (127).
+  if (!existsSync(repo.path)) return missingFolder(repo)
   const r = await run('libretto', ['init'], { cwd: repo.path, timeoutMs: 15000 })
   if (r.code === 0) return { ok: true }
   return {

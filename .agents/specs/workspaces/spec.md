@@ -584,6 +584,16 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - «Retro» opens a new work whose agent runs `/libretto:libretto-retro` over those lessons, and only when pressed.
 - A repo with no lessons, or an empty ledger, says so in one line and offers no Retro.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- «Nuevo trabajo» in a worktree repo opens on a local branch that already exists; a branch held by another folder is said as such.
+- Libretto's «En curso» and the repo's count include the changes in flight in the repo's works.
+- A second «Retro» goes to the retro already open on that repo.
+- A repo whose folder is gone reads «carpeta no encontrada» in Libretto and «Nuevo trabajo», points to Ajustes, never offers «Iniciar Libretto», and its works can be removed from the list.
+- The spec check ignores `.agents/` and each file has a visible «Mostrar en Finder».
+- The MR, QA, Avisos and Skills screens lose the inconsistent words and controls the QA found; the rail screens sit centred in a wide window.
+- An uncommitted `.agents/` is pointed out on the Libretto screen.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1281,6 +1291,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** writing or editing lessons from Atril; marking an entry resolved by hand; summarising lessons with a model; counting lessons on the repo buttons (W111); a lessons view in the work screen or the flow panel; renaming the bundled command; the `reviewer-findings` change.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+**In:** `src/main/workspaces.ts` (`openWorktree`, `removeWorkspace`), `src/main/libretto.ts` (`librettoState`, `librettoStateFor`, `librettoCounts`, `startRetro`, `initLibretto`), `src/main/speccheck.ts`, `src/main/index.ts` (two handlers), `src/preload/api.ts`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/libretto/SpecCheck.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/preload/i18n-es.ts`; `src/renderer/mr/MrScreen.tsx` (`spec-mr.md`), `src/renderer/avisos/Avisos.tsx` (`spec-avisos.md`), `src/renderer/inbox/OwnTaskDialog.tsx` (`spec-work-inbox.md`); tests in `src/main/{workspaces,libretto,speccheck}.test.ts`, `src/renderer/{libretto,qa-screen,screens,theme,newwork}.test.ts`, `src/renderer/mr/mrs.test.ts`, `src/renderer/avisos/avisos.test.ts`; `CLAUDE.md` «Last landed».
+
+**Out:** the other builders' findings (B1, B2, M1, M3–M5, M10, pulido 1–8, 14, 17–21, 24); the Jira «Empezar» dialog's repo select (`StartDialog`, a refusal there already names the folder); committing `.agents/` from Atril; naming which work a change in flight comes from; moving a repo's registered path from Libretto (Ajustes does it); the activity line «Te pregunta: ¿Puede usar …?» (shared with the feed).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1769,6 +1785,13 @@ Texts through `t()`.
 - Errors are a `Problem` (W653's shape: what happened, what it stops, one fix, the detail folded).
 - Zero quota: reading the ledger is a file read; the only Claude call is the work «Retro» starts.
 - W175: a lessons file behind a link is not read.
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- Texts through `t()`/`useT()`, English keys, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- Errors are `Problem`s (what, what it stops, one fix, detail folded); main answers language-free fixes.
+- Zero quota: no test or drive starts a real `claude`; Retro is pressed only with the fake `claude` verified.
+- W31: Atril never writes into the person's checkout; nothing here commits.
 
 ## Prior decisions
 
@@ -4415,6 +4438,52 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) Retro stays disabled, and a late answer jumps, after switching repo? → A: yes; a counter bumped on each repo change drops the late answer and the busy flag resets (seen red without it) (assumed).
 - Q: (work-reviewer) a Retro refusal never clears? → A: it clears whenever the queue is read again (assumed).
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- 2026-12-16: all answers in the Decision log above are assumed under the autonomy rule; each names what changes if wrong there.
+- 2026-12-16: a reused local branch keeps `baseRef`; W303's merge-base measures it (assumed).
+- 2026-12-16: a work's copy of a change wins over the checkout's for «En curso» (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Let the window resolve the missing folder from `RepoView.health` alone | `initLibretto` would still read the missing cwd as 127; main has to know. |
+| M2: delete and recreate the branch | Loses the person's commits. |
+| M7: refuse the second press with a message | The ask says go to it. |
+| 16: remove the 1100 px cap | Lines of text past 1100 px are hard to read and Ajustes' two columns stretch. |
+
+#### Decision log, answers as given (2026-12-16)
+- Q: lane? → A: contract lane: fourteen behaviour fixes, each a criterion with a red proof (assumed).
+- Q: M2, base of a reused branch? → A: the record keeps `baseRef` = the default ref when one is found, so W303's merge-base measures Cambios from where the branch left main; `baseCommit` the default ref's sha (assumed). If wrong: Cambios would show only new commits.
+- Q: M2, undo after a refused `prepare` or a tmux failure? → A: the reused branch is never deleted, only the folder (assumed).
+- Q: M6, which works count? → A: every record of that repo that is not a review, whose folder is not the repo's own path and exists; their non-queued change folders join «En curso»; a name present in both the checkout and a work shows once, read from the work (assumed). If wrong: a change in two works would show the first record's copy only.
+- Q: M6, does the row say which work? → A: no; the count and «Siguiente:» as today (assumed).
+- Q: M7, which retro counts as open? → A: any record of that repo whose branch is `retro/<YYYY-MM-DD>` or `retro/<YYYY-MM-DD>-<n>`, of any date, alive or stopped; the first in the records' order is answered (assumed). A stopped one opens in Trabajo, where «Volver a abrir» lives.
+- Q: M8, which words? → A: the sentence «Nuevo trabajo» already uses (W155): «La carpeta de {repo} ya no existe ({path}).», `fix: 'settings'` → «Abrir Ajustes»; the repo button reads «carpeta no encontrada» from `RepoView.health` (assumed).
+- Q: M9, which way out? → A: W133's forget («Quitar de la lista igualmente»), with the M8 sentence (assumed).
+- Q: 9, drop which orphans? → A: every orphan path starting `.agents/`: Libretto's own files are not product code (assumed).
+- Q: 9, the Finder button? → A: the file name stays as text and a visible «Mostrar en Finder» button follows it (`aria-label` «Mostrar {file} en Finder») (assumed).
+- Q: 10, MR unconnected? → A: like Tareas: no «Actualizar», the empty state's button a `btn p` «Abrir Ajustes» (assumed).
+- Q: 11, when is the lessons section absent? → A: when the answer is `{ groups: [] }` and the repo has no Libretto (state `none`) or its folder is missing; a Libretto repo with no ledger keeps «Este repo aún no tiene lecciones.» (assumed).
+- Q: 12, QA wording? → A: the bar's bold line is the target's label, or the work's name (Jira key, else branch) with no target; an untested row shows the tag only; the all-button is absent with no criteria and reads «Probar todo» until some criterion has an entry, «Reprobar todo» after (assumed).
+- Q: 13, filter label? → A: only the row's tag changes («Te pide permiso»); the `ask` filter keeps «Te pregunta algo» (assumed).
+- Q: 16, centre or full width? → A: centre: `.tasks-screen` keeps its 1100 px and gets `margin-inline: auto` (assumed). Lines wider than 1100 px are hard to read; MR's open page stays exempt.
+- Q: 22, mark or block? → A: both: the option reads «{id} · carpeta no encontrada» (or «· no es un repo git») and is disabled; a single registered repo is only preselected when healthy (assumed).
+- Q: 23, how is «uncommitted» read? → A: `git ls-files -- .agents` prints nothing while `.agents/changes` exists; then the screen says so with «Abrir en Terminal» at the repo (assumed). Atril never commits it.
+- Q: (spec-reviewer) W1180 against W300's «create the branch»? → A: W300 amended: the same fetch runs first, then a local branch of that name is reused instead of created; `baseRef`/`baseCommit` as W300 (assumed).
+- Q: (spec-reviewer) W1084 hides the section on `none` whatever the lessons are, the log only when empty? → A: the log's reading: absent only when `{ groups: [] }` and the state is `none` or a missing folder; a repo with a ledger and no `changes/` still shows it (W1083 amended to say so) (assumed).
+- Q: (spec-reviewer) W1185 against W132's `git status` case, and review records? → A: W132 amended to name W1185 as checked first; a review record closes as W90 before any repo lookup, untouched (assumed).
+- Q: (spec-reviewer) which files get «Mostrar en Finder»? → A: every path shown: orphans and the file of every group, spec or change (assumed).
+- Q: (spec-reviewer) an ignored `.agents`? → A: not flagged: `git check-ignore -q .agents` exiting 0 means the repo chose not to track it (assumed).
+- Q: (spec-reviewer) first or last work wins a duplicate name, and merged works? → A: the first in the records' order; a `merged` record does not count (its change landed) (assumed).
+- Q: (spec-reviewer) what do the counts answer for a missing folder? → A: `{ none: true, queued: 0, inFlight: 0 }`; the button's words come from `health` (W1184) (assumed).
+- Q: (spec-reviewer) Empezar with no healthy repo? → A: no repo is picked (`''`), so Empezar stays disabled, as I25 does with none registered (assumed).
+- Q: (spec-reviewer) a merged retro still listed? → A: it does not count as open; a new retro opens (assumed).
+- Q: (work-reviewer) an idea started from the queue counted twice (queued in the checkout, in flight in its work)? → A: it leaves «En cola» while a work holds it in flight; the started label still shows when no work does (assumed).
+- Q: (work-reviewer) the empty lessons section flashed before the state arrived, and a missing folder's Problem outlived a repo change? → A: an empty ledger waits for the state; a repo change clears `loadError` too (assumed).
+- Q: (spec-reviewer) V14, W131, W953 left stale? → A: V14 amended for the permission tag; W1180 cites W131 instead of restating it; W953 amended to read the list after W1186's filter (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4442,8 +4511,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W4** Where the person has set a repo's mode, Atril shall use it instead of detection,
   across restarts.
   Proof: src/main/repos.test.ts person override wins over detection
-- **W5** When a workspace opens in `worktree` mode, Atril shall run `git worktree add` at
-  `~/.atril/wt/<repo>/<branch>` on a new branch.
+- **W5** When a workspace opens in `worktree` mode, Atril shall run `git worktree add` at `~/.atril/wt/<repo>/<branch>` on a new branch, or on the local branch of that name when one exists (W1180).
   Proof: src/main/workspaces.test.ts creates the worktree on a new branch
 - **W6** If a branch name fails `git check-ref-format --branch` with «is not a valid branch name» in its stderr, then Atril shall refuse with ««{branch}» no es un nombre de rama válido» before running any other command.
   Proof: src/main/workspaces.test.ts refuses an invalid branch name
@@ -4985,11 +5053,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   while Jira is saved with a board, «Pasar a Jira» (then «Creada {KEY}», and no second «Pasar a Jira» for it); that
   row's buttons shall be disabled while its request is pending; an error shall show in the row and keep the idea.
   Proof: src/renderer/libretto.test.ts a queued idea can be edited, deleted or sent to Jira
-- **W111** The Libretto screen shall show the registered repos as buttons with their counts («{q} en cola · {f} en
-  curso», «sin Libretto»), the picked one pressed, instead of a select; a one-line «Apunta una idea…» box with
-  «Encolar» above the queue; and «En cola» and «En curso» with their counts.
+- **W111** The Libretto screen shall show the registered repos as buttons with their counts («{q} en cola · {f} en curso», «sin Libretto», or W1184's folder words), the picked one pressed, instead of a select; a one-line «Apunta una idea…» box with «Encolar» above the queue; and «En cola» and «En curso» with their counts.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows each repo with its counts
-
 ### Quiet header (quiet-header, 11 nov 2026)
 
 - **W112** While «Uno» shows a workspace, the work header shall show «{repo} · {agent}» above the branch, beside the
@@ -5072,7 +5137,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W131** If a git step or tmux fails while opening a workspace, then Atril shall create no record and answer one sentence per step — reading the repo's state: «No puedo leer el estado de git de {repo}.»; switching the copy: «git no me deja pasar tu copia a {branch}.»; fetching: «No he podido traer {branch} de {remote}.»; adding the worktree when its stderr matches `/already (checked out|used by worktree)/` (git's own wording; Atril runs git with its default English messages): «La rama {branch} ya está abierta en otra carpeta.», otherwise «git no ha podido crear la carpeta del trabajo.»; starting tmux: «tmux no ha podido arrancar el agente.» — with the command's stderr (or the thrown message) as `detail`, never inside the sentence, and `fix: 'terminal'` with the repo id.
   Proof: src/main/workspaces.test.ts a failing step when opening says which and folds its output
-- **W132** If closing a workspace is refused before anything runs, then Atril shall change nothing and answer — the in-place copy on another branch: «Tu copia está en {current}, no en {branch}: vuelve a {branch} antes de cerrar.» with `fix: 'terminal'`; the workspace folder missing: «La carpeta de {branch} ya no existe.» with `fix: 'forget'`; `git status` failing on a folder that exists: «No puedo leer el estado de git de {branch}.» with its stderr as `detail` and `fix: 'terminal'`. If a git step fails after the agent's session was ended (`git switch` back, `git worktree remove`), then it shall keep the record and answer «git no ha podido cerrar {branch}; su agente ya está parado.» with its stderr as `detail` and `fix: 'terminal'`. Stderr never appears in a sentence.
+- **W132** If closing a workspace is refused before anything runs, then Atril shall change nothing and answer — the repo gone: W1185, checked first; the in-place copy on another branch: «Tu copia está en {current}, no en {branch}: vuelve a {branch} antes de cerrar.» with `fix: 'terminal'`; the workspace folder missing: «La carpeta de {branch} ya no existe.» with `fix: 'forget'`; `git status` failing on a folder that exists: «No puedo leer el estado de git de {branch}.» with its stderr as `detail` and `fix: 'terminal'`. If a git step fails after the agent's session was ended (`git switch` back, `git worktree remove`), then it shall keep the record and answer «git no ha podido cerrar {branch}; su agente ya está parado.» with its stderr as `detail` and `fix: 'terminal'`. Stderr never appears in a sentence. Ceiling: one test holds a case per clause.
   Proof: src/main/workspaces.test.ts close refusals say what and how to get past
 - **W133** When forgetting a workspace is asked by id, Atril shall end its tmux session, drop its record and Atril's own files for it by session name (as W60, W65 and W92) — never the work's folder —, run no git command other than `git worktree prune` in the repo for a worktree record, and write no history line; an unknown id answers «Ese trabajo ya no existe».
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
@@ -5446,7 +5511,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Work vs main (#11, #10, #8) (work-vs-main, 26 nov 2026)
 
-- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; the person's checkout keeps its branch and HEAD.
+- **W300** When a new work (not `existing`, not a review) opens in a worktree of a repo that has a remote named `origin`, main shall run `git fetch origin` with a 15 s timeout and create the branch with `--no-track` from `origin`'s default ref — the target of `refs/remotes/origin/HEAD`, else `refs/remotes/origin/main`, else `refs/remotes/origin/master` — recording that commit as `baseCommit` and the ref's short name (`origin/main`) as `baseRef`; when a local branch of that name already exists it is reused instead of created (W1180), with the same fetch, `baseCommit` and `baseRef`; the person's checkout keeps its branch and HEAD.
   Proof: src/main/workspaces.test.ts a new work branches from origin's default branch, not the local checkout
 - **W301** When a new work opens in place (W7), main shall do W300's fetch and switch the person's copy with `git switch --no-track -c <branch> <ref>` from the same default ref, recording the same `baseCommit` and `baseRef`; a branch that already exists locally is switched to as it is, with its HEAD as `baseCommit` and no `baseRef`.
   Proof: src/main/workspaces.test.ts an in-place new work starts from origin's default branch
@@ -5725,13 +5790,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/speccheck.test.ts runs only the bundled spec-drift in the repo with a timeout
 - **W952** When `--trace` lists `orphan` lines, `unproven` entries or `--ears` prints `NOT EARS` lines, main shall answer `{ orphans, unproven, notEars }` where `orphans` is the files in order, and `unproven` and `notEars` are groups `{ capability, file, criteria }` — `capability` being the name of the folder holding the file (`.agents/specs/mr/spec.md` → `mr`, `.agents/changes/foo/proposal.md` → `foo`), one group per file, criteria in the order printed, each text without its `**` marks, an `unproven` one cut to 160 characters with «…» and a `NOT EARS` one as the script cut it (70 characters and «…») — leaving out dead `Governs:` and joined lines.
   Proof: src/main/speccheck.test.ts reads orphans and criteria by capability from a real repo
-- **W953** If `--trace` finds no orphan and no unproven criterion and `--ears` finds no `NOT EARS` line, then main shall answer `{ clear: true }`.
+- **W953** If `--trace` finds no orphan (after W1186's filter) and no unproven criterion and `--ears` finds no `NOT EARS` line, then main shall answer `{ clear: true }`.
   Proof: src/main/speccheck.test.ts a repo without findings is clear
 - **W961** If `--trace` prints «no specs found», then main shall answer `{ none: true }`, never `clear`, dropping any `NOT EARS` line `--ears` printed.
   Proof: src/main/speccheck.test.ts a repo without specs is none
 - **W954** When the answer is findings, the window shall show under «Comprobar specs», each only when it has entries, «Archivos que ninguna spec gobierna: {n}» ({n} all the files) with the first 8 and «y {n} más» for the rest; «Criterios sin Proof: {n}» ({n} the criteria, not the groups) with each capability's name, its spec file and its criteria; and «Criterios que no se pueden fallar: {n}» likewise by change file. When the answer is `clear` it shall show «Las specs están al día» and when `none` «Este repo todavía no tiene specs que comprobar.». Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts the spec check says its findings in words
-- **W955** When the person clicks a file in the result, the window shall ask main to reveal `(repoId, file)`, main taking the path from the repo registry and answering `false` for an unknown id; main shall reveal only a path that is relative, has no `..` segment and, with links resolved, is an existing file inside the repo, and answer `false` for anything else without revealing.
+- **W955** When the person presses «Mostrar en Finder» beside a file in the result (W1187), the window shall ask main to reveal `(repoId, file)`, main taking the path from the repo registry and answering `false` for an unknown id; main shall reveal only a path that is relative, has no `..` segment and, with links resolved, is an existing file inside the repo, and answer `false` for anything else without revealing.
   Proof: src/main/speccheck.test.ts only a real file inside the repo is revealed
   Proof: src/renderer/libretto.test.ts a file in the spec check is revealed from main
 - **W956** If `--trace` or `--ears` exits 2 with «ripgrep» in its stderr, then the window shall show a Problem «No puedo comprobar las specs: falta ripgrep.» that says «spec-drift lo necesita para leer el repo.» and offers «Instalar ripgrep», which asks main to open Terminal with `brew install ripgrep`, and «Volver a comprobar», which checks again.
@@ -5764,12 +5829,11 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
   Proof: src/renderer/screens.test.ts the shared header puts title, count, actions and description in that order
-- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR and Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
+- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR «Actualizar» unless the lists answered with no forge connected (M7); Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
   Proof: src/renderer/screens.test.ts every screen uses the shared header
   Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
-- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px` and `max-width: 1100px`; no other rule shall set `padding`, `max-width` or `margin-left` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at 1440×882 the `h1`'s left and top and the content width are read on all seven screens and are equal (three photos).
+- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px`, `max-width: 1100px` and `margin-inline: auto` (centred in a wider window); no other rule shall set `padding`, `max-width`, `margin-left` or `margin-inline` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at a width over 1300 px the content's left and right gaps are read on Libretto, Ajustes and MR and are equal within 2 px (photos).
   Proof: src/renderer/screens.test.ts every screen shares one width and left edge
-
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - **W820** A workspace row's second line shall read its repo, then « · Revisión» for a review session, then « · {model}» when the record holds a model other than `default` (`opus`, `sonnet`, `haiku`), then « · Auto» when the work is automatic; it shall never show the agent's name. A record with no model or `default` shows no model. Ceiling: one test holds a case per clause.
@@ -5860,7 +5924,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Start Libretto in a repo (init-libretto, 13 dic 2026)
 
-- **W1060** When the window asks main to start Libretto in a registered repo (`libretto.init(repoId)`, IPC `atril:libretto:init`, `initLibretto(repoId)` in `libretto.ts`), main shall run `libretto init` (argv exactly `['init']`, no shell) with the repo's registered path as `cwd` and a 15 s limit, and answer `{ ok: true }` when it exits 0; an unknown repo id answers «No hay ningún repo «{id}»» and runs nothing. Ceiling: one test holds a case per clause, with a fake `libretto` on a test-only PATH that records its argv and cwd and writes `.agents/changes/.gitkeep`, after which `librettoState` no longer answers `{ none: true }`; where the real CLI is on PATH, «the real libretto init bootstraps a temp repo» (`src/main/libretto.test.ts`) also runs it in a temp git repo (never a real one) and sees its three files, uncommitted — an extra check, skipped elsewhere, not the clause's proof.
+- **W1060** When the window asks main to start Libretto in a registered repo whose folder exists (`libretto.init(repoId)`, IPC `atril:libretto:init`, `initLibretto(repoId)` in `libretto.ts`), main shall run `libretto init` (argv exactly `['init']`, no shell) with the repo's registered path as `cwd` and a 15 s limit, and answer `{ ok: true }` when it exits 0; an unknown repo id answers «No hay ningún repo «{id}»» and runs nothing; a missing folder answers as W1183. Ceiling: one test holds a case per clause, with a fake `libretto` on a test-only PATH that records its argv and cwd and writes `.agents/changes/.gitkeep`, after which `librettoState` no longer answers `{ none: true }`; where the real CLI is on PATH, «the real libretto init bootstraps a temp repo» (`src/main/libretto.test.ts`) also runs it in a temp git repo (never a real one) and sees its three files, uncommitted — an extra check, skipped elsewhere, not the clause's proof.
   Proof: src/main/libretto.test.ts libretto init runs in the repo and its layout reads as Libretto
 - **W1061** If `libretto` is not found (exit 127), then main shall answer «No encuentro el comando libretto en este Mac.»; if it exits with any other non-zero code (a timeout's 124 included), then «Libretto no ha podido empezar en este repo.»; both with `detail` the trimmed stderr, else the trimmed stdout, else «exit {code}», and `fix: 'terminal'`. Ceiling: one test holds a case per clause.
   Proof: src/main/libretto.test.ts a failed libretto init says why and offers Terminal
@@ -5886,12 +5950,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/libretto.test.ts the lessons ledger is read and grouped by seam
 - **W1081** If the lessons file exists under W175's rule but cannot be read, `readLessons` shall answer `{ error: «No he podido leer las lecciones de este repo.», detail: <the errno code> }`.
   Proof: src/main/libretto.test.ts an unreadable lessons file says so with its code
-- **W1082** `startRetro(repoId)` shall open a work through `openWorktree` with `worktree: true` on branch `retro/<today, local YYYY-MM-DD>`, or the first of `retro/<date>-2`, `-3`… whose local branch does not exist, with agent `claude` and the first message exactly `/libretto:libretto-retro`; a repo that works in place with uncommitted changes still gets its own folder, and its copy stays on its branch with its changes; an unknown repo answers «No hay ningún repo «{id}»» and opens nothing. Ceiling: one test holds a case per clause.
+- **W1082** While the repo has no open retro work (W1182), `startRetro(repoId)` shall open a work through `openWorktree` with `worktree: true` on branch `retro/<today, local YYYY-MM-DD>`, or the first of `retro/<date>-2`, `-3`… whose local branch does not exist, with agent `claude` and the first message exactly `/libretto:libretto-retro`; a repo that works in place with uncommitted changes still gets its own folder, and its copy stays on its branch with its changes; an unknown repo answers «No hay ningún repo «{id}»» and opens nothing. Ceiling: one test holds a case per clause.
   Proof: src/main/libretto.test.ts a retro opens a work whose first message is the retro command
-- **W1083** For the selected repo, the Libretto screen shall show, at its end — after «En curso», after «Este repo no usa Libretto» when it has no changes folder, or after the queue's Problem when it failed to load — a heading «Lecciones» with the number of lessons, and one folded group per seam (`details`, closed) whose summary is the seam («Sin fase» for `''`) and its count; opened, each lesson shows «dd/mm · <change>» (the date as written when it is not `YYYY-MM-DD`), its text with its line breaks, and «resuelta» when `resolved`. It shall read them whenever it reads the queue, at least on entering the screen, on changing repo and on «Actualizar». Ceiling: one test holds a case per clause.
+- **W1083** For the selected repo, the Libretto screen shall show, at its end — after «En curso», after «Este repo no usa Libretto» when it has no changes folder and has lessons, or after the queue's Problem when it failed to load — a heading «Lecciones» with the number of lessons, and one folded group per seam (`details`, closed) whose summary is the seam («Sin fase» for `''`) and its count; opened, each lesson shows «dd/mm · <change>» (the date as written when it is not `YYYY-MM-DD`), its text with its line breaks, and «resuelta» when `resolved`. It shall read them whenever it reads the queue, at least on entering the screen, on changing repo and on «Actualizar». Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts the Libretto screen shows the repo's lessons grouped by seam
-- **W1084** When the selected repo answers `{ groups: [] }`, the section shall show «Este repo aún no tiene lecciones.» and no «Retro» button, also when the queue failed to load.
+- **W1084** When the selected repo answers `{ groups: [] }`, the section shall show «Este repo aún no tiene lecciones.» and no «Retro» button, also when the queue failed to load; but while that empty answer comes with the state `{ none: true }`, W1183's missing folder, or no state answer yet for the selected repo, the section (heading included) shall not show at all; a repo change clears the previous repo's state and its Problem at once. Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts a repo without lessons says so and offers no retro
+  Proof: src/renderer/libretto.test.ts a repo without Libretto shows no lessons section
 - **W1085** With at least one lesson, the section shall offer «Retro» and the hint «Retro abre un trabajo nuevo que lanza /libretto:libretto-retro sobre estas lecciones.»; pressing it shall call `libretto.retro(repoId)` once (the button disabled until the answer) and, on a work, go to it in Trabajo; on a refusal it shall show W653's `Problem` under the heading with «No he creado el trabajo.» and the refusal's fix; on a rejected call «No he podido empezar la retro.», «No he creado el trabajo.» and «Volver a intentar»; nothing shall call `libretto.retro` without that press. A refusal shall go away when the queue is read again («Actualizar»); an answer that arrives after another repo was picked shall neither show nor open its work, and the new repo's «Retro» is enabled at once. Ceiling: one test holds a case per clause, the late answer its own.
   Proof: src/renderer/libretto.test.ts Retro opens a retro work only when pressed
   Proof: src/renderer/libretto.test.ts a retro answer for a repo left meanwhile is dropped
@@ -5899,3 +5964,30 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts unreadable lessons read as a problem with try again
 - **W1087** The section's rules (`.lbles…`) in `styles.css` shall use only colour tokens.
   Proof: src/renderer/libretto.test.ts the lessons styles use only colour tokens
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- **W1180** When a workspace opens in `worktree` mode without `existing` and `refs/heads/<branch>` exists in the repo, Atril shall run `git worktree add <path> <branch>` (no `-b`) after W300's fetch, record `baseRef` and `baseCommit` as W300 when it finds a default ref (else `baseCommit` the repo's HEAD and no `baseRef`), and never delete that branch when the attempt is undone (a refused `prepare` or a tmux failure); a branch checked out in another folder is refused with W131's held-branch sentence. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a worktree opens on a local branch that already exists
+- **W1181** When main reads a registered repo's Libretto state (`librettoStateFor(repoId)`, IPC `atril:libretto:state` and the counts of `atril:libretto:repos`), the `inFlight` list shall also hold the non-queued change folders of every record of that repo that is neither a `review` nor `merged`, whose `path` differs from the repo's path and exists, read as the checkout's are (W111's checklist counts); a name found in a work and in the checkout shall appear once, from the first work in the records' order holding it; a queued idea in a work's folder shall not appear; a checkout's queued idea whose name is in flight in a work (started from the queue) shall leave `queued` and count once, in flight; a repo whose own checkout has no `.agents/changes` stays `{ none: true }`. Ceiling: one test holds a case per clause.
+  Proof: src/main/libretto.test.ts works in flight in a work's folder count on the repo
+- **W1182** If a record of the repo that is not `merged` has a branch matching `retro/<YYYY-MM-DD>` or `retro/<YYYY-MM-DD>-<n>` (any date, alive or not), then `startRetro(repoId)` shall answer `{ workspace }` with the first such record (its `alive` read from tmux's pane list) and run no git and no other tmux command.
+  Proof: src/main/libretto.test.ts a second retro goes to the open one
+- **W1183** If a registered repo's folder does not exist, then `librettoStateFor(repoId)` and `initLibretto(repoId)` shall answer `{ error: «La carpeta de {repo} ya no existe ({path}).», fix: 'settings' }` and spawn nothing; `librettoCounts` for it answers `{ none: true, queued: 0, inFlight: 0 }`. Ceiling: one test holds a case per clause.
+  Proof: src/main/libretto.test.ts a missing repo folder is said as such, not as a missing libretto
+- **W1184** While the selected repo's state answers W1183's error, the Libretto screen shall show W653's `Problem` with that sentence, «No puedo enseñarte su cola.» and «Abrir Ajustes» (which opens Ajustes), and no «Iniciar Libretto», no «Comprobar specs» and no «Lecciones» section; the repo's button shall read «carpeta no encontrada» when its `health` is `missing` (and «no es un repo git» when `not-git`) in place of its counts. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts a missing repo folder points to Settings, not to Iniciar Libretto
+- **W1185** If a non-review work's repo is no longer registered, or its registered folder does not exist, then closing that work (`removeWorkspace`) shall run no git, stop nothing and answer `fix: 'forget'` with «No hay ningún repo «{id}»» or «La carpeta de {repo} ya no existe ({path}).», and forgetting it (W133) shall drop its record. Ceiling: one test holds a case per clause.
+  Proof: src/main/workspaces.test.ts a work whose repo is gone can be forgotten from close
+- **W1186** `checkSpecs` shall leave out of `orphans` every path starting `.agents/`; when that leaves no finding at all, it shall answer `{ clear: true }` (W953). Ceiling: one test holds both.
+  Proof: src/main/speccheck.test.ts orphans under .agents are not counted
+- **W1187** Every file the spec check shows (each orphan and the file of every «Criterios sin Proof» and «Criterios que no se pueden fallar» group, spec or change) shall be its path as text followed by a visible button «Mostrar en Finder» whose accessible name is «Mostrar {file} en Finder»; the path itself shall not be a button. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts each file in the spec check has a Finder button
+- **W1193** When `librettoStateFor` answers the `queued`/`inFlight` lists and `git -C <repo> ls-files -- .agents` exits 0 printing nothing and `git -C <repo> check-ignore -q .agents` does not exit 0, it shall add `untracked: true`; with any tracked file under `.agents`, an ignored `.agents`, or an `ls-files` that fails, it shall add nothing. Ceiling: one test holds a case per clause.
+  Proof: src/main/libretto.test.ts an uncommitted .agents folder is flagged
+- **W1194** While the state carries `untracked: true`, the Libretto screen shall show, above «Comprobar specs», «.agents/ aún no está en git: los trabajos nuevos salen de la rama por defecto y no lo verán hasta que hagas commit.» with «Abrir en Terminal», which asks main for Terminal at the repo (`workspaces.terminal({ repoId })`); without it, neither shows. Ceiling: one test holds both.
+  Proof: src/renderer/libretto.test.ts an uncommitted .agents folder is said with a Terminal button
+- **W1189** On the QA screen, the bar's bold line (`.qa-bar b`, not W113's cards) shall be the chosen target's label, or the work's Jira key (else its branch) when there is no target, never «sin detectar»; an untested criterion's row shall show the tag «Sin probar» and no «Aún no probado.»; with no criteria the bar shall have no all-criteria button; with criteria it shall read «Probar todo» while no criterion has a report entry and «Reprobar todo» once one has, both doing W116's «Reprobar todo». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-screen.test.ts the QA bar says what is missing without repeating itself
+- **W1190** The `.sk-bar select` rule in `styles.css` shall set a border, `background: var(--card)` and `color: var(--text)`, colours only as tokens.
+  Proof: src/renderer/theme.test.ts the skills repo select follows the theme
