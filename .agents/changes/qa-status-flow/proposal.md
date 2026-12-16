@@ -159,11 +159,11 @@ Seven **bugs**: each is something already built that behaves against what it pro
 
 ## Checklist
 
-- [ ] M1: queued folders are not a work's change (F12, W1160)
-- [ ] M5: the report tells done from still open (W1040)
-- [ ] M3: a turn before the checklist needs you (W1161)
-- [ ] M4: `idle` written on start, kept by the idle reminder, labelled, compactable (W1162–W1164, W913)
-- [ ] Pulido 4 and 5: header and blocked-Stop line (W112, W1166)
-- [ ] Pulido 6: «Todos» order and context (W81, W224, W1167)
+- [x] M1: queued folders are not a work's change (F12, W1160)
+- [x] M5: the report tells done from still open (W1040)
+- [x] M3: a turn before the checklist needs you (W1161)
+- [x] M4: `idle` written on start, kept by the idle reminder, labelled, compactable (W1162–W1164, W913)
+- [x] Pulido 4 and 5: header and blocked-Stop line (W112, W1166)
+- [x] Pulido 6: «Todos» order and context (W81, W224, W1167)
 - [ ] Real-app photos with a fake `claude`; gates green; CLAUDE.md «Last landed»
 
