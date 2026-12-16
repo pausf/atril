@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `lessons-view` (14 Dec, W1080–W1087): Libretto shows the repo's `.agents/lessons.md` grouped by seam, folded; «Retro» opens a
 work on `retro/<date>` that runs `/libretto:libretto-retro`, only when pressed. No ledger: a one-line empty state, no Retro.
 
-Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window;
-accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.

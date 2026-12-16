@@ -4,7 +4,8 @@ import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { Boxes } from './Boxes'
-import { Problem } from '../components/Problem'
+import { Problem, rejection } from '../components/Problem'
+import { ReviewFindings } from './ReviewFindings'
 import { Branches, type SubView } from './Branches'
 import { useSubagentView } from './Subagents'
 import { BUILDING, type BoxesState } from './useFlow'
@@ -26,14 +27,61 @@ interface PanelProps {
   /** «⤢ Ampliar» on a box's code (F39). */
   onBig: (index: number, file?: string) => void
   onOpenLibretto: () => void
+  /** W1043: bumped by the palette; each new value shows the Libretto tab and copies the report. */
+  reportAsk?: number
 }
 
-export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibretto }: PanelProps) {
+type ReportAnswer = { copied: true } | { error: string; detail?: string }
+interface ReportState {
+  busy: boolean
+  answer: ReportAnswer | null
+  copy: () => void
+}
+
+/** W1042: the copy's state lives here, so the palette (W1043) reaches the same button and answer. */
+function useReport(workspaceId: string | null, t: T): ReportState {
+  const [busy, setBusy] = useState(false)
+  const [answer, setAnswer] = useState<ReportAnswer | null>(null)
+  // Each ask and each work change takes a new number; an answer for an older one is dropped.
+  const ask = useRef(0)
+  const waiting = useRef(false)
+  useEffect(() => {
+    ask.current++
+    waiting.current = false
+    setBusy(false)
+    setAnswer(null)
+  }, [workspaceId])
+  const copy = (): void => {
+    if (!workspaceId || waiting.current) return
+    const n = ++ask.current
+    waiting.current = true
+    setBusy(true)
+    setAnswer(null)
+    const done = (a: ReportAnswer): void => {
+      if (ask.current !== n) return
+      waiting.current = false
+      setBusy(false)
+      setAnswer(a)
+    }
+    window.atril.flow.report(workspaceId).then(done, (err: unknown) => done({ error: t('I could not copy the report.'), detail: rejection(err) }))
+  }
+  return { busy, answer, copy }
+}
+
+export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
   const t = useT()
   const TABS = tabsOf(t)
   const [tab, setTab] = useState<TabId>('libretto')
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
   const { view: subs, modal } = useSubagentView(workspaceId, stopped)
+  const report = useReport(workspaceId, t)
+  const seenAsk = useRef(reportAsk)
+  useEffect(() => {
+    if (reportAsk === seenAsk.current) return
+    seenAsk.current = reportAsk
+    setTab('libretto')
+    report.copy()
+  }, [reportAsk])
 
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=activity photographs the Actividad tab.
   useEffect(() => {
@@ -76,7 +124,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
           <ActivityFeed workspaceId={workspaceId} />
         ) : (
           <>
-            <LibrettoFlow flow={flow} workspaceId={workspaceId} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} />
+            <LibrettoFlow flow={flow} workspaceId={workspaceId} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} />
             {modal}
           </>
         )}
@@ -85,12 +133,14 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLibretto }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null }) {
+function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLibretto, report }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null; report: ReportState }) {
   const t = useT()
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
   const hung = timeline && boxes.boxes.some((b) => b.state === 'current')
   const lone = subs && !flow?.change
+  // W1000: first run, no work chosen: say what will appear instead of a bare tab.
+  if (!workspaceId) return <div className="empty">{t('Here you will see the steps, the boxes and the code of the work you choose.')}</div>
   // F49: never blank while the first answer is on its way.
   if (workspaceId && flow === undefined) return <div className="empty">{t("Reading this work's flow…")}</div>
   // A review session (or a work main no longer knows) has no flow: say so instead of a blank tab.
@@ -112,9 +162,25 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
           <span className="cname" title={flow.change}>
             {t('Change:')} <b>{flow.change}</b>
           </span>
+          {workspaceId && (
+            <span className="report-copy">
+              {report.answer && 'copied' in report.answer && (
+                <span role="status" className="report-ok">
+                  {t('Copied')}
+                </span>
+              )}
+              <button type="button" className="fmore" disabled={report.busy} onClick={report.copy}>
+                {t('Copy report')}
+              </button>
+            </span>
+          )}
         </p>
       )}
+      {flow?.change && report.answer && 'error' in report.answer && (
+        <Problem what={report.answer.error} cant={t('Your clipboard is as it was.')} fix={t('Try again')} onFix={report.copy} detail={report.answer.detail ?? ''} />
+      )}
       {workspaceId && flow?.change && <AssumedDecisions key={workspaceId} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
+      {workspaceId && flow?.change && <ReviewFindings key={`findings-${workspaceId}`} workspaceId={workspaceId} flow={flow} />}
       {early && (
         <p className="fmeta">
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}

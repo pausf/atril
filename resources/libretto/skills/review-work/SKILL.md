@@ -4,7 +4,7 @@ description: "Trigger: phase 6 finished and the work has a spec; before present-
 license: MIT
 metadata:
   author: pausf
-  version: "1.2"
+  version: "1.3"
 ---
 
 ## What this does
@@ -124,6 +124,17 @@ fix that introduces a new defect is caught by the proofs or not at all. Named as
 rather than hidden: the replacement, the day it bites, is one bounded second look at the
 fix diff — never a loop.
 
+**Leave the outcome where Atril can read it.** Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:` or `- not ours:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.
+
+```markdown
+## Review findings
+- fixed: W12's proof never failed on a missing row — the test now seeds one, seen red first
+- stopped: the watcher race under load — two attempts, still flaky; unknown: the tmux timing
+- not ours: the copy says «borrar» where the spec never chose — needs the product call
+```
+
+Each line is the finding, a dash, and what was done about it. The panel reads this exact shape and nothing else: a tag in other words is not shown.
+
 Nothing here weakens a proof to make a fix look done. `skills/evidence/` binds this pass
 exactly as it binds phase 6.
 
@@ -133,7 +144,8 @@ One line when declining. Otherwise, in this order:
 
 - the reviewer's proof verdicts and findings, relayed as returned
 - what was done about each: fixed with its re-run, or stopped with what failed, or
-  reported-not-fixed because the decision was not ours
+  reported-not-fixed because the decision was not ours — the same outcome as its
+  `## Review findings` line
 
 Then carry straight into phase 7. Presenting is phase 7's job, but it is not another
 turn — nothing here is waiting on the user.

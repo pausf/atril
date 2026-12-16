@@ -101,6 +101,29 @@ The checklist's done boxes fold into one «✓ N casillas hechas» line that ope
 
 When the current change's `proposal.md` holds decisions the agent took on its own («(assumed)»), the Libretto panel says how many are still unreviewed and lists them, one line each. «Vale» marks one reviewed, outside the repo, and it leaves the list; «Corregir» sends the person's answer to the agent and leaves the list too.
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- The current box in the right panel reads «Cierra W640, W641» under its text; the ids are buttons.
+- Hovering an id shows its criterion's EARS text; pressing it shows the text under the line, pressing again hides it.
+- A box without `Closes:`, with prose after it, or whose ids no document defines shows nothing broken: no line, or ids without text.
+- No `Closes:` segment shows twice: the box's own text no longer carries it.
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- `land.py` lands a criterion that mentions «(amended» in its prose as a new criterion, and still replaces the existing one for a real `**ID** (amended…)` marker.
+- First run, no work chosen: the Libretto tab reads one line saying what will appear there.
+
+### Work report (work-report, 13 dic 2026)
+
+- On a work's Libretto panel, «Copiar informe» beside the change's name puts a Markdown report on the clipboard and says «Copiado».
+- The report says what was done (the change's outcomes and every criterion with its proofs), its evidence (boxes closed with their commits, the branch's commits) and what was left out, as the change document wrote it.
+- The palette offers «Copiar informe» for the selected work and copies the same report.
+- No Claude call, nothing sent to the agent, nothing written in the work.
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+When review-work has settled the cold reviewer's findings, the work's Libretto panel lists them, one row each with its state: arreglado, parado or no era nuestro; a clean review says so. The bundled review-work skill writes that list into the change document in a fixed shape, so Atril reads it with no Claude call.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -210,6 +233,29 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 **In:** `src/renderer/flow/assumed.ts` (new, the parser and the message), `src/renderer/flow/AssumedDecisions.tsx` (new, the section), the mount in `src/renderer/flow/FlowPanel.tsx` (one line, plus passing `stopped` down to `LibrettoFlow`), `src/main/ui.ts` and `UiState` in `src/preload/api.ts` (`assumedOk`), `src/renderer/mockApi.ts` (merges `assumedOk`), `src/renderer/styles.css` (its own `.fassumed` block, tokens only), `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts` (new) and `src/main/ui.test.ts`.
 **Out (named):** Atril writing the Decision log itself; reading `spec-*.md`; a count in the sidebar row or «Todos»; un-reviewing a decision; marks per repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (they live in the main checkout, which this builder does not touch; the photo goes outside the repo).
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+**In:** `src/main/flow/closes.ts` (new), `src/main/flow/boxes.ts`, `src/preload/api.ts` (`FlowBox`), `src/renderer/flow/Boxes.tsx`, `src/renderer/styles.css` (new rules use colour tokens only), `src/preload/i18n-es.ts`.
+
+**Out:** `Closes:` on closed or pending boxes; marking which criteria a commit proved; editing criteria from the panel; reading `Closes:` for the Libretto screen's `firstOpen`; criteria outside the work's own folder; a live refresh of uncommitted spec edits.
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+**In:** `scripts/land.py` (the marker regex), `scripts/land.test.ts` (new), `src/renderer/flow/FlowPanel.tsx`, `src/renderer/flow/flowempty.test.ts`, `src/preload/i18n-es.ts`, `.agents/specs/workspaces/spec.md` (Governs line only: already edited in phase 2, so box 2 does not redo it), `CLAUDE.md` (Last landed).
+
+**Out:** the Actividad tab's empty state; any other land.py behaviour; the no-work state of other screens.
+
+### Work report (work-report, 13 dic 2026)
+
+**In:** `src/main/flow/report.ts` (new) and `src/main/flow/report.test.ts` (new); `src/renderer/flow/FlowPanel.tsx`, `src/renderer/flow/report.test.ts` (new); `src/main/index.ts` (the handler, Electron's `clipboard`); `src/renderer/flow/panel.test.ts` (F32's assertion); `src/preload/api.ts`, `src/preload/index.ts` (`flow.report`); `src/renderer/mockApi.ts`; `src/renderer/App.tsx` and `src/renderer/palette/items.ts` (the palette action); `src/preload/i18n-es.ts`; `src/renderer/styles.css`; `CLAUDE.md` «Last landed». `spec-workspaces.md`: the palette action and W55's amendment.
+
+**Out:** publishing the report on the MR (the person pastes it; a forge write is a change of its own); asking Claude to summarise; reports of older changes than the newest; the reviewer's verdict (it lives in the conversation, not in a file Atril reads); a per-box diff in the report (the MR shows the diff).
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+**In:** `src/renderer/flow/findings.ts` (new, the parser), `src/renderer/flow/ReviewFindings.tsx` (new, the section), its mount in `src/renderer/flow/FlowPanel.tsx` (one line), `src/renderer/styles.css` (its own `.ffindings` block, tokens only), `src/preload/i18n-es.ts`; test `src/renderer/flow/findings.test.ts` (new). The skill amendment is in `spec-workspaces.md`.
+**Out (named):** reading the subagent transcript or `.agents/lessons.md`; acting on a finding from the panel (no button); findings of earlier changes or after landing (the folder is removed on landing); a count in the sidebar row; a dev snapshot view; syncing the skill to the upstream Libretto repo; `bocetos/novedades.html` and `bocetos/fase1-nucleo.html` (main checkout, not this builder's; the photo goes outside the repo).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -294,6 +340,33 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - No new IPC: `flow.docs`, `ui.get`/`ui.set` and `status.compose` (W204) already exist.
 - The repo is never written: the marks live in `ui.json` under ATRIL_HOME.
 - No call to Claude other than the person's own «Enviar».
+
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- Files are read in main only; the window gets plain data (`FlowBox`).
+- Parsing never throws: a malformed line, a missing file or an unreadable `.agents/specs` gives no `closes` or ids without text.
+- Texts through `t()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours as tokens; no markdown renderer: the criterion text is shown as React text.
+- Box identity across commits (`keys` in `boxes.ts`) stays the raw line, so existing ranges do not move.
+- Tests on their own tmux socket where tmux is used and a temp `ATRIL_HOME`; this change needs neither.
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- Text through `t()`, English as key, Spanish in `src/preload/i18n-es.ts`; no new colours.
+- The land test runs in a temp folder and never touches the repo's `.agents`.
+
+### Work report (work-report, 13 dic 2026)
+
+- No automatic Claude call; nothing typed to the agent; nothing written under the work.
+- The window never receives the report's text (as PR #49).
+- Texts through `t()`/`useT()`, Spanish in `src/preload/i18n-es.ts`; colours as tokens only.
+- Tests use a temp git repo and a fake clipboard writer; no tmux session.
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- Texts through `t()` with the English text as key and the Spanish entry in `src/preload/i18n-es.ts`; colours only as tokens.
+- No new IPC: `flow.docs` already returns `proposal.md`'s text.
+- The repo is never written by Atril.
+- No call to Claude.
 
 ## Prior decisions
 
@@ -644,6 +717,121 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (spec-reviewer) F30's proof cannot fail on the exception? → A: W851's test also asserts that, with assumed rows shown, every `[aria-expanded]` in the panel is a `.fassumed` row button; F30's own proof is unchanged (assumed).
 - Q: (spec-reviewer) W854 and its files sit under workspaces' `Governs:`? → A: the criterion stays in flow-status, as F25's `bigDismissed` did: the field exists for the panel (assumed). If wrong: W854 moves to a `spec-workspaces.md` with no change to its text.
 
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- 2026-12-09, Pau's brief: ids from W970; read from the proposal, or the specs for amended criteria; no `Closes:` → nothing extra.
+- 2026-12-09: current box only; segment removed from the text; both hover and click (all assumed, Decision log).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| (B) the window reads the proposal | No file access in the window; a second parser drifting from `checklist.ts`. |
+| (C) read specs for every box every poll | Only the current box shows it; the plan cache already bounds the cost. |
+| Keep the `Closes:` segment in the box text | It would show twice. |
+| Hover only | Not reachable by keyboard or touch. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: new behaviour in a screen whose boxes F36 already specs; nobody could be sure what «Closes» parses to without writing it down (assumed).
+- Q: how is a `Closes:` segment recognised? → A: the last segment of the box line, split on ` · `, that starts with `Closes:` and holds at least one id (so `… · Closes: W1 · waits on box 2` also counts: write-tasks allows either order); its ids are the tokens matching `^[A-Z]{1,3}\d+$` after splitting on commas and whitespace, in order, without repeats; everything else in the segment (prose, «(amended)») is ignored. A segment with no id is not a `Closes:` (the box keeps its text). Removing it takes one adjacent ` · ` with it: the one before it, or the one after when it is the first segment (assumed). If wrong: the id shape widens in one regex.
+- Q: does the box text keep the segment? → A: no, when it had ids it is removed from the text main sends for every box (the line «Cierra…» replaces it); the matching key across commits stays the raw line, so F36's «matched by its text» holds for the raw line and its `text` field is the one amended (W977) (assumed).
+- Q: which boxes show it? → A: the current box only, the one that already shows branches and code; closed and pending boxes stay one line (assumed).
+- Q: where does the criterion's text come from? → A: first the same change's `proposal.md` (`## Verification criteria` or anywhere: a line `- **ID** …` and its indented continuation lines up to the next `- **`, heading or blank line); an id not there, from the first such block in `.agents/specs/*/spec.md` of the work's folder (amended ones live there, W76 in `workspaces`); else no text. Spec files are read in capability-name order. A criterion with a blank line inside is cut there, accepted (assumed).
+- Q: what is shown of a block? → A: its text without the `Proof:` line and a leading «amended» label, whitespace collapsed first, then cut to 400 characters including the final «…» (assumed).
+- Q: the shape sent? → A: `FlowBox.closes?: { id: string; text?: string }[]` (assumed).
+- Q: second press on another id? → A: the note switches to that id; the same id hides it; ids are separated by «, » after a `Closes` label (assumed).
+- Q: capability and ids? → A: the criteria land on flow-status with W ids (the repo's ids are global); `src/preload/**`, `i18n-es.ts` and `styles.css` are plumbing for the same feature, no other capability's behaviour changes (assumed).
+- Q: hover or click? → A: both: the id is a button whose `title` is the text (hover) and whose press shows it as a note under the line, a second press hides it (assumed; keyboard and touch have no hover).
+- Q: refresh? → A: the criteria are read with the plan, so they follow the plan cache's key (HEAD, checklist file mtime and size). An edit to a spec file, or to `proposal.md` while the checklist source is `tasks.md`, shows on the next commit or checklist change (assumed, accepted).
+- Q: (phase 5 fork) which approach? → A: (A) a pure `closes.ts` in `src/main/flow/` parsing the line and the criteria, called by `boxes.ts` for the current box only, shipped as `FlowBox.closes`. Rejected below.
+  - Rejected (B) the renderer reads the proposal itself: it has no file access, and a second parse would drift from `checklist.ts`'s rules.
+  - Rejected (C) read the spec files for every box on every poll: the current box is the only one shown, and the plan cache already bounds the work.
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- 2026-12-13: marker is `**ID** (amended…)`; test through the real script in a temp folder; line in the Libretto tab only (all assumed, Decision log).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `--self-test` flag in land.py | A second code path in a script that runs on import. |
+| Show the line in both tabs | Actividad has its own empty state. |
+
+#### Decision log, answers as given (2026-12-13)
+- Q: lane? → A: contract lane: the amendment marker's exact shape is a contract (assumed).
+- Q: why does W1000 (flow-status, whose criteria are F-numbered) carry a W id? → A: the repo's ids are global and Pau's brief says start at W1000; `current-box-closes` did the same (W970 on flow-status). `land.py` appends it to flow-status as is; F49/F50's text stays unchanged (assumed).
+- Q: «no other line of the tab» and the subagent branches? → A: reading A: the tab body is that one line. `useSubagentView(null)` returns `view: null`, so no branches can exist with no work chosen; the early return drops nothing real (assumed, read in `Subagents.tsx`).
+- Q: locale of the proof? → A: Spanish, like every test in `flowempty.test.ts` (the mock's default); the English key is the `t()` argument (assumed).
+- Q: a prose mention whose id already exists in the capability? → A: it is a new criterion, so the existing `assert f'**{k}**' not in s` refuses it with «{k} already in {cap}» and a non-zero exit: an id clash is the author's error, not an amendment. Tested (assumed).
+- Q: what is removed from an amended block? → A: only ` (amended…)` after the id, up to the first `)`: `- **W1** (amended) text` lands as `- **W1** text`. `(amended W661 (x))` reads to the first `)`; two spaces before the marker is prose. Both accepted (assumed).
+- Q: which land.py lands this change? → A: the fixed one, run from this worktree (assumed).
+- Q: what counts as an amendment? → A: the marker `(amended` directly after the bold id, as every landed amendment writes it (`- **W86** (amended) …`, `- **W660** (amended W661…)`): `^- \*\*ID\*\* \(amended[^)]*\)`. The word anywhere else in the first line, or on a later line, is prose (assumed). If wrong: the regex widens in one place.
+- Q: how is the script checked? → A: a vitest file `scripts/land.test.ts`, like the other `scripts/*.test.ts`: it makes a temp folder with a small spec and change, runs `python3 <repo>/scripts/land.py` there (the script reads paths relative to its cwd) and reads the spec back. No `--self-test` mode: the script stays untouched apart from the regex (assumed).
+- Q: capability of the land.py criterion? → A: `workspaces`, whose Governs already lists `scripts/cdp-drive.mjs`; this change adds `scripts/land.py scripts/land.test.ts` to that line, in the same commit, and the criterion goes in `spec-workspaces.md` (assumed).
+- Q: where does the empty-panel text show? → A: in the Libretto tab only, when `workspaceId` is null; the Actividad tab keeps its own empty state. It is the same `empty` class as F49's line (assumed).
+- Q: text? → A: English key «Here you will see the steps, the boxes and the code of the work you choose.», Spanish «Aquí verás los pasos, las casillas y el código del trabajo que elijas.» (assumed).
+- Q: approach? → A: (A) the regex plus one early `return` in `LibrettoFlow`. Rejected: a `--self-test` flag (adds a code path to a script that otherwise runs on import); showing the line in every tab (Actividad has its own).
+
+### Work report (work-report, 13 dic 2026)
+
+- 2026-12-13: the report is built and copied in main from `readDocs`, `boxRanges` over `workBase` and `git log --first-parent --no-merges`; the window gets only whether it worked (assumed).
+- 2026-12-13: «what was not built» is the proposal's `**Out:**` text as written (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Build the text in the window and write `navigator.clipboard` (as `DocModal`) | The window would need the commits and specs over new IPCs; PR #49 set the precedent of main building and copying. |
+| Ask Claude to write the report | The ask forbids it and it spends quota. |
+| A palette action that copies without showing the work | The palette closes on run, so «Copiado» would show nowhere. |
+| A new «Informe» tab in the panel | A third tab for a one-shot export; the change line already names the subject. |
+
+#### Decision log, answers as given (2026-12-13)
+- Q: lane? → A: contract lane: a new IPC, a report format, a panel control and a palette action (assumed).
+- Q: where is the text built and copied? → A: in main, as PR #49 does: the window calls `flow.report(workspaceId)` and gets `{ copied: true }` or `{ error, detail? }`, never the text (assumed).
+- Q: which change? → A: the newest change folder, the one the panel's «Cambio:» line names (assumed).
+- Q: «what was not built and why»? → A: the text after `**Out:**` in the proposal's `## Scope boundaries`, as written; the report adds no reasons of its own (assumed). If wrong: a second section read from elsewhere.
+- Q: which commits? → A: the non-merge commits from the work's base (W303's `workBase`) to `HEAD`, oldest first, as `` `<7-char sha>` <subject> `` (assumed). Merges of the base branch would be noise.
+- Q: which language? → A: the headings and fixed lines follow the window's language (main's `t()`); the document's own text is copied as written (assumed).
+- Q: where does the button sit? → A: on the Libretto tab's «Cambio:» line, at its right; the report is about that change (assumed).
+- Q: (spec-reviewer) F32 forbids buttons on the «Cambio» line? → A: it forbids document buttons; F32 is amended to name «Copiar informe» as the line's only button and `panel.test.ts` asserts exactly that (assumed).
+- Q: (spec-reviewer) `{total}`? → A: the number of boxes, not `FlowBoxes.total` (changed lines) (assumed).
+- Q: (spec-reviewer) where is «Out:»? → A: anywhere in a line of Scope boundaries, as this repo writes `**In:** … **Out:** …`; the text runs to the section's end (assumed).
+- Q: (spec-reviewer) commits merged in from the base? → A: `--first-parent --no-merges`: the work's own commits only (assumed).
+- Q: (spec-reviewer) a late answer after switching work? → A: dropped; the new work's button is enabled (assumed).
+- Q: (spec-reviewer) PR #49 is not on `main`? → A: its answer shape is restated here; whichever lands second resolves the `clipboard` import (assumed).
+- Q: (spec-reviewer) the real-app box closes no criterion? → A: right: it is CLAUDE.md's drive, reading the clipboard with `pbpaste` after a click over CDP (assumed).
+- Q: the palette action and «Copiado»? → A: the palette closes on run, so the action shows the work on Trabajo («Uno»), switches the panel to its Libretto tab, opens the drawer on a narrow window and copies through the same state the button uses; «Copiado» shows beside the button (assumed).
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- (2026-12-14, reviewer-findings) The review's findings are read from a `## Review findings` section of the current change's `proposal.md`, written by review-work, as `- fixed:|stopped:|not ours: <text>` lines or `Nothing found.` (assumed).
+- (2026-12-14, reviewer-findings) The panel shows them read-only, under the assumed decisions, with no foldable part (F30) (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The work-reviewer's subagent transcript | holds the reviewer's raw findings but not their state, which review-work decides after; matching the agent by type and its last text is brittle |
+| `.agents/lessons.md` `6→7` entries | prose with no state field, shared by every change of the repo, and the parallel `lessons-view` change's ground |
+| A JSON file beside `proposal.md` | a second file to keep in step; the change document is already read, watched and removed on landing |
+| Parse in main and add an IPC | `flow.docs` already brings the text |
+
+#### Decision log, answers as given (2026-12-14)
+- Q: Which source? → A: a `## Review findings` section that review-work writes into the change's `proposal.md`, read through the existing `flow.docs` (assumed). The subagent transcript holds only the reviewer's raw verdict: the state (fixed, stopped, not ours) is decided afterwards by review-work's Step 4, so it is in no transcript; and `.agents/lessons.md` gets one `6→7` entry per finding but in free prose with no state field, is shared by every change of the repo, and is what the parallel `lessons-view` change reads. The change document is already read (W850's `flow.docs`), already watched (F8), and is per change.
+- Q: What does review-work write? → A: one line per finding, in the order they came back, under `## Review findings` at the end of `proposal.md`: `- fixed: <finding> — <what was done>`, `- stopped: <finding> — <what failed>`, `- not ours: <finding> — <the decision it needs>`; the single line `Nothing found.` for a clean review (assumed). The three tags are review-work's own three outcomes (Step 4 and its Output). The section is written once the fix pass ends, rewritten whole, never appended across passes (assumed: there is one fix pass, no re-review).
+- Q: How strict is the parser? → A: the section runs from a line `## Review findings` (trailing spaces allowed, exactly one space after `##`) to the next line starting `## ` or the end; inside a code fence (``` or ~~~, only the opening marker closes, as W850) no line counts, heading lines included; inside the section, a line that after optional leading spaces starts `- ` then `fixed:`, `stopped:` or `not ours:` (tag case-insensitive, any spaces between `not` and `ours`) is a finding; its text is the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and every other line is ignored; order kept, no dedupe (assumed). No section → nothing.
+- Q: (spec-reviewer) What makes «nothing found»? → A: a section with no finding and a line that, trimmed, reads `Nothing found.` (case-insensitive); a section with neither is shown as nothing, like no section (assumed: words in another shape are not a clean review, and an unparsed line is not shown).
+- Q: (spec-reviewer) Old-layout changes with no `proposal.md`, and a reviewer that never returned? → A: the skill writes the section only where `proposal.md` exists, the only file the panel reads; a reviewer that failed twice is written as a `- stopped:` line, since Step 2 already calls it a stopped item (assumed).
+- Q: (spec-reviewer) How does W1103's test read the skill's example when fenced lines are ignored? → A: it takes the body of the fenced block in SKILL.md whose first line is `## Review findings`, without its fence lines, and parses that; the instruction's clauses are pinned as one sentence the test finds verbatim (assumed).
+- Q: The tag in Spanish? → A: «arreglado», «parado», «no era nuestro» (the idea's words), a small label before the text (assumed).
+- Q: Where in the panel? → A: in the Libretto tab, under the «Cambio:» line and after the assumed decisions (W851), a section `.ffindings` with a plain title (not a button) «{n} hallazgos del revisor» («1 hallazgo del revisor»), then one row per finding: the state label, then the text on one line with an ellipsis and its whole text in `title` (assumed). No button and no `aria-expanded` in it, so F30 holds unchanged.
+- Q: A clean review? → A: the section shows only «El revisor no encontró nada» (assumed: «nothing found» is a statement, not an absence, review-work Step 3).
+- Q: When is it read again? → A: as W851: whenever the panel's `flow` prop is a new object (any write in the change folder, F8) or the workspace changes (assumed).
+- Q: Does Atril write the section? → A: never; it only reads (assumed, F16: Atril never edits while the agent may write).
+- Q: Who governs the skill amendment? → A: `resources/**` is under workspaces' `Governs:`, so W1103 lives in `spec-workspaces.md`; its proof is in the renderer's test because only the renderer may import the parser (eslint boundary) (assumed).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -787,7 +975,7 @@ Aterrizado**.
 
 - **F32** The Spec and Plan steps (F29) shall be buttons named «Spec» and «Plan» with a document icon, each
   only from the stage F13 makes it a button on, opening the same document; the panel's «Cambio» line shall carry no
-  document buttons.
+  document buttons: its only button is W1042's «Copiar informe».
   Proof: src/renderer/flow/panel.test.ts the documents read as buttons next to the change
 ### Live QA (add-qa-lab, 10 nov 2026)
 
@@ -906,3 +1094,62 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/assumed.test.ts a failed correction keeps its text and the note leaves with the work
 - **W854** `ui.json` shall keep `assumedOk` as a map of non-empty string keys to `true`, merging each patch key by key with what is stored and dropping any other value.
   Proof: src/main/ui.test.ts remembers reviewed assumed decisions key by key
+
+### Casilla actual y lo que la cierra (current-box-closes, 9 dic 2026)
+
+- **W970** When the last segment of a checklist box's line, split on ` · `, starts with `Closes:` and holds at least one criterion id (a token matching `^[A-Z]{1,3}\d+$` after splitting on commas and whitespace), main shall send the box's `closes` as `{ id, text? }[]` in that order without repeats when it is the current box. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/closes.test.ts the Closes segment gives its ids
+- **W971** If a box line has no `Closes:` segment, or its segment holds no id (empty, prose only), main shall send the text unchanged, and a box that is closed or pending shall carry no `closes`. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/closes.test.ts a line without usable ids stays as it was
+- **W977** When a box line's `Closes:` segment held at least one id, main shall send that box's text, whichever its state, without the segment and without one adjacent ` · ` (the one before it, or after it when it is the first segment).
+  Proof: src/main/flow/closes.test.ts the Closes segment leaves the text
+- **W972** When the current box has ids, main shall give each one the text of its criterion block in the same change's `proposal.md`: from its `- **ID**` line to the next `- **` line, heading or blank line, without the `Proof:` line and a leading «amended» label, whitespace collapsed and cut to 400 characters including the final «…».
+  Proof: src/main/flow/boxes.test.ts the current box's ids carry their criteria from the proposal
+- **W973** When an id of the current box is not defined in the change's `proposal.md`, main shall take the first `- **ID**` block of the work's `.agents/specs/*/spec.md` files in capability-name order, and when no file defines it, shall send the id with no text; a missing or unreadable `.agents/specs` is the same as no definition.
+  Proof: src/main/flow/boxes.test.ts an id outside the proposal is read from the specs or left without text
+- **W974** When the checklist document changes (its modification date or size), the next read of the boxes shall carry the new ids and criterion texts, and while it did not change, the criteria are not read again, observed as an uncommitted edit of a spec file's criterion not showing. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/boxes.test.ts criteria follow the checklist's key
+- **W975** While the current box has ids, the right panel shall show under its text «Cierra {ids}» (English «Closes {ids}»), each id a button whose `title` is its criterion's text; the ids are separated by «, »; pressing a button shall show that text under the line (replacing another id's note), pressing it again hide it; an id with no text shall be plain text and no button.
+  Proof: src/renderer/flow/boxes.test.ts the current box says what it closes
+- **W976** While the current box has no `closes`, and for every closed and pending box, the panel shall draw no «Cierra» line and no note.
+  Proof: src/renderer/flow/boxes.test.ts a box without Closes draws nothing extra
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- **W1000** While no workspace is selected, the Libretto tab shall show «Aquí verás los pasos, las casillas y el código del trabajo que elijas.» and nothing else (no «Leyendo…», no «no sigue el flujo»); with a workspace selected the line is not shown. Ceiling: one test holds a case per clause: `workspaces: []`, then a list with one work, unselected, then that work selected.
+  Proof: src/renderer/flow/flowempty.test.ts with no work chosen the panel says what will appear
+
+### Work report (work-report, 13 dic 2026)
+
+- **W1040** `reportText` shall return Markdown with, in this order:
+  (a) `## Work report: {change}` («Informe del trabajo: {change}»);
+  (b) `### What was done` («Qué se hizo») followed by the body of the proposal's `## Outcomes` section as written, then the line `**Criteria**` («Criterios») and one top-level bullet per criterion of `proposal.md` and then of each `spec-*.md` in name order. A criterion starts at a line that begins `- **<capital letters><digits>**` inside that document's `## Verification criteria` section; it ends before the next such line, a blank line, a line starting `#`, or the section's end; each following line that, trimmed, starts `Proof:` becomes a nested bullet `  - Proof: …` under it, and every other line is joined to its text with one space, trimmed.
+  (c) `### Evidence` («Evidencia»), written exactly as
+  ```
+  - Boxes closed: 1 of 2
+    - [x] first box — `abc1234`
+    - [ ] second box
+  - Commits (2)
+    - `abc1234` feat: one
+    - `def5678` fix: two
+  ```
+  where `{closed} of {total}` («{closed} de {total}», «Casillas cerradas») counts the closed boxes and all the boxes, a closed box gets ``  — `<commit>` `` only when it has a closing commit, and with no commits the second bullet reads `- No commits yet.` («Aún no hay commits.»); with no boxes the first bullet reads `- Boxes closed: 0 of 0` with no nested bullets;
+  (d) `### What was not built` («Qué no se hizo») followed by the text of the proposal's `## Scope boundaries` section from just after its first `**Out:**` (anywhere in a line) to the section's end, trimmed.
+  Sections are cut at `## ` lines outside ``` fences; lines inside a fence are never read as a criterion. A part the documents lack (no `proposal.md`, no Outcomes, no criterion, no `**Out:**`) reads «The change document does not say.» («El documento del cambio no lo dice.») in its place. The fixed texts follow main's language (`t()`). Ceiling: one test holds a case per clause, in English and in Spanish.
+  Proof: src/main/flow/report.test.ts the report holds what was done, its evidence and what was left out
+  Proof: src/main/flow/report.test.ts a change document without sections says so
+- **W1041** When the window calls `flow.report(workspaceId)`, main shall find that work as the flow panel does (`flowWorkspace`: a review session is not one), take its newest change folder (the panel's «Cambio:»), build W1040 from that folder's `proposal.md` and `spec-*.md`, its boxes as the panel reads them over W303's base, and the work's own commits — `git log --first-parent --no-merges --reverse` from that base to `HEAD`, so commits brought in by merging the base branch are left out — each as its sha cut to 7 characters and its subject; write it to the clipboard and answer `{ copied: true }`; the window never receives the text. It shall answer `{ error: «I could not copy the report.» («No he podido copiar el informe.»), detail }` and not write the clipboard when the work is not found (detail «no work <id>»), it has no change folder (detail «no change in .agents/changes»), `git log` exits non-zero (detail its stderr, trimmed), or reading or writing throws (detail the message). It runs only `git` (no `claude`), sends nothing to the agent and leaves the work's tree as it was (`git status --porcelain` unchanged). The handler lives in `src/main/index.ts` (workspaces' `Governs:`) as wiring only, as W854's field did for the panel (assumed). Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/report.test.ts copying writes the clipboard and answers only whether it worked
+  Proof: src/main/flow/report.test.ts a copy that cannot be made says why and leaves the clipboard alone
+- **W1042** While the Libretto tab shows the «Cambio: <name>» line of a work, that line shall carry a «Copiar informe» button («Copy report») at its right. Pressing it calls `flow.report` for that work once and disables the button until the answer, clearing the previous answer; `{ copied: true }` shows «Copiado» as a `role=status` beside the button until the next press or another work; an error shows, as its own block directly after the «Cambio:» line and before W851's section, a `Problem` with the error as its title, «Tu portapapeles sigue como estaba.» («Your clipboard is as it was.»), «Volver a intentar» that asks again, and the detail folded under «Ver detalle»; a rejected call shows the same `Problem` with «No he podido copiar el informe.» and the rejection's own words as the detail. Selecting another work clears the answer and enables the button, and an answer that arrives for a work no longer selected is dropped. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/report.test.ts the panel copies the report and says so
+  Proof: src/renderer/flow/report.test.ts a report that cannot be copied shows a problem with the detail folded
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- **W1100** Atril shall read the review findings of the current change's `proposal.md` from the section opened by a line `## Review findings` (trailing spaces allowed) and ended by the next line starting `## ` or the end of the text, where no line inside a code fence opened by ``` or ~~~ counts, heading lines included (only the marker that opened a fence closes it): each line of the section that after optional leading spaces starts with `- ` followed by the tag `fixed:`, `stopped:` or `not ours:` (case-insensitive, one or more spaces between `not` and `ours`) shall be a finding with that state and as text the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and any other line shall be ignored; findings keep their order and repeats; when the section holds no finding but a line that, trimmed, reads `Nothing found.` (case-insensitive), the result shall be «nothing found»; with no section, or a section with neither, the result shall be none. One test holds a case per clause (no section, a fenced heading, each tag, case, `not  ours`, a fenced finding, a line after the next `## `, an untagged line, empty text, order and a repeat, `Nothing found.`, a section with neither).
+  Proof: src/renderer/flow/findings.test.ts the review findings section is parsed
+- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado» or «no era nuestro» (class `ff-fixed`, `ff-stopped` or `ff-notours`) and the finding's text on one line with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the three labels and classes, `title`, no button, absence, a rewrite).
+  Proof: src/renderer/flow/findings.test.ts the panel lists the review findings with their state
+- **W1102** While W1100's result for the current change is «nothing found», the `ffindings` section shall show only «El revisor no encontró nada».
+  Proof: src/renderer/flow/findings.test.ts a clean review says the reviewer found nothing

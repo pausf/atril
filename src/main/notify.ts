@@ -83,6 +83,8 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
     }
     case 'done':
       return { title: t('{work} finished its turn', { work }), ...sub, body: localiseActivity(n.detail || 'Claude ha terminado', t), ...reply() }
+    case 'stuck':
+      return { title: t('{work} is stuck', { work }), ...sub, body: localiseActivity(n.detail ?? '', t) }
     case 'idle':
       return { title: t('{work} is waiting for you', { work }), ...sub, body: t('For {m} min. I only remind you once.', { m: num(v['m']) }), ...reply() }
     case 'stopped':

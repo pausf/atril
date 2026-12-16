@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { branchSize, THRESHOLD } from '../../resources/branchsize.mjs'
-import { summarise } from '../../resources/summarise.mjs'
+import { stuckAfter, summarise } from '../../resources/summarise.mjs'
 import { WARN_AT } from '../renderer/flow/warn'
 import { listChanges } from './flow/changes'
 import { run } from './run'
@@ -136,6 +136,62 @@ describe('activity', () => {
     expect(
       summarise('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'b'.repeat(90) }, tool_response: { exit_code: 2 } }, NO_TAIL)?.text
     ).toBe(`✗ ${'b'.repeat(60)} falló`)
+    // A3 (amended): a current Claude Code reports a failed command through PostToolUseFailure.
+    expect(summarise('PostToolUseFailure', { tool_name: 'Bash', tool_input: { command: 'vendor/bin/phpunit' }, error: 'Exit code 1\nboom' }, NO_TAIL)).toEqual(fail)
+    expect(summarise('PostToolUseFailure', { tool_name: 'Read', tool_input: { file_path: '/a' }, error: 'x' }, NO_TAIL)).toBeNull()
+  })
+
+  it('the failure event is registered', () => {
+    expect(hookCommand('PostToolUseFailure')).toBe(hookCommand('PostToolUse').replace(/PostToolUse$/, 'PostToolUseFailure'))
+    expect(hookCommand('PostToolUseFailure')).toMatch(/claude-hook\.mjs" PostToolUseFailure$/)
+  })
+
+  it('the same failing command is counted in a row', async () => {
+    const bash = (command: string, extra: object = {}) => ({ tool_name: 'Bash', tool_input: { command }, ...extra })
+    const failure = (command: string, extra: object = {}) => ['PostToolUseFailure', bash(command, { error: 'Exit code 1', ...extra })] as const
+    let s = stuckAfter(undefined, 'Stop', {}, 0)
+    const step = (event: string, payload: object, now: number) => (s = stuckAfter(s, event, payload, now))
+
+    step(...failure('pnpm  test\n --run'), 10)
+    expect(s).toMatchObject({ cmd: 'pnpm test --run', n: 1, since: 10, at: 10 })
+    expect(s!.key).toMatch(/^[0-9a-f]{16}$/)
+    const key = s!.key
+    // Whitespace does not make another command; other tools leave the streak as it is.
+    step(...failure(' pnpm test   --run '), 20)
+    step('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: '/a' }, tool_response: {} }, 25)
+    step('PreToolUse', bash('pnpm test --run'), 26)
+    step('PostToolUse', bash('pnpm test --run', { tool_response: { exit_code: 3 } }), 30)
+    expect(s).toEqual({ key, cmd: 'pnpm test --run', n: 3, since: 10, at: 30 })
+    // One call reported through both events counts once.
+    step('PostToolUse', bash('pnpm test --run', { tool_use_id: 't9', tool_response: { exit_code: 1 } }), 30)
+    step(...failure('pnpm test --run', { tool_use_id: 't9' }), 30)
+    expect(s?.n).toBe(4)
+    s = { ...s!, n: 3 }
+    // A subagent's command neither counts nor clears.
+    step(...failure('pnpm test --run', { agent_id: 'a1' }), 31)
+    step('PostToolUse', bash('pnpm test --run', { agent_id: 'a1', tool_response: { exit_code: 0 } }), 32)
+    expect(s?.n).toBe(3)
+    // Another failing command starts again at 1; the first 60 characters only.
+    step(...failure('x'.repeat(90)), 40)
+    expect(s).toMatchObject({ cmd: 'x'.repeat(60), n: 1, since: 40 })
+    // A success, or the person writing, clears it.
+    step(...failure('x'.repeat(90)), 41)
+    step('PostToolUse', bash('ls', { tool_response: { stdout: 'ok' } }), 42)
+    expect(s).toBeUndefined()
+    step(...failure('ls'), 43)
+    step('UserPromptSubmit', { prompt: 'para' }, 44)
+    expect(s).toBeUndefined()
+
+    // Through the real hook: carried across other events, never the whole command.
+    const long = `pnpm -s vitest run src/main/status.test.ts ${'--reporter=verbose '.repeat(4)}`
+    const ws = await open(
+      fire([failure(long) as unknown as Fire, ['PreToolUse', { tool_name: 'Read', tool_input: { file_path: '/a' } }], failure(long) as unknown as Fire, failure(long) as unknown as Fire, ['Notification', { message: 'permiso' }]]),
+      'feat/stuck'
+    )
+    const file = await until(() => stateFile(ws.session) as { state?: string; stuck?: { n: number; cmd: string } } | undefined, (f) => f?.state === 'needs-you')
+    expect(file?.stuck).toMatchObject({ n: 3, cmd: long.replace(/\s+/g, ' ').trim().slice(0, 60) })
+    expect(readFileSync(join(home, 'state', `${ws.session}.json`), 'utf8')).not.toContain('--reporter=verbose --reporter=verbose --reporter=verbose')
+    expect(lines(ws.session).filter((l) => l.kind === 'fail')).toHaveLength(3)
   })
 
   it("notification carries the agent's message", async () => {
@@ -247,8 +303,12 @@ describe('activity', () => {
       fire([['Notification', { message: 'permiso' }], ['PostToolUse', { tool_name: 'Read', tool_response: {} }]]),
       'feat/post'
     )
+    const failed = await open(
+      fire([['Notification', { message: 'permiso' }], ['PostToolUseFailure', { tool_name: 'Read', tool_input: { file_path: '/a' }, error: 'x' }]]),
+      'feat/failed'
+    )
 
-    for (const ws of [pre, post]) {
+    for (const ws of [pre, post, failed]) {
       await until(() => stateFile(ws.session)?.state, (s) => s === 'working')
       expect(stateFile(ws.session)?.state, ws.branch).toBe('working')
       expect(stateFile(ws.session)?.text).toBeUndefined()

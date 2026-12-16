@@ -6,16 +6,18 @@ import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { listWorkspacesOrNone } from './workspaces'
 import { burst } from './burst'
-import { decidedLine, onDecided, stateDir, waitingLine } from './status'
+import { decidedLine, onDecided, stateDir, stuckLine, waitingLine } from './status'
 
 export const activityDir = (): string => join(atrilHome(), 'activity')
 
-/** Newest first; a half-written or foreign line is skipped, never thrown. W199 puts «Esperando a un subagente» on top while it holds. */
+/** Newest first; a half-written or foreign line is skipped, never thrown. W199 puts «Esperando a un subagente» on top while it holds, W932 «Atascado en …». */
 export async function readActivity(session: string): Promise<ActivityLine[]> {
   const waiting = await waitingLine(session)
   const lines = await readLines(session)
-  const top = waiting ?? (await decidedLine(session, lines[0]))
-  return top ? [{ ...top, kind: waiting ? 'agent' : 'says' }, ...lines] : lines
+  // W932: «Atascado en …» below W199/W290's waiting line, above Automático's decision.
+  const stuck = waiting ? null : await stuckLine(session)
+  const top = waiting ?? stuck ?? (await decidedLine(session, lines[0]))
+  return top ? [{ ...top, kind: waiting ? 'agent' : stuck ? 'stuck' : 'says' }, ...lines] : lines
 }
 
 // W622: what older hooks wrote for the idle reminder; it is no activity.
@@ -51,9 +53,14 @@ export function createActivity({ run = defaultRun, emit }: ActivityOptions) {
   const known = new Map<string, ActivityLine[]>()
   let watcher: FSWatcher | undefined
   let states: FSWatcher | undefined
+  let paused: FSWatcher | undefined
   let offDecided = (): void => {}
 
-  async function refresh(): Promise<void> {
+  // One pass at a time: an older pass finishing last would emit a line that is already gone (W932's pause).
+  let queue: Promise<void> = Promise.resolve()
+  const refresh = (): Promise<void> => (queue = queue.catch(() => undefined).then(pass))
+
+  async function pass(): Promise<void> {
     for (const ws of await listWorkspacesOrNone(run)) {
       const lines = await readActivity(ws.session)
       const prev = known.get(ws.id)
@@ -85,11 +92,15 @@ export function createActivity({ run = defaultRun, emit }: ActivityOptions) {
       // W199: a turn end that waits on a subagent changes the line without a new activity write.
       await mkdir(stateDir(), { recursive: true })
       states = watch(stateDir(), poke)
+      // W932: a pause mark writes no hook event; the feed drops «Atascado en …» when it appears.
+      await mkdir(join(atrilHome(), 'paused'), { recursive: true })
+      paused = watch(join(atrilHome(), 'paused'), poke)
       offDecided = onDecided(poke)
     },
     stop(): void {
       watcher?.close()
       states?.close()
+      paused?.close()
       offDecided()
       poke.cancel()
     }

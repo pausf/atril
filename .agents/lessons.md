@@ -724,6 +724,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
 
+## 2026-12-09 · spec-check-button · 4→5
+spec-reviewer: W950 said «queued/inFlight» where the log said «queued», `none` vs `NOT EARS` findings had no precedence, `capability` of a change file was undefined, the script's own 70-char cut collided with a 160 cut, `{n}` counted nothing in particular, and four criteria were joined. All settled in the document before code. Rule: when a criterion parses another tool's text, run that tool first and write what it really prints (it cut `NOT EARS` at 70 and adds «…»).
+
+## 2026-12-09 · spec-check-button · 6
+Tests and code were written in one pass, so «red first» was not observed; mutations were seen red instead (reveal's link check, the timeout precedence). The W962 proof cannot go red without the screen's own `state = null` reset, so `key={repoId}` is belt only. work-reviewer: the install button swallowed `installTool`'s `{ error }`; fixed and proved.
+
 ## 2026-12-09 · compact-needs-you · 4→5
 spec-reviewer: W309's «no agent card» became always true once no row had a card, so its proof would have asserted nothing; three Outcomes paragraphs of older changes still describe the row's card (left as dated history, logged). Also the border's other sides, the underline and the tour's exact text were only implied. Rule: when a change removes a thing from a screen, every criterion that says «no X there» needs the new thing named, or it proves nothing.
 
@@ -789,6 +795,55 @@ work-reviewer: three clauses had code and no assertion (the compact refusal besi
 
 ## 2026-12-09 · context-meter · real app
 Live rows are reachable after all: three works opened through `window.atril.workspaces.open` over CDP, with `SHELL` a fake shell whose `-ilc` prepends a folder holding a fake `claude` (`exec sleep 900`) and `ATRIL_TMUX_SOCKET` a socket name. Rows read «terminado»/«trabajando» from hand-written state files and «Compactar» typed `/compact` into the pane (seen with `tmux -L <name> capture-pane`). A `page.reload()` after writing the transcripts makes the window ask at once instead of waiting for the 30-s poll.
+
+## 2026-12-09 · current-box-closes · 4→5
+spec-reviewer: a criterion left the last-segment rule, the separator left behind, the shape of the new field, the order of spec files and how W974's «not read again» is observed unsaid; W970 joined three promises. Fixed in the document. Also: `land.py` treats any `(amended` on a criterion's first line as an amendment, so a criterion that merely mentions the word fails the landing with an assert; reword it.
+
+## 2026-12-09 · current-box-closes · 6→7
+Reviewer found nothing (8 cited proofs, 75 tests in 17 files). Drive: a temp git repo + hand-written repos.json/workspaces.json in ATRIL_HOME, Escape to close the first-run tour, then the work's row by its branch name; the work reads «parado» (no tmux), the panel still shows the boxes.
+
+## 2026-12-09 · agent-going-round · 4→5
+spec-reviewer: three different «working» conditions for the line and the notice, an unsaid first-pass rule, and the pause mark writing no hook event so the feed would keep «Atascado». Also: Claude Code's current hooks fire `PostToolUseFailure`, not `PostToolUse`, for a failed Bash, so A3's «✗ … falló» and W292's `fail` had never fired on real failures. Rule: before leaning on a hook field, read the hooks reference for which event carries it.
+
+## 2026-12-09 · agent-going-round · 6→7
+work-reviewer: the pause clause had no proof (fixed by watching `paused/`, test seen red without the watch), the header's other states were untested, and one failure reported through both events would count twice (fixed with `tool_use_id`). The branch had gone stale against origin/main (one conflict in `WorkspaceList.tsx`). Under load the full suite then caught two feed passes racing (the older finished last and re-emitted the gone line): `createActivity` now runs one pass at a time.
+
+## 2026-12-09 · agent-going-round · real app
+The first photo showed the row's «Pausar» squeezed to «P…» while jsdom passed: a button beside an ellipsised text needs `flex-shrink: 0`. A hand-seeded `ATRIL_HOME` plus `tmux -L <name> new-session` per record (pane ids into `workspaces.json`) gave live «trabajando» rows; `timeout` is not installed, `perl -e 'alarm N; exec @ARGV'` bounds `pnpm -s dev`. Landing: `git rm -r` the change folder only after the commit that holds its last edit.
+
+
+## 2026-12-13 · land-fix-empty-panel · 6→7
+Spec-reviewer: W1000 sat on flow-status with a W id (ids are global, said in the log), «no other line» left the subagent branches open (none exist with no work: `useSubagentView(null)` is null), and a prose mention with an existing id had no rule (the old assert refuses it; now tested). Work-reviewer found nothing; it noted the marker substitution lost `count=1` (restored). Rule: a script that parses a marker anchors it to its position, and its fixture holds both the marked and the merely-mentioning case.
+
+## 2026-12-13 · copy-diagnostics · 4→5
+spec-reviewer: the work line's name came from `record.session` while «alive» was checked by `sessionName(id)` (two truths); `tmux sessions: unavailable` had no input that triggers it because `panes()` never rejects; one proof carried W1024's many promises; the card's column was owned by two capabilities. Fixed in the document, S31 amended. Rule: when a report line has a name and a check, derive both from one value; before naming a failure case, read whether the source can reject.
+
+## 2026-12-13 · copy-diagnostics · 6→7
+work-reviewer: nothing against the contract (CLAUDE.md «Last landed» is the landing's). Gates green: typecheck, lint, 158 files and 831 tests, no flake.
+
+## 2026-12-13 · init-libretto · 4→5
+spec-reviewer: W1060's unknown-id clause was proved by a main test that could not reach the id lookup (it lived in `index.ts`); the real-CLI case was skipped silently where the CLI is absent; a risk named `~/.local/bin` missing from a PATH that `loginPath` always appends; a foreign-layout repo always refused had no decision; a repo change during init had no rule. Fixed in the document: the id is resolved in `initLibretto`, a fake CLI proves every clause and the real one is an extra check, the foreign layout keeps the button and folds the CLI's words. Rule: a clause's proof must be able to reach the code that decides it; move the decision or the proof.
+
+## 2026-12-13 · init-libretto · 6→7
+work-reviewer: the stale-answer guard compared repo ids, so api → ops → api while init ran let the old answer through (seen red); now a press counter bumped on every repo change. Also a Problem already shown before a repo change had no assertion (added). Rule: a guard against stale async answers counts presses, not the identity of what is shown.
+
+## 2026-12-13 · init-libretto · real app
+`libretto` is not bundled: the app reaches the person's own CLI through the login PATH. Driven over CDP with two temp repos (one bare, one with a `specs/` folder): the real `libretto init` ran in the first and left `?? .agents/`; the second showed the CLI's refusal folded under «Ver detalle».
+
+## 2026-12-13 · work-report · 4→5
+spec-reviewer: W1042 put a button on the «Cambio» line that F32 and its `panel.test.ts` assertion («no buttons on that `.fmeta`») forbid; `{total}` could be read as `FlowBoxes.total` (changed lines, not boxes); «the paragraph that starts `**Out:**`» missed this repo's `**In:** … **Out:** …` lines; `--no-merges` alone kept the base branch's commits brought in by a merge. All settled before tests (F32 amended, `--first-parent`, a literal Markdown example in W1040). Rule: before adding a control to an existing line, `rg` the specs and tests for what that line promises not to hold.
+
+## 2026-12-13 · work-report · 6→7
+work-reviewer: three W1040 clauses (spec files in name order, a `#` line ends a criterion, a fenced `## ` cuts no section) had code and no assertion. Added a case; each seen red by removing its line of code. It also noted CLAUDE.md and the specs are reconciled only at landing (done there). A parser criterion with several boundary rules needs one input per rule, not only the happy fixture.
+
+## 2026-12-13 · work-report · real app
+Driven over CDP with a hand-seeded `ATRIL_HOME` (one stopped record on a scratch repo with a proposal, two commits): «Copiado» beside the button and `pbpaste` held the whole report. The palette run could not be driven: ⌘K is a native menu accelerator that CDP key presses never reach, so a palette proof stays in jsdom. Save and restore the person's clipboard around a drive that writes it.
+
+## 2026-12-14 · reviewer-findings · 4→5
+spec-reviewer found W1103 asking the parser to read an example the parser by contract ignores (fenced lines), «nothing found» meaning any unparsed section, the `##` spacing differing between the log and W1100, and instruction clauses no test could fail on. Settled: the test parses the fenced block's body, «nothing found» needs the `Nothing found.` line, the instruction is pinned as one verbatim sentence. Lesson: when a proof reads a document through the same parser, check the parser's own exclusions first.
+
+## 2026-12-14 · reviewer-findings · 6
+Mounting a second panel section with the same `key={workspaceId}` as its sibling made React keep the old AssumedDecisions across a work switch (assumed.test.ts went red). Fixed with a distinct key. Lesson: sibling sections keyed by the same id need their own prefix.
 
 ## 2026-12-14 · lessons-view · 4→5
 spec-reviewer: the retro would open from the default ref while the screen showed the checkout's file, and a dirty in-place copy refused it with a `worktree` fix W653 draws no button for; the clock behind `retro/<date>`, the section's place while the queue failed, whether the read triggers were exhaustive, a non-ISO date and the group's type were all left to the builder. Settled: Retro always opens its own worktree (`worktree: true`), local date, section always last, lessons read with every queue read. Rule: when a button starts a work, say which ref it reads and what an in-place repo does.
