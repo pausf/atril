@@ -181,12 +181,12 @@ Each criterion's test is written first and seen red. Rollback is a revert; `open
 
 ## Checklist
 
-- [ ] B1: distinct section keys (W1140), red first
-- [ ] B2: `openedAt` on reopen and the terminal's key (W141, W1141), red first
-- [ ] M10: `Esc` for deny (W76, W201, W646), red first
-- [ ] Tour, footer, welcome (W23, W540–W542, W1142–W1145), red first
-- [ ] Whole texts: assumed, findings, names (W851, W1101, F30, I24, W101), red first
-- [ ] Layout: terminal edge, card ceiling, shortcuts, narrow steps and tab (W1146, W337, W822, W523, F29, W1147), red first
-- [ ] Close confirm and doctor blur (W1148, W1149, W71), red first
-- [ ] Gates green; real-app photos `blockers-*.png` in the session scratchpad
+- [x] B1: distinct section keys (W1140), red first
+- [x] B2: `openedAt` on reopen and the terminal's key (W141, W1141), red first
+- [x] M10: `Esc` for deny (W76, W201, W646), red first
+- [x] Tour, footer, welcome (W23, W540–W542, W1142–W1145), red first
+- [x] Whole texts: assumed, findings, names (W851, W1101, F30, I24, W101), red first
+- [x] Layout: terminal edge, card ceiling, shortcuts, narrow steps and tab (W1146, W337, W822, W523, F29, W1147), red first
+- [x] Close confirm and doctor blur (W1148, W1149, W71), red first
+- [x] Gates green; real-app photos `blockers-*.png` in the session scratchpad
 - [ ] Landing: `CLAUDE.md` «Last landed», lessons
