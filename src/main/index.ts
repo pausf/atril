@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -45,6 +45,7 @@ import { jiraSettings } from './credentials/jira'
 import { searchBoards } from './credentials/boards'
 import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
+import { createDiagnostics } from './diagnostics'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
@@ -62,6 +63,7 @@ import { orProblem, revealState } from './state'
 import { dropIdea, editIdea, ideaToJira, initLibretto, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
 import * as pty from './pty'
 import { loginPath } from './login-path'
+import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
@@ -448,6 +450,14 @@ app.whenReady().then(async () => {
   )
   const forges = forgeSettings(secretStore)
   const isForge = (f: unknown): f is ForgeId => FORGES.includes(f as ForgeId)
+  // The report is built and copied here: the window only learns whether it worked.
+  const diagnostics = createDiagnostics({
+    run,
+    versions: { atril: app.getVersion(), macos: process.getSystemVersion() },
+    status: { jira: () => jiraCreds.status(), forge: (f) => forges.status(f) },
+    write: (text) => clipboard.writeText(text)
+  })
+  ipcMain.handle('atril:diagnostics:copy', () => diagnostics.copy())
   ipcMain.handle('atril:settings:forge:status', (_e, f: unknown) => (isForge(f) ? forges.status(f) : { saved: false }))
   ipcMain.handle('atril:settings:forge:save', (_e, f: unknown, creds: { site?: unknown; token?: unknown }) =>
     isForge(f) && typeof creds?.token === 'string' && creds.token.trim() !== ''
@@ -766,6 +776,17 @@ app.whenReady().then(async () => {
     void pushNext()
     return r
   })
+  ipcMain.handle('atril:libretto:specs', async (_e, id: unknown) => {
+    const path = await repoPath(id)
+    return path === undefined ? noRepo(id) : checkSpecs(path, run)
+  })
+  ipcMain.handle('atril:libretto:open', async (_e, id: unknown, file: unknown) => {
+    const path = await repoPath(id)
+    const abs = path === undefined || typeof file !== 'string' ? undefined : revealablePath(path, file)
+    if (abs === undefined) return false
+    shell.showItemInFolder(abs)
+    return true
+  })
   ipcMain.handle('atril:flow:get', (_e, id: string | null) => flow.select(id))
   ipcMain.handle('atril:flow:docs', async (_e, id: string) => {
     const ws = await flowWorkspace(id, run)
@@ -966,6 +987,7 @@ app.whenReady().then(async () => {
         .then((added) => notifier.stopped(added.flat()))
         .catch(() => undefined),
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
+    stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
     closing: (id) => closingIds.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)
