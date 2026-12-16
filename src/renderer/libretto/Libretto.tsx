@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import type { LibrettoCounts, LibrettoState, RepoView, WorkFix } from '../../preload/api'
+import type { LessonGroup, LibrettoCounts, LibrettoState, RepoView, WorkFix } from '../../preload/api'
 import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { NavigationContext } from '../settings/navigation'
@@ -12,6 +12,7 @@ type Mode = 'edit' | 'confirm'
 /** W653: main's refusal (its fix, if any) or a rejected call (`retry` repeats it); `cant` is what it stops. */
 type LbError = { error: string; cant: string; detail?: string; fix?: WorkFix; retry?: () => void }
 
+const ISO = /^\d{4}-\d{2}-\d{2}$/
 const day = (iso: string): string => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
 export function Libretto() {
@@ -34,8 +35,13 @@ export function Libretto() {
   const [created, setCreated] = useState<Record<string, string>>({})
   const [initBusy, setInitBusy] = useState(false)
   const [initError, setInitError] = useState<LbError | null>(null)
+  const [lessons, setLessons] = useState<LessonGroup[] | null>(null)
+  const [lessonsError, setLessonsError] = useState<LbError | null>(null)
+  const [retroBusy, setRetroBusy] = useState(false)
+  const [retroError, setRetroError] = useState<LbError | null>(null)
   const latest = useRef(0)
   const press = useRef(0)
+  const retroFor = useRef(0)
   const noRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -53,7 +59,17 @@ export function Libretto() {
   const read = useCallback(async (): Promise<void> => {
     if (repoId === null) return
     const mine = ++latest.current
+    setRetroError(null)
     void window.atril.libretto.repos().then((c) => mine === latest.current && setCounts(c), () => undefined)
+    const lcant = t('I cannot show you its lessons.')
+    void window.atril.libretto
+      .lessons(repoId)
+      .catch((e: unknown): LbError => ({ error: t("I couldn't read this repo's lessons."), cant: lcant, detail: rejection(e) }))
+      .then((l) => {
+        if (mine !== latest.current) return
+        setLessonsError('error' in l ? { cant: lcant, ...l, retry: () => void read() } : null)
+        setLessons('error' in l ? null : l.groups)
+      })
     const cant = t('I cannot show you its queue.')
     const s = await window.atril.libretto.state(repoId).catch((e: unknown): LbError => ({ error: t("I couldn't read this repo's Libretto."), cant, detail: rejection(e), retry: () => void read() }))
     if (mine !== latest.current) return
@@ -68,6 +84,11 @@ export function Libretto() {
 
   useEffect(() => {
     press.current++
+    setLessons(null)
+    setLessonsError(null)
+    setRetroError(null)
+    setRetroBusy(false)
+    retroFor.current++
     setState(null)
     setInitBusy(false)
     setInitError(null)
@@ -151,6 +172,20 @@ export function Libretto() {
       await read()
       return 'detail' in r ? { error: r.error, detail: r.detail, fix: r.fix } : r.error === undefined ? {} : { error: r.error }
     })
+
+  const retro = async (): Promise<void> => {
+    if (repoId === null || retroBusy) return
+    setRetroBusy(true)
+    setRetroError(null)
+    const cant = t("I haven't created the work.")
+    const mine = retroFor.current
+    const r = await window.atril.libretto.retro(repoId).catch((e: unknown): LbError => ({ error: t("I couldn't start the retro."), cant, detail: rejection(e), retry: () => void retro() }))
+    // Another repo picked meanwhile: neither its refusal nor a jump to its work belongs on this screen.
+    if (mine !== retroFor.current) return
+    setRetroBusy(false)
+    if ('error' in r) return setRetroError({ cant, ...r })
+    openWorkspace?.(r.workspace.id)
+  }
 
   return (
     <section className="tasks-screen libretto" data-tour="libretto">
@@ -319,6 +354,50 @@ export function Libretto() {
             ))}
           </ul>
         </>
+      )}
+      {repoId !== null && (lessons !== null || lessonsError !== null) && (
+        <section className="lbles" aria-labelledby="lbles-h">
+          <div className="lbles-head">
+            <h2 className="lbh" id="lbles-h">
+              {t('Lessons')}
+              {lessons !== null && <span className="n">{lessons.reduce((n, g) => n + g.lessons.length, 0)}</span>}
+            </h2>
+            {lessons !== null && lessons.length > 0 && (
+              <button type="button" className="refresh" disabled={retroBusy} onClick={() => void retro()}>
+                {t('Retro')}
+              </button>
+            )}
+          </div>
+          {lessonsError !== null && <LbProblem e={lessonsError} repoId={repoId} />}
+          {retroError !== null && <LbProblem e={retroError} repoId={repoId} />}
+          {lessons !== null && lessons.length === 0 && <div className="empty">{t('No lessons in this repo yet.')}</div>}
+          {lessons !== null && lessons.length > 0 && (
+            <>
+              <p className="lbhint">{t('Retro opens a new work that runs /libretto:libretto-retro over these lessons.')}</p>
+              {lessons.map((g) => (
+                <details key={g.seam} className="lbles-g">
+                  <summary>
+                    {g.seam === '' ? t('No seam') : g.seam}
+                    <span className="n">{g.lessons.length}</span>
+                  </summary>
+                  <ul className="lb-list">
+                    {g.lessons.map((l, i) => (
+                      <li key={i} className="lbr lbles-l">
+                        <div>
+                          <span>
+                            {`${ISO.test(l.date) ? day(l.date) : l.date} · ${l.change}`}
+                            {l.resolved && <span className="k lbles-done">{t('resolved@@lesson')}</span>}
+                          </span>
+                          <p>{l.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </>
+          )}
+        </section>
       )}
     </section>
   )

@@ -8,11 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`reviewer-findings` (14 Dec, W1100–W1103): review-work writes `## Review findings` at the end of `proposal.md`
-(`- fixed:|stopped:|not ours:` lines or `Nothing found.`); the Libretto panel lists them with «arreglado/parado/no era nuestro».
-
-Before it, `work-report` (13 Dec, W1040–W1043, F32/W55 amended): «Copiar informe» on the panel's «Cambio:» line (or palette)
-copies a Markdown report: outcomes, criteria, proofs, boxes, commits, the Out text. Built in main, no Claude.
+`lessons-view` (14 Dec, W1080–W1087): Libretto shows the repo's `.agents/lessons.md` grouped by seam, folded; «Retro» opens a
+work on `retro/<date>` that runs `/libretto:libretto-retro`, only when pressed. No ledger: a one-line empty state, no Retro.
 
 ## Next
 

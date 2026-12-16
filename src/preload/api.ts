@@ -1044,6 +1044,23 @@ export type SpecCheck =
   | { orphans: string[]; unproven: SpecGroup[]; notEars: SpecGroup[] }
   | { error: string; cant: string; detail?: string; fix: 'ripgrep' | 'retry' }
 
+/** W1080: one entry of `.agents/lessons.md`, from its `## date · change · seam` heading. */
+export interface Lesson {
+  date: string
+  change: string
+  /** `''` when the heading has fewer than three parts. */
+  seam: string
+  text: string
+  /** A body line starts with `Resolved:` (the retro spent it). */
+  resolved: boolean
+}
+export interface LessonGroup {
+  seam: string
+  lessons: Lesson[]
+}
+/** `groups` empty: no lessons file, a linked one, or one with no entry. */
+export type LessonsState = { groups: LessonGroup[] } | { error: string; detail?: string }
+
 export interface LibrettoApi {
   state(repoId: string): Promise<LibrettoState>
   /** Counts for every registered repo, by id. */
@@ -1059,6 +1076,9 @@ export interface LibrettoApi {
   openFile(repoId: string, file: string): Promise<boolean>
   /** W1060: runs the person's `libretto init` in that repo. */
   init(repoId: string): Promise<LibrettoInitResult>
+  lessons(repoId: string): Promise<LessonsState>
+  /** W1082: a new work whose agent runs `/libretto:libretto-retro`; only ever on the person's press. */
+  retro(repoId: string): Promise<WorkspaceResult>
 }
 
 export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }

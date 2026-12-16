@@ -1,9 +1,9 @@
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
-import { dropIdea, editIdea, ideaToJira, initLibretto, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
+import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
 import { run, type Runner } from './run'
 
 let sock: string
@@ -390,6 +390,131 @@ describe('libretto', () => {
       const timeout: Runner = async () => ({ code: 124, stdout: '', stderr: '' })
       expect(await initLibretto('demo', timeout)).toEqual({ error: 'Libretto no ha podido empezar en este repo.', detail: 'exit 124', fix: 'terminal' })
       expect(existsSync(join(repo, '.agents'))).toBe(false)
+    })
+  })
+
+  describe('lessons', () => {
+    const ledger = (text: string): string => {
+      mkdirSync(join(repo, '.agents'), { recursive: true })
+      const file = join(repo, '.agents', 'lessons.md')
+      writeFileSync(file, text)
+      return file
+    }
+    const rmLedger = (): void => rmSync(join(repo, '.agents', 'lessons.md'), { force: true })
+
+    it('the lessons ledger is read and grouped by seam', async () => {
+      // No file, a file behind a link, a file with no heading: no lessons.
+      expect(await readLessons(repo)).toEqual({ groups: [] })
+      const outside = join(tmp(), 'lessons.md')
+      writeFileSync(outside, '## 2026-11-01 · x · 6\nbody\n')
+      mkdirSync(join(repo, '.agents'), { recursive: true })
+      symlinkSync(outside, join(repo, '.agents', 'lessons.md'))
+      expect(await readLessons(repo)).toEqual({ groups: [] })
+      rmLedger()
+      // `.agents` itself a link to a folder holding a ledger.
+      rmSync(join(repo, '.agents'), { recursive: true, force: true })
+      const elsewhere = tmp()
+      writeFileSync(join(elsewhere, 'lessons.md'), '## 2026-11-01 · x · 6\nbody\n')
+      symlinkSync(elsewhere, join(repo, '.agents'))
+      expect(await readLessons(repo)).toEqual({ groups: [] })
+      rmSync(join(repo, '.agents'), { force: true })
+      ledger('# Lessons\n\nNothing yet.\n')
+      expect(await readLessons(repo)).toEqual({ groups: [] })
+
+      ledger(
+        [
+          '# Lessons',
+          'Preamble is ignored.',
+          '',
+          '## 2026-11-01 · add-a · 6→7',
+          'First 6→7.',
+          'Second line.',
+          '',
+          '## 2026-11-02 · add-b · real app',
+          'Seen live.',
+          '## 2026-11-03 · add-c · 6',
+          'Plain six.',
+          'Resolved: 2026-11-04 · one-off',
+          '## 2026-11-04 · add-d · 6→7',
+          '',
+          'Second 6→7.',
+          '',
+          '## 2026-11-05 · odd',
+          'Two parts only.',
+          '## 2026-11-06 · a · b · 8',
+          'Change name with a dot.',
+          '## 2026-11-07 · add-e · 10',
+          'Ten.',
+          '## 2026-11-08 · add-f · arnés',
+          'Harness.',
+          '## 2026-11-09 · add-g · 4→5',
+          'Four.',
+          'Not Resolved: mid-line, and',
+          '  Resolved: indented, do not count.',
+          '## lonely',
+          'One part.',
+          ''
+        ].join('\n') + '## 2026-11-10 · add-h · 4→5\r\nWindows line.\r\nSecond.\r\n'
+      )
+      const r = await readLessons(repo)
+      if (!('groups' in r)) throw new Error(r.error)
+      expect(r.groups.map((g) => g.seam)).toEqual(['4→5', '6', '6→7', '8', '10', 'arnés', 'real app', ''])
+      expect(r.groups.find((g) => g.seam === '6→7')?.lessons).toEqual([
+        { date: '2026-11-04', change: 'add-d', seam: '6→7', text: 'Second 6→7.', resolved: false },
+        { date: '2026-11-01', change: 'add-a', seam: '6→7', text: 'First 6→7.\nSecond line.', resolved: false }
+      ])
+      expect(r.groups.find((g) => g.seam === '6')?.lessons).toEqual([
+        { date: '2026-11-03', change: 'add-c', seam: '6', text: 'Plain six.\nResolved: 2026-11-04 · one-off', resolved: true }
+      ])
+      expect(r.groups.find((g) => g.seam === '8')?.lessons[0]?.change).toBe('a · b')
+      expect(r.groups.at(-1)?.lessons).toEqual([
+        { date: 'lonely', change: '', seam: '', text: 'One part.', resolved: false },
+        { date: '2026-11-05', change: 'odd', seam: '', text: 'Two parts only.', resolved: false }
+      ])
+      // «Resolved:» counts only at a line's start; CRLF reads as LF.
+      expect(r.groups[0]?.lessons).toEqual([
+        { date: '2026-11-10', change: 'add-h', seam: '4→5', text: 'Windows line.\nSecond.', resolved: false },
+        { date: '2026-11-09', change: 'add-g', seam: '4→5', text: 'Four.\nNot Resolved: mid-line, and\n  Resolved: indented, do not count.', resolved: false }
+      ])
+    })
+
+    it('an unreadable lessons file says so with its code', async () => {
+      const file = ledger('## 2026-11-01 · x · 6\nbody\n')
+      chmodSync(file, 0o000)
+      try {
+        expect(await readLessons(repo)).toEqual({ error: 'No he podido leer las lecciones de este repo.', detail: 'EACCES' })
+      } finally {
+        chmodSync(file, 0o644)
+      }
+    })
+
+    it('a retro opens a work whose first message is the retro command', async () => {
+      const today = new Date()
+      const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      const spy = agentSpy(run)
+      const first = await startRetro('demo', spy.run)
+      if (!('workspace' in first)) throw new Error(first.error)
+      expect(first.workspace.branch).toBe(`retro/${day}`)
+      expect(first.workspace.agent).toBe('claude')
+      expect(spy.argvs[0]?.at(-1)).toBe('/libretto:libretto-retro')
+      // A second retro the same day takes the next free name.
+      git(repo, 'branch', `retro/${day}-2`)
+      const second = await startRetro('demo', spy.run)
+      if (!('workspace' in second)) throw new Error(second.error)
+      expect(second.workspace.branch).toBe(`retro/${day}-3`)
+      expect(spy.argvs[1]?.at(-1)).toBe('/libretto:libretto-retro')
+      // A repo that works in place, with a dirty copy: the retro still opens its own folder and leaves the copy alone.
+      writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
+      writeFileSync(join(repo, 'a.txt'), 'dirty')
+      const third = await startRetro('demo', spy.run)
+      if (!('workspace' in third)) throw new Error(third.error)
+      expect(third.workspace.branch).toBe(`retro/${day}-4`)
+      expect(third.workspace.path).not.toBe(repo)
+      expect(git(repo, 'branch', '--show-current').trim()).not.toMatch(/^retro/)
+      expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('dirty')
+      // An unknown repo opens nothing.
+      expect(await startRetro('nope', spy.run)).toEqual({ error: 'No hay ningún repo «nope»' })
+      expect(spy.argvs).toHaveLength(3)
     })
   })
 })

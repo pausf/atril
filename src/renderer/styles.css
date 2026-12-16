@@ -5914,3 +5914,40 @@ button.skct[aria-pressed='true'] {
   gap: 6px;
   color: var(--sub);
 }
+
+/* W1083: the repo's lessons, one folded group per seam. */
+.lbles-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lbles-g > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  padding: 6px 2px;
+}
+.lbles-g > summary::-webkit-details-marker {
+  display: none;
+}
+.lbles-g > summary::before {
+  content: '▸';
+  width: 10px;
+  color: var(--sub);
+}
+.lbles-g[open] > summary::before {
+  content: '▾';
+}
+.lbles-l p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.lbles-done {
+  margin-left: 8px;
+  color: var(--sub);
+}
