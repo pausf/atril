@@ -811,3 +811,6 @@ work-reviewer: the pause clause had no proof (fixed by watching `paused/`, test 
 ## 2026-12-09 · agent-going-round · real app
 The first photo showed the row's «Pausar» squeezed to «P…» while jsdom passed: a button beside an ellipsised text needs `flex-shrink: 0`. A hand-seeded `ATRIL_HOME` plus `tmux -L <name> new-session` per record (pane ids into `workspaces.json`) gave live «trabajando» rows; `timeout` is not installed, `perl -e 'alarm N; exec @ARGV'` bounds `pnpm -s dev`. Landing: `git rm -r` the change folder only after the commit that holds its last edit.
 
+
+## 2026-12-13 · land-fix-empty-panel · 6→7
+Spec-reviewer: W1000 sat on flow-status with a W id (ids are global, said in the log), «no other line» left the subagent branches open (none exist with no work: `useSubagentView(null)` is null), and a prose mention with an existing id had no rule (the old assert refuses it; now tested). Work-reviewer found nothing; it noted the marker substitution lost `count=1` (restored). Rule: a script that parses a marker anchors it to its position, and its fixture holds both the marked and the merely-mentioning case.

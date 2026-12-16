@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -5657,3 +5657,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/stuck.test.ts a stopped or paused work shows no stuck line
 - **W934** When main's poll sees a stuck-visible work (W932) whose streak (`key` and `since`) it has not seen before, it shall record the streak and, unless this is its first pass, call its `stuck` callback with «Atascado en {cmd}», which main adds as a `stuck` notice through `avisos.onAgent`; the poll sends no key and no text to the agent.
   Proof: src/main/status.test.ts a stuck agent is announced once per streak and never interrupted
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- **W1001** When `scripts/land.py` lands a change, it shall treat a criterion as an amendment only when its first line has `(amended` directly after the bold id (`- **ID** (amended…)`), replacing the existing criterion in place; a criterion that mentions «(amended» anywhere else is a new criterion and shall be appended, with exit code 0, and one that reuses an existing id is refused with a non-zero exit and «{id} already in {cap}». Ceiling: one test holds a case per clause.
+  Proof: scripts/land.test.ts a criterion that mentions the word is new, a marked one replaces

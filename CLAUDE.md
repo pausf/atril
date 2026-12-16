@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`agent-going-round` (9 Dec, idea «Avisar si un agente da vueltas», W930–W935): the same failing Bash 3 times in a row (hook memory from
-`PostToolUseFailure`, now registered) puts «Atascado en <cmd>» with «Pausar» on the row and header, and one `stuck` notice on the «Te pregunta» row.
+`land-fix-empty-panel` (13 Dec, W1000–W1001): with no work chosen the Libretto tab says what will appear there; `land.py` takes only
+`**ID** (amended…)` as an amendment, so a criterion that mentions the word lands as new.
 
 ## Next
 
