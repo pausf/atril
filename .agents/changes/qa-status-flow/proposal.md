@@ -63,7 +63,7 @@ Seven **bugs**: each is something already built that behaves against what it pro
 - Q: (spec-reviewer) where W1161 sits against W580, W460, W199? → A: after them, on the final `done` only.
 - Q: (spec-reviewer) the other readers of `idle`, the reminder's flag, the icon, «task», a reopen over a live wait? → A: settled in W1162–W1164: not stopped, not in N1, no Pausar, no card; the file stays byte for byte; icon `idle` without `spin`; any first message counts; a reopen replaces a pending wait.
 - Q: (spec-reviewer) «the records' order», a stopped work's place, per-card refusals? → A: `workspaces.json` order as main sends it; stopped keeps its place; refusals per card (W224, W1167).
-- Q: (spec-reviewer) W1040's Evidence with no boxes, «not closed»? → A: `0 of 0`, no listed boxes; not closed = `current` or `open`.
+- Q: (spec-reviewer) W1040's Evidence with no boxes, «not closed»? → A: `0 of 0`, no listed boxes; not closed = `current` or `pending`.
 - Q: (spec-reviewer) only the stage proves the queued rule? → A: W1160 names every reader and a report proof is added; the queued rule is one exported `isQueued`.
 
 ## Outcomes

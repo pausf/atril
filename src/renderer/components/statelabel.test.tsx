@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
 import { cleanup, render } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StateLabel } from './StateLabel'
 
@@ -20,5 +22,24 @@ describe('StateLabel', () => {
     }
     const done = icon('done')
     for (const other of ['working', 'needs-you', 'paused', 'stopped'] as const) expect(icon(other)).not.toBe(done)
+  })
+  it('an agent at its prompt reads en espera', () => {
+    const { container } = render(createElement(StateLabel, { state: 'idle' }))
+    expect(container.textContent?.trim()).toBe('en espera')
+    const label = container.querySelector('span.state.idle')!
+    expect(label).toBeTruthy()
+    // Its own icon (a circle with three dots), not spinning, not another state's.
+    const svg = label.querySelector('svg')!
+    expect(svg.getAttribute('class') ?? '').not.toContain('spin')
+    expect(svg.innerHTML).toContain('circle')
+    for (const other of ['working', 'needs-you', 'done', 'paused', 'stopped'] as const) {
+      const r = render(createElement(StateLabel, { state: other }))
+      expect(r.container.querySelector('svg')?.innerHTML).not.toBe(svg.innerHTML)
+      r.unmount()
+    }
+    // `.state.idle` adds no colour of its own: it keeps `.state`'s --sub.
+    const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
+    expect(css).not.toMatch(/\.state\.idle[^{]*\{[^}]*color/)
+    expect(css).toMatch(/\n\.state \{[^}]*color: var\(--sub\)/)
   })
 })

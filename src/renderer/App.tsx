@@ -511,7 +511,7 @@ function Shell() {
                   onOpenTasks={() => setScreen('tasks')}
                 />
               )}
-              {all && <AgentsOverview workspaces={workspaces} next={next} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
+              {all && <AgentsOverview workspaces={workspaces} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
               {/* Hidden, not unmounted, in «Todos»: the terminal must survive. */}
               <div className="uno" hidden={all}>
                 {setup ? (

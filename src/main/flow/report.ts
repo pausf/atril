@@ -63,11 +63,13 @@ export function reportText({ change, docs, boxes, commits }: ReportInput): strin
   const listed = [proposal, ...specs.map((d) => sections(d.text))].flatMap((s) => criteria(s.get('Verification criteria') ?? []))
   const scope = body(proposal.get('Scope boundaries'))
   const out = scope.indexOf('**Out:**')
-  const closed = boxes.filter((b) => b.state === 'closed').length
+  const done = boxes.filter((b) => b.state === 'closed')
+  const open = boxes.filter((b) => b.state !== 'closed')
+  const none = t('The change has no checklist yet.')
   return [
     `## ${t('Work report: {change}', { change })}`,
     '',
-    `### ${t('What was done')}`,
+    `### ${t('What it set out to do')}`,
     '',
     body(proposal.get('Outcomes')) || silent,
     '',
@@ -75,10 +77,17 @@ export function reportText({ change, docs, boxes, commits }: ReportInput): strin
     '',
     ...(listed.length ? listed : [silent]),
     '',
+    `### ${t('What was done')}`,
+    '',
+    ...(!boxes.length ? [none] : done.length ? done.map((b) => `- ${b.text}${b.commit ? ` — \`${b.commit}\`` : ''}`) : [t('No box is closed yet.')]),
+    '',
+    `### ${t('Still open')}`,
+    '',
+    ...(!boxes.length ? [none] : open.length ? open.map((b) => `- [ ] ${b.text}`) : [t('Nothing: every box is closed.')]),
+    '',
     `### ${t('Evidence')}`,
     '',
-    `- ${t('Boxes closed: {closed} of {total}', { closed, total: boxes.length })}`,
-    ...boxes.map((b) => (b.state === 'closed' ? `  - [x] ${b.text}${b.commit ? ` — \`${b.commit}\`` : ''}` : `  - [ ] ${b.text}`)),
+    `- ${t('Boxes closed: {closed} of {total}', { closed: done.length, total: boxes.length })}`,
     commits.length ? `- ${t('Commits ({n})', { n: commits.length })}` : `- ${t('No commits yet.')}`,
     ...commits.map((c) => `  - \`${c.sha}\` ${c.subject}`),
     '',

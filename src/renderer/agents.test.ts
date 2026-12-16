@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { ActivityLine, AgentState } from '../preload/api'
 import { overviewOrder, stateOf } from './agents'
 import { workspace } from './mockApi'
 
 describe('overviewOrder', () => {
-  it('done sorts with working', () => {
-    const ws = [workspace('a', 'A', true), workspace('b', 'B', true), workspace('c', 'C', true), workspace('d', 'D', true)]
-    const states: Record<string, AgentState> = { a: 'stopped', b: 'done', c: 'working', d: 'needs-you' }
-    const line = (at: number): ActivityLine => ({ at, text: 'x', kind: 'says' }) as ActivityLine
-    // Ties between done and working go by latest activity: c (newer) before b.
-    expect(overviewOrder(ws, states, { b: line(1), c: line(2) }, []).map((w) => w.id)).toEqual(['d', 'c', 'b', 'a'])
-    expect(overviewOrder(ws, states, { b: line(3), c: line(2) }, []).map((w) => w.id)).toEqual(['d', 'b', 'c', 'a'])
+  it('todos keeps the sidebar order', () => {
+    const merged = (id: string, b: string) => ({ ...workspace(id, b, true), merged: true as const })
+    const ws = [workspace('a', 'A', true), merged('m1', 'M1'), workspace('b', 'B', false), workspace('c', 'C', true), merged('m2', 'M2'), workspace('d', 'D', true)]
+    // The unmerged in the records' order, then the merged in that order; a stopped one keeps its place.
+    expect(overviewOrder(ws).map((w) => w.id)).toEqual(['a', 'b', 'c', 'd', 'm1', 'm2'])
   })
   it('a merged work counts as done', () => {
     const w = { ...workspace('a', 'A', true), merged: true as const }

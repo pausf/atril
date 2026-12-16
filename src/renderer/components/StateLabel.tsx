@@ -12,7 +12,7 @@ export function StateLabel({ state, merged }: { state: AgentState; merged?: bool
         <Icon name="done" size={16} /> {t('Merged')}
       </span>
     )
-  const LABEL: Record<AgentState, string> = { working: t('working'), 'needs-you': t('needs you'), done: t('done@@state'), paused: t('paused'), stopped: t('stopped') }
+  const LABEL: Record<AgentState, string> = { working: t('working'), 'needs-you': t('needs you'), done: t('done@@state'), paused: t('paused'), stopped: t('stopped'), idle: t('waiting@@state') }
   return (
     <span className={`state ${state}`}>
       <Icon name={state} size={16} className={state === 'working' ? 'spin' : undefined} /> {LABEL[state]}

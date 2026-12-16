@@ -114,4 +114,56 @@ describe('context meter', () => {
     await act(async () => answer({ ok: true }))
     expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
   })
+
+  it('a todos card shows the context and compacts', async () => {
+    const user = userEvent.setup()
+    let answer!: (a: QuickAnswer) => void
+    const api = mockApi({ ...data(), compact: () => new Promise<QuickAnswer>((r) => (answer = r)) })
+    render(createElement(App))
+    await screen.findByText('PF-5')
+    await user.click(screen.getByRole('button', { name: 'Todos' }))
+    const card = (branch: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('.ov-card')).find((c) => c.querySelector('.ov-branch')?.textContent === branch)!
+
+    // The row's rules: 70–89 % text only, from 90 % `full` and «Compactar», nothing below 70, stopped or unread.
+    await waitFor(() => expect(card('PF-1').querySelector('.ws-ctx')?.textContent).toBe('Contexto 78 %'))
+    expect(card('PF-1').querySelector('.ws-ctx')?.classList.contains('full')).toBe(false)
+    expect(within(card('PF-1')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+    expect(card('PF-2').querySelector('.ws-ctx.full')?.textContent).toBe('Contexto 92 %')
+    for (const b of ['PF-3', 'PF-4', 'PF-5']) expect(card(b).querySelector('.ws-ctx')).toBeNull()
+    expect(within(card('PF-4')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+
+    // The button sits outside the card's main button: pressing it compacts and never opens the work.
+    const button = within(card('PF-2')).getByRole('button', { name: 'Compactar el contexto de PF-2' })
+    expect(button.closest('.ov-main')).toBeNull()
+    await user.click(button)
+    expect(screen.getByRole('region', { name: 'Todos los agentes' })).toBeTruthy()
+    expect(button.textContent).toBe('Compactando…')
+    expect((button as HTMLButtonElement).disabled).toBe(true)
+    expect(api.statusApi.compact).toHaveBeenCalledTimes(1)
+    expect(api.statusApi.compact).toHaveBeenCalledWith('aaaaaaa2')
+
+    // A refusal under that card, closed by «Cerrar aviso»; the same work's row shows none of it.
+    await act(async () => answer({ error: 'Ese agente no está esperando en su prompt: compacta cuando acabe su turno.' }))
+    const problem = await within(card('PF-2')).findByRole('alert')
+    expect(problem.textContent).toContain('Su contexto sigue como estaba.')
+    expect(within(problem).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cerrar aviso'])
+    expect(within(row('PF-2')).queryByRole('alert')).toBeNull()
+
+    // Another card's press neither shows nor clears it.
+    act(() => api.pushContext('aaaaaaa5', { percent: 96, window: 200_000 }))
+    const other = await within(card('PF-5')).findByRole('button', { name: 'Compactar el contexto de PF-5' })
+    await user.click(other)
+    await act(async () => answer({ ok: true }))
+    expect(within(card('PF-2')).getByRole('alert')).toBe(problem)
+    expect(within(card('PF-5')).queryByRole('alert')).toBeNull()
+    await user.click(within(problem).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(within(card('PF-2')).queryByRole('alert')).toBeNull()
+
+    // Gone: «Volver a abrir».
+    await user.click(within(card('PF-2')).getByRole('button', { name: 'Compactar el contexto de PF-2' }))
+    await act(async () => answer({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' }))
+    const gone = await within(card('PF-2')).findByRole('alert')
+    expect(within(gone).getByRole('button', { name: 'Volver a abrir' })).toBeTruthy()
+  })
 })

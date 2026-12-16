@@ -8,6 +8,7 @@ type T = (text: string, vars?: Record<string, string | number>) => string
 export function localiseActivity(text: string, t: T): string {
   if (text === 'Claude te necesita') return t('Claude needs you')
   if (text === 'Claude ha terminado') return t('Claude has finished')
+  if (text === 'Sigue: le quedan casillas abiertas') return t('Keeps going: boxes still open')
   if (text === 'Esperando a un subagente') return t('Waiting for a subagent')
   if (text === 'Esperando a una shell en segundo plano') return t('Waiting for a background shell')
   // W203: lines written before the hook told Claude Code's English messages in Atril's words.

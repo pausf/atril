@@ -121,12 +121,12 @@ describe('focus mode', () => {
     expect(button().getAttribute('title')).toBe('Modo foco (⌘⇧F)')
     expect(button().closest('.wtools')?.contains(within(head()).getByRole('group', { name: 'Vista de trabajo' }))).toBe(true)
 
-    // A workspace: «{repo} · {agent}» above the branch, the row's state label and icon beside it, no pill.
+    // A workspace: its repo above the branch (W112, never «claude»), the row's state label and icon beside it, no pill.
     act(() => api.menu({ kind: 'select', index: 0 }))
     await screen.findByRole('heading', { name: 'WEB-1' })
     const m = head().querySelector('.m')!
     const h1 = head().querySelector('h1')!
-    expect(m.textContent).toMatch(/ · /)
+    expect(m.textContent).toBe('web')
     expect(m.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const state = head().querySelector('.state')!
     expect(state.textContent?.trim()).toBe('parado')

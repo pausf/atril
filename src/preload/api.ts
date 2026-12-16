@@ -609,7 +609,8 @@ export interface AvisosApi {
 
 export type ForgeStatus = { saved: false } | { saved: true; account?: string; site?: string }
 
-export type AgentState = 'working' | 'needs-you' | 'done' | 'paused' | 'stopped'
+/** `idle` (W1162): at its prompt with nothing given since it started. */
+export type AgentState = 'working' | 'needs-you' | 'done' | 'paused' | 'stopped' | 'idle'
 
 /** W75: an option of the question due now, the person's own words for it (W640), or one of main's own actions; main chooses the keys. */
 export type QuickChoice = { option: number; question: number } | { question: number; other: string } | { allow: true } | { deny: true } | { continue: true }

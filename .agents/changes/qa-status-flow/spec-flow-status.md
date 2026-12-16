@@ -18,7 +18,7 @@
   (a) `## Work report: {change}` («Informe del trabajo: {change}»);
   (b) `### What it set out to do` («Qué se proponía») followed by the body of the proposal's `## Outcomes` section as written, then the line `**Criteria**` («Criterios») and one top-level bullet per criterion of `proposal.md` and then of each `spec-*.md` in name order. A criterion starts at a line that begins `- **<capital letters><digits>**` inside that document's `## Verification criteria` section; it ends before the next such line, a blank line, a line starting `#`, or the section's end; each following line that, trimmed, starts `Proof:` becomes a nested bullet `  - Proof: …` under it, and every other line is joined to its text with one space, trimmed;
   (c) `### What was done` («Qué se hizo») followed by one bullet `- <text>` per closed box in checklist order, with `` — `<commit>` `` after it only when it has a closing commit; with boxes and none closed, «No box is closed yet.» («Aún no hay ninguna casilla cerrada.»);
-  (d) `### Still open` («Qué falta») followed by one bullet `- [ ] <text>` per box whose state is not `closed` (`current` and `open`, the panel's boxes, F36), in checklist order; with every box closed, «Nothing: every box is closed.» («Nada: todas las casillas están cerradas.»);
+  (d) `### Still open` («Qué falta») followed by one bullet `- [ ] <text>` per box whose state is not `closed` (`current` and `pending`, the panel's boxes, F36), in checklist order; with every box closed, «Nothing: every box is closed.» («Nada: todas las casillas están cerradas.»);
   with no boxes at all, (c) and (d) each read «The change has no checklist yet.» («El cambio aún no tiene casillas.»);
   (e) `### Evidence` («Evidencia»), written exactly as
   ```

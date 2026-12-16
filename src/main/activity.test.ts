@@ -202,7 +202,8 @@ describe('activity', () => {
     const status = createStatus({ onChange: () => {}, notify })
     await status.refresh()
 
-    const file = await until(() => stateFile(ws.session), (f) => f !== undefined)
+    // The file starts as main wrote it (W1162): wait for the hook's own write.
+    const file = await until(() => stateFile(ws.session), (f) => f !== undefined && f.state !== 'idle')
     await status.refresh()
 
     expect(file?.state).toBe('needs-you')

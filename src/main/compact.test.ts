@@ -92,6 +92,11 @@ describe('compact', () => {
     expect(await compactAgent(b.id, run)).toEqual({ ok: true })
     expect(sent.every((s) => s.includes(b.paneId))).toBe(true)
     expect(sent).toHaveLength(2)
+    // At its prompt with nothing given (W1162).
+    sent.length = 0
+    hook(b, { state: 'idle' })
+    expect(await compactAgent(b.id, run)).toEqual({ ok: true })
+    expect(sent).toHaveLength(2)
 
     // Gone: W660's refusal.
     sent.length = 0

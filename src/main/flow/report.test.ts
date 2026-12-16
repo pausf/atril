@@ -70,7 +70,7 @@ describe('work report', () => {
       [
         '## Informe del trabajo: add-x',
         '',
-        '### Qué se hizo',
+        '### Qué se proponía',
         '',
         '- The list shows holidays.',
         '- Nothing else moves.',
@@ -85,12 +85,18 @@ describe('work report', () => {
         '- **V7** A notice shall say so.',
         '  - Proof: src/v.test.ts notice',
         '',
+        '### Qué se hizo',
+        '',
+        '- first box — `abc1234`',
+        '- ticked by hand',
+        '',
+        '### Qué falta',
+        '',
+        '- [ ] second box',
+        '',
         '### Evidencia',
         '',
         '- Casillas cerradas: 2 de 3',
-        '  - [x] first box — `abc1234`',
-        '  - [ ] second box',
-        '  - [x] ticked by hand',
         '- Commits (2)',
         '  - `abc1234` feat: one',
         '  - `def5678` fix: two',
@@ -105,7 +111,8 @@ describe('work report', () => {
     setLang('en')
     const en = reportText({ ...input, commits: [] })
     expect(en).toContain('## Work report: add-x\n')
-    expect(en).toContain('### What was done\n')
+    expect(en).toContain('### What it set out to do\n')
+    expect(en).toContain('### What was done\n\n- first box — `abc1234`\n- ticked by hand\n\n### Still open\n\n- [ ] second box\n')
     expect(en).toContain('**Criteria**\n')
     expect(en).toContain('### Evidence\n\n- Boxes closed: 2 of 3\n')
     expect(en).toContain('- No commits yet.\n')
@@ -118,13 +125,21 @@ describe('work report', () => {
       [
         '## Informe del trabajo: old',
         '',
-        '### Qué se hizo',
+        '### Qué se proponía',
         '',
         'El documento del cambio no lo dice.',
         '',
         '**Criterios**',
         '',
         'El documento del cambio no lo dice.',
+        '',
+        '### Qué se hizo',
+        '',
+        'El cambio aún no tiene casillas.',
+        '',
+        '### Qué falta',
+        '',
+        'El cambio aún no tiene casillas.',
         '',
         '### Evidencia',
         '',
@@ -139,7 +154,7 @@ describe('work report', () => {
     )
     // A proposal with the headings but no criteria line and no Out marker.
     const bare = reportText({ change: 'b', docs: [{ name: 'proposal.md', text: '## Outcomes\n\n- one\n\n## Scope boundaries\n\n**In:** all.\n\n## Verification criteria\n\nnone yet\n' }], boxes: [], commits: [] })
-    expect(bare).toContain('### Qué se hizo\n\n- one\n\n**Criterios**\n\nEl documento del cambio no lo dice.\n')
+    expect(bare).toContain('### Qué se proponía\n\n- one\n\n**Criterios**\n\nEl documento del cambio no lo dice.\n')
     expect(bare).toContain('### Qué no se hizo\n\nEl documento del cambio no lo dice.\n')
 
     // Specs in name order whatever order they come in; a `#` line ends a criterion; a fenced `## ` cuts no section.
@@ -156,6 +171,25 @@ describe('work report', () => {
     })
     expect(ordered).toContain('**Criterios**\n\n- **A1** text\n- **B1** text\n\n')
     expect(ordered).toContain('### Qué no se hizo\n\nlater.\n')
+  })
+
+  it('the report tells closed boxes from open ones', () => {
+    const doc = [{ name: 'proposal.md', text: PROPOSAL }]
+    const of = (boxes: FlowBox[]): string => reportText({ change: 'add-x', docs: doc, boxes, commits: [] })
+    // Two of four: done lists the closed ones, still open the current and the open ones, in checklist order.
+    const half = of([box(0, 'one', 'closed', 'abc1234'), box(1, 'two', 'current'), box(2, 'three', 'closed'), box(3, 'four', 'pending')])
+    expect(half).toContain('### Qué se hizo\n\n- one — `abc1234`\n- three\n\n### Qué falta\n\n- [ ] two\n- [ ] four\n\n### Evidencia\n\n- Casillas cerradas: 2 de 4\n- Aún no hay commits.\n')
+    // The outcomes are what it set out to do, never what was done.
+    expect(half.indexOf('- The list shows holidays.')).toBeLessThan(half.indexOf('### Qué se hizo'))
+    // None closed; all closed.
+    expect(of([box(0, 'one', 'current'), box(1, 'two', 'pending')])).toContain('### Qué se hizo\n\nAún no hay ninguna casilla cerrada.\n\n### Qué falta\n\n- [ ] one\n- [ ] two\n')
+    expect(of([box(0, 'one', 'closed')])).toContain('### Qué se hizo\n\n- one\n\n### Qué falta\n\nNada: todas las casillas están cerradas.\n')
+    // No checklist: both say so, and Evidence counts 0 of 0 with no box under it.
+    expect(of([])).toContain('### Qué se hizo\n\nEl cambio aún no tiene casillas.\n\n### Qué falta\n\nEl cambio aún no tiene casillas.\n\n### Evidencia\n\n- Casillas cerradas: 0 de 0\n- Aún no hay commits.\n')
+    setLang('en')
+    expect(of([box(0, 'one', 'current')])).toContain('### What was done\n\nNo box is closed yet.\n\n### Still open\n\n- [ ] one\n')
+    expect(of([box(0, 'one', 'closed')])).toContain('### Still open\n\nNothing: every box is closed.\n')
+    expect(of([])).toContain('### What was done\n\nThe change has no checklist yet.\n')
   })
 })
 
@@ -214,7 +248,7 @@ describe('copying the work report', () => {
     expect(text.startsWith('## Informe del trabajo: add-x\n')).toBe(true)
     expect(text).not.toContain('- old')
     expect(text).toContain('- **V7** A notice shall say so.')
-    expect(text).toContain(`  - [x] first box — \`${sha}\`\n  - [ ] second box\n`)
+    expect(text).toContain(`### Qué se hizo\n\n- first box — \`${sha}\`\n\n### Qué falta\n\n- [ ] second box\n`)
     expect(text).toMatch(/- Commits \(3\)\n {2}- `[0-9a-f]{7}` docs: add-x proposal\n {2}- `[0-9a-f]{7}` feat: first box\n {2}- `[0-9a-f]{7}` chore: old change\n/)
     // Only git ran, and the work is as it was.
     expect(new Set(s.cmds)).toEqual(new Set(['git']))
@@ -229,6 +263,25 @@ describe('copying the work report', () => {
     await createReport({ find: async () => ({ path: m.path, baseCommit: m.base }), base: async () => m.base, run, write: (t) => void merged.push(t) }).copy('m')
     expect(merged[0]).toMatch(/- Commits \(2\)\n {2}- `[0-9a-f]{7}` own\n {2}- `[0-9a-f]{7}` docs: c\n/)
     expect(merged[0]).not.toContain('landed elsewhere')
+  })
+
+  it('a queued idea is never the reported change', async () => {
+    const w = work()
+    put(w.path, '.agents/changes/add-x/proposal.md', PROPOSAL)
+    w.commit('docs: add-x')
+    // Main's queued idea, newer than the work's own change.
+    put(w.path, '.agents/changes/dark-checkout/proposal.md', '# dark-checkout\n\nTracker: none\nQueued: 2026-12-10\n\n## The ask, verbatim\n\n> x\n')
+    const later = Date.now() / 1000 + 60
+    const { utimesSync } = await import('node:fs')
+    utimesSync(join(w.path, '.agents/changes/dark-checkout/proposal.md'), later, later)
+    const written: string[] = []
+    const copy = createReport({ find: async () => ({ path: w.path, baseCommit: w.base }), base: async () => w.base, run, write: (t) => void written.push(t) })
+    expect(await copy.copy('w')).toEqual({ copied: true })
+    expect(written[0]!.startsWith('## Informe del trabajo: add-x\n')).toBe(true)
+    // With only the queued idea there is no change to report.
+    const q = work()
+    put(q.path, '.agents/changes/dark-checkout/proposal.md', '# dark-checkout\n\nQueued: 2026-12-10\n')
+    expect(await createReport({ find: async () => ({ path: q.path, baseCommit: q.base }), base: async () => q.base, run, write: () => {} }).copy('q')).toEqual({ error: 'No he podido copiar el informe.', detail: 'no change in .agents/changes' })
   })
 
   it('a copy that cannot be made says why and leaves the clipboard alone', async () => {

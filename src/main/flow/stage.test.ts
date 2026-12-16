@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { run } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
-import { stageOf } from './stage'
+import { changeFolders, stageOf } from './stage'
+import { readDocs } from './document'
 
 afterEach(cleanTmp)
 
@@ -92,5 +93,27 @@ describe('stageOf', () => {
     const { path, base } = repo()
     change(path, 'c', { 'tasks.md': '- [x] a\n- [ ] b\n' })
     expect(await stageOf(path, base, run)).toMatchObject({ stage: 'construir', checklist: { file: 'tasks.md' } })
+  })
+  it('a queued idea is not the work\'s change', async () => {
+    const { path, base } = repo()
+    change(path, 'dark-checkout', { 'proposal.md': '# dark-checkout\n\nTracker: none\nQueued: 2026-12-10\n\n## The ask, verbatim\n\n> x\n' }, 1_700_000_300)
+    expect(await stageOf(path, base, run)).toEqual({ stage: 'entrada', others: [] })
+    expect(await readDocs(path)).toBeNull()
+    change(path, 'mine', { 'proposal.md': '# mine\n\n## Checklist\n- [ ] a\n' }, 1_700_000_100)
+    expect(await stageOf(path, base, run)).toMatchObject({ stage: 'construir', change: 'mine', others: [] })
+    expect((await readDocs(path))?.change).toBe('mine')
+  })
+
+  it('change folders leave queued ideas out unless asked', async () => {
+    const { path } = repo()
+    // Each folder's own mtime is its creation, so the last made is the newest.
+    const dir = join(path, '.agents', 'changes')
+    change(path, 'queued', { 'proposal.md': '# q\n\nQueued:\t2026-12-10 \n\n## Reading\n' }, 1_700_000_400)
+    change(path, 'headless', { 'proposal.md': 'Queued: 2026-12-11\n' }, 1_700_000_300)
+    change(path, 'late', { 'proposal.md': '# l\n\n## Reading\n\nQueued: 2026-12-12\n' }, 1_700_000_200)
+    change(path, 'nodoc', { 'tasks.md': '- [ ] a\n' }, 1_700_000_100)
+    change(path, 'odd', { 'proposal.md': '# o\n\nQueued: soon\n' }, 1_700_000_000)
+    expect(await changeFolders(dir)).toEqual(['odd', 'nodoc', 'late'])
+    expect(await changeFolders(dir, { queued: true })).toEqual(['odd', 'nodoc', 'late', 'headless', 'queued'])
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { NextItem, WorkspaceView } from '../../preload/api'
+import type { WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { isStopped, overviewOrder, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
 import { ago } from '../flow/ActivityFeed'
@@ -9,10 +9,11 @@ import { useT } from '../ui'
 import { Icon } from './Icon'
 import { StateLabel } from './StateLabel'
 import { AgentCard, useAsking } from './AgentCard'
+import { contextLevel, useContextReadings } from '../context'
+import { CompactButton, CompactRefusal, useCompact } from './Compact'
 
 interface Props {
   workspaces: WorkspaceView[]
-  next: NextItem[]
   /** The «Uno · Todos» switch, in this view's header. */
   switcher: ReactNode
   /** W82: shows that workspace in «Uno». */
@@ -20,7 +21,7 @@ interface Props {
 }
 
 /** W81: «Todos», one card per workspace in place of the terminal. */
-export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
+export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
   const t = useT()
   const STAGES = stagesOf(t)
   const ids = workspaces.map((w) => w.id)
@@ -29,6 +30,8 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
   const [asking, markAsking] = useAsking()
   const subs = useSubagents(ids)
   const flows = useFlows(ids)
+  const contexts = useContextReadings(ids)
+  const compacts = useCompact()
   const [now, setNow] = useState(Date.now())
   const mains = useRef<Array<HTMLButtonElement | null>>([])
 
@@ -37,7 +40,7 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
     return () => clearInterval(timer)
   }, [])
 
-  const ordered = overviewOrder(workspaces, states, latest, next)
+  const ordered = overviewOrder(workspaces)
   const onKey = (e: KeyboardEvent, i: number): void => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     const to = mains.current[i + step]
@@ -65,6 +68,9 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
           // W701: a stopped work's subagents were cut and its last line is the past.
           const stopped = isStopped(states, w)
           const running = subagentCount(t, subs[w.id], stopped)
+          // W1167: the row's context rules (W914).
+          const ctx = stopped ? null : contextLevel(contexts[w.id])
+          const refused = compacts.refusal(w.id)
           return (
             <div className={`ov-card ${state}`} key={w.id}>
               <button
@@ -104,12 +110,19 @@ export function AgentsOverview({ workspaces, next, switcher, onOpen }: Props) {
                   </span>
                 )}
                 {running && <span className={stopped ? 'ov-subs cut' : 'ov-subs'}>{running}</span>}
+                {ctx && <span className={ctx === 'full' ? 'ws-ctx full' : 'ws-ctx'}>{t('Context {n} %', { n: contexts[w.id]!.percent })}</span>}
               </button>
               {/* Outside the card's button: answering must not open it (W82). */}
               {state === 'needs-you' && (
                 <AgentCard workspaceId={w.id} activityAt={act?.at} onShown={(shown) => markAsking(w.id, shown)} skipMultiSelect />
               )}
               {(state === 'working' || state === 'paused') && <PauseButton workspaceId={w.id} paused={state === 'paused'} />}
+              {ctx === 'full' && (
+                <div className="quick-replies">
+                  <CompactButton branch={w.branch} className="quick-reply" busy={compacts.busy(w.id)} onPress={() => compacts.compact(w.id)} />
+                </div>
+              )}
+              {refused && <CompactRefusal workspaceId={w.id} refusal={refused} onRetry={() => compacts.compact(w.id)} onClose={() => compacts.forget(w.id)} />}
             </div>
           )
         })}

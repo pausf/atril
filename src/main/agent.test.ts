@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Effort } from '../preload/api'
 import { translate } from '../preload/i18n'
@@ -360,7 +360,7 @@ describe('subagents hook', () => {
 
   interface Entry { id: string; type: string; description?: string; transcript?: string; startedAt: number; endedAt?: number }
   interface Pending { type: string; description: string; at: number }
-  interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true }
+  interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; noState?: true }
   const NOW = (): number => Math.floor(Date.now() / 1000)
   const agent = (type: string, extra: object = {}, tool = 'Agent'): [string, object] => ['PreToolUse', { tool_name: tool, tool_input: { subagent_type: type, description: `d-${type}`, prompt: 'SECRET-PROMPT', ...extra } }]
 
@@ -384,11 +384,13 @@ describe('subagents hook', () => {
       mkdirSync(join(home, 'state'), { recursive: true })
       writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify(seed.state))
     }
+    // A work started with a first message has no state file until its first hook (W1162).
+    if (seed?.noState) rmSync(join(home, 'state', `${session}.json`), { force: true })
     if (seed?.paused) {
       mkdirSync(join(home, 'paused'), { recursive: true })
       writeFileSync(join(home, 'paused', session), '1')
     }
-    if (seed && !seed.state && !seed.paused) {
+    if (seed && !seed.state && !seed.paused && !seed.noState) {
       mkdirSync(join(home, 'subagents'), { recursive: true })
       writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
     }
@@ -561,6 +563,25 @@ describe('subagents hook', () => {
     // A question mark that is not at the end is no question: the open boxes keep it going.
     const told = await fireIn([stopSaying('¿Sigo? Sí, sigo con la casilla 2.')])
     expect(JSON.parse(told.outs[0] ?? '').decision).toBe('block')
+  }, 60000)
+
+  it('a blocked stop with no words says it keeps going', async () => {
+    const lastLine = (session: string): unknown => JSON.parse(readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8').trim().split('\n').at(-1)!)
+    const said = (text: string): string => {
+      const path = join(tmp(), 't.jsonl')
+      writeFileSync(path, JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }) + '\n')
+      return path
+    }
+    // Blocked, no words: it keeps going, never «Claude ha terminado».
+    const blocked = await fireIn([stopIn(repoWithBoxes(2), false)])
+    expect(JSON.parse(blocked.outs[0] ?? '').decision).toBe('block')
+    expect(lastLine(blocked.session)).toMatchObject({ kind: 'says', text: 'Sigue: le quedan casillas abiertas' })
+    // Blocked with words: its words, as today.
+    const words = await fireIn([['Stop', { cwd: repoWithBoxes(2), stop_hook_active: false, transcript_path: said('Sigo con la casilla 2.') }]])
+    expect(lastLine(words.session)).toMatchObject({ text: 'Claude dice: Sigo con la casilla 2.' })
+    // Not blocked: as today.
+    const free = await fireIn([stopIn(repoWithBoxes(0), false)])
+    expect(lastLine(free.session)).toMatchObject({ text: 'Claude ha terminado' })
   }, 60000)
 
   it('a stop with nothing left is done', async () => {
@@ -824,15 +845,18 @@ describe('subagents hook', () => {
     // W601: any other working state (after an Esc no hook fires, so the reminder is the only signal) still waits, and so does no file at all.
     const interrupted = await fireIn([idle], { state: { state: 'working', at: 1 } })
     expect(stateOf(interrupted.session)).toMatchObject({ state: 'needs-you', idle: true })
-    const none = await fireIn([idle])
+    const none = await fireIn([idle], { noState: true })
     expect(stateOf(none.session)).toMatchObject({ state: 'needs-you', idle: true })
+    // W1163: an agent at its prompt with nothing given stays as main wrote it.
+    const fresh = await fireIn([idle])
+    expect(stateOf(fresh.session)).toEqual({ state: 'idle', at: expect.any(Number) })
   }, 90000)
 
   it('subagent events never change the agent state', async () => {
     const idle = await fireIn([start('a1', 'explorer'), start('x', ''), stop('zz', 'explorer'), stop('a1', '')])
     expect(idle.file?.entries?.map((e) => [e.id, e.endedAt])).toEqual([['a1', undefined]])
-    // Neither event writes the state file or an activity line.
-    expect(existsSync(join(home, 'state'))).toBe(false)
+    // Neither event writes the state file (it stays as main wrote it, W1162) or an activity line.
+    expect(stateOf(idle.session)).toEqual({ state: 'idle', at: expect.any(Number) })
     expect(existsSync(join(home, 'activity'))).toBe(false)
 
     const done = await fireIn([start('a1', 'explorer'), stop('a1', 'explorer')])
@@ -840,7 +864,7 @@ describe('subagents hook', () => {
     expect(e?.endedAt).toBeGreaterThanOrEqual(e!.startedAt)
     const raw = readFileSync(join(home, 'subagents', `${done.session}.json`), 'utf8')
     expect(raw).not.toContain('SECRET')
-    expect(existsSync(join(home, 'state', `${done.session}.json`))).toBe(false)
+    expect(stateOf(done.session)).toEqual({ state: 'idle', at: expect.any(Number) })
   }, 30000)
 
   it('the subagent list stays bounded', async () => {
