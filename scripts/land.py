@@ -8,6 +8,7 @@ DAY = f"{D.day} {'ene feb mar abr may jun jul ago sep oct nov dic'.split()[D.mon
 change, label = sys.argv[1], sys.argv[2]
 d = f'.agents/changes/{change}/'
 T = f"### {label} ({change}, {DAY})\n\n"
+AMENDED = r'(- \*\*[A-Z]+\d+\*\*) \(amended[^)]*\)'
 def sec(doc, name):
     m = re.search(r'^## ' + re.escape(name) + r'\n(.*?)(?=^## |\Z)', doc, re.S | re.M)
     return m.group(1).strip('\n') if m else ''
@@ -31,8 +32,8 @@ def land(cap, doc, with_prior_extras):
     keys, blocks = crits(sec(doc, 'Verification criteria'))
     new = []
     for k, b in zip(keys, blocks):
-        if '(amended' in b.split('\n')[0]:
-            b = re.sub(r' \(amended[^)]*\)', '', b, count=1)
+        if re.match(AMENDED, b):
+            b = re.sub(AMENDED, r'\1', b, count=1)
             old = re.search(r'^- \*\*' + k + r'\*\*.*?(?=^- \*\*|^### |^## |\Z)', s, re.S | re.M)
             assert old, k; s = s[:old.start()] + b + '\n' + s[old.end():]
         else:

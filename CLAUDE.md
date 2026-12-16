@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `copy-diagnostics` (13 Dec, W1020–W1024, S31 amended): Ajustes' «Diagnóstico» copies a plain-text report (versions, doctor tools,
 hooks, tmux, works by session name, services yes/no, language/theme); built from fixed words only, so no token, e-mail or path can reach it.
 
-Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window,
-accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.

@@ -63,6 +63,7 @@ import { orProblem, revealState } from './state'
 import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
 import * as pty from './pty'
 import { loginPath } from './login-path'
+import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
@@ -774,6 +775,17 @@ app.whenReady().then(async () => {
     void pushNext()
     return r
   })
+  ipcMain.handle('atril:libretto:specs', async (_e, id: unknown) => {
+    const path = await repoPath(id)
+    return path === undefined ? noRepo(id) : checkSpecs(path, run)
+  })
+  ipcMain.handle('atril:libretto:open', async (_e, id: unknown, file: unknown) => {
+    const path = await repoPath(id)
+    const abs = path === undefined || typeof file !== 'string' ? undefined : revealablePath(path, file)
+    if (abs === undefined) return false
+    shell.showItemInFolder(abs)
+    return true
+  })
   ipcMain.handle('atril:flow:get', (_e, id: string | null) => flow.select(id))
   ipcMain.handle('atril:flow:docs', async (_e, id: string) => {
     const ws = await flowWorkspace(id, run)
@@ -974,6 +986,7 @@ app.whenReady().then(async () => {
         .then((added) => notifier.stopped(added.flat()))
         .catch(() => undefined),
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
+    stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
     closing: (id) => closingIds.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)

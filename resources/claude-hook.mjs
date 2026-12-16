@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { lastText, summarise } from './summarise.mjs'
+import { lastText, stuckAfter, summarise } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
@@ -41,7 +41,8 @@ const STATES = {
   Stop: 'needs-you',
   UserPromptSubmit: 'working',
   PreToolUse: 'working',
-  PostToolUse: 'working'
+  PostToolUse: 'working',
+  PostToolUseFailure: 'working'
 }
 
 function readTail(path) {
@@ -285,7 +286,9 @@ try {
     lastStop = { said, ...(fail && { fail }) }
     fail = undefined
   }
-  const memory = { ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(said && { said }), ...cap }
+  // W930: the same failing command in a row, carried across every other event.
+  const stuck = stuckAfter(prev.stuck && typeof prev.stuck === 'object' ? prev.stuck : undefined, event, payload, at)
+  const memory = { ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(said && { said }), ...cap, ...(stuck && { stuck }) }
 
   // W87: Atril's pause mark goes when the person types or the agent waits; a late tool event keeps it.
   // Claude Code's idle reminder after a minute at the prompt is not a question: a pause survives it (W87).

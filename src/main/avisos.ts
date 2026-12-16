@@ -46,7 +46,7 @@ async function load(): Promise<Stored> {
 }
 
 /** The Ajustes row that rules a notice kind. */
-export const typeOf = (kind: AvisoKind): NotifyType => (kind === 'closed' || kind === 'gone' ? 'merged' : kind === 'agent' ? 'ask' : kind)
+export const typeOf = (kind: AvisoKind): NotifyType => (kind === 'closed' || kind === 'gone' ? 'merged' : kind === 'agent' || kind === 'stuck' ? 'ask' : kind)
 
 const settled = (c: CiState | undefined): 'pass' | 'fail' | undefined => (c === 'pass' || c === 'fail' ? c : undefined)
 const mrNotice = (kind: AvisoKind, m: { title: string; forge: ForgeId; branch?: string; project?: string }, url: string): Found => ({
@@ -118,9 +118,9 @@ export interface AvisosDeps {
 }
 
 type Work = { id: string; branch: string; repoId: string; jiraKey?: string }
-type WorkKind = 'ask' | 'done' | 'stopped' | 'idle' | 'qa' | 'radar'
+type WorkKind = 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'qa' | 'radar'
 /** The notices a person answers by answering the agent (V11, V18, V21). */
-const ANSWERED = new Set<AvisoKind>(['ask', 'done', 'idle', 'agent'])
+const ANSWERED = new Set<AvisoKind>(['ask', 'done', 'idle', 'stuck', 'agent'])
 /** W177: a work is named by its Jira key, else its branch. */
 export const workName = (ws: { branch: string; jiraKey?: string }): string => ws.jiraKey || ws.branch
 

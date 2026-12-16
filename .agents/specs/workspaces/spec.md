@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -511,6 +511,11 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - With no board picked, Tareas reads «Elige tu tablero para ver sus columnas.» and a button «Abrir Ajustes».
 - The «Empezar <KEY>» dialog's «Lanza» shows only `/libretto:libretto-flow <KEY>` (or `…-attacca` in Automático).
 
+### Spec check button (spec-check-button, 9 dic 2026)
+
+- The Libretto screen of a repo that follows Libretto has «Comprobar specs»; pressing it, with no Claude, tells in words which files no spec governs, which criteria have no `Proof:` (by capability, with the spec file) and which cannot fail, each file a button that shows it in Finder; or «Las specs están al día».
+- A missing `rg`, a missing script, a hung check or a crash reads as a Problem with a button that tries to fix it.
+
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 - A needs-you row in the sidebar is as tall as a row with an activity line, the line in its place: amber left border, «Te pregunta algo · Responder ›» (or «Te pide permiso» / «Ha terminado su turno»), no question, options, «Otra…» or field.
@@ -550,6 +555,13 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - From 90 % the same text takes the needs-you accent and the row's footer offers «Compactar».
 - «Compactar» types `/compact` into that work's agent pane only when pressed and only while the agent waits at its prompt; otherwise the row shows why it did not.
 - Below 70 %, with no transcript, or for a stopped work, the row shows nothing new.
+
+### Agent going round (agent-going-round, 9 dic 2026)
+
+- An agent that runs the same failing command three times in a row shows «Atascado en pnpm test» in the needs-you colour on its row and in Trabajo's header, with «Pausar» beside it.
+- The Mac says it once («PF-1 está atascado» / «Atascado en pnpm test»), under the «Te pregunta» notification setting.
+- The line goes as soon as the agent runs something else, the command passes, or you write to it.
+- Atril never stops the agent by itself.
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
@@ -1178,6 +1190,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** what N1 lists and its order; ⌘↩; the sidebar's Jira summary (I12, I17); MRs in the strip; the Start dialog's other rows; «Nuevo trabajo»'s «Lanza» line; a new link field in records.
 
+### Spec check button (spec-check-button, 9 dic 2026)
+
+**In:** `src/main/speccheck.ts` (new), `src/main/index.ts` (two IPC handlers), `src/main/doctor.ts` (the `rg` install entry), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/libretto/SpecCheck.tsx` (new), `src/renderer/libretto/Libretto.tsx`, `src/renderer/mockApi.ts`, `src/renderer/styles.css`; tests `src/main/speccheck.test.ts`, `src/main/doctor.test.ts`, `src/renderer/libretto.test.ts`.
+
+**Out:** `--anchors`, `--retired`, `--block`, `--self-test`; dead `Governs:` globs and joined criteria; fixing a finding for the person; any Claude call; installing ripgrep without a press; running it on a schedule or on landing; a spec-drift from PATH; the other screens (a work's panel, Tareas).
+
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 **In:** `src/renderer/components/AgentCard.tsx` (a `compact` mode), `src/renderer/components/WorkspaceList.tsx` (the line inside the row, no card after it), `src/renderer/styles.css` (`.ws-ask`, `.ws-item.asks .ws-card`), `src/preload/i18n-es.ts`, `src/renderer/tour/Tour.tsx` (the step's text); tests `src/renderer/components/agentcard.test.tsx`, `src/renderer/radar.test.ts` (W309: no line, no card) and any test that answered through the row's card; `CLAUDE.md` «Last landed».
@@ -1215,6 +1233,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 **In:** `src/main/cost.ts` (the reading and its push), `src/main/status.ts` (`compactAgent`), `src/main/index.ts` (IPC and emit), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/context.ts` (new hook and rule), `src/renderer/components/WorkspaceList.tsx`, `src/renderer/styles.css` (`.ws-ctx`, `.ws-compact`), `src/renderer/mockApi.ts`; tests `src/main/context.test.ts`, `src/main/compact.test.ts`, `src/renderer/context.test.ts` (all new); `CLAUDE.md` «Last landed» and «Untested with real data».
 
 **Out:** the work screen's header and the «Todos» cards; Claude Code's own auto-compact; automatic compaction or any automatic message; the cost total (W93) and how it is read; output tokens; subagents' contexts.
+
+### Agent going round (agent-going-round, 9 dic 2026)
+
+**In:** `resources/claude-hook.mjs`, `resources/summarise.mjs` (+ `summarise.d.mts`), `src/main/agent.ts` (`HOOK_EVENTS`), `src/main/pause.test.ts` (W86's case for the new event), `src/main/status.ts` (the line and the notice), `src/main/activity.ts` (the line, the `paused/` watch), `src/main/index.ts` (wiring), `src/main/notify.ts` (`present`), `src/preload/api.ts` (`ActivityKind`, `AvisoKind`), `src/preload/activity-i18n.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/WorkspaceList.tsx`, `src/renderer/components/Workspace.tsx`, a new `src/renderer/components/StuckLine.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/renderer/flow/ActivityFeed.tsx` (the icon map must name every `ActivityKind`: `stuck` takes `needs-you`'s icon); tests `src/main/agent.test.ts` (the registered events), `src/main/activity.test.ts`, `src/main/status.test.ts`, `src/main/notify.test.ts`, `src/renderer/stuck.test.ts` (new). `spec-avisos.md`: `src/main/avisos.ts`, `src/renderer/avisos/Avisos.tsx`, tests `src/main/avisos.test.ts`, `src/renderer/avisos/avisos.test.ts`. `CLAUDE.md` «Last landed».
+
+**Out:** stopping or answering the agent automatically; tools other than Bash; a new Ajustes row; the go-on card (W293); the Todos overview; the context-use meter another change adds to the row.
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
@@ -1635,6 +1659,14 @@ Texts through `t()`.
 - The link by branch is a guess about how a person names a branch; it never links across keys whose prefix is a different number (`PF-1` never links `PF-10`).
 - W333: a merged work is never an `agent` item; it can still link its task (I9), which then reads «Ir al trabajo ▸».
 
+### Spec check button (spec-check-button, 9 dic 2026)
+
+- Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
+- No Claude call and no write: the only process main spawns for this is `bash` on the bundled script (and `osascript` through the existing `installTool`, on a press).
+- A repo-relative path from the window is never trusted: main checks it (W955).
+- Tests use their own temp `ATRIL_HOME`; the real script runs only against temp git repos built in the test.
+- jsdom has no layout: the look is seen in the real window.
+
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 - Texts through `t()`/`useT()`, English as the key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--you`, `--you-text`).
@@ -1673,6 +1705,13 @@ Texts through `t()`.
 - Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens (`--sub`, `--you-text`).
 - A transcript can be hundreds of MiB: never read whole for this.
 - Tests use their own tmux socket and a temp `ATRIL_HOME`.
+
+### Agent going round (agent-going-round, 9 dic 2026)
+
+- A1: the hook never writes a raw payload; the command reaches disk only as a hash and its first 60 characters.
+- Texts through `t()`, Spanish in `src/preload/i18n-es.ts`; the colour is the `--you-text` token.
+- No automatic Claude call and no key sent to the agent by this feature.
+- Tests on their own tmux socket and a temp `ATRIL_HOME`.
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
@@ -3912,6 +3951,47 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (build) `a11y.test.ts` required two tags per Tareas row (type and status)? → A: W765 removes the status tag where the section says it, so that check now requires the type tag and keeps «every tag has text» (assumed). Not a criterion's proof.
 - Q: (spec-reviewer) which record wins when two branches match? → A: the first in `workspaces.json`'s order, as `listWorkspaces` returns it (assumed).
 
+### Spec check button (spec-check-button, 9 dic 2026)
+
+- 2026-12-09: the bundled `spec-drift` via `bash`, from main, cwd the repo's path, 60 s each, in parallel (assumed).
+- 2026-12-09: show orphans, criteria without `Proof:` by capability and `NOT EARS` by change; dead globs and joined criteria are not shown and do not break «al día» (assumed).
+- 2026-12-09: a file is revealed in Finder after main checks it is an existing file inside the repo (assumed).
+- 2026-12-09: four failure kinds, each a Problem with one button; ripgrep's button runs `brew install ripgrep` in Terminal (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `spec-drift` from PATH | Not installed here; another version may differ from the contract Atril ships. |
+| Run it in the window | The window never spawns; main is the one runner and the one that can time it out. |
+| Have Claude summarise the output | The idea says no Claude, and the text is already structured enough to parse. |
+| `shell.openPath` for the file | Could run a script from the repo; showing in Finder cannot. |
+| Add `rg` to the doctor's tools | A new row on every Mac's tools list for a need only this button has. |
+| Show every `--trace` section | Dead globs and joined criteria are noise for «what is thin»; the idea names two kinds. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: new IPC, new parsing, new window states, each with a criterion and a red proof (assumed).
+- Q: which `spec-drift`? → A: the bundled one, `<librettoDir()>/skills/record-work/spec-drift`, run as `bash <path> --trace` / `--ears` so the exec bit never matters; not a `spec-drift` from PATH, which may be another version (assumed). If wrong: PATH lookup first, one line.
+- Q: «in main»? → A: the Electron main process runs it (the window never spawns), with `cwd` the repo's registered path (its own checkout), not a worktree and not another branch (assumed). The script reads the working tree and `git ls-files`; it writes nothing.
+- Q: timeout? → A: 60 s for each command, the runner's `timeoutMs` (SIGKILL, code 124); the two run in parallel (assumed). A repo with thousands of tracked files makes `--trace` loop in bash; 60 s is the line between slow and hung.
+- Q: what does «Comprobar specs» show? → A: three kinds: orphans (files no spec governs), criteria with no `Proof:` grouped by capability with the spec file, and criteria that cannot fail (`NOT EARS`, from `--ears`) grouped by change file. Dead `Governs:` globs and joined criteria (`--trace`'s other two sections) are left out: the idea names orphans and missing proofs, and joined is a warning the script itself says never fails (assumed). If wrong: two more groups from the same parser.
+- Q: what is «all clear»? → A: no orphan, no unproven criterion and no `NOT EARS` line. Dead globs and joined criteria do not break it (assumed).
+- Q: «each with the file to open»? → A: every file path in the result is a button that reveals it in Finder (`shell.showItemInFolder`, as the skills screen does), never `openPath`, which could run a script from the repo; main refuses anything that is not an existing file inside the repo after resolving links (assumed).
+- Q: a repo with `.agents/changes/` but no specs? → A: `--trace` prints «no specs found»; Atril says «Este repo todavía no tiene specs que comprobar.» (not «al día», which would be false) (assumed).
+- Q: where does the button live? → A: under the repo selector, above the idea box, only when `libretto.state` answers a lists state (`queued` and `inFlight` keys, even with both empty: it follows Libretto); `none` and error states show no button (assumed).
+- Q: failures? → A: four, each a Problem with what / what it stops / one button (CLAUDE.md «Errors»): ripgrep missing (exit 2 with «ripgrep» in stderr) → «Instalar ripgrep», which opens Terminal with `brew install ripgrep` through the doctor's `installTool` (a new `rg` entry that is not a doctor row), plus «Volver a comprobar»; the script missing from the bundle, a timeout (124), and any other failure or output without the script's own summary line → «Volver a intentar», stderr folded as the detail; a rejected IPC call → «Volver a intentar» (assumed).
+- Q: does a result stay? → A: until pressed again or the repo changes; leaving the screen unmounts it; never stored (assumed). A check still running when the repo changes is dropped when it answers (W962). No watcher: «al día» is true at the time shown, and the line says when («hace un momento» is not built; the button itself is the refresh).
+- Q: texts about counts? → A: written so no plural form is needed («Archivos que ninguna spec gobierna: {n}») (assumed).
+- Q: (spec-reviewer) W950's states vs the log? → A: any lists state (`queued`/`inFlight` keys) shows the button; W950 says so and names its ceiling (assumed).
+- Q: (spec-reviewer) `none` with `NOT EARS` lines? → A: «no specs found» wins: `--ears`'s lines are dropped and the answer is `none` (W961, split from W953) (assumed).
+- Q: (spec-reviewer) `capability` of a change file? → A: the change folder's name (`.agents/changes/foo/proposal.md` → `foo`; `spec-<cap>.md` in it too) (assumed).
+- Q: (spec-reviewer) the 160 cut on `NOT EARS`? → A: it applies to `unproven` texts only; `NOT EARS` keeps the script's own 70 characters and «…» as printed (assumed).
+- Q: (spec-reviewer) what does `{n}` count? → A: orphans: all orphan files, not the 8 shown; criteria: all criteria, not groups (assumed).
+- Q: (spec-reviewer) the reveal call's argument? → A: `(repoId, file)`; main finds the repo's path in the registry and refuses an unknown id (assumed).
+- Q: (spec-reviewer) two failures at once? → A: timeout beats ripgrep beats any other, in W957's order (assumed).
+- Q: (spec-reviewer) joined W950/W953/W959/W960? → A: split W953 (W961), W959 (W962), W960 (W963); W950 names its ceiling (assumed).
+- Q: does `rg` need Atril's PATH? → A: main already sets `process.env.PATH` to the login shell's at start (W128), so `rg` from Homebrew is found; the child inherits it (no `env` passed).
+
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 - 2026-12-09: the sidebar row shows one compact line per kind of wait inside its button; the full card lives only in the strip and in «Todos» (assumed).
@@ -4101,6 +4181,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - 2026-12-09: window 1M when the model ends in `[1m]` or a reading above 200k was seen this run; else 200k (assumed).
 - 2026-12-09: the meter lives in the sidebar row only; «Compactar» types `/compact` with `sendText`, only at the prompt (assumed).
 
+### Agent going round (agent-going-round, 9 dic 2026)
+
+- 2026-12-09: a failed Bash is `PostToolUseFailure` for Bash, or A3's failed `PostToolUse`; Atril registers `PostToolUseFailure` (assumed).
+- 2026-12-09: the streak is the hook's, in the state file as `stuck: { key, cmd, n, since, at }`, hashed key, 60-character `cmd`; Bash results and `UserPromptSubmit` move it, nothing else (assumed).
+- 2026-12-09: «Atascado en {cmd}» is a feed line on top while working at n ≥ 3; one `stuck` notice per streak on the `ask` settings row (assumed).
+
 #### Alternatives that lost
 
 | Considered | Why it lost |
@@ -4136,6 +4222,32 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) the `reopen` refusal on the row? → A: the composer's `ReplyProblem`: cant «Su contexto sigue como estaba.», «Volver a abrir» does W661's reopen-then-select. W661 is amended to list compacting (assumed). The compact refusal has its own slot per row, independent of the close refusal (W135): both can show.
 - Q: (spec-reviewer) «Descartar»? → A: the catalog's «Dismiss», «Cerrar aviso» (fixed above).
 - Q: (spec-reviewer) the real-app photo with a live row? → A: seeded rows read «parado» before (lessons, nextup-one-line · 6), which hides the meter. If that happens again the box closes with jsdom as the only proof of the row, said in the box (assumed).
+
+| Count failures from the transcript's `tool_result.is_error` in main | Reads the transcript on every poll for every work; the hook already sees each result once and owns the per-session memory. |
+| Count from activity lines («✗ … falló») | They keep only 60 characters, so two commands sharing a prefix would count as one. |
+| Keep the whole command in the state file | Breaks A1's «only short summaries leave the hook». |
+| A new Ajustes row for the notice | More settings for one signal that is, in effect, «the agent needs you». |
+| Send Escape at 3 automatically | The brief says never interrupt by itself. |
+
+#### Decision log, answers as given (2026-12-09)
+- Q: lane? → A: contract lane: a hook memory, a feed line, two surfaces, a notice kind (assumed).
+- Q: which event says a command failed? → A: `PostToolUseFailure` with `tool_name: 'Bash'` (any `error`, interrupts included), and a `PostToolUse` for Bash that A3 reads as failed; Atril registers `PostToolUseFailure` and treats it as a tool event (state `working`, A8), and its activity line is A3's «✗ <first 60> falló» (assumed). A3 and A8 amended.
+- Q: what is «the same command»? → A: the `tool_input.command` with every whitespace run collapsed to one space and trimmed; compared through its SHA-1 (first 16 hex), so the whole command never reaches disk (A1); the file keeps only its first 60 characters for display, like A2/A3 (assumed).
+- Q: what breaks «in a row»? → A: only Bash results and the person: a successful Bash removes the streak, a failed different Bash starts a new one at 1, a `UserPromptSubmit` removes it (the person stepped in); Read, Edit and every other tool leave it as it is, so «edit, run the same failing test» still counts (assumed). If wrong: one condition in the hook.
+- Q: subagents? → A: a payload with `agent_id` (a subagent's tool) neither counts nor clears: the streak is the main agent's (assumed).
+- Q: when does the line show? → A: while the streak is at 3 or more and the work's effective state is `working`; never while paused, needs-you, done or stopped (the card, W293's loop, speaks then), and below W199/W290's waiting line (assumed).
+- Q: «short command»? → A: the stored first 60 characters, as the row already cuts with «…» by CSS (assumed).
+- Q: which notice? → A: a new work notice kind `stuck`, sent once per streak (identified by its key and the time of its first failure) when main first sees it at 3 while working, never on main's first pass (as W15). It rides the «Te pregunta» (`ask`) settings row (`typeOf`), so mute, list, focus, quiet hours and «Agrupar» apply unchanged; V18 groups it with the agent notices and V11 marks it read when the state changes (pausing included) (assumed). Mac: «{work} está atascado» / «Atascado en {cmd}», a click opens the work, no reply field (assumed).
+- Q: «Pausar»? → A: the existing `status.pause` (W86: Escape plus the mark), only on the person's press; an error stays beside the button, as on the Todos card (assumed).
+- Q: (spec-reviewer) new `fail` lines from `PostToolUseFailure` now feed W292's `fail`, so W292's `repeat` and W293's «Se repite» card start working on real failures? → A: yes, intended: W292 already promises «the newest failed-Bash line»; it never saw one from a current Claude Code. W292/W293's text stays (assumed).
+- Q: (spec-reviewer) which «working» for the line and the notice? → A: one condition, **stuck-visible**: no pause mark, the hook file's `state` is `working` with no `waiting`, and `stuck.n` ≥ 3. That excludes W199 (only on turn-end/done files), W290 (`waiting: 'shell'`) and Automático's answered waits (their file says `needs-you`) (assumed). W932 and W934 both use it.
+- Q: (spec-reviewer) a streak already at 3 when Atril starts? → A: the first pass records it in `notifiedStuck` and announces nothing, as W15 (assumed).
+- Q: (spec-reviewer) the pause mark writes no hook event, so the feed would keep «Atascado»? → A: the activity feed watches `paused/` beside `state/` (assumed).
+- Q: (spec-reviewer) opening the work and the badge? → A: `stuck` is an agent notice: V20 counts it per workspace, V21 marks it read on opening, V13 shows its detail (amended in spec-avisos.md) (assumed).
+- Q: (spec-reviewer) `.agents/specs/README.md` mirrors A3/A8? → A: it is generated by `libretto wiki` at landing, not hand-edited (assumed).
+- Q: (work-reviewer) one failed call reported through both `PostToolUse` and `PostToolUseFailure`? → A: counted once: the streak keeps the last counted `tool_use_id` (`id`) (assumed).
+- Q: (build) the full suite once saw the feed emit «Atascado» after the pause? → A: two feed passes ran at once and the older one finished last; `createActivity` now runs one pass at a time (assumed).
+- Q: the Todos cards? → A: unchanged: they already show the feed's first line and their own «Pausar» (assumed).
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
@@ -4309,7 +4421,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   description>»; any other
   tool shall show its name.
   Proof: src/main/activity.test.ts summarises each tool
-- **A3** If PostToolUse reports a Bash command that failed — a non-zero exit code, an error or
+- **A3** If `PostToolUseFailure` reports a Bash command, or `PostToolUse` reports a Bash command that failed — a non-zero exit code, an error or
   an interruption in the tool response — then the line shall read «✗ <first 60 chars> falló».
   Proof: src/main/activity.test.ts failed command is marked
 - **A4** When a Notification hook fires, the line and the macOS notification body shall carry
@@ -4323,7 +4435,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **A6** The activity file shall keep at most its last 200 lines.
   Proof: src/main/activity.test.ts activity file stays bounded
 - **A8** When UserPromptSubmit fires, the line shall read «Le has escrito: <first 80
-  characters of the prompt>», and PreToolUse / PostToolUse shall set the agent state to `working`.
+  characters of the prompt>», and PreToolUse / PostToolUse / PostToolUseFailure shall set the agent state to `working`.
   Proof: src/main/activity.test.ts prompt line is short and tool events mean working
 - **W39** When an agent exits as soon as it starts, its session shall remain with the dead pane
   (state `stopped`): Atril sets the session's options on an idle pane and only then starts the
@@ -4604,10 +4716,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
 ### Pause an agent (pause-agent, 10 nov 2026)
 
-- **W86** When the person pauses a working workspace (Trabajo → Pausar, ⌘⇧P, or its card), main shall send
+- **W86** When the person pauses a working workspace (Trabajo → Pausar, ⌘⇧P, its card, or W933's line), main shall send
   Escape to that workspace's recorded agent pane and write `$ATRIL_HOME/paused/<session>`; while that mark
   exists the workspace's effective state shall be paused, read as stopped by every consumer of the state; a
-  PreToolUse or PostToolUse shall not clear it; pausing shall be refused unless the state is working. One
+  PreToolUse, PostToolUse or PostToolUseFailure shall not clear it; pausing shall be refused unless the state is working. One
   test holds a case per clause.
   Proof: src/main/pause.test.ts pausing interrupts only that agent
 - **W87** When the person resumes a paused workspace, main shall type «Sigue donde lo dejaste.» then Enter into its agent pane and remove the mark; a UserPromptSubmit or a needs-you or done state shall also remove it, except Claude Code's idle reminder (a Notification with `notification_type` idle_prompt or «waiting for your input»), which keeps it; resuming a workspace that is not paused shall answer «Ese agente no está en pausa.» and a gone one N3's message. One test holds a case per clause.
@@ -4964,7 +5076,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W176** While a session stays in `needs-you`, when its state file's text changes from one starting «Claude dice: » to one starting «Te pregunta: », Atril shall add one new `ask` notice with the new text, once per such change. (Bug 3.)
   Proof: src/main/status.test.ts a question after an end of turn notifies again
-- **W177** Main shall build each Mac notification as: for `ask` «{work} te pregunta» with the question after «Te pregunta: » as body (else «Claude te necesita»); `done` «{work} ha terminado su turno» with the hook text; `stopped` «{work} se ha parado» / «Su terminal se ha cerrado.»; `idle` «{work} te espera» / «Desde hace {m} min. Solo te lo recuerdo una vez.»; `qa` «QA terminada en {work}» / W181's count; `radar` «Dos trabajos tocan lo mismo» / W182's sentence; `review` «Te piden revisión», `comment` «Comentario nuevo en tu MR», `ci` «La CI falla en tu MR», `cipass` «La CI vuelve a pasar», `merged` «MR fusionada», `closed` «MR cerrada», `gone` «Ya no está abierta», `following` «MR nueva en lo que sigues», `opened` «Has abierto una MR», each with the MR title as body; `quota` W183's text. `{work}` is the record's `jiraKey`, else its branch; a work's notification carries its repo's name as subtitle; none is titled «Atril». (Bug 7.)
+- **W177** Main shall build each Mac notification as: for `ask` «{work} te pregunta» with the question after «Te pregunta: » as body (else «Claude te necesita»); `done` «{work} ha terminado su turno» with the hook text; `stuck` «{work} está atascado» with its text localised as an activity line and no reply field; `stopped` «{work} se ha parado» / «Su terminal se ha cerrado.»; `idle` «{work} te espera» / «Desde hace {m} min. Solo te lo recuerdo una vez.»; `qa` «QA terminada en {work}» / W181's count; `radar` «Dos trabajos tocan lo mismo» / W182's sentence; `review` «Te piden revisión», `comment` «Comentario nuevo en tu MR», `ci` «La CI falla en tu MR», `cipass` «La CI vuelve a pasar», `merged` «MR fusionada», `closed` «MR cerrada», `gone` «Ya no está abierta», `following` «MR nueva en lo que sigues», `opened` «Has abierto una MR», each with the MR title as body; `quota` W183's text. `{work}` is the record's `jiraKey`, else its branch; a work's notification carries its repo's name as subtitle; none is titled «Atril». (Bug 7.)
   Proof: src/main/notify.test.ts every type is titled by what it is about
 - **W178** When a workspace's agent state goes from `working`, `needs-you` or `paused` to `stopped` after the first pass, Atril shall add one `stopped` notice for it; a workspace Atril is closing (between «Cerrar» and its record's removal) shall not count.
   Proof: src/main/status.test.ts an agent that stops is a notice
@@ -5475,6 +5587,40 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
   Proof: src/renderer/nextup.test.ts the strip never wraps
 
+### Spec check button (spec-check-button, 9 dic 2026)
+
+- **W950** While a repo's Libretto state holds the `queued` and `inFlight` lists, its screen shall show a «Comprobar specs» button; a repo that does not follow Libretto (state `none`) shall show none. Ceiling: one test holds both.
+  Proof: src/renderer/libretto.test.ts the check specs button is only for a repo that follows Libretto
+- **W951** When main checks a repo's specs, it shall spawn exactly two processes, `bash <bundle>/skills/record-work/spec-drift --trace` and `bash <bundle>/skills/record-work/spec-drift --ears`, each with `cwd` the repo's path and `timeoutMs` 60000, and no other command.
+  Proof: src/main/speccheck.test.ts runs only the bundled spec-drift in the repo with a timeout
+- **W952** When `--trace` lists `orphan` lines, `unproven` entries or `--ears` prints `NOT EARS` lines, main shall answer `{ orphans, unproven, notEars }` where `orphans` is the files in order, and `unproven` and `notEars` are groups `{ capability, file, criteria }` — `capability` being the name of the folder holding the file (`.agents/specs/mr/spec.md` → `mr`, `.agents/changes/foo/proposal.md` → `foo`), one group per file, criteria in the order printed, each text without its `**` marks, an `unproven` one cut to 160 characters with «…» and a `NOT EARS` one as the script cut it (70 characters and «…») — leaving out dead `Governs:` and joined lines.
+  Proof: src/main/speccheck.test.ts reads orphans and criteria by capability from a real repo
+- **W953** If `--trace` finds no orphan and no unproven criterion and `--ears` finds no `NOT EARS` line, then main shall answer `{ clear: true }`.
+  Proof: src/main/speccheck.test.ts a repo without findings is clear
+- **W961** If `--trace` prints «no specs found», then main shall answer `{ none: true }`, never `clear`, dropping any `NOT EARS` line `--ears` printed.
+  Proof: src/main/speccheck.test.ts a repo without specs is none
+- **W954** When the answer is findings, the window shall show under «Comprobar specs», each only when it has entries, «Archivos que ninguna spec gobierna: {n}» ({n} all the files) with the first 8 and «y {n} más» for the rest; «Criterios sin Proof: {n}» ({n} the criteria, not the groups) with each capability's name, its spec file and its criteria; and «Criterios que no se pueden fallar: {n}» likewise by change file. When the answer is `clear` it shall show «Las specs están al día» and when `none` «Este repo todavía no tiene specs que comprobar.». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/libretto.test.ts the spec check says its findings in words
+- **W955** When the person clicks a file in the result, the window shall ask main to reveal `(repoId, file)`, main taking the path from the repo registry and answering `false` for an unknown id; main shall reveal only a path that is relative, has no `..` segment and, with links resolved, is an existing file inside the repo, and answer `false` for anything else without revealing.
+  Proof: src/main/speccheck.test.ts only a real file inside the repo is revealed
+  Proof: src/renderer/libretto.test.ts a file in the spec check is revealed from main
+- **W956** If `--trace` or `--ears` exits 2 with «ripgrep» in its stderr, then the window shall show a Problem «No puedo comprobar las specs: falta ripgrep.» that says «spec-drift lo necesita para leer el repo.» and offers «Instalar ripgrep», which asks main to open Terminal with `brew install ripgrep`, and «Volver a comprobar», which checks again.
+  Proof: src/main/speccheck.test.ts a missing ripgrep is its own problem
+  Proof: src/renderer/libretto.test.ts a missing ripgrep offers to install it
+- **W957** If the bundled script is missing, a check hits its timeout (code 124; this wins over W956's ripgrep, which wins over the rest), a check exits with any other failure, or `--trace` prints neither its summary line nor «no specs found», then main shall answer an error naming what happened («No encuentro spec-drift, el comprobador de specs de Libretto.», «spec-drift no ha contestado en 60 s.» or «spec-drift ha fallado.»), «Las specs siguen sin comprobar.», stderr (or stdout) trimmed as `detail` and `fix: 'retry'`; the window shall show it as a Problem with «Volver a intentar» and the detail folded. Ceiling: one test holds a case per cause.
+  Proof: src/main/speccheck.test.ts a missing script, a timeout and a crash are problems with a retry
+  Proof: src/renderer/libretto.test.ts a failed spec check is a problem with a retry
+- **W958** If the check's call is rejected, then the window shall show a Problem «No he podido comprobar las specs.» with «Las specs siguen sin comprobar.», the rejection folded as W654 and «Volver a intentar», which asks again.
+  Proof: src/renderer/libretto.test.ts a rejected spec check retries
+- **W959** While a check runs, the button shall read «Comprobando specs…» and be disabled.
+  Proof: src/renderer/libretto.test.ts the spec check waits while it runs
+- **W962** When the person picks another repo, the window shall drop the previous result and show no answer of a check still running for the old repo. Ceiling: one test holds both cases.
+  Proof: src/renderer/libretto.test.ts the spec check forgets on another repo
+- **W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep`, any other name outside the doctor's four and `rg` still being refused.
+  Proof: src/main/doctor.test.ts rg installs from Terminal
+- **W963** The doctor's tool list shall stay git, tmux, claude and jira.
+  Proof: src/main/doctor.test.ts rg is not a doctor row
+
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 - **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause.
@@ -5549,6 +5695,27 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/context.test.ts the row shows the context only from 70 %
 - **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts compact sends once and shows a refusal
+
+
+### Agent going round (agent-going-round, 9 dic 2026)
+
+- **W930** When a Bash call of the main agent (no `agent_id` in the payload) ends, the hook shall keep in the session's state file, carried unchanged across every other event, `stuck: { key, cmd, n, since, at, id }`: a failure whose `tool_use_id` equals the stored `id` changes nothing; on a failure (`PostToolUseFailure` for Bash, or a `PostToolUse` for Bash that A3 reads as failed) whose key — the SHA-1, first 16 hex characters, of `tool_input.command` with whitespace runs collapsed to one space and trimmed — equals the stored key, `n` grows by 1 and `at` becomes now; on a failure with another key, or with none stored, it becomes `{ key, cmd: the first 60 characters of the collapsed command, n: 1, since: now, at: now }`, each with `id` the call's `tool_use_id` when it has one; on a `PostToolUse` for Bash that A3 does not read as failed, and on `UserPromptSubmit`, it is removed. The whole command is never written. Ceiling: one test holds a case per clause.
+  Proof: src/main/activity.test.ts the same failing command is counted in a row
+- **W931** Atril's hook settings shall register Claude Code's `PostToolUseFailure` event with the same hook command as the other events.
+  Proof: src/main/activity.test.ts the failure event is registered
+- **W932** While a work is stuck-visible — no pause mark (W86), its hook file's `state` is `working` with no `waiting` (so neither W199 nor W290 holds), and `stuck.n` ≥ 3 — the first line of its activity shall be «Atascado en {cmd}» (kind `stuck`, the stored `cmd`); otherwise no such line; after a pause through Atril the feed drops it without waiting for a hook event.
+  Proof: src/main/status.test.ts a command failing three times in a row tops the feed while working
+  Proof: src/main/status.test.ts a pause drops the stuck line from the feed without a hook event
+- **W933** While a work reads `working` in the window and its first activity line is of kind `stuck`, its sidebar row and Trabajo's header shall show it, localised («Stuck on {cmd}» in English), in the `--you-text` colour, with a «Pausar» button that calls `status.pause` for that work (W86) and shows a refusal's text beside it; the row then shows no other activity subtitle. Without such a line, or in any other state (a dead pane can leave a `working` file behind), neither shows it.
+  Proof: src/renderer/stuck.test.ts a stuck agent says so on its row and header with pause
+  Proof: src/renderer/stuck.test.ts a stopped or paused work shows no stuck line
+- **W934** When main's poll sees a stuck-visible work (W932) whose streak (`key` and `since`) it has not seen before, it shall record the streak and, unless this is its first pass, call its `stuck` callback with «Atascado en {cmd}», which main adds as a `stuck` notice through `avisos.onAgent`; the poll sends no key and no text to the agent.
+  Proof: src/main/status.test.ts a stuck agent is announced once per streak and never interrupted
+
+### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
+
+- **W1001** When `scripts/land.py` lands a change, it shall treat a criterion as an amendment only when its first line has `(amended` directly after the bold id (`- **ID** (amended…)`), replacing the existing criterion in place; a criterion that mentions «(amended» anywhere else is a new criterion and shall be appended, with exit code 0, and one that reuses an existing id is refused with a non-zero exit and «{id} already in {cap}». Ceiling: one test holds a case per clause.
+  Proof: scripts/land.test.ts a criterion that mentions the word is new, a marked one replaces
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 

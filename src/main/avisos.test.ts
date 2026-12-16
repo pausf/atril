@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../preload/api'
-import { createAvisos, patchNotifySettings } from './avisos'
+import { createAvisos, patchNotifySettings, typeOf } from './avisos'
 import { cleanTmp, tmp } from './test-helpers'
 
 const GH = (n: number): string => `https://github.com/acme/web/pull/${n}`
@@ -339,6 +339,15 @@ describe('agent notices', () => {
     expect(kindOf('claude dice: x')).toBe('ask')
   })
 
+  it('a stuck notice follows the ask setting', async () => {
+    expect(typeOf('stuck')).toBe('ask')
+    await patchNotifySettings({ types: { ask: 'mute' } })
+    const a = createAvisos()
+    expect(await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')).toEqual([])
+    await patchNotifySettings({ types: { ask: 'mac' } })
+    expect(await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')).toEqual([expect.objectContaining({ kind: 'stuck', title: 'feat/w1', workspaceId: 'w1', detail: 'Atascado en pnpm test' })])
+  })
+
   it('a muted type is neither stored nor shown', async () => {
     await patchNotifySettings({ types: { ask: 'mute', review: 'mute', merged: 'mute' } })
     const outcome = vi.fn(async () => ({}))
@@ -362,9 +371,11 @@ describe('agent notices', () => {
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     await a.onAgent(ws('w1'), 'done', 'Claude dice: ok')
     await a.onAgent(ws('w1'), 'idle', undefined, { m: 15 })
+    await a.onAgent(ws('w3'), 'stuck', 'Atascado en pnpm test')
     await a.onAgent(ws('w1'), 'stopped')
     await a.onAgent(ws('w2'), 'ask', 'Te pregunta: ¿otra?')
     await a.expire('w1')
+    await a.expire('w3')
     const unread = (await a.list()).filter((n) => !n.read).map((n) => [n.workspaceId, n.kind]).sort()
     expect(unread).toEqual([['w1', 'stopped'], ['w2', 'ask']])
   })
@@ -374,6 +385,8 @@ describe('agent notices', () => {
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     await a.onAgent(ws('w1'), 'qa', undefined, { p: 1, f: 0 })
     await a.onAgent(ws('w2'), 'done', 'Claude dice: ok')
+    await a.onAgent(ws('w3'), 'stuck', 'Atascado en pnpm test')
+    await a.seen('w3')
     // What the window calls when the person selects w1 (V21): its questions are seen, its QA is not.
     await a.seen('w1')
     expect((await a.list()).filter((n) => !n.read).map((n) => [n.workspaceId, n.kind]).sort()).toEqual([['w1', 'qa'], ['w2', 'done']])
@@ -411,10 +424,13 @@ describe('a feed that stays small', () => {
     // An idle reminder replaces it too; a stop or a QA never replaces nor is replaced.
     await a.onAgent(ws('w1'), 'idle', undefined, { m: 15 })
     expect((await a.list()).map((n) => [n.workspaceId, n.kind])).toEqual([['w1', 'idle'], ['w1', 'stopped'], ['w2', 'ask']])
+    // A stuck agent's notice takes the place too.
+    await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')
+    expect((await a.list()).map((n) => [n.workspaceId, n.kind])).toEqual([['w1', 'stuck'], ['w1', 'stopped'], ['w2', 'ask']])
     // Once read, a new question is a new notice.
     await a.markRead('all')
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿C?')
-    expect((await a.list()).filter((n) => n.workspaceId === 'w1').map((n) => [n.kind, n.read])).toEqual([['ask', false], ['idle', true], ['stopped', true]])
+    expect((await a.list()).filter((n) => n.workspaceId === 'w1').map((n) => [n.kind, n.read])).toEqual([['ask', false], ['stuck', true], ['stopped', true]])
   })
 
   it('old read notices are dropped', async () => {
