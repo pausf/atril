@@ -724,6 +724,12 @@ spec-reviewer: W766 («Lanza» shows the Libretto command alone) contradicted W1
 Reviewer found nothing against the contract (13 proofs re-run, 108 tests in 8 files, typecheck and lint green). Open question, not fixed: `linkedWork` also matches a review session's branch, so reviewing someone's MR on a branch named after one of your task keys would show «Ir al trabajo» for that review and drop the task from the strip. I9 as written allows it; a change of its own if it bites.
 
 
+## 2026-12-09 · spec-check-button · 4→5
+spec-reviewer: W950 said «queued/inFlight» where the log said «queued», `none` vs `NOT EARS` findings had no precedence, `capability` of a change file was undefined, the script's own 70-char cut collided with a 160 cut, `{n}` counted nothing in particular, and four criteria were joined. All settled in the document before code. Rule: when a criterion parses another tool's text, run that tool first and write what it really prints (it cut `NOT EARS` at 70 and adds «…»).
+
+## 2026-12-09 · spec-check-button · 6
+Tests and code were written in one pass, so «red first» was not observed; mutations were seen red instead (reveal's link check, the timeout precedence). The W962 proof cannot go red without the screen's own `state = null` reset, so `key={repoId}` is belt only. work-reviewer: the install button swallowed `installTool`'s `{ error }`; fixed and proved.
+
 ## 2026-12-09 · compact-needs-you · 4→5
 spec-reviewer: W309's «no agent card» became always true once no row had a card, so its proof would have asserted nothing; three Outcomes paragraphs of older changes still describe the row's card (left as dated history, logged). Also the border's other sides, the underline and the tour's exact text were only implied. Rule: when a change removes a thing from a screen, every criterion that says «no X there» needs the new thing named, or it proves nothing.
 

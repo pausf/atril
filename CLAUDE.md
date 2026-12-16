@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`current-box-closes` (9 Dec, idea «Casilla actual y lo que la cierra», W970–W977): the current box says «Cierra W640, W641»; hovering or pressing an id shows its
-criterion's text (from the change's proposal, else `.agents/specs`); the `Closes:` segment leaves the box's own line.
+`spec-check-button` (9 Dec, W950–W963): Libretto's «Comprobar specs» runs the bundled `spec-drift --trace`/`--ears` from main
+and lists orphans, criteria without `Proof:` and non-EARS ones with a Finder button per file, or «Las specs están al día»; failures are Problems (ripgrep installs from Terminal).
 
 ## Next
 
