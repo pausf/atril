@@ -3,6 +3,7 @@ import type { FlowStage } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
+import { NewTests } from './NewTests'
 import { Boxes } from './Boxes'
 import { Problem } from '../components/Problem'
 import { Branches, type SubView } from './Branches'
@@ -123,6 +124,7 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
       {lone && <p className="fmeta crow">{t('Subagents')}</p>}
       {subs && !hung && <Branches view={subs} />}
       {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} />}
+      {workspaceId && flow && BUILDING.includes(flow.stage) && <NewTests key={workspaceId} workspaceId={workspaceId} tick={boxes.tick} />}
       {flow && flow.others.length > 0 && (
         <p className="fmeta crow">
           <span>{flow.others.length === 1 ? t('1 more change in this repo') : t('{n} more changes in this repo', { n: flow.others.length })}</span>

@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
+`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
+agent's transcript runs: red then green, only green, or red; none when no run named it.
 
-Before it, `while-away` (9 Dec, W890–W896): back on a work after ≥10 min, a card under its header lists boxes closed, commits,
-questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Entendido» or another work hides it.
+Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» from 70 % of the agent's window and
+«Compactar» from 90 %, which types `/compact` only at the prompt.
 
 ## Next
 
@@ -34,6 +34,7 @@ questions and its state since you left; stamps in `ATRIL_HOME/seen.json`; «Ente
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 
