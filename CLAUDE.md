@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `land-fix-empty-panel` (13 Dec, W1000–W1001): with no work chosen the Libretto tab says what will appear there; `land.py` takes only
 `**ID** (amended…)` as an amendment, so a criterion that mentions the word lands as new.
 
-Before it, `context-meter` (9 Dec, W910–W915, W660/W661 amended): a row shows «Contexto n %» from 70 % of the agent's window
-(transcript; 1M on `[1m]` or >200k seen), accent and «Compactar» from 90 %, which types `/compact` only at the prompt.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.

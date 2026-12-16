@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LibrettoState, RepoView, UiState } from '../preload/api'
+import type { LibrettoState, RepoView, SpecCheck, UiState } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme } from './mockApi'
 
@@ -296,5 +296,143 @@ describe('libretto screen', () => {
     const starts = lib(api).start.mock.calls.length
     await user.click(within(within(row('add-discounts')).getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
     await waitFor(() => expect(lib(api).start.mock.calls.length).toBe(starts + 1))
+  })
+})
+
+describe('spec check', () => {
+  const finds: SpecCheck = {
+    orphans: ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts', 'i.ts', 'j.ts'],
+    unproven: [{ capability: 'mr', file: '.agents/specs/mr/spec.md', criteria: ['M2 Hace algo.', 'M3 Hace otra cosa.'] }],
+    notEars: [{ capability: 'foo', file: '.agents/changes/foo/proposal.md', criteria: ['F1 it opens…'] }]
+  }
+  const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+  const start = async (o: Parameters<typeof mockApi>[0] = {}) => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } }, ...o })
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    await screen.findByText('add-discounts')
+    return { user, api }
+  }
+  const check = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Comprobar specs' }))
+
+  it('the check specs button is only for a repo that follows Libretto', async () => {
+    const { user } = await start({ libretto: { web, api: { none: true }, empty: { queued: [], inFlight: [] } }, repos: [...repos, repo('empty')] })
+    expect(screen.getByRole('button', { name: 'Comprobar specs' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^empty/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Comprobar specs' })).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await screen.findByText('Este repo no usa Libretto')
+    expect(screen.queryByRole('button', { name: 'Comprobar specs' })).toBeNull()
+  })
+
+  it('the spec check says its findings in words', async () => {
+    const { user, api } = await start({ librettoSpecs: finds })
+    await check(user)
+    await screen.findByText('Archivos que ninguna spec gobierna: 10')
+    expect(lib(api).specs).toHaveBeenCalledWith('web')
+    expect(screen.getByRole('button', { name: 'Abrir h.ts' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Abrir i.ts' })).toBeNull()
+    expect(screen.getByText('y 2 más')).toBeTruthy()
+    expect(screen.getByText('Criterios sin Proof: 2')).toBeTruthy()
+    expect(screen.getByText('mr')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' })).toBeTruthy()
+    expect(screen.getByText('M3 Hace otra cosa.')).toBeTruthy()
+    expect(screen.getByText('Criterios que no se pueden fallar: 1')).toBeTruthy()
+    expect(screen.getByText('F1 it opens…')).toBeTruthy()
+    expect(screen.queryByText('Las specs están al día')).toBeNull()
+    // Only the kinds that have entries.
+    lib(api).specs.mockResolvedValueOnce({ orphans: [], unproven: [], notEars: finds.notEars })
+    await check(user)
+    await waitFor(() => expect(screen.queryByText(/^Archivos que ninguna/)).toBeNull())
+    expect(screen.queryByText(/^Criterios sin Proof/)).toBeNull()
+    expect(screen.getByText('Criterios que no se pueden fallar: 1')).toBeTruthy()
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await check(user)
+    await screen.findByText('Las specs están al día')
+    lib(api).specs.mockResolvedValueOnce({ none: true })
+    await check(user)
+    await screen.findByText('Este repo todavía no tiene specs que comprobar.')
+    expect(screen.queryByText('Las specs están al día')).toBeNull()
+  })
+
+  it('a file in the spec check is revealed from main', async () => {
+    const { user, api } = await start({ librettoSpecs: finds })
+    await check(user)
+    await user.click(await screen.findByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' }))
+    expect(lib(api).openFile).toHaveBeenCalledWith('web', '.agents/specs/mr/spec.md')
+  })
+
+  it('a missing ripgrep offers to install it', async () => {
+    const { user, api } = await start({ librettoSpecs: { error: 'No puedo comprobar las specs: falta ripgrep.', cant: 'spec-drift lo necesita para leer el repo.', detail: 'rg missing', fix: 'ripgrep' } })
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('No puedo comprobar las specs: falta ripgrep.')
+    expect(p.textContent).toContain('spec-drift lo necesita para leer el repo.')
+    await user.click(within(p).getByRole('button', { name: 'Instalar ripgrep' }))
+    expect(vi.mocked(window.atril.installTool)).toHaveBeenCalledWith('rg')
+    // Terminal refusing to open is said, not swallowed.
+    vi.mocked(window.atril.installTool).mockResolvedValueOnce({ error: 'osascript failed' })
+    await user.click(within(p).getByRole('button', { name: 'Instalar ripgrep' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('osascript failed'))
+    lib(api).specs.mockResolvedValueOnce({ error: 'No puedo comprobar las specs: falta ripgrep.', cant: 'x', fix: 'ripgrep' })
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy())
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+    await screen.findByText('Las specs están al día')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a failed spec check is a problem with a retry', async () => {
+    const { user, api } = await start({ librettoSpecs: { error: 'spec-drift ha fallado.', cant: 'Las specs siguen sin comprobar.', detail: 'boom', fix: 'retry' } })
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.textContent).toContain('Las specs siguen sin comprobar.')
+    expect(p.querySelector('code')!.textContent).toBe('boom')
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await user.click(within(p).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('Las specs están al día')
+  })
+
+  it('a rejected spec check retries', async () => {
+    const { user, api } = await start()
+    lib(api).specs.mockRejectedValueOnce(remote('EPIPE'))
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('No he podido comprobar las specs.')
+    expect(p.textContent).toContain('Las specs siguen sin comprobar.')
+    expect(p.querySelector('code')!.textContent).toBe('EPIPE')
+    await user.click(within(p).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('Las specs están al día')
+    expect(lib(api).specs).toHaveBeenCalledTimes(2)
+  })
+
+  it('the spec check waits while it runs', async () => {
+    let done: (r: SpecCheck) => void = () => undefined
+    const { user } = await start({ librettoSpecs: () => new Promise<SpecCheck>((r) => (done = r)) })
+    await check(user)
+    const busy = await screen.findByRole('button', { name: 'Comprobando specs…' })
+    expect((busy as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => done({ clear: true }))
+    await screen.findByText('Las specs están al día')
+    expect((screen.getByRole('button', { name: 'Comprobar specs' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('the spec check forgets on another repo', async () => {
+    let done: (r: SpecCheck) => void = () => undefined
+    const apiLib: LibrettoState = { queued: [], inFlight: [] }
+    const { user } = await start({ libretto: { web, api: apiLib }, librettoSpecs: (id) => (id === 'web' ? Promise.resolve(finds) : new Promise<SpecCheck>((r) => (done = r))) })
+    await check(user)
+    await screen.findByText('Criterios sin Proof: 2')
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await waitFor(() => expect(screen.queryByText('Criterios sin Proof: 2')).toBeNull())
+    // A check still running for api answers after the person went back to web: it never shows.
+    await check(user)
+    await user.click(screen.getByRole('button', { name: /^web/ }))
+    await screen.findByText('add-discounts')
+    await act(async () => done({ none: true }))
+    expect(screen.queryByText('Este repo todavía no tiene specs que comprobar.')).toBeNull()
+    expect(screen.queryByText('Criterios sin Proof: 2')).toBeNull()
   })
 })

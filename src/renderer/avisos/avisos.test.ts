@@ -146,6 +146,7 @@ describe('avisos badge', () => {
         aviso('a1', 'ask', 'WEB-1', 1, { workspaceId: 'w1' }),
         aviso('a2', 'agent', 'feat/w1', 30, { workspaceId: 'w1' }),
         aviso('a3', 'done', 'WEB-2', 2, { workspaceId: 'w2' }),
+        aviso('a5', 'stuck', 'WEB-2', 3, { workspaceId: 'w2', detail: 'Atascado en pnpm test' }),
         aviso('a4', 'idle', 'WEB-3', 2, { workspaceId: 'w3', read: true }),
         // Everything else counts once per notice.
         aviso('s1', 'stopped', 'WEB-1', 3, { workspaceId: 'w1' }),
@@ -209,6 +210,22 @@ describe('avisos kinds', () => {
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Notices/ }))
     expect(within(screen.getByRole('list', { name: 'Notices' })).getByText('Asks you: ¿Uso la tabla del BOE?')).toBeTruthy()
+  })
+
+  it('a stuck notice says its work is stuck', async () => {
+    mockApi({ avisos: [aviso('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+    const row = within(feed()).getByRole('button', { name: /WEB-7 está atascado/ })
+    expect(within(row).getByText('Atascado en pnpm test')).toBeTruthy()
+    expect(within(screen.getByRole('group', { name: 'Filtrar por tipo' })).getByRole('button', { name: 'Atascado' })).toBeTruthy()
+    // In English, Atril's words are translated and the command kept.
+    cleanup()
+    mockApi({ ui: { language: 'en' }, avisos: [aviso('s', 'stuck', 'WEB-7', 1, { workspaceId: 'w7', detail: 'Atascado en pnpm test' })] })
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^Notices/ }))
+    expect(within(screen.getByRole('list', { name: 'Notices' })).getByText('Stuck on pnpm test')).toBeTruthy()
   })
 
   it('every kind has its label and its filter', async () => {
