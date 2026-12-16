@@ -11,9 +11,6 @@ below point at files on Pau's disk, not in the repo.
 `red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
 agent's transcript runs: red then green, only green, or red; none when no run named it.
 
-Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» from 70 % of the agent's window and
-«Compactar» from 90 %, which types `/compact` only at the prompt.
-
 ## Next
 
 1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.
@@ -34,9 +31,9 @@ Before it, `context-meter` (9 Dec, W910–W915): a row shows «Contexto n %» fr
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
-- Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
+- Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 
 ## Working rules
 

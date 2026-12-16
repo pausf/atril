@@ -529,7 +529,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota'
+export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Aviso {
@@ -674,7 +674,7 @@ export interface StatusApi {
   onOpen(cb: (id: string) => void): () => void
 }
 
-export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks'
+export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck'
 
 export interface ActivityLine {
   /** Epoch seconds. */
@@ -986,6 +986,8 @@ export interface FlowBox {
   /** Short id of the commit that closed it; absent when it was ticked without one. */
   commit?: string
   files?: FileChange[]
+  /** Only on the current box: the criterion ids its `Closes:` names, with the text of each when a document defines it. */
+  closes?: { id: string; text?: string }[]
 }
 
 export interface FlowBoxes {
@@ -1038,6 +1040,36 @@ export type IdeaResult = { ok: true } | { error: string; detail?: string; fix?: 
 /** `key` with `error`: the issue exists but the idea could not be removed. */
 export type IdeaJiraResult = { key: string; error?: string; detail?: string; fix?: 'terminal' } | { error: string }
 
+/** W952: the criteria of one spec (or change) file, under the folder's name. */
+export interface SpecGroup {
+  capability: string
+  file: string
+  criteria: string[]
+}
+/** W952/W953/W957: what «Comprobar specs» answers; `error` carries its own sentences and one fix. */
+export type SpecCheck =
+  | { clear: true }
+  | { none: true }
+  | { orphans: string[]; unproven: SpecGroup[]; notEars: SpecGroup[] }
+  | { error: string; cant: string; detail?: string; fix: 'ripgrep' | 'retry' }
+
+/** W1080: one entry of `.agents/lessons.md`, from its `## date · change · seam` heading. */
+export interface Lesson {
+  date: string
+  change: string
+  /** `''` when the heading has fewer than three parts. */
+  seam: string
+  text: string
+  /** A body line starts with `Resolved:` (the retro spent it). */
+  resolved: boolean
+}
+export interface LessonGroup {
+  seam: string
+  lessons: Lesson[]
+}
+/** `groups` empty: no lessons file, a linked one, or one with no entry. */
+export type LessonsState = { groups: LessonGroup[] } | { error: string; detail?: string }
+
 export interface LibrettoApi {
   state(repoId: string): Promise<LibrettoState>
   /** Counts for every registered repo, by id. */
@@ -1047,7 +1079,18 @@ export interface LibrettoApi {
   edit(repoId: string, name: string, text: string): Promise<IdeaResult>
   drop(repoId: string, name: string): Promise<IdeaResult>
   jira(repoId: string, name: string): Promise<IdeaJiraResult>
+  /** W951: runs the bundled spec-drift in the repo, no Claude. */
+  specs(repoId: string): Promise<SpecCheck>
+  /** W955: shows a repo-relative file in Finder; false when main refuses it. */
+  openFile(repoId: string, file: string): Promise<boolean>
+  /** W1060: runs the person's `libretto init` in that repo. */
+  init(repoId: string): Promise<LibrettoInitResult>
+  lessons(repoId: string): Promise<LessonsState>
+  /** W1082: a new work whose agent runs `/libretto:libretto-retro`; only ever on the person's press. */
+  retro(repoId: string): Promise<WorkspaceResult>
 }
+
+export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }
 
 export interface FlowApi {
   /** Also starts watching that workspace (and stops watching any other); null stops all. */
@@ -1062,6 +1105,8 @@ export interface FlowApi {
   boxes(workspaceId: string): Promise<FlowBoxes>
   /** F37: one file's diff over one box's range; empty for anything outside it. */
   boxDiff(workspaceId: string, index: number, path: string): Promise<string>
+  /** W1041: main builds the work report and writes the clipboard; the window never receives the text. */
+  report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
   /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
   tests(workspaceId: string): Promise<NewTests | null>
 }
@@ -1311,9 +1356,15 @@ export interface CrashApi {
   openLast(): Promise<void>
 }
 
+/** The Diagnostics card: main builds the report and writes the clipboard; the window never receives the text. */
+export interface DiagnosticsApi {
+  copy(): Promise<{ copied: true } | { error: string; detail?: string }>
+}
+
 export interface AtrilApi {
   menu: MenuApi
   crash: CrashApi
+  diagnostics: DiagnosticsApi
   ui: UiApi
   usage: UsageApi
   flow: FlowApi
