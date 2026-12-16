@@ -814,3 +814,9 @@ The first photo showed the row's «Pausar» squeezed to «P…» while jsdom pas
 
 ## 2026-12-13 · land-fix-empty-panel · 6→7
 Spec-reviewer: W1000 sat on flow-status with a W id (ids are global, said in the log), «no other line» left the subagent branches open (none exist with no work: `useSubagentView(null)` is null), and a prose mention with an existing id had no rule (the old assert refuses it; now tested). Work-reviewer found nothing; it noted the marker substitution lost `count=1` (restored). Rule: a script that parses a marker anchors it to its position, and its fixture holds both the marked and the merely-mentioning case.
+
+## 2026-12-13 · copy-diagnostics · 4→5
+spec-reviewer: the work line's name came from `record.session` while «alive» was checked by `sessionName(id)` (two truths); `tmux sessions: unavailable` had no input that triggers it because `panes()` never rejects; one proof carried W1024's many promises; the card's column was owned by two capabilities. Fixed in the document, S31 amended. Rule: when a report line has a name and a check, derive both from one value; before naming a failure case, read whether the source can reject.
+
+## 2026-12-13 · copy-diagnostics · 6→7
+work-reviewer: nothing against the contract (CLAUDE.md «Last landed» is the landing's). Gates green: typecheck, lint, 158 files and 831 tests, no flake.

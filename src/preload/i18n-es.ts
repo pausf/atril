@@ -1327,5 +1327,9 @@ export const ES: Record<string, string> = {
   'Compact': 'Compactar',
   'Compacting…': 'Compactando…',
   'Compact the context of {branch}': 'Compactar el contexto de {branch}',
-  'Its context stays as it was.': 'Su contexto sigue como estaba.'
+  'Its context stays as it was.': 'Su contexto sigue como estaba.',
+  'Diagnostics': 'Diagnóstico',
+  'A plain-text report for whoever helps you: versions, which tools answer, your works\' sessions, which services are connected (yes or no) and your language and theme. It never holds tokens, addresses, e-mails or account names.': 'Un informe en texto plano para quien te ayude: versiones, qué herramientas responden, las sesiones de tus trabajos, qué servicios tienes conectados (sí o no) y tu idioma y tema. Nunca lleva tokens, direcciones, correos ni nombres de cuenta.',
+  'Copy diagnostics': 'Copiar diagnóstico',
+  'I could not copy the diagnostics.': 'No he podido copiar el diagnóstico.'
 }

@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`land-fix-empty-panel` (13 Dec, W1000–W1001): with no work chosen the Libretto tab says what will appear there; `land.py` takes only
-`**ID** (amended…)` as an amendment, so a criterion that mentions the word lands as new.
+`copy-diagnostics` (13 Dec, W1020–W1024, S31 amended): Ajustes' «Diagnóstico» copies a plain-text report (versions, doctor tools,
+hooks, tmux, works by session name, services yes/no, language/theme); built from fixed words only, so no token, e-mail or path can reach it.
 
 ## Next
 

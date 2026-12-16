@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -45,6 +45,7 @@ import { jiraSettings } from './credentials/jira'
 import { searchBoards } from './credentials/boards'
 import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
+import { createDiagnostics } from './diagnostics'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
@@ -449,6 +450,14 @@ app.whenReady().then(async () => {
   )
   const forges = forgeSettings(secretStore)
   const isForge = (f: unknown): f is ForgeId => FORGES.includes(f as ForgeId)
+  // The report is built and copied here: the window only learns whether it worked.
+  const diagnostics = createDiagnostics({
+    run,
+    versions: { atril: app.getVersion(), macos: process.getSystemVersion() },
+    status: { jira: () => jiraCreds.status(), forge: (f) => forges.status(f) },
+    write: (text) => clipboard.writeText(text)
+  })
+  ipcMain.handle('atril:diagnostics:copy', () => diagnostics.copy())
   ipcMain.handle('atril:settings:forge:status', (_e, f: unknown) => (isForge(f) ? forges.status(f) : { saved: false }))
   ipcMain.handle('atril:settings:forge:save', (_e, f: unknown, creds: { site?: unknown; token?: unknown }) =>
     isForge(f) && typeof creds?.token === 'string' && creds.token.trim() !== ''
