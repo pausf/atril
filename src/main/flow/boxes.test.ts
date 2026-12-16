@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run, type Runner } from '../run'
@@ -271,4 +271,72 @@ describe('box plan cache', () => {
     expect(logs()).toBe(1)
     forgetPlans(r.path)
   }, 60_000)
+})
+
+describe('Closes criteria', () => {
+  const doc = (extra = ''): string =>
+    [
+      '# c',
+      '',
+      '## Verification criteria',
+      '',
+      '- **W1** When one, the app shall do one.',
+      '  Proof: src/a.test.ts one',
+      '- **W2** (amended) When two, the app shall do two.',
+      '',
+      '## Checklist',
+      '',
+      '- [x] done box · Closes: W1',
+      '- [ ] current box · Closes: W1, W2, W3, F9',
+      '- [ ] later box · Closes: W2',
+      extra
+    ].join('\n')
+  const setup = (): ReturnType<typeof repo> => {
+    const r = repo()
+    r.put(`.agents/specs/zeta/spec.md`, '- **F9** From zeta.\n- **W3** Zeta three.\n')
+    r.put(`.agents/specs/alpha/spec.md`, '- **W3** Alpha three.\n  Proof: x\n')
+    r.put(`.agents/changes/${CHANGE}/proposal.md`, doc())
+    return r
+  }
+
+  it("the current box's ids carry their criteria from the proposal", async () => {
+    const r = setup()
+    const { boxes } = await boxRanges(r.path, r.base, CHANGE, run)
+    expect(boxes.map((b) => b.text)).toEqual(['done box', 'current box', 'later box'])
+    expect(boxes[1]!.closes?.slice(0, 2)).toEqual([
+      { id: 'W1', text: 'When one, the app shall do one.' },
+      { id: 'W2', text: 'When two, the app shall do two.' }
+    ])
+    // Closed and pending boxes carry none.
+    expect(boxes[0]!.closes).toBeUndefined()
+    expect(boxes[2]!.closes).toBeUndefined()
+  })
+
+  it('an id outside the proposal is read from the specs or left without text', async () => {
+    const r = setup()
+    const closes = (await boxRanges(r.path, r.base, CHANGE, run)).boxes[1]!.closes!
+    // First spec in capability-name order; F9 only in zeta.
+    expect(closes[2]).toEqual({ id: 'W3', text: 'Alpha three.' })
+    expect(closes[3]).toEqual({ id: 'F9', text: 'From zeta.' })
+    r.put(`.agents/changes/${CHANGE}/proposal.md`, doc().replace('F9', 'X77'))
+    expect((await boxRanges(r.path, r.base, CHANGE, run)).boxes[1]!.closes![3]).toEqual({ id: 'X77' })
+    // No .agents/specs at all is the same as no definition.
+    rmSync(join(r.path, '.agents', 'specs'), { recursive: true })
+    r.put(`.agents/changes/${CHANGE}/proposal.md`, doc().replace('W3', 'W4'))
+    expect((await boxRanges(r.path, r.base, CHANGE, run)).boxes[1]!.closes![2]).toEqual({ id: 'W4' })
+  })
+
+  it("criteria follow the checklist's key", async () => {
+    const r = setup()
+    r.commit('plan')
+    await boxRanges(r.path, r.base, CHANGE, run)
+    // A spec edit that nothing committed does not show while the key holds.
+    r.put('.agents/specs/alpha/spec.md', '- **W3** Edited three.\n')
+    expect((await boxRanges(r.path, r.base, CHANGE, run)).boxes[1]!.closes![2]!.text).toBe('Alpha three.')
+    // The checklist document changing shows the new criterion text.
+    r.put(`.agents/changes/${CHANGE}/proposal.md`, doc().replace('shall do one', 'shall do uno'))
+    const closes = (await boxRanges(r.path, r.base, CHANGE, run)).boxes[1]!.closes!
+    expect(closes[0]!.text).toBe('When one, the app shall do uno.')
+    expect(closes[2]!.text).toBe('Edited three.')
+  })
 })

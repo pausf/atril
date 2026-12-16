@@ -14,6 +14,7 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:menu:action', h)
     }
   },
+  diagnostics: { copy: () => ipcRenderer.invoke('atril:diagnostics:copy') },
   crash: {
     report: (r) => ipcRenderer.send('atril:crash:report', r),
     openLast: () => ipcRenderer.invoke('atril:crash:openLast')
@@ -90,7 +91,10 @@ const api: AtrilApi = {
     repos: () => ipcRenderer.invoke('atril:libretto:repos'),
     edit: (repoId, name, text) => ipcRenderer.invoke('atril:libretto:edit', repoId, name, text),
     drop: (repoId, name) => ipcRenderer.invoke('atril:libretto:drop', repoId, name),
-    jira: (repoId, name) => ipcRenderer.invoke('atril:libretto:jira', repoId, name)
+    jira: (repoId, name) => ipcRenderer.invoke('atril:libretto:jira', repoId, name),
+    init: (repoId) => ipcRenderer.invoke('atril:libretto:init', repoId),
+    specs: (repoId) => ipcRenderer.invoke('atril:libretto:specs', repoId),
+    openFile: (repoId, file) => ipcRenderer.invoke('atril:libretto:open', repoId, file)
   },
   flow: {
     get: (id) => ipcRenderer.invoke('atril:flow:get', id),
@@ -98,6 +102,7 @@ const api: AtrilApi = {
     save: (id, change, name, text, mtimeMs) => ipcRenderer.invoke('atril:flow:save', id, change, name, text, mtimeMs),
     boxes: (id) => ipcRenderer.invoke('atril:flow:boxes', id),
     boxDiff: (id, index, path) => ipcRenderer.invoke('atril:flow:boxdiff', id, index, path),
+    report: (id) => ipcRenderer.invoke('atril:flow:report', id),
     onChange: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, stage: FlowStage): void => cb(id, stage)
       ipcRenderer.on('atril:flow:changed', h)

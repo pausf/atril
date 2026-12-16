@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, safeStorage, shell } from 'electron'
 import { effortError, librettoDir, MODELS, writeHooksFile } from './agent'
 import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from './cdp'
 import { createActivity } from './activity'
@@ -45,6 +45,8 @@ import { jiraSettings } from './credentials/jira'
 import { searchBoards } from './credentials/boards'
 import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
+import { createDiagnostics } from './diagnostics'
+import { createReport } from './flow/report'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
@@ -59,14 +61,15 @@ import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
 import { createRefiner } from './refine'
 import { orProblem, revealState } from './state'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
+import { dropIdea, editIdea, ideaToJira, initLibretto, librettoCounts, librettoState, queueIdea, startQueued } from './libretto'
 import * as pty from './pty'
 import { loginPath } from './login-path'
+import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
-import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes } from './workspaces'
+import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { installMenu } from './menu'
 import { createNotifier, parseNcprefs } from './notify'
@@ -448,6 +451,14 @@ app.whenReady().then(async () => {
   )
   const forges = forgeSettings(secretStore)
   const isForge = (f: unknown): f is ForgeId => FORGES.includes(f as ForgeId)
+  // The report is built and copied here: the window only learns whether it worked.
+  const diagnostics = createDiagnostics({
+    run,
+    versions: { atril: app.getVersion(), macos: process.getSystemVersion() },
+    status: { jira: () => jiraCreds.status(), forge: (f) => forges.status(f) },
+    write: (text) => clipboard.writeText(text)
+  })
+  ipcMain.handle('atril:diagnostics:copy', () => diagnostics.copy())
   ipcMain.handle('atril:settings:forge:status', (_e, f: unknown) => (isForge(f) ? forges.status(f) : { saved: false }))
   ipcMain.handle('atril:settings:forge:save', (_e, f: unknown, creds: { site?: unknown; token?: unknown }) =>
     isForge(f) && typeof creds?.token === 'string' && creds.token.trim() !== ''
@@ -746,6 +757,7 @@ app.whenReady().then(async () => {
     return typeof text === 'string' ? queueIdea(path, text, run) : { error: t('Write the idea before queueing it.') }
   })
   ipcMain.handle('atril:libretto:start', (_e, id: unknown, name: unknown) => startQueued(String(id), name as string, run))
+  ipcMain.handle('atril:libretto:init', (_e, id: unknown) => initLibretto(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
     Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.path, run)] as const)))
   )
@@ -765,6 +777,17 @@ app.whenReady().then(async () => {
     void pushNext()
     return r
   })
+  ipcMain.handle('atril:libretto:specs', async (_e, id: unknown) => {
+    const path = await repoPath(id)
+    return path === undefined ? noRepo(id) : checkSpecs(path, run)
+  })
+  ipcMain.handle('atril:libretto:open', async (_e, id: unknown, file: unknown) => {
+    const path = await repoPath(id)
+    const abs = path === undefined || typeof file !== 'string' ? undefined : revealablePath(path, file)
+    if (abs === undefined) return false
+    shell.showItemInFolder(abs)
+    return true
+  })
   ipcMain.handle('atril:flow:get', (_e, id: string | null) => flow.select(id))
   ipcMain.handle('atril:flow:docs', async (_e, id: string) => {
     const ws = await flowWorkspace(id, run)
@@ -780,6 +803,8 @@ app.whenReady().then(async () => {
     const ws = await flowWorkspace(id, run)
     return ws && Number.isInteger(index) && typeof path === 'string' ? panelBoxDiff(ws, await currentChange(ws), index as number, path, run) : ''
   })
+  const report = createReport({ find: (id) => flowWorkspace(id, run), base: (ws) => workBase(ws, run), run, write: (text) => clipboard.writeText(text) })
+  ipcMain.handle('atril:flow:report', (_e, id: unknown) => report.copy(String(id)))
   ipcMain.handle('atril:flow:save', async (_e, id: string, change: unknown, name: unknown, text: unknown, mtimeMs: unknown) => {
     const ws = await flowWorkspace(id, run)
     if (!ws || typeof change !== 'string' || typeof name !== 'string' || typeof text !== 'string' || typeof mtimeMs !== 'number') {
@@ -965,6 +990,7 @@ app.whenReady().then(async () => {
         .then((added) => notifier.stopped(added.flat()))
         .catch(() => undefined),
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
+    stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
     closing: (id) => closingIds.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)

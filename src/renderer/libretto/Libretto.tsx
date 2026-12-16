@@ -4,6 +4,7 @@ import { fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
+import { SpecCheck } from './SpecCheck'
 
 type Loaded = Exclude<LibrettoState, { error: string }>
 type Mode = 'edit' | 'confirm'
@@ -31,7 +32,10 @@ export function Libretto() {
   const [draft, setDraft] = useState('')
   const [rowError, setRowError] = useState<(LbError & { name: string }) | null>(null)
   const [created, setCreated] = useState<Record<string, string>>({})
+  const [initBusy, setInitBusy] = useState(false)
+  const [initError, setInitError] = useState<LbError | null>(null)
   const latest = useRef(0)
+  const press = useRef(0)
   const noRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -63,7 +67,10 @@ export function Libretto() {
   }, [repoId])
 
   useEffect(() => {
+    press.current++
     setState(null)
+    setInitBusy(false)
+    setInitError(null)
     setRow(null)
     setRowError(null)
     setCreated({})
@@ -84,6 +91,21 @@ export function Libretto() {
     if ('error' in r) return setQueueError({ cant, ...r })
     setQueueError(null)
     setText('')
+    await read()
+  }
+
+  // W1062: an answer is dropped once the repo changed after its press, even back to the same one.
+  const init = async (): Promise<void> => {
+    if (repoId === null || initBusy) return
+    const id = repoId
+    const mine = ++press.current
+    setInitBusy(true)
+    setInitError(null)
+    const cant = t('The repo is still without Libretto.')
+    const r = await window.atril.libretto.init(id).catch((e: unknown): LbError => ({ error: t("I couldn't start Libretto."), cant, detail: rejection(e), retry: () => void init() }))
+    if (mine !== press.current) return
+    setInitBusy(false)
+    if ('error' in r) return setInitError({ cant, ...r })
     await read()
   }
 
@@ -152,9 +174,19 @@ export function Libretto() {
         </div>
       )}
       {loadError !== null && <LbProblem e={loadError} repoId={repoId} />}
-      {state !== null && 'none' in state && <div className="empty">{t('This repo does not use Libretto')}</div>}
+      {state !== null && 'none' in state && (
+        <div className="empty lbnone">
+          <div>{t('This repo does not use Libretto')}</div>
+          <p className="lbhint">{t('Creates .agents/ with specs/, changes/ and lessons.md at the repo root, without committing.')}</p>
+          <button type="button" className="refresh" disabled={initBusy} onClick={() => void init()}>
+            {initBusy ? t('Starting…@@libretto') : t('Start Libretto')}
+          </button>
+          {initError !== null && <LbProblem e={initError} repoId={repoId} />}
+        </div>
+      )}
       {state !== null && 'queued' in state && (
         <>
+          <SpecCheck key={repoId} repoId={repoId as string} />
           <div className="lbcomp">
             <textarea
               aria-label={t('New idea')}

@@ -1274,3 +1274,81 @@ describe('a finished work from an older hook', () => {
     expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end' })
   }, 30_000)
 })
+
+describe('an agent going round', () => {
+  const stuck = (n: number, o: object = {}) => ({ stuck: { key: 'abcdef0123456789', cmd: 'pnpm test', n, since: 10, at: 20 + n }, ...o })
+
+  it('a command failing three times in a row tops the feed while working', async () => {
+    const { readActivity } = await import('./activity')
+    const ws = await open(SLEEP)
+    const top = async () => (await readActivity(ws.session))[0]
+    wait(ws.session, { state: 'working', ...stuck(2) })
+    expect((await top())?.kind).not.toBe('stuck')
+    wait(ws.session, { state: 'working', ...stuck(3) })
+    expect(await top()).toEqual({ at: 23, kind: 'stuck', text: 'Atascado en pnpm test' })
+    // Not while it waits on a shell, waits for you, or is paused; gone with the streak.
+    wait(ws.session, { state: 'working', waiting: 'shell', ...stuck(3) })
+    expect((await top())?.kind).toBe('agent')
+    for (const state of ['needs-you', 'done']) {
+      wait(ws.session, { state, text: 'Claude dice: no', ...stuck(4) })
+      expect((await top())?.kind, state).not.toBe('stuck')
+    }
+    wait(ws.session, { state: 'working', ...stuck(3) })
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    writeFileSync(join(home, 'paused', ws.session), '')
+    expect((await top())?.kind).not.toBe('stuck')
+    rmSync(join(home, 'paused', ws.session))
+    wait(ws.session, { state: 'working' })
+    expect((await top())?.kind).not.toBe('stuck')
+  }, 30_000)
+
+  it('a pause drops the stuck line from the feed without a hook event', async () => {
+    const { createActivity } = await import('./activity')
+    const ws = await open(SLEEP)
+    wait(ws.session, { state: 'working', ...stuck(3) })
+    const seen: string[] = []
+    const activity = createActivity({ emit: (_id, lines) => seen.push(lines[0]?.kind ?? '') })
+    await activity.start()
+    try {
+      expect(seen.at(-1)).toBe('stuck')
+      writeFileSync(join(home, 'paused', ws.session), '')
+      expect(await until(() => seen.at(-1), (k) => k !== 'stuck', 5000)).not.toBe('stuck')
+    } finally {
+      activity.stop()
+    }
+  }, 30_000)
+
+  it('a stuck agent is announced once per streak and never interrupted', async () => {
+    const { createStatus } = await import('./status')
+    const [old, ws] = [await open(SLEEP, 'feat/old'), await open(SLEEP, 'feat/s')]
+    const calls: string[][] = []
+    const run: Runner = async (cmd, args, opts) => {
+      if (cmd === 'tmux' && args.some((a) => a === 'send-keys' || a === 'paste-buffer')) calls.push(args)
+      return (await import('./run')).run(cmd, args, opts)
+    }
+    const stuckFn = vi.fn()
+    // Already stuck when Atril starts: recorded, not announced (W15).
+    wait(old.session, { state: 'working', ...stuck(3) })
+    const status = createStatus({ run, onChange: () => {}, notify: () => {}, stuck: stuckFn })
+    await status.refresh()
+    wait(ws.session, { state: 'working', ...stuck(2) })
+    await status.refresh()
+    expect(stuckFn).not.toHaveBeenCalled()
+    wait(ws.session, { state: 'working', ...stuck(3) })
+    await status.refresh()
+    wait(ws.session, { state: 'working', ...stuck(5) })
+    await status.refresh()
+    wait(old.session, { state: 'working', ...stuck(4) })
+    await status.refresh()
+    expect(stuckFn.mock.calls.map((c) => [c[0].branch, c[1]])).toEqual([['feat/s', 'Atascado en pnpm test']])
+    // A needs-you file with a streak is no stuck agent.
+    wait(ws.session, { state: 'needs-you', text: 'Claude dice: x', ...stuck(6, { stuck: { key: 'ffff', cmd: 'a', n: 6, since: 50, at: 60 } }) })
+    await status.refresh()
+    expect(stuckFn).toHaveBeenCalledTimes(1)
+    // A new streak, even of the same command, is news again.
+    wait(ws.session, { state: 'working', stuck: { key: 'abcdef0123456789', cmd: 'pnpm test', n: 3, since: 90, at: 95 } })
+    await status.refresh()
+    expect(stuckFn).toHaveBeenCalledTimes(2)
+    expect(calls).toEqual([])
+  }, 30_000)
+})

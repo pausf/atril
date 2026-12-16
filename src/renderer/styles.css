@@ -939,6 +939,28 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* W933: an agent going round, in the one accent for what needs the person. */
+.stuck-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--you-text);
+}
+.ws-card > .stuck-line {
+  padding: 0 12px 4px;
+}
+.stuck-line > .quick-reply {
+  flex-shrink: 0;
+  max-width: none;
+}
+.stuck-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ws-subs {
   grid-column: 1 / -1;
   font-size: 12px;
@@ -1584,6 +1606,7 @@ kbd {
   font-size: 12.5px;
   margin: 0 0 12px;
 }
+.diag-ok { margin-left: 10px; }
 .srow {
   display: grid;
   grid-template-columns: 120px 1fr;
@@ -3075,6 +3098,22 @@ kbd {
 .lbrepo.off {
   opacity: 0.6;
 }
+.speccheck {
+  margin: 0 0 14px;
+}
+.specfound {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.specfound h3 {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 12px 0 4px;
+}
+.specfound ul {
+  margin: 0;
+  padding-left: 18px;
+}
 .lbcomp {
   display: flex;
   gap: 8px;
@@ -3310,6 +3349,16 @@ kbd {
 
 .crow .fmore {
   white-space: nowrap;
+}
+.report-copy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.report-ok {
+  color: var(--sub);
+  font-size: 12px;
 }
 .crow {
   display: flex;
@@ -3747,6 +3796,20 @@ button.fx-bt {
 }
 .fx-bx.c .fx-bt {
   font-weight: 600;
+  color: var(--text);
+}
+.fx-cl,
+.fx-cn {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.fx-cl .lnk {
+  padding: 0 2px;
+}
+.fx-cn {
+  padding-left: 8px;
+  border-left: 2px solid var(--run);
   color: var(--text);
 }
 .fx-m {
@@ -5742,6 +5805,21 @@ button.skct[aria-pressed='true'] {
   margin: 4px 2px 0;
   font-size: 12px;
   color: var(--sub);
+}
+.lbnone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lbnone .lbhint {
+  margin: 0;
+}
+.lbnone .refresh {
+  margin-left: 0;
+}
+.lbnone .problem {
+  align-self: stretch;
 }
 
 /* W822: the work screen's shortcuts, one line under the composer. */

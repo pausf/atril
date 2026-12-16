@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LibrettoState, RepoView, UiState } from '../preload/api'
+import type { LibrettoState, RepoView, SpecCheck, UiState } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme } from './mockApi'
 
@@ -25,6 +25,7 @@ const web: LibrettoState = {
   ]
 }
 const lib = (a: ReturnType<typeof mockApi>) => vi.mocked(a.librettoApi)
+const onApi = (): UiState => ({ tutorialSeen: true, theme: 'auto', folded: {}, librettoRepo: 'api' })
 const row = (name: string): HTMLElement => screen.getByText(name).closest('li') as HTMLElement
 const board = { saved: true, account: 'Pau', site: 'https://x.atlassian.net', board: { id: 7, name: 'TEAM' } }
 
@@ -88,6 +89,112 @@ describe('libretto screen', () => {
     expect(await screen.findByText('Este repo no usa Libretto')).toBeTruthy()
     expect(screen.queryByRole('textbox', { name: 'Nueva idea' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Encolar' })).toBeNull()
+  })
+
+  it('a repo without Libretto offers to start it', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } } }, onApi())
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    expect(await screen.findByText('Este repo no usa Libretto')).toBeTruthy()
+    expect(screen.getByText('Crea .agents/ con specs/, changes/ y lessons.md en la raíz del repo, sin hacer commit.')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: 'Nueva idea' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^api/ }).textContent).toBe('apisin Libretto')
+
+    // While main runs it: «Iniciando…», disabled; one call with the picked repo.
+    let answer: () => void = () => undefined
+    const real = lib(api).init.getMockImplementation()!
+    lib(api).init.mockImplementationOnce((id: string) => new Promise((r) => (answer = () => r(real(id)))))
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    const busy = screen.getByRole('button', { name: 'Iniciando…' }) as HTMLButtonElement
+    expect(busy.disabled).toBe(true)
+    expect(lib(api).init).toHaveBeenCalledTimes(1)
+    expect(lib(api).init).toHaveBeenLastCalledWith('api')
+    const reads = lib(api).state.mock.calls.length
+    const counts = lib(api).repos.mock.calls.length
+    await act(async () => answer())
+
+    // Read again: the box and «En cola» show, the button is gone, the chip has Libretto.
+    expect(await screen.findByRole('textbox', { name: 'Nueva idea' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /En cola/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Iniciar Libretto' })).toBeNull()
+    expect(lib(api).state.mock.calls.length).toBeGreaterThan(reads)
+    expect(lib(api).repos.mock.calls.length).toBeGreaterThan(counts)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^api/ }).textContent).toBe('apinada en marcha'))
+  })
+
+  it('an Iniciar Libretto answer after a repo change is dropped', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos: [repo('web'), repo('api'), repo('ops')], libretto: { web, api: { none: true }, ops: { none: true } } }, onApi())
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    let answer: (v: { error: string; detail: string; fix: 'terminal' }) => void = () => undefined
+    lib(api).init.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    expect(screen.getByRole('button', { name: 'Iniciando…' })).toBeTruthy()
+    // Another repo before the answer: not busy there, and the late refusal shows nowhere.
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    const fresh = (await screen.findByRole('button', { name: 'Iniciar Libretto' })) as HTMLButtonElement
+    expect(fresh.disabled).toBe(false)
+    const reads = lib(api).state.mock.calls.length
+    await act(async () => answer({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' }))
+    expect(lib(api).init.mock.calls).toEqual([['api']])
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(lib(api).state.mock.calls.length).toBe(reads)
+
+    // Back to the first repo before its answer: still a stale answer, dropped.
+    let again: (v: { error: string; detail: string; fix: 'terminal' }) => void = () => undefined
+    lib(api).init.mockImplementationOnce(() => new Promise((r) => (again = r)))
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    expect(((await screen.findByRole('button', { name: 'Iniciar Libretto' })) as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => again({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // A Problem already on screen goes when another repo is picked.
+    lib(api).init.mockResolvedValueOnce({ error: 'Libretto no ha podido empezar en este repo.', detail: 'x', fix: 'terminal' })
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^ops/ }))
+    await screen.findByRole('button', { name: 'Iniciar Libretto' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a failed Iniciar Libretto is a problem with its fix', async () => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } } }, onApi())
+    const terminal = vi.mocked(api.ws.terminal)
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    lib(api).init.mockResolvedValueOnce({ error: 'Libretto no ha podido empezar en este repo.', detail: 'libretto: this project already consolidates elsewhere: specs/', fix: 'terminal' })
+    await user.click(await screen.findByRole('button', { name: 'Iniciar Libretto' }))
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('Libretto no ha podido empezar en este repo.')
+    expect(p.textContent).toContain('El repo sigue sin Libretto.')
+    expect(within(p).getByText('Ver detalle')).toBeTruthy()
+    expect(p.querySelector('code')!.textContent).toBe('libretto: this project already consolidates elsewhere: specs/')
+    // Under the button, which stays.
+    const button = screen.getByRole('button', { name: 'Iniciar Libretto' })
+    expect(button.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(within(p).getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(terminal).toHaveBeenLastCalledWith({ repoId: 'api' })
+
+    // A rejected call: its own sentence, «Volver a intentar» calls init again, the rejection folded.
+    lib(api).init.mockRejectedValueOnce(new Error("Error invoking remote method 'atril:libretto:init': Error: gone"))
+    await user.click(screen.getByRole('button', { name: 'Iniciar Libretto' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No he podido iniciar Libretto.'))
+    const r = screen.getByRole('alert')
+    expect(r.textContent).toContain('El repo sigue sin Libretto.')
+    expect(r.querySelector('code')!.textContent).toBe('gone')
+    lib(api).init.mockResolvedValueOnce({ error: 'No encuentro el comando libretto en este Mac.', detail: 'spawn libretto ENOENT', fix: 'terminal' })
+    const calls = lib(api).init.mock.calls.length
+    await user.click(within(r).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(lib(api).init.mock.calls.length).toBe(calls + 1))
+    expect(lib(api).init).toHaveBeenLastCalledWith('api')
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('b')!.textContent).toBe('No encuentro el comando libretto en este Mac.'))
+    expect(screen.getByRole('button', { name: 'Iniciar Libretto' })).toBeTruthy()
   })
 
   it('the Libretto screen is reachable and keeps its repo', async () => {
@@ -296,5 +403,143 @@ describe('libretto screen', () => {
     const starts = lib(api).start.mock.calls.length
     await user.click(within(within(row('add-discounts')).getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
     await waitFor(() => expect(lib(api).start.mock.calls.length).toBe(starts + 1))
+  })
+})
+
+describe('spec check', () => {
+  const finds: SpecCheck = {
+    orphans: ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts', 'i.ts', 'j.ts'],
+    unproven: [{ capability: 'mr', file: '.agents/specs/mr/spec.md', criteria: ['M2 Hace algo.', 'M3 Hace otra cosa.'] }],
+    notEars: [{ capability: 'foo', file: '.agents/changes/foo/proposal.md', criteria: ['F1 it opens…'] }]
+  }
+  const remote = (m: string): Error => new Error(`Error invoking remote method 'atril:x': Error: ${m}`)
+  const start = async (o: Parameters<typeof mockApi>[0] = {}) => {
+    const user = userEvent.setup()
+    const api = mockApi({ repos, libretto: { web, api: { none: true } }, ...o })
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    await screen.findByText('add-discounts')
+    return { user, api }
+  }
+  const check = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Comprobar specs' }))
+
+  it('the check specs button is only for a repo that follows Libretto', async () => {
+    const { user } = await start({ libretto: { web, api: { none: true }, empty: { queued: [], inFlight: [] } }, repos: [...repos, repo('empty')] })
+    expect(screen.getByRole('button', { name: 'Comprobar specs' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^empty/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Comprobar specs' })).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await screen.findByText('Este repo no usa Libretto')
+    expect(screen.queryByRole('button', { name: 'Comprobar specs' })).toBeNull()
+  })
+
+  it('the spec check says its findings in words', async () => {
+    const { user, api } = await start({ librettoSpecs: finds })
+    await check(user)
+    await screen.findByText('Archivos que ninguna spec gobierna: 10')
+    expect(lib(api).specs).toHaveBeenCalledWith('web')
+    expect(screen.getByRole('button', { name: 'Abrir h.ts' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Abrir i.ts' })).toBeNull()
+    expect(screen.getByText('y 2 más')).toBeTruthy()
+    expect(screen.getByText('Criterios sin Proof: 2')).toBeTruthy()
+    expect(screen.getByText('mr')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' })).toBeTruthy()
+    expect(screen.getByText('M3 Hace otra cosa.')).toBeTruthy()
+    expect(screen.getByText('Criterios que no se pueden fallar: 1')).toBeTruthy()
+    expect(screen.getByText('F1 it opens…')).toBeTruthy()
+    expect(screen.queryByText('Las specs están al día')).toBeNull()
+    // Only the kinds that have entries.
+    lib(api).specs.mockResolvedValueOnce({ orphans: [], unproven: [], notEars: finds.notEars })
+    await check(user)
+    await waitFor(() => expect(screen.queryByText(/^Archivos que ninguna/)).toBeNull())
+    expect(screen.queryByText(/^Criterios sin Proof/)).toBeNull()
+    expect(screen.getByText('Criterios que no se pueden fallar: 1')).toBeTruthy()
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await check(user)
+    await screen.findByText('Las specs están al día')
+    lib(api).specs.mockResolvedValueOnce({ none: true })
+    await check(user)
+    await screen.findByText('Este repo todavía no tiene specs que comprobar.')
+    expect(screen.queryByText('Las specs están al día')).toBeNull()
+  })
+
+  it('a file in the spec check is revealed from main', async () => {
+    const { user, api } = await start({ librettoSpecs: finds })
+    await check(user)
+    await user.click(await screen.findByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' }))
+    expect(lib(api).openFile).toHaveBeenCalledWith('web', '.agents/specs/mr/spec.md')
+  })
+
+  it('a missing ripgrep offers to install it', async () => {
+    const { user, api } = await start({ librettoSpecs: { error: 'No puedo comprobar las specs: falta ripgrep.', cant: 'spec-drift lo necesita para leer el repo.', detail: 'rg missing', fix: 'ripgrep' } })
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('No puedo comprobar las specs: falta ripgrep.')
+    expect(p.textContent).toContain('spec-drift lo necesita para leer el repo.')
+    await user.click(within(p).getByRole('button', { name: 'Instalar ripgrep' }))
+    expect(vi.mocked(window.atril.installTool)).toHaveBeenCalledWith('rg')
+    // Terminal refusing to open is said, not swallowed.
+    vi.mocked(window.atril.installTool).mockResolvedValueOnce({ error: 'osascript failed' })
+    await user.click(within(p).getByRole('button', { name: 'Instalar ripgrep' }))
+    await waitFor(() => expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('osascript failed'))
+    lib(api).specs.mockResolvedValueOnce({ error: 'No puedo comprobar las specs: falta ripgrep.', cant: 'x', fix: 'ripgrep' })
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Volver a intentar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy())
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+    await screen.findByText('Las specs están al día')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a failed spec check is a problem with a retry', async () => {
+    const { user, api } = await start({ librettoSpecs: { error: 'spec-drift ha fallado.', cant: 'Las specs siguen sin comprobar.', detail: 'boom', fix: 'retry' } })
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.textContent).toContain('Las specs siguen sin comprobar.')
+    expect(p.querySelector('code')!.textContent).toBe('boom')
+    lib(api).specs.mockResolvedValueOnce({ clear: true })
+    await user.click(within(p).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('Las specs están al día')
+  })
+
+  it('a rejected spec check retries', async () => {
+    const { user, api } = await start()
+    lib(api).specs.mockRejectedValueOnce(remote('EPIPE'))
+    await check(user)
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('No he podido comprobar las specs.')
+    expect(p.textContent).toContain('Las specs siguen sin comprobar.')
+    expect(p.querySelector('code')!.textContent).toBe('EPIPE')
+    await user.click(within(p).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('Las specs están al día')
+    expect(lib(api).specs).toHaveBeenCalledTimes(2)
+  })
+
+  it('the spec check waits while it runs', async () => {
+    let done: (r: SpecCheck) => void = () => undefined
+    const { user } = await start({ librettoSpecs: () => new Promise<SpecCheck>((r) => (done = r)) })
+    await check(user)
+    const busy = await screen.findByRole('button', { name: 'Comprobando specs…' })
+    expect((busy as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => done({ clear: true }))
+    await screen.findByText('Las specs están al día')
+    expect((screen.getByRole('button', { name: 'Comprobar specs' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('the spec check forgets on another repo', async () => {
+    let done: (r: SpecCheck) => void = () => undefined
+    const apiLib: LibrettoState = { queued: [], inFlight: [] }
+    const { user } = await start({ libretto: { web, api: apiLib }, librettoSpecs: (id) => (id === 'web' ? Promise.resolve(finds) : new Promise<SpecCheck>((r) => (done = r))) })
+    await check(user)
+    await screen.findByText('Criterios sin Proof: 2')
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await waitFor(() => expect(screen.queryByText('Criterios sin Proof: 2')).toBeNull())
+    // A check still running for api answers after the person went back to web: it never shows.
+    await check(user)
+    await user.click(screen.getByRole('button', { name: /^web/ }))
+    await screen.findByText('add-discounts')
+    await act(async () => done({ none: true }))
+    expect(screen.queryByText('Este repo todavía no tiene specs que comprobar.')).toBeNull()
+    expect(screen.queryByText('Criterios sin Proof: 2')).toBeNull()
   })
 })
