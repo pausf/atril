@@ -801,3 +801,13 @@ spec-reviewer: a criterion left the last-segment rule, the separator left behind
 
 ## 2026-12-09 · current-box-closes · 6→7
 Reviewer found nothing (8 cited proofs, 75 tests in 17 files). Drive: a temp git repo + hand-written repos.json/workspaces.json in ATRIL_HOME, Escape to close the first-run tour, then the work's row by its branch name; the work reads «parado» (no tmux), the panel still shows the boxes.
+
+## 2026-12-09 · agent-going-round · 4→5
+spec-reviewer: three different «working» conditions for the line and the notice, an unsaid first-pass rule, and the pause mark writing no hook event so the feed would keep «Atascado». Also: Claude Code's current hooks fire `PostToolUseFailure`, not `PostToolUse`, for a failed Bash, so A3's «✗ … falló» and W292's `fail` had never fired on real failures. Rule: before leaning on a hook field, read the hooks reference for which event carries it.
+
+## 2026-12-09 · agent-going-round · 6→7
+work-reviewer: the pause clause had no proof (fixed by watching `paused/`, test seen red without the watch), the header's other states were untested, and one failure reported through both events would count twice (fixed with `tool_use_id`). The branch had gone stale against origin/main (one conflict in `WorkspaceList.tsx`). Under load the full suite then caught two feed passes racing (the older finished last and re-emitted the gone line): `createActivity` now runs one pass at a time.
+
+## 2026-12-09 · agent-going-round · real app
+The first photo showed the row's «Pausar» squeezed to «P…» while jsdom passed: a button beside an ellipsised text needs `flex-shrink: 0`. A hand-seeded `ATRIL_HOME` plus `tmux -L <name> new-session` per record (pane ids into `workspaces.json`) gave live «trabajando» rows; `timeout` is not installed, `perl -e 'alarm N; exec @ARGV'` bounds `pnpm -s dev`. Landing: `git rm -r` the change folder only after the commit that holds its last edit.
+

@@ -529,7 +529,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota'
+export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Aviso {
@@ -674,7 +674,7 @@ export interface StatusApi {
   onOpen(cb: (id: string) => void): () => void
 }
 
-export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks'
+export type ActivityKind = 'prompt' | 'read' | 'edit' | 'run' | 'fail' | 'search' | 'agent' | 'tool' | 'says' | 'asks' | 'stuck'
 
 export interface ActivityLine {
   /** Epoch seconds. */

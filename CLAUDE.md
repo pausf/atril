@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`spec-check-button` (9 Dec, W950–W963): Libretto's «Comprobar specs» runs the bundled `spec-drift --trace`/`--ears` from main
-and lists orphans, criteria without `Proof:` and non-EARS ones with a Finder button per file, or «Las specs están al día»; failures are Problems (ripgrep installs from Terminal).
+`agent-going-round` (9 Dec, idea «Avisar si un agente da vueltas», W930–W935): the same failing Bash 3 times in a row (hook memory from
+`PostToolUseFailure`, now registered) puts «Atascado en <cmd>» with «Pausar» on the row and header, and one `stuck` notice on the «Te pregunta» row.
 
 ## Next
 
