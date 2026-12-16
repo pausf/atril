@@ -859,3 +859,15 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-16 · merged-cleanup · 4→5
+spec-reviewer: W1207 promised eight things (scope, triggers, queue, the close path, the push, the re-list) with two proofs; `kept` on a work whose folder later went would have said «Su carpeta sigue aquí» forever; `failed` claimed the session was already stopped while `removeWorkspace` refuses before the kill in four cases; the reaper's test had no importable seam; `test/**` and `vitest.config.ts` belonged to no capability. Settled: W1207 split into W1207 and W1211 with a tested `createSweeper` and a named ceiling for the triggers, a sweep drops `kept` from a gone folder, `failed` says nothing about the session, `reapTestServers` lives in test-helpers, `Governs:` gained both paths.
+
+## 2026-12-16 · merged-cleanup · 6
+The default-socket guard first went into `tmuxArgs()` and the full gate failed 14 tests that drive tmux functions through fake runners and start no process. A guard against reaching a server belongs where the process would start (`run`), not where the arguments are built. Its own red run (guard removed) then created a real server: the test points `TMUX_TMPDIR` at a temp folder and kills that folder's server in `finally`, so a broken guard can never reach the person's tmux.
+
+## 2026-12-16 · merged-cleanup · real app
+A temp `ATRIL_HOME` seeded with two `merged: true` worktree records on a scratch repo with a bare origin is enough to see the launch sweep for real: the clean one became a history line, the dirty one showed its reason in «Terminados», and «Volver a comprobar» after `git checkout -- a.txt` closed it too; both branches stayed.
+
+## 2026-12-16 · merged-cleanup · 6→7
+work-reviewer: `removeWorkspace` wrote back a records snapshot read before a seconds-long `git worktree remove`; harmless behind a click, a record-loser once a sweep reaches it unasked at launch. And one unreadable ignored folder threw out of the whole sweep, so no work got its reason. Both fixed, each seen red first. Lesson: a path that only a person could reach becomes concurrent the day a timer calls it; re-check its read-modify-writes and its throws then.

@@ -72,7 +72,7 @@ export async function writeRecords(workspaces: WorkspaceRecord[]): Promise<void>
 }
 
 /** W300, W302: origin's default branch after a fetch (or as last fetched); null without origin or any of its refs. */
-async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
+export async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
   if ((await run('git', ['-C', path, 'remote', 'get-url', 'origin'])).code !== 0) return null
   const fetched = (await run('git', ['-C', path, 'fetch', 'origin'], { timeoutMs: 15_000 })).code === 0
   const head = await run('git', ['-C', path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'])
@@ -427,7 +427,8 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
   // W95: read before the folder and the transcript list go; written only once the removal got through.
   const entry = await historyEntry(rec, run)
   const done = async (): Promise<RemoveResult> => {
-    await writeRecords(records.filter((r) => r.id !== id))
+    // Re-read: the removal takes seconds, and a work opened or marked meanwhile must keep its record.
+    await writeRecords((await readRecords()).filter((r) => r.id !== id))
     await dropFiles(id)
     await appendHistory(entry).catch(() => undefined)
     return { ok: true }

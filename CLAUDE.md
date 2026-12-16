@@ -8,8 +8,9 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`merged-cleanup` (16 Dec, W1200–W1211): a merged worktree work closes by itself (its session ends, `git worktree remove`
+without `--force`, branch kept) once HEAD is in the default branch, it is clean, has no ignored files of its own, is on a
+branch and its agent is stopped; otherwise «Terminados» says why. Tests cannot reach the default tmux socket.
 
 ## Next
 

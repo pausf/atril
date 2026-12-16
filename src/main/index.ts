@@ -51,7 +51,7 @@ import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoReques
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
 import { proposeStart, start } from './jira/start'
-import type { Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, StartIssue, StartRequest } from '../preload/api'
+import type { Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, RemoveResult, StartIssue, StartRequest } from '../preload/api'
 import { createSkill, readSkillFile, saveSkill } from './skills/edit'
 import { createPlugins } from './skills/plugins'
 import { listSkills } from './skills/read'
@@ -69,6 +69,7 @@ import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
+import { createSweeper } from './cleanup'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
@@ -568,11 +569,15 @@ app.whenReady().then(async () => {
     },
     closable
   })
+  // W1211: set once «Cerrar trabajo»'s path exists, below.
+  let sweep: (only?: string) => Promise<void> = async () => undefined
   const tell = (p: Promise<Aviso[]>): void =>
     void p
       .then((added) => {
-        // W306: whatever the notice's own route, a merged MR marks its work.
-        void markMergedFrom(added, closable).catch(() => undefined)
+        // W306: whatever the notice's own route, a merged MR marks its work; W1211 then sweeps it.
+        void markMergedFrom(added, closable)
+          .then(() => (added.some((a) => a.kind === 'merged') ? sweep() : undefined))
+          .catch(() => undefined)
         return notifier.notify(added)
       })
       .catch(() => undefined)
@@ -878,7 +883,9 @@ app.whenReady().then(async () => {
   }
   // W178: between «Cerrar» and its record's removal, a stopped agent is not news.
   const closingIds = new Set<string>()
-  ipcMain.handle('atril:ws:remove', async (e, id: string) => {
+  const pushHistory = (): void => void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
+  // W1211: «Cerrar trabajo» and the merged sweep close a work the same way.
+  const closeWork = async (id: string): Promise<RemoveResult> => {
     closingIds.add(id)
     pty.detach(id)
     flow.forget(id)
@@ -888,9 +895,15 @@ app.whenReady().then(async () => {
       void pushNext()
     })
     // W96: a removal that got through has appended its line.
-    if ('ok' in r) void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
+    if ('ok' in r) pushHistory()
     return r
-  })
+  }
+  ipcMain.handle('atril:ws:remove', (_e, id: string) => closeWork(id))
+  sweep = createSweeper(closeWork, pushHistory, run)
+  ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
+  // W1211: at launch and every 5 minutes, which picks up an agent that stopped since.
+  void sweep()
+  setInterval(() => void sweep(), 5 * 60_000)
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))

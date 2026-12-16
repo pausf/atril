@@ -196,7 +196,8 @@ const api: AtrilApi = {
     remove: (id) => ipcRenderer.invoke('atril:ws:remove', id),
     forget: (id) => ipcRenderer.invoke('atril:ws:forget', id),
     reopen: (id, more) => ipcRenderer.invoke('atril:ws:reopen', id, more),
-    terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target)
+    terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target),
+    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id)
   },
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),

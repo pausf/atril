@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
@@ -31,7 +31,33 @@ export function makeRegisteredRepo(home: string, id = 'demo'): string {
   return root
 }
 
-export const tmuxSock = (): string => `atril-test-${Math.random().toString(36).slice(2, 10)}`
+/** W1210: the run's pid in the name lets the next run's setup reap what a killed run left. */
+export const tmuxSock = (): string => `atril-test-${process.env['ATRIL_TEST_RUN'] ?? process.pid}-${Math.random().toString(36).slice(2, 10)}`
+const pidAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+/** W1210: kills the test servers of runs whose pid is gone, and those of `own`; old-format sockets are never touched. */
+export function reapTestServers(own?: number): void {
+  const dir = join(process.env['TMUX_TMPDIR'] ?? '/tmp', `tmux-${process.getuid?.() ?? 0}`)
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(/^atril-test-(\d+)-/.exec(name)?.[1])
+    if (!pid || (pid !== own && pidAlive(pid))) continue
+    killTmux(name)
+    // A killed server can leave its socket file behind.
+    rmSync(join(dir, name), { force: true })
+  }
+}
 export const killTmux = (sock: string): void => {
   try {
     execFileSync('tmux', ['-L', sock, 'kill-server'], { stdio: 'ignore' })
