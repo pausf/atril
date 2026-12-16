@@ -574,6 +574,10 @@ A work whose agent has stopped reads as stopped everywhere it is shown: its side
 - Pressing it runs `libretto init` in that repo and nothing else; on success the screen reads the repo again and shows its (empty) queue.
 - A failure shows as a Problem under the button: what happened, that the repo is still without Libretto, «Abrir en Terminal» and the CLI's own words folded.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+The bundled review-work skill writes the settled findings of the cold reviewer into the change document, in the one shape the Libretto panel reads (flow-status W1100).
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1260,6 +1264,11 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** `bocetos/` (local-only, Pau's checkout); bundling the `libretto` binary; committing the created files; the workspace panel's and the «Todos» cards' «sin Libretto»; the repo chips' text (W111); any Claude call.
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+**In:** `resources/libretto/skills/review-work/SKILL.md` (a step in Step 4, the Output, its version).
+**Out (named):** a section for old-layout changes with no `proposal.md`; the work-reviewer agent (it still writes nothing); the upstream Libretto repo.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1737,6 +1746,10 @@ Texts through `t()`.
 - No Claude call (CLAUDE.md «Quota»); the CLI runs only on the person's click.
 - Texts through `t()`, English key, Spanish in `src/preload/i18n-es.ts`; colours only as tokens.
 - Tests run `libretto init` only in a temp git repo under a temp `ATRIL_HOME`, never in a real one; the failure cases use a fake `libretto` on a test-only PATH.
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- The reviewer subagent still writes nothing: the section is review-work's write, as its lessons entry is.
 
 ## Prior decisions
 
@@ -4337,6 +4350,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) a Problem already shown, then another repo: no assertion? → A: added to «an Iniciar Libretto answer after a repo change is dropped» (it passed at once: the reset effect already cleared it).
 - Q: (work-reviewer) api → ops → api while init runs: the id guard let the late answer through? → A: yes, seen red; the guard is now a press counter bumped on every repo change, so any repo change drops the answer (assumed).
 
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- (2026-12-14, reviewer-findings) review-work writes `## Review findings` at the end of `proposal.md` once its fix pass ends: one `- fixed:|stopped:|not ours: <finding> — <what was done>` line per finding in the order they came back, or `Nothing found.` (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5796,3 +5813,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1043** While a work is selected and its flow names a change, the palette shall list the action «Copiar informe» («Copy report»; either language's words find it, W741) after W740's actions and before the works; with no work selected, or a selected work whose flow names no change, it is not listed. Running it shall show that work on Trabajo in «Uno», as opening its palette item does, open the panel drawer on a narrow window (W521), switch the panel to its Libretto tab and copy exactly as W1042's button does, whose «Copiado» or problem then shows on the «Cambio:» line; while a copy waits, running it still shows the work, the drawer and the tab but asks nothing more. Ceiling: one test holds a case per clause.
   Proof: src/renderer/flow/report.test.ts the palette copies the selected work's report on its panel
+
+### Reviewer findings (reviewer-findings, 14 dic 2026)
+
+- **W1103** The bundled `resources/libretto/skills/review-work/SKILL.md` shall contain, verbatim, the sentence «Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:` or `- not ours:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.»; and it shall carry a fenced block whose first line is `## Review findings` and whose body, without its fence lines, W1100's parser reads as three findings, `fixed`, `stopped` and `not ours` in that order.
+  Proof: src/renderer/flow/findings.test.ts the bundled review-work skill writes the section the panel reads

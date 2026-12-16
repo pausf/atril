@@ -8,11 +8,11 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`work-report` (13 Dec, W1040–W1043, F32/W55 amended): «Copiar informe» on the panel's «Cambio:» line (or palette)
-copies a Markdown report: outcomes, criteria, proofs, boxes, commits, the Out text. Built in main, no Claude.
+`reviewer-findings` (14 Dec, W1100–W1103): review-work writes `## Review findings` at the end of `proposal.md`
+(`- fixed:|stopped:|not ours:` lines or `Nothing found.`); the Libretto panel lists them with «arreglado/parado/no era nuestro».
 
-Before it, `init-libretto` (13 Dec, W1060–W1063, W103 amended): a repo without Libretto offers «Iniciar Libretto», which runs the
-person's own `libretto init` (login PATH; Atril bundles no binary) and re-reads; a failure is a Problem with Terminal.
+Before it, `work-report` (13 Dec, W1040–W1043, F32/W55 amended): «Copiar informe» on the panel's «Cambio:» line (or palette)
+copies a Markdown report: outcomes, criteria, proofs, boxes, commits, the Out text. Built in main, no Claude.
 
 ## Next
 

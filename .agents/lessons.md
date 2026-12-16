@@ -838,3 +838,9 @@ work-reviewer: three W1040 clauses (spec files in name order, a `#` line ends a 
 
 ## 2026-12-13 · work-report · real app
 Driven over CDP with a hand-seeded `ATRIL_HOME` (one stopped record on a scratch repo with a proposal, two commits): «Copiado» beside the button and `pbpaste` held the whole report. The palette run could not be driven: ⌘K is a native menu accelerator that CDP key presses never reach, so a palette proof stays in jsdom. Save and restore the person's clipboard around a drive that writes it.
+
+## 2026-12-14 · reviewer-findings · 4→5
+spec-reviewer found W1103 asking the parser to read an example the parser by contract ignores (fenced lines), «nothing found» meaning any unparsed section, the `##` spacing differing between the log and W1100, and instruction clauses no test could fail on. Settled: the test parses the fenced block's body, «nothing found» needs the `Nothing found.` line, the instruction is pinned as one verbatim sentence. Lesson: when a proof reads a document through the same parser, check the parser's own exclusions first.
+
+## 2026-12-14 · reviewer-findings · 6
+Mounting a second panel section with the same `key={workspaceId}` as its sibling made React keep the old AssumedDecisions across a work switch (assumed.test.ts went red). Fixed with a distinct key. Lesson: sibling sections keyed by the same id need their own prefix.
