@@ -263,6 +263,15 @@ describe('tutorial', () => {
     })
     expect(await reach()).toBe('Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.')
     cleanup()
+    // The quota comes back while the step is up: the text follows it.
+    let push: (u: unknown) => void = () => undefined
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} }, {
+      usage: { get: async () => ({ error: 'sin sesión', detail: 'x', fix: 'claude' }), onChange: (cb: (u: unknown) => void) => ((push = cb), () => undefined), fix: vi.fn() }
+    })
+    expect(await reach()).toMatch(/^Abajo va tu cuota de Claude/)
+    act(() => push({ fiveHour: { pct: 10, resetsAt: null }, sevenDay: { pct: 20, resetsAt: null } }))
+    await waitFor(() => expect(tip().querySelector('p')!.textContent).toMatch(/^Abajo ves cuánto llevas gastado de Claude/))
+    cleanup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
     expect(await reach()).toMatch(/^Abajo ves cuánto llevas gastado de Claude/)
   })

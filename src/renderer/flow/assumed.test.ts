@@ -204,7 +204,7 @@ describe('assumed decisions', () => {
   })
 
   it('each panel section shows once across refreshes and leaves with its work', async () => {
-    // W1140: a work in Construir with assumed decisions, findings and new tests; ten 3-s ticks; then another work.
+    // W1140: a work in Construir with a big branch, assumed decisions, findings and new tests; ten 3-s ticks; then another work.
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       const text = `${LOG}\n## Review findings\n\n- fixed: a finding.\n`
@@ -213,7 +213,7 @@ describe('assumed decisions', () => {
           workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)],
           states: { aaaaaaa1: 'working', aaaaaaa2: 'working' },
           flow: { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } },
-          boxes: { total: 3, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] },
+          boxes: { total: 450, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] },
           tests: { files: [{ path: 'src/a.test.ts', seen: 'green' }] },
           docs: docs(text)
         },
@@ -221,6 +221,7 @@ describe('assumed decisions', () => {
       )
       vi.mocked(api.flowApi.docs).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? docs(text) : null))
       vi.mocked(api.flowApi.tests).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? { files: [{ path: 'src/a.test.ts', seen: 'green' }] } : null))
+      vi.mocked(api.flowApi.boxes).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? { total: 450, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] } : { total: 3, boxes: [] }))
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
       render(createElement(App))
       await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -228,7 +229,7 @@ describe('assumed decisions', () => {
       await section()
       for (let i = 0; i < 10; i++) await act(async () => void vi.advanceTimersByTime(3000))
       const count = (sel: string) => document.querySelectorAll(sel).length
-      expect([count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([1, 1, 1])
+      expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([1, 1, 1, 1])
       expect(screen.getAllByText('2 decisiones asumidas')).toHaveLength(1)
 
       // «Vale» takes its decision's only row.
@@ -238,9 +239,9 @@ describe('assumed decisions', () => {
 
       // Another work: none of PF-1's sections remain.
       await user.click(screen.getByRole('button', { name: /^PF-2/ }))
-      await waitFor(() => expect([count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0]))
+      await waitFor(() => expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0, 0]))
       for (let i = 0; i < 3; i++) await act(async () => void vi.advanceTimersByTime(3000))
-      expect([count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0])
+      expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0, 0])
     } finally {
       vi.useRealTimers()
     }
