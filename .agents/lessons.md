@@ -859,3 +859,12 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-16 · qa-blockers · 4→5
+spec-reviewer: W646 and W23 still said the opposite of the change (Deny on 2, 25 steps); W523 left open whether the other step names stay in the accessibility tree; the word cut returned 41 characters for a long first word and said nothing about the `-n` suffix; `Date.now()` can repeat, so two reopens in one millisecond kept the terminal's key. Settled: both amended, names clipped like `.sr-only`, `cut` with a fixed formula and the suffix inside the 40, `openedAt = max(now, previous + 1)`. Rule: a change that alters a shown number or key amends every older criterion that names the old one, in the same document.
+
+## 2026-12-16 · qa-blockers · 6→7
+work-reviewer: the B1 test counted three of the four panel sections; the big-branch warning never rendered in its fixture, so its key had no proof. Fixed with a 450-line fixture per work and a count of `.fbig`, seen red by giving it the assumed section's key. Rule: a test for «each section once» renders every section it names, and the mutation that proves it collides two of them.
+
+## 2026-12-16 · qa-blockers · real app
+A fresh worktree's `node-pty` is built for Node, not Electron: every terminal read «No he podido abrir la terminal» until `pnpm run rebuild`. Killing the private tmux server (`tmux -L <name> kill-server`) and pressing «Volver a abrir» reproduces B2 for real: the new server hands out `%0` again.

@@ -8,8 +8,9 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`qa-blockers` (16 Dec, W1140–W1149): the final QA's blockers. The Libretto panel's sections are keyed per work (no
+copies piling up), a reopen stamps `openedAt` so the terminal attaches again, the permission card denies with Esc, the
+tour names eight screens, and twelve polish items (long names cut between words, 900 px layout, dark terminal edge).
 
 ## Next
 
