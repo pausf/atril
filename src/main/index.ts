@@ -29,6 +29,7 @@ import { createMerge } from './forge/merge'
 import { createQaPublish } from './qa-publish'
 import { ocrText } from './qa-pictures'
 import { createQaHosting, splice } from './forge/qa-hosting'
+import { createProofCheck } from './flow/proof'
 import { forgetPlans } from './flow/boxes'
 import { closeQuiet } from './flow/quiet'
 import { createClashWatch, radar } from './radar'
@@ -669,6 +670,10 @@ app.whenReady().then(async () => {
     ...(FAKE_QA_FORGE && fakeQaForge())
   })
   ipcMain.handle('atril:qa:mrFor', (_e, id: unknown) => qaPublish.mrFor(String(id)))
+  // W1131: wiring only; the fake forge's MR 41 when ATRIL_FAKE_QA_FORGE=1.
+  const proofForge = FAKE_QA_FORGE ? fakeQaForge() : { hosting: createQaHosting({ store: secretStore }), target: guards.threadTarget }
+  const proofCheck = createProofCheck({ mrFor: qaPublish.mrFor, target: proofForge.target, readMr: proofForge.hosting.readMr })
+  ipcMain.handle('atril:flow:proof', (_e, id: unknown, fresh: unknown) => (typeof id === 'string' ? proofCheck.proof(id, fresh === true) : null))
   ipcMain.handle('atril:qa:preparePublish', (_e, id: unknown) => qaPublish.preparePublish(String(id)))
   ipcMain.handle('atril:qa:publish', (_e, id: unknown, token: unknown) => qaPublish.publish(String(id), typeof token === 'string' ? token : undefined))
   ipcMain.handle('atril:mr:reply', (_e, url: unknown, threadId: unknown, body: unknown) =>

@@ -86,13 +86,14 @@ const isProblem = (x: object): x is Problem => 'error' in x
 /** W170, W174: the QA result of a work, posted on its own MR when the person presses. */
 export function createQaPublish({ run, last, list, post, now = Date.now, ocr, host, user, hosting, target, home }: Deps) {
   const pictures = createPictures<Extra>({ home, host, user, ocr, now })
-  async function mrFor(id: string): Promise<QaMr> {
+  /** W1131: `fresh` lists the forges again instead of reusing a listing under a minute old. */
+  async function mrFor(id: string, fresh = false): Promise<QaMr> {
     const ws = (await readRecords()).find((r) => r.id === id && r.mode !== 'review')
     if (!ws) return null
     const repo = (await readRepos()).find((r) => r.id === ws.repoId)
     if (!repo) return null
     const kept = last()
-    const lists = kept && now() - kept.at < FRESH_MS ? kept.lists : await list()
+    const lists = !fresh && kept && now() - kept.at < FRESH_MS ? kept.lists : await list()
     const candidates = lists.mine.filter((m) => m.branch === ws.branch).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     for (const m of candidates) if (await remoteNaming(run, repo.path, m.project, new URL(m.url).hostname)) return { url: m.url }
     return null

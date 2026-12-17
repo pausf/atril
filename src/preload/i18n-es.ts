@@ -993,6 +993,11 @@ export const ES: Record<string, string> = {
   'Your agent is still running in tmux: only this view failed.': 'Tu agente sigue en tmux: solo falla esta vista.',
   'Try again': 'Volver a intentar',
   "Could not read this work's new tests.": 'No he podido leer las pruebas nuevas de este trabajo.',
+  'Could not check whether the MR has a proof video.': 'No he podido comprobar si la MR lleva vídeo de prueba.',
+  'The MR has no proof video': 'La MR no lleva vídeo de prueba',
+  'Record the app doing the change (or the tests and lint passing) and link the gif or mp4 under a «Demo» heading in its description.':
+    'Graba la app haciendo el cambio (o los tests y el lint en verde) y enlaza el gif o el mp4 bajo un título «Demo» en su descripción.',
+  'The missing-video warning stays hidden until it can be read.': 'El aviso del vídeo que falta no se ve hasta que se pueda leer.',
   'Its red and green dots stay hidden until they can be read.': 'Sus puntos rojo y verde no se ven hasta que se lean.',
   'New tests': 'Pruebas nuevas',
   'Seen red, then green': 'Vista en rojo y luego en verde',
