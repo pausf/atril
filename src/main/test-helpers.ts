@@ -106,7 +106,8 @@ export async function untilWatched(dir: string, calls: () => number): Promise<vo
   }
   rmSync(probe, { force: true })
   if (calls() === before) throw new Error(`no watcher answered in ${dir}`)
-  for (let last = -1; last !== calls(); ) {
+  for (let last = -1, n = 0; last !== calls(); n++) {
+    if (n === 10) throw new Error(`the watcher in ${dir} never went quiet`)
     last = calls()
     await pause(400)
   }

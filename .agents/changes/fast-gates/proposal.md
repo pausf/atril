@@ -40,7 +40,7 @@ Per file, from a full run with a probe that logged every `child_process` call by
 - Q: Run the steps in parallel? → A: `scripts/check.mjs` starts the two `tsc` projects, eslint and vitest at once, prints each one's time and outcome, and exits non-zero naming every step that failed; `pnpm check` (everything, the gate) and `pnpm check:fast` (typecheck, lint and the `unit` project only: the inner loop); `pnpm test:fast` is the `unit` project alone. `pnpm typecheck`, `lint` and `test` stay as they are (the hooks and `CLAUDE.md`'s `if` use them).
 - Q: The watcher flakes? → A: the probe run went red on `activity.test.ts` «a burst of activity writes refreshes once» (0 refreshes): the same macOS `fs.watch` arming race `flaky-tests` found in the pause test. The two burst tests (`activity`, `status`) start a watcher and write at once; they now go through one helper, `untilWatched(dir, calls)`, which probes the folder until the watcher's refresh count moves, then waits for it to settle. The pause test uses it too. Seen red first: with `watch()` delayed 400 ms in `status.ts`, the old status burst test failed and the new one passed. `subagents.test.ts` writes after `start()` too, but its refresh is not observable without changing the module; left as is (named in Out). A faster gate runs more at once, so it must not lean on luck.
 - Q: Spec review (cold, 17 Dec) → settled:
-  - Counts: `scripts/check.test.ts` starts `node -e`, so it joined `SLOW`: 39 slow files, 135 unit, 174 in all.
+  - Counts: `scripts/check.test.ts` starts `node -e`, so it joined `SLOW`: 39 slow files; with the two new test files, 137 unit, 176 in all (work review, `vitest list --filesOnly` against `git ls-files`).
   - W1321 is read from the config object and `package.json` (the test imports `vitest.config.ts`); worker counts are config values, not observed concurrency.
   - W1322 is per worker: `setupFiles` run before the test file's imports, and the guard replaces the functions on the one shared `node:child_process` module (plus `syncBuiltinESMExports` for named ESM imports), so a library that spawns is refused too. `test/setup.ts` runs first and starts nothing. Promisified `exec` goes through `exec`, refused.
   - W1323: only a failed step's output is shown; `--fast` keeps typecheck and lint and narrows the tests to `unit`.
@@ -97,3 +97,7 @@ The inner loop checks types, lint and the 136 process-free test files in about t
 - [x] 3. `untilWatched` in the three watcher tests and the pause test. Closes: W1324
 - [x] 4. `CLAUDE.md` gates line; lesson with `Check:`.
 - [ ] 5. Video `mutation-proof/fast-gates.mp4`: before (old config) and after timings of the inner loop and the gate.
+
+## Review findings
+
+Work review (cold, 17 Dec): no blocking issue. Fixed: the stale file counts (176 = 137 unit + 39 slow, same set as `git ls-files`); `untilWatched`'s settle loop had no bound (now throws after 10 rounds). Read, not run: `pnpm check` end to end (run in the video).
