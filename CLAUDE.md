@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mutation-testing` (W1315–W1320): `pnpm mutate`; before it `flaky-tests` (W1314), 10/10 runs green.
+`fast-gates` (W1321–W1324): `pnpm check:fast`, a parallel `pnpm check`; before, `mutation-testing`.
 
 ## Next
 

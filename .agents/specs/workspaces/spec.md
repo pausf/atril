@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md stryker.config.json vitest.config.ts scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md stryker.config.json vitest.config.ts scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/** test/** scripts/check.mjs scripts/check.test.ts
 
 ## Vocabulary
 
@@ -600,6 +600,10 @@ A menu action is handled against what is on screen at the moment it arrives; the
 ### Mutation testing (mutation-testing, 17 dic 2026)
 
 A branch can ask whether its tests would notice its own code being wrong: `pnpm mutate` mutates the lines it changed under `src`, runs only the tests that import them, and fails naming each file under the floor and each surviving mutant with the allowlist line that would justify it.
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+The inner loop checks types, lint and the 136 process-free test files in about the time `tsc` takes; the gate still runs all 174 files, typecheck and lint, now side by side; a test file that starts a process cannot hide in the fast project.
 
 ## Scope boundaries
 
@@ -1816,6 +1820,11 @@ Texts through `t()`.
 - Stryker never runs from `pnpm test`, a hook or CI.
 - Reports, incremental file and sandbox live in `.mutation/`, ignored by git.
 - The sandbox runs the same tests: own tmux socket, temp `ATRIL_HOME`, no Claude call.
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+- No new dependency. Every test still runs in `pnpm test` and `pnpm check`.
+- Tests keep their own tmux socket and temp `ATRIL_HOME`; no Claude call.
 
 ## Prior decisions
 
@@ -4555,6 +4564,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: The first proof video's gate read «2 failed | 940 passed» (its filter hid the names)? → A: not reproduced: five full runs after it were green (four alone, one right after a `pnpm mutate`); the video was re-recorded with the names shown (`mutation-testing-gates.mp4`). Open: watched by `fast-gates`, which times every file.
 - Q: Pre-push or pre-commit hook? → A: no: minutes per run; a written gate for changes that touch logic, like the evals are by hand (assumed).
 
+### Fast gates (fast-gates, 17 dic 2026)
+
+- (2026-12-17, fast-gates) Tests that start a process live in the `slow` project, named in `SLOW`; the `unit` project refuses any process start.
+- (2026-12-17, fast-gates) The inner loop is `pnpm check:fast`; the gate before a commit is `pnpm check` (or the three commands), which runs every test.
+- (2026-12-17, fast-gates) `isolate` stays on: sharing module state across files broke 7 tests.
+- (2026-12-17, fast-gates) A test that starts an `fs.watch` and then writes waits for the watcher to answer (`untilWatched`).
+
+#### Decision log, answers as given (2026-12-17)
+- Q: How to split? → A: two vitest projects in `vitest.config.ts`: `unit` (every test file not in `SLOW`) and `slow` (the 38 files that start a process, listed by name in `SLOW`); `unit` runs first with 8 workers, `slow` after with 4 (vitest needs a distinct `sequence.groupOrder` for projects with different worker counts). `pnpm test` runs both: nothing leaves the gate.
+- Q: How does the list stay true? → A: the `unit` project loads `test/no-spawn.ts`, which makes every `child_process` call throw «this test file starts a process: add it to SLOW in vitest.config.ts»; a new or changed test that spawns fails at once in the inner loop instead of slowing it (assumed: a refusal, not a reviewer's eye). A `SLOW` entry that is not a test file fails too.
+- Q: `isolate: false`? → A: no: measured 7 failures from module state shared across files; 2 s is not worth hunting them.
+- Q: Run the steps in parallel? → A: `scripts/check.mjs` starts the two `tsc` projects, eslint and vitest at once, prints each one's time and outcome, and exits non-zero naming every step that failed; `pnpm check` (everything, the gate) and `pnpm check:fast` (typecheck, lint and the `unit` project only: the inner loop); `pnpm test:fast` is the `unit` project alone. `pnpm typecheck`, `lint` and `test` stay as they are (the hooks and `CLAUDE.md`'s `if` use them).
+- Q: The watcher flakes? → A: the probe run went red on `activity.test.ts` «a burst of activity writes refreshes once» (0 refreshes): the same macOS `fs.watch` arming race `flaky-tests` found in the pause test. The two burst tests (`activity`, `status`) start a watcher and write at once; they now go through one helper, `untilWatched(dir, calls)`, which probes the folder until the watcher's refresh count moves, then waits for it to settle. The pause test uses it too. Seen red first: with `watch()` delayed 400 ms in `status.ts`, the old status burst test failed and the new one passed. `subagents.test.ts` writes after `start()` too, but its refresh is not observable without changing the module; left as is (named in Out). A faster gate runs more at once, so it must not lean on luck.
+- Q: The first video showed the gate no faster (131 s vs 132 s): `vitest` ran `unit` then `slow`, one after the other, so the gate was the sum. → A: `check.mjs` runs `vitest --project unit` and `vitest --project slow` as two steps at once; the gate is now as long as `slow` (≈ 100 s). `pnpm test` still runs both in one process, in turn.
+- Q: Spec review (cold, 17 Dec) → settled:
+  - Counts: `scripts/check.test.ts` starts `node -e`, so it joined `SLOW`: 39 slow files; with the two new test files, 137 unit, 176 in all (work review, `vitest list --filesOnly` against `git ls-files`).
+  - W1321 is read from the config object and `package.json` (the test imports `vitest.config.ts`); worker counts are config values, not observed concurrency.
+  - W1322 is per worker: `setupFiles` run before the test file's imports, and the guard replaces the functions on the one shared `node:child_process` module (plus `syncBuiltinESMExports` for named ESM imports), so a library that spawns is refused too. `test/setup.ts` runs first and starts nothing. Promisified `exec` goes through `exec`, refused.
+  - W1323: only a failed step's output is shown; `--fast` keeps typecheck and lint and narrows the tests to `unit`.
+  - W1324: after 5 s with no answer `untilWatched` throws «no watcher answered in <dir>»; «settle» is «the refresh count did not move for 400 ms» (twice the burst's quiet wait). Its proof is the late-armed red above plus the gate runs (the old activity test still passed with its `watch()` delayed, by a path not traced; the status one is the one seen red).
+  - `pnpm mutate` under projects: the Stryker vitest runner loads the same config; checked by a `pnpm mutate --whole` run on `burst.ts` and `paths.ts` (run: Stryker loaded both projects and finished in 11 min at load ~30; `burst.ts` 100%, so its tests ran under `unit`; whole-file `paths.ts` 69.2%, from lines this branch never touched: `--whole` is not the gate, the changed-lines run is, at 80% in `mutation-testing`).
+  - `CLAUDE.md` cap: the gates paragraph is rewritten, not added to (stays ≤ 7000 bytes, W1312).
+  - The video and the «seconds» target are evidence, not criteria: timings are load-bound on this shared Mac (below).
+- Q: Test tmux servers? → A: seen today: seven `tmux -L atril-test-*` servers of this session's interrupted Stryker runs outlived their tests (killed by hand), one from another session has spun at ~90% CPU for a day. Out of scope here (a test-helper teardown change); noted in the report.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6100,3 +6134,14 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/paths.test.ts the user home is HOME when set, else the system one; scripts/mutate.test.ts the tests that stub HOME pass in threads, as Stryker runs them
 - **W1320** `burst` shall run `fn` `wait` ms after the last call of a burst and at least every `maxWait` ms while calls keep coming, counted from the burst's first call; `cancel` shall drop a pending run and start the next burst afresh. Ceiling: one test holds a case per clause.
   Proof: src/main/burst.test.ts a burst of pokes runs once, after the quiet wait or the max wait; src/main/burst.test.ts cancel drops a pending run and the next poke waits in full
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+- **W1321** `vitest.config.ts` shall define a project `unit` (every test file not in `SLOW`, 8 workers, first) and a project `slow` (exactly the files in `SLOW`, 4 workers, after); every `SLOW` entry shall be an existing test file; `pnpm test` shall run both projects and `pnpm test:fast` only `unit`. Ceiling: one test holds a case per clause.
+  Proof: test/no-spawn.test.ts every test file runs in exactly one project and pnpm test runs both
+- **W1322** While a test file in the `unit` project runs, any `child_process` call (`spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync`, `fork`) shall throw an error naming `SLOW` in `vitest.config.ts`.
+  Proof: test/no-spawn.test.ts a unit test that starts a process is refused
+- **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the `unit` and `slow` test projects as separate steps, all at once (with `--fast`, without `slow`), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
+  Proof: scripts/check.test.ts the checks run side by side and a red one fails the whole
+- **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe into that folder until the watcher reacts (at most 5 s), then remove it and let its burst settle.
+  Proof: src/main/activity.test.ts a burst of activity writes refreshes once; src/main/status.test.ts a burst of hook writes refreshes once; src/main/status.test.ts a pause drops the stuck line from the feed without a hook event
