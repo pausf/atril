@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`corrections-as-checks` (17 Dec, W1300–W1313): each lesson links its check (`rules.test.ts` refuses one without);
-hooks, scans and ratchets for CLAUDE.md's rules; `.agents/user-map.md`.
+`flaky-tests` (17 Dec, W1314): one menu subscription through `useEffectEvent`; four load-only flakes were tests
+reading before their write; full suite 10/10 green under load.
 
 ## Next
 

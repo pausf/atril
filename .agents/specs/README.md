@@ -888,5 +888,6 @@ The skills and slash commands the person's Claude Code has at hand, read from th
 - {**W1311** `src/main/index.ts` shall have at most 1106 newlines; `src/preload/api.ts` at most 23 occurrences of `{ error: string }`; `.agents/changes` at most one folder; no two tracked paths under `src` or `scripts` shall differ only by letter case once the extension is dropped. src/main/rules.test.ts the}
 - {**W1312** `CLAUDE.md` shall name `.agents/user-map.md` and `Check:` and stay at most 7000 bytes. src/main/harness.test.ts CLAUDE.md}
 - {**W1313** Under vitest, `claude` found first on `PATH` shall be a double that exits 97 saying «the real claude is refused in tests», unless a test puts its own fake first. src/main/rules.test.ts a}
+- {**W1314** When a menu action of any kind arrives after a render has committed to the DOM and before React has run that render's passive effects, the App shall handle it against that render's state (a ⌘1 with the rows on screen opens the first row); the App shall subscribe to menu actions once for its life. src/renderer/focus.test.ts a}
 
 [full spec](workspaces/spec.md)
