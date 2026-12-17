@@ -74,6 +74,8 @@ export const ES: Record<string, string> = {
   'It repeats itself: looks like a loop': 'Se repite: parece un bucle',
   'On: {box}': 'Va por: {box}',
   'Waiting for a background shell': 'Esperando a una shell en segundo plano',
+  'Blocked: the MR has no proof video': 'Bloqueado: la MR no lleva vídeo de prueba',
+  'Blocked: it would delete an uncommitted change': 'Bloqueado: borraría un cambio sin commit',
   '✎ editable · Claude has finished': '✎ editable · Claude ha terminado',
   'Decided: {detail}': 'Decidió: {detail}',
   'Asks you: may it use {detail}?': 'Te pregunta: ¿Puede usar {detail}?',

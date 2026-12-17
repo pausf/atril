@@ -75,9 +75,31 @@ the work it happened in.
   are Atril's deliberate differences (Reading). If wrong: those two need an upstream change first.
 - Q: (fork) one approach? → A: plugin hooks file for the guard + Atril's own PreToolUse asking the same guard for the
   line (assumed); the losers are under the Approach's table. If wrong: register in `$ATRIL_HOME/hooks.json` instead.
+- Q: (spec-reviewer) W1402 replaces A2's line? → A: A2 is amended: «Ejecutando …» unless W1402 says blocked (assumed).
+- Q: (spec-reviewer) in an automatic work Atril's hook asks before `gh pr create`/`git push` (W59) while the guard blocks
+  the same call? → A: a call the guard refuses gets no `ask` from Atril (W1406): asking the person about a call that is
+  refused anyway is a question for nothing (assumed).
+- Q: (spec-reviewer) the 5 s wait? → A: kept: both hooks run in parallel and Claude Code waits for both, so Atril's
+  check costs about what the guard costs (the same binary, same input); 5 s caps a hung CLI far below Claude Code's
+  own hook timeout (assumed). Risk row added.
+- Q: (spec-reviewer) a `fail` block line feeds W292's `fail` memory? → A: yes, intended: a refused call repeated
+  across stops is the same «it keeps failing» signal W292 exists for (assumed).
+- Q: (spec-reviewer) «containing the word»? → A: anywhere in the command text, as a whole word
+  (`\b(?:gh|glab|git|rm)\b`): `docker run --rm` and `git status` ask the guard; a cheap superset, the guard decides (assumed).
+- Q: (spec-reviewer) W1404 against which copy? → A: the working tree of `~/gitrepos/libretto-automata`, which was on
+  `main` a6151ef, clean, at sync time; the kept two files get W1405 (assumed).
+- Q: (spec-reviewer) W1400 restated W29 and «writes on every bundle» had no failing run? → A: the `agentArgv` part is
+  dropped (W29 owns it); the write is named as a ceiling: seen in the sync (rerunning the script left no diff) (assumed).
+- Q: (spec-reviewer) nothing proves a real Claude Code loads `hooks/hooks.json`? → A: ceiling named in W1400 and an
+  untested line in CLAUDE.md; the video's fake claude runs both registered commands as the docs say Claude Code does (assumed).
+- Q: (spec-reviewer) a person who ran `libretto guard install` too? → A: two identical refusals; accepted, out (assumed).
+- Q: (spec-reviewer) the QA agent's blocks? → A: refused by the plugin, not shown on the work (it has no Atril hook,
+  W29 `hooks: false`); out (assumed).
 - Q: tests touch the real `libretto`? → A: no: a fake `libretto` script on a temp PATH or in a temp plugin root
   (assumed). The real binary is driven only in the proof video, against a fake `gh` that is never reached for
-  `gh pr create`.
+  `gh pr create`. Every test file gets a silent fake first on PATH (`test/setup.ts`), so Atril's hook never reaches the
+  person's own CLI; a tree where `pnpm dist` built `resources/libretto/bin` would run that bundled one instead
+  (accepted: its push rule reads no forge in a test repo without `origin`).
 
 ## Outcomes
 
@@ -91,12 +113,13 @@ the work it happened in.
 
 **In:** `scripts/bundle-libretto.mjs` (write `hooks/hooks.json`, export the hooks object); `resources/libretto/**`
 (the sync and the new `hooks/hooks.json`); `resources/claude-hook.mjs` and `resources/summarise.mjs` (the block
-line); `src/preload/activity-i18n.ts` and `src/preload/i18n-es.ts` (the two English lines); tests
-`src/main/libretto-bundle.test.ts`, `src/main/activity.test.ts`, `src/renderer/activity-i18n` cases where they live.
+line); `src/preload/activity-i18n.ts` and `src/preload/i18n-es.ts` (the two English lines); `test/setup.ts`; tests `src/main/libretto-bundle.test.ts`, `src/main/activity.test.ts`,
+`src/main/agent.test.ts`; `CLAUDE.md` untested line.
 
 **Out:** changing `libretto guard` itself; a new activity kind or icon; a card or notification for a block; the
 guard for OpenCode or Codex sessions; blocking anything in Atril's own hook (the plugin's guard blocks); upstreaming
-the two kept payload differences; a real `claude` run.
+the two kept payload differences; a real `claude` run; showing a QA agent's block; deduplicating a guard the person
+installed in their own settings.
 
 ## Constraints
 
@@ -129,15 +152,21 @@ the two kept payload differences; a real `claude` run.
 
 - **W1400** The bundled plugin shall carry `hooks/hooks.json` holding exactly `{"hooks": {"PreToolUse": [{"matcher":
   "Bash", "hooks": [{"type": "command", "command": GUARD_COMMAND}]}]}}`, equal to what `bundle-libretto.mjs` exports
-  and writes on every bundle, so every `claude --plugin-dir <resources>/libretto` session Atril starts (W29) runs the
-  guard on each Bash call; `agentArgv` keeps `--plugin-dir` for agents with and without `hooks: false`.
+  and writes, so every `claude --plugin-dir <resources>/libretto` session Atril starts (W29) runs the guard on each
+  Bash call. Ceiling: the test holds the committed file and the constant; the script writing it is seen in the sync
+  (a rerun leaves no diff); a real Claude Code loading it is on the untested list.
   Proof: src/main/libretto-bundle.test.ts the bundled plugin registers the libretto guard
 - **W1401** When the guard command runs with a hook payload on stdin, it shall run `${CLAUDE_PLUGIN_ROOT}/bin/libretto
   guard` when that file is executable, else the first `libretto` on PATH, passing stdin through and the guard's
   stderr out; it shall exit 2 when that `libretto` exits 2, and 0 for any other exit or when no `libretto` exists.
   Proof: src/main/libretto-bundle.test.ts the guard command blocks only when libretto says so
   Proof: src/main/libretto-bundle.test.ts the guard command prefers the bundled libretto
-- **W1402** When PreToolUse reports a Bash command containing the word `gh`, `glab`, `git` or `rm` and the hook's
+- **A2** (amended) When PreToolUse reports Read, Edit, Write, Bash, Grep/Glob or Task, the line shall
+  read «Leyendo <file>», «Editando <file>», «Escribiendo <file>», «Ejecutando <first 60 chars of
+  the command>», «Buscando <pattern>» or «Lanzando un subagente: <first 80 characters of the
+  description>», except a Bash call W1402 reads as blocked; any other tool shall show its name.
+  Proof: src/main/activity.test.ts summarises each tool
+- **W1402** When PreToolUse reports a Bash command whose text holds `gh`, `glab`, `git` or `rm` as a whole word and the hook's
   `libretto` (W1401's order, `<resources>/libretto` as the plugin root) answers `guard` for that payload with exit 2
   within 5 s, the activity line shall read «Bloqueado: la MR no lleva vídeo de prueba» when its stderr mentions
   `## Demo`, else «Bloqueado: borraría un cambio sin commit», kind `fail`, in place of A2's «Ejecutando …»; any other
@@ -152,6 +181,12 @@ the two kept payload differences; a real `claude` run.
   `skills/record-work/forge.md`, `skills/build-and-check/SKILL.md` and `skills/write-spec/SKILL.md` shall be
   byte-identical to Libretto's copy when the maintainer's checkout is present.
   Proof: src/main/libretto-bundle.test.ts the synced skills match libretto
+- **W1405** The bundled `skills/find-work/tracker.md` shall use the example key `WEB-1234`, and the bundled
+  `skills/review-work/SKILL.md` shall carry Atril's `## Review findings` section.
+  Proof: src/main/libretto-bundle.test.ts the bundle keeps atril's own two payload files
+- **W1406** If W1402 reads a PreToolUse Bash call as blocked, then the hook shall not print W59's `ask` for it, even in
+  an automatic work; a call it lets through still gets the `ask` as before.
+  Proof: src/main/agent.test.ts a request the guard refuses is not asked about
 
 ## Approach
 
@@ -201,6 +236,8 @@ is generated by `bundle-libretto.mjs`, committed. Blast radius: `scripts/bundle-
 | Old `libretto` without `guard` | exit 1 → 0 (W1401 case). |
 | A real Claude Code's shell differs from `sh` | The command is POSIX sh; untested with a real Claude Code (accepted, on the untested list). |
 | The two parallel guard runs disagree (push rule reads the forge) | Accepted, Prior decisions ceiling. |
+| Atril's check hangs | `spawnSync` timeout 5 s, then the usual line; the guard runs in parallel and costs the same. |
+| Tests reach the person's own `libretto` | A silent fake first on PATH in `test/setup.ts`. |
 | A re-bundle reverts the two kept files | Named in Prior decisions; W1404 only pins the five. |
 
 ### Validation and rollback
@@ -215,6 +252,6 @@ Atril asks the guard a second time instead of trusting a Post event: none fires 
 
 ## Checklist
 
-- [ ] 1. Payload sync from Libretto `main` (five skills byte-identical, two kept files restored) and `hooks/hooks.json` generated by `bundle-libretto.mjs`, with its guard command, tests first and seen red · Closes: W1400, W1401, W1404
-- [ ] 2. Atril's PreToolUse hook asks the guard and writes the block line, localised, tests first and seen red · waits on box 1 · Closes: W1402, W1403
-- [ ] 3. Gates; real-app video of a fake claude firing the hooks into a block; gates video; `## Demo` markdown; cold work-reviewer; lessons; land · waits on box 2 · Closes: W1400–W1404 (evidence)
+- [x] 1. Payload sync from Libretto `main` (five skills byte-identical, two kept files restored) and `hooks/hooks.json` generated by `bundle-libretto.mjs`, with its guard command, tests first and seen red · Closes: W1400, W1401, W1404, W1405
+- [x] 2. Atril's PreToolUse hook asks the guard (silent fake in test setup), writes the block line, skips the auto `ask` for it, localised, tests first and seen red · waits on box 1 · Closes: A2, W1402, W1403, W1406
+- [ ] 3. Gates; real-app video: a reopened work whose fake claude reads its own `--settings` and `--plugin-dir` and runs both PreToolUse commands for a `gh pr create` without Demo, with the real `libretto`; gates video; `## Demo` markdown; cold work-reviewer; lessons; land · waits on box 2 · Closes: W1400–W1404 (evidence)

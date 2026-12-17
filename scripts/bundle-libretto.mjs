@@ -26,6 +26,14 @@ function assertInside(dir, boundary) {
   }
 }
 
+/**
+ * W1400/W1401: `libretto guard` on every Bash call of any Claude Code that loads this plugin. The plugin's own CLI
+ * (`bin/`, bundled by Atril) first, else PATH's; only its exit 2 blocks, so an old CLI without `guard` or none at all
+ * lets every call through.
+ */
+export const GUARD_COMMAND = 'L="${CLAUDE_PLUGIN_ROOT}/bin/libretto"; [ -x "$L" ] || L=$(command -v libretto) || exit 0; "$L" guard; [ $? -eq 2 ] && exit 2; exit 0'
+export const GUARD_HOOKS = { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: GUARD_COMMAND }] }] } }
+
 /** Empties the payload folder but `bin/`, the CLI build-libretto-bin.mjs puts there (W1145). */
 export function clearPayload(dir) {
   for (const name of readdirSync(dir)) if (name !== 'bin') rmSync(join(dir, name), { recursive: true, force: true })
@@ -78,6 +86,8 @@ function main(ref) {
       join(OUT, '.claude-plugin', 'plugin.json'),
       JSON.stringify({ name: 'libretto', version, description: `Libretto flow, bundled with Atril from ${note}` }, null, 2) + '\n'
     )
+    mkdirSync(join(OUT, 'hooks'), { recursive: true })
+    writeFileSync(join(OUT, 'hooks', 'hooks.json'), JSON.stringify(GUARD_HOOKS, null, 2) + '\n')
     process.stdout.write(`bundled libretto ${note} into ${OUT}\n`)
   } finally {
     rmSync(stage, { recursive: true, force: true })

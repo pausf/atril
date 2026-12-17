@@ -881,3 +881,11 @@ work-reviewer: the script's direct-run block (the `LIBRETTO_SRC` override and th
 
 ## 2026-12-17 · bundle-libretto-cli · real app
 A reopened work's pane (fake claude on the recipe's fake shell, on a tmux server started earlier with `/usr/bin:/bin`) printed `command -v libretto` → `resources/libretto/bin/libretto`, ahead of Pau's own `~/.local/bin/libretto` in `which -a`. Hiding `footer.foot` with `page.addStyleTag` keeps the real quota out of the video without cropping.
+
+## 2026-12-17 · session-guard · 4→5
+spec-reviewer: W1402 replaced A2's line without amending A2; in an automatic work Atril's own hook would have asked the person about a `gh pr create` the guard refuses in the same instant (W59 vs the guard); a `fail` block line silently feeds W292's repeat memory; the bundle test restated W29. Settled: A2 amended, no `ask` for a refused call (W1406), the W292 effect stated. Rule: a new verdict on a hook event names every other output the same hook already writes for that event.
+Check: src/main/agent.test.ts [a request the guard refuses is not asked about]
+
+## 2026-12-17 · session-guard · 6
+Making Atril's hook ask `libretto` put every test file one PATH lookup away from Pau's own CLI, and a global fake in `test/setup.ts` that answered everything turned `it.runIf(libretto --help)` on and broke the real-init test. The fake answers only `guard` and hands other subcommands to the next `libretto` on PATH with its own folder removed. Rule: a test double put on PATH for every file forwards what it does not fake.
+Check: src/main/libretto.test.ts [the real libretto init bootstraps a temp repo]
