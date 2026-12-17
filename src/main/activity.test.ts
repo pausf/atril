@@ -237,7 +237,9 @@ describe('activity', () => {
     const ws = await open(fire([['Stop', { transcript_path: path }]]), 'feat/s')
     const got = await until(() => lines(ws.session), (l) => l.length === 1)
     expect(got[0]?.text).toBe('Claude dice: Tests en verde, todo listo.')
-    expect(stateFile(ws.session)).toMatchObject({ state: 'done', text: 'Claude dice: Tests en verde, todo listo.' })
+    // The hook writes the activity line before the state file: wait for the state's own write.
+    const state = await until(() => stateFile(ws.session), (f) => f !== undefined)
+    expect(state).toMatchObject({ state: 'done', text: 'Claude dice: Tests en verde, todo listo.' })
   })
 
   it('activity file stays bounded', async () => {

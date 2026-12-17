@@ -463,11 +463,15 @@ describe('answers', () => {
     expect(sent.map((x) => x.at(-1))).toEqual(['1', 'Enter'])
 
     // The hook moved on: the agent left the prompt, whatever the pane shows.
+    // The move is written once the Enter went out, not on a clock: a slow tmux used to let the timer win.
     for (const after of [{ state: 'working', at: 2 }, { state: 'needs-you', at: 3, kind: 'turn-end' }]) {
       wait(deaf.session, perm)
-      const moved = setTimeout(() => wait(deaf.session, after), 120)
-      expect(await answerLanded(deaf.id, { allow: true }, run, fast)).toEqual({ ok: true })
-      clearTimeout(moved)
+      const moves: Runner = async (cmd, args, opts) => {
+        const r = await run(cmd, args, opts)
+        if (args.includes('send-keys') && args.at(-1) === 'Enter') wait(deaf.session, after)
+        return r
+      }
+      expect(await answerLanded(deaf.id, { allow: true }, moves, fast)).toEqual({ ok: true })
     }
 
     // The pane changed after the keys: the agent took them.
@@ -1311,6 +1315,15 @@ describe('an agent going round', () => {
     await activity.start()
     try {
       expect(seen.at(-1)).toBe('stuck')
+      // macOS arms fs.watch some time after watch() returns, and a write before that is never reported: probe until
+      // the watcher answers, so the pause below is written to a watcher that is listening.
+      const passes = vi.spyOn(activity, 'refresh')
+      const probe = join(home, 'paused', 'probe')
+      for (let n = 0; passes.mock.calls.length === 0 && n < 50; n++) {
+        writeFileSync(probe, String(n))
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      rmSync(probe)
       writeFileSync(join(home, 'paused', ws.session), '')
       expect(await until(() => seen.at(-1), (k) => k !== 'stuck', 5000)).not.toBe('stuck')
     } finally {

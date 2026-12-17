@@ -243,10 +243,10 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       setFocus: vi.fn(),
       setOverview: vi.fn(),
       setBig: vi.fn(),
-      onAction: (cb: (a: MenuAction) => void) => {
+      onAction: vi.fn((cb: (a: MenuAction) => void) => {
         menu = cb
         return off
-      }
+      })
     },
     doctor: async () => o.doctor ?? [],
     installTool: vi.fn(async () => ({ ok: true as const })),

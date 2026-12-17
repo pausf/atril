@@ -15,6 +15,10 @@ Durable decisions: the three in Prior decisions below
 - Q: Root cause of `focus` and `boxes`? → A: `App.tsx` subscribes to `menu.onAction` inside a `useEffect` whose closure holds `workspaces`, `boxes`, `big`, … and re-subscribes after every render. React commits the rows to the DOM and only later (a scheduler task, not a microtask) runs the passive effect that swaps in the new closure. `findByRole` resolves on the DOM change, the test fires the menu action, and the action lands on the previous render's closure: `workspaces` was `[]` (seen with a probe: «select missed: workspaces in closure 0» in each red run, none in the green ones). Under load the gap is wide enough to hit. It is a real app bug too: a ⌘1 pressed in that gap does nothing. Fix: one subscription for the App's life calling a `useEffectEvent`, which React updates during the commit, before anything can observe the DOM (assumed: React 19.3 ships it stable).
 - Q: Root cause of `status`? → A: the test started a 120 ms timer to write «the hook moved on» when it called `answerLanded`; under load `answerLanded`'s own tmux calls take longer than 120 ms, so the hook file had already moved before the call read the question, and the call refused as not waiting. The move is now written when the spied runner sees the `Enter` key go out: what really makes a hook move.
 - Q: Root cause of `activity`? → A: the hook writes the activity line, then the state file (`resources/claude-hook.mjs`); the test waited for the line and read the state at once. It now waits for the state file as its neighbours do.
+- Q: (spec-reviewer) Only `select`, or every menu action? → A: every kind: `boxes`' `bigCode` flake is the same stale closure, so W1314 covers all of them through one subscription for the App's life, proven twice: the `select` race replayed, and the App calling `menu.onAction` once across renders (which no action kind can bypass).
+- Q: (spec-reviewer) Is `useEffectEvent` really stable in 19.3? → A: yes: `require('react').useEffectEvent` is a function in the installed 19.3.1 and `@types/react` declares it outside the experimental types.
+- Q: (spec-reviewer) The ten runs, under what load, and what if an unrelated test fails? → A: on this Mac with its everyday background load (load average logged before each run); any red, `openmr` or `pause` included, is investigated in this change and the streak restarts from zero. The runs are evidence, not a criterion: the log and the video live in the session's scratchpad (`mutation-proof/`), named in the landing commit's lesson.
+- Q: The streak's run 2 went red on `status.test.ts` «a pause drops the stuck line from the feed without a hook event»: cause? → A: reproduced 1/10 alone under 10 busy loops, then probed: in the red run the `paused` folder's `fs.watch` reported nothing at all for the write, in the green ones it reported it within 12 ms. macOS (FSEvents) arms a watcher some time after `watch()` returns; the test wrote the pause mark right after `start()`. The app writes pause marks long after start, so only the test races. Fix: the test probes the folder until the watcher answers (a spy on `refresh`), then writes the mark; 0/15 red after. Other tests that start a watcher (`activity`, `status.start`, `subagents`, `usage`) did not fail in these runs; left as they are (assumed).
 - Q: Bigger timeouts or retries? → A: no; none of the four is slowness: three read before the thing they read was written, one acted on a closure the DOM had already left behind.
 
 ## Outcomes
@@ -23,7 +27,7 @@ A menu action is handled against what is on screen at the moment it arrives; the
 
 ## Scope
 
-**In:** `src/renderer/App.tsx` (the menu subscription), `src/renderer/focus.test.ts` (new test), `src/main/status.test.ts`, `src/main/activity.test.ts`, `.agents/lessons.md`.
+**In:** `src/renderer/App.tsx` (the menu subscription), `src/renderer/focus.test.ts` (two new tests), `src/renderer/mockApi.ts` (`onAction` becomes a spy), `src/renderer/flow/boxes.test.ts` (unchanged, fixed by W1314), `src/main/status.test.ts`, `src/main/activity.test.ts`, `.agents/lessons.md`.
 **Out (named):** `findings.test.ts` (not reproduced; unchanged); `openmr.test.ts` and `pause.test.ts` (CLAUDE.md's note; not seen in these runs); the other `App.tsx` listeners (they subscribe once and only call setters); vitest pool settings (the `fast-gates` change).
 
 ## Constraints
@@ -39,8 +43,8 @@ A menu action is handled against what is on screen at the moment it arrives; the
 
 ## Verification criteria
 
-- **W1314** When a menu action arrives after a render has committed to the DOM and before React has run that render's passive effects, the App shall handle it against that render's state (a ⌘1 with the rows on screen opens the first row).
-  Proof: src/renderer/focus.test.ts a menu action right after a render reads that render
+- **W1314** When a menu action of any kind arrives after a render has committed to the DOM and before React has run that render's passive effects, the App shall handle it against that render's state (a ⌘1 with the rows on screen opens the first row); the App shall subscribe to menu actions once for its life.
+  Proof: src/renderer/focus.test.ts a menu action right after a render reads that render; src/renderer/focus.test.ts the app listens to the menu once for its life
 ## Approach
 
 `App.tsx`: move the body of the `menu.onAction` callback into `const onMenu = useEffectEvent((a: MenuAction) => …)` and subscribe with `useEffect(() => window.atril.menu.onAction((a) => onMenu(a)), [])`. Tests: the new focus test observes the DOM with a `MutationObserver` and fires `select` in the microtask right after the rows appear, the gap the full suite hit by chance; it fails 3/3 on the old code. `status.test.ts`: a runner that, after passing `Enter` through, writes the moved state. `activity.test.ts`: `until(() => stateFile(…), f => f?.state === 'done')`.
@@ -51,8 +55,13 @@ A menu action is handled against what is on screen at the moment it arrives; the
 
 ## Checklist
 
-- [ ] 1. New focus test red on the old code (3/3), green after `useEffectEvent`. Closes: W1314
-- [ ] 2. `status.test.ts` moves the hook on the sent `Enter`; seen red with a slowed runner on the old version. Keeps: W339
-- [ ] 3. `activity.test.ts` waits for the state file; seen red with a delayed state write. Keeps: the Stop hook's quote
-- [ ] 4. Full suite 10 times in a row, zero failures, recorded (log + video).
-- [ ] 5. Lesson with its `Check:` line.
+- [x] 1. Two focus tests red with `App.tsx` unchanged (the race 3/3; the subscription count above 1), green after `useEffectEvent`. Closes: W1314
+- [x] 2. `status.test.ts` moves the hook on the sent `Enter`; seen red on the old test with a runner that waits 150 ms before each tmux call, green on the new one with the same runner. Keeps: W339
+- [x] 3. `activity.test.ts` waits for the state file; seen red on the old test with a 300 ms busy wait put before the hook's state write (reverted), green on the new one. Keeps: A5
+- [x] 3b. `status.test.ts` «a pause drops the stuck line…» writes the mark once the watcher answers; 1/10 and 1/14 red before, 0/15 after, same load. Keeps: W932
+- [x] 4. Full suite 10 times in a row, zero failures, load logged per run; a red restarts the streak after its cause is fixed. Log and `libretto proof record` video in the scratchpad's `mutation-proof/`.
+- [x] 5. Lesson with `Check: src/renderer/focus.test.ts «the app listens to the menu once for its life»`.
+
+## Review findings
+- fixed: the lesson and its `Check:` line were missing — now in `.agents/lessons.md`
+- not ours: the ten-run streak was left to the log by the brief — `mutation-proof/flaky-tests-10-runs.txt`, 10/10 green at load 21–44

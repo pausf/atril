@@ -1161,3 +1161,11 @@ Check: src/main/rules.test.ts «drives attach verified, film only the window and
 ## 2026-12-17 · corrections-as-checks · 6
 `findings.test.ts` compared the findings section's position with the assumed decisions before that section had loaded, and failed under load. Fixed by waiting for both sections; a flake with a missing wait is a test bug, not machine noise.
 Check: src/renderer/flow/findings.test.ts «the panel lists the review findings with their state»
+
+## 2026-12-17 · flaky-tests · 6
+The «flaky» focus and boxes tests were a real stale closure: `App.tsx` re-subscribed to menu actions in a `useEffect` after each render, and React runs that effect in a later task than the DOM commit, so an action fired as soon as the rows showed hit the previous render's empty list (probe: «select missed: workspaces in closure 0» in every red run). Now one subscription calls a `useEffectEvent`. Rule: an IPC listener that reads render state subscribes once; a flake that only shows under load is a gap someone can hit, not noise.
+Check: src/renderer/focus.test.ts «the app listens to the menu once for its life» · src/renderer/focus.test.ts «a menu action right after a render reads that render»
+
+## 2026-12-17 · flaky-tests · 6
+Three main-side flakes were tests reading before the write they check: a «hook moved on» timer started before `answerLanded` (beaten by slow tmux), a state file read once its sibling activity line existed, and a pause mark written before macOS had armed the folder's `fs.watch` (FSEvents reports nothing written before it is armed). Each was replayed red on purpose (a 150 ms slower runner, a 300 ms delayed hook write, 10 busy loops) before the fix. Rule: wait for the event you check, driven by the action that causes it; after `watch()`, probe until the watcher answers before writing what it must see.
+Check: src/main/status.test.ts «a card answer counts only once the agent leaves the prompt» · src/main/status.test.ts «a pause drops the stuck line from the feed without a hook event» · src/main/activity.test.ts «stop quotes the last thing claude said»
