@@ -884,11 +884,11 @@ A reopened work's pane (fake claude on the recipe's fake shell, on a tmux server
 
 ## 2026-12-17 · session-guard · 4→5
 spec-reviewer: W1402 replaced A2's line without amending A2; in an automatic work Atril's own hook would have asked the person about a `gh pr create` the guard refuses in the same instant (W59 vs the guard); a `fail` block line silently feeds W292's repeat memory; the bundle test restated W29. Settled: A2 amended, no `ask` for a refused call (W1406), the W292 effect stated. Rule: a new verdict on a hook event names every other output the same hook already writes for that event.
-Check: src/main/agent.test.ts [a request the guard refuses is not asked about]
+Check: src/main/agent.test.ts «a request the guard refuses is not asked about»
 
 ## 2026-12-17 · session-guard · 6
 Making Atril's hook ask `libretto` put every test file one PATH lookup away from Pau's own CLI, and a global fake in `test/setup.ts` that answered everything turned `it.runIf(libretto --help)` on and broke the real-init test. The fake answers only `guard` and hands other subcommands to the next `libretto` on PATH with its own folder removed. Rule: a test double put on PATH for every file forwards what it does not fake.
-Check: src/main/libretto.test.ts [the real libretto init bootstraps a temp repo]
+Check: src/main/libretto.test.ts «the real libretto init bootstraps a temp repo»
 
 ## 2026-12-17 · session-guard · real app
 The first recording's hooks wrote `activity/` and `state/` files into Pau's real `~/.atril`: the seed started the recipe's tmux server from the drive script, whose env has no `ATRIL_HOME`, so the agent pane (and every hook it fires) fell back to `~/.atril`. Earlier videos fired no hook and never showed it. Removed the two files (an id no real work has); the seed now starts the server with `ATRIL_HOME` and `ATRIL_TMUX_SOCKET`, and the fake claude refuses to fire hooks without `ATRIL_HOME`. Rule: a recording whose fake agent fires hooks starts its tmux server with the temp `ATRIL_HOME` in its env.
@@ -896,4 +896,4 @@ Check: none — the seed is the caller's code in a scratch drive script; `launch
 
 ## 2026-12-17 · session-guard · 6→7
 work-reviewer: every cited proof passed; it flagged the W1400 untested line and the lessons still uncommitted (they land in the landing commit) and the «a rerun leaves no diff» ceiling as unverified by it. Rerun by hand: `bundle-libretto.mjs main` rewrote only the two files Atril keeps (restored with `git checkout`), `hooks/hooks.json` unchanged. Rule: a ceiling a reviewer cannot run is rerun by the builder and its output named.
-Check: src/main/libretto-bundle.test.ts [the bundle keeps atril's own two payload files]
+Check: src/main/libretto-bundle.test.ts «the bundle keeps atril's own two payload files»
