@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -278,6 +278,22 @@ describe('launchQa', () => {
       // Android: no adb or emulator, then no AVD.
       f.missing = new Set(['emulator'])
       expect(await problem('prb00002')).toEqual({ what: 'Falta el SDK de Android', cant: 'No puedes probar en Android', fix: 'install-android-studio', detail: 'Falta: emulator' })
+      // Not on PATH but in an SDK folder: ANDROID_HOME, ANDROID_SDK_ROOT, then ~/Library/Android/sdk, by full path.
+      const sdk = (root: string, sub: string): string => {
+        mkdirSync(join(root, sub, '..'), { recursive: true })
+        writeFileSync(join(root, sub), '')
+        return root
+      }
+      f.missing = new Set(['adb', 'emulator'])
+      process.env['ANDROID_HOME'] = sdk(mkdtempSync(join(tmpdir(), 'atril-sdk-')), 'platform-tools/adb')
+      expect(await problem('prb00002')).toMatchObject({ detail: 'Falta: emulator' })
+      delete process.env['ANDROID_HOME']
+      process.env['ANDROID_SDK_ROOT'] = sdk(mkdtempSync(join(tmpdir(), 'atril-sdk-')), 'platform-tools/adb')
+      expect(await problem('prb00002')).toMatchObject({ detail: 'Falta: emulator' })
+      delete process.env['ANDROID_SDK_ROOT']
+      sdk(join(process.env['HOME']!, 'Library', 'Android', 'sdk'), 'platform-tools/adb')
+      expect(await problem('prb00002')).toMatchObject({ detail: 'Falta: emulator' })
+      rmSync(join(process.env['HOME']!, 'Library'), { recursive: true })
       f.missing = new Set()
       f.avds = ''
       expect(await problem('prb00002')).toEqual({ what: 'No tienes ningún emulador de Android', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'emulator -list-avds no devolvió ninguno' })

@@ -9,3 +9,6 @@ evals/reports/
 
 # local design sketches, not published
 bocetos/
+
+# mutation testing reports and sandbox (pnpm mutate)
+.mutation/

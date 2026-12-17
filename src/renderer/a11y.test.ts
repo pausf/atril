@@ -87,6 +87,9 @@ describe('keyboard and labels', () => {
     const api = await boot()
     const body = document.querySelector('.body')!
     expect(body.classList.contains('panel-open')).toBe(false)
+    // ⌘L leaves a folded panel folded.
+    act(() => api.menu({ kind: 'focus', target: 'sidebar' }))
+    expect(body.classList.contains('panel-open')).toBe(false)
     let openAtFocus: boolean | null = null
     const watch = (e: Event): void => {
       openAtFocus ??= (e.target as HTMLElement).closest('.col.right') ? body.classList.contains('panel-open') : null
@@ -97,7 +100,6 @@ describe('keyboard and labels', () => {
     expect(openAtFocus).toBe(true)
     expect(body.classList.contains('panel-open')).toBe(true)
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()
-    // ⌘L does not open it.
     act(() => api.menu({ kind: 'focus', target: 'sidebar' }))
     expect(document.activeElement?.closest('.col.left')).not.toBeNull()
   })

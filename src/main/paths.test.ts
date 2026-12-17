@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { atrilHome, resourcesDir } from './paths'
+import { homedir } from 'node:os'
+import { atrilHome, resourcesDir, userHome } from './paths'
 import { claudeConfigPath } from './trust'
 
 const root = join(__dirname, '../..')
-const saved = { home: process.env['ATRIL_HOME'], claude: process.env['ATRIL_CLAUDE_JSON'] }
+const saved = { home: process.env['ATRIL_HOME'], claude: process.env['ATRIL_CLAUDE_JSON'], user: process.env['HOME'] }
 const restore = (name: string, value: string | undefined): void => {
   if (value === undefined) delete process.env[name]
   else process.env[name] = value
@@ -13,6 +14,7 @@ const restore = (name: string, value: string | undefined): void => {
 afterEach(() => {
   restore('ATRIL_HOME', saved.home)
   restore('ATRIL_CLAUDE_JSON', saved.claude)
+  restore('HOME', saved.user)
 })
 
 describe('paths', () => {
@@ -21,6 +23,14 @@ describe('paths', () => {
     delete process.env['ATRIL_CLAUDE_JSON']
     expect(() => atrilHome()).toThrow(/ATRIL_HOME/)
     expect(() => claudeConfigPath()).toThrow(/ATRIL_CLAUDE_JSON/)
+  })
+
+  it('the user home is HOME when set, else the system one', () => {
+    // W1319: os.homedir() ignores a worker thread's own HOME, and Stryker runs vitest in threads.
+    process.env['HOME'] = '/tmp/atril-some-home'
+    expect(userHome()).toBe('/tmp/atril-some-home')
+    process.env['HOME'] = ''
+    expect(userHome()).toBe(homedir())
   })
 
   it('resources resolve packaged and in dev', () => {

@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`flaky-tests` (17 Dec, W1314): one menu subscription through `useEffectEvent`; four load-only flakes were tests
-reading before their write; full suite 10/10 green under load.
+`flaky-tests` (17 Dec, W1314): one menu subscription (`useEffectEvent`); three more flakes were tests
+reading too early; 10/10 full runs green.
 
 ## Next
 
@@ -31,7 +31,6 @@ reading before their write; full suite 10/10 green under load.
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
-- `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - Proof video (W1130): a real MR description with a forge video upload under «Demo».
 
@@ -44,7 +43,8 @@ reading before their write; full suite 10/10 green under load.
 - **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
   each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
 - **Gates:** `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`, all before each commit, behind an `if` that refuses
-  a red commit. `.githooks/pre-commit` runs typecheck and lint (`pnpm run prepare` turns hooks on).
+  a red commit. `.githooks/pre-commit` runs typecheck and lint (`pnpm run prepare` turns hooks on). A change to logic
+  also passes `pnpm mutate` (changed lines, ≥ 80% per file; survivors killed or in `.agents/mutation-allowlist.md`).
 - **Enforced, not written:** `.githooks/pre-push` refuses a push that carries a work identifier (the list is
   `~/.config/atril/work-identifiers.txt`, outside the repo: never copy it here; use example names shop-web, WEB, SHOP,
   PF, OPS, acme). `pnpm build` is denied by the PreToolUse guard registered in `.claude/settings.json`.
@@ -63,7 +63,7 @@ reading before their write; full suite 10/10 green under load.
   the doubles folder (`fakeShell` in `scripts/cdp-record.mjs`), else the real one spends quota.
 - **Recording recipe** (the MR's `## Demo` videos): functional with
   `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
-  drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
+  drive)`: mp4 + gif); terminal of the gates and `pnpm mutate` with `libretto proof record --out x.mp4 -- bash -c '…'`.
   Where each screen, shortcut and selector is: `.agents/user-map.md`. `ffprobe` both.
 - **Errors:** never a bare "error 500". Say what happened, what you can't do because of it, and one button that fixes
   it (Terminal with the command, token page, Settings, "Check again"); the code only under a folded "See detail". Catalog: `bocetos/errores.html`.

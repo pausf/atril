@@ -92,6 +92,14 @@ describe('composer', () => {
     act(() => api.menu({ kind: 'next' }))
     expect(api.statusApi.compose).not.toHaveBeenCalled()
     expect(box().value).toBe('otra')
+
+    // Another textarea with the focus, in no form, is not the composer: ⌘↩ neither sends nor trips on its missing form.
+    const other = document.createElement('textarea')
+    document.body.append(other)
+    other.focus()
+    expect(() => act(() => api.menu({ kind: 'next' }))).not.toThrow()
+    expect(api.statusApi.compose).not.toHaveBeenCalled()
+    other.remove()
   })
 
   it('a gone reply offers to reopen', async () => {
