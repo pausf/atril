@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm check [--fast]: typecheck, lint and the tests side by side (W1323); --fast tests only the unit project.
+// pnpm check [--fast]: typecheck, lint and both test projects side by side (W1323); --fast leaves out the slow project.
 import { spawn } from 'node:child_process'
 import console from 'node:console'
 import process from 'node:process'
@@ -11,7 +11,8 @@ export function steps(fast) {
     { name: 'typecheck node', cmd: ['pnpm', '-s', 'exec', 'tsc', '--noEmit', '-p', 'tsconfig.node.json'] },
     { name: 'typecheck web', cmd: ['pnpm', '-s', 'exec', 'tsc', '--noEmit', '-p', 'tsconfig.web.json'] },
     { name: 'lint', cmd: ['pnpm', '-s', 'lint'] },
-    { name: 'test', cmd: ['pnpm', '-s', 'vitest', 'run', ...(fast ? ['--project', 'unit'] : [])] }
+    { name: 'test unit', cmd: ['pnpm', '-s', 'vitest', 'run', '--project', 'unit'] },
+    ...(fast ? [] : [{ name: 'test slow', cmd: ['pnpm', '-s', 'vitest', 'run', '--project', 'slow'] }])
   ]
 }
 

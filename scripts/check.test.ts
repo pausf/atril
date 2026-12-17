@@ -7,10 +7,13 @@ describe('check', () => {
   it('the checks run side by side and a red one fails the whole', async () => {
     // W1323: typecheck (both projects), lint and the tests; --fast runs only the unit project.
     const all = steps(false)
-    expect(all.map((s) => s.name)).toEqual(['typecheck node', 'typecheck web', 'lint', 'test'])
-    expect(all.find((s) => s.name === 'test')!.cmd).toEqual(['pnpm', '-s', 'vitest', 'run'])
-    expect(steps(true).find((s) => s.name === 'test')!.cmd).toEqual(['pnpm', '-s', 'vitest', 'run', '--project', 'unit'])
-    expect(steps(true).slice(0, 3)).toEqual(all.slice(0, 3))
+    // The two projects run as two steps, so the slow one does not wait for the unit one.
+    expect(all.map((s) => s.name)).toEqual(['typecheck node', 'typecheck web', 'lint', 'test unit', 'test slow'])
+    expect(all.slice(3).map((s) => s.cmd)).toEqual([
+      ['pnpm', '-s', 'vitest', 'run', '--project', 'unit'],
+      ['pnpm', '-s', 'vitest', 'run', '--project', 'slow']
+    ])
+    expect(steps(true)).toEqual(all.slice(0, 4))
 
     // Side by side: three 600 ms steps end in well under 1.8 s.
     const started = Date.now()

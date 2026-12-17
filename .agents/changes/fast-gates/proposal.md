@@ -29,7 +29,7 @@ Per file, from a full run with a probe that logged every `child_process` call by
 |---|---|---|
 | inner loop: `pnpm test:fast` (135 files) | — (no such loop: 171 s) | 21–46 s by load (21 s and 27 s at load 32–34 back to back); the guard costs nothing (A/B: 29–34 s without it at the same load) |
 | `slow` project alone, 4 workers | — | 114 s (6 workers: 113 s, no gain, so 4 stays) |
-| gate `pnpm check` (all side by side) | ≈ 210 s one after the other | 169 s (typecheck 8.6 + 14.0, lint 14.6, test 168.6, overlapping) |
+| gate `pnpm check` (all side by side) | ≈ 210 s one after the other; 132 s in the video at load 16 | first cut (one `vitest` step running both projects in turn): 169 s, and 131 s in a video at load 16, no better than before. So the two projects became two parallel steps: 101 s at load 29 (unit 43 s, slow 101 s, tsc 14 + 23 s, lint 22 s) |
 
 ## Decision log
 
@@ -39,6 +39,7 @@ Per file, from a full run with a probe that logged every `child_process` call by
 - Q: `isolate: false`? → A: no: measured 7 failures from module state shared across files; 2 s is not worth hunting them.
 - Q: Run the steps in parallel? → A: `scripts/check.mjs` starts the two `tsc` projects, eslint and vitest at once, prints each one's time and outcome, and exits non-zero naming every step that failed; `pnpm check` (everything, the gate) and `pnpm check:fast` (typecheck, lint and the `unit` project only: the inner loop); `pnpm test:fast` is the `unit` project alone. `pnpm typecheck`, `lint` and `test` stay as they are (the hooks and `CLAUDE.md`'s `if` use them).
 - Q: The watcher flakes? → A: the probe run went red on `activity.test.ts` «a burst of activity writes refreshes once» (0 refreshes): the same macOS `fs.watch` arming race `flaky-tests` found in the pause test. The two burst tests (`activity`, `status`) start a watcher and write at once; they now go through one helper, `untilWatched(dir, calls)`, which probes the folder until the watcher's refresh count moves, then waits for it to settle. The pause test uses it too. Seen red first: with `watch()` delayed 400 ms in `status.ts`, the old status burst test failed and the new one passed. `subagents.test.ts` writes after `start()` too, but its refresh is not observable without changing the module; left as is (named in Out). A faster gate runs more at once, so it must not lean on luck.
+- Q: The first video showed the gate no faster (131 s vs 132 s): `vitest` ran `unit` then `slow`, one after the other, so the gate was the sum. → A: `check.mjs` runs `vitest --project unit` and `vitest --project slow` as two steps at once; the gate is now as long as `slow` (≈ 100 s). `pnpm test` still runs both in one process, in turn.
 - Q: Spec review (cold, 17 Dec) → settled:
   - Counts: `scripts/check.test.ts` starts `node -e`, so it joined `SLOW`: 39 slow files; with the two new test files, 137 unit, 176 in all (work review, `vitest list --filesOnly` against `git ls-files`).
   - W1321 is read from the config object and `package.json` (the test imports `vitest.config.ts`); worker counts are config values, not observed concurrency.
@@ -77,7 +78,7 @@ The inner loop checks types, lint and the 136 process-free test files in about t
   Proof: test/no-spawn.test.ts every test file runs in exactly one project and pnpm test runs both
 - **W1322** While a test file in the `unit` project runs, any `child_process` call (`spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync`, `fork`) shall throw an error naming `SLOW` in `vitest.config.ts`.
   Proof: test/no-spawn.test.ts a unit test that starts a process is refused
-- **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the tests at once (with `--fast`, the `unit` project only), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
+- **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the `unit` and `slow` test projects as separate steps, all at once (with `--fast`, without `slow`), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
   Proof: scripts/check.test.ts the checks run side by side and a red one fails the whole
 - **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe into that folder until the watcher reacts (at most 5 s), then remove it and let its burst settle.
   Proof: src/main/activity.test.ts a burst of activity writes refreshes once; src/main/status.test.ts a burst of hook writes refreshes once; src/main/status.test.ts a pause drops the stuck line from the feed without a hook event
