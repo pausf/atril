@@ -58,25 +58,44 @@ PATH of the agent sessions Atril starts, and a doctor row when neither exists.
   first on `process.env.PATH` when `<resources>/libretto/bin/libretto` exists; every `run('libretto', …)` then finds
   it first and, without it, the login PATH's (assumed). No call site changes. Rejected: an absolute path at each call
   site: every future call would need to remember it.
-- Q: `LIBRETTO_ROOT`? → A: set to `<resources>/libretto` in `process.env` with the bundled bin, so `libretto wiki` finds a
-  payload on a Mac without Libretto's checkout (assumed). Only when the bundled binary is there: a person's own CLI keeps
-  its own root.
-- Q: how do agent sessions get it? → A: `newSession` passes `-e PATH=<process.env.PATH>` to `tmux new-session`, plus
-  `-e LIBRETTO_ROOT=<value>` when `process.env.LIBRETTO_ROOT` is set; the session environment wins over the server's
-  global one for the respawned agent and every later split, whenever the server started (assumed). PATH is passed
-  even without a bundled binary: the session then gets exactly the login PATH W128 computed, the one Atril itself uses,
-  instead of whatever an older server held. The plugin `bin/` route (Reading) is a second way in, not relied on.
+- Q: `LIBRETTO_ROOT`? → A: the bundled `bin/libretto` is a 3-line `sh` wrapper written by the build script that runs
+  the Go binary beside it (`bin/libretto-automata`) with `LIBRETTO_ROOT` defaulting to the wrapper's parent folder
+  (`resources/libretto`, a full payload), so `libretto wiki` finds a payload on a Mac without Libretto's checkout
+  (assumed). The root travels only with the bundled binary: Atril's `process.env` and its tmux sessions never carry
+  `LIBRETTO_ROOT`, so a person's own CLI in a split pane keeps its own root, and a `LIBRETTO_ROOT` the person set
+  wins over the default. (spec-reviewer: an env-wide root reached the person's own CLI in split panes.)
+- Q: how do agent sessions get it? → A: `newSession` passes `-e PATH=<process.env.PATH>` (when set) to
+  `tmux new-session`; the session environment wins over the server's global one for the respawned agent and every
+  later split, whenever the server started (assumed). PATH is passed even without a bundled binary: the session then
+  gets exactly the login PATH W128 computed, the one Atril itself uses, instead of whatever an older server held. The
+  plugin `bin/` route (Reading) is a second way in, not relied on.
 - Q: the shells of split panes are login shells (`$SHELL -l`)? → A: their rc files may reorder PATH; the bundled folder
   stays on it, maybe after a person's own `libretto`. Accepted (assumed): only someone who installed Libretto
   themselves has another one, and theirs then wins in a hand-opened shell.
-- Q: the doctor row? → A: a fifth tool, `libretto`, checked with `libretto --version`, install
-  `go install github.com/pausf/libretto-automata/cmd/libretto@latest` (Libretto's README) (assumed). With the bundled
-  binary on PATH it answers ok with the bundled version; neither bundled nor PATH → a row like any missing tool. Not a
-  Setup step (`CORE` unchanged): a packaged Atril always carries it, so its absence is a dev or broken-bundle case.
-- Q: `bundle-libretto.mjs` wipes `resources/libretto`? → A: it keeps `bin/` (assumed).
-- Q: prove the script without packaging? → A: the arch plan and the commands it runs are a pure function tested in
-  vitest; the real Go build is run by hand into a temp folder and the binary asked `--version`, on video (assumed).
-  `pnpm dist` is not run (the guard denies `pnpm build`; the `.dmg` is already on the untested list).
+- Q: the doctor row? → A: a fifth tool after `jira`, `libretto`, checked with `libretto --version` through the same
+  `check` as the others (missing, a failing version command and the 5-s timeout give the same rows W21 gives), install
+  `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto`
+  (assumed): Libretto's README command, then a link in `~/.local/bin`, which W128 always puts on PATH, so the
+  recheck finds it (`~/go/bin` is not on W128's list). It needs Go; without it Terminal says `go: command not found`,
+  as `brew` missing does for the tmux row. W21 and W98 are amended; W70 follows W21's list unchanged. With the bundled
+  binary on PATH the row answers ok with the bundled version. Not a Setup step (`CORE` unchanged): a packaged Atril
+  always carries it, so its absence is a dev or broken-bundle case.
+- Q: `bundle-libretto.mjs` wipes `resources/libretto`? → A: it keeps `bin/`: the wipe becomes an exported
+  `clearPayload(out)` that removes every entry but `bin`, and the script runs its work only when executed directly, so
+  the test imports it (assumed).
+- Q: `pnpm dist` without Go or without the Libretto checkout? → A: it fails, naming what is missing, before
+  `electron-vite build` (assumed): an app without its CLI is the case this change removes. The source defaults to
+  `~/gitrepos/libretto-automata` and `LIBRETTO_SRC` overrides it.
+- Q: dev mode? → A: a dev Atril uses `resources/libretto/bin/libretto` too when someone built it there (the default
+  `--out`), even over the person's own `libretto` (assumed): dev runs what the app will ship; `rm -r
+  resources/libretto/bin` goes back to the PATH one. Nothing builds it by itself.
+- Q: W128 and the init-libretto decisions («Atril bundles none», «the person's own `libretto init` from the login
+  PATH»)? → A: W128 is amended to add the bundled folder in front; those two decisions are superseded (Prior decisions).
+- Q: the tmux floor for `new-session -e`? → A: tmux 3.0 (2019) added `-e`; older tmux would fail every session. Risk
+  accepted (assumed): Homebrew has shipped 3.x for years and the doctor does not check versions for any tool.
+- Q: prove the script without packaging? → A: the arch plan, the final placement (one file copied or `lipo`), the
+  0755 modes and the wrapper are tested with a fake `exec`; the real Go build is run by hand into a temp folder and the
+  binary asked `--version`, on video (assumed). `pnpm dist` is not run (the `.dmg` is already on the untested list).
 
 ## Outcomes
 
@@ -85,9 +104,9 @@ PATH of the agent sessions Atril starts, and a doctor row when neither exists.
 
 ## Scope boundaries
 
-**In:** `scripts/build-libretto-bin.mjs` (new) and its test; `scripts/bundle-libretto.mjs` (keep `bin/`);
+**In:** `scripts/build-libretto-bin.mjs` (new) and `scripts/build-libretto-bin.test.ts` (new); `scripts/bundle-libretto.mjs` (keep `bin/`);
 `package.json` (`dist`); `.gitignore`; `src/main/login-path.ts` (`useBundledLibretto`); `src/main/index.ts` (startup);
-`src/main/tmux.ts` (`new-session -e`); `src/main/doctor.ts`; `src/main/libretto.ts` (comment); tests
+`src/main/tmux.ts` (`new-session -e`); `src/main/doctor.ts`; `src/main/libretto.ts` (comment); `src/main/agent.ts` (none expected); tests
 `src/main/login-path.test.ts`, `src/main/tmux.test.ts`, `src/main/doctor.test.ts`, `src/main/packaging.test.ts`;
 `.agents/specs/workspaces/spec.md` Governs (the new script, `scripts/bundle-libretto.mjs`, `package.json`, `.gitignore`);
 `CLAUDE.md` «Last landed» and the untested line for `pnpm dist`.
@@ -103,37 +122,63 @@ Windows/Linux.
 
 ## Prior decisions
 
-- 2026-12-17: the Libretto CLI ships inside Atril at `resources/libretto/bin/libretto`, built at package time, never
-  committed (assumed).
+- 2026-12-17: the Libretto CLI ships inside Atril at `resources/libretto/bin/` (a wrapper `libretto` and the Go binary
+  `libretto-automata`), built at package time, never committed (assumed).
 - 2026-12-17: Atril sessions get Atril's PATH through `tmux new-session -e PATH=…`, whatever server they land on (assumed).
+- 2026-12-17: supersedes init-libretto's «Atril bundles no binary» and «the person's own `libretto init` from the login
+  PATH»: `initLibretto` runs whichever `libretto` comes first on Atril's PATH, the bundled one when it exists (assumed).
 
 ## Verification criteria
 
-- **W1140** `scripts/build-libretto-bin.mjs [--out <dir>]` shall build Libretto's CLI from `~/gitrepos/libretto-automata`
-  by running, for each arch in `electron-builder.config.cjs`'s `mac.target` (deduplicated, `x64` mapped to Go's
-  `amd64`), `make -C <source> build BIN=<stage>/libretto-<arch>` with `GOOS=darwin`, `GOARCH=<arch>` and
-  `CGO_ENABLED=0`, then put one arch's file, or `lipo -create` of two or more, at `<out>/libretto` (default
-  `resources/libretto/bin`) with mode 0755; `pnpm dist` shall run it before `electron-vite build`; `.gitignore` shall
-  ignore `resources/libretto/bin/`; `scripts/bundle-libretto.mjs` shall keep `resources/libretto/bin` when it rewrites
-  the payload. Ceiling: the plan (arches and commands) is a pure function under test; the real Go build is run by
-  hand into a temp folder and its `--version` shown on video.
+- **W1140** `scripts/build-libretto-bin.mjs [--out <dir>]` shall build Libretto's CLI from `$LIBRETTO_SRC`, else
+  `~/gitrepos/libretto-automata`, by running, for each arch in `electron-builder.config.cjs`'s `mac.target`
+  (deduplicated, `x64` mapped to Go's `amd64`), `make -C <source> build BIN=<stage>/libretto-<goarch>` with `GOOS=darwin`,
+  `GOARCH=<goarch>` and `CGO_ENABLED=0`; then put that one file, or `lipo -create -output` of two or more, at
+  `<out>/libretto-automata` (default `<repo>/resources/libretto/bin`) and write `<out>/libretto`, an `sh` wrapper that
+  runs `<out>/libretto-automata` with every argument and `LIBRETTO_ROOT` set to `<out>`'s parent unless already set;
+  both files mode 0755. If the source folder has no `Makefile` or `go` is not on PATH, it shall exit non-zero naming
+  which, before building anything.
   Proof: scripts/build-libretto-bin.test.ts the build plan follows the mac targets
+  Proof: scripts/build-libretto-bin.test.ts the wrapper runs the binary beside it with the payload as root
+  Proof: scripts/build-libretto-bin.test.ts a missing source or go stops before building
+- **W1145** `.gitignore` shall ignore `resources/libretto/bin/`, and `clearPayload(out)` in `scripts/bundle-libretto.mjs`
+  (what it runs before copying the payload) shall remove every entry of `out` but `bin`.
+  Proof: src/main/packaging.test.ts the bundled libretto is built at package time and never committed
+  Proof: scripts/build-libretto-bin.test.ts rewriting the payload keeps the built cli
+- **W98** (amended) The repository shall hold an `electron-builder.config.cjs` asking for `dmg` and `zip` for `arm64` with
+  `appId`, `productName: Atril`, the icon `build/icon.icns`, `extraResources` copying `resources` flat into the
+  resources dir, `asarUnpack` covering `node-pty`, `hardenedRuntime: true`, `entitlements` and
+  `entitlementsInherit` at `build/entitlements.mac.plist` (holding `allow-jit`, `allow-unsigned-executable-memory`
+  and `disable-library-validation`), `notarize: false`, and `identity` equal to `ATRIL_SIGN_IDENTITY` when set and
+  `"-"` when not; `package.json` shall pin `electron-builder` to an exact version and its `dist` script shall run
+  `node scripts/build-libretto-bin.mjs`, then `electron-vite build`, then `electron-builder` (W1140). One test holds a
+  case per clause; it proves the config text, never a built app.
   Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
+- **W128** (amended) When Atril starts, main shall set its PATH, before the doctor or any agent runs, to the PATH printed by the person's `$SHELL -ilc` between two markers, then `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and the PATH it was launched with, each folder once, in that order; if the shell fails, prints no markers or has not answered in 3 s, then the same list without the shell's part. Then W1141 puts the bundled Libretto folder in front when it exists.
+  Proof: src/main/login-path.test.ts the shell's path comes first and nothing repeats
+  Proof: src/main/login-path.test.ts a silent or slow shell still adds the usual folders
 - **W1141** When `<bin>/libretto` exists, `useBundledLibretto(env, bin)` shall put `<bin>` first on `env.PATH` (any other
-  copy of it removed) and set `env.LIBRETTO_ROOT` to `<bin>`'s parent; main calls it on `process.env` with
-  `<resources>/libretto/bin` right after W128's `loginPath`, so a `run('libretto', …)` runs the bundled file even when
-  another `libretto` is on the login PATH.
+  copy of it removed) and change nothing else in `env`; main calls it on `process.env` with
+  `join(librettoDir(), 'bin')` right after W128's `loginPath`, so a `run('libretto', …)` runs the bundled file even
+  when another `libretto` is on the login PATH. Ceiling: the call in `index.ts` is seen in the real-app video (the
+  session's `command -v libretto`), not in a unit test.
   Proof: src/main/login-path.test.ts a bundled libretto runs before the one on the PATH
-- **W1142** If `<bin>/libretto` does not exist, `useBundledLibretto` shall leave `env.PATH` and `env.LIBRETTO_ROOT` as they
-  were, so a `run('libretto', …)` runs the login PATH's.
+- **W1142** If `<bin>/libretto` does not exist, `useBundledLibretto` shall leave `env` as it was, so a
+  `run('libretto', …)` runs the login PATH's.
   Proof: src/main/login-path.test.ts without a bundled libretto the one on the PATH runs
-- **W1143** The doctor shall check `libretto` with `libretto --version` (5 s, like the others) after `jira`, with install
-  command `go install github.com/pausf/libretto-automata/cmd/libretto@latest`; when it cannot run (neither bundled nor
-  on PATH) its row is `ok: false` with a `problem` and that install, and `installTool('libretto')` opens it in Terminal.
+- **W21** (amended) If git, tmux, claude, jira or libretto is missing or fails its version command — `-V`
+  for tmux, `version` for jira, `--version` for the rest — then Atril shall
+  name it with its install command — git `xcode-select --install`, tmux `brew install tmux`,
+  claude `curl -fsSL https://claude.ai/install.sh | bash`,
+  jira `brew install ankitpokhrel/jira-cli/jira-cli`,
+  libretto `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto` — and keep the rest of the app working. The doctor lists the five in that order.
+  Proof: src/main/doctor.test.ts names each missing tool with its install command
+- **W1143** With no bundled and no PATH `libretto`, the doctor's `libretto` row shall be `ok: false` with a `problem` and
+  W21's install, and `installTool('libretto')` shall open that command in Terminal as W70 does.
   Proof: src/main/doctor.test.ts a missing libretto is a doctor problem with its install command
-- **W1144** `newSession` shall start the tmux session with `-e PATH=<process.env.PATH>` (when set) and
-  `-e LIBRETTO_ROOT=<process.env.LIBRETTO_ROOT>` (when set), so the agent's pane sees that PATH and root even on a
-  tmux server that started earlier with another environment; `command -v libretto` inside it answers the bundled file.
+- **W1144** `newSession` shall start the tmux session with `-e PATH=<process.env.PATH>` when `PATH` is set, so the agent's
+  pane and a later `splitCommand` pane see that PATH even on a tmux server that started earlier with another
+  environment: `command -v libretto` inside both answers the bundled file.
   Proof: src/main/tmux.test.ts a session sees the bundled libretto first on an older server
 
 ## Approach
@@ -145,11 +190,13 @@ PATH, the same PATH handed to every tmux session with `-e`, and one more doctor 
 
 ### The approach
 
-- `scripts/build-libretto-bin.mjs` exports `plan(config, out, source, stage)` → `{ builds: [{ arch, args, env }], final }`
-  and runs it only when executed directly; tested like `libretto-models.mjs`.
+- `scripts/build-libretto-bin.mjs` exports `macArchs(config)`, `plan({ archs, source, out, stage })` (the `make` runs and
+  the final step), `wrapper()` (the `sh` text) and `buildLibretto({ config, source, out, exec, hasGo })`; it runs only
+  when executed directly; tested like `libretto-models.mjs` with a fake `exec`.
+- `scripts/bundle-libretto.mjs` exports `clearPayload(out)` and runs only when executed directly.
 - `useBundledLibretto(env, bin)` in `login-path.ts`, beside `loginPath`; `index.ts` calls it with
   `join(librettoDir(), 'bin')`.
-- `newSession` adds the `-e` pairs to `new-session`.
+- `newSession` adds `-e PATH=…` to `new-session`.
 - `doctor.ts` gains the `libretto` entry.
 
 ### The alternatives it beat
@@ -164,11 +211,12 @@ PATH, the same PATH handed to every tmux session with `-e`, and one more doctor 
 ### Risks
 
 - A tmux server older than the change keeps its global PATH; `-e` fixes only sessions created from now on.
+- tmux older than 3.0 has no `new-session -e`: every session would fail there.
 - electron-builder signing/exec bit of a non-Electron Mach-O in Resources is unseen until a real `pnpm dist`.
 
 ## Checklist
 
-- [ ] 1. Tests first, seen red: build plan (W1140), packaging (W1140), bundled/PATH (W1141, W1142), doctor (W1143), tmux session (W1144).
-- [ ] 2. `scripts/build-libretto-bin.mjs`, `dist`, `.gitignore`, `bundle-libretto.mjs` keeps `bin/`.
+- [ ] 1. Tests first, seen red: build script (W1140, W1145), packaging (W98, W1145), bundled/PATH (W1141, W1142), doctor (W21, W1143), tmux session (W1144).
+- [ ] 2. `scripts/build-libretto-bin.mjs` with its wrapper, `dist`, `.gitignore`, `clearPayload` in `bundle-libretto.mjs`.
 - [ ] 3. `useBundledLibretto` + startup; `newSession -e`; doctor row.
 - [ ] 4. Gates; Go build by hand into a temp folder + `--version`; real-app video of a session running `command -v libretto`; gates video; cold work-reviewer; lessons; land.
