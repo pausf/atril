@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Runner } from './run'
@@ -24,6 +24,36 @@ afterEach(() => {
 })
 
 describe('tmux', () => {
+  it('a session sees the bundled libretto first on an older server', async () => {
+    // A server started before Atril, with a PATH that has no bundled folder.
+    const tmuxDir = execFileSync('sh', ['-c', 'command -v tmux'], { encoding: 'utf8' }).trim().replace(/\/tmux$/, '')
+    const own = tmp()
+    writeFileSync(join(own, 'libretto'), '#!/bin/sh\necho own\n')
+    chmodSync(join(own, 'libretto'), 0o755)
+    execFileSync('tmux', ['-L', sock, 'new-session', '-d', '-s', 'older', 'sleep', '300'], { env: { ...process.env, PATH: `${own}:/usr/bin:/bin:${tmuxDir}` } })
+    const bundled = join(tmp(), 'bin')
+    mkdirSync(bundled)
+    writeFileSync(join(bundled, 'libretto'), '#!/bin/sh\necho bundled\n')
+    chmodSync(join(bundled, 'libretto'), 0o755)
+    const saved = process.env['PATH']
+    process.env['PATH'] = `${bundled}:${own}:/usr/bin:/bin:${tmuxDir}`
+    try {
+      const tmux = await import('./tmux')
+      const cwd = tmp()
+      await tmux.newSession('lb', cwd, ['sh', '-c', 'command -v libretto > agent.txt; exec sleep 300'])
+      await tmux.splitCommand('lb', cwd, ['sh', '-c', 'command -v libretto > split.txt; exec sleep 300'])
+      const read = async (f: string): Promise<string> => {
+        const until = Date.now() + 3000
+        while (!existsSync(join(cwd, f)) && Date.now() < until) await new Promise((ok) => setTimeout(ok, 50))
+        return readFileSync(join(cwd, f), 'utf8').trim()
+      }
+      expect(await read('agent.txt')).toBe(join(bundled, 'libretto'))
+      expect(await read('split.txt')).toBe(join(bundled, 'libretto'))
+    } finally {
+      process.env['PATH'] = saved
+    }
+  })
+
   it('keys reach a pane that a read-only client watches', async () => {
     // W196: Atril's terminal is `tmux attach -r`; tmux 3.7 then refuses send-keys to that session ("client is read-only").
     const tmux = await import('./tmux')

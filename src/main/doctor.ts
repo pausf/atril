@@ -8,7 +8,13 @@ const TOOLS: ReadonlyArray<{ tool: string; versionArgs: string[]; install: strin
   { tool: 'git', versionArgs: ['--version'], install: 'xcode-select --install' },
   { tool: 'tmux', versionArgs: ['-V'], install: 'brew install tmux' },
   { tool: 'claude', versionArgs: ['--version'], install: 'curl -fsSL https://claude.ai/install.sh | bash' },
-  { tool: 'jira', versionArgs: ['version'], install: 'brew install ankitpokhrel/jira-cli/jira-cli' }
+  { tool: 'jira', versionArgs: ['version'], install: 'brew install ankitpokhrel/jira-cli/jira-cli' },
+  // W1143: ~/.local/bin is always on Atril's PATH (W128); Go's own bin folder is not.
+  {
+    tool: 'libretto',
+    versionArgs: ['--version'],
+    install: 'go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto'
+  }
 ]
 
 /** Installable from the app but not a doctor row: only the spec check needs it (W960). */

@@ -869,3 +869,15 @@ A fresh worktree has no Electron binary (pnpm 11 skips build scripts) and node-p
 ## 2026-12-17 · proof-video · 6→7
 work-reviewer: nothing against the contract; it noted `CLAUDE.md` condensed beyond the recipe (the 7000-byte cap of `harness.test.ts`), the video living outside the checkout, and untested `index.ts` wiring (the real-app video drives it).
 
+
+## 2026-12-17 · bundle-libretto-cli · 4→5
+spec-reviewer: W1140 rested four promises on two proofs and changed W98's pinned `dist` string without amending it; an env-wide `LIBRETTO_ROOT` would have reached the person's own CLI in split panes; the install command put the binary in `~/go/bin`, which W128's PATH never holds, so «Instalar» would fix nothing; W21/W70/W128 and init-libretto's «bundles no binary» were contradicted, not amended. Settled: a wrapper carries the root only with the bundled binary, the install links into `~/.local/bin`, amended criteria. Rule: a new tool row checks that its install lands on a folder W128 puts on PATH.
+
+## 2026-12-17 · bundle-libretto-cli · 6
+The planned `tmux new-session -e PATH=…` was unnecessary: on tmux 3.7b a pane made by `new-session`, `respawn-pane` or `split-window` from outside tmux takes the requesting client's PATH, not the server's global one (tried by hand before writing code). The session test passed with no code and stays as a guard. Rule: before fixing an environment «leak», reproduce it with a two-line shell experiment.
+
+## 2026-12-17 · bundle-libretto-cli · 6→7
+work-reviewer: the script's direct-run block (the `LIBRETTO_SRC` override and the exit code) had no proof, and «never committed» was only a `.gitignore` line, true even for an already tracked file. Added a run of the script as a process and a `git ls-files` assertion. The Approach still promised the dropped `-e`. Rule: a script's `if (main)` block is code too: one test runs it as a process.
+
+## 2026-12-17 · bundle-libretto-cli · real app
+A reopened work's pane (fake claude on the recipe's fake shell, on a tmux server started earlier with `/usr/bin:/bin`) printed `command -v libretto` → `resources/libretto/bin/libretto`, ahead of Pau's own `~/.local/bin/libretto` in `which -a`. Hiding `footer.foot` with `page.addStyleTag` keeps the real quota out of the video without cropping.

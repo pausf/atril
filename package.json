@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "lint": "eslint .",
-    "dist": "electron-vite build && electron-builder --mac",
+    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
     "prepare": "git config core.hooksPath .githooks"
   },
