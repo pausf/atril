@@ -110,7 +110,8 @@ describe('rules', () => {
   })
 
   it('nothing automatic starts the evals', () => {
-    const automatic = tracked.filter((p) => /^(\.githooks|\.claude|\.github)\//.test(p) || (isTest(p) && !p.startsWith('evals/') && p !== 'src/main/rules.test.ts'))
+    // From disk, not git: a new hook or test is caught before it is staged.
+    const automatic = [...files('{.githooks,.claude,.github}/**/*'), ...files('{src,scripts,test}/**/*.test.{ts,tsx}')].filter((p) => p !== 'src/main/rules.test.ts')
     expect(automatic.filter((p) => isFile(p) && read(p).includes('evals/run.mjs'))).toEqual([])
     const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
     expect(Object.entries(scripts).filter(([, cmd]) => cmd.includes('evals/run'))).toEqual([])
@@ -119,9 +120,10 @@ describe('rules', () => {
   it('drives attach verified, film only the window and tests use their own tmux', () => {
     const code = [...files('src/**/*.{ts,tsx}'), ...files('scripts/**/*.{mjs,ts}')].filter((f) => f !== 'src/main/rules.test.ts')
     expect(code.filter((f) => read(f).includes('connectOverCDP'))).toEqual(['scripts/cdp-drive.mjs'])
-    const film = code.flatMap((f) => [...read(f).matchAll(/['"]screencapture['"][^\n]*/g)].map((m) => [f, m[0]] as const))
-    expect(film.filter(([, call]) => !call.includes("'-l")).map(([f]) => f)).toEqual([])
-    const spawns = (f: string): string[] => [...read(f).matchAll(/\(\s*'tmux',\s*\[([^\]\n]*)/g)].map((m) => m[1]!.trim())
+    // Any line that names screencapture, an argv or a shell string alike, must pass -l (one window).
+    const film = code.flatMap((f) => read(f).split('\n').filter((l) => l.includes('screencapture') && !/(^|\s|['"])-l\b/.test(l)).map((l) => `${f}: ${l.trim()}`))
+    expect(film).toEqual([])
+    const spawns = (f: string): string[] => [...read(f).matchAll(/\(\s*['"`]tmux['"`],\s*\[([^\]\n]*)/g)].map((m) => m[1]!.trim().replace(/"/g, "'"))
     const testSide = code.filter((f) => isTest(f) || f === 'src/main/test-helpers.ts')
     expect(testSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith("'-L'")).map((a) => `${f}: ${a}`))).toEqual([])
     const mainSide = code.filter((f) => f.startsWith('src/main/') && !testSide.includes(f))

@@ -248,7 +248,7 @@ Check: src/renderer/components/agentcard.test.tsx «the card says sending until 
 
 ## 2026-11-10 · focus-mode · 6→7
 Reviewer: (1) W78's proof tested only the pure table, not main's wiring — a broken isFocused read or replay would pass. Fixed: `createNotifyGate` holds the wiring and its test proves a quieted entry is never replayed (mutation seen red: gate always showing). (2) asked whether «Volver a» survives leaving Trabajo — decided yes, latent focus, logged. (3) a removed remembered workspace kept `returnTo` set — now cleared when the list loses it. Lesson: when a proof is a pure helper, the wiring around it needs its own seam or it is unproven.
-Check: src/main/focus.test.ts «focus quiets every type only in front»
+Check: none — createNotifyGate is gone from src; the notify wiring in main has no seam a test can reach
 
 ## 2026-11-10 · atomic-records · 6
 A full-run red («Unexpected end of JSON input» in tmux.test.ts) was a real bug, not load: `writeRecords` truncated then wrote workspaces.json while watchers read it. Reproduced 3/3 with a write/read race test; fixed with temp file + rename (and repos.json, same pattern). Lesson: a parse error in a test is evidence of a race in the code, not of a slow machine — reproduce before blaming contention.
@@ -572,7 +572,7 @@ Check: src/main/rules.test.ts «every proof names a test that exists»
 
 ## 2026-11-20 · skills-list · 6→7
 K6's empty-filter and «aún no tiene skills propias» clauses were proven only in uncited tests. Same rule as above. Fixed: folded into «search and filter narrow the cards».
-Check: src/main/rules.test.ts «every proof names a test that exists»
+Check: none — a clause proven only by an uncited test is a judgment the cold spec and work reviews make
 
 ## 2026-11-20 · skills-list · 6→7
 A screen that reloads on a selector change took every reply, so a slow reply for the previous repo could land under the new one. Any `.then(setState)` keyed on a choice drops replies from a superseded choice. Fixed: K11 and its test, forced red without the guard.
@@ -1150,3 +1150,14 @@ Check: none — recording-setup tips, only a real run shows them
 ## 2026-12-17 · proof-video · 6→7
 work-reviewer: nothing against the contract; it noted `CLAUDE.md` condensed beyond the recipe (the 7000-byte cap of `harness.test.ts`), the video living outside the checkout, and untested `index.ts` wiring (the real-app video drives it).
 Check: none — clean review, noted wiring untested by design
+## 2026-12-17 · corrections-as-checks · 4→5
+The cold spec review found every scan would have caught its own test file (it names the strings it hunts), `index.ts`'s ceiling depending on how lines are counted, and colours inside `@media` left undefined. Settled in the decision log before code: the scans skip `rules.test.ts`, lines are newlines, at-rules are descended into.
+Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/renderer/theme.test.ts «colour literals live only in the token blocks»
+
+## 2026-12-17 · corrections-as-checks · 6→7
+The work-reviewer slipped past W1309 with `execSync("screencapture …")` and a double-quoted `"tmux"`, and past W1308 with an untracked hook: a scan that matches one spelling is prose with a regex. Fixed: any line naming screencapture needs `-l`, both quote styles count, hooks and tests are read from disk (each mutation seen red). Two lesson links pointed at a test that guards a neighbour of the lesson; now `none` with the reason.
+Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/main/rules.test.ts «nothing automatic starts the evals»
+
+## 2026-12-17 · corrections-as-checks · 6
+`findings.test.ts` compared the findings section's position with the assumed decisions before that section had loaded, and failed under load. Fixed by waiting for both sections; a flake with a missing wait is a test bug, not machine noise.
+Check: src/renderer/flow/findings.test.ts «the panel lists the review findings with their state»

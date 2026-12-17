@@ -161,9 +161,33 @@ The verbatim-name check on links: without it a `Check:` line is prose again.
 
 ## Checklist
 
-- [ ] Lessons and proofs guard; every lesson linked; the dead citation fixed · Closes: W1300, W1301
-- [ ] User map and its test; CLAUDE.md pointer · Closes: W1302, W1312
-- [ ] Hooks: commit-msg and pre-push remote · Closes: W1303, W1304
-- [ ] Scans: colours, JSX text, secrets, evals, drives, ratchets · Closes: W1305, W1306, W1307, W1308, W1309, W1311
-- [ ] `launch` refuses a worktree without Electron · Closes: W1310, W1313
-- [ ] Videos and `## Demo`
+- [x] Lessons and proofs guard; every lesson linked; the dead citation fixed · Closes: W1300, W1301
+- [x] User map and its test; CLAUDE.md pointer · Closes: W1302, W1312
+- [x] Hooks: commit-msg and pre-push remote · Closes: W1303, W1304
+- [x] Scans: colours, JSX text, secrets, evals, drives, ratchets · Closes: W1305, W1306, W1307, W1308, W1309, W1311
+- [x] `launch` refuses a worktree without Electron · Closes: W1310, W1313
+- [x] Videos and `## Demo`
+
+## Review findings
+- fixed: the scans would have caught their own test file — they skip `rules.test.ts`
+- fixed: `index.ts`'s ceiling depended on how lines are counted — newlines, as `wc -l`
+- fixed: colours inside `@media` were undefined — at-rules are descended into
+- fixed: W1309 passed `execSync("screencapture …")` and a double-quoted `"tmux"` — any line naming screencapture needs `-l`, both quotes count
+- fixed: W1308 missed an untracked hook — hooks and tests are read from disk
+- fixed: two lesson links guarded a neighbour of the lesson — now `none` with the reason
+- not ours: a link is a verbatim `includes`, so a test name kept only in a comment still passes — the contract says «appears verbatim»; parsing `it()` calls is a later step
+- not ours: three lessons with several bullets link the check for one bullet — the rest are judgments with no check
+
+## Lessons inventory
+
+285 lessons after this change: 142 link a test, hook, lint rule or code path; 143 say `none — <why>`. What stays prose, by kind: a cold reviewer's judgment on a contract (spec gaps, wording, scope); one-off decisions and answered questions; things only the real app, a real forge or a real Claude Code show (layout, notifications, selector keys); operator habits outside the repo (stale checkouts, `sd` quirks, reading a gate's exit code); load flakes measured and left; deferred work (one `Problem` type, the notify wiring seam).
+
+## Demo
+
+Terminal of the gates (typecheck, lint, full suite):
+
+![gates](gates.gif)
+
+A lesson planted without `Check:` fails the suite, and passes once linked:
+
+![planted](planted.gif)
