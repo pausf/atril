@@ -42,6 +42,7 @@ export const SLOW = [
   'src/main/subagents.test.ts',
   'src/main/tmux.test.ts',
   'src/main/workspaces.test.ts',
+  'test/tmux-leaks.test.ts',
 ]
 
 // The evals' sample repo and hidden acceptance tests are node:test files for a throwaway repo, not ours.
@@ -60,7 +61,7 @@ export default defineConfig({
       },
       // ponytail: ~10 workers each spawning real git/tmux starved one another (2 s tests took 35 s and timed out);
       // 4 keeps the slowest under 15 s. Tests that open a workspace must never touch the real ~/.claude.json (setup.ts).
-      { extends: true, test: { name: 'slow', include: SLOW, setupFiles: ['./test/setup.ts'], maxWorkers: 4, sequence: { groupOrder: 1 } } }
+      { extends: true, test: { name: 'slow', include: SLOW, setupFiles: ['./test/setup.ts'], globalSetup: ['./test/tmux-leaks.ts'], maxWorkers: 4, sequence: { groupOrder: 1 } } }
     ]
   }
 })

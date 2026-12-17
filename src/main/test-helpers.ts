@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
@@ -31,13 +31,25 @@ export function makeRegisteredRepo(home: string, id = 'demo'): string {
   return root
 }
 
-export const tmuxSock = (): string => `atril-test-${Math.random().toString(36).slice(2, 10)}`
+// W1325: every name goes on this file's list (killMine) and the run's registry (test/tmux-leaks.ts sweeps it).
+const socks: string[] = []
+export const tmuxSock = (): string => {
+  const sock = `atril-test-${Math.random().toString(36).slice(2, 10)}`
+  socks.push(sock)
+  const run = process.env['ATRIL_TEST_RUN']
+  if (run) appendFileSync(join(run, 'sockets'), `${sock}\n`)
+  return sock
+}
 export const killTmux = (sock: string): void => {
   try {
     execFileSync('tmux', ['-L', sock, 'kill-server'], { stdio: 'ignore' })
   } catch {
     /* no server */
   }
+}
+/** W1327: a pending tmux start of a timed-out test can bring a server up after its afterEach; the file's afterAll kills it. */
+export const killMine = (): void => {
+  for (const sock of socks.splice(0)) killTmux(sock)
 }
 export const tmuxOut = (sock: string, ...args: string[]): string =>
   execFileSync('tmux', ['-L', sock, ...args], { encoding: 'utf8' })
@@ -95,16 +107,18 @@ export function workThatMergedMain(onMain: number, own: number): { root: string;
  * probe into `dir` until `seen` says the watcher reacted (at most 5 s), removes it, then waits until `calls` stops
  * moving for 400 ms (twice the burst's quiet wait), so the probe's own refreshes are over before the test writes.
  */
-export async function untilWatched(dir: string, calls: () => number): Promise<void> {
+export async function untilWatched(dir: string, calls: () => number, poke?: (n: number) => void): Promise<void> {
   const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
   mkdirSync(dir, { recursive: true })
   const probe = join(dir, '.watch-probe')
   const before = calls()
   for (let n = 0; calls() === before && n < 50; n++) {
-    writeFileSync(probe, String(n))
+    // W1328: a watcher that only reacts to a domain change gets a `poke` that makes one.
+    if (poke) poke(n)
+    else writeFileSync(probe, String(n))
     await pause(100)
   }
-  rmSync(probe, { force: true })
+  if (!poke) rmSync(probe, { force: true })
   if (calls() === before) throw new Error(`no watcher answered in ${dir}`)
   for (let last = -1, n = 0; last !== calls(); n++) {
     if (n === 10) throw new Error(`the watcher in ${dir} never went quiet`)

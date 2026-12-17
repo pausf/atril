@@ -605,6 +605,10 @@ A branch can ask whether its tests would notice its own code being wrong: `pnpm 
 
 The inner loop checks types, lint and the 136 process-free test files in about the time `tsc` takes; the gate still runs all 174 files, typecheck and lint, now side by side; a test file that starts a process cannot hide in the fast project.
 
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+A test run ends with no tmux server of its own left alive, even when a test failed or timed out with a tmux start still pending that lands before the run's teardown (a start landing after it is a named risk); when one is found at the end, it is killed and the run goes red naming it. Servers the run did not create, the default server and `atril-rec-*` sockets are never touched. The subagents tests wait for their watcher before writing and always close it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1308,6 +1312,11 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** a CLI wrapper (each drive is its own Playwright lines); terminal recordings (Libretto's `libretto proof record`); uploading the video (Libretto's `libretto proof host`, or the forge's own upload); audio; recording anything but Atril's own page.
 
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+**In:** `test/tmux-leaks.ts` (new: the `globalSetup` and its teardown), `test/tmux-leaks.test.ts` (new), `src/main/test-helpers.ts` (`tmuxSock` registers, `killMine`, `untilWatched`'s `poke`), `test/setup.ts` (the per-file `afterAll`), `vitest.config.ts` (`globalSetup` on `slow`), `src/main/subagents.test.ts`, `test/leak-run/` (new: the inner run's config and fixture), `.agents/lessons.md`. `src/main/subagents.ts` does not change.
+`test/setup.ts` is shared by both projects: in `unit` its `afterAll(killMine)` finds an empty list (no test there can call tmux) and does nothing. **Out (named):** deleting the 67,965 stale socket files and killing the 26-hour server (not this run's: reported); `atril-rec-*` sockets (`scripts/cdp-record.mjs` owns their stop); cancelling pending async work inside a timed-out test; the `unit` project.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1825,6 +1834,11 @@ Texts through `t()`.
 
 - No new dependency. Every test still runs in `pnpm test` and `pnpm check`.
 - Tests keep their own tmux socket and temp `ATRIL_HOME`; no Claude call.
+
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- No new dependency. Only `tmux -L <name>` with a name from this run's registry; never `tmux kill-server` without `-L`, never the default server (`rules.test.ts` already refuses an unprefixed test-side tmux call).
+- The registry lives under the OS temp dir and is removed by the teardown.
 
 ## Prior decisions
 
@@ -4589,6 +4603,23 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   - The video and the «seconds» target are evidence, not criteria: timings are load-bound on this shared Mac (below).
 - Q: Test tmux servers? → A: seen today: seven `tmux -L atril-test-*` servers of this session's interrupted Stryker runs outlived their tests (killed by hand), one from another session has spun at ~90% CPU for a day. Out of scope here (a test-helper teardown change); noted in the report.
 
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- (2026-12-17, test-teardown) A test run tracks the tmux sockets it creates (`tmuxSock()` → `ATRIL_TEST_RUN` registry); each test file kills its own in `afterAll`, and the `slow` project's teardown kills any still alive and fails the run naming them (assumed).
+- (2026-12-17, test-teardown) Teardown code only ever acts on a socket name this run registered (assumed).
+- (2026-12-17, test-teardown) A watcher whose change is only visible through a domain effect probes with `untilWatched(dir, calls, poke)` (assumed).
+
+#### Decision log, answers as given (2026-12-17)
+- Q: Where does the run remember which sockets it made? → A: `tmuxSock()` appends each name to a registry file in a folder a vitest `globalSetup` creates and names in `ATRIL_TEST_RUN`; the teardown reads that list and nothing else (assumed: a file, because test workers are separate processes; if wrong, a `provide`/`inject` channel does the same).
+- Q: Teardown on the slow project only, or both? → A: the `slow` project only: `unit` refuses every process start, so it can never make a server, and two projects' setups would both write the same env name (assumed).
+- Q: When the final check finds a live socket of this run, kill it or only fail? → A: both: kill it with `tmux -L <name> kill-server`, then fail the run naming it — a check that only shouts leaves the 90% CPU server behind (assumed).
+- Q: A per-file sweep too? → A: yes: `test/setup.ts` kills, in `afterAll`, every socket that file's `tmuxSock()` made, so a late start inside one file is caught when that file ends, not only when the whole run does (assumed).
+- Q: subagents' watcher probe? → A: `untilWatched` gains an optional `poke(n)` that replaces its default probe file: the subagents watcher only emits on a registered workspace's content change, so its probe writes a fourth, probe-only workspace's entries file and counts that workspace's emits (assumed).
+- Q: The 67,965 stale socket files and the 26-hour server? → A: out of scope: neither was created by this run; reported, not touched.
+- Q: (spec-reviewer) W1324 says the probe is a file in the folder, removed after; subagents' poke is neither. → A: W1324 amended: the probe is a file in the folder by default, or a caller's `poke` when the watcher reacts only to a domain change; the default probe is removed, a poke's file stays (a workspace no assertion reads).
+- Q: (spec-reviewer) Nothing proves the run itself goes red, that workers see `ATRIL_TEST_RUN`, or that `setup.ts` registers the sweep. → A: W1329: a real inner vitest run (`test/leak-run/`) with the slow project's setup and teardown, once with a socket its test forgot (green, server dead) and once with a registered server no file knows (red, named, dead). Seen red by deleting `afterAll(killMine)` and by disabling the throw.
+- Q: (spec-reviewer) «closed even when the test fails» cannot be failed by a passing test. → A: it is structural (`sub?.stop()` in `afterEach`), ceiling named in W1328; the wait half was seen red by arming the watcher 1.5 s late in `subagents.ts` for one run (old test: 2 red after 5 s; new: green), then restored: the module does not change.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6143,5 +6174,18 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: test/no-spawn.test.ts a unit test that starts a process is refused
 - **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the `unit` and `slow` test projects as separate steps, all at once (with `--fast`, without `slow`), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
   Proof: scripts/check.test.ts the checks run side by side and a red one fails the whole
-- **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe into that folder until the watcher reacts (at most 5 s), then remove it and let its burst settle.
+- **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe until the watcher reacts (at most 5 s) — a file in that folder, removed afterwards, or the caller's `poke` when the watcher reacts only to a domain change — then let its burst settle.
   Proof: src/main/activity.test.ts a burst of activity writes refreshes once; src/main/status.test.ts a burst of hook writes refreshes once; src/main/status.test.ts a pause drops the stuck line from the feed without a hook event
+
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- **W1325** When a test file calls `tmuxSock()` while `ATRIL_TEST_RUN` names a folder, the helper shall append the returned name to that folder's registry.
+  Proof: test/tmux-leaks.test.ts tmuxSock registers each name with the run
+- **W1326** When the `slow` project's teardown runs, it shall `tmux -L <name> kill-server` every registered name whose server still answers and then throw an error naming each one; it shall not throw when none answers, and it shall never act on a name absent from the registry. Ceiling: one test holds a case per clause.
+  Proof: test/tmux-leaks.test.ts the run fails on its own live socket and leaves others alone
+- **W1327** When a test file ends, the setup's `afterAll` shall kill every socket that file's `tmuxSock()` created, including a server started after that test's `afterEach` ran.
+  Proof: test/tmux-leaks.test.ts a server started after its test ended dies with the file
+- **W1329** When a real vitest run with the `slow` project's setup and teardown ends, a server its test started on a `tmuxSock()` name and never killed shall be dead and the run green; if a registered server no file's sweep knew still answers, then the run shall exit non-zero naming it, and the server shall be dead.
+  Proof: test/tmux-leaks.test.ts a real run kills what a file forgot and fails on what escaped it
+- **W1328** When a subagents test starts the watcher, it shall wait until the watcher reports a probe workspace's change (at most 5 s, else fail) before writing what it checks, and the watcher shall be closed even when the test fails. Ceiling: the close is structural (`afterEach`), no failing test shows it; the wait was seen red with a watcher armed 1.5 s late.
+  Proof: src/main/subagents.test.ts the subagent list reaches the window; src/main/subagents.test.ts the description comes from the meta file

@@ -1,3 +1,5 @@
+import { afterAll } from 'vitest'
+import { killMine } from '../src/main/test-helpers'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,3 +17,6 @@ mkdirSync(refuse, { recursive: true })
 writeFileSync(join(refuse, 'claude'), '#!/bin/sh\necho "the real claude is refused in tests: put a fake first on PATH" >&2\nexit 97\n')
 chmodSync(join(refuse, 'claude'), 0o755)
 process.env['PATH'] = `${refuse}:${process.env['PATH'] ?? ''}`
+
+// W1327: kill this file's tmux servers when it ends, even one a timed-out test started after its afterEach.
+afterAll(killMine)

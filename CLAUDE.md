@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`fast-gates` (W1321–W1324): `pnpm check:fast`, a parallel `pnpm check`; before, `mutation-testing`.
+`test-teardown` (W1325–W1329): a run kills its leftover tmux servers and fails; before, `fast-gates`.
 
 ## Next
 

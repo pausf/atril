@@ -1181,3 +1181,15 @@ Check: scripts/mutate.test.ts «the tests that stub HOME pass in threads, as Str
 ## 2026-12-17 · fast-gates · 6
 The gate's 3 minutes were not spread evenly: 38 of 174 test files start real processes (tmux, git, node) and held 88% of the file time; the other 136 took 79 s of it, and had to wait behind them in one 4-worker pool. Measured before touching anything (a probe logged each `child_process` call by test file), the split was a list, not a guess. And a faster gate ran more at once and exposed one more `fs.watch` arming race (a burst test with 0 refreshes). Rule: measure per file first; a test file that starts a process lives in `SLOW`, and the `unit` project refuses one that does not say so; after `watch()`, `untilWatched` before the writes it must see.
 Check: test/no-spawn.test.ts «a unit test that starts a process is refused» · test/no-spawn.test.ts «every test file runs in exactly one project and pnpm test runs both»
+
+## 2026-12-17 · test-teardown · 6
+Every tmux test already killed its socket in `afterEach`, and a server still spun for 26 h at 98% CPU: a test that timed out left `openWorktree` running, `afterEach` killed a server that did not exist yet, and the pending `new-session` started it afterwards in a folder already deleted. A kill-once teardown cannot see a late start. Now each `tmuxSock()` name goes on a file list (`afterAll(killMine)` in `test/setup.ts`) and a run registry the `slow` project's `globalSetup` sweeps at the end: it kills what still answers and fails the run naming it. Interrupting `pnpm mutate` replayed the leak at once (a server 8 s old, found in its registry). Rule: a teardown for a process a test starts asynchronously runs again after the file and after the run, and acts only on names the run recorded.
+Check: test/tmux-leaks.test.ts «a real run kills what a file forgot and fails on what escaped it» · test/tmux-leaks.test.ts «a server started after its test ended dies with the file»
+
+## 2026-12-17 · test-teardown · 4→5
+spec-reviewer: every proof called `sweep()` or `killMine()` directly, so deleting `afterAll(killMine)` or the teardown's throw, or the env never reaching a worker, would have stayed green; the subagents probe contradicted W1324's wording. Settled: one inner vitest run per case (seen red with each wire cut), W1324 amended to allow a `poke`. Rule: a promise about a run's exit code is proven by a run, not by the function the run calls.
+Check: test/tmux-leaks.test.ts «a real run kills what a file forgot and fails on what escaped it»
+
+## 2026-12-17 · test-teardown · 6→7
+work-reviewer: a server ending between the liveness check and `kill-server` threw out of the sweep, skipping the remaining kills; restoring an unset env with `= undefined` stores the string "undefined". Both fixed. Rule: a cleanup loop survives each step failing; an env var is restored by `delete` when it was unset.
+Check: none — rare races in test tooling, no deterministic replay
