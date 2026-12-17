@@ -8,7 +8,7 @@ import { listChanges } from './flow/changes'
 import { run } from './run'
 import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
-import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
+import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 
 let sock: string
 let home: string
@@ -352,6 +352,8 @@ describe('activity', () => {
     await activity.start()
     try {
       const refresh = vi.spyOn(activity, 'refresh')
+      await untilWatched(activityDir(), () => refresh.mock.calls.length)
+      refresh.mockClear()
       const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
       const write = (i: number): void => writeFileSync(join(activityDir(), 'atril-burst.jsonl'), `${JSON.stringify({ at: i, kind: 'tool', text: `paso ${i}` })}\n`, { flag: 'a' })
       for (let i = 0; i < 10; i++) write(i)

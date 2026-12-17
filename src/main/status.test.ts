@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
 import type { Runner } from './run'
-import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
+import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock, untilWatched } from './test-helpers'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
 let sock: string
@@ -190,6 +190,8 @@ describe('status', () => {
     await status.start()
     try {
       const refresh = vi.spyOn(status, 'refresh')
+      await untilWatched(join(home, 'state'), () => refresh.mock.calls.length)
+      refresh.mockClear()
       const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
       for (let i = 0; i < 10; i++) setHook(ws.session, i % 2 ? 'working' : 'needs-you')
       await pause(900)
@@ -1315,15 +1317,8 @@ describe('an agent going round', () => {
     await activity.start()
     try {
       expect(seen.at(-1)).toBe('stuck')
-      // macOS arms fs.watch some time after watch() returns, and a write before that is never reported: probe until
-      // the watcher answers, so the pause below is written to a watcher that is listening.
       const passes = vi.spyOn(activity, 'refresh')
-      const probe = join(home, 'paused', 'probe')
-      for (let n = 0; passes.mock.calls.length === 0 && n < 50; n++) {
-        writeFileSync(probe, String(n))
-        await new Promise((r) => setTimeout(r, 100))
-      }
-      rmSync(probe)
+      await untilWatched(join(home, 'paused'), () => passes.mock.calls.length)
       writeFileSync(join(home, 'paused', ws.session), '')
       expect(await until(() => seen.at(-1), (k) => k !== 'stuck', 5000)).not.toBe('stuck')
     } finally {
