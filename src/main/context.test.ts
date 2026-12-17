@@ -36,7 +36,7 @@ describe('context', () => {
   const records = (...ws: { id: string; session: string }[]): void =>
     writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: ws.map((w) => ({ ...w, repoId: 'demo', branch: `b-${w.id}`, mode: 'worktree', path: home, baseCommit: 'abc', agent: 'claude', paneId: '%1' })) }))
 
-  it('the context is the newest answer\'s input in the tail', async () => {
+  it("the context is the newest answer's input in the tail", async () => {
     const dir = tmp()
     const old = join(dir, 'old.jsonl')
     const now = join(dir, 'now.jsonl')

@@ -200,6 +200,74 @@ describe('harness', () => {
     }
   })
 
+  it('the pre-push hook refuses a remote other than pausf/atril', () => {
+    const fx = pushFixture({ 'a.txt': 'clean\n' }, 'acme-secret\n')
+    const none = pushFixture({ 'a.txt': 'clean\n' })
+    try {
+      const push = (url: string, f = fx) => spawnSync('sh', [prePush, 'origin', url], { cwd: f.repo, input: pushLine(f.sha), encoding: 'utf8', env: { ...process.env, HOME: f.home } })
+      for (const url of ['https://github.com/acme/atril.git', 'git@github.com:pausf/atril-fork.git', 'https://gitlab.com/pausf/atril', 'ssh://git@github.com/acme/shop-web', 'git@github-alias:pausf/atril.git']) {
+        const r = push(url)
+        expect(r.status, url).not.toBe(0)
+        expect(text(r), url).toContain('only to pausf/atril')
+      }
+      for (const url of ['https://github.com/pausf/atril.git', 'https://github.com/pausf/atril', 'git@github.com:pausf/atril.git', 'ssh://git@github.com/pausf/atril.git', join(fx.root, 'remote.git'), '../remote.git'])
+        expect(push(url).status, url).toBe(0)
+      // Without the private list (any other contributor) the hook does nothing.
+      expect(push('https://github.com/acme/atril.git', none).status).toBe(0)
+    } finally {
+      fx.clean()
+      none.clean()
+    }
+  })
+
+  it('the commit-msg hook refuses a non-conventional or attributed message', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atril-msg-'))
+    try {
+      const hook = (msg: string) => {
+        writeFileSync(join(dir, 'MSG'), msg)
+        return spawnSync('sh', [join(repoRoot, '.githooks/commit-msg'), join(dir, 'MSG')], { encoding: 'utf8' })
+      }
+      const good = [
+        'feat: add a thing\n',
+        'fix(flow-status): keep the dot\n\nBody.\n',
+        'refactor!: drop it\n',
+        'merge: origin/main into x\n',
+        "Merge branch 'main' into x\n",
+        'Revert "feat: x"\n',
+        'fixup! feat: x\n',
+        '# a comment git strips\ndocs(specs): a contract\n\n# Co-Authored-By: in a comment\n'
+      ]
+      for (const ok of good) expect([hook(ok).status, ok]).toEqual([0, ok])
+      for (const bad of ['add a thing\n', 'Feat: add\n', 'feat add\n', 'feature: add\n', 'feat:add\n', '\n']) {
+        const r = hook(bad)
+        expect(r.status, bad).not.toBe(0)
+        expect(text(r), bad).toContain('conventional')
+      }
+      for (const bad of ['feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n', 'fix: y\n\nco-authored-by: someone <a@b>\n', 'docs: z\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n']) {
+        const r = hook(bad)
+        expect(r.status, bad).not.toBe(0)
+        expect(text(r), bad).toContain('attribution')
+      }
+      // A real commit: git runs the hook from the hooks folder and a refused message never becomes a commit.
+      const repo = join(dir, 'repo')
+      const hooks = join(dir, 'hooks')
+      mkdirSync(hooks)
+      writeFileSync(join(hooks, 'commit-msg'), readFileSync(join(repoRoot, '.githooks/commit-msg')))
+      chmodSync(join(hooks, 'commit-msg'), 0o755)
+      spawnSync('git', ['init', '-q', repo])
+      const commit = (m: string) => {
+        writeFileSync(join(repo, 'f'), m)
+        spawnSync('git', ['-C', repo, 'add', 'f'])
+        return spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', `core.hooksPath=${hooks}`, 'commit', '-q', '-m', m], { encoding: 'utf8' })
+      }
+      expect(commit('changed things').status).not.toBe(0)
+      expect(spawnSync('git', ['-C', repo, 'rev-parse', '-q', '--verify', 'HEAD']).status).not.toBe(0)
+      expect(commit('fix: changed things').status).toBe(0)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   /** Runs the command that .claude/settings.json registers for Bash, the way Claude Code would. */
   function guard(stdin: string): { status: number | null; stdout: string; stderr: string } {
     const settings = JSON.parse(readFileSync(join(repoRoot, '.claude/settings.json'), 'utf8'))
@@ -235,6 +303,8 @@ describe('harness', () => {
     expect(raw.length).toBeLessThanOrEqual(7000)
     expect(md).toContain('.githooks/pre-push')
     expect(md).toContain('.claude/settings.json')
+    expect(md).toContain('.agents/user-map.md')
+    expect(md).toContain('Check:')
     for (const heading of ['## Last landed', '## Next', '## Untested with real data']) expect(md).toContain(`\n${heading}\n`)
     for (const gone of ['git grep -niE', 'Where we left off', 'Dónde lo dejamos']) expect(md).not.toContain(gone)
   })

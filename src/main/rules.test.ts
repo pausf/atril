@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Every correction is a check: these scans hold the rules that belong to no single module (W1300–W1311).
+const root = join(__dirname, '../..')
+const at = (p: string): string => join(root, p)
+const read = (p: string): string => readFileSync(at(p), 'utf8')
+const isFile = (p: string): boolean => existsSync(at(p)) && statSync(at(p)).isFile()
+const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+const files = (pattern: string): string[] => globSync(pattern, { cwd: root })
+const isTest = (f: string): boolean => /\.test\.tsx?$/.test(f)
+
+interface Repo {
+  isFile: (p: string) => boolean
+  read: (p: string) => string
+}
+
+/** Each lesson's problems, prefixed with its header: one `Check:` line resolving to real files and verbatim names. */
+function lessonProblems(text: string, repo: Repo): string[] {
+  const out: string[] = []
+  for (const block of text.split(/^(?=## )/m)) {
+    if (!block.startsWith('## ')) continue
+    const header = block.split('\n')[0]!
+    const checks = block.split('\n').filter((l) => l.startsWith('Check: '))
+    if (checks.length !== 1) {
+      out.push(`${header}: ${checks.length === 0 ? 'no Check: line' : 'two Check: lines'}`)
+      continue
+    }
+    const value = checks[0]!.slice('Check: '.length).trim()
+    if (value.startsWith('none')) {
+      if (!/^none — \S/.test(value)) out.push(`${header}: none needs « — <why>»`)
+      continue
+    }
+    for (const item of value.split(' · ')) {
+      const m = /^(\S+)(?: «(.+)»)?$/.exec(item.trim())
+      if (!m) out.push(`${header}: not «path» or «path «name»»: ${item}`)
+      else if (!repo.isFile(m[1]!)) out.push(`${header}: ${m[1]} is not a file`)
+      else if (m[2] !== undefined && !repo.read(m[1]!).includes(m[2])) out.push(`${header}: «${m[2]}» is not in ${m[1]}`)
+    }
+  }
+  return out
+}
+
+/** Each `Proof:` item that names a file that is not there or a test name the file does not hold. */
+function proofProblems(doc: string): string[] {
+  const out: string[] = []
+  read(doc)
+    .split('\n')
+    .forEach((line, i) => {
+      const m = /^\s*Proof:\s*(.*)$/.exec(line)
+      if (!m) return
+      for (const part of m[1]!.split(/\s*;\s*/)) {
+        const p = /^`?([\w./-]+\.(?:tsx?|mjs|py|sh))`?\s+["“«]?(.+?)["”»]?\s*$/.exec(part)
+        if (!p) out.push(`${doc}:${i + 1}: not «path name»: ${part}`)
+        else if (!isFile(p[1]!)) out.push(`${doc}:${i + 1}: ${p[1]} is not a file`)
+        else if (!read(p[1]!).includes(p[2]!)) out.push(`${doc}:${i + 1}: «${p[2]}» is not in ${p[1]}`)
+      }
+    })
+  return out
+}
+
+describe('rules', () => {
+  it('every lesson names a check that exists', () => {
+    expect(lessonProblems(read('.agents/lessons.md'), { isFile, read })).toEqual([])
+  })
+
+  it('a lesson with no check or a dead one is refused', () => {
+    const repo: Repo = { isFile: (p) => p === 'a.test.ts', read: () => "it('holds the line')" }
+    const lesson = (check: string): string => `## 2026-12-17 · x · 6→7\nA correction.\n${check}\n\n`
+    const one = (check: string): string[] => lessonProblems(lesson(check), repo)
+    expect(one('Check: a.test.ts «holds the line»')).toEqual([])
+    expect(one('Check: a.test.ts')).toEqual([])
+    expect(one('Check: none — only a real forge shows it')).toEqual([])
+    expect(one('')).toEqual(['## 2026-12-17 · x · 6→7: no Check: line'])
+    expect(one('Check: a.test.ts\nCheck: a.test.ts')).toEqual(['## 2026-12-17 · x · 6→7: two Check: lines'])
+    expect(one('Check: none')).toEqual(['## 2026-12-17 · x · 6→7: none needs « — <why>»'])
+    expect(one('Check: gone.test.ts «holds the line»')).toEqual(['## 2026-12-17 · x · 6→7: gone.test.ts is not a file'])
+    expect(one('Check: a.test.ts «renamed»')).toEqual(['## 2026-12-17 · x · 6→7: «renamed» is not in a.test.ts'])
+    expect(one('Check: a.test.ts «holds the line» · b.ts')).toEqual(['## 2026-12-17 · x · 6→7: b.ts is not a file'])
+    // A check line in the paragraph's middle still counts; the second lesson is judged on its own.
+    expect(lessonProblems(lesson('Check: a.test.ts') + lesson(''), repo)).toEqual(['## 2026-12-17 · x · 6→7: no Check: line'])
+  })
+
+  it('every proof names a test that exists', () => {
+    const docs = [...files('.agents/specs/*/spec.md'), ...files('.agents/changes/*/proposal.md')]
+    expect(docs.length).toBeGreaterThan(0)
+    expect(docs.flatMap(proofProblems)).toEqual([])
+  })
+
+  it('no test name escapes an apostrophe', () => {
+    const named = [...files('src/**/*.test.{ts,tsx}'), ...files('scripts/**/*.test.ts')]
+    const escaped = named.flatMap((f) =>
+      read(f)
+        .split('\n')
+        .map((l, i) => [l, i] as const)
+        .filter(([l]) => /\b(?:it|test|describe)\(\s*'[^']*\\'/.test(l))
+        .map(([, i]) => `${f}:${i + 1}`)
+    )
+    expect(escaped, 'write the name in double quotes so a spec can cite it verbatim').toEqual([])
+  })
+
+  it('secrets stay in main and no folder is called secrets', () => {
+    expect(tracked.filter((p) => p.split('/').slice(0, -1).includes('secrets'))).toEqual([])
+    const source = files('src/**/*.{ts,tsx}').filter((f) => !isTest(f))
+    expect(source.filter((f) => read(f).includes('secrets.bin'))).toEqual(['src/main/credentials/store.ts'])
+    const outside = source.filter((f) => !f.startsWith('src/main/'))
+    expect(outside.filter((f) => /\breadSecret\b|from ['"][^'"]*\/credentials\//.test(read(f)))).toEqual([])
+  })
+
+  it('nothing automatic starts the evals', () => {
+    const automatic = tracked.filter((p) => /^(\.githooks|\.claude|\.github)\//.test(p) || (isTest(p) && !p.startsWith('evals/') && p !== 'src/main/rules.test.ts'))
+    expect(automatic.filter((p) => isFile(p) && read(p).includes('evals/run.mjs'))).toEqual([])
+    const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
+    expect(Object.entries(scripts).filter(([, cmd]) => cmd.includes('evals/run'))).toEqual([])
+  })
+
+  it('drives attach verified, film only the window and tests use their own tmux', () => {
+    const code = [...files('src/**/*.{ts,tsx}'), ...files('scripts/**/*.{mjs,ts}')].filter((f) => f !== 'src/main/rules.test.ts')
+    expect(code.filter((f) => read(f).includes('connectOverCDP'))).toEqual(['scripts/cdp-drive.mjs'])
+    const film = code.flatMap((f) => [...read(f).matchAll(/['"]screencapture['"][^\n]*/g)].map((m) => [f, m[0]] as const))
+    expect(film.filter(([, call]) => !call.includes("'-l")).map(([f]) => f)).toEqual([])
+    const spawns = (f: string): string[] => [...read(f).matchAll(/\(\s*'tmux',\s*\[([^\]\n]*)/g)].map((m) => m[1]!.trim())
+    const testSide = code.filter((f) => isTest(f) || f === 'src/main/test-helpers.ts')
+    expect(testSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith("'-L'")).map((a) => `${f}: ${a}`))).toEqual([])
+    const mainSide = code.filter((f) => f.startsWith('src/main/') && !testSide.includes(f))
+    expect(mainSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith('...tmuxArgs()')).map((a) => `${f}: ${a}`))).toEqual([])
+  })
+
+  it('a test that forgets its fake claude meets a refusal', () => {
+    const r = spawnSync('claude', ['--version'], { encoding: 'utf8' })
+    expect(r.status).toBe(97)
+    expect(r.stderr).toContain('the real claude is refused in tests')
+  })
+
+  it('the ratchets hold', () => {
+    expect((read('src/main/index.ts').match(/\n/g) ?? []).length, 'index.ts grows: move handlers out instead').toBeLessThanOrEqual(1106)
+    expect(read('src/preload/api.ts').split('{ error: string }').length - 1, 'a bare error shape: give it cant and fix').toBeLessThanOrEqual(23)
+    const changes = existsSync(at('.agents/changes')) ? readdirSync(at('.agents/changes'), { withFileTypes: true }).filter((d) => d.isDirectory()) : []
+    expect(changes.length, 'another change rides on this branch').toBeLessThanOrEqual(1)
+    const seen = new Map<string, string>()
+    const clashes: string[] = []
+    // Assumed.tsx next to assumed.ts: one import path, two files on a case-insensitive Mac.
+    for (const p of tracked.filter((p) => /^(src|scripts)\//.test(p))) {
+      const stem = p.replace(/\.[^/.]+$/, '')
+      const k = stem.toLowerCase()
+      if (seen.has(k) && seen.get(k) !== stem) clashes.push(`${seen.get(k)} ${p}`)
+      seen.set(k, stem)
+    }
+    expect(clashes).toEqual([])
+  })
+})
