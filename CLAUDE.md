@@ -8,8 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`flaky-tests` (17 Dec, W1314): one menu subscription (`useEffectEvent`); three more flakes were tests
-reading too early; 10/10 full runs green.
+`mutation-testing` (W1315–W1320): `pnpm mutate`; before it `flaky-tests` (W1314), 10/10 runs green.
 
 ## Next
 
