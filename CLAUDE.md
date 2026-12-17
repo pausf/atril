@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`proof-video` (17 Dec, W1130–W1138): «La MR no lleva vídeo de prueba» on a work whose MR lacks a «Demo» video;
-`scripts/cdp-record.mjs` films the real app to mp4 + gif.
+`corrections-as-checks` (17 Dec, W1300–W1313): each lesson links its check (`rules.test.ts` refuses one without);
+hooks, scans and ratchets for CLAUDE.md's rules; `.agents/user-map.md`.
 
 ## Next
 
