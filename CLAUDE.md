@@ -8,8 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`bundle-libretto-cli` (17 Dec, W1140–W1145): `pnpm dist` builds the Libretto CLI into `resources/libretto/bin`;
-Atril puts it first on PATH.
+`session-guard` (17 Dec, W1400–W1406): the plugin runs `libretto guard` on each Bash call; Actividad says «Bloqueado: …».
 
 ## Next
 
@@ -31,9 +30,9 @@ Atril puts it first on PATH.
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto` included.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
-- `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
+- `openmr.test.ts` and `pause.test.ts` flake in the full suite under git load: QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
-- Proof video (W1130): a real MR description with a forge video upload under «Demo».
+- A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).
 
 ## Working rules
 
