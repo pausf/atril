@@ -1,0 +1,105 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { afterEach, beforeEach } from 'vitest'
+import { hooksSettings } from '../src/main/agent'
+import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../src/main/test-helpers'
+import { openWorktree } from '../src/main/workspaces'
+
+export let sock: string
+export let home: string
+let n = 0
+
+/** Each hook test gets its own tmux socket and ATRIL_HOME with a registered repo; fireIn runs the real hook in a fresh workspace there. */
+export function useHook(): void {
+  beforeEach(() => {
+    sock = tmuxSock()
+    home = tmp()
+    process.env['ATRIL_TMUX_SOCKET'] = sock
+    process.env['ATRIL_HOME'] = home
+    makeRegisteredRepo(home)
+  })
+  afterEach(() => {
+    killTmux(sock)
+    delete process.env['ATRIL_TMUX_SOCKET']
+    delete process.env['ATRIL_HOME']
+    cleanTmp()
+  })
+}
+
+export interface Entry { id: string; type: string; description?: string; transcript?: string; startedAt: number; endedAt?: number }
+
+export interface Pending { type: string; description: string; at: number }
+
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true }
+
+export const NOW = (): number => Math.floor(Date.now() / 1000)
+
+export const agent = (type: string, extra: object = {}, tool = 'Agent'): [string, object] => ['PreToolUse', { tool_name: tool, tool_input: { subagent_type: type, description: `d-${type}`, prompt: 'SECRET-PROMPT', ...extra } }]
+
+/** Runs the real hook for each event in a fresh workspace; the optional seed is on disk before the first one. */
+export async function fireIn(events: [string, object][], seed?: Seed): Promise<{ session: string; file: Seed | undefined; outs: string[] }> {
+  const dir = tmp()
+  const gate = join(dir, 'go')
+  const steps = events.map(([event, payload], i) => {
+    writeFileSync(join(dir, `in-${i}.json`), JSON.stringify(payload))
+    return `${hooksSettings().hooks[event]?.[0]?.hooks[0]?.command ?? ''} <'${join(dir, `in-${i}.json`)}' >'${join(dir, `out-${i}`)}'`
+  })
+  const r = await openWorktree({
+    repoId: 'demo',
+    branch: `feat/sub${n++}`,
+    agent: 'claude',
+    argv: ['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.02; done; ${steps.join('; ')}; touch '${join(dir, 'done')}'; sleep 300`]
+  })
+  if (!('workspace' in r)) throw new Error(r.error)
+  const session = r.workspace.session
+  if (seed?.state) {
+    mkdirSync(join(home, 'state'), { recursive: true })
+    writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify(seed.state))
+  }
+  if (seed?.paused) {
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    writeFileSync(join(home, 'paused', session), '1')
+  }
+  if (seed && !seed.state && !seed.paused) {
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
+  }
+  writeFileSync(gate, '')
+  const end = Date.now() + 15000
+  while (!existsSync(join(dir, 'done')) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 25))
+  const path = join(home, 'subagents', `${session}.json`)
+  const outs = events.map((_, i) => (existsSync(join(dir, `out-${i}`)) ? readFileSync(join(dir, `out-${i}`), 'utf8') : ''))
+  return { session, file: existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined, outs }
+}
+
+export const start = (id: string, type: string, extra: object = {}): [string, object] => ['SubagentStart', { agent_id: id, agent_type: type, prompt: 'SECRET-PROMPT', ...extra }]
+
+export const stop = (id: string, type: string): [string, object] => ['SubagentStop', { agent_id: id, agent_type: type, agent_transcript_path: '/SECRET-PATH.jsonl', last_assistant_message: 'SECRET-LAST', stop_hook_active: false }]
+
+export const finished = (i: number): Entry => ({ id: `f${i}`, type: 'explorer', startedAt: i, endedAt: i + 1 })
+
+export const running = (i: number): Entry => ({ id: `r${i}`, type: 'explorer', startedAt: 100 + i })
+
+export const stateOf = (session: string): Record<string, unknown> => JSON.parse(readFileSync(join(home, 'state', `${session}.json`), 'utf8'))
+
+export const ask = (questions: unknown): [string, object] => ['PreToolUse', { tool_name: 'AskUserQuestion', tool_input: { questions } }]
+
+export const bash = (command: string): [string, object] => ['PreToolUse', { tool_name: 'Bash', tool_input: { command } }]
+
+export const permit = (extra: object = { notification_type: 'permission_prompt' }): [string, object] => ['Notification', { message: 'Claude needs your permission to use Bash', ...extra }]
+
+export const idle: [string, object] = ['Notification', { notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }]
+
+/** A repo folder with one change whose checklist has `open` open boxes; returns a folder inside it. */
+export function repoWithBoxes(open: number, name = 'demo-change'): string {
+  const root = tmp()
+  mkdirSync(join(root, '.git'))
+  mkdirSync(join(root, '.agents', 'changes', name), { recursive: true })
+  const boxes = [...Array.from({ length: open }, (_, i) => `- [ ] box ${i}`), '- [x] done one'].join('\n')
+  writeFileSync(join(root, '.agents', 'changes', name, 'proposal.md'), `# ${name}\n\n## Checklist\n\n${boxes}\n`)
+  mkdirSync(join(root, 'src'))
+  return join(root, 'src')
+}
+
+export const stopIn = (cwd: string, active?: boolean): [string, object] => ['Stop', { cwd, ...(active !== undefined && { stop_hook_active: active }) }]

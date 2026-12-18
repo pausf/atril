@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`test-teardown` (W1325–W1329): a run kills its leftover tmux servers and fails; before, `fast-gates`.
+`faster-slow-tests` (W1330–W1333): slowest test files split, no title lost; before, `test-teardown`.
 
 ## Next
 

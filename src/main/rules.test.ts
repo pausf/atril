@@ -118,13 +118,14 @@ describe('rules', () => {
   })
 
   it('drives attach verified, film only the window and tests use their own tmux', () => {
-    const code = [...files('src/**/*.{ts,tsx}'), ...files('scripts/**/*.{mjs,ts}')].filter((f) => f !== 'src/main/rules.test.ts')
+    const code = [...files('src/**/*.{ts,tsx}'), ...files('scripts/**/*.{mjs,ts}'), ...files('test/**/*.{ts,mts}')].filter((f) => f !== 'src/main/rules.test.ts')
     expect(code.filter((f) => read(f).includes('connectOverCDP'))).toEqual(['scripts/cdp-drive.mjs'])
     // Any line that names screencapture, an argv or a shell string alike, must pass -l (one window).
     const film = code.flatMap((f) => read(f).split('\n').filter((l) => l.includes('screencapture') && !/(^|\s|['"])-l\b/.test(l)).map((l) => `${f}: ${l.trim()}`))
     expect(film).toEqual([])
     const spawns = (f: string): string[] => [...read(f).matchAll(/\(\s*['"`]tmux['"`],\s*\[([^\]\n]*)/g)].map((m) => m[1]!.trim().replace(/"/g, "'"))
-    const testSide = code.filter((f) => isTest(f) || f === 'src/main/test-helpers.ts')
+    // W1333: test/ holds the split files' harnesses and the leak check; they call tmux like tests do.
+    const testSide = code.filter((f) => isTest(f) || f === 'src/main/test-helpers.ts' || f.startsWith('test/'))
     expect(testSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith("'-L'")).map((a) => `${f}: ${a}`))).toEqual([])
     const mainSide = code.filter((f) => f.startsWith('src/main/') && !testSide.includes(f))
     expect(mainSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith('...tmuxArgs()')).map((a) => `${f}: ${a}`))).toEqual([])
@@ -151,5 +152,36 @@ describe('rules', () => {
       seen.set(k, stem)
     }
     expect(clashes).toEqual([])
+  })
+
+  it('the split status and agent tests keep every title', () => {
+    // W1330: every (file, describe, title) of status.test.ts and agent.test.ts as split by faster-slow-tests; each file in SLOW.
+    const frozen = JSON.parse(read('test/split-titles.json')) as [string, string, string][]
+    const split = [...files('src/main/status*.test.ts'), ...files('src/main/agent*.test.ts')].sort()
+    const rows = split.flatMap((f) => {
+      let d = ''
+      return read(f)
+        .split('\n')
+        .flatMap((l): [string, string, string][] => {
+          const dm = /^describe\((['"])(.*?)\1/.exec(l)
+          if (dm) d = dm[2]!
+          const im = /^\s+it(?:\.\w+)?\((['"])(.*?)\1/.exec(l)
+          return im ? [[f, d, im[2]!]] : []
+        })
+    })
+    expect(rows).toEqual(frozen)
+    const slow = read('vitest.config.ts')
+    expect(split.filter((f) => !slow.includes(`'${f}'`))).toEqual([])
+  })
+
+  it('status tests cue their panes instead of sleeping', () => {
+    // W1332: a pane that must exit or fire later waits on a gate file; `sleep 300` only parks a pane.
+    const waits = [...files('src/main/status*.test.ts'), 'test/status-harness.ts'].flatMap((f) =>
+      read(f)
+        .split('\n')
+        .filter((l) => /\bsleep [1-9](?:\.\d+)?(?!\d)/.test(l))
+        .map((l) => `${f}: ${l.trim()}`)
+    )
+    expect(waits).toEqual([])
   })
 })

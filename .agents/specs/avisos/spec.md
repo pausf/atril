@@ -147,7 +147,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - **V3** When an agent enters «te necesita» (once per entry, W15), Atril shall add a notice of kind `done` when the hook text starts with «Claude dice: » or is exactly «Claude ha terminado», and `ask` otherwise (starts with «Te pregunta: », is «Claude te necesita», is missing or anything else), titled with the work's name (`jiraKey`, else the branch), linked to its workspace, and carrying the hook text as `detail` — except while Automático answers that wait by itself (W205, W206) or W199 shows it as working, when it adds none.
   Proof: src/main/avisos.test.ts an agent that needs you is a notice
   Proof: src/main/avisos.test.ts a question and an end of turn are different kinds
-  Proof: src/main/status.test.ts automatic answers its own questions with the recommended option
+  Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
 - **V4** Atril shall keep the notices and the baseline in `$ATRIL_HOME/avisos.json` across restarts, bounded as V19 says: past 300, the oldest read go first, then the oldest unread.
   Proof: src/main/avisos.test.ts notices survive a restart and stay bounded
 - **V5** The rail shall show «Avisos» with the number of unread stored notices when it is not zero;
@@ -182,7 +182,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/main/avisos.test.ts route honours the type, focus and quiet hours
 - **V11** When a workspace's agent state changes to any state but `needs-you` and `done`, or it leaves the workspace list, Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace, and leave its other notices as they were; entering `done` marks nothing read. (Bug 1.)
   Proof: src/main/avisos.test.ts answered questions stop counting as unread
-  Proof: src/main/status.test.ts entering done adds one done notice
+  Proof: src/main/status-answers.test.ts entering done adds one done notice
 - **V12** When the person clicks a Mac notification that came from a stored notice, Atril shall mark that notice read; a grouped notification, or W179's, shall mark read every stored notice id it carries. (Bug 2.)
   Proof: src/main/avisos.test.ts clicking the Mac notice marks its notice read
 
