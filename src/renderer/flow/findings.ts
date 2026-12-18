@@ -13,7 +13,6 @@ export function findingsOf(text: string): Finding[] | null {
   const found: Finding[] = []
   let fenced = ''
   let inside = false
-  let seen = false
   let nothing = false
   for (const line of text.split('\n')) {
     const marker = FENCE.exec(line)?.[1]
@@ -24,7 +23,6 @@ export function findingsOf(text: string): Finding[] | null {
     if (fenced) continue
     if (line.startsWith('## ')) {
       inside = OPEN.test(line)
-      seen ||= inside
       continue
     }
     if (!inside) continue
@@ -35,6 +33,6 @@ export function findingsOf(text: string): Finding[] | null {
     const tag = m[1]!.toLowerCase()
     found.push({ state: tag === 'fixed' || tag === 'stopped' ? tag : 'not-ours', text: body })
   }
-  if (!seen) return null
+  // No section at all leaves both empty: null, as for a section that says nothing readable.
   return found.length > 0 || nothing ? found : null
 }

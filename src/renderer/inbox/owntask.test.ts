@@ -73,7 +73,11 @@ describe('own task', () => {
     expect(branch.value).toBe('fix-bug-in-api-ya')
     await user.clear(text)
     await user.type(text, 'Una frase bastante larga con muchísimas palabras')
-    expect(branch.value).toBe('una-frase-bastante-larga-con')
+    expect(branch.value).toBe('una-frase-bastante-larga-con-muchisimas')
+    // Only a first word longer than 40 characters is cut, at 40.
+    await user.clear(text)
+    await user.type(text, 'a'.repeat(45) + ' b')
+    expect(branch.value).toBe('a'.repeat(40))
     await user.clear(branch)
     await user.type(text, ' más')
     expect(branch.value).toBe('')

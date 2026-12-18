@@ -4,6 +4,16 @@
 list="$HOME/.config/atril/work-identifiers.txt"
 [ -f "$list" ] || exit 0
 
+# On this machine pushes go only to pausf/atril; a local path remote (a test's bare repo) is not a forge.
+case "$2" in
+  *://* | *@*:*)
+    if ! printf '%s\n' "$2" | grep -Eq '^(https://|ssh://git@|git@)github\.com[:/]pausf/atril(\.git)?/?$'; then
+      echo "pre-push: push only to pausf/atril, not $2; push refused" >&2
+      exit 1
+    fi
+    ;;
+esac
+
 fail() {
   echo "pre-push: the work-identifier scan failed" >&2
   exit 1

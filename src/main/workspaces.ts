@@ -502,7 +502,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))
   }
-  const updated: WorkspaceRecord = { ...rec, paneId, ...(effort !== undefined && { effort }) }
+  const updated: WorkspaceRecord = { ...rec, paneId, openedAt: Math.max(Date.now(), (rec.openedAt ?? 0) + 1), ...(effort !== undefined && { effort }) }
   // Re-read: the list may have changed while tmux started.
   await writeRecords((await readRecords()).map((r) => (r.id === id ? updated : r)))
   return { workspace: { ...updated, alive: true } }

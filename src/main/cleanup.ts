@@ -5,7 +5,7 @@ import type { Kept, RemoveResult, WorkspaceView } from '../preload/api'
 import { BUILD_DIRS, readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
 import { agentState } from './status'
-import { defaultRef, listWorkspaces, readRecords, writeRecords } from './workspaces'
+import { defaultRef, listWorkspaces, readRecords, removeWorkspace, writeRecords } from './workspaces'
 
 const MAX = 20
 const lines = (out: string): string[] => out.split('\n').filter((l) => l.trim() !== '')
@@ -109,4 +109,27 @@ export function createSweeper(close: (id: string) => Promise<RemoveResult>, afte
         .catch(() => undefined)
         .then(after)
     ))
+}
+
+/**
+ * W1211: «Cerrar trabajo» and the merged sweep close a work the same way: `before` lets go of the work, `after` follows
+ * every attempt, `changed` a removal that appended its history line (W96). The sweep runs now and every 5 minutes,
+ * which picks up an agent that stopped since.
+ */
+export function createClosing(d: { before: (id: string) => Promise<void>; after: () => void; changed: () => void }, run: Runner = defaultRun) {
+  const closing = new Set<string>()
+  const close = async (id: string): Promise<RemoveResult> => {
+    closing.add(id)
+    await d.before(id)
+    const r = await removeWorkspace(id, run).finally(() => {
+      closing.delete(id)
+      d.after()
+    })
+    if ('ok' in r) d.changed()
+    return r
+  }
+  const sweep = createSweeper(close, d.changed, run)
+  void sweep()
+  setInterval(() => void sweep(), 5 * 60_000)
+  return { close, sweep, closing }
 }

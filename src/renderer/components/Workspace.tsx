@@ -12,8 +12,10 @@ import { AgentCard } from './AgentCard'
 import { Composer } from './Composer'
 import { StuckLine } from './StuckLine'
 
+const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
+
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
-function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (paneId: string) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
+function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
   const t = useT()
   const { openSettings } = useContext(NavigationContext)
   const [busy, setBusy] = useState(false)
@@ -23,7 +25,7 @@ function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: 
     setRefusal(null)
     void window.atril.workspaces
       .reopen(ws.id, more)
-      .then(async (r) => ('error' in r ? setRefusal(r) : onReopened(r.workspace.paneId)))
+      .then(async (r) => ('error' in r ? setRefusal(r) : onReopened(r.workspace)))
       .finally(() => setBusy(false))
   }
   return (
@@ -113,7 +115,7 @@ export function Workspace({
   const latest = useLatestActivity()
   // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
   const [fresh, setFresh] = useState<string | null>(null)
-  const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && `${ws.id}:${ws.paneId}` !== fresh))
+  const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
   return (
     <main className="col center">
       {ws && <Steps ws={ws} flow={flow} />}
@@ -142,8 +144,8 @@ export function Workspace({
             <Stopped
               key={ws.id}
               ws={ws}
-              onReopened={async (paneId) => {
-                setFresh(`${ws.id}:${paneId}`)
+              onReopened={async (reopened) => {
+                setFresh(startKey(reopened))
                 await onReopened()
               }}
               onForget={onForget}
@@ -155,8 +157,8 @@ export function Workspace({
             </div>
           )}
           {ws?.alive ? (
-            // The pane id changes on a reopen: a new key attaches the terminal to the new session.
-            <Terminal key={`${ws.id}:${ws.paneId}`} id={ws.id} />
+            // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
+            <Terminal key={startKey(ws)} id={ws.id} />
           ) : (
             !ws && (
               <div className="term">

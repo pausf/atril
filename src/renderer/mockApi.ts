@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -90,6 +90,8 @@ interface Options {
   qaRetest?: QaResult
   /** What qa.bug answers; by default Jira makes QA-1. */
   qaBug?: QaBugResult
+  /** What flow.proof answers per workspace id; missing means no MR. */
+  proofs?: Record<string, ProofVideo>
   /** What qa.mrFor answers per workspace id; missing means no MR. */
   qaMrs?: Record<string, QaMr>
   /** What qa.publish answers; by default it reaches the workspace's MR. */
@@ -241,10 +243,10 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       setFocus: vi.fn(),
       setOverview: vi.fn(),
       setBig: vi.fn(),
-      onAction: (cb: (a: MenuAction) => void) => {
+      onAction: vi.fn((cb: (a: MenuAction) => void) => {
         menu = cb
         return off
-      }
+      })
     },
     doctor: async () => o.doctor ?? [],
     installTool: vi.fn(async () => ({ ok: true as const })),
@@ -504,6 +506,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       boxes: vi.fn(async (): Promise<FlowBoxes> => o.boxes ?? { boxes: [], total: (o.changes ?? []).reduce((n, f) => n + f.added + f.removed, 0) }),
       boxDiff: vi.fn(async () => o.boxDiff ?? ''),
       tests: vi.fn(async (): Promise<NewTests | null> => o.tests ?? { files: [] }),
+      proof: vi.fn(async (id: string): Promise<ProofVideo> => o.proofs?.[id] ?? null),
       report: vi.fn(async (): Promise<{ copied: true } | { error: string; detail?: string }> => ({ copied: true }))
     },
     libretto: {

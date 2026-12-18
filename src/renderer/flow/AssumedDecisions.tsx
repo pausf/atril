@@ -11,7 +11,6 @@ export function AssumedDecisions({ workspaceId, flow, stopped }: { workspaceId: 
   const t = useT()
   const [read, setRead] = useState<{ change: string; items: Assumed[] } | null>(null)
   const [ok, setOk] = useState<Set<string>>(new Set())
-  const [wide, setWide] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -65,7 +64,6 @@ export function AssumedDecisions({ workspaceId, flow, stopped }: { workspaceId: 
       {left.length > 0 && <p className="fa-title">{left.length === 1 ? t('1 assumed decision') : t('{n} assumed decisions', { n: left.length })}</p>}
       <ul>
         {left.map((d) => {
-          const isWide = wide.has(d.question)
           const editing = open === d.question
           const submit = (e: FormEvent): void => {
             e.preventDefault()
@@ -74,15 +72,9 @@ export function AssumedDecisions({ workspaceId, flow, stopped }: { workspaceId: 
           return (
             <li key={d.question}>
               <div className="fa-row">
-                <button
-                  type="button"
-                  className={isWide ? 'fa-line wide' : 'fa-line'}
-                  aria-expanded={isWide}
-                  title={`${d.question} → ${d.answer}`}
-                  onClick={() => setWide((w) => (w.delete(d.question) ? new Set(w) : new Set(w).add(d.question)))}
-                >
-                  {`${d.question} → ${d.answer}`}
-                </button>
+                <p className="fa-q">{d.question}</p>
+                <p className="fa-a">{`→ ${d.answer}`}</p>
+                <span className="fa-acts">
                 <button
                   type="button"
                   className="btn"
@@ -105,6 +97,7 @@ export function AssumedDecisions({ workspaceId, flow, stopped }: { workspaceId: 
                 >
                   {t('Correct it')}
                 </button>
+                </span>
               </div>
               {editing && (
                 <form className="fa-fix" onSubmit={submit}>

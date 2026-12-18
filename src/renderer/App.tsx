@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { AwaySummary, DoctorReport, JiraIssue, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
+import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
@@ -349,52 +349,51 @@ function Shell() {
     }
   }
 
-  useEffect(
-    () =>
-      window.atril.menu.onAction((a) => {
-        if (a.kind === 'next') {
-          // W204: ⌘↩ in the composer sends it; elsewhere it is N2 / W79.
-          const typing = document.activeElement
-          if (typing instanceof HTMLTextAreaElement && typing.form?.classList.contains('composer')) return void typing.form.requestSubmit()
-          if (!focused) return openNext(next[0])
-          if (waiting[0]) jump(waiting[0].id)
-          return
-        }
-        if (a.kind === 'back') return void goBack()
-        if (a.kind === 'select') {
-          // W562: the digits count the rows of «Work in progress», where a merged work is not.
-          const ws = workspaces.filter((w) => !w.merged)[a.index]
-          if (ws) pick(ws.id)
-          return
-        }
-        // W54: ⌘K does nothing while any dialog, the palette included, is open.
-        if (a.kind === 'palette') {
-          if (!document.querySelector('[aria-modal="true"]')) setPalette('')
-          return
-        }
-        if (a.kind === 'focusMode') {
-          toggleFocus()
-          return
-        }
-        if (a.kind === 'bigCode') {
-          if (big) return setBig(null)
-          const target = boxes.boxes.find((b) => b.state === 'current') ?? boxes.boxes.filter((b) => b.state === 'closed').at(-1)
-          if (bigAvailable && target) setBig({ index: target.index })
-          return
-        }
-        if (a.kind === 'overview') {
-          if (overviewAvailable) showAll(!all)
-          return
-        }
-        if (a.kind === 'tutorial') setTourOpen(true)
-        else {
-          // ponytail: flushSync, not an effect: a folded panel takes no focus until its drawer class is on the DOM.
-          if (a.target === 'flow') flushSync(() => setPanelOpen(true))
-          focusRegion(a.target)
-        }
-      }),
-    [workspaces, next, inbox.issues, selected, focused, screen, returnTo, all, overviewAvailable, big, boxes.boxes, bigAvailable]
-  )
+  // W1314: one subscription; the effect event reads the render React last committed, so an action that lands
+  // between the DOM commit and the passive effects never sees the previous render's lists.
+  const onMenu = useEffectEvent((a: MenuAction): void => {
+    if (a.kind === 'next') {
+      // W204: ⌘↩ in the composer sends it; elsewhere it is N2 / W79.
+      const typing = document.activeElement
+      if (typing instanceof HTMLTextAreaElement && typing.form?.classList.contains('composer')) return void typing.form.requestSubmit()
+      if (!focused) return openNext(next[0])
+      if (waiting[0]) jump(waiting[0].id)
+      return
+    }
+    if (a.kind === 'back') return void goBack()
+    if (a.kind === 'select') {
+      // W562: the digits count the rows of «Work in progress», where a merged work is not.
+      const ws = workspaces.filter((w) => !w.merged)[a.index]
+      if (ws) pick(ws.id)
+      return
+    }
+    // W54: ⌘K does nothing while any dialog, the palette included, is open.
+    if (a.kind === 'palette') {
+      if (!document.querySelector('[aria-modal="true"]')) setPalette('')
+      return
+    }
+    if (a.kind === 'focusMode') {
+      toggleFocus()
+      return
+    }
+    if (a.kind === 'bigCode') {
+      if (big) return setBig(null)
+      const target = boxes.boxes.find((b) => b.state === 'current') ?? boxes.boxes.filter((b) => b.state === 'closed').at(-1)
+      if (bigAvailable && target) setBig({ index: target.index })
+      return
+    }
+    if (a.kind === 'overview') {
+      if (overviewAvailable) showAll(!all)
+      return
+    }
+    if (a.kind === 'tutorial') setTourOpen(true)
+    else {
+      // ponytail: flushSync, not an effect: a folded panel takes no focus until its drawer class is on the DOM.
+      if (a.target === 'flow') flushSync(() => setPanelOpen(true))
+      focusRegion(a.target)
+    }
+  })
+  useEffect(() => window.atril.menu.onAction((a) => onMenu(a)), [])
 
   // Start already created the workspace in main: only the list and the inbox links are stale.
   const started = async (ws: WorkspaceView): Promise<void> => {

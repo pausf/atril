@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -44,5 +46,14 @@ describe('footer', () => {
     login.fix.mockResolvedValue({ error: 'osascript no tiene permiso' })
     await user.click(screen.getByRole('button', { name: 'Abrir Claude Code' }))
     expect(await screen.findByText(/osascript no tiene permiso/)).toBeTruthy()
+  })
+
+  it('the detail link reads like the rest of the line', () => {
+    // W1154: «Ver detalle» takes the footer's own text colour and an underline, never the faint one.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const body = [...css.matchAll(/(?:^|\})\s*\.foot-err summary\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';')
+    expect(body).toMatch(/color:\s*var\(--sub\)/)
+    expect(body).toMatch(/text-decoration:\s*underline/)
+    expect(body).not.toMatch(/--faint/)
   })
 })

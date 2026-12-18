@@ -48,7 +48,9 @@ describe('quick replies', () => {
           Object.fromEntries([...m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]))
         )
       )
-    expect(rule('.term-ask')).toMatchObject({ 'min-height': '64px', 'overflow-y': 'auto' })
+    expect(rule('.term-ask')).toMatchObject({ 'min-height': '64px', 'max-height': '32vh', 'overflow-y': 'auto' })
+    // An option's description sits on its label's line.
+    expect(rule('.term-ask .ask-desc')).toMatchObject({ 'flex-basis': 'auto' })
     expect(rule('.xterm-host')).toMatchObject({ flex: '1', 'min-height': '180px' })
     // A 3 KB command scrolls in its own box, so «Permitir» and a problem stay in view under it.
     expect(rule('.term-ask .ask-q')).toMatchObject({ 'max-height': '8lh', 'overflow-y': 'auto' })

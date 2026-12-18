@@ -71,6 +71,27 @@ describe('closing a work', () => {
     expect(api.ws.remove).toHaveBeenCalledTimes(1)
   })
 
+  it('the close confirmation scrolls into view', async () => {
+    // W1158: on the last rows the confirmation opens under the footer; it is brought into view when it opens.
+    const seen: Array<{ el: Element; arg: unknown }> = []
+    const had = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element, arg?: unknown) {
+      seen.push({ el: this, arg })
+    }
+    try {
+      const user = userEvent.setup()
+      mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', true), workspace('aaaaaaa2', 'PF-2', true)] })
+      render(createElement(App))
+      await screen.findByText('PF-2')
+      expect(seen.filter((c) => c.el.classList.contains('ws-confirm'))).toEqual([])
+      await user.click(screen.getByRole('button', { name: 'Cerrar trabajo PF-2' }))
+      const confirm = row('PF-2').querySelector('.ws-confirm')!
+      expect(seen.filter((c) => c.el === confirm)).toEqual([{ el: confirm, arg: { block: 'nearest' } }])
+    } finally {
+      Element.prototype.scrollIntoView = had
+    }
+  })
+
   it('the close action sits inside the card', async () => {
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', true), workspace('aaaaaaa2', 'PF-2', false)] })
     render(createElement(App))

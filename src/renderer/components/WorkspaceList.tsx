@@ -1,6 +1,6 @@
 import { useT, type T } from '../ui'
 import { StateLabel } from './StateLabel'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { KeptWhy, QuickAnswer, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { subagentCount, useSubagents } from '../subagents'
@@ -73,6 +73,9 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
   // W136: a live agent is only stopped after a second, explicit «Cerrar».
   const [confirming, setConfirming] = useState<string | null>(null)
+  // W1158: on the last rows the confirmation would open under the footer.
+  const confirmBox = useRef<HTMLDivElement>(null)
+  useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
   useEffect(() => {
     const take = (id: string): void => {
       pendingClose = null
@@ -240,7 +243,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 <Problem what={compactProblem.error} cant={t('Its context stays as it was.')} detail="" onClose={() => forgetRefusal(w.id)} />
               ))}
             {confirming === w.id && (
-              <div className="ws-confirm">
+              <div className="ws-confirm" ref={confirmBox}>
                 <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>
                 <button type="button" className="btn p" disabled={closing === w.id} onClick={() => close(w.id, onRemove)}>
                   {closing === w.id ? t('Closing…') : t('Close')}

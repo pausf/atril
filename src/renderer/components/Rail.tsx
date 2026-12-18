@@ -31,6 +31,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0 }: { screen: Sc
             aria-current={screen === i.id ? 'page' : undefined}
             onClick={() => onChange(i.id)}
             aria-label={b && b.n > 0 ? b.name : undefined}
+            data-tour={i.id === 'skills' ? 'skills' : undefined}
           >
             <Icon name={i.icon} size={22} />
             {i.label}
