@@ -4,7 +4,7 @@ description: "Trigger: a checklist exists and a task is ready to implement; writ
 license: MIT
 metadata:
   author: pausf
-  version: "1.3"
+  version: "1.6"
 ---
 
 ## What this does
@@ -83,6 +83,16 @@ habit survives.
 cheap question, **not** the place the decision belongs: by phase 8 the work already
 exists, and a check that can only say "too late" is not a check.
 
+## The project's commands
+
+Test, lint, typecheck, the gates in order, mutation with its floor, and how to record: a
+project names them once, with a `Playbook: <name>` line in its `AGENTS.md`. The playbook is
+`playbooks/<name>.md` beside this file — `go`, `typescript-pnpm`, `rust`, `python` — seven
+`Key: value` lines; a column-0 line of the same key in `AGENTS.md` overrides it, and
+`libretto playbook` prints the merged list where the binary is on PATH. Angle brackets in a
+value are filled with what the change touched. A project with no `Playbook:` line keeps its
+commands in `AGENTS.md`, read as before.
+
 ## How much to check
 
 Proportionate. The smallest thing that fails when the logic fails — not a suite per
@@ -98,6 +108,19 @@ function:
 That last row is not laziness. A test for a change with no logic in it tests the
 language, fails only when something unrelated moves, and gets deleted by whoever is
 annoyed by it first.
+
+**And a green suite is not yet a suite that would go red.** For a change that touches
+logic — code the project's mutation tool can mutate; a script or a Makefile it cannot read
+is proven by its tests alone — run the project's mutation command on the files the change
+touches only, never the whole tree. The playbook's `Mutation:` and `Floor:` declare it —
+or the project's `AGENTS.md`, beside the test command: the floor is a score, killed over
+killed plus survived. Every
+surviving mutant is either killed by a better test or justified in one line on the closing
+line of the box that ran it, beside the score — an equivalent mutant, a log string;
+its format is the example in `skills/write-tasks/`. A score
+under the floor leaves the box open. Skip it
+for docs, config, prose and the trivial lane; in a project that declares no mutation
+command, say so in one line and propose adding one, with the floor its first run measures.
 
 **And one check no table row covers: if judging the change means looking at it,
 render it and look — before the review seam.** A palette, a layout, a panel row, an
@@ -146,6 +169,38 @@ yes, a worktree is nearly free. If no, the honest options are a branch in place,
 reproducing the setup deliberately and saying how long it took.
 
 One task at a time on one machine does not need a worktree at all.
+
+### Inside Orca, the worktree is Orca's
+
+Orca's sidebar shows the worktrees Orca made; one made with `git worktree add` inside the
+checkout did not show there, with the repository's non-Orca worktree visibility on
+(observed 2026-12-18). So once the worktree is decided, ask Orca first:
+
+1. Resolve its executable: `$ORCA_CLI_COMMAND` when set, else `orca-ide` on Linux, else `orca`.
+   Never bare `orca` on Linux — there it is the GNOME screen reader, and it starts talking.
+2. Run `<orca> worktree current --json`. `"ok": true` means the repository sits in an Orca
+   workspace. A missing command, a non-zero exit, `"ok": false` —
+   anything else, and `using-git-worktrees` runs as written, its own fallback included.
+3. When it is `"ok": true`, the native tool for Step 1a is `<orca> worktree create`:
+
+   ```
+   <orca> worktree create --name <task> --parent-worktree active --base-branch "$(git branch --show-current)" --json
+   ```
+
+   Then work in the worktree path its JSON result returns — read it there, never guess it.
+   `--base-branch` is the change branch because step 0 committed the change folder there;
+   Orca's default base does not have it. The branch Orca makes from `--name` rejoins the
+   change like any per-task branch — *Commit as you go*. No `--agent` (this session does
+   the work) and no `--activate` (Orca's window is not pulled over the user's).
+
+Step 0's "already in a linked worktree" exit does not apply here; its consent question does.
+Inside Orca an isolated task is a child of the current workspace, so being in one is no
+reason to skip it — but whether to isolate is still the user's.
+
+If `create` fails, stop and report its error. Never fall back to `git worktree add`: Orca
+was there, and the fallback would make the invisible worktree this section exists to avoid.
+`using-git-worktrees` itself is vendored and stays untouched — `THIRD-PARTY.md` puts the
+divergence here.
 
 ## Commit as you go
 

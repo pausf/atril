@@ -1,0 +1,199 @@
+# Atril, seen from the user
+
+The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens, the active screen, and a footer with the Claude quota. The Work screen is a sidebar (workspaces) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
+The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
+
+## Rail
+
+- `work` · Trabajo (Work): the workspaces, each with its agent terminal and Libretto panel.
+- `tasks` · Tareas (Tasks): open Jira tasks; start a work from one or write a new task.
+- `mr` · MR (MR): your merge/pull requests in three lists; page with code, threads, score and review tools.
+- `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
+- `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
+- `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
+- `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
+- `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
+
+## Trabajo (`work`)
+
+Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted (hidden) while on other screens so terminals survive.
+- Top strip «Qué me toca» (agents needing you, tasks to start, «⌘↩ siguiente»); in focus mode it is replaced by the focus bar.
+- Sidebar (see Sidebar), centre `Workspace` (branch title, view switch, focus button, panel button, read-only terminal, composer «Escribe al agente»), right Libretto panel.
+- First launch with no work: «Primeros pasos» card (steps tick themselves; «Ya lo tengo» dismisses).
+- Stopped agent: «Volver a abrir» / «Seguir con más esfuerzo».
+Selectors:
+- `[data-tour="next-up"]`, `[data-tour="new-work"]`, `[data-tour="workspaces"]`, `[data-tour="terminal"]`, `[data-tour="flow"]`
+- `getByRole('group', { name: 'Vista de trabajo' })` with buttons `Uno` / `Todos`
+- `getByRole('button', { name: 'Modo foco' })`, `getByRole('button', { name: 'Panel de Libretto' })`
+- `getByLabel('Escribe al agente')`; `.ws-row`, `.ws-item`, `.ws-card`
+
+## Tareas (`tasks`)
+
+Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» tasks link.
+- Header «Tareas», buttons «Actualizar» (`.refresh`) and «Nueva tarea» (opens the new-task dialog).
+- Jira tasks grouped by status or board column; each row has «Empezar ▸» (Alt-click opens the dialog) or «Ir al trabajo ▸» when it already has a work; «Ver detalle» on errors.
+- Not connected: «Conecta Jira» with «Abrir Ajustes».
+- Snapshot `tasks-board` shows a fake board; `tasks-own` / `tasks-refine` open the new-task dialog.
+Selectors:
+- `[data-tour="tasks"]`, `[data-tour="new-task"]`
+- `getByRole('button', { name: 'Empezar KEY' })`, `getByRole('button', { name: 'Ir al trabajo de KEY' })` (KEY = Jira key, e.g. `SHOP-12`)
+- `getByRole('button', { name: 'Nueva tarea' })`
+
+## MR (`mr`)
+
+Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
+- Three tabs/lists: «Mías», «Me toca revisar», «Sigo»; rows show CI (Pasa / Falla / En curso / Sin CI), «{n} archivos», «En conflicto», score chip with «Puntuar».
+- Click a row: MR page (`‹ Tus MR` goes back; J/K next/previous). Tabs «Código» and «Conversación»; threads with «Responder» / «Enviar»; side cards «Esta MR», «Contra su spec», «Revisores», «CI».
+- Top buttons: «Revisar ▾» menu (Puntuar, Comentar, A fondo), «Fusionar» (opens confirm), «Abrir en {forge} ↗», «Arreglar CI con Claude».
+- Lens drafts per lens (Intención, Seguridad, Diseño, Fiabilidad, Tests): «Publicar», «Mandar al agente», «Descartar».
+- Snapshot views `mr-score`, `mr-thread`, `mr-lens` open the first row.
+Selectors:
+- `[data-tour="mr"]`, `[data-tour="mr-tools"]`, `.mr-screen`, `.mr-page`, `.mr-file`, `.mr-thread`
+- `getByRole('tab', { name: 'Código' })`, `getByRole('tab', { name: 'Conversación' })`
+- `getByRole('button', { name: 'Revisar ▾' })`, `getByRole('menu', { name: 'Revisar' })`, `getByRole('menuitem')`
+- `getByLabel('Responder')` (thread textarea), `getByRole('complementary', { name: 'Esta MR' })`
+
+## Libretto (`libretto`)
+
+Reach: rail click, palette «Libretto», «Ver en Libretto» in the work panel.
+- Repo selector group «Repo» (one button per repo; counts «{n} en cola» / «{n} en curso»); «Iniciar Libretto» if the repo has none.
+- «Nueva idea» box + «Encolar»; queue list «En cola» with «Empezar», «Editar», «Borrar», «Pasar a Jira».
+- «En curso» list (checklist progress, «Lista para aterrizar», «Siguiente:»); «Lecciones» with «Retro».
+Selectors:
+- `[data-tour="libretto"]`, `.lbrepos`, `.lb-list`, `.lbles`
+- `getByRole('group', { name: 'Repo' })`, `getByLabel('Nueva idea')`, `getByLabel('Editar petición')`
+- `getByRole('list', { name: 'En cola' })`, `getByRole('list', { name: 'En curso' })`
+
+## QA (`qa`)
+
+Reach: rail click, palette «QA».
+- Cards group «Trabajos» (pick a work), tabs group «Objetivos» (targets), «Elegir a mano» (platform, folder, command, «Guardar»).
+- Per criterion: Pasa / Falla / Sin probar, «Probar este», «Ver cómo», «Marcar como bug».
+- Buttons «Probar en vivo», «Reprobar todo», «Detener QA», «Publicar en la MR» / «Publicar de nuevo».
+- «Todas las capturas» grid; click opens a large view (dialog with «Cerrar»).
+Selectors:
+- `[data-tour="qa"]`, `.qa-screen`, `.qa-cards`, `.qa-all`
+- `getByRole('group', { name: 'Trabajos' })`, `getByRole('group', { name: 'Objetivos' })`
+- `getByRole('button', { name: 'Probar en vivo' })`, `getByRole('button', { name: /Ver .* en grande/ })`
+
+## Avisos (`avisos`)
+
+Reach: rail click (badge «Avisos: n sin leer»), palette «Avisos», clicking a Mac notification.
+- Header «Avisos», «Marcar todo leído»; filter group «Filtrar por tipo» (`Todos` + kinds: Agente, MR…).
+- Feed rows: te necesita, te pregunta, CI falla, Comentario nuevo, Te piden revisión, Cuota de Claude… Click goes to the MR or workspace and marks it read; «Cerrar su trabajo» on stopped works.
+- Snapshot `avisos` shows a fake feed.
+Selectors:
+- `[data-tour="avisos"]`, `.avisos-filter`, `.avisos-list`
+- `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
+- `getByRole('button', { name: 'Marcar todo leído' })`
+
+## Skills (`skills`)
+
+Reach: rail click, palette «Skills».
+- Header with «Nueva skill», «Actualizar»; search «Buscar por nombre o descripción…», filter group «Filtro» (Todas / Activas / Apagadas), order group «Orden» (Recientes / Nombre), «Repo del proyecto» select.
+- Summary counters group «Resumen» (tokens, Choques, Sin usar en 30 días).
+- Groups «Personal», «Proyecto ({repo})», «Plugins» (switch «Activo», «Añadir plugin»).
+- Click a skill row: detail aside (state radiogroup «Estado», «Editar», «Guardar», usage bars «Uso · últimos 14 días»).
+- Snapshot views `skills-estado`, `skills-editor`, `skills-plugins`, `skills-uso`.
+Selectors:
+- `getByRole('region', { name: 'Skills' })` (`.skills`), `.skg`, `.skr`, `.skd`
+- `getByRole('searchbox', { name: 'Buscar por nombre o descripción…' })`
+- `getByRole('group', { name: 'Resumen' })`, `getByRole('radiogroup', { name: 'Estado' })`
+- `getByRole('switch', { name: 'Activo' })`, `getByRole('button', { name: 'Añadir plugin' })`
+
+## Ajustes (`settings`)
+
+Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, palette «Ajustes» or the «Conectar …» actions.
+- «Conexiones» card: Jira, GitHub, GitLab; each with «Conectar» / «Gestionar», «Guardar y comprobar», «Reemplazar», «Borrar»; Jira also «Tablero: {name}» with «Cambiar».
+- «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
+- «Apariencia»: Paleta (Original / Grafito), Tema (Claro / Oscuro / Automático).
+- «Idioma» (Sistema / Español / English), «Notificaciones» (switches, quiet hours), «Diagnóstico» («Copiar diagnóstico»), «Fallos» (switch, consent dialog).
+- Snapshot views `settings-board`, `create-repo`, `ajustes-fallos`, `ajustes-harness`.
+Selectors:
+- `[data-tour="connections"]`, `[data-tour="repos"]`, `[data-tour="appearance"]`, `[data-tour="session"]`
+- `getByRole('group', { name: 'Paleta' })`, `getByRole('group', { name: 'Tema' })`, `getByRole('group', { name: 'Idioma' })`
+- `getByRole('button', { name: '＋ Añadir repo…' })`, `getByLabel('Modo de shop-web')`, `getByLabel('Harness de shop-web')`
+- `.scard`, `.nt-card`
+
+## Sidebar
+
+Left column of Work (hidden in focus mode).
+- «＋ Nuevo trabajo» (`.new-work`, `[data-tour="new-work"]`) opens the new-work dialog.
+- Jira summary line («Jira: {doing} en curso · {todo} por empezar», «Jira: sin conectar») opens Tareas.
+- Fold «Trabajo en marcha» (`[data-tour="workspaces"]`, `data-section="work"`): one `.ws-item` per work: branch, repo · mode · model, state label, radar clashes, subagent count, «Contexto {n} %», last activity.
+- Fold «Terminados»: merged works, with their history.
+- Row actions: click `.ws-row` (aria-pressed) selects; «Compactar» (`aria-label` «Compactar el contexto de {branch}») when context is full; «Cerrar trabajo…» / «Cerrar trabajo» (`aria-label` «Cerrar trabajo {branch}»); live work shows inline confirm «¿Cerrar {branch}?…» with «Cerrar» and «Cancelar».
+- Agent asking: card with option buttons (`.ask-opt`) in group «Qué espera el agente».
+Selectors: `getByRole('button', { name: '＋ Nuevo trabajo' })`, `getByRole('button', { name: 'Cerrar trabajo feat/x' })`, `.ws-confirm`, `.ws-close`.
+
+## Work view
+
+- Centre: branch title, switcher (Uno / Todos, focus button, panel button), terminal pane (`[data-tour="terminal"]`, xterm, read-only), composer below.
+- Libretto panel (`aside#flow-panel`, `.col.right`): `h2` + tablist «Panel derecho» with tabs `#tab-libretto` («Libretto») and `#tab-activity` («Actividad»); steps group «Pasos de Libretto» (`[data-tour="stages"]`: Entrada, Spec, Plan, Construir, Revisar, Aterrizar; Spec and Plan open the document modal); checklist `[data-tour="flow-checklist"]` («Casillas»); subagents list `[data-tour="flow-subagents"]`; «Copiar informe»; «Ver en Libretto»; big-branch warning with «Separar en MRs encadenadas» / «Dejarla así».
+- Activity tab: list «Actividad del agente, lo más reciente primero» (`.feed`).
+- Focus mode (`CmdOrCtrl+Shift+F`, snapshot `focus`): sidebar hidden, bar with «Modo foco», jump button `.nx.agent`, `.back` «Volver a {branch}», `.exit` «Salir del foco».
+- Big code (`CmdOrCtrl+Shift+E`): region «Código ampliado» (`.bigcode`) with file outline nav «Archivos».
+- All agents (`CmdOrCtrl+Shift+A`, snapshot `overview`): section «Todos los agentes» (`.overview`), one card per work with «Pausar» / «Reanudar».
+
+## Tour
+
+Opens with Help → Tutorial, palette «Tutorial», or automatically on first launch (snapshot `tour<N>` starts at step N). Dialog `role="dialog"` labelled `tour-title`: welcome card «Bienvenido a Atril» with «Saltar» and «Enséñamelo · 3 min»; then steps with «Atrás», «Siguiente», «Terminar», «Saltar», «Paso {n} de {total}». Keys: arrows, Enter, Esc.
+Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspaces`, `terminal`, `flow`, `stages`, `flow-checklist`, `flow-subagents`, `activity`, `tasks`, `start-mode`, `new-task`, `mr`, `mr-tools`, `avisos`, `libretto`, `qa`, `doctor`, `palette`, `usage`, `session`, `connections`, `repos`, `appearance`. Optional steps are skipped when their element is absent; the tour switches screens by itself.
+
+## Command palette
+
+Opens with `CmdOrCtrl+K` (menu «Buscar…») unless a modal is open. Dialog `role="dialog"` named «Buscar», combobox «Buscar en Atril» (placeholder «Pantallas, trabajos, MR, tareas o acciones»), listbox «Resultados» with `.pl-item` options (`.pl-label`, `.pl-kind`: Pantalla, Acción, Trabajo, MR, Tarea). Enter runs, arrows move, Esc closes.
+- Items: the eight screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
+- Matching ignores case and accents and also matches the English label; at most 50 shown. Empty result: «Nada coincide con «{query}»».
+- Snapshot `palette` opens it with the query `listado`.
+Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('listbox', { name: 'Resultados' })`, `.pl-item`.
+
+## Dialogs
+
+| Dialog | How it opens | Buttons / notes |
+|---|---|---|
+| Nuevo trabajo / Nueva tarea (`OwnTaskDialog`, `aria-labelledby="own-title"`) | Sidebar «＋ Nuevo trabajo», «Nueva tarea», palette | text «¿Qué hay que hacer?» (optional for work), repo, branch, model, mode (radiogroup «Modo»: Manual / Automático), `code` «Comando que se ejecutará», «Cancelar», «Empezar» |
+| Empezar (`StartDialog`, `start-title`) | Task «Empezar ▸» when the repo is unknown or with Alt-click | Repo, Rama, Dónde, Modelo, Esfuerzo, «Cancelar», «Empezar», «Ir al trabajo» |
+| Buscar (palette) | `CmdOrCtrl+K` | see Command palette |
+| Tour | Help → Tutorial | see Tour |
+| Cerrar trabajo (inline confirm, `.ws-confirm`) | «Cerrar trabajo…» on a live work, or Mac notification | «Cerrar», «Cancelar» |
+| ¿Fusionar «{title}» en {target}? (`MergeConfirm`) | «Fusionar» on an MR page | «Cancelar», confirm |
+| Crear repo (`CreateRepo`, `newrepo-title`) | Ajustes «＋ Crear repo…» (snapshot `create-repo`) | Dónde, Nombre, Descripción, Visibilidad (Privado / Público), «Clonar y añadir a Atril», «Cancelar»/«Cerrar», «Crear» |
+| Revisar y aprobar (`ApprovalModal`) | Agent card asking for approval | «Seguir», «Cambiar el documento», «Parar» |
+| Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
+| Subagent log (`SubagentModal`) | Click a subagent (snapshot `subagent-log`) | log «Registro de {name}» |
+| QA: Cómo lo probó, Marcar como bug, Qué irá a la MR, captura grande | «Ver cómo», «Marcar como bug», «Publicar en la MR», thumbnail | «Pasar al agente del trabajo», «Crear en Jira», «Enviar {n} imágenes», «Cerrar» |
+| Skills: Nueva skill, Añadir plugin, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», «Añadir plugin», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Instalar», «Añadir», «Descartar», «Seguir editando» |
+| ¿Enviar los fallos a GitHub? (`Fallos`) | Ajustes «Fallos» switch (snapshot `ajustes-fallos`) | «Activar», «Cancelar» |
+| Herramientas que faltan (popover) | Red top-bar chip (`[data-tour="doctor"]`, snapshot `doctor`) | «Copiar», «Instalar», «Volver a comprobar» |
+
+## Shortcuts
+
+| Accelerator | Menu label | What it does |
+|---|---|---|
+| `CmdOrCtrl+Shift+P` | Pausar / Reanudar (Work menu) | pauses a working selected work or resumes a paused one |
+| `CmdOrCtrl+Return` | Siguiente | goes to the next work/task waiting for you (Work and Tasks screens) |
+| `CmdOrCtrl+Shift+F` | Modo foco | toggles focus mode |
+| `CmdOrCtrl+Shift+E` | Ampliar código | enlarges the code of the current box |
+| `CmdOrCtrl+Shift+A` | Todos los agentes | toggles the all-agents overview |
+| `CmdOrCtrl+Alt+Left` | Atrás | leaves focus mode back to the previous work |
+| `CmdOrCtrl+K` | Buscar… | opens the command palette |
+| `CmdOrCtrl+L` | Ir a la barra lateral | moves keyboard focus to the sidebar |
+| `CmdOrCtrl+J` | Ir al panel de Libretto | opens the panel and focuses it |
+| `CmdOrCtrl+<n>` (n = 1…9) | Trabajo {n} | selects the n-th work (disabled past the work count) |
+
+Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next / previous MR.
+
+## Snapshot views
+
+Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
+- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `skills` Skills; `settings` Ajustes.
+- `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` «Añadir plugin» dialog; `skills-uso` a skill's usage.
+- `mr-score`, `mr-thread`, `mr-lens` MR screen with the first «Mías» row open (score, threads, Libretto drafts).
+- `tasks-board` Tareas with a fake board.
+- `settings-board` Ajustes with the Jira card and a picked board; `create-repo` Ajustes with «Crear repo» open; `ajustes-fallos` Ajustes with the failures consent dialog; `ajustes-harness` Ajustes with every healthy repo's Harness card open.
+- `tasks-own` Tareas with the new-task dialog; `tasks-refine` same with «Afinar la petición» answered.
+- `palette` palette open with query `listado`; `focus` focus mode on the first work; `overview` «Todos» view.
+- `start` Tareas with the Empezar dialog on a fake issue.
+- `tour<N>` (e.g. `tour0`, `tour3`) opens the tutorial at step N.
+Handled outside App.tsx (same env var): `doctor` (missing-tools popover open), `doc-plan` (the work panel shows the plan document), `activity` (the panel on its activity tab), `subagents` and `subagent-log` (fake subagents; the latter opens a log).

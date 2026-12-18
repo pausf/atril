@@ -17,3 +17,11 @@ writeFileSync(join(guardBin, 'libretto'), `#!/bin/sh\n[ "$1" = guard ] && { cat 
 chmodSync(join(guardBin, 'libretto'), 0o755)
 process.env['PATH'] = `${guardBin}:${process.env['PATH'] ?? ''}`
 afterAll(() => rmSync(guardBin, { recursive: true, force: true }))
+
+// A test that forgets its fake `claude` meets this refusal instead of the real one, which spends quota (11 nov).
+// Tests that need a fake put their own folder first, as before.
+const refuse = join(tmpdir(), `atril-test-no-claude-${process.pid}`)
+mkdirSync(refuse, { recursive: true })
+writeFileSync(join(refuse, 'claude'), '#!/bin/sh\necho "the real claude is refused in tests: put a fake first on PATH" >&2\nexit 97\n')
+chmodSync(join(refuse, 'claude'), 0o755)
+process.env['PATH'] = `${refuse}:${process.env['PATH'] ?? ''}`

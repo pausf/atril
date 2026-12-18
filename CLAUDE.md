@@ -40,17 +40,18 @@ below point at files on Pau's disk, not in the repo.
   log, EARS criteria with `Proof:`, Approach, Checklist; other capabilities' deltas in `spec-<cap>.md`). A cold
   spec-reviewer before building; the builder writes tests first, red; then a cold work-reviewer, fixes, lessons; then land.
 - **Autonomy:** don't ask; take the recommended option and mark it `(assumed)`. Push only to pausf/atril.
-- **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too.
+- **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
+  each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
 - **Gates:** `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`, all before each commit, behind an `if` that refuses
   a red commit. `.githooks/pre-commit` runs typecheck and lint (`pnpm run prepare` turns hooks on).
 - **Enforced, not written:** `.githooks/pre-push` refuses a push that carries a work identifier (the list is
   `~/.config/atril/work-identifiers.txt`, outside the repo: never copy it here; use example names shop-web, WEB, SHOP,
   PF, OPS, acme). `pnpm build` is denied by the PreToolUse guard registered in `.claude/settings.json`.
-- rg/fd/eza/bat, not grep/find/ls/cat. Conventional commits, no `Co-Authored-By` or AI attribution.
-- Never a folder called `secrets` (a global deny rule); never read `~/.atril/secrets.bin`. Tokens live only in main.
+- rg/fd/eza/bat, not grep/find/ls/cat. Commit messages: `.githooks/commit-msg`.
+- Never a folder called `secrets`; never read `~/.atril/secrets.bin`. Tokens live only in main.
 - Don't touch Pau's real repos, his default tmux sessions or `~/.claude.json`. Tests use their own tmux socket and a temp `ATRIL_HOME`.
 - **Quota:** no automatic Claude calls, on demand only. Subagents scoped, Sonnet for mechanical work, never Fable.
-- **Evals (by hand only):** `node evals/run.mjs --model <m>` runs the Libretto flow headless on 3 fixed tasks and scores each run (spec: `.agents/specs/evals/spec.md`). It spends real quota: never start it from a hook, a test or CI, and never without Pau's go-ahead.
+- **Evals:** by hand only, with Pau's go-ahead: `node evals/run.mjs --model <m>` runs the flow headless on 3 fixed tasks and scores each (`.agents/specs/evals/spec.md`); it spends real quota.
 - **Each function that lands** is driven in the real app (Playwright) first, then updates `bocetos/novedades.html`
   (section, real photo in `bocetos/novedades/*.png`, history) and `bocetos/fase1-nucleo.html`.
 - **Photos:** `ATRIL_HOME=$(mktemp -d) ATRIL_SNAPSHOT=$PWD/bocetos/novedades/x.png ATRIL_SNAPSHOT_VIEW=<view>
@@ -62,7 +63,7 @@ below point at files on Pau's disk, not in the repo.
 - **Recording recipe** (the MR's `## Demo` videos): functional with
   `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
   drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
-  New worktree: `node node_modules/electron/install.js && pnpm -s run rebuild`. `ffprobe` both.
+  Where each screen, shortcut and selector is: `.agents/user-map.md`. `ffprobe` both.
 - **Errors:** never a bare "error 500". Say what happened, what you can't do because of it, and one button that fixes
   it (Terminal with the command, token page, Settings, "Check again"); the code only under a folded "See detail". Catalog: `bocetos/errores.html`.
 - **Texts** go through `t()`/`useT()`; the key is the English text and its Spanish entry lives in

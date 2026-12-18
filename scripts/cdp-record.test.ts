@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +11,15 @@ const tmp = (): string => {
   const d = realpathSync(mkdtempSync(join(tmpdir(), 'atril-rec-t-')))
   made.push(d)
   return d
+}
+/** A worktree whose Electron binary is installed, as `launch` requires (W1310). */
+const withElectron = (): string => {
+  const root = tmp()
+  const dist = join(root, 'node_modules/electron/dist/Electron.app/Contents/MacOS')
+  mkdirSync(dist, { recursive: true })
+  writeFileSync(join(dist, 'Electron'), '')
+  writeFileSync(join(root, 'node_modules/electron/path.txt'), 'Electron.app/Contents/MacOS/Electron')
+  return root
 }
 afterEach(() => {
   for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true })
@@ -57,7 +66,7 @@ describe('cdp-record', () => {
   })
 
   it('launch starts a dev atril only inside the safe setup', async () => {
-    const root = tmp()
+    const root = withElectron()
     const close = vi.fn(async () => undefined)
     const page = { context: () => ({ browser: () => ({ close }) }) }
     const calls: Array<{ cmd: string; args: string[]; opts: { cwd: string; env: NodeJS.ProcessEnv; detached: boolean } }> = []
@@ -135,6 +144,21 @@ describe('cdp-record', () => {
     })
     await expect(launch({ root, spawn: spawn3, attach: never, exec: vi.fn(), kill: kill2, everyMs: 1, timeoutMs: 30 })).rejects.toThrow(/no page/)
     expect(kill2).toHaveBeenCalledWith(-88, 'SIGTERM')
+  })
+
+  it('launch refuses a worktree whose Electron is not installed', async () => {
+    const spawn = vi.fn()
+    const seed = vi.fn()
+    const fresh = tmp()
+    const half = tmp()
+    mkdirSync(join(half, 'node_modules/electron'), { recursive: true })
+    writeFileSync(join(half, 'node_modules/electron/path.txt'), 'Electron.app/Contents/MacOS/Electron')
+    for (const root of [fresh, half])
+      await expect(launch({ root, seed, spawn, attach: vi.fn(), exec: vi.fn(), kill: vi.fn() })).rejects.toThrow(
+        'node node_modules/electron/install.js && pnpm -s run rebuild'
+      )
+    expect(seed).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
   })
 
   it('record acks frames stops on failure and encodes', async () => {

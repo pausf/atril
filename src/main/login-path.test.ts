@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loginPath, useBundledLibretto } from './login-path'
+import { loginPath, withBundledLibretto } from './login-path'
 import { run, type Runner } from './run'
 
 const env = { SHELL: '/bin/zsh', HOME: '/Users/ana', PATH: '/usr/bin:/bin:/usr/sbin:/sbin' }
@@ -47,10 +47,8 @@ describe('bundled libretto', () => {
   it('a bundled libretto runs before the one on the PATH', async () => {
     const own = cli('own')
     const bundled = cli('bundled')
-    const env: NodeJS.ProcessEnv = { PATH: [own, bundled, '/usr/bin', '/bin'].join(':'), HOME: '/Users/ana' }
-    useBundledLibretto(env, bundled)
+    const env: NodeJS.ProcessEnv = { PATH: withBundledLibretto([own, bundled, '/usr/bin', '/bin'].join(':'), bundled) }
     expect(env.PATH!.split(':')).toEqual([bundled, own, '/usr/bin', '/bin'])
-    expect(env).toEqual({ PATH: env.PATH, HOME: '/Users/ana' })
     expect((await run('libretto', ['--version'], { env })).stdout.trim()).toBe('bundled')
   })
 
@@ -58,9 +56,8 @@ describe('bundled libretto', () => {
     const own = cli('own')
     const empty = join(own, '..', 'empty-bin')
     mkdirSync(empty)
-    const env: NodeJS.ProcessEnv = { PATH: [own, '/usr/bin', '/bin'].join(':') }
-    useBundledLibretto(env, empty)
-    expect(env).toEqual({ PATH: [own, '/usr/bin', '/bin'].join(':') })
+    const env: NodeJS.ProcessEnv = { PATH: withBundledLibretto([own, '/usr/bin', '/bin'].join(':'), empty) }
+    expect(env.PATH).toBe([own, '/usr/bin', '/bin'].join(':'))
     expect((await run('libretto', ['--version'], { env })).stdout.trim()).toBe('own')
   })
 })

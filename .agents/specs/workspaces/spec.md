@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore CLAUDE.md scripts/cdp-drive.test.ts .agents/user-map.md .agents/lessons.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -601,6 +601,10 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - The work's activity feed shows «Bloqueado: la MR no lleva vídeo de prueba» for that call.
 - A Mac with no `libretto`, or an old one, keeps working with no notice on every command.
 - The bundled payload carries Libretto `main`'s retro, record-work and build-and-check/write-spec changes.
+
+### Corrections as checks (corrections-as-checks, 17 dic 2026)
+
+A correction no longer lives only as prose: each lesson names the test, hook, lint rule or code path that fails if the mistake comes back, or says why nothing can; the hard rules of `CLAUDE.md` that a machine can check are checked; a new lesson without its check, a renamed test still cited by a spec, a screen missing from the user map, a non-conventional or AI-attributed commit message, a push to another remote, a colour outside the tokens, a bare JSX text, a `secrets` folder, an automatic eval, a raw CDP attach, a test on the default tmux server or a drive from a worktree without Electron each fails on its own.
 
 ## Scope boundaries
 
@@ -1838,6 +1842,13 @@ Texts through `t()`.
   usual line.
 - Texts through the localiser with a Spanish source in the hook (S27).
 - No network in tests.
+
+### Corrections as checks (corrections-as-checks, 17 dic 2026)
+
+- No new dependency: scans use `node:fs`, the `typescript` already installed and the `eslint` API.
+- Tests use a temp `ATRIL_HOME`, their own tmux socket and temp git repos; never Pau's `~/.atril`, default tmux server or real repos.
+- No Claude call; no work identifier in any file (example names shop-web, acme).
+- `CLAUDE.md` stays ≤ 7000 bytes (`harness.test.ts`).
 
 ## Prior decisions
 
@@ -4500,6 +4511,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - 2026-12-17: supersedes init-libretto's «Atril bundles no binary» and «the person's own `libretto init` from the login
   PATH»: `initLibretto` runs whichever `libretto` comes first on Atril's PATH, the bundled one when it exists (assumed).
 
+### Corrections as checks (corrections-as-checks, 17 dic 2026)
+
+- (2026-12-17, corrections-as-checks) Every lesson carries one `Check:` line that resolves to a real file and a verbatim test name, or `none — <why>`; the suite refuses anything else.
+- (2026-12-17, corrections-as-checks) Every `Proof:` in a spec or change document cites a file that exists and a test name verbatim in it.
+- (2026-12-17, corrections-as-checks) `.agents/user-map.md` is the map a drive reads; a test fails when a rail screen, snapshot view or menu shortcut is missing from it.
+- (2026-12-17, corrections-as-checks) Ratchets, not refactors: `src/main/index.ts` may not grow past 1106 lines, nor `src/preload/api.ts` past 23 bare `{ error: string }` shapes.
+- (2026-12-17, corrections-as-checks) The full suite stays out of the pre-commit hook — ponytail: it takes minutes under git load; the `if` around the commit is the gate.
+
 #### Alternatives that lost
 
 | Considered | Why it lost |
@@ -4643,6 +4662,36 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `gh pr create`. Every test file gets a silent fake first on PATH (`test/setup.ts`), so Atril's hook never reaches the
   person's own CLI; a tree where `pnpm dist` built `resources/libretto/bin` would run that bundled one instead
   (accepted: its push rule reads no forge in a test repo without `origin`).
+
+| A custom ESLint plugin for every rule | the repo scans read Markdown, CSS and hooks, not only TS; `no-restricted-syntax` already covers what fits |
+| stylelint for colours | a new dependency for one rule a 30-line scan holds |
+| Tests in pre-commit | minutes per commit under git load |
+| Copying W1209's `run.ts` refusal here | a sure conflict with `merged-cleanup` |
+| Only a shape check of `Check:` lines | links rot silently when a test is renamed, the very lesson behind W1301 |
+
+#### Decision log, answers as given (2026-12-17)
+- Q: What does a lesson's link look like? → A: one line right under the paragraph, `Check: <path> «<test name>»` (several joined by ` · `), `Check: <path>` for a hook, lint rule or code refusal, or `Check: none — <why>`; the suite fails on a lesson with no line, two lines, a path that is not a file or a name that is not verbatim in it (assumed: a link that is only checked for shape rots as tests get renamed).
+- Q: The 282 old lessons? → A: every one gets its line now; most are one-off bug fixes whose regression test already exists, the rest are `none` with the reason (a reviewer's judgment, a one-off decision, something only a real service shows) (assumed).
+- Q: Tests in the pre-commit hook? → A: no: the suite takes minutes under git load; the hook keeps typecheck and lint and the gate rule stays as the `if` around the commit (assumed; coordinator: «just note it»).
+- Q: The structural fixes in the audit (split `index.ts`, one `Problem` type, `http.ts`, `git.ts`)? → A: out; only ratchets that stop `index.ts` and the bare `{ error: string }` shapes from growing (coordinator).
+- Q: The tmux refusal in `run.ts` under vitest? → A: it lives on the unlanded `merged-cleanup` branch (W1209); editing the same function here would conflict, so this change only scans the tests' direct tmux spawns (assumed).
+- Q: Colour leaks `index.ts` (window background) and `Terminal.tsx` (xterm theme)? → A: listed by file and value as the only allowed hex in TS: main paints the window before any CSS exists, and xterm takes plain strings; anything new fails (assumed).
+- Q: Push only to pausf/atril? → A: the pre-push hook refuses a network remote that is not `github.com/pausf/atril`, only where the private work-identifier list exists (Pau's machine); local path remotes pass (assumed: a contributor pushes to their own fork).
+
+- Q: Do the scans read their own file? → A: no: `src/main/rules.test.ts` names the strings it hunts, so every scan skips it (assumed).
+- Q: What is a tmux spawn? → A: a call whose first argument is the literal `'tmux'` followed by an array literal (`('tmux', [`); fakes comparing `cmd === 'tmux'` and tool names are not spawns (assumed).
+- Q: Lines of `index.ts`? → A: newline count, as `wc -l` (1106 today) (assumed).
+- Q: One change folder only? → A: per branch: parallel changes live on their own branches and worktrees, so a second folder on one branch is a side request riding along (lessons of add-next-up and add-own-tasks) (assumed).
+- Q: Case-only twins? → A: two paths whose names without extension differ only by case (the `Assumed.tsx` / `assumed.ts` lesson: one import path, two files on a case-insensitive Mac) (assumed).
+- Q: Colours inside `@media` or `@keyframes`? → A: the scan descends into at-rules and judges the innermost rule's selector; today's file has no colour literal outside the token blocks (assumed).
+- Q: Does today's JSX pass W1306? → A: yes with the listed exceptions, which are exactly today's 13 hits; "a letter" is a Unicode letter (`\p{L}`) (assumed).
+- Q: Commit-msg details? → A: `Generated with … Claude` on one line; lines starting with `#` are ignored; the proof runs a real `git commit` in a temp repo (assumed).
+- Q: An ssh host alias for GitHub? → A: refused: Pau's remote uses `github.com`; the remote check sits after the missing-list exit and before the identifier scan (assumed).
+- Q: The templated `CmdOrCtrl+${i + 1}`? → A: not a literal; the map writes it `CmdOrCtrl+<n>` and the test reads literal accelerators only; views are every `v === '…'` in renderer files that call `snapshotView()` (assumed).
+- Q: A `Proof:` with no file? → A: refused as not «path name»; all 869 existing items parse today (assumed).
+- Q: `none - why` with a hyphen? → A: refused: only `none — ` (em dash) (assumed).
+- Q: Orphan `scripts/cdp-drive.test.ts`? → A: joins `workspaces`' `Governs:` with the two Markdown files, in the landing commit (assumed).
+- Q: (11 nov lesson) a test that forgets its fake `claude`? → A: `test/setup.ts` puts a refusing `claude` first on the suite's `PATH` (W1313) (assumed).
 
 ## Task breakdown
 
@@ -6207,3 +6256,34 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1406** If W1402 reads a PreToolUse Bash call as blocked, then the hook shall not print W59's `ask` for it, even in
   an automatic work; a call it lets through still gets the `ask` as before.
   Proof: src/main/agent.test.ts a request the guard refuses is not asked about
+
+### Corrections as checks (corrections-as-checks, 17 dic 2026)
+
+- **W1300** Each `## ` block of `.agents/lessons.md` shall hold exactly one line starting `Check: `, whose value is either `none — ` followed by a reason, or one or more items joined by ` · `, each `<repo path>` optionally followed by ` «<name>»`, where the path is a file in the repo and the name appears verbatim in it; only `none — ` with an em dash counts; any other block shall fail the suite with its header and what is wrong (no check, two checks, no reason, a path that is not a file, a name not in the file).
+  Proof: src/main/rules.test.ts every lesson names a check that exists; src/main/rules.test.ts a lesson with no check or a dead one is refused
+- **W1301** Every `Proof:` line in `.agents/specs/*/spec.md` and `.agents/changes/*/proposal.md` shall cite, per item joined by `;`, a file that exists and a test name that appears verbatim in it; no `it(`/`test(` name in `src` or `scripts` shall be written with an escaped apostrophe (`\'`).
+  Proof: src/main/rules.test.ts every proof names a test that exists; src/main/rules.test.ts no test name escapes an apostrophe
+- **W1302** `.agents/user-map.md` shall name in backticks every screen id of `src/renderer/components/Rail.tsx`, every view name compared as `v === '…'` in a renderer file that calls `snapshotView()`, and every literal `accelerator` of `src/main/menu.ts` (the templated `CmdOrCtrl+${i + 1}` is not a literal); a missing one shall fail naming it.
+  Proof: src/renderer/usermap.test.ts the user map names every screen, view and shortcut
+- **W1303** `.githooks/commit-msg` shall refuse (non-zero, saying why) a message whose first line is not `<type>[(scope)][!]: <text>` with type one of feat fix docs style refactor perf test build ci chore revert merge, unless it starts with git's own `Merge `, `Revert "`, `fixup! ` or `squash! `; and any message holding a `Co-Authored-By:` line or `Generated with` followed by `Claude` on the same line, case-insensitive, ignoring lines that start with `#`; it shall accept the rest, and a real `git commit` shall run it.
+  Proof: src/main/harness.test.ts the commit-msg hook refuses a non-conventional or attributed message
+- **W1304** Where the private work-identifier list exists, `.githooks/pre-push` shall refuse a push to a remote whose URL is a network URL (`scheme://` or `user@host:`; an ssh host alias counts as not GitHub) and not `github.com` `pausf/atril` (with or without `.git`); local path remotes and `pausf/atril` over https or ssh shall pass.
+  Proof: src/main/harness.test.ts the pre-push hook refuses a remote other than pausf/atril
+- **W1305** `src/renderer/styles.css` shall hold colour literals (`#hex`, `rgb(`, `rgba(`, `hsl(`, `hsla(`) only inside rules whose innermost selector is `:root` or made only of `[data-theme=…]`/`[data-palette=…]` (at-rules are descended into); non-test `src/**/*.{ts,tsx}` shall hold no `#hex` colour string except `src/main/index.ts` `#fbfbfd` and `src/renderer/components/Terminal.tsx` `#16161a`, `#d1d1d6`.
+  Proof: src/renderer/theme.test.ts colour literals live only in the token blocks
+- **W1306** No non-test `src/renderer/**/*.tsx` shall hold JSX text with a Unicode letter, or a string-literal `placeholder`, `title`, `aria-label`, `alt` or `label` attribute with a letter, except the names Atril, Jira, Claude, Libretto, Worktree, In-place, `tmux ·` and the sample inputs `https://gitlab.com`, `.env`, `~/code/my-repo`, `pnpm run dev`.
+  Proof: src/preload/i18n.test.ts no bare jsx text or label skips t
+- **W1307** No tracked path shall have a segment named `secrets`; the string `secrets.bin` shall appear in non-test source only in `src/main/credentials/store.ts`; `readSecret` and imports of a `credentials/` module shall appear only under `src/main`.
+  Proof: src/main/rules.test.ts secrets stay in main and no folder is called secrets
+- **W1308** Except `src/main/rules.test.ts` (the scan itself), no file under `.githooks`, `.claude` or `.github`, no `package.json` script and no test file outside `evals/` shall name `evals/run.mjs`.
+  Proof: src/main/rules.test.ts nothing automatic starts the evals
+- **W1309** Outside `src/main/rules.test.ts`, `connectOverCDP` shall appear only in `scripts/cdp-drive.mjs`; every `screencapture` call in `scripts` and `src` shall pass `-l`; every direct tmux spawn (a call `('tmux', [`) in a test file or `src/main/test-helpers.ts` shall pass `'-L'` as its first argument, and every such spawn in non-test `src/main` shall spread `tmuxArgs()` first.
+  Proof: src/main/rules.test.ts drives attach verified, film only the window and tests use their own tmux
+- **W1310** `launch` in `scripts/cdp-record.mjs` shall refuse before seeding or spawning anything when `<root>/node_modules/electron/path.txt` is missing or names no file under `<root>/node_modules/electron/dist`, with an error that names `node node_modules/electron/install.js && pnpm -s run rebuild`; nothing is seeded or spawned.
+  Proof: scripts/cdp-record.test.ts launch refuses a worktree whose Electron is not installed
+- **W1311** `src/main/index.ts` shall have at most 1106 newlines; `src/preload/api.ts` at most 23 occurrences of `{ error: string }`; `.agents/changes` at most one folder; no two tracked paths under `src` or `scripts` shall differ only by letter case once the extension is dropped.
+  Proof: src/main/rules.test.ts the ratchets hold
+- **W1312** `CLAUDE.md` shall name `.agents/user-map.md` and `Check:` and stay at most 7000 bytes.
+  Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks
+- **W1313** Under vitest, `claude` found first on `PATH` shall be a double that exits 97 saying «the real claude is refused in tests», unless a test puts its own fake first.
+  Proof: src/main/rules.test.ts a test that forgets its fake claude meets a refusal

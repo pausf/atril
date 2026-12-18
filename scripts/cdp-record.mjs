@@ -10,7 +10,7 @@
 import { Buffer } from 'node:buffer'
 import { execFileSync, spawn as nodeSpawn } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
-import { chmodSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -70,6 +70,19 @@ export function checkFake(shell, doubles) {
   if (got !== join(doubles, 'claude')) throw new Error(`${shell} -ilc finds ${got || 'no claude'}, not the fake in ${doubles}: refusing to launch`)
 }
 
+/** A fresh worktree has no Electron binary until it is installed: refuse before anything is made (W1310). */
+export function checkElectron(root) {
+  const dir = join(root, 'node_modules/electron')
+  let bin = ''
+  try {
+    bin = readFileSync(join(dir, 'path.txt'), 'utf8').trim()
+  } catch {
+    // No path.txt: Electron was never installed here.
+  }
+  if (!bin || !existsSync(join(dir, 'dist', bin)))
+    throw new Error(`${root} has no Electron installed: run node node_modules/electron/install.js && pnpm -s run rebuild there first`)
+}
+
 const tail = (file) => {
   try {
     return readFileSync(file, 'utf8').split('\n').slice(-15).join('\n')
@@ -80,6 +93,7 @@ const tail = (file) => {
 
 /** A dev Atril in `root` with its own temp ATRIL_HOME, tmux socket, CDP port + token and fake shell; `stop()` ends it. */
 export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, token) => attachVerified(connectOverCdp, port, token), exec = quiet, kill = process.kill.bind(process), everyMs = 1000, timeoutMs = 90_000, settleMs = 3000 }) {
+  checkElectron(root)
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'atril-rec-')))
   const socket = `atril-rec-${randomBytes(4).toString('hex')}`
   const port = 40000 + randomInt(20000)
