@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -90,6 +90,25 @@ describe('subagents hook', () => {
     // A question mark that is not at the end is no question: the open boxes keep it going.
     const told = await fireIn([stopSaying('¿Sigo? Sí, sigo con la casilla 2.')])
     expect(JSON.parse(told.outs[0] ?? '').decision).toBe('block')
+  }, 60000)
+
+  it('a blocked stop with no words says it keeps going', async () => {
+    const lastLine = (session: string): unknown => JSON.parse(readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8').trim().split('\n').at(-1)!)
+    const said = (text: string): string => {
+      const path = join(tmp(), 't.jsonl')
+      writeFileSync(path, JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }) + '\n')
+      return path
+    }
+    // Blocked, no words: it keeps going, never «Claude ha terminado».
+    const blocked = await fireIn([stopIn(repoWithBoxes(2), false)])
+    expect(JSON.parse(blocked.outs[0] ?? '').decision).toBe('block')
+    expect(lastLine(blocked.session)).toMatchObject({ kind: 'says', text: 'Sigue: le quedan casillas abiertas' })
+    // Blocked with words: its words, as today.
+    const words = await fireIn([['Stop', { cwd: repoWithBoxes(2), stop_hook_active: false, transcript_path: said('Sigo con la casilla 2.') }]])
+    expect(lastLine(words.session)).toMatchObject({ text: 'Claude dice: Sigo con la casilla 2.' })
+    // Not blocked: as today.
+    const free = await fireIn([stopIn(repoWithBoxes(0), false)])
+    expect(lastLine(free.session)).toMatchObject({ text: 'Claude ha terminado' })
   }, 60000)
 
   it('a stop with nothing left is done', async () => {

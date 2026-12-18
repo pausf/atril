@@ -162,6 +162,12 @@ function unwritable(err: unknown, other?: string): WorkRefusal | undefined {
   return other === undefined ? undefined : { error: other, detail: code }
 }
 
+/** W1162: an agent started with no first message waits at its prompt until its first hook event says otherwise. */
+const startIdle = async (id: string): Promise<void> => {
+  await mkdir(join(home(), 'state'), { recursive: true })
+  await writeFile(join(home(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'idle', at: Math.floor(Date.now() / 1000) }) + '\n')
+}
+
 /** W60, W65 and W92: what the hook keeps by session name dies with the workspace. */
 const dropFiles = (id: string): Promise<unknown> =>
   Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'transcripts', sessionName(id))].map((f) => unlink(f, { force: true })))
@@ -345,6 +351,7 @@ export async function openWorktree(
     await writeFile(autoMarker(id), '')
   }
   const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path) })
+  if (!prompt) await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
     paneId = await newSession(id, path, argv, run)
@@ -502,6 +509,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
   if (effort === undefined && opts.more === true) return { error: t('It is already at the highest effort.') }
   if (live) await killSession(id, run)
   const resume = existsSync(join(home(), 'transcripts', sessionName(id))) ? (true as const) : undefined
+  await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
     paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path) }), run)

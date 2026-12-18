@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agent, finished, fireIn, home, NOW, running, start, stop, useHook } from '../../test/hook-harness'
+import { agent, finished, fireIn, home, NOW, running, start, stateOf, stop, useHook } from '../../test/hook-harness'
 
 useHook()
 
@@ -66,8 +66,8 @@ describe('subagents hook', () => {
   it('subagent events never change the agent state', async () => {
     const idle = await fireIn([start('a1', 'explorer'), start('x', ''), stop('zz', 'explorer'), stop('a1', '')])
     expect(idle.file?.entries?.map((e) => [e.id, e.endedAt])).toEqual([['a1', undefined]])
-    // Neither event writes the state file or an activity line.
-    expect(existsSync(join(home, 'state'))).toBe(false)
+    // Neither event writes the state file (it stays as main wrote it, W1162) or an activity line.
+    expect(stateOf(idle.session)).toEqual({ state: 'idle', at: expect.any(Number) })
     expect(existsSync(join(home, 'activity'))).toBe(false)
 
     const done = await fireIn([start('a1', 'explorer'), stop('a1', 'explorer')])
@@ -75,7 +75,7 @@ describe('subagents hook', () => {
     expect(e?.endedAt).toBeGreaterThanOrEqual(e!.startedAt)
     const raw = readFileSync(join(home, 'subagents', `${done.session}.json`), 'utf8')
     expect(raw).not.toContain('SECRET')
-    expect(existsSync(join(home, 'state', `${done.session}.json`))).toBe(false)
+    expect(stateOf(done.session)).toEqual({ state: 'idle', at: expect.any(Number) })
   }, 30000)
 
   it('the subagent list stays bounded', async () => {

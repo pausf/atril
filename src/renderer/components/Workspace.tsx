@@ -121,7 +121,7 @@ export function Workspace({
       {ws && <Steps ws={ws} flow={flow} />}
       <div className="whead">
         <div>
-          <div className="m">{ws ? `${ws.repoId} · ${ws.agent}` : t('No work open')}</div>
+          <div className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model].filter(Boolean).join(' · ') : t('No work open')}</div>
           <div className="tline">
             <h1>{ws ? ws.branch : t('Pick a workspace')}</h1>
             {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { afterEach, beforeEach } from 'vitest'
@@ -31,7 +31,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; noState?: true }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -57,11 +57,13 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     mkdirSync(join(home, 'state'), { recursive: true })
     writeFileSync(join(home, 'state', `${session}.json`), JSON.stringify(seed.state))
   }
+  // A work started with a first message has no state file until its first hook (W1162).
+  if (seed?.noState) rmSync(join(home, 'state', `${session}.json`), { force: true })
   if (seed?.paused) {
     mkdirSync(join(home, 'paused'), { recursive: true })
     writeFileSync(join(home, 'paused', session), '1')
   }
-  if (seed && !seed.state && !seed.paused) {
+  if (seed && !seed.state && !seed.paused && !seed.noState) {
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }

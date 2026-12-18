@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`qa-libretto-repos` (W1180–W1196): QA fixes: Libretto's counts, Retro, missing repo folders.
+`qa-status-flow` (W1160–W1167): QA state fixes.
 
 ## Next
 
@@ -31,6 +31,7 @@ below point at files on Pau's disk, not in the repo.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
+- `idle` (W1162): no real hook before a prompt.
 - A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).
 
 ## Working rules

@@ -14,6 +14,7 @@ import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
 import { kindOf } from './avisos'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
+import { stageOf } from './flow/stage'
 
 export const stateDir = (): string => join(atrilHome(), 'state')
 /** W86: one file per paused session, written by main; main (Reanudar) or the hook (W87) removes it. */
@@ -162,20 +163,37 @@ async function finishedBefore220(session: string, file: HookFile): Promise<boole
   return rec !== undefined && existsSync(rec.path) && openBoxes(rec.path).length === 0
 }
 
+/** W1161: before its change has a checklist nothing can be finished, so a `done` there is the person's turn. */
+async function beforeChecklist(session: string): Promise<boolean> {
+  const rec = (await readRecords()).find((r) => r.session === session)
+  if (!rec || rec.mode === 'review' || !existsSync(rec.path)) return false
+  const stage = (await stageOf(rec.path, rec.baseCommit, defaultRun).catch(() => null))?.stage
+  return stage === 'entrada' || stage === 'spec' || stage === 'plan'
+}
+
+/** W220 or W580's `done`, and whether W1161 reads it as a turn end instead. */
+async function finished(session: string, file: HookFile): Promise<{ early: boolean } | null> {
+  if (file.state !== 'done' && !(await finishedBefore220(session, file))) return null
+  return { early: await beforeChecklist(session) }
+}
+
 async function hookState(session: string): Promise<AgentState> {
   // W86: the mark outranks the hook's state until the hook removes it (UserPromptSubmit or needs-you) or Reanudar does.
   if (existsSync(pauseFile(session))) return 'paused'
   const file = await hookFile(session)
   if (isAnswered(session, file) || (await behindSubagent(session, file))) return 'working'
-  if (await finishedBefore220(session, file)) return 'done'
-  return file.state === 'needs-you' || file.state === 'done' || file.state === 'working' ? file.state : 'working'
+  const end = await finished(session, file)
+  if (end) return end.early ? 'needs-you' : 'done'
+  return file.state === 'needs-you' || file.state === 'working' || file.state === 'idle' ? file.state : 'working'
 }
 
 /** What a needs-you agent waits for (W200–W202); null otherwise. */
 export async function waitOf(session: string): Promise<AgentWait | null> {
   const file = await hookFile(session)
-  if (file.state !== 'needs-you' || isAnswered(session, file) || (await behindSubagent(session, file)) || (await finishedBefore220(session, file))) return null
-  const kind = kindOfWait(file)
+  if (isAnswered(session, file) || (await behindSubagent(session, file))) return null
+  const end = await finished(session, file)
+  if (end ? !end.early : file.state !== 'needs-you') return null
+  const kind = end ? 'turn-end' : kindOfWait(file)
   const p = file.permission as { tool?: unknown; summary?: unknown } | undefined
   return {
     ...(kind && { kind }),
@@ -314,7 +332,9 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   const ws = await actingWorkspace(id, run)
   if (!ws?.alive || !/^%\d+$/.test(ws.paneId) || (await paneDead(ws.paneId, run))) return gone()
   const file = await hookFile(ws.session)
-  if (file.state !== 'needs-you' || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
+  // W1161: a `done` before the checklist is a turn end the person (or Automático) answers.
+  const waits = file.state === 'needs-you' || (await finished(ws.session, file))?.early === true
+  if (!waits || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
   const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : gone())
   if ('continue' in choice) return sent(await pasteText(ws.paneId, CONTINUE, run))
   if ('allow' in choice || 'deny' in choice) {
@@ -434,7 +454,7 @@ export async function compactAgent(id: string, run: Runner = defaultRun): Promis
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
   const state = await hookState(ws.session)
-  const atPrompt = state === 'done' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
+  const atPrompt = state === 'done' || state === 'idle' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
   if (!atPrompt) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
   return (await sendText(ws.paneId, '/compact', run)) ? { ok: true } : gone()
 }

@@ -1139,6 +1139,23 @@ Check: src/renderer/flow/newtests.test.ts «volver a intentar asks at once even 
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
 Check: none — a real-app drive recipe, not a rule
 
+## 2026-12-16 · qa-status-flow · 4→5
+spec-reviewer: the header criterion was written as a new W id while W112 still promised «{repo} · {agent}»; the early turn left its wait text, notice and Automático unsaid; a new `AgentState` named no side for the other readers (stopped, N1, Pausar, the card). Fixed in the document (W112 amended, W1161/W1162 widened). Rule: before adding a value to a closed union, list every reader that compares against a named member and say where the new one falls.
+Check: src/renderer/workheader.test.ts «the work header names the repo and model, never claude»
+
+## 2026-12-16 · qa-status-flow · 6
+Main now writes `{ state: 'idle' }` when it starts an agent with no first message, and seven existing tests waited for «a state file exists» as the sign that the hook ran, or asserted no `state/` folder at all. They now wait for a state other than `idle`, or start with a first message. The person's «Sigue» goes through `answerAgent`, which refused anything but a `needs-you` file: reading a `done` file as a turn end in `hookState` alone would have shown a card whose button failed. Rule: when main re-reads a hook state, grep every function that checks `file.state` directly, not only the one that reports it.
+Check: src/main/status-lifecycle.test.ts «an agent started with nothing to do waits at its prompt»
+
+## 2026-12-16 · qa-status-flow · 6→7
+work-reviewer: nothing against the contract (19 proofs re-run, typecheck and lint); the shared compact file sat at another path than the Scope said, fixed in the document. Full suite 169 files, 919 tests, no flake.
+Check: none — clean review, nothing to catch
+
+## 2026-12-16 · qa-status-flow · real app
+Driven over CDP with a temp `ATRIL_HOME`, socket `qa-status-flow-photos` and a fake `claude` behind a fake `SHELL` (checked with `$SHELL -ilc 'command -v claude'` before launch): a new work on a repo with a queued idea read «en espera», header «shop-web», no «Cambio:»; a hand-written `done` in Spec read «te necesita» with «Sigue»; «Todos» kept the sidebar order with «Contexto 92 %» and «Compactar». Photos clipped 50 px above the bottom so the real quota bar stays out.
+Check: none — a real-app drive recipe, not a rule
+
+
 ## 2026-12-16 · qa-libretto-repos · 4→5
 spec-reviewer: amended criteria (W300, W1083, W132, V14) were left stale next to the new ones; W1187 named one file where any file under `.agents` counts and said nothing of an ignored folder; the missing-folder counts, a merged retro and the first-work-wins order were left to the builder. Settled with `(amended)` criteria and explicit clauses. Rule: a QA fix that changes a shown text greps every criterion quoting that text before writing a new one.
 Check: src/main/libretto.test.ts «a missing repo folder is said as such, not as a missing libretto»

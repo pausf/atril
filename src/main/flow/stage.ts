@@ -17,12 +17,27 @@ export async function lastModified(dir: string): Promise<number> {
   return latest
 }
 
-export async function changeFolders(changes: string): Promise<string[]> {
+export const QUEUED = /^Queued:[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$/m
+/** W1160: a `/libretto-queue` capture, marked above the first heading; its date, or undefined. */
+export const queuedOn = (text: string): string | undefined => QUEUED.exec(text.split(/^## /m)[0] ?? '')?.[1]
+export const isQueued = (text: string): boolean => queuedOn(text) !== undefined
+
+/** Newest first; a queued idea is no work's change (W1160), so only the queue asks for those. */
+export async function changeFolders(changes: string, { queued = false }: { queued?: boolean } = {}): Promise<string[]> {
   const entries = await readdir(changes, { withFileTypes: true }).catch(() => [])
   const dirs = await Promise.all(
-    entries.filter((e) => e.isDirectory()).map(async (e) => ({ name: e.name, at: await lastModified(join(changes, e.name)) }))
+    entries
+      .filter((e) => e.isDirectory())
+      .map(async (e) => {
+        const dir = join(changes, e.name)
+        const skip = !queued && isQueued(await readFile(join(dir, 'proposal.md'), 'utf8').catch(() => ''))
+        return { name: e.name, at: await lastModified(dir), skip }
+      })
   )
-  return dirs.sort((a, b) => b.at - a.at || a.name.localeCompare(b.name)).map((d) => d.name)
+  return dirs
+    .filter((d) => !d.skip)
+    .sort((a, b) => b.at - a.at || a.name.localeCompare(b.name))
+    .map((d) => d.name)
 }
 
 export async function stageOf(workspacePath: string, baseCommit: string, run: Runner): Promise<FlowStage> {

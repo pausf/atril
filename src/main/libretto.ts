@@ -6,21 +6,17 @@ import type { JiraCreds } from './credentials/check'
 import { hasLessons } from './agent'
 import { t } from './lang'
 import { readChecklist } from './flow/checklist'
-import { changeFolders } from './flow/stage'
+import { changeFolders, isQueued, QUEUED, queuedOn } from './flow/stage'
 import { readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
 import { listWorkspaces, openWorktree, readRecordsOrNone } from './workspaces'
 import { netProblem } from './net-problem'
 
-const QUEUED = /^Queued:[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$/m
 const MAX_NAME = 40
 const SAFE_NAME = /^[a-z0-9][a-z0-9._-]*$/i
 
 const changesDir = (root: string): string => join(root, '.agents', 'changes')
 const rel = (name: string): string => join('.agents', 'changes', name, 'proposal.md')
-
-// The queue marker only counts above the first heading, as `/libretto-queue` writes it.
-const header = (text: string): string => text.split(/^## /m)[0] ?? ''
 
 function reading(text: string): string | undefined {
   const body = /^## Reading[ \t]*\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1]
@@ -37,9 +33,9 @@ const quote = (ask: string): string => ask.split('\n').map((l) => `> ${l.trimEnd
 async function inFlightOf(dir: string): Promise<{ queued: Array<[string, string]>; inFlight: LibrettoInFlight[] }> {
   const queued: Array<[string, string]> = []
   const inFlight: LibrettoInFlight[] = []
-  for (const name of await changeFolders(dir)) {
+  for (const name of await changeFolders(dir, { queued: true })) {
     const text = await readFile(join(dir, name, 'proposal.md'), 'utf8').catch(() => '')
-    if (QUEUED.test(header(text))) {
+    if (isQueued(text)) {
       queued.push([name, text])
       continue
     }
@@ -57,7 +53,7 @@ export async function librettoState(repoPath: string, run: Runner = defaultRun, 
   const own = await inFlightOf(dir)
   const queued: LibrettoQueued[] = own.queued.map(([name, text]) => {
     const r = reading(text) ?? firstLine(text)
-    return { name, date: QUEUED.exec(header(text))![1]!, ask: askText(text), ...(r !== undefined && { reading: r }), started: branches.has(`feat/${name}`) }
+    return { name, date: queuedOn(text)!, ask: askText(text), ...(r !== undefined && { reading: r }), started: branches.has(`feat/${name}`) }
   })
   const flight = new Map(own.inFlight.map((f) => [f.name, f]))
   const fromWork = new Set<string>()
@@ -232,7 +228,7 @@ export async function startQueued(repoId: string, name: string, run: Runner = de
   const prepare = async (path: string): Promise<string | WorkRefusal | undefined> => {
     const file = join(path, rel(name))
     const text = await readFile(file, 'utf8').catch(() => null)
-    if (text === null || !QUEUED.test(header(text))) return t('That idea does not exist')
+    if (text === null || !isQueued(text)) return t('That idea does not exist')
     const [head, ...rest] = text.split(/^## /m)
     await writeFile(file, [(head ?? '').replace(QUEUED, '').replace(/\n{3,}/g, '\n\n'), ...rest].join('## '))
     const commit = await run('git', ['-C', path, 'commit', '-q', '-m', `docs(queue): start ${name}`, '--', rel(name)])
@@ -249,7 +245,7 @@ async function queuedProposal(repoPath: string, name: string, run: Runner): Prom
   if (unsafe(name)) return missing
   const file = join(repoPath, rel(name))
   const text = await readFile(file, 'utf8').catch(() => null)
-  if (text === null || !QUEUED.test(header(text))) return missing
+  if (text === null || !isQueued(text)) return missing
   const branch = await run('git', ['-C', repoPath, 'rev-parse', '--verify', '--quiet', `refs/heads/feat/${name}`])
   return branch.code === 0 ? { error: t('That idea is already started') } : { file, text }
 }

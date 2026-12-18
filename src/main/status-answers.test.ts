@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
 import type { Runner } from './run'
-import { tmp, tmuxOut } from './test-helpers'
+import { makeRegisteredRepo, tmp, tmuxOut } from './test-helpers'
 import { FAST, home, hookCommand, NO_OPTION, NOT_WAITING, open, q, SLEEP, sock, spied, until, useStatus, wait } from '../../test/status-harness'
 
 useStatus()
@@ -385,7 +385,12 @@ describe('answers', () => {
     for (const [i, message] of msgs.entries()) {
       const dir = tmp()
       writeFileSync(join(dir, 'in.json'), JSON.stringify({ message, ...(i < 2 ? { notification_type: 'permission_prompt' } : {}) }))
-      const ws = await open(['sh', '-c', `${hookCommand('Notification')} <'${join(dir, 'in.json')}'; sleep 300`], `feat/en${i}`)
+      // Started with a first message, so no state file exists until the hook writes it (W1162).
+      makeRegisteredRepo(home)
+      const { openWorktree } = await import('./workspaces')
+      const opened = await openWorktree({ repoId: 'demo', branch: `feat/en${i}`, agent: 'claude', prompt: 'x', argv: ['sh', '-c', `${hookCommand('Notification')} <'${join(dir, 'in.json')}'; sleep 300`] })
+      if (!('workspace' in opened)) throw new Error(opened.error)
+      const ws = opened.workspace
       const notify = vi.fn()
       const status = createStatus({ onChange: () => {}, notify })
       // W620: the idle reminder (the third message) leaves no activity line, so wait on the state file every message writes.

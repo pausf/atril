@@ -77,13 +77,15 @@ describe('agents overview', () => {
     expect(screen.getByRole('button', { name: 'Uno' }).getAttribute('aria-pressed')).toBe('true')
     await waitFor(() => expect(api.menuApi.setOverview).toHaveBeenLastCalledWith(true))
 
-    // «Todos»: one card per workspace in place of the terminal; needs-you by N1, working by latest
-    // activity (none last, ties by id), stopped by branch.
+    // «Todos»: one card per workspace in place of the terminal, in the sidebar's order (W224),
+    // whatever the states, the activity and the strip's N1 order say.
     await user.click(screen.getByRole('button', { name: 'Todos' }))
     expect(overview()).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Elige un trabajo' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Todos' }).getAttribute('aria-pressed')).toBe('true')
-    await waitFor(() => expect(branches()).toEqual(['PF-4', 'PF-3', 'PF-5', 'PF-2', 'PF-8', 'PF-7', 'PF-0', 'PF-1']))
+    await waitFor(() => expect(branches()).toEqual(['PF-1', 'PF-2', 'PF-3', 'PF-4', 'PF-5', 'PF-0', 'PF-8', 'PF-7']))
+    const sidebar = Array.from(document.querySelectorAll('.ws-list .ws-branch')).map((b) => b.textContent)
+    expect(branches()).toEqual(sidebar)
 
     // Each card: repo, written state, stage with its checklist, last activity with its age, running subagents.
     await waitFor(() => expect(text('PF-2')).toContain('3/7'))
@@ -110,17 +112,18 @@ describe('agents overview', () => {
     const main = (b: string) => within(card(b)).getAllByRole('button')[0]!
     main('PF-4').focus()
     await user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(main('PF-3'))
-    await user.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(main('PF-5'))
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(main('PF-0'))
     await user.keyboard('{ArrowUp}')
-    expect(document.activeElement).toBe(main('PF-3'))
+    expect(document.activeElement).toBe(main('PF-5'))
     await user.keyboard('{ArrowLeft}')
     expect(document.activeElement).toBe(main('PF-4'))
 
-    // Live: a state change reorders, a flow change updates the stage and checklist.
-    act(() => api.pushState('aaaaaaa1', 'working'))
-    expect(branches()).toEqual(['PF-4', 'PF-3', 'PF-5', 'PF-2', 'PF-1', 'PF-8', 'PF-7', 'PF-0'])
+    // Live: a state change or a new activity line moves no card; a flow change updates the stage and checklist.
+    act(() => api.pushState('aaaaaaa1', 'needs-you'))
+    act(() => api.pushActivity('aaaaaaa7', [{ at: Math.floor(Date.now() / 1000), kind: 'read', text: 'src/z.ts' }]))
+    expect(branches()).toEqual(['PF-1', 'PF-2', 'PF-3', 'PF-4', 'PF-5', 'PF-0', 'PF-8', 'PF-7'])
     act(() => api.pushFlow('aaaaaaa3', flow('plan', 1, 4)))
     expect(text('PF-3')).toContain('1/4')
     expect(text('PF-3')).toContain('Plan')
@@ -181,7 +184,7 @@ describe('agents overview', () => {
     render(createElement(App))
     await screen.findByText('PF-5')
     await user.click(screen.getByRole('button', { name: 'Todos' }))
-    await waitFor(() => expect(branches()[0]).toBe('PF-4'))
+    await waitFor(() => expect(text('PF-4')).toContain('te necesita'))
 
     // A needs-you card carries W76's replies outside its button; multiSelect and other states carry none.
     const replies = (b: string) => within(card(b)).queryByRole('group', { name: 'Lo que espera el agente' })

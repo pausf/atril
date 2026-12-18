@@ -63,9 +63,8 @@ describe('pause', () => {
     api.pushState('aaaaaaa1', 'working')
     await waitFor(() => expect(row.textContent).toContain('trabajando'))
 
-    // W86: «Todos» reads paused as stopped, sorted with them by branch.
+    // W224: in «Todos» a paused work keeps its place in the sidebar's order.
     const ws = [workspace('b1', 'z-paused', false), workspace('b2', 'a-stopped', false), workspace('b3', 'm-working', false)]
-    const order = overviewOrder(ws, { b1: 'paused', b2: 'stopped', b3: 'working' }, {}, []).map((w) => w.branch)
-    expect(order).toEqual(['m-working', 'a-stopped', 'z-paused'])
+    expect(overviewOrder(ws).map((w) => w.branch)).toEqual(['z-paused', 'a-stopped', 'm-working'])
   })
 })

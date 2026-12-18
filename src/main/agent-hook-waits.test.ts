@@ -183,7 +183,10 @@ describe('subagents hook', () => {
     // W601: any other working state (after an Esc no hook fires, so the reminder is the only signal) still waits, and so does no file at all.
     const interrupted = await fireIn([idle], { state: { state: 'working', at: 1 } })
     expect(stateOf(interrupted.session)).toMatchObject({ state: 'needs-you', idle: true })
-    const none = await fireIn([idle])
+    const none = await fireIn([idle], { noState: true })
     expect(stateOf(none.session)).toMatchObject({ state: 'needs-you', idle: true })
+    // W1163: an agent at its prompt with nothing given stays as main wrote it.
+    const fresh = await fireIn([idle])
+    expect(stateOf(fresh.session)).toEqual({ state: 'idle', at: expect.any(Number) })
   }, 90000)
 })

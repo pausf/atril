@@ -250,19 +250,7 @@ try {
   if (!blocked && event === 'PreToolUse' && payload?.tool_name === 'Bash' && typeof command === 'string' && UPLOAD.test(commandText(command)) && existsSync(join(home, 'auto', name))) {
     process.stdout.write(JSON.stringify(ASK))
   }
-  const line = blocked ?? summarise(event, payload, readTail)
-
-  if (line) {
-    const dir = join(home, 'activity')
-    mkdirSync(dir, { recursive: true })
-    const file = join(dir, `${name}.jsonl`)
-    let kept = []
-    try {
-      kept = readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-(MAX_LINES - 1))    } catch {
-      /* first line of this session */
-    }
-    replace(file, [...kept, JSON.stringify({ at, ...line })].join('\n') + '\n')
-  }
+  let line = blocked ?? summarise(event, payload, readTail)
 
   const dir = join(home, 'state')
   mkdirSync(dir, { recursive: true })
@@ -300,8 +288,21 @@ try {
     if (stop.outcome === 'block') {
       state = 'working'
       process.stdout.write(JSON.stringify({ decision: 'block', reason: reason(open) }))
+      // W1166: a Stop sent back to work did not finish anything.
+      if (line?.text === 'Claude ha terminado') line = { ...line, text: 'Sigue: le quedan casillas abiertas' }
     } else if (stop.outcome === undefined) state = 'done' // W220: nothing open, nothing asked
+  }
 
+  if (line) {
+    const dir = join(home, 'activity')
+    mkdirSync(dir, { recursive: true })
+    const file = join(dir, `${name}.jsonl`)
+    let kept = []
+    try {
+      kept = readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-(MAX_LINES - 1))    } catch {
+      /* first line of this session */
+    }
+    replace(file, [...kept, JSON.stringify({ at, ...line })].join('\n') + '\n')
   }
 
   // W292: what it said on this stop, and how many stops in a row said it (or failed the same way).
@@ -328,6 +329,8 @@ try {
   // W195: the idle reminder is no new question; a waiting state keeps everything and only says it has been a while.
   if (idle && prev.state === 'working' && prev.waiting === 'shell') {
     // W600: the agent resumes by itself when its shell ends (W229); any other working state still waits (W601).
+  } else if (idle && prev.state === 'idle') {
+    // W1163: an agent at its prompt with nothing given is not waiting for an answer.
   } else if (idle && (prev.state === 'needs-you' || prev.state === 'done')) replace(stateFile, JSON.stringify({ ...prev, idle: true }) + '\n')
   else {
     const body = asked ? { text: `Te pregunta: ${asked}` } : (state === 'needs-you' || state === 'done') && line ? { text: line.text } : {}

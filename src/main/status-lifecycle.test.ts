@@ -1,10 +1,10 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
 import type { Runner } from './run'
-import { makeRegisteredRepo, untilWatched } from './test-helpers'
-import { home, open, q, SLEEP, spied, until, useStatus, wait } from '../../test/status-harness'
+import { agentSpy, git, makeRegisteredRepo, tmp, tmuxOut, untilWatched } from './test-helpers'
+import { home, hookCommand, open, q, runHooks, SLEEP, sock, spied, until, useStatus, wait } from '../../test/status-harness'
 
 useStatus()
 
@@ -369,5 +369,154 @@ describe('an agent going round', () => {
     await status.refresh()
     expect(stuckFn).toHaveBeenCalledTimes(2)
     expect(calls).toEqual([])
+  }, 30_000)
+})
+
+describe('a turn before the checklist', () => {
+  const change = (path: string, body: string): void => {
+    mkdirSync(join(path, '.agents', 'changes', 'c'), { recursive: true })
+    writeFileSync(join(path, '.agents', 'changes', 'c', 'proposal.md'), body)
+  }
+
+  it('a turn that ends before the change has a checklist needs you', async () => {
+    const { agentState, createStatus, waitOf, compactAgent } = await import('./status')
+    const ws = await open(SLEEP)
+    const done = (o: object = {}): void => wait(ws.session, { state: 'done', at: 5, text: 'Claude dice: He leído el código.', ...o })
+
+    // Entrada: `.agents/` with no change folder and no commit past the base.
+    mkdirSync(join(ws.path, '.agents'))
+    done()
+    expect(await agentState(ws)).toBe('needs-you')
+    expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end', text: 'Claude dice: He leído el código.' })
+    // A Stop with no words keeps its stored text.
+    done({ text: 'Claude ha terminado' })
+    expect(await waitOf(ws.session)).toMatchObject({ kind: 'turn-end', text: 'Claude ha terminado' })
+    // Spec and Plan too.
+    done()
+    change(ws.path, '# c\n\n## Verification criteria\n- X\n')
+    expect(await agentState(ws)).toBe('needs-you')
+    change(ws.path, '# c\n\n## Verification criteria\n- X\n\n## Approach\nx\n\n## Checklist\n')
+    expect(await agentState(ws)).toBe('needs-you')
+    // W580's reading of an old turn end in Plan is a turn end too.
+    wait(ws.session, { kind: 'turn-end', text: 'Claude dice: listo.', blocks: undefined })
+    expect(await agentState(ws)).toBe('needs-you')
+    // At its prompt for «Compactar».
+    const { run, sent } = await spied()
+    done()
+    expect(await compactAgent(ws.id, run)).toEqual({ ok: true })
+    expect(sent.length).toBeGreaterThan(0)
+
+    // Terminado: every box closed.
+    change(ws.path, '# c\n\n## Verification criteria\n- X\n\n## Approach\nx\n\n## Checklist\n- [x] a\n')
+    expect(await agentState(ws)).toBe('done')
+    expect(await waitOf(ws.session)).toBeNull()
+    // Aterrizado: no change folder, a commit past the base.
+    rmSync(join(ws.path, '.agents', 'changes'), { recursive: true })
+    writeFileSync(join(ws.path, 'b.txt'), 'y')
+    git(ws.path, 'add', 'b.txt')
+    git(ws.path, 'commit', '-q', '-m', 'work')
+    expect(await agentState(ws)).toBe('done')
+    // «sin Libretto».
+    rmSync(join(ws.path, '.agents'), { recursive: true })
+    expect(await agentState(ws)).toBe('done')
+
+    // A review keeps done whatever its stage.
+    const review = { ...ws, mode: 'review' as const }
+    change(ws.path, '# c\n\n## Verification criteria\n- X\n')
+    const { writeRecords, readRecords } = await import('./workspaces')
+    await writeRecords((await readRecords()).map((r) => ({ ...r, mode: 'review' as const })))
+    expect(await agentState(review)).toBe('done')
+    await writeRecords((await readRecords()).map((r) => ({ ...r, mode: 'worktree' as const })))
+    expect(await agentState(ws)).toBe('needs-you')
+
+    // One notice per entry, of the kind V3 reads from the text.
+    const notify = vi.fn()
+    const status = createStatus({ onChange: () => {}, notify })
+    wait(ws.session, { state: 'working', at: 6 })
+    await status.refresh()
+    done({ at: 7 })
+    await status.refresh()
+    await status.refresh()
+    expect(status.states()[ws.id]).toBe('needs-you')
+    expect(notify.mock.calls.map((c) => [c[1], c[2]])).toEqual([['done', 'Claude dice: He leído el código.']])
+  }, 60_000)
+
+  it('automatic says go on to a turn before the checklist', async () => {
+    makeRegisteredRepo(home)
+    const { openWorktree } = await import('./workspaces')
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/auto-early', agent: 'claude', argv: ['cat'], auto: true })
+    if (!('workspace' in r)) throw new Error(r.error)
+    const a = r.workspace
+    mkdirSync(join(a.path, '.agents'))
+    const { createStatus } = await import('./status')
+    const { run, sent } = await spied()
+    const status = createStatus({ run, onChange: () => {}, notify: vi.fn() })
+    await status.refresh()
+    wait(a.session, { state: 'done', at: 9, text: 'Claude dice: listo' })
+    await status.refresh()
+    expect(sent.filter((x) => x.includes('paste-buffer'))).toHaveLength(1)
+    expect(status.states()[a.id]).toBe('working')
+  }, 30_000)
+})
+
+describe('an agent at its prompt', () => {
+  const file = (session: string): string => join(home, 'state', `${session}.json`)
+
+  it('an agent started with nothing to do waits at its prompt', async () => {
+    const { agentState, createStatus, waitOf } = await import('./status')
+    const notify = vi.fn()
+    const status = createStatus({ onChange: () => {}, notify })
+    await status.refresh()
+    const ws = await open(SLEEP)
+    expect(JSON.parse(readFileSync(file(ws.session), 'utf8'))).toEqual({ state: 'idle', at: expect.any(Number) })
+    expect(await agentState(ws)).toBe('idle')
+    expect(await waitOf(ws.session)).toBeNull()
+    await status.refresh()
+    await status.refresh()
+    expect(status.states()[ws.id]).toBe('idle')
+    expect(notify).not.toHaveBeenCalled()
+
+    // A first message: no file, working until the first hook.
+    const { openWorktree, reopenWorkspace } = await import('./workspaces')
+    const asked = await openWorktree({ repoId: 'demo', branch: 'feat/asked', agent: 'claude', argv: SLEEP, prompt: 'hola' })
+    if (!('workspace' in asked)) throw new Error(asked.error)
+    expect(existsSync(file(asked.workspace.session))).toBe(false)
+    expect(await agentState(asked.workspace)).toBe('working')
+
+    // Automático leaves it alone.
+    const { run, sent } = await spied()
+    const auto = await openWorktree({ repoId: 'demo', branch: 'feat/auto-idle', agent: 'claude', argv: ['cat'], auto: true })
+    if (!('workspace' in auto)) throw new Error(auto.error)
+    const autoStatus = createStatus({ run, onChange: () => {}, notify })
+    await autoStatus.refresh()
+    await autoStatus.refresh()
+    expect(autoStatus.states()[auto.workspace.id]).toBe('idle')
+    expect(sent).toEqual([])
+
+    // A reopen replaces whatever the last run left, a pending question included.
+    wait(ws.session, { kind: 'question', questions: [q('¿Sigo?', ['Sí'])] })
+    tmuxOut(sock, 'kill-session', '-t', `=${ws.session}`)
+    const spy = agentSpy((await import('./run')).run)
+    const back = await reopenWorkspace(ws.id, {}, spy.run)
+    if (!('workspace' in back)) throw new Error(back.error)
+    expect(JSON.parse(readFileSync(file(ws.session), 'utf8'))).toMatchObject({ state: 'idle' })
+    expect(await agentState(back.workspace)).toBe('idle')
+
+    // The first hook event replaces it.
+    const hooked = await open(runHooks('UserPromptSubmit'), 'feat/hooked')
+    expect(await until(() => agentState(hooked), (s) => s === 'working')).toBe('working')
+  }, 60_000)
+
+  it('the idle reminder keeps an agent waiting at its prompt', async () => {
+    const dir = tmp()
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }))
+    const gate = join(dir, 'go')
+    const ws = await open(['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.1; done; ${hookCommand('Notification')} <'${join(dir, 'in.json')}'; touch '${join(dir, 'done')}'; sleep 300`])
+    const before = readFileSync(file(ws.session), 'utf8')
+    writeFileSync(gate, '')
+    await until(() => existsSync(join(dir, 'done')), (d) => d, 10_000)
+    expect(existsSync(join(dir, 'done'))).toBe(true)
+    expect(readFileSync(file(ws.session), 'utf8')).toBe(before)
+    expect(existsSync(join(home, 'activity', `${ws.session}.jsonl`))).toBe(false)
   }, 30_000)
 })

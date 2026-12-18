@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
@@ -51,7 +51,8 @@ describe('status', () => {
     const ws = await open(['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.02; done`])
     // A second, live pane in the same session must not keep the agent "alive".
     execFileSync('tmux', ['-L', sock, 'split-window', '-d', '-t', ws.session, 'sleep 300'])
-    expect(await agentState(ws)).toBe('working')
+    // Started with no first message: at its prompt (W1162) until it exits.
+    expect(await agentState(ws)).toBe('idle')
     writeFileSync(gate, '')
 
     const state = await until(() => agentState(ws), (s) => s === 'stopped')
@@ -107,10 +108,12 @@ describe('status', () => {
     const fileA = join(home, 'state', `${a.session}.json`)
     const fileB = join(home, 'state', `${b.session}.json`)
 
-    await until(() => existsSync(fileA) || existsSync(fileB), (v) => v, 5000)
+    // Both start as main wrote them (W1162); only A's hook writes.
+    const stateIn = (f: string): string => JSON.parse(readFileSync(f, 'utf8')).state
+    await until(() => stateIn(fileA), (v) => v !== 'idle', 5000)
 
-    expect(existsSync(fileB)).toBe(false)
-    expect(JSON.parse(readFileSync(fileA, 'utf8')).state).toBe('needs-you')
+    expect(stateIn(fileB)).toBe('idle')
+    expect(stateIn(fileA)).toBe('needs-you')
   })
   it('a damaged list does not break the poll', async () => {
     const { createStatus } = await import('./status')
@@ -137,7 +140,7 @@ describe('status', () => {
     const spy: Runner = (cmd, args, opts) => (cmd === 'tmux' && calls.push(args), run(cmd, args, opts))
     const status = createStatus({ run: spy, onChange: () => {}, notify: () => {} })
     await status.refresh()
-    expect(status.states()).toEqual({ [works[0]!.id]: 'working', [works[1]!.id]: 'needs-you', [works[2]!.id]: 'working' })
+    expect(status.states()).toEqual({ [works[0]!.id]: 'idle', [works[1]!.id]: 'needs-you', [works[2]!.id]: 'idle' })
     expect(calls.map((a) => a.find((x) => !x.startsWith('-') && x !== sock))).toEqual(['list-panes'])
   }, 30_000)
 

@@ -48,7 +48,7 @@ type Say = (key: string, vars?: Record<string, string>) => string
 type Say1 = (t: Say) => string
 /** A text in English and in Spanish, whichever language the window speaks. */
 const both: Say = (key, vars) => (['en', 'es'] as const).map((l) => translate(l, key, vars)).join(' ')
-const STATE_KEYS: Record<AgentState, string> = { working: 'working', 'needs-you': 'needs you', done: 'done@@state', paused: 'paused', stopped: 'stopped' }
+const STATE_KEYS: Record<AgentState, string> = { working: 'working', 'needs-you': 'needs you', done: 'done@@state', paused: 'paused', stopped: 'stopped', idle: 'waiting@@state' }
 
 /** Screens, actions, workspaces, MRs, tasks: every item runs the handler its own control runs (W57). */
 export function paletteItems(s: PaletteSources): PaletteItem[] {

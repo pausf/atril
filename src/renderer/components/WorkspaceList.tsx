@@ -1,13 +1,14 @@
 import { useT, type T } from '../ui'
 import { StateLabel } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
-import type { KeptWhy, QuickAnswer, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
+import type { KeptWhy, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { subagentCount, useSubagents } from '../subagents'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { AgentCard, useAsking } from './AgentCard'
 import { StuckLine } from './StuckLine'
-import { fixLabel, Problem, ReplyProblem, sharedFix } from './Problem'
+import { fixLabel, Problem, sharedFix } from './Problem'
+import { CompactButton, CompactRefusal, useCompact } from './Compact'
 import { NavigationContext } from '../settings/navigation'
 import { useRadar } from '../radar'
 import { contextLevel, useContextReadings } from '../context'
@@ -92,28 +93,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const radar = useRadar()
   const contexts = useContextReadings(workspaces.map((w) => w.id))
   // W915: per work, while main answers and what it refused.
-  const [compacting, setCompacting] = useState<Set<string>>(new Set())
-  const [compactRefusal, setCompactRefusal] = useState<Record<string, Exclude<QuickAnswer, { ok: true }>>>({})
-  const forgetRefusal = (id: string): void =>
-    setCompactRefusal((m) => {
-      const next = { ...m }
-      delete next[id]
-      return next
-    })
-  const compact = (id: string): void => {
-    forgetRefusal(id)
-    setCompacting((s) => new Set(s).add(id))
-    void window.atril.status
-      .compact(id)
-      .then((r) => 'error' in r && setCompactRefusal((m) => ({ ...m, [id]: r })))
-      .finally(() =>
-        setCompacting((s) => {
-          const next = new Set(s)
-          next.delete(id)
-          return next
-        })
-      )
-  }
+  const compacts = useCompact()
 
   // W1208: per kept work, while main sweeps it again.
   const [checking, setChecking] = useState<Set<string>>(new Set())
@@ -163,7 +143,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
         // W933: a dead pane can leave a working state file behind; only a working agent is going round.
         const stuck = latest[w.id]?.kind === 'stuck' && stateOf(states, w) === 'working'
         const ctx = stopped ? null : contextLevel(contexts[w.id])
-        const compactProblem = compactRefusal[w.id]
+        const compactProblem = compacts.refusal(w.id)
         return (
           <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
             <div className="ws-card">
@@ -197,17 +177,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
               {stuck && !w.merged && <StuckLine workspaceId={w.id} line={latest[w.id]} />}
               {/* W702: inside the card, named for what it does; «…» only where W136 asks first. */}
               <div className="ws-foot">
-                {ctx === 'full' && (
-                  <button
-                    type="button"
-                    className="ws-compact"
-                    aria-label={t('Compact the context of {branch}', { branch: w.branch })}
-                    disabled={compacting.has(w.id)}
-                    onClick={() => compact(w.id)}
-                  >
-                    {compacting.has(w.id) ? t('Compacting…') : t('Compact')}
-                  </button>
-                )}
+                {ctx === 'full' && <CompactButton branch={w.branch} className="ws-compact" busy={compacts.busy(w.id)} onPress={() => compacts.compact(w.id)} />}
                 <button
                   type="button"
                   className="ws-close"
@@ -229,19 +199,9 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 busy={checking.has(w.id)}
               />
             )}
-            {compactProblem &&
-              (compactProblem.fix === 'reopen' ? (
-                <ReplyProblem
-                  workspaceId={w.id}
-                  what={compactProblem.error}
-                  gone
-                  cant={t('Its context stays as it was.')}
-                  onRetry={() => compact(w.id)}
-                  onReopened={() => forgetRefusal(w.id)}
-                />
-              ) : (
-                <Problem what={compactProblem.error} cant={t('Its context stays as it was.')} detail="" onClose={() => forgetRefusal(w.id)} />
-              ))}
+            {compactProblem && (
+              <CompactRefusal workspaceId={w.id} refusal={compactProblem} onRetry={() => compacts.compact(w.id)} onClose={() => compacts.forget(w.id)} />
+            )}
             {confirming === w.id && (
               <div className="ws-confirm" ref={confirmBox}>
                 <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>

@@ -584,6 +584,16 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - «Retro» opens a new work whose agent runs `/libretto:libretto-retro` over those lessons, and only when pressed.
 - A repo with no lessons, or an empty ledger, says so in one line and offers no Retro.
 
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- A new work, or one opened from a repo with queued ideas, shows «Entrada» and no «Cambio:» line until it has a change of its own; the queued ideas still show on the Libretto screen.
+- An agent that answers before its change has a checklist reads «te necesita» with its words, never «terminado».
+- An agent sitting at its prompt with nothing given reads «en espera», with no spinner and no notice.
+- «Copiar informe» says what was done (closed boxes), what is still open (open boxes) and, apart, what was deliberately left out.
+- The work header reads like its row: «shop-web» or «shop-web · opus», never «claude».
+- A Stop that Atril sends back to work says it keeps going, not that Claude finished.
+- «Todos» shows the cards in the sidebar's order, with «Contexto N %» and «Compactar» as the rows have them.
+
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 - «Nuevo trabajo» in a worktree repo opens on a local branch that already exists; a branch held by another folder is said as such.
@@ -1348,6 +1358,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** writing or editing lessons from Atril; marking an entry resolved by hand; summarising lessons with a model; counting lessons on the repo buttons (W111); a lessons view in the work screen or the flow panel; renaming the bundled command; the `reviewer-findings` change.
 
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+**In:** `src/main/flow/stage.ts` (`changeFolders`, `isQueued`), `src/main/libretto.ts` (asks for queued folders), `src/main/flow/report.ts`, `src/main/status.ts` (early turn, `idle`, compact), `src/main/workspaces.ts` (writes `idle` on start), `resources/claude-hook.mjs` (idle reminder keeps `idle`, blocked-Stop line), `src/preload/api.ts` (`AgentState`), `src/preload/activity-i18n.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/StateLabel.tsx`, `Icon.tsx`, `Workspace.tsx` (header), `AgentsOverview.tsx`, `WorkspaceList.tsx`, a new `src/renderer/components/Compact.tsx` (shared compact hook, button and refusal), `src/renderer/agents.ts` (order), `src/renderer/App.tsx`, `src/renderer/palette/items.ts`, `src/renderer/styles.css`; their tests; `CLAUDE.md` «Last landed».
+
+**Out:** every finding owned by `qa-blockers` (B1, B2, M10, pulido 1–3, 7, 8, 14, 17–19, 21, 24) and by `qa-libretto-repos` (M2, M6–M9, pulido 9–13, 15, 16, 22, 23); a hook-side W220 change; a SessionStart hook; reordering the sidebar; the strip «Qué me toca».
+
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 **In:** `src/main/workspaces.ts` (`openWorktree`, `removeWorkspace`), `src/main/libretto.ts` (`librettoState`, `librettoStateFor`, `librettoCounts`, `startRetro`, `initLibretto`), `src/main/speccheck.ts`, `src/main/index.ts` (two handlers), `src/preload/api.ts`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/libretto/SpecCheck.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/preload/i18n-es.ts`; `src/renderer/mr/MrScreen.tsx` (`spec-mr.md`), `src/renderer/avisos/Avisos.tsx` (`spec-avisos.md`), `src/renderer/inbox/OwnTaskDialog.tsx` (`spec-work-inbox.md`); tests in `src/main/{workspaces,libretto,speccheck}.test.ts`, `src/renderer/{libretto,qa-screen,screens,theme,newwork}.test.ts`, `src/renderer/mr/mrs.test.ts`, `src/renderer/avisos/avisos.test.ts`; `CLAUDE.md` «Last landed».
@@ -1895,6 +1911,12 @@ Texts through `t()`.
 - Errors are a `Problem` (W653's shape: what happened, what it stops, one fix, the detail folded).
 - Zero quota: reading the ledger is a file read; the only Claude call is the work «Retro» starts.
 - W175: a lessons file behind a link is not read.
+
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- No Claude call; tests use a temp `ATRIL_HOME`, their own tmux socket and fake agents.
+- Texts through `t()`/`useT()` with the Spanish in `src/preload/i18n-es.ts`; colours only as tokens; an activity line is stored in Spanish and localised when shown (S27).
+- `pnpm build` is never run.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
@@ -4613,6 +4635,49 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) Retro stays disabled, and a late answer jumps, after switching repo? → A: yes; a counter bumped on each repo change drops the late answer and the busy flag resets (seen red without it) (assumed).
 - Q: (work-reviewer) a Retro refusal never clears? → A: it clears whenever the queue is read again (assumed).
 
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- 2026-12-16: a change folder whose `proposal.md` carries `Queued:` above its first heading is a queued idea, not a change, for everything but the queue (assumed).
+- 2026-12-16: `done` before a change has a checklist is read by main as a turn end (assumed).
+- 2026-12-16: `idle` («en espera») is the state of an agent at its prompt that was given nothing since it started; main writes it (assumed).
+- 2026-12-16: «Todos» keeps the sidebar's order (assumed).
+
+#### Alternatives that lost
+
+- Fixing M3 in the hook: the hook would need the base commit to tell «nothing yet» from «landed»; a `.agents/`-exists test reads every landed work as not finished.
+- M4 as `needs-you`: notices, a turn-end card and Automático's «Sigue» on an agent with nothing to do.
+- Sorting the sidebar like «Todos»: rows would jump under the pointer as states change.
+
+#### Decision log, answers as given (2026-12-16)
+- Q: lane? → A: contract lane: seven bugs, several criteria amended (assumed).
+- Q: M1, where is a queued folder left out? → A: in `changeFolders` itself, so every reader of «the current change» skips it; `librettoState` asks for them with `{ queued: true }`. The queue marker is read as `librettoState` reads it: a `Queued: YYYY-MM-DD` line above the first `## ` heading of `proposal.md` (one definition, exported from `stage.ts`) (assumed).
+- Q: M1, a work started from a queued idea («Empezar» on the queue, `startQueued`)? → A: `startQueued` removes the `Queued:` line in the work's first commit, so that folder is the work's change as before (assumed, read in `src/main/libretto.ts:176-190`).
+- Q: M3, in the hook or in main? → A: in main (assumed). The hook knows only `cwd`; telling «just started» from «landed» needs the work's base commit (F6 vs F10), which main has. Main already rewrites the hook's state (W580, W460, W199).
+- Q: M3, which state? → A: `needs-you` with a turn-end wait («te necesita» with the turn's words), as the QA report expected; it notifies as a turn end does today (V3 reads «Claude dice: …» as `done` kind) (assumed).
+- Q: M3, which stages? → A: Entrada, Spec and Plan: no checklist yet, so nothing can be finished. Construir already blocks (W217); Terminado, Aterrizado and «sin Libretto» keep `done` (assumed). A review session (no flow, W91) keeps `done`.
+- Q: M4, a new state or `needs-you`? → A: a new state `idle`, written «en espera» («waiting») (assumed). `needs-you` would ring a Mac notice the moment a work is opened, put a «Ha terminado su turno» card with «Sigue» on an agent that was never given anything, and let Automático press «Sigue» on it.
+- Q: M4, how does main know the agent sits at its prompt? → A: main writes the state file `{ state: 'idle', at }` itself just before it starts an agent with no first message (a new work with no text, every reopen); the first hook event overwrites it. A missing file still reads `working` (the agent given a first message, before its `UserPromptSubmit` lands) (assumed).
+- Q: M4, Claude Code's idle reminder after a minute at the prompt? → A: it keeps `idle` as it keeps a wait (W195): no «Claude te necesita», no notice (assumed).
+- Q: M4, can «Compactar» run on an idle agent? → A: yes, it waits at its prompt: W913 amended (assumed).
+- Q: M5, what is «done»? → A: the closed boxes; the open ones go to a new «Qué falta» section; the Outcomes and criteria move under «Qué se proponía»; Evidence keeps the count and the commits (assumed). «Qué no se hizo» keeps the Out scope (deliberately not built), so «still open» and «left out» are told apart.
+- Q: Pulido 4, what does the header say? → A: what the row says: the repo, then «· Revisión» for a review, «· <model>» for a chosen model; never the agent's name (assumed). The «Auto» badge stays in the row only.
+- Q: Pulido 5, what line does a blocked Stop leave? → A: the turn's words as today («Claude dice: …») when there are any; with none, «Sigue: le quedan casillas abiertas» («Keeps going: boxes still open») in place of «Claude ha terminado» (assumed).
+- Q: Pulido 6, which order wins? → A: the sidebar's: the cards follow the records' order, unmerged works first, then merged ones, as the sidebar's two sections do (assumed). A grid that reorders on every state change also moves the card under the pointer; the strip «Qué me toca» already ranks who waits.
+- Q: Pulido 6, the context on the card? → A: the same `contextLevel` as the row (W914): «Contexto {n} %» from 70 %, `full` and a «Compactar» button from 90 %, the same refusals (W915) under the card (assumed). The compacting logic moves into one hook both use.
+
+- Q: (spec-reviewer) W1165 contradicted W112's «{repo} · {agent}»? → A: W112 amended instead; no W1165.
+- Q: (spec-reviewer) W1161's wait text, its notice and Automático? → A: the stored text as is; one notice whose kind V3 reads; Automático's «Sigue» as for any turn end (W1161).
+- Q: (spec-reviewer) a work that never gets a checklist? → A: «te necesita» until its first commit, then `done` (Aterrizado) (assumed, W1161).
+- Q: (spec-reviewer) where W1161 sits against W580, W460, W199? → A: after them, on the final `done` only.
+- Q: (spec-reviewer) the other readers of `idle`, the reminder's flag, the icon, «task», a reopen over a live wait? → A: settled in W1162–W1164: not stopped, not in N1, no Pausar, no card; the file stays byte for byte; icon `idle` without `spin`; any first message counts; a reopen replaces a pending wait.
+- Q: (spec-reviewer) «the records' order», a stopped work's place, per-card refusals? → A: `workspaces.json` order as main sends it; stopped keeps its place; refusals per card (W224, W1167).
+- Q: (spec-reviewer) W1040's Evidence with no boxes, «not closed»? → A: `0 of 0`, no listed boxes; not closed = `current` or `pending`.
+- Q: (spec-reviewer) only the stage proves the queued rule? → A: W1160 names every reader and a report proof is added; the queued rule is one exported `isQueued`.
+- Q: (work-reviewer) the shared compact file's path differs from the Scope? → A: the Scope and Approach now name `src/renderer/components/Compact.tsx`, beside the components that use it.
+- Q: (work-reviewer) a double blank line in the hook? → A: removed.
+- Q: (work-reviewer) CLAUDE.md «Last landed» and the photos box? → A: done in the landing commit.
+- Q: (builder) answering an early turn? → A: `answerAgent` refused any file not `needs-you`, so «Sigue» on the card (and Automático) failed on a `done` read as a turn end; it now accepts W1161's early turn (seen red in «automatic says go on to a turn before the checklist»).
+
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 - 2026-12-16: all answers in the Decision log above are assumed under the autonomy rule; each names what changes if wrong there.
@@ -5439,11 +5504,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W81** When the person picks «Todos» (or ⌘⇧A) on Trabajo, the workspace area shall show one card per
   workspace with its branch, repo, written state, Libretto stage and checklist «{closed}/{total}» when it
   has one (else «sin Libretto»), last activity aged «ahora» / «hace {n} min» / «hace {n} h» / «hace {n} d»
-  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any (W701 while the work is stopped), ordered
-  needs-you (N1, longest waiting first), then working (latest activity first), then stopped (by branch),
-  ties by id; arrow keys shall move between cards; «Uno» (or ⌘⇧A again) shall return to the terminal;
+  refreshed every 30 s (else «sin actividad»), and the count of running subagents when any (W701 while the work is stopped), in W224's order;
+  arrow keys shall move between cards; «Uno» (or ⌘⇧A again) shall return to the terminal;
   ⌘⇧A shall be enabled only on Trabajo with a workspace; entering «Todos» shall turn focus mode off; the
-  mode shall not be stored across restarts. One test holds a case per clause.
+  mode shall not be stored across restarts. Ceiling: one test holds a case per clause.
   Proof: src/renderer/overview.test.ts all agents show as ordered cards
 - **W82** Pressing a card shall open that workspace in «Uno» without focus mode; while a card's workspace
   is needs-you and its question is not multiSelect, W76's question card shall sit joined under the card's button,
@@ -5599,13 +5663,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/libretto.test.ts the Libretto screen shows each repo with its counts
 ### Quiet header (quiet-header, 11 nov 2026)
 
-- **W112** While «Uno» shows a workspace, the work header shall show «{repo} · {agent}» above the branch, beside the
+- **W112** While «Uno» shows a workspace, the work header shall show, above the branch, the work's repo id, then « · Revisión» («Review») for a review session and « · {model}» for a model other than `default`, in that order, never the agent's name; beside the
   branch the same state label and icon as its row in the list (no pill), and to the right one group with the
   Uno/Todos switch and an icon button named «Modo foco», titled «Modo foco (⌘⇧F)», `aria-pressed` while focus is on,
   that turns focus on and off as the menu item does (W77), disabled while no workspace is selected; «Todos» shall not
   show that button. One test holds a case per clause.
   Proof: src/renderer/focus.test.ts the work header shows the state and a focus button
-
+  Proof: src/renderer/workheader.test.ts the work header names the repo and model, never claude
 ### QA screen (qa-screen, 11 nov 2026)
 
 - **W113** Atril shall show a «QA» screen in the rail between Libretto and Avisos and in ⌘K, with a card per live workspace naming its chosen target («Chrome», «Safari», «Android», «iOS») or «sin detectar», the picked one pressed; for the picked workspace, its current change's criteria (each `- **ID**` line under `## Verification criteria`, id and text), each with «Pasa», «Falla» or «Sin probar» from the report (last entry per id; absent → «Sin probar») and a summary «{p} pasan · {f} fallan · {u} sin probar»; «Este trabajo no tiene criterios que probar» when there are none; «Todas las capturas», the 12 newest of its QA folder, each at most 2 MB, as data URLs; W123's tabs and W126's lines; and «Probar en vivo» or «Detener QA» as W84. One test holds a case per clause.
@@ -5995,9 +6059,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status-answers.test.ts the same turn end notifies once
 - **W222** Wherever an agent's state is shown with `StateLabel`, `done` shall read «terminado» with the `done` icon.
   Proof: src/renderer/components/statelabel.test.tsx a done agent reads terminado
-- **W224** «Todos» shall rank `done` equal to `working`, ties by latest activity as for `working` (W81).
-  Proof: src/renderer/agents.test.ts done sorts with working
-
+- **W224** «Todos» shall order its cards as the sidebar's two lists show the works: the works that are not merged, in the order of the `workspaces` list main sends (the order of `workspaces.json`, the same list the sidebar's «Trabajo en marcha» renders as given), then the merged ones in that same order (its «Terminados»); a stopped or paused work keeps its place among the unmerged; a state change, a new activity line or the strip's order (N1) moves no card. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/agents.test.ts todos keeps the sidebar order
 ### Repo harness (repo-harness, 26 nov 2026)
 
 - **W280** When the detector reads a repo, it shall report `memory` as found, with `detail` the file name and `n` its line count, when `CLAUDE.md` or `AGENTS.md` is a file at the repo root (`CLAUDE.md` wins when both are), and `skills` as found with its count when `.claude/skills/<name>/SKILL.md` exists for one or more names; otherwise each is a gap. A `CLAUDE.md` over 1 MB shall be found without being read, with `big: true` and no `n`. `skills` shall carry `n` the number of skills, counting at most 300. A `CLAUDE.md` that is a file but cannot be read shall still be the memory file, found with its name and no `n`. A `.claude/skills/<name>` entry that is a link to a folder inside the repo counts like a folder (W284). One test holds every clause.
@@ -6422,7 +6485,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/context.test.ts the window is 1M only when the model or the usage says so
 - **W912** Every 30 s, with the cost poll (W93), main shall compute each workspace record's reading and push `atril:context:changed` with the workspace id and `{ percent, window }` (or null) only when it differs from the last one pushed for that id, an id never pushed counting as null; `cost.context(workspaceId)` (`atril:cost:context`) answers the same `{ percent, window }` or null on demand, null for an unknown id.
   Proof: src/main/context.test.ts the reading is pushed only when it changes
-- **W913** When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, gone); the answered wait is W460's state and is proved by W460's tests.
+- **W913** When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, `idle` (W1162), or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, idle, gone); the answered wait is W460's state and is proved by W460's tests.
   Proof: src/main/compact.test.ts compact types /compact only at the prompt
 - **W914** A sidebar row whose work is not stopped (W700) and whose reading is 70–89 % shall show «Contexto {n} %» (`.ws-ctx`, colour `--sub`) and no «Compactar»; from 90 % it shall show the same text with class `full` (colour `--you-text`) and a «Compactar» button in its footer, before «Cerrar trabajo», named «Compactar el contexto de {branch}»; below 70 %, with no reading, or for a stopped work, neither. Ceiling: one test holds a case per clause; the colours are read from `styles.css`.
   Proof: src/renderer/context.test.ts the row shows the context only from 70 %
@@ -6503,6 +6566,22 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts unreadable lessons read as a problem with try again
 - **W1087** The section's rules (`.lbles…`) in `styles.css` shall use only colour tokens.
   Proof: src/renderer/libretto.test.ts the lessons styles use only colour tokens
+
+### QA status and flow (qa-status-flow, 16 dic 2026)
+
+- **W1161** While a work's hook state reads `done` (W220, or W580's reading; applied after W460 and W199, so it only ever turns a final `done`) and the work is not a review and its flow stage (F1–F12 over its record's path and base commit) is Entrada, Spec or Plan, main shall read the work as `needs-you`, and `waitOf` shall answer `{ kind: 'turn-end', text }` with the state file's `text` exactly as stored («Claude dice: <words>», or «Claude ha terminado» for a Stop with no words). It then behaves as any turn end does today: one notice per entry whose kind V3 reads from that text (`done` for both texts), shown on the Mac as W15 routes it, and Automático answers it with «Sigue» (W205's turn-end rule). With the stage Construir, Terminado, Aterrizado or «sin Libretto», or a review, `done` stays. A work with no change folder and no commit past its base is Entrada (F10), so a work that never uses a checklist reads «te necesita» until its first commit and `done` after it (Aterrizado, F6). Ceiling: one test holds a case per clause.
+  Proof: src/main/status-lifecycle.test.ts a turn that ends before the change has a checklist needs you
+- **W1162** When main starts an agent whose command carries no first message — a new work with no request text and no task, and every reopen (W141, which never sends one) — it shall write the session's state file as `{ state: 'idle', at }` before the agent starts, replacing any older one, a pending question or permission included (the reopened agent starts at its prompt and no longer holds it); a work started with a first message (a request, a task, «Empezar» on a queued idea) gets no such file and, until its first hook event, reads `working` as today. `hookState` shall answer `idle` for that file; Atril shall send no notice for it (W15 counts only `needs-you` and `done`); Automático shall leave it alone (W205); the first hook event replaces it. Every other reader that compares the state with a named one treats `idle` as none of them: it is not stopped (W700), not listed in the strip «Qué me toca» (N1 lists `needs-you`), shows no «Pausar» (W86, `working` only) and no agent card (`needs-you` only). Ceiling: one test holds a case per clause.
+  Proof: src/main/status-lifecycle.test.ts an agent started with nothing to do waits at its prompt
+- **W1163** If the hook gets Claude Code's idle reminder (W195) while the state file says `idle`, then it shall leave the file byte for byte as it was (no `needs-you`, no text, no `idle: true` flag) and write no activity line.
+  Proof: src/main/status-lifecycle.test.ts the idle reminder keeps an agent waiting at its prompt
+- **W1164** `StateLabel` shall write `idle` as «en espera» («waiting») in a `span.state.idle`, whose colour is `.state`'s own `--sub`, with the icon `idle` (a circle with three dots) carrying no `spin` class; the palette's state words (`STATE_KEYS`) include it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/statelabel.test.tsx an agent at its prompt reads en espera
+- **W1166** When the hook gets `Stop` and answers it with a block (W217), the activity line it appends shall be «Claude dice: <words>» when the transcript tail has words (as today) and otherwise «Sigue: le quedan casillas abiertas», never «Claude ha terminado»; an unblocked Stop keeps today's line. While the language is English the window shows that line as «Keeps going: boxes still open». Ceiling: one test holds a case per clause.
+  Proof: src/main/agent-hook-stop.test.ts a blocked stop with no words says it keeps going
+  Proof: src/preload/activity-i18n.test.ts the keeps-going line is said in english
+- **W1167** A «Todos» card shall show W914's context text and classes under the same conditions as the work's row (70–89 % «Contexto {n} %», from 90 % class `full` and a «Compactar» button named «Compactar el contexto de {branch}», nothing for a stopped work or below 70 %), the button outside the card's main button so pressing it never opens the work (W82), and W915's busy text, refusals and their «Cerrar aviso» / «Volver a abrir» under that card; each card's refusal is its own (another card's press neither shows nor clears it), and a refusal on a card and on the same work's row are independent. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/context.test.ts a todos card shows the context and compacts
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
