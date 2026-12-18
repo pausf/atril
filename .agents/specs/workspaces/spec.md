@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore CLAUDE.md scripts/cdp-drive.test.ts .agents/user-map.md .agents/lessons.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md stryker.config.json vitest.config.ts scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md test/** scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -605,6 +605,26 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 
 A correction no longer lives only as prose: each lesson names the test, hook, lint rule or code path that fails if the mistake comes back, or says why nothing can; the hard rules of `CLAUDE.md` that a machine can check are checked; a new lesson without its check, a renamed test still cited by a spec, a screen missing from the user map, a non-conventional or AI-attributed commit message, a push to another remote, a colour outside the tokens, a bare JSX text, a `secrets` folder, an automatic eval, a raw CDP attach, a test on the default tmux server or a drive from a worktree without Electron each fails on its own.
+
+### Flaky tests (flaky-tests, 17 dic 2026)
+
+A menu action is handled against what is on screen at the moment it arrives; the four tests that failed under load wait for the event they check instead of a clock; the full suite passes ten times in a row.
+
+### Mutation testing (mutation-testing, 17 dic 2026)
+
+A branch can ask whether its tests would notice its own code being wrong: `pnpm mutate` mutates the lines it changed under `src`, runs only the tests that import them, and fails naming each file under the floor and each surviving mutant with the allowlist line that would justify it.
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+The inner loop checks types, lint and the 136 process-free test files in about the time `tsc` takes; the gate still runs all 174 files, typecheck and lint, now side by side; a test file that starts a process cannot hide in the fast project.
+
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+A test run ends with no tmux server of its own left alive, even when a test failed or timed out with a tmux start still pending that lands before the run's teardown (a start landing after it is a named risk); when one is found at the end, it is killed and the run goes red naming it. Servers the run did not create, the default server and `atril-rec-*` sockets are never touched. The subagents tests wait for their watcher before writing and always close it.
+
+### Faster slow tests (faster-slow-tests, 18 dic 2026)
+
+No test file of the two is the `slow` project's floor any more, and the numbers say what bounds its wall time (they show it is the worker count); every test that ran before runs after, by the same title, with the same assertions; the before/after numbers per file and for `pnpm check` are written here.
 
 ## Scope boundaries
 
@@ -1309,6 +1329,16 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** a CLI wrapper (each drive is its own Playwright lines); terminal recordings (Libretto's `libretto proof record`); uploading the video (Libretto's `libretto proof host`, or the forge's own upload); audio; recording anything but Atril's own page.
 
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+**In:** `test/tmux-leaks.ts` (new: the `globalSetup` and its teardown), `test/tmux-leaks.test.ts` (new), `src/main/test-helpers.ts` (`tmuxSock` registers, `killMine`, `untilWatched`'s `poke`), `test/setup.ts` (the per-file `afterAll`), `vitest.config.ts` (`globalSetup` on `slow`), `src/main/subagents.test.ts`, `test/leak-run/` (new: the inner run's config and fixture), `.agents/lessons.md`. `src/main/subagents.ts` does not change.
+`test/setup.ts` is shared by both projects: in `unit` its `afterAll(killMine)` finds an empty list (no test there can call tmux) and does nothing. **Out (named):** deleting the 67,965 stale socket files and killing the 26-hour server (not this run's: reported); `atril-rec-*` sockets (`scripts/cdp-record.mjs` owns their stop); cancelling pending async work inside a timed-out test; the `unit` project.
+
+### Faster slow tests (faster-slow-tests, 18 dic 2026)
+
+**In:** `src/main/status.test.ts` and `src/main/agent.test.ts` (split), the new test files beside them, `test/status-harness.ts`, `test/hook-harness.ts`, `test/split-titles.json`, `vitest.config.ts` (`SLOW` entries, maybe `maxWorkers`), `src/main/rules.test.ts` (W1330, W1332, W1333), `src/main/flow/watch.test.ts` «file change updates the stage» and `untilWatched`'s `every` (W1324), `.agents/lessons.md`, and every lesson `Check:` and spec `Proof:` line (`workspaces`, `avisos`) that names a moved test's file (same title, new file); if 6 workers win, W1321 and `test/no-spawn.test.ts`.
+**Out (named):** `workspaces.test.ts` (39–60 s, the largest file now); six workers until `flow/document.test.ts` «an edit inside a stage still notifies» (seen red at six) waits for its watcher; the other `watchFlow` tests that write right after the start (`flow/watch.test.ts` second to sixth); any change to code under `src/` other than tests; removing or merging tests (`prune-tests`); the `unit` project.
+
 ### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
 
 **In:** `scripts/build-libretto-bin.mjs` (new) and `scripts/build-libretto-bin.test.ts` (new); `scripts/bundle-libretto.mjs` (keep `bin/`);
@@ -1849,6 +1879,33 @@ Texts through `t()`.
 - Tests use a temp `ATRIL_HOME`, their own tmux socket and temp git repos; never Pau's `~/.atril`, default tmux server or real repos.
 - No Claude call; no work identifier in any file (example names shop-web, acme).
 - `CLAUDE.md` stays ≤ 7000 bytes (`harness.test.ts`).
+
+### Flaky tests (flaky-tests, 17 dic 2026)
+
+- No retries, no larger timeouts, no `testTimeout` change.
+- Tests keep their own tmux socket and temp `ATRIL_HOME`; no Claude call.
+
+### Mutation testing (mutation-testing, 17 dic 2026)
+
+- Stryker never runs from `pnpm test`, a hook or CI.
+- Reports, incremental file and sandbox live in `.mutation/`, ignored by git.
+- The sandbox runs the same tests: own tmux socket, temp `ATRIL_HOME`, no Claude call.
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+- No new dependency. Every test still runs in `pnpm test` and `pnpm check`.
+- Tests keep their own tmux socket and temp `ATRIL_HOME`; no Claude call.
+
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- No new dependency. Only `tmux -L <name>` with a name from this run's registry; never `tmux kill-server` without `-L`, never the default server (`rules.test.ts` already refuses an unprefixed test-side tmux call).
+- The registry lives under the OS temp dir and is removed by the teardown.
+
+### Faster slow tests (faster-slow-tests, 18 dic 2026)
+
+- No test dropped: the multiset of `(describe, title)` pairs across the split files equals the one before (titles are what lessons and specs cite).
+- Each split file still runs in `slow` (listed in `SLOW`), owns its tmux socket and temp `ATRIL_HOME` per test.
+- The video and numbers are measured back to back, same machine, load written beside them.
 
 ## Prior decisions
 
@@ -4693,6 +4750,107 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: Orphan `scripts/cdp-drive.test.ts`? → A: joins `workspaces`' `Governs:` with the two Markdown files, in the landing commit (assumed).
 - Q: (11 nov lesson) a test that forgets its fake `claude`? → A: `test/setup.ts` puts a refusing `claude` first on the suite's `PATH` (W1313) (assumed).
 
+### Flaky tests (flaky-tests, 17 dic 2026)
+
+- (2026-12-17, flaky-tests) An IPC listener that reads render state subscribes once and reads it through `useEffectEvent`, never by re-subscribing per render.
+- (2026-12-17, flaky-tests) A test that waits for a side effect waits for that effect's own file or call, not for a sibling written before it, nor a timer started before the action.
+- (2026-12-17, flaky-tests) A flake is reproduced (full runs or synthetic load) and its cause named before any fix; a timeout bump needs a measurement that shows slowness, not a race.
+
+#### Decision log, answers as given (2026-12-17)
+- Q: What is failing, measured? → A: five full runs on `b1e7141` (machine load 7–18): 4 of 5 red, never the same test twice in a row: `focus.test.ts` (3 tests, «Unable to find heading WEB-1»), `boxes.test.ts` «the large code opens and closes from the menu and the keyboard», `status.test.ts` «a card answer counts only once the agent leaves the prompt» (twice), `activity.test.ts` «stop quotes the last thing claude said». `findings.test.ts` did not fail in those 5 runs nor in 15 runs alone under 14 busy loops (assumed: the `corrections-as-checks` wait fixed it; its timing range 0.27–3.5 s is load, and nothing in it reads state through a stale path).
+- Q: Root cause of `focus` and `boxes`? → A: `App.tsx` subscribes to `menu.onAction` inside a `useEffect` whose closure holds `workspaces`, `boxes`, `big`, … and re-subscribes after every render. React commits the rows to the DOM and only later (a scheduler task, not a microtask) runs the passive effect that swaps in the new closure. `findByRole` resolves on the DOM change, the test fires the menu action, and the action lands on the previous render's closure: `workspaces` was `[]` (seen with a probe: «select missed: workspaces in closure 0» in each red run, none in the green ones). Under load the gap is wide enough to hit. It is a real app bug too: a ⌘1 pressed in that gap does nothing. Fix: one subscription for the App's life calling a `useEffectEvent`, which React updates during the commit, before anything can observe the DOM (assumed: React 19.3 ships it stable).
+- Q: Root cause of `status`? → A: the test started a 120 ms timer to write «the hook moved on» when it called `answerLanded`; under load `answerLanded`'s own tmux calls take longer than 120 ms, so the hook file had already moved before the call read the question, and the call refused as not waiting. The move is now written when the spied runner sees the `Enter` key go out: what really makes a hook move.
+- Q: Root cause of `activity`? → A: the hook writes the activity line, then the state file (`resources/claude-hook.mjs`); the test waited for the line and read the state at once. It now waits for the state file as its neighbours do.
+- Q: (spec-reviewer) Only `select`, or every menu action? → A: every kind: `boxes`' `bigCode` flake is the same stale closure, so W1314 covers all of them through one subscription for the App's life, proven twice: the `select` race replayed, and the App calling `menu.onAction` once across renders (which no action kind can bypass).
+- Q: (spec-reviewer) Is `useEffectEvent` really stable in 19.3? → A: yes: `require('react').useEffectEvent` is a function in the installed 19.3.1 and `@types/react` declares it outside the experimental types.
+- Q: (spec-reviewer) The ten runs, under what load, and what if an unrelated test fails? → A: on this Mac with its everyday background load (load average logged before each run); any red, `openmr` or `pause` included, is investigated in this change and the streak restarts from zero. The runs are evidence, not a criterion: the log and the video live in the session's scratchpad (`mutation-proof/`), named in the landing commit's lesson.
+- Q: The streak's run 2 went red on `status.test.ts` «a pause drops the stuck line from the feed without a hook event»: cause? → A: reproduced 1/10 alone under 10 busy loops, then probed: in the red run the `paused` folder's `fs.watch` reported nothing at all for the write, in the green ones it reported it within 12 ms. macOS (FSEvents) arms a watcher some time after `watch()` returns; the test wrote the pause mark right after `start()`. The app writes pause marks long after start, so only the test races. Fix: the test probes the folder until the watcher answers (a spy on `refresh`), then writes the mark; 0/15 red after. Other tests that start a watcher (`activity`, `status.start`, `subagents`, `usage`) did not fail in these runs; left as they are (assumed).
+- Q: Bigger timeouts or retries? → A: no; none of the four is slowness: three read before the thing they read was written, one acted on a closure the DOM had already left behind.
+
+### Mutation testing (mutation-testing, 17 dic 2026)
+
+- (2026-12-17, mutation-testing) `pnpm mutate` mutates the lines a branch changed under `src` since its merge-base with `origin/main`; named files go whole.
+- (2026-12-17, mutation-testing) The floor is 80% per file, measured from a baseline of four well-tested modules (75–94%); justified survivors still count against it.
+- (2026-12-17, mutation-testing) A survivor is killed by a test or justified by one allowlist line matched on file, mutator and replacement; the command fails on any other.
+- (2026-12-17, mutation-testing) `userHome()` honours `HOME` before `os.homedir()`, which a worker thread's `HOME` never reaches.
+
+#### Decision log, answers as given (2026-12-17)
+- Q: Which Stryker? → A: `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` 10.1.1 (peer `vitest >=2`), checked against the current docs: `testRunner: vitest`, `vitest.related` (default true: only the tests that import the mutated file), `--mutate` with globs or `file:start-end` ranges, `--incremental` with `incrementalFile`, `jsonReporter.fileName`. Under pnpm the runner is not found unless listed in `plugins` (measured: «no TestRunner plugins were loaded»).
+- Q: Whole files or changed lines by default? → A: changed lines (assumed). Measured: `findings.ts` (40 lines) is imported by `App.tsx`, so `related` pulls 478 tests and the dry run alone takes 3 min; whole `App.tsx` (~1000 lines, ~1500 mutants) would take hours. A zero-context `git diff` against the merge-base gives each changed hunk as a Stryker range; untracked files go whole; `--whole` widens changed files to whole files; named files are always whole.
+- Q: The base? → A: `git merge-base HEAD origin/main`, else `main`; a stacked branch (this one sits on two unmerged ones) passes `--base <ref>` (assumed) (lesson of 2026-12: a local `main` can be far behind); `git diff <base>` without a second ref covers committed and uncommitted work.
+- Q: The floor? → A: **80%** per file. Baseline measured with Stryker on four representative modules: `findings.ts` 94.0%, `assumed.ts` 92.2%, `avisos.ts` 89.5% (82.0% once static mutants are ignored, as configured), `burst.ts` 75.0% (no test of its own; its three survivors were real gaps). 80 is Stryker's own «high», under every module the suite tests on purpose and over the one it only reached by accident; the score counts justified survivors as survivors, so the allowlist cannot whitewash a file below the floor.
+- Q: Score formula? → A: Stryker's: (killed + timeout) / (killed + timeout + survived + no coverage); compile and runtime errors and ignored mutants don't count; a file with no valid mutants scores 100.
+- Q: Allowlist format? → A: `.agents/mutation-allowlist.md`, one line per survivor `- <file> | <mutator> | <replacement> — <reason>`, matched on all three (not on line numbers, which move); a line without a reason fails the command. The failing run prints the exact line to add (assumed).
+- Q: Static mutants? → A: `ignoreStatic: true`. Measured: 77 static mutants (module-level constants) were 10% of the mutants and ~95% of the time, each rerunning all 478 related tests. They are reported as ignored, not counted (assumed: the constants are copy and maps, covered by the i18n and render tests).
+- Q: The suite under Stryker? → A: its vitest runner uses worker threads, and two tests stub `HOME` (`qa.test.ts`, `repos.test.ts`): `os.homedir()` reads the process-wide env, so in a thread the stub never reached it and the dry run failed («Falta: node» vs «Falta: node, adb, emulator»: this Mac's real Android SDK counted). Fixed at the source: `userHome()` reads `HOME` first, and `qa.ts` uses it.
+- Q: `concurrency`, timeouts? → A: 4 runners (the suite's own `maxWorkers`), `dryRunTimeoutMinutes: 20` (the default 5 timed out on an `App.tsx`-wide dry run under load), `timeoutMS: 20000` like `testTimeout`.
+- Q: (spec-reviewer) W1315's edges? → A: `main` only when `origin/main` does not exist or shares no merge-base; a rename counts under its new path (`--diff-filter=AMR`); untracked files pass the same exclusions; a run with nothing to mutate says so and exits 0 (not a criterion: no proof runs `main`).
+- Q: (spec-reviewer) W1316's statuses? → A: Killed and Timeout are detected; Survived and NoCoverage are undetected and both can be allowlisted; CompileError, RuntimeError and Ignored don't count; the same verdict for changed lines, `--whole` and named files.
+- Q: (spec-reviewer) The `findings.ts` edit? → A: behaviour-preserving: `seen` was only true when `inside` had been, and then `found`/`nothing` decide alone; W1100's own test (unchanged cases plus two new ones) proves it. No `flow-status` criterion changes.
+- Q: (spec-reviewer) `atrilHome()` and `claudeDir()` still call `homedir()`? → A: out: every test sets `ATRIL_HOME`/`ATRIL_CLAUDE_DIR` (W42), so threads never reach those fallbacks.
+- Q: (spec-reviewer) `main()` and the Stryker call are untested? → A: yes, by design: the pure functions carry the logic; `main` is shown running in the change's video (`mutation-proof/mutation-testing.mp4`), with its exit code.
+- Q: What did the first `pnpm mutate --base corrections-as-checks` find? → A: red, as it should: `qa.ts` 0% (6/6 survived: no test ever found adb in an SDK folder), `App.tsx` 87.5% with 12 survivors on lines `flaky-tests` re-indented (⌘↩ in a textarea outside the composer, ⌘⇧E with no current box, ⌘⇧A away from Trabajo, ⌘L on a folded panel: none was tested), `paths.ts` 80% (one static mutant). Each got a test, checked by applying the mutant by hand (red) and reverting; two are allowlisted with their reason.
+- Q: The first proof video's gate read «2 failed | 940 passed» (its filter hid the names)? → A: not reproduced: five full runs after it were green (four alone, one right after a `pnpm mutate`); the video was re-recorded with the names shown (`mutation-testing-gates.mp4`). Open: watched by `fast-gates`, which times every file.
+- Q: Pre-push or pre-commit hook? → A: no: minutes per run; a written gate for changes that touch logic, like the evals are by hand (assumed).
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+- (2026-12-17, fast-gates) Tests that start a process live in the `slow` project, named in `SLOW`; the `unit` project refuses any process start.
+- (2026-12-17, fast-gates) The inner loop is `pnpm check:fast`; the gate before a commit is `pnpm check` (or the three commands), which runs every test.
+- (2026-12-17, fast-gates) `isolate` stays on: sharing module state across files broke 7 tests.
+- (2026-12-17, fast-gates) A test that starts an `fs.watch` and then writes waits for the watcher to answer (`untilWatched`).
+
+#### Decision log, answers as given (2026-12-17)
+- Q: How to split? → A: two vitest projects in `vitest.config.ts`: `unit` (every test file not in `SLOW`) and `slow` (the 38 files that start a process, listed by name in `SLOW`); `unit` runs first with 8 workers, `slow` after with 4 (vitest needs a distinct `sequence.groupOrder` for projects with different worker counts). `pnpm test` runs both: nothing leaves the gate.
+- Q: How does the list stay true? → A: the `unit` project loads `test/no-spawn.ts`, which makes every `child_process` call throw «this test file starts a process: add it to SLOW in vitest.config.ts»; a new or changed test that spawns fails at once in the inner loop instead of slowing it (assumed: a refusal, not a reviewer's eye). A `SLOW` entry that is not a test file fails too.
+- Q: `isolate: false`? → A: no: measured 7 failures from module state shared across files; 2 s is not worth hunting them.
+- Q: Run the steps in parallel? → A: `scripts/check.mjs` starts the two `tsc` projects, eslint and vitest at once, prints each one's time and outcome, and exits non-zero naming every step that failed; `pnpm check` (everything, the gate) and `pnpm check:fast` (typecheck, lint and the `unit` project only: the inner loop); `pnpm test:fast` is the `unit` project alone. `pnpm typecheck`, `lint` and `test` stay as they are (the hooks and `CLAUDE.md`'s `if` use them).
+- Q: The watcher flakes? → A: the probe run went red on `activity.test.ts` «a burst of activity writes refreshes once» (0 refreshes): the same macOS `fs.watch` arming race `flaky-tests` found in the pause test. The two burst tests (`activity`, `status`) start a watcher and write at once; they now go through one helper, `untilWatched(dir, calls)`, which probes the folder until the watcher's refresh count moves, then waits for it to settle. The pause test uses it too. Seen red first: with `watch()` delayed 400 ms in `status.ts`, the old status burst test failed and the new one passed. `subagents.test.ts` writes after `start()` too, but its refresh is not observable without changing the module; left as is (named in Out). A faster gate runs more at once, so it must not lean on luck.
+- Q: The first video showed the gate no faster (131 s vs 132 s): `vitest` ran `unit` then `slow`, one after the other, so the gate was the sum. → A: `check.mjs` runs `vitest --project unit` and `vitest --project slow` as two steps at once; the gate is now as long as `slow` (≈ 100 s). `pnpm test` still runs both in one process, in turn.
+- Q: Spec review (cold, 17 Dec) → settled:
+  - Counts: `scripts/check.test.ts` starts `node -e`, so it joined `SLOW`: 39 slow files; with the two new test files, 137 unit, 176 in all (work review, `vitest list --filesOnly` against `git ls-files`).
+  - W1321 is read from the config object and `package.json` (the test imports `vitest.config.ts`); worker counts are config values, not observed concurrency.
+  - W1322 is per worker: `setupFiles` run before the test file's imports, and the guard replaces the functions on the one shared `node:child_process` module (plus `syncBuiltinESMExports` for named ESM imports), so a library that spawns is refused too. `test/setup.ts` runs first and starts nothing. Promisified `exec` goes through `exec`, refused.
+  - W1323: only a failed step's output is shown; `--fast` keeps typecheck and lint and narrows the tests to `unit`.
+  - W1324: after 5 s with no answer `untilWatched` throws «no watcher answered in <dir>»; «settle» is «the refresh count did not move for 400 ms» (twice the burst's quiet wait). Its proof is the late-armed red above plus the gate runs (the old activity test still passed with its `watch()` delayed, by a path not traced; the status one is the one seen red).
+  - `pnpm mutate` under projects: the Stryker vitest runner loads the same config; checked by a `pnpm mutate --whole` run on `burst.ts` and `paths.ts` (run: Stryker loaded both projects and finished in 11 min at load ~30; `burst.ts` 100%, so its tests ran under `unit`; whole-file `paths.ts` 69.2%, from lines this branch never touched: `--whole` is not the gate, the changed-lines run is, at 80% in `mutation-testing`).
+  - `CLAUDE.md` cap: the gates paragraph is rewritten, not added to (stays ≤ 7000 bytes, W1312).
+  - The video and the «seconds» target are evidence, not criteria: timings are load-bound on this shared Mac (below).
+- Q: Test tmux servers? → A: seen today: seven `tmux -L atril-test-*` servers of this session's interrupted Stryker runs outlived their tests (killed by hand), one from another session has spun at ~90% CPU for a day. Out of scope here (a test-helper teardown change); noted in the report.
+
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- (2026-12-17, test-teardown) A test run tracks the tmux sockets it creates (`tmuxSock()` → `ATRIL_TEST_RUN` registry); each test file kills its own in `afterAll`, and the `slow` project's teardown kills any still alive and fails the run naming them (assumed).
+- (2026-12-17, test-teardown) Teardown code only ever acts on a socket name this run registered (assumed).
+- (2026-12-17, test-teardown) A watcher whose change is only visible through a domain effect probes with `untilWatched(dir, calls, poke)` (assumed).
+
+#### Decision log, answers as given (2026-12-17)
+- Q: Where does the run remember which sockets it made? → A: `tmuxSock()` appends each name to a registry file in a folder a vitest `globalSetup` creates and names in `ATRIL_TEST_RUN`; the teardown reads that list and nothing else (assumed: a file, because test workers are separate processes; if wrong, a `provide`/`inject` channel does the same).
+- Q: Teardown on the slow project only, or both? → A: the `slow` project only: `unit` refuses every process start, so it can never make a server, and two projects' setups would both write the same env name (assumed).
+- Q: When the final check finds a live socket of this run, kill it or only fail? → A: both: kill it with `tmux -L <name> kill-server`, then fail the run naming it — a check that only shouts leaves the 90% CPU server behind (assumed).
+- Q: A per-file sweep too? → A: yes: `test/setup.ts` kills, in `afterAll`, every socket that file's `tmuxSock()` made, so a late start inside one file is caught when that file ends, not only when the whole run does (assumed).
+- Q: subagents' watcher probe? → A: `untilWatched` gains an optional `poke(n)` that replaces its default probe file: the subagents watcher only emits on a registered workspace's content change, so its probe writes a fourth, probe-only workspace's entries file and counts that workspace's emits (assumed).
+- Q: The 67,965 stale socket files and the 26-hour server? → A: out of scope: neither was created by this run; reported, not touched.
+- Q: (spec-reviewer) W1324 says the probe is a file in the folder, removed after; subagents' poke is neither. → A: W1324 amended: the probe is a file in the folder by default, or a caller's `poke` when the watcher reacts only to a domain change; the default probe is removed, a poke's file stays (a workspace no assertion reads).
+- Q: (spec-reviewer) Nothing proves the run itself goes red, that workers see `ATRIL_TEST_RUN`, or that `setup.ts` registers the sweep. → A: W1329: a real inner vitest run (`test/leak-run/`) with the slow project's setup and teardown, once with a socket its test forgot (green, server dead) and once with a registered server no file knows (red, named, dead). Seen red by deleting `afterAll(killMine)` and by disabling the throw.
+- Q: (spec-reviewer) «closed even when the test fails» cannot be failed by a passing test. → A: it is structural (`sub?.stop()` in `afterEach`), ceiling named in W1328; the wait half was seen red by arming the watcher 1.5 s late in `subagents.ts` for one run (old test: 2 red after 5 s; new: green), then restored: the module does not change.
+
+### Faster slow tests (faster-slow-tests, 18 dic 2026)
+
+- (2026-12-17, faster-slow-tests) A slow test file is split by describe block when it is the `slow` project's floor; its shared setup lives in a `test/*-harness.ts` module with a `use…()` that registers the hooks (assumed).
+- (2026-12-17, faster-slow-tests) A wait that stands for a condition is a gate file or a poll, not a fixed sleep; a wait that is the behaviour under test stays (assumed).
+- (2026-12-17, faster-slow-tests) The worker count of `slow` changes only on a measured, timeout-free win (assumed).
+
+#### Decision log, answers as given (2026-12-18)
+- Q: Where do the shared helpers of a split file live? → A: one harness module per split file in `test/` (`test/status-harness.ts`, `test/hook-harness.ts`): `pnpm mutate` only mutates `src/`, so a helper there would be mutated for nothing; the helpers keep their names and bodies, the per-file `beforeEach`/`afterEach` become a `use…()` each split file calls once (assumed).
+- Q: `rules.test.ts`' «tests use their own tmux» scan reads `src/**` and `scripts/**` only; a harness in `test/` would hide its tmux calls. → A: the scan also reads `test/**` (assumed).
+- Q: Splitting alone cannot beat 371 s / 4 workers. More workers? → A: measure 4 against 6 after the split, back to back at the same load, and keep the faster only if no test times out in three runs; otherwise 4 stays and the numbers say so (assumed).
+- Q: Which waits go? → A: only waits that stand in for a condition: fixed `sleep 1` in a pane that should exit, or fire later, on the test's cue becomes a gate file the test writes; poll intervals of 100 ms in the test-side `until`/`fireIn` loops become 25 ms. Waits that are the behaviour under test (the burst's 900 ms quiet window, the one-a-second refresh) stay (assumed).
+- Q: (spec-reviewer) The frozen list cannot fail the concern clause, the gate-file proof passes with the sleep, `SLOW` membership is not what W1331's proof checks, a harness in `test/` is neither test side nor main side for the tmux scan, and 6 workers contradicts W1321. → A: the frozen list is `(file, describe, title)` triples taken after the split, and its test also checks each split file is in `SLOW` (W1330 closes W1331's gap); W1332's proof is a scan that fails on a fixed `sleep 1`–`9` in the status files; `test/**` counts as test side; if 6 wins, W1321 is amended in this change with `test/no-spawn.test.ts`, else nothing moves. The 64 `Proof:` lines (workspaces, avisos) and 17 lesson `Check:` lines that cite a moved title are rewritten to its new file by a script, title unchanged.
+- Q: Which hook test goes where? → A: by title: `agent-hook-subagents` («a subagent start records its transcript», «the hook keeps where the transcript is», «subagent events never change the agent state», «the subagent list stays bounded»); `agent-hook-waits` (the wait kinds, questions, permissions, branch size and idle reminder tests: seven); `agent-hook-stop` (the other eleven: keep-going on Stop); «lessons are pointed out only when the repo keeps them» reads only `agentArgv` and stays in `agent.test.ts`, in a `subagents hook` block with its own temp home (it read the hook block's). `test/split-titles.json` is the list.
+- Q: (measured) Four workers or six? → A: four: six was faster in two of three rounds but red twice in four, on `fs.watch` races in flow tests; W1321 does not change. The watch test seen red is fixed with `untilWatched`, which gains an `every` (its probe period) because `watchFlow` debounces 500 ms and a probe every 100 ms restarted the debounce forever.
+- Q: Split by what? → A: by concern, describe blocks whole: `status.test.ts` → `status.test.ts` («status», «status notices»), `status-answers.test.ts` («answers»), `status-free-text.test.ts` («free-text answers»), `status-lifecycle.test.ts` («automatic», «a merged work», «a finished work from an older hook», «an agent going round»); `agent.test.ts` keeps «agentArgv», «model», «trust prompt», «automatic mode»; «subagents hook» moves out, cut by concern into `agent-hook-subagents.test.ts` (subagent records and the list), `agent-hook-stop.test.ts` (keep-going on Stop) and `agent-hook-waits.test.ts` (wait kinds, questions, permissions, idle reminder, branch size, lessons) (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4748,7 +4906,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status.test.ts claude notification marks needs-you
 - **W15** When a session enters `needs-you` or `done`, Atril shall add one `ask` or `done` notice (V3) — `done` always for `done` — and show it on the Mac only when `route()` (V10) answers `mac`; no other `ask` or `done` notice for that session until it leaves the state, except W176 and W221; W180's `idle` is a different kind and is allowed.
   Proof: src/main/status.test.ts notifies once per needs-you transition
-  Proof: src/main/status.test.ts entering done adds one done notice
+  Proof: src/main/status-answers.test.ts entering done adds one done notice
 - **W16** If the agent's pane (by its recorded pane id) is dead or missing, Atril shall set
   the agent state to `stopped`; other panes of the session do not count.
   Proof: src/main/status.test.ts exited agent marks stopped
@@ -4906,7 +5064,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Large branches (add-split-large-branch, 9 nov 2026)
 
 - **W45** When a PostToolUse for Edit, Write, MultiEdit or Bash ends and the workspace's branch has more than 400 × k changed lines against its base, with k higher than any k already claimed in that session, the hook shall claim k and print nothing to Claude; F25 offers the split to the person.
-  Proof: src/main/agent.test.ts a big branch is claimed without asking claude
+  Proof: src/main/agent-hook-waits.test.ts a big branch is claimed without asking claude
 - **W46** The hook's count shall equal F18's total for the same tree, and the renderer's warning
   threshold shall be the hook's.
   Proof: src/main/activity.test.ts the hook counts like the change list
@@ -4994,15 +5152,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `$ATRIL_HOME/subagents/<session>.json`, where `transcript` is the payload's `transcript_path` without
   its `.jsonl` ending plus `/subagents/agent-<agent_id>.jsonl`, present only when `transcript_path` is a
   string ending in `.jsonl`; a PreToolUse shall never write that file.
-  Proof: src/main/agent.test.ts a subagent start records its transcript
+  Proof: src/main/agent-hook-subagents.test.ts a subagent start records its transcript
 - **W63** On SubagentStop with that `agent_id` the hook shall set `endedAt`; SubagentStart and
   SubagentStop with an empty `agent_type`, or an unknown `agent_id` on stop, shall change nothing; neither
   event shall write the state file or an activity line.
-  Proof: src/main/agent.test.ts subagent events never change the agent state
+  Proof: src/main/agent-hook-subagents.test.ts subagent events never change the agent state
 - **W64** On UserPromptSubmit the hook shall drop every finished entry; the file shall keep at
   most 20 entries, dropping the oldest finished entry and never a running one (more than 20 running is
   kept as is).
-  Proof: src/main/agent.test.ts the subagent list stays bounded
+  Proof: src/main/agent-hook-subagents.test.ts the subagent list stays bounded
 - **W65** Atril shall install SubagentStart and SubagentStop hooks with the same command as the other
   hook events; main shall answer `atril:subagents:get(workspaceId)` and send
   `atril:subagents:changed(workspaceId, entries)`, both with entries shaped by W67 (`[]` without a
@@ -5072,9 +5230,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Quick replies (quick-replies, 10 nov 2026)
 
 - **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description }], multiSelect }`, labels and descriptions whole with whitespace collapsed; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you.
-  Proof: src/main/agent.test.ts the hook keeps every question and what a permission is for
+  Proof: src/main/agent-hook-waits.test.ts the hook keeps every question and what a permission is for
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
-  Proof: src/main/status.test.ts each answer shape sends its own keys
+  Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
@@ -5160,7 +5318,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W92** On every hook event whose payload's `transcript_path` is a string ending in `.jsonl`, the hook shall
   add that path as a line to `$ATRIL_HOME/transcripts/<session>` (W62's session name) when it is not there yet,
   and write nothing else from the payload; other events leave the file as it is.
-  Proof: src/main/agent.test.ts the hook keeps where the transcript is
+  Proof: src/main/agent-hook-subagents.test.ts the hook keeps where the transcript is
 - **W93** Main shall total a workspace's usage over its transcript and every `subagents/*.jsonl` beside it, counting each `message.id` once, as input, output, cache-write and cache-read tokens per model, and price each message with the dated table (cache write 1.25× that message's input price; cache read the published price or 0.1× input — Fable 5.2's published 0,20 included), where `claude-haiku-5-5` (or it plus `-YYYYMMDD`) uses 0,50 / 2,50 $ per million and cache read 0,05 for a message whose input, cache write and cache read add up to more than 100 000 tokens, and 0,10 / 0,50 with cache read 0,01 otherwise (exactly 100 000 is the short price); leaving the cost out for a model the table does not name (matching an exact id or the id plus `-YYYYMMDD`); lines that are not JSON or lack usage are skipped, and a line without `message.id` counts once; a later read covers only the bytes appended since the previous one; the table's date is 2026-11-11. One test holds a case per clause.
   Proof: src/main/cost.test.ts usage is totalled once per message and priced by model
   Proof: src/main/cost.test.ts haiku long prompts and fable cache use their prices
@@ -5521,19 +5679,19 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W194** When the person clicks a Mac notification, main shall bring the window to the front and open what V6 says for its type (for `ask`, `done`, `idle` the Trabajo screen with that workspace, as W38), and mark its notice read (V12); a click within 1 s of a reply is ignored (N3).
   Proof: src/main/notify.test.ts a click opens what the notice is about
 - **W195** When Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input») while the session's state file says `needs-you` or `done`, the hook shall keep that file's `text`, `kind`, `questions`, `permission` and `at` as they were and set `idle: true`.
-  Proof: src/main/agent.test.ts the idle reminder keeps the question
+  Proof: src/main/agent-hook-waits.test.ts the idle reminder keeps the question
 ### Read-only terminal (terminal-read-only, 14 nov 2026)
 
 - **W196** The Trabajo terminal shall attach to the agent's tmux session as a read-only client (`tmux attach -r`) and send no keystroke, paste or mouse input to it, including the shell panes an earlier ⌘D left in the session; selecting text and ⌘C still copy. Main shall ignore `atril:term:input`, and ⌘D / ⌘⇧D shall do nothing.
   Proof: src/main/pty.test.ts the terminal client is read only
   Proof: src/renderer/components/terminal.test.tsx typing in the terminal sends nothing
 - **W197** When the hook writes `needs-you`, it shall also write `kind`: `question` for a `PreToolUse` of `AskUserQuestion` or a `Stop` under W219, `permission` for a `Notification` with `notification_type` `permission_prompt` or a message starting «Claude needs your permission», and `turn-end` for a `Stop` under W218's fallback; a `Stop` otherwise follows W217 or W220; an idle reminder (`idle_prompt` or «waiting for your input») while the file says `needs-you` or `done` shall leave `kind` as it was and set `idle: true` (W195). Ceiling: one test walks every event kind, as before this change; the new `Stop` branches have their own proofs below.
-  Proof: src/main/agent.test.ts the hook says what kind of wait it is
+  Proof: src/main/agent-hook-waits.test.ts the hook says what kind of wait it is
 - **W198** On every PreToolUse the hook shall remember, per session, the tool name and a one-line summary of its input (the command for `Bash`, the path for `Edit`/`Write`/`MultiEdit`, else nothing); when it writes a `permission` wait it shall store that pair as `{ tool, summary }`.
-  Proof: src/main/agent.test.ts a permission names the tool it waits for
+  Proof: src/main/agent-hook-waits.test.ts a permission names the tool it waits for
 - **W199** While a session is in `needs-you` with `kind` `turn-end`, or in `done`, and its subagents file holds an entry without `endedAt`, Atril shall show it as `working` with the activity «Esperando a un subagente» and add no notice; on the first poll after the last entry ends, the state counts as entering `needs-you` or `done` (W15). Background shells: W229, W290.
-  Proof: src/main/status.test.ts a turn end with a subagent still running is working
-  Proof: src/main/status.test.ts a done agent waits for its subagents too
+  Proof: src/main/status-answers.test.ts a turn end with a subagent still running is working
+  Proof: src/main/status-answers.test.ts a done agent waits for its subagents too
 - **W200** For a `question`, the card shall show the next unanswered question, its header and each option as a button with its number, label and description, the option whose label ends «(Recommended)» or «(Recomendado)» marked «Recomendada» without that suffix, and — unless it is multiSelect — a last entry «Otra…» (W644); for `multiSelect` it shows the options without buttons and «Contesta por escrito abajo».
   Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
 - **W201** For a `permission`, the card shall read «Quiere ejecutar {summary}» (or «Quiere usar {tool}», or «Quiere permiso para seguir» with no tool) with «Permitir» and «Denegar».
@@ -5541,15 +5699,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W202** For a `turn-end` without a W293 reason, the card shall show «Ha terminado: {last text}» with «Sigue» (`{ continue: true }`) and focus the composer; while `idle` is true it adds «Lleva un rato esperándote».
   Proof: src/renderer/components/agentcard.test.tsx a turn end offers to continue
 - **W203** No row, card, notification or Avisos text shall contain the hook's English messages «Claude needs your permission» or «Claude is waiting for your input».
-  Proof: src/main/status.test.ts claude's english wait messages never reach the person
+  Proof: src/main/status-answers.test.ts claude's english wait messages never reach the person
 - **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when empty or when the workspace is stopped.
   Proof: src/renderer/components/composer.test.tsx the composer sends to the agent
 - **W205** While a workspace is in Automático, when it enters `needs-you` with `kind` `question` and no question of the call is `multiSelect`, Atril shall answer every question with the option marked recommended (else the first), by itself, adding no notice and showing no card, and show «Decidió: {label}» in the row's activity; a call with a `multiSelect` question stops as Manual does.
-  Proof: src/main/status.test.ts automatic answers its own questions with the recommended option
+  Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
 - **W206** While a workspace is in Automático, when it enters `needs-you` with `kind` `turn-end` and W199 does not hold, Atril shall send `{ continue: true }` by itself, adding no notice, at most 3 times in a row; the count restarts only after the agent has been `working` for 30 s without a break; the fourth time it shows the card and notifies as Manual does.
-  Proof: src/main/status.test.ts automatic keeps going on its own and stops where it must
+  Proof: src/main/status-lifecycle.test.ts automatic keeps going on its own and stops where it must
 - **W207** While a workspace is in Automático, a `permission` wait — including W59's push question — shall show its card and notify as Manual does.
-  Proof: src/main/status.test.ts automatic never grants a permission by itself
+  Proof: src/main/status-lifecycle.test.ts automatic never grants a permission by itself
 
 ### Refine the request (refine-request, 20 nov 2026)
 
@@ -5629,41 +5787,41 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Fewer go-on cards (fewer-go-on-cards, 26 nov 2026)
 
 - **W217** When the hook gets `Stop`, W228, W229 and W219 do not hold, the session has no pause mark (W86), fewer than 5 blocks are in a row (W218), and at least one `.agents/changes/*/proposal.md` under the repo root has an open box, then the hook shall print `{"decision":"block","reason":…}` whose reason names every change with open boxes and its count, and write `state: working` with no `kind`. The repo root is the nearest folder at or above the payload's `cwd` that holds `.git` (a file or a folder); without one, nothing is open. An open box is a line matching `^\s*[-*]\s+\[ \]`, outside a ``` fence, between the `## Checklist` heading and the next `## ` heading.
-  Proof: src/main/agent.test.ts a stop with open boxes keeps the agent going
-  Proof: src/main/agent.test.ts only open boxes under the checklist of the repo count
+  Proof: src/main/agent-hook-stop.test.ts a stop with open boxes keeps the agent going
+  Proof: src/main/agent-hook-stop.test.ts only open boxes under the checklist of the repo count
 - **W218** The hook shall keep `blocks` in the state file, carried across events: `UserPromptSubmit` sets it to 0, a `Stop` whose payload has `stop_hook_active: false` counts from 0 (an absent field carries the count), and each block under W217 adds 1.
-  Proof: src/main/agent.test.ts a fresh stop or a prompt restarts the count
+  Proof: src/main/agent-hook-stop.test.ts a fresh stop or a prompt restarts the count
 - **W225** If a `Stop` would block under W217 but 5 blocks are already in a row, or the session has a pause mark, then the hook shall print nothing and write `needs-you` with `kind: turn-end`, as before this change.
-  Proof: src/main/agent.test.ts keeping going stops after five blocks in a row
-  Proof: src/main/agent.test.ts a paused agent is never kept going
+  Proof: src/main/agent-hook-stop.test.ts keeping going stops after five blocks in a row
+  Proof: src/main/agent-hook-stop.test.ts a paused agent is never kept going
 - **W219** When the hook gets `Stop`, W228 and W229 do not hold, and the newest assistant text in the transcript tail, after removing trailing whitespace and the characters `` *_`"'»”) ``, ends with `?`, the hook shall write `needs-you` with `kind: question`, `text` «Te pregunta: <q>» and `questions: [{ question: q, header: '', options: [], multiSelect: false }]`, where q is that text's last non-empty line with whitespace collapsed, the same characters and a leading `*_` trimmed from both ends, and clipped to 200 characters; it shall not block, whatever boxes are open.
-  Proof: src/main/agent.test.ts a question in prose is a question wait
+  Proof: src/main/agent-hook-stop.test.ts a question in prose is a question wait
 - **W223** While a question wait's due question has no options, the card shall show q exactly as its head, no header and no buttons.
   Proof: src/renderer/components/agentcard.test.tsx a question in prose shows without buttons
 - **W226** While a workspace is in Automático, a question wait whose due question has no options shall not be answered by Atril, and Atril shall add one `ask` notice for it (W15).
-  Proof: src/main/status.test.ts automatic leaves a question in prose to the person
+  Proof: src/main/status-lifecycle.test.ts automatic leaves a question in prose to the person
 - **W228** If the hook gets `Stop` while its state file says `needs-you` with `kind` `question` or `permission`, then it shall write `needs-you` with `kind: turn-end`, keeping the stored questions, as before this change: no block, no W219, no `done`.
-  Proof: src/main/agent.test.ts the hook keeps every question and what a permission is for
+  Proof: src/main/agent-hook-waits.test.ts the hook keeps every question and what a permission is for
 - **W229** When the hook gets `Stop`, W228 does not hold, and the transcript tail holds a `tool_result` whose content starts «Command running in background with ID: <id>» with no later user entry whose content starts «<task-notification>» and contains `<task-id><id></task-id>`, then the hook shall print nothing and write `state: working` with `waiting: 'shell'`, before W219, W217, W225 and W220 are considered; text that merely quotes those strings (an assistant text, a tool's output) shall not count.
-  Proof: src/main/agent.test.ts a stop while a background shell runs is working
+  Proof: src/main/agent-hook-stop.test.ts a stop while a background shell runs is working
 - **W290** While a session's state file says `working` with `waiting: 'shell'`, Atril shall show the activity «Esperando a una shell en segundo plano» on top, as W199 does for a subagent, and add no notice.
-  Proof: src/main/status.test.ts a stop behind a background shell shows what it waits for
+  Proof: src/main/status-answers.test.ts a stop behind a background shell shows what it waits for
 - **W291** When the hook writes W225's fallback because 5 blocks are already in a row (not because of the pause mark), it shall also write `why: 'cap'` and `box`: the text after `[ ]` of the first open box of the first change W217 lists, whitespace collapsed and clipped to 120 characters.
-  Proof: src/main/agent.test.ts the keep-going cap names the box it is on
+  Proof: src/main/agent-hook-stop.test.ts the keep-going cap names the box it is on
 - **W292** On every `Stop` the hook shall write `said`, the last sentence of the newest assistant text (its last non-empty line, whitespace collapsed, split after `.`, `!`, `?` or `…`, the last non-empty piece, clipped to 200), and keep, carried across every event, `fail` (the text of the newest failed-`Bash` line since the previous `Stop`, A-fail), `lastStop: { said, fail }` and `repeat`: the previous `repeat` plus 1 when this stop's `said` is non-empty and equals `lastStop.said`, or its `fail` is non-empty and equals `lastStop.fail`, else 0; each `Stop` then sets `lastStop` to its own pair and clears `fail`.
-  Proof: src/main/agent.test.ts stops that repeat themselves are counted
+  Proof: src/main/agent-hook-stop.test.ts stops that repeat themselves are counted
 - **W293** For a `turn-end` wait, main shall pass `why` (`loop` when `repeat` ≥ 1, else `cap` when the file says so, with its `box`) and `said` to the card, and the card shall head, first match: `loop` → «Se repite: parece un bucle» with «Pausar» after «Sigue»; `cap` → «Ha parado 5 veces con casillas abiertas: puede estar atascado» and, with a box, «Va por: {box}»; `said` → «Para porque: “{said}”»; otherwise W202's.
-  Proof: src/main/status.test.ts the wait carries why the agent stopped
+  Proof: src/main/status-answers.test.ts the wait carries why the agent stopped
   Proof: src/renderer/components/agentcard.test.tsx a go-on card says why the agent stopped
 - **W294** When the person presses «Pausar» on a `turn-end` card, main shall write the pause mark (W86) without sending Escape, so the state reads `paused`; pausing shall still be refused in any other state but `working`.
   Proof: src/main/pause.test.ts a looping turn end pauses without a key
 - **W220** When the hook gets `Stop` and none of W228, W229, W217, W225 or W219 applies, it shall write `state: done` with the turn's text as today and no `kind`, and remove the pause mark as for `needs-you`.
-  Proof: src/main/agent.test.ts a stop with nothing left is done
+  Proof: src/main/agent-hook-stop.test.ts a stop with nothing left is done
 - **W227** Atril shall report a session whose state file says `done` as `done`, with no wait (`waitOf` null) and outside «Siguiente» (N1), and Automático shall send nothing to it.
-  Proof: src/main/status.test.ts a done agent is done, not a wait
+  Proof: src/main/status-lifecycle.test.ts a done agent is done, not a wait
 - **W221** The hook shall keep `turn` in the state file, set to the event's time on `UserPromptSubmit` and carried across every other event. If a session enters `needs-you` or `done` with a `turn` present and equal to, and the same wait kind (or `done`) and text as, the last entry Atril notified for that workspace, then Atril shall add no notice for it; a state without `turn` never matches.
-  Proof: src/main/agent.test.ts a prompt starts a turn that every event carries
-  Proof: src/main/status.test.ts the same turn end notifies once
+  Proof: src/main/agent-hook-stop.test.ts a prompt starts a turn that every event carries
+  Proof: src/main/status-answers.test.ts the same turn end notifies once
 - **W222** Wherever an agent's state is shown with `StateLabel`, `done` shall read «terminado» with the `done` icon.
   Proof: src/renderer/components/statelabel.test.tsx a done agent reads terminado
 - **W224** «Todos» shall rank `done` equal to `working`, ties by latest activity as for `working` (W81).
@@ -5732,7 +5890,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W303** `workBase(record)` shall answer `git merge-base HEAD <baseRef>` run in the work's folder while the record has `baseRef` and that command answers a commit, and `baseCommit` otherwise; while nothing counted (F46) changes in the work, asking again shall run no process.
   Proof: src/main/workspaces.test.ts workBase answers where the work left its base ref and spawns nothing while quiet
 - **W304** While a record has `baseRef`, the branch size the hook claims (W45) shall be counted against the same base as W303.
-  Proof: src/main/agent.test.ts the branch size counts from where the work left origin's default branch
+  Proof: src/main/agent-hook-waits.test.ts the branch size counts from where the work left origin's default branch
 - **W305** The radar (W166) shall list each work's files against W303's base, so a work that merged a newer `origin/main` clashes only on files it changed itself.
   Proof: src/main/radar.test.ts a work that merged origin's default branch clashes only on its own files
 - **W312** The panel's boxes and total (`atril:flow:boxes`) and a box's diff (`atril:flow:boxdiff`) shall be computed against W303's base, through `panelBoxes` and `panelBoxDiff`, so the panel's total equals the hook's count (W46) for a work with `baseRef`.
@@ -5755,13 +5913,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### A merged work is finished (finished-means-finished, 27 nov 2026)
 
 - **W332** `agentState` shall answer `done` for a work whose record is `merged`, whatever its state file, its pause mark or its tmux session say.
-  Proof: src/main/status.test.ts a merged work is done in main whatever its state file says
+  Proof: src/main/status-lifecycle.test.ts a merged work is done in main whatever its state file says
 - **W333** While a work's record is `merged`, «Up next» (N1) shall hold no `agent` item for it, even when its state file says `needs-you`.
-  Proof: src/main/status.test.ts a merged work adds no up-next chip
+  Proof: src/main/status-lifecycle.test.ts a merged work adds no up-next chip
 - **W334** While a work's record is `merged`, the status poll shall send it no idle reminder (W180) and Automático (W205–W207) shall send nothing to its pane, even when its state file says `needs-you`. Ceiling: one test asserts both clauses, the reminder on a manual work and the silence on an Automático one.
-  Proof: src/main/status.test.ts a merged work gets no reminder and no automatic answer
+  Proof: src/main/status-lifecycle.test.ts a merged work gets no reminder and no automatic answer
 - **W335** While a work's record is `merged`, the status poll shall send no «done» notice for it, including on the poll where its record became `merged`.
-  Proof: src/main/status.test.ts a merge sends no finished notice
+  Proof: src/main/status-lifecycle.test.ts a merge sends no finished notice
 - **W336** While a work's record is `merged`, the «All agents» card and the work header shall show «Merged» in place of its agent state.
   Proof: src/renderer/overview.test.ts a merged work's card and header read Merged
 
@@ -5772,7 +5930,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W338** Main shall attach and resize an agent's read-only tmux client with at least 10 rows, whatever rows the window asks for; columns pass unchanged.
   Proof: src/main/pty.test.ts the tmux client never goes under ten rows
 - **W339** When the window answers a card (`atril:status:answer`) and `answerAgent` (W75) sent the keys, main shall answer `{ ok: true }` only once, within 4 s, the work's hook state file is no longer `needs-you` or carries a new `at`, or its pane's visible text differs from the text read just before the keys; if neither happens, main shall answer «The answer did not reach the agent: its prompt is still on screen.». A refusal from `answerAgent` passes through unchanged. If a card answer to the same work is still landing, main shall send nothing and answer «An answer to that agent is already on its way.».
-  Proof: src/main/status.test.ts a card answer counts only once the agent leaves the prompt
+  Proof: src/main/status-answers.test.ts a card answer counts only once the agent leaves the prompt
 - **W340** While a card answer is on its way, the card shall show «Sending…» and disable its buttons and number keys; when main says the answer did not arrive, the card shall show that sentence with «Try again», scrolled into view within its strip, and «Try again» shall send the same choice again.
   Proof: src/renderer/components/agentcard.test.tsx the card says sending until the answer lands and offers to send again
 
@@ -5795,15 +5953,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Answered means working (answered-means-working, 27 nov 2026)
 
 - **W460** When `answerLanded` (W339) answers `{ ok: true }` to an Allow, or to the last question of a question call (the one whose index is the count of questions less one), then main shall read that work's state as `working` and `waitOf` shall return null, until the hook's state file carries another `at` or another kind of wait, or a state other than needs-you.
-  Proof: src/main/status.test.ts an answered card reads working until the hook writes again
+  Proof: src/main/status-answers.test.ts an answered card reads working until the hook writes again
 - **W461** While W460 holds, `answerAgent` (W75) shall type nothing and answer «Ese agente ya no está esperando una respuesta.».
-  Proof: src/main/status.test.ts an answered card takes no second answer
+  Proof: src/main/status-answers.test.ts an answered card takes no second answer
 - **W462** If the answer did not land (W339's «did not reach the agent»), then main shall keep reading the wait as the file says: `agentState` needs-you and `waitOf` with its card.
-  Proof: src/main/status.test.ts an answer that did not land keeps the wait
+  Proof: src/main/status-answers.test.ts an answer that did not land keeps the wait
 - **W463** When a Deny, an answer to a question that is not the last of its call, or a go-on lands, then main shall keep reading the wait as the file says.
-  Proof: src/main/status.test.ts a deny, an early question and a go-on keep the wait
+  Proof: src/main/status-answers.test.ts a deny, an early question and a go-on keep the wait
 - **W464** When the hook writes a wait with another `at`, or another kind, or a state other than needs-you after W460 took effect, then main shall read the hook's state as written.
-  Proof: src/main/status.test.ts a newer wait after an answer reads needs-you again
+  Proof: src/main/status-answers.test.ts a newer wait after an answer reads needs-you again
 
 ### Add a repo by its path (#1) (add-repo-by-path, 27 nov 2026)
 
@@ -5865,11 +6023,11 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### A finished work from an older hook (finished-means-done, 8 dic 2026)
 
 - **W580** When main reads a work's state file that holds `state: needs-you`, a turn end (W197's `kind: turn-end`, or its legacy text «Claude dice: …» / «Claude ha terminado»), no integer `blocks`, and no stored questions, and the stored `text` with «Claude dice: » removed is not a question under W219's `proseQuestion` (a text clipped with «…» is not one), and the work's record has a `path` that exists where `openBoxes` finds no open box, then `agentState` shall answer `done` and `waitOf` shall return null.
-  Proof: src/main/status.test.ts an old turn end with nothing open reads done
+  Proof: src/main/status-lifecycle.test.ts an old turn end with nothing open reads done
 - **W581** If such an old-style turn end has an open box at the work's `path`, stored questions, or a stored text that is a question under W219, or the work has no record, or its `path` no longer exists, then `agentState` shall keep `needs-you` and `waitOf` shall keep its turn-end wait. Ceiling: one test, each of the five cases asserted on its own file.
-  Proof: src/main/status.test.ts an old turn end with a box or a question keeps needing you
+  Proof: src/main/status-lifecycle.test.ts an old turn end with a box or a question keeps needing you
 - **W582** While a state file carries an integer `blocks`, main shall read its state and wait as written, a `needs-you` turn end with no open box included.
-  Proof: src/main/status.test.ts a current hook turn end is read as written
+  Proof: src/main/status-lifecycle.test.ts a current hook turn end is read as written
 
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
@@ -5887,9 +6045,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Idle reminder keeps a shell wait (idle-keeps-working, 8 dic 2026)
 
 - **W600** While a session's state file says `working` with `waiting: 'shell'`, when Claude Code's idle reminder fires (a `Notification` with `notification_type` `idle_prompt` or «waiting for your input»), the hook shall leave the state file exactly as it was, so it stays `working` with its `waiting`, `at` and `blocks`.
-  Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
+  Proof: src/main/agent-hook-waits.test.ts the idle reminder keeps only a shell wait working
 - **W601** While a session's state file says `working` without `waiting: 'shell'`, or no state file exists, when the idle reminder fires, the hook shall write `needs-you` with `idle: true` as before.
-  Proof: src/main/agent.test.ts the idle reminder keeps only a shell wait working
+  Proof: src/main/agent-hook-waits.test.ts the idle reminder keeps only a shell wait working
 ### Idle reminder leaves no activity line (idle-no-activity-line, 8 dic 2026)
 
 - **W620** When Claude Code's idle reminder arrives (a `Notification` with `notification_type` `idle_prompt` or a message containing «waiting for your input»), the hook shall add no line to the work's activity file.
@@ -5902,19 +6060,19 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### Free-text answer on question cards (card-free-answer, 8 dic 2026)
 
 - **W640** When the window answers `{ question: i, other: text }` for the question that is next, not multiSelect, with a non-empty `text` and nothing remembered for it from an earlier attempt, main shall press the key of the number `options.length + 1` in that workspace's pane without Enter, type the text there as literal characters, then press Enter, and after the call's last question press Enter once more to submit; it shall remember that question i is answered, as for an option. Ceiling: one test holds a case per clause.
-  Proof: src/main/status.test.ts a free-text answer goes to the last entry of the selector
+  Proof: src/main/status-free-text.test.ts a free-text answer goes to the last entry of the selector
 - **W641** When main types a free-text answer, it shall type the trimmed text on one line, with each run of line breaks turned into one space and every control character except tab dropped, so nothing in the text can act before the Enter that confirms it.
-  Proof: src/main/status.test.ts a free-text answer goes to the last entry of the selector
+  Proof: src/main/status-free-text.test.ts a free-text answer goes to the last entry of the selector
 - **W642** If a free-text answer's `other` is not a string, or its trimmed one-line text is empty or longer than 2000 characters, or its question index is stale, or the question is multiSelect, or the state is not `needs-you` (or its wait already answered, W460), then main shall type nothing and answer «Esa opción ya no existe.» for a bad shape, a stale index or a multiSelect question, «Ese agente ya no está esperando una respuesta.» for a state that is not waiting, «No hay nada que enviar.» for an empty text, and «Esa respuesta es demasiado larga.» for one past the cap; a text of 2000 characters is accepted and one of 2001 is refused.
-  Proof: src/main/status.test.ts a free-text answer is refused unless it can land
+  Proof: src/main/status-free-text.test.ts a free-text answer is refused unless it can land
 - **W643** When the window answers with a free-text choice, `atril:status:answer` shall answer `{ ok: true }` only once the agent left the prompt (W339), shall read the work `working` until the hook writes again (W460) when it was the call's last question and not when it was an earlier one, and shall still refuse a second answer while one lands. Ceiling: one test holds a case per clause.
-  Proof: src/main/status.test.ts a free-text answer lands like an option
+  Proof: src/main/status-free-text.test.ts a free-text answer lands like an option
 - **W648** If a free-text answer fails after main pressed any key (a key send fails, or the landing times out), then main shall leave that question as next, so the same choice is accepted again and not refused as stale, and shall remember the one-line text it typed for that wait and question until the answer lands or the wait changes. Ceiling: one test holds a case per clause.
-  Proof: src/main/status.test.ts a failed free-text answer keeps its question next
+  Proof: src/main/status-free-text.test.ts a failed free-text answer keeps its question next
 - **W650** When the window sends `{ question: i, other: text }` whose one-line text equals the one W648 remembers for this wait and question, and that text is visible in the pane (read with `paneText`, all whitespace removed on both sides, because `capture-pane` breaks a long line at the pane's width), main shall press Enter alone, and after the call's last question Enter once more, and shall type nothing. Ceiling: one test holds a case per clause.
-  Proof: src/main/status.test.ts a retried free-text answer presses Enter when its text is on screen
+  Proof: src/main/status-free-text.test.ts a retried free-text answer presses Enter when its text is on screen
 - **W651** When the window sends `{ question: i, other: text }` and nothing is remembered for it, or what is remembered differs from its one-line text, or the remembered text is not visible in the pane, main shall follow W640 whatever else is on the screen, so a text that happens to appear in the question or the options on a first attempt is never taken for a typed one, and a line is never typed twice into the field.
-  Proof: src/main/status.test.ts a retried free-text answer types again when its text is not on screen
+  Proof: src/main/status-free-text.test.ts a retried free-text answer types again when its text is not on screen
 - **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card ends with Other and opens a field
 - **W649** While the field is open, digits typed in it shall never press an option, Enter shall send a non-blank text and nothing otherwise, and while «Sending…» is shown the entries, the field, «Enviar», «Cancelar» and Escape shall all be disabled. Ceiling: one test holds a case per clause.
@@ -5934,7 +6092,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W659** If the doctor's call rejects, then the tools list shall show the `doctor` row as a `Problem` «No he podido comprobar tus herramientas.» / «No sé qué herramientas te faltan.» with «Volver a comprobar», which runs the doctor again, and the rejection folded as W654.
   Proof: src/renderer/doctor.test.ts a doctor that could not check offers to check again
 - **W660** When answering a card, composing, pausing, resuming or compacting finds the workspace's agent gone, or its pane refuses the keys, then main shall answer «No se pudo enviar: ese trabajo ya no está» (unchanged, so N3 still reads it as gone) with `fix: 'reopen'`; its other refusals carry no `fix`. Ceiling: one test holds a case per call.
-  Proof: src/main/status.test.ts a reply to a gone agent offers to reopen it
+  Proof: src/main/status-answers.test.ts a reply to a gone agent offers to reopen it
   Proof: src/main/compact.test.ts compact types /compact only at the prompt
 - **W661** When a card answer, the composer or «Compactar» gets `fix: 'reopen'`, its `Problem` shall offer «Volver a abrir» instead of «Volver a intentar» (W915 says what «Compactar»'s Problem offers otherwise); pressing it shall reopen the workspace as W141 (`workspaces.reopen(id, false)`), then re-list and select it, and on a W142 refusal show that refusal's sentence, W143's «Su agente no sigue hasta que lo vuelvas a abrir.», its detail and its own fix button (`forget`, `terminal`, as W143 does after W135) in its place; the composer keeps its text. Ceiling: one test per place holds both paths; for «Compactar», the offer is proved and the reopen path is the shared `ReplyProblem`'s.
   Proof: src/renderer/components/composer.test.tsx a gone reply offers to reopen
@@ -6110,13 +6268,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W931** Atril's hook settings shall register Claude Code's `PostToolUseFailure` event with the same hook command as the other events.
   Proof: src/main/activity.test.ts the failure event is registered
 - **W932** While a work is stuck-visible — no pause mark (W86), its hook file's `state` is `working` with no `waiting` (so neither W199 nor W290 holds), and `stuck.n` ≥ 3 — the first line of its activity shall be «Atascado en {cmd}» (kind `stuck`, the stored `cmd`); otherwise no such line; after a pause through Atril the feed drops it without waiting for a hook event.
-  Proof: src/main/status.test.ts a command failing three times in a row tops the feed while working
-  Proof: src/main/status.test.ts a pause drops the stuck line from the feed without a hook event
+  Proof: src/main/status-lifecycle.test.ts a command failing three times in a row tops the feed while working
+  Proof: src/main/status-lifecycle.test.ts a pause drops the stuck line from the feed without a hook event
 - **W933** While a work reads `working` in the window and its first activity line is of kind `stuck`, its sidebar row and Trabajo's header shall show it, localised («Stuck on {cmd}» in English), in the `--you-text` colour, with a «Pausar» button that calls `status.pause` for that work (W86) and shows a refusal's text beside it; the row then shows no other activity subtitle. Without such a line, or in any other state (a dead pane can leave a `working` file behind), neither shows it.
   Proof: src/renderer/stuck.test.ts a stuck agent says so on its row and header with pause
   Proof: src/renderer/stuck.test.ts a stopped or paused work shows no stuck line
 - **W934** When main's poll sees a stuck-visible work (W932) whose streak (`key` and `since`) it has not seen before, it shall record the streak and, unless this is its first pass, call its `stuck` callback with «Atascado en {cmd}», which main adds as a `stuck` notice through `avisos.onAgent`; the poll sends no key and no text to the agent.
-  Proof: src/main/status.test.ts a stuck agent is announced once per streak and never interrupted
+  Proof: src/main/status-lifecycle.test.ts a stuck agent is announced once per streak and never interrupted
 
 ### Land and empty panel (land-fix-empty-panel, 13 dic 2026)
 
@@ -6287,3 +6445,57 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks
 - **W1313** Under vitest, `claude` found first on `PATH` shall be a double that exits 97 saying «the real claude is refused in tests», unless a test puts its own fake first.
   Proof: src/main/rules.test.ts a test that forgets its fake claude meets a refusal
+
+### Flaky tests (flaky-tests, 17 dic 2026)
+
+- **W1314** When a menu action of any kind arrives after a render has committed to the DOM and before React has run that render's passive effects, the App shall handle it against that render's state (a ⌘1 with the rows on screen opens the first row); the App shall subscribe to menu actions once for its life.
+  Proof: src/renderer/focus.test.ts a menu action right after a render reads that render; src/renderer/focus.test.ts the app listens to the menu once for its life
+
+### Mutation testing (mutation-testing, 17 dic 2026)
+
+- **W1315** When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
+  Proof: scripts/mutate.test.ts only the changed source lines are mutated
+- **W1316** After a run, each mutated file whose score is under 80%, or that has a surviving or uncovered mutant not matched by an allowlist line on file, mutator and replacement, shall fail the command (non-zero) with its score, the floor and, per unjustified mutant, the line to add and where it is.
+  Proof: scripts/mutate.test.ts a file under the floor or with an unjustified survivor fails
+- **W1317** An allowlist line that is not `- <file> | <mutator> | <replacement> — <reason>` with a non-empty reason shall fail the command; the committed allowlist shall parse clean and name only files that can be mutated. Ceiling: one test holds a case per clause.
+  Proof: scripts/mutate.test.ts an allowlist line without a reason is refused
+- **W1318** `pnpm test` shall not run Stryker; `pnpm mutate` shall be `node scripts/mutate.mjs`; reports, the incremental file and the sandbox shall live under the git-ignored `.mutation/`; `CLAUDE.md` shall name `pnpm mutate` and the allowlist. Ceiling: one test holds a case per clause.
+  Proof: scripts/mutate.test.ts the mutation gate stays out of pnpm test and is a written gate
+- **W1319** `userHome()` shall return `HOME` when it is set and not empty, else the system's home; the tests that stub `HOME` shall pass under vitest's threads pool, as Stryker runs them. Ceiling: one test holds a case per clause.
+  Proof: src/main/paths.test.ts the user home is HOME when set, else the system one; scripts/mutate.test.ts the tests that stub HOME pass in threads, as Stryker runs them
+- **W1320** `burst` shall run `fn` `wait` ms after the last call of a burst and at least every `maxWait` ms while calls keep coming, counted from the burst's first call; `cancel` shall drop a pending run and start the next burst afresh. Ceiling: one test holds a case per clause.
+  Proof: src/main/burst.test.ts a burst of pokes runs once, after the quiet wait or the max wait; src/main/burst.test.ts cancel drops a pending run and the next poke waits in full
+
+### Fast gates (fast-gates, 17 dic 2026)
+
+- **W1321** `vitest.config.ts` shall define a project `unit` (every test file not in `SLOW`, 8 workers, first) and a project `slow` (exactly the files in `SLOW`, 4 workers, after); every `SLOW` entry shall be an existing test file; `pnpm test` shall run both projects and `pnpm test:fast` only `unit`. Ceiling: one test holds a case per clause.
+  Proof: test/no-spawn.test.ts every test file runs in exactly one project and pnpm test runs both
+- **W1322** While a test file in the `unit` project runs, any `child_process` call (`spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync`, `fork`) shall throw an error naming `SLOW` in `vitest.config.ts`.
+  Proof: test/no-spawn.test.ts a unit test that starts a process is refused
+- **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the `unit` and `slow` test projects as separate steps, all at once (with `--fast`, without `slow`), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
+  Proof: scripts/check.test.ts the checks run side by side and a red one fails the whole
+- **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe until the watcher reacts (at most 5 s) — a file in that folder, removed afterwards, or the caller's `poke` when the watcher reacts only to a domain change — written every 100 ms or the caller's period when the watcher debounces, then let its burst settle.
+  Proof: src/main/activity.test.ts a burst of activity writes refreshes once; src/main/status.test.ts a burst of hook writes refreshes once; src/main/status-lifecycle.test.ts a pause drops the stuck line from the feed without a hook event; src/main/flow/watch.test.ts file change updates the stage
+### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
+
+- **W1325** When a test file calls `tmuxSock()` while `ATRIL_TEST_RUN` names a folder, the helper shall append the returned name to that folder's registry.
+  Proof: test/tmux-leaks.test.ts tmuxSock registers each name with the run
+- **W1326** When the `slow` project's teardown runs, it shall `tmux -L <name> kill-server` every registered name whose server still answers and then throw an error naming each one; it shall not throw when none answers, and it shall never act on a name absent from the registry. Ceiling: one test holds a case per clause.
+  Proof: test/tmux-leaks.test.ts the run fails on its own live socket and leaves others alone
+- **W1327** When a test file ends, the setup's `afterAll` shall kill every socket that file's `tmuxSock()` created, including a server started after that test's `afterEach` ran.
+  Proof: test/tmux-leaks.test.ts a server started after its test ended dies with the file
+- **W1329** When a real vitest run with the `slow` project's setup and teardown ends, a server its test started on a `tmuxSock()` name and never killed shall be dead and the run green; if a registered server no file's sweep knew still answers, then the run shall exit non-zero naming it, and the server shall be dead.
+  Proof: test/tmux-leaks.test.ts a real run kills what a file forgot and fails on what escaped it
+- **W1328** When a subagents test starts the watcher, it shall wait until the watcher reports a probe workspace's change (at most 5 s, else fail) before writing what it checks, and the watcher shall be closed even when the test fails. Ceiling: the close is structural (`afterEach`), no failing test shows it; the wait was seen red with a watcher armed 1.5 s late.
+  Proof: src/main/subagents.test.ts the subagent list reaches the window; src/main/subagents.test.ts the description comes from the meta file
+
+### Faster slow tests (faster-slow-tests, 18 dic 2026)
+
+- **W1330** The split `status*.test.ts` and `agent*.test.ts` files shall hold exactly the `(file, describe, title)` triples of `test/split-titles.json`, whose `(describe, title)` pairs are the 89 the two files held before the split. Ceiling: titles and placement; the bodies move verbatim by script, which the diff shows.
+  Proof: src/main/rules.test.ts the split status and agent tests keep every title
+- **W1331** Each of `status.test.ts`, `status-answers.test.ts`, `status-free-text.test.ts`, `status-lifecycle.test.ts`, `agent.test.ts`, `agent-hook-subagents.test.ts`, `agent-hook-stop.test.ts` and `agent-hook-waits.test.ts` shall be listed in `SLOW`.
+  Proof: src/main/rules.test.ts the split status and agent tests keep every title
+- **W1332** While a status test waits for an agent pane to exit, or for one workspace's hook to fire after another opened, the pane shall wait on a gate file the test writes, not on a fixed sleep.
+  Proof: src/main/rules.test.ts status tests cue their panes instead of sleeping
+- **W1333** The `rules.test.ts` tmux scan shall read `test/**` as test side, so a harness there that calls tmux without `-L` fails it.
+  Proof: src/main/rules.test.ts drives attach verified, film only the window and tests use their own tmux

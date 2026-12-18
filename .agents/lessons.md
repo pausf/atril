@@ -96,7 +96,7 @@ Check: src/renderer/flow/documents.test.ts «document view follows the file live
 
 ## 2026-11-09 · add-flow-documents · 2
 Pau asked what happens if he dislikes the spec, since «it goes straight to build». Checking found the real gap: Libretto does stop before code, but its question is a tool call and the hook marked every PreToolUse as working, so Atril would hide the stop and lock the editor exactly when it mattered. W44 fixes the hook. Lesson: when the user describes behaviour that the flow says cannot happen, look for what makes it look that way.
-Check: src/main/agent.test.ts «the hook keeps every question and what a permission is for»
+Check: src/main/agent-hook-waits.test.ts «the hook keeps every question and what a permission is for»
 
 ## 2026-11-09 · add-flow-documents · 6→7
 The document modal never took focus: until the documents loaded, Escape did nothing and Tab left the aria-modal dialog. Fixed: the dialog focuses itself on mount, traps Tab and gives focus back on close; the new test was red first.
@@ -116,7 +116,7 @@ Check: src/main/flow/changes.test.ts «names are literal and links are not follo
 
 ## 2026-11-09 · add-split-large-branch · 4→5
 spec-reviewer: the hook's printout had no way to be observed by the proof, a 0→900 jump was ambiguous, "one git call" contradicted the approach, parallel hooks could both announce, and "orange" had no criterion. Settled by moving the logic into a callable sizeNotice, claims with wx files, W46 pinning both counters, and F25 naming the class.
-Check: src/main/agent.test.ts «a big branch is claimed without asking claude»
+Check: src/main/agent-hook-waits.test.ts «a big branch is claimed without asking claude»
 
 ## 2026-11-09 · add-split-large-branch · 6→7
 work-reviewer: the approach said the renderer imports the hook's THRESHOLD while the code pins a copy by test (text fixed); the hook's git calls had no timeout (5 s added, a timeout means no note); claim files are never cleaned (ceiling named — session ids are random).
@@ -184,7 +184,7 @@ Check: src/renderer/flow/subagents.test.ts «a branch shows what its subagent di
 
 ## 2026-11-10 · add-subagents-view · 6→7
 The hook accepted PreToolUse for `Task` as well as `Agent`, but W62 named only `Agent`: code with no outcome. Fixed (assumed: keep it, `Task` is the tool's older name in Claude Code) by amending W62 and making the "sin tipo" call use `Task` in the proof (seen red without it).
-Check: src/main/agent.test.ts «a subagent start records its transcript»
+Check: src/main/agent-hook-subagents.test.ts «a subagent start records its transcript»
 
 ## 2026-11-10 · add-subagents-view · 6→7
 Reviewer noted stale pending entries are dropped only on SubagentStart, so an unmatched queue is trimmed by the 20-entry cap alone. Not a violation of W62; no code change.
@@ -476,7 +476,7 @@ Check: none — scope naming in the contract; reviewer judgment
 
 ## 2026-11-14 · terminal-read-only · 6→7
 The hook dropped `kind: 'question'` when any Notification arrived while an `AskUserQuestion` waited, so the card fell back to «Sigue» (pasting the continue sentence into the selector), Automático stopped answering, and a `permission_prompt` turned «Permitir» into option 1. The test fired that exact sequence but only asserted the state after the later Stop. Fixed: a Notification while a question waits keeps it a question; «the hook keeps every question…» now asserts the in-between state after a plain and a permission Notification. Assert every intermediate state a sequence passes through, not only the last.
-Check: src/main/agent.test.ts «the hook keeps every question and what a permission is for»
+Check: src/main/agent-hook-waits.test.ts «the hook keeps every question and what a permission is for»
 
 ## 2026-11-14 · terminal-read-only · 6→7
 A failed «Separar en MRs encadenadas» and a failed card answer showed the bare error in a span, outside the error rule (what happened, what it stops, one fixing button). The composer already used `Problem` for the same failure. Fixed: both use `Problem` with «Volver a intentar», proved in changes.test and agentcard.test (seen red without the fix). A new send path copies the error shape of the sibling that already exists.
@@ -738,7 +738,7 @@ Check: none — an issue predating a landing; re-reading is judgment
 
 ## 2026-11-27 · card-answer-lands · 6→7
 Reviewer found nothing against the contract (4 proofs re-run, typecheck and lint green). It noted `CLAUDE.md` changed outside the «In» list (one «Untested» line for W339): added to «In». It did not drive the app, so W337's layout rests on the builder's drive. Before it, the cold spec review caught W340 contradicting W76's «Enviado» on press (amended), the row and strip cards able to send twice during the wait (main now refuses a second answer while one lands), and no rule for a window too short for both (the strip keeps 64 px).
-Check: src/main/status.test.ts «an answered card takes no second answer»
+Check: src/main/status-answers.test.ts «an answered card takes no second answer»
 
 ## 2026-11-27 · card-answer-lands · real app
 - The first drive seeded the tmux session with `new-session -x 120 -y 40`, which pins the window size: tmux read 120x40 whatever the client asked, so the row floor could not be seen. Atril creates sessions with no size; a seed copies the app's own `new-session` arguments.
@@ -756,13 +756,13 @@ Check: src/main/agent.test.ts «the hook still asks for a real push around hered
 
 ## 2026-11-27 · answered-means-working · 6→7
 Reviewer found nothing against the contract (5 proofs re-run, typecheck and lint green). Finding 1: W460–W464 and W75's amendment live only in `proposal.md` until landing: not a defect, `land.py` moves them in phase 8 (done there, not before). Finding 2: box 2's drive left no trace in the diff (`bocetos/` is local-only): the drive is recorded in the PR description, and here: a hand-written needs-you permission wait in a dev Atril on a private tmux socket, «Permitir» clicked, the row read «trabajando» with no card and no «Qué me toca» chip while the state file still said needs-you.
-Check: src/main/status.test.ts «an answer that did not land keeps the wait» · src/main/status.test.ts «a deny, an early question and a go-on keep the wait»
+Check: src/main/status-answers.test.ts «an answer that did not land keeps the wait» · src/main/status-answers.test.ts «a deny, an early question and a go-on keep the wait»
 
 ## 2026-11-27 · answered-means-working · 6
 - Before the cold spec review the builder's own mutation runs forced W462 and W463 red (mark always, mark on failure): guardrail tests that pass today need a mutation, not only a green run. The cold spec review caught that Deny would stick on `working`: an Escape-deny interrupts the turn and no Stop follows. Before marking a state as «the agent is busy», ask which hook ends it.
 - The first version marked the wait even when the hook had already moved on; the older W339 test reuses `at: 1` for every wait and went red. A memory keyed by a value tests reuse must be written only while the file still shows that wait.
 - Driving the real app: a hand-seeded work needs its tmux session named `atril-<id>` (`sessionName`) and its record's `session` the same, or the row reads «parado»; the welcome tour's scrim blocks clicks until «Saltar». A fresh worktree needs `pnpm install` before the pre-commit typecheck can run.
-Check: src/main/status.test.ts «a deny, an early question and a go-on keep the wait» · src/main/status.test.ts «a newer wait after an answer reads needs-you again»
+Check: src/main/status-answers.test.ts «a deny, an early question and a go-on keep the wait» · src/main/status-answers.test.ts «a newer wait after an answer reads needs-you again»
 
 ## 2026-11-27 · add-repo-by-path · 6→7
 Reviewer found nothing against the contract (W440–W447, the new «answer for text edited after it was sent is dropped» case and the edited `settings.test.ts` re-run, 30/30). It did not re-run the real-app drive; the builder's mutation checks (each of the ten clauses watched red) are the proof that the tests can fail.
@@ -851,7 +851,7 @@ Check: none — sd CLI option quirk, tool habit
 
 ## 2026-12-08 · finished-means-done · 4→5
 spec-reviewer: W580 ran W219's question test on the stored text, which the hook clips to 200 characters ending in «…», so a long final question reads as not one (settled as a named ceiling); `openBoxes` returns nothing for a folder that is gone, so a deleted work would read done (fixed with an existsSync guard and a W581 case, seen red without it); launch notices were already ruled out by the poll's first pass.
-Check: src/main/status.test.ts «an old turn end with a box or a question keeps needing you»
+Check: src/main/status-lifecycle.test.ts «an old turn end with a box or a question keeps needing you»
 
 ## 2026-12-08 · finished-means-done · 6
 Comparing a flaky test against `main` used the local `main`, 30 commits behind `origin/main`, and "proved" the flake was new. Against `origin/main` it fails 3 runs in 6 too (`a card answer counts only once the agent leaves the prompt`, beside pause.test.ts): pre-existing. Lesson: base comparisons on the branch's real base (`git merge-base --is-ancestor`), never on a local branch name.
@@ -863,7 +863,7 @@ Check: none — reviewer verdict, nothing found
 
 ## 2026-12-08 · idle-no-activity-line · 4→5
 spec-reviewer: W203's proof (`status.test.ts`) fired the idle message and waited for an activity line, so W620 would have timed it out; it was not named in the contract. Fixed: it waits for the state file, scope «In» names it. W620's proof was a `summarise` call that cannot show the hook appends nothing: added a hook-level case firing both spellings. Lesson: a criterion that removes an output needs a grep for the tests that wait for that output.
-Check: src/main/status.test.ts «claude's english wait messages never reach the person»
+Check: src/main/status-answers.test.ts «claude's english wait messages never reach the person»
 
 ## 2026-12-08 · idle-no-activity-line · 6→7
 Reviewer found nothing against the contract (the three W620–W622 proofs and W203's case re-run, typecheck and lint). The worktree had no `node_modules`, so typecheck and lint first failed on missing `@types/node`: `pnpm install --frozen-lockfile` before the first gate in a fresh worktree.
@@ -875,7 +875,7 @@ Check: none — real-app drive record
 
 ## 2026-12-08 · idle-keeps-working · 6→7
 Reviewer found nothing against the contract (the W195/W197 and W600/W601 tests re-run, green); it noted W195 and W197 are amended only in the change document until landing. Before the review the cold spec review caught W197 contradicting W600 and `done` having no owner, and Pau's correction before the build turned «any working state stays» into «only a shell wait stays»: after an Esc no hook fires, so the idle reminder is the only signal that an interrupted agent waits. A «never turns X into Y» promise names which states are spared, and asks which hook would end each one (W463 again).
-Check: src/main/agent.test.ts «the idle reminder keeps only a shell wait working»
+Check: src/main/agent-hook-waits.test.ts «the idle reminder keeps only a shell wait working»
 
 ## 2026-12-08 · idle-keeps-working · 6
 The first full gate in a fresh worktree failed one suite and still printed 706 green: `overview.test.ts` imports Electron, whose binary was half-installed (a «File exists» race between workers), and the exit code was 1. Read `pnpm test`'s own exit code, not the pass count; `node node_modules/electron/install.js` fixes it.
@@ -883,7 +883,7 @@ Check: none — read pnpm test exit code, not pass count; an operator habit
 
 ## 2026-12-08 · card-free-answer · 6→7
 work-reviewer: W648 («a failure after any key leaves the question next») was violated on the call's last question: `progress` moved before the submit Enter, so a failing Enter returned an error with the question already advanced and the retry was refused as stale. The test cited for W648 covered only the landing timeout and a failed text send. Fixed: the submit Enter goes before `progress.set`; a case that fails only the second Enter of the last question was written first and seen red («Esa opción ya no existe.»). Rule: a «leaves X as it was on failure» clause needs a failing step at every key of the sequence, not at the first and the last-but-one.
-Check: src/main/status.test.ts «a failed free-text answer keeps its question next»
+Check: src/main/status-free-text.test.ts «a failed free-text answer keeps its question next»
 
 ## 2026-12-08 · card-free-answer · 6→7
 work-reviewer also wondered whether the Enter-alone retry's own failure path leaves `typed` and `progress` as they were; it gave no evidence of a bug and none was found (`!ok` returns before either moves). No change.
@@ -891,7 +891,7 @@ Check: none — reviewer wondered, no bug found
 
 ## 2026-12-08 · card-free-answer · 6
 The contract said `sendText` drops control bytes; only its read-only fallback does, the normal `-l` send passes a raw `\x03`. The builder caught it by testing a hostile line. `CONTROL` is now exported from `tmux.ts` and main drops them for a free-text answer. The same hole is open for a Mac reply (`replyToAgent`, N3) and was left alone: a change of its own. Rule: before a criterion leans on «X already does Y», read X (add-flow-documents, again).
-Check: src/main/status.test.ts «a free-text answer goes to the last entry of the selector»
+Check: src/main/status-free-text.test.ts «a free-text answer goes to the last entry of the selector»
 
 ## 2026-12-08 · card-free-answer · 6
 The first cut put the card's digit guard (a digit typed in the field pressed an option) in a box after the field, which would have left a mergeable-looking box with a bug in it. Merged the two boxes before building. Rule: a guard that exists only because a new control exists is part of that control's box.
@@ -1069,7 +1069,7 @@ Check: none — hooks-reference reading habit, a reviewer judgment
 
 ## 2026-12-09 · agent-going-round · 6→7
 work-reviewer: the pause clause had no proof (fixed by watching `paused/`, test seen red without the watch), the header's other states were untested, and one failure reported through both events would count twice (fixed with `tool_use_id`). The branch had gone stale against origin/main (one conflict in `WorkspaceList.tsx`). Under load the full suite then caught two feed passes racing (the older finished last and re-emitted the gone line): `createActivity` now runs one pass at a time.
-Check: src/main/status.test.ts «a pause drops the stuck line from the feed without a hook event»
+Check: src/main/status-lifecycle.test.ts «a pause drops the stuck line from the feed without a hook event»
 
 ## 2026-12-09 · agent-going-round · real app
 The first photo showed the row's «Pausar» squeezed to «P…» while jsdom passed: a button beside an ellipsised text needs `flex-shrink: 0`. A hand-seeded `ATRIL_HOME` plus `tmux -L <name> new-session` per record (pane ids into `workspaces.json`) gave live «trabajando» rows; `timeout` is not installed, `perl -e 'alarm N; exec @ARGV'` bounds `pnpm -s dev`. Landing: `git rm -r` the change folder only after the commit that holds its last edit.
@@ -1194,6 +1194,58 @@ Check: src/main/rules.test.ts «drives attach verified, film only the window and
 ## 2026-12-17 · corrections-as-checks · 6
 `findings.test.ts` compared the findings section's position with the assumed decisions before that section had loaded, and failed under load. Fixed by waiting for both sections; a flake with a missing wait is a test bug, not machine noise.
 Check: src/renderer/flow/findings.test.ts «the panel lists the review findings with their state»
+
+## 2026-12-17 · flaky-tests · 6
+The «flaky» focus and boxes tests were a real stale closure: `App.tsx` re-subscribed to menu actions in a `useEffect` after each render, and React runs that effect in a later task than the DOM commit, so an action fired as soon as the rows showed hit the previous render's empty list (probe: «select missed: workspaces in closure 0» in every red run). Now one subscription calls a `useEffectEvent`. Rule: an IPC listener that reads render state subscribes once; a flake that only shows under load is a gap someone can hit, not noise.
+Check: src/renderer/focus.test.ts «the app listens to the menu once for its life» · src/renderer/focus.test.ts «a menu action right after a render reads that render»
+
+## 2026-12-17 · flaky-tests · 6
+Three main-side flakes were tests reading before the write they check: a «hook moved on» timer started before `answerLanded` (beaten by slow tmux), a state file read once its sibling activity line existed, and a pause mark written before macOS had armed the folder's `fs.watch` (FSEvents reports nothing written before it is armed). Each was replayed red on purpose (a 150 ms slower runner, a 300 ms delayed hook write, 10 busy loops) before the fix. Rule: wait for the event you check, driven by the action that causes it; after `watch()`, probe until the watcher answers before writing what it must see.
+Check: src/main/status-answers.test.ts «a card answer counts only once the agent leaves the prompt» · src/main/status-lifecycle.test.ts «a pause drops the stuck line from the feed without a hook event» · src/main/activity.test.ts «stop quotes the last thing claude said»
+
+## 2026-12-17 · mutation-testing · 6
+The first `pnpm mutate` on this branch's own lines failed on code the suite «covered»: adb in an SDK folder was never found by any test (6/6 mutants survived), and four menu actions in `App.tsx` had a branch no test could tell apart (⌘↩ in a textarea outside the composer, the last closed box, ⌘⇧A away from Trabajo, ⌘L on a folded panel). `burst.ts` had no test of its own (75%), and `findings.ts` carried a flag two mutants proved dead. Rule: a change to logic passes `pnpm mutate` (≥ 80% per file); a survivor gets a test that fails when the mutant is applied by hand, or one allowlist line saying why it cannot.
+Check: scripts/mutate.test.ts «a file under the floor or with an unjustified survivor fails» · scripts/mutate.test.ts «the mutation gate stays out of pnpm test and is a written gate»
+
+## 2026-12-17 · mutation-testing · 6
+Stryker's vitest runner runs in worker threads: two tests that stub `HOME` broke its dry run, because `os.homedir()` reads the process-wide env and never sees a thread's own `HOME`. And its sandbox inside the repo (`.mutation/tmp`) was linted and would have been collected by vitest. Rule: a tool that copies the repo into itself gets its folder ignored by eslint, vitest and git on day one; code reads `HOME` through `userHome()`.
+Check: scripts/mutate.test.ts «the tests that stub HOME pass in threads, as Stryker runs them» · src/main/paths.test.ts «the user home is HOME when set, else the system one»
+
+## 2026-12-17 · fast-gates · 6
+The gate's 3 minutes were not spread evenly: 38 of 174 test files start real processes (tmux, git, node) and held 88% of the file time; the other 136 took 79 s of it, and had to wait behind them in one 4-worker pool. Measured before touching anything (a probe logged each `child_process` call by test file), the split was a list, not a guess. And a faster gate ran more at once and exposed one more `fs.watch` arming race (a burst test with 0 refreshes). Rule: measure per file first; a test file that starts a process lives in `SLOW`, and the `unit` project refuses one that does not say so; after `watch()`, `untilWatched` before the writes it must see.
+Check: test/no-spawn.test.ts «a unit test that starts a process is refused» · test/no-spawn.test.ts «every test file runs in exactly one project and pnpm test runs both»
+
+## 2026-12-17 · test-teardown · 6
+Every tmux test already killed its socket in `afterEach`, and a server still spun for 26 h at 98% CPU: a test that timed out left `openWorktree` running, `afterEach` killed a server that did not exist yet, and the pending `new-session` started it afterwards in a folder already deleted. A kill-once teardown cannot see a late start. Now each `tmuxSock()` name goes on a file list (`afterAll(killMine)` in `test/setup.ts`) and a run registry the `slow` project's `globalSetup` sweeps at the end: it kills what still answers and fails the run naming it. Interrupting `pnpm mutate` replayed the leak at once (a server 8 s old, found in its registry). Rule: a teardown for a process a test starts asynchronously runs again after the file and after the run, and acts only on names the run recorded.
+Check: test/tmux-leaks.test.ts «a real run kills what a file forgot and fails on what escaped it» · test/tmux-leaks.test.ts «a server started after its test ended dies with the file»
+
+## 2026-12-17 · test-teardown · 4→5
+spec-reviewer: every proof called `sweep()` or `killMine()` directly, so deleting `afterAll(killMine)` or the teardown's throw, or the env never reaching a worker, would have stayed green; the subagents probe contradicted W1324's wording. Settled: one inner vitest run per case (seen red with each wire cut), W1324 amended to allow a `poke`. Rule: a promise about a run's exit code is proven by a run, not by the function the run calls.
+Check: test/tmux-leaks.test.ts «a real run kills what a file forgot and fails on what escaped it»
+
+## 2026-12-17 · test-teardown · 6→7
+work-reviewer: a server ending between the liveness check and `kill-server` threw out of the sweep, skipping the remaining kills; restoring an unset env with `= undefined` stores the string "undefined". Both fixed. Rule: a cleanup loop survives each step failing; an env var is restored by `delete` when it was unset.
+Check: none — rare races in test tooling, no deterministic replay
+
+## 2026-12-17 · faster-slow-tests · 6
+Splitting `status.test.ts` (77 s) and `agent.test.ts` (55 s) into eight files took the largest file to 23 s and left the `slow` wall where it was (81–84 s before, 81–82 s after, interleaved against a worktree at the contract commit): the files add up to ~315 s and four workers cannot beat ~79 s. Six workers ran 69–75 s but went red twice in four rounds on `fs.watch` arming races in flow tests, so four stay. And `watchFlow` debounces 500 ms: `untilWatched` probing every 100 ms restarted the debounce forever until it learned a period. Rule: before splitting for speed, compare the floor file with the sum of file times over the worker count; a debounced watcher is probed slower than its debounce.
+Check: src/main/rules.test.ts «the split status and agent tests keep every title» · src/main/flow/watch.test.ts «file change updates the stage»
+
+## 2026-12-17 · faster-slow-tests · 4→5
+spec-reviewer: a frozen list of titles without files could not fail a test in the wrong file, a gate-file criterion proven by tests that pass with `sleep 1` too, and a `test/` harness that the tmux scan saw as neither test side nor main side. Settled: `(file, describe, title)` triples plus `SLOW` membership, a scan for fixed `sleep 1`–`9`, `test/**` as test side; each seen red by a hand mutation. Rule: a proof for a structural promise is a scan that fails on the old structure.
+Check: src/main/rules.test.ts «status tests cue their panes instead of sleeping»
+
+## 2026-12-17 · faster-slow-tests · 6
+A before-worktree with `node_modules` symlinked to the main one let `scripts/mutate.test.ts` (`pnpm vitest` with `CI=1`) purge and relink the shared install: Electron's binary went and six renderer test files failed with «Electron failed to install correctly» until `node node_modules/electron/install.js`. Rule: a comparison worktree gets its own `pnpm install --offline`, never a link to the live `node_modules`.
+Check: none — a measurement-setup mistake, no code path to test
+
+## 2026-12-18 · faster-slow-tests · 7
+Paid twice: recording the before/after video, the next session linked a before-worktree's `node_modules` again, and Electron's `dist` was gone afterwards (`node node_modules/electron/install.js` restored it). A rule only in the ledger was not read at the moment it mattered. Rule: the timing video measures the before tree from its own `pnpm install --offline`, and the run is followed by `eza node_modules/electron/dist`.
+Check: none — measurement setup outside the repo's code
+
+## 2026-12-18 · prune-tests · 4→5
+The search for redundant tests (a subset scan of `expect` lines over 928 tests in 180 files, plus a read of the pure-module tests) found one candidate, `src/main/ui.test.ts` «starts with the tutorial pending and the automatic theme», and its removal left all 181 mutants of `ui.ts` with the same status. spec-reviewer: it is still the only whole-object assertion on `readUi`'s missing-file path (the first launch, where the tutorial must show); Stryker makes a single `{}` mutant there, killed by the corrupt-file test's `.theme` check, so a catch branch returning `tutorialSeen: true` would pass every remaining test. Kept; nothing removed, the change closed without landing a criterion. Rule: mutation equality is necessary, not sufficient, to call a test redundant: the covering test must assert the same fields on the same path, read in the code, not inferred from the mutant list.
+Check: none — a judgment about test coverage; the search and the reasons are here, not in code
 
 ## 2026-12-18 · session-guard · merge
 Re-syncing the payload with `node scripts/bundle-libretto.mjs main` while merging overwrote Atril's own `find-work/tracker.md` and `review-work/SKILL.md` with Libretto's, and Libretto's tracker carries a real work identifier into a public repo. The bundle test caught it; both files were restored from the branch. Rule: after a payload sync, run the bundle tests and the identifier scan before staging.

@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`session-guard` (17 Dec, W1400–W1406): the plugin runs `libretto guard` on each Bash call; Actividad says «Bloqueado: …».
+`faster-slow-tests` (W1330–W1333): slowest test files split, no title lost.
 
 ## Next
 
@@ -30,7 +30,6 @@ below point at files on Pau's disk, not in the repo.
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto` included.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
-- `openmr.test.ts` and `pause.test.ts` flake in the full suite under git load: QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).
 
@@ -42,8 +41,10 @@ below point at files on Pau's disk, not in the repo.
 - **Autonomy:** don't ask; take the recommended option and mark it `(assumed)`. Push only to pausf/atril.
 - **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
   each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
-- **Gates:** `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`, all before each commit, behind an `if` that refuses
-  a red commit. `.githooks/pre-commit` runs typecheck and lint (`pnpm run prepare` turns hooks on).
+- **Gates:** `pnpm check` (typecheck, lint, all tests, in parallel) before each commit, behind an `if` that refuses a red
+  commit; inner loop `pnpm check:fast` (spawning tests go in `SLOW`, `vitest.config.ts`). The pre-commit
+  hook runs typecheck and lint. Logic changes pass `pnpm mutate` (≥ 80% per changed file; survivors killed
+  or in `.agents/mutation-allowlist.md`).
 - **Enforced, not written:** `.githooks/pre-push` refuses a push that carries a work identifier (the list is
   `~/.config/atril/work-identifiers.txt`, outside the repo: never copy it here; use example names shop-web, WEB, SHOP,
   PF, OPS, acme). `pnpm build` is denied by the PreToolUse guard registered in `.claude/settings.json`.

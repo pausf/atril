@@ -146,6 +146,10 @@ describe('agents overview', () => {
     // ⌘⇧A is unavailable away from Trabajo.
     await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Ajustes/ }))
     await waitFor(() => expect(api.menuApi.setOverview).toHaveBeenLastCalledWith(false))
+    // And pressing it there changes nothing: back on Trabajo, «Todos» is as it was.
+    act(() => api.menu({ kind: 'overview' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Trabajo/ }))
+    expect(overview()).toBeTruthy()
 
     // Not stored: a restart comes back to «Uno».
     expect(vi.mocked(api.ui.set).mock.calls.some(([p]) => 'overview' in p)).toBe(false)

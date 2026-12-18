@@ -10,7 +10,7 @@ import { listChanges } from './flow/changes'
 import { run } from './run'
 import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
-import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
+import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 
 let sock: string
 let home: string
@@ -239,7 +239,9 @@ describe('activity', () => {
     const ws = await open(fire([['Stop', { transcript_path: path }]]), 'feat/s')
     const got = await until(() => lines(ws.session), (l) => l.length === 1)
     expect(got[0]?.text).toBe('Claude dice: Tests en verde, todo listo.')
-    expect(stateFile(ws.session)).toMatchObject({ state: 'done', text: 'Claude dice: Tests en verde, todo listo.' })
+    // The hook writes the activity line before the state file: wait for the state's own write.
+    const state = await until(() => stateFile(ws.session), (f) => f !== undefined)
+    expect(state).toMatchObject({ state: 'done', text: 'Claude dice: Tests en verde, todo listo.' })
   })
 
   it('activity file stays bounded', async () => {
@@ -352,6 +354,8 @@ describe('activity', () => {
     await activity.start()
     try {
       const refresh = vi.spyOn(activity, 'refresh')
+      await untilWatched(activityDir(), () => refresh.mock.calls.length)
+      refresh.mockClear()
       const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
       const write = (i: number): void => writeFileSync(join(activityDir(), 'atril-burst.jsonl'), `${JSON.stringify({ at: i, kind: 'tool', text: `paso ${i}` })}\n`, { flag: 'a' })
       for (let i = 0; i < 10; i++) write(i)

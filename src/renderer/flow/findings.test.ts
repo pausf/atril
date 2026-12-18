@@ -67,6 +67,9 @@ describe('review findings', () => {
     ])
     expect(findingsOf('## Review findings\n  nothing FOUND.  \n')).toEqual([])
     expect(findingsOf('## Review findings\nAll good, nothing to see.\n- fixed:\n')).toBeNull()
+    // «Nothing found.» is the whole line, not part of one.
+    expect(findingsOf('## Review findings\nWell, nothing found.\n')).toBeNull()
+    expect(findingsOf('## Review findings\nNothing found. Except one thing\n')).toBeNull()
   })
 
   it('the panel lists the review findings with their state', async () => {

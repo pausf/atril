@@ -55,12 +55,19 @@ describe('assumed decisions', () => {
       '- Q: Ascii arrow? -> A: fine   (assumed)  then  more',
       '   - Q: Indented? → no A prefix (assumed)',
       '- Q: Kept? → A: newer (assumed).',
-      '* Q: Not a dash → A: x (assumed)'
+      '* Q: Not a dash → A: x (assumed)',
+      // Only a leading «A:» goes, however many spaces before it; «(assumed)» goes even glued to the word.
+      '- Q: Plan? → use plan A: fast (assumed)',
+      '- Q: Glued? →A: here(assumed)',
+      '- Q: Wide? →   A: wide (assumed)'
     ].join('\n')
     expect(assumedOf(text)).toEqual([
       { question: 'Kept?', answer: 'newer.' },
       { question: 'Ascii arrow?', answer: 'fine then more' },
-      { question: 'Indented?', answer: 'no A prefix' }
+      { question: 'Indented?', answer: 'no A prefix' },
+      { question: 'Plan?', answer: 'use plan A: fast' },
+      { question: 'Glued?', answer: 'here' },
+      { question: 'Wide?', answer: 'wide' }
     ])
   })
 
@@ -68,6 +75,8 @@ describe('assumed decisions', () => {
     // W853: the trimmed answer; no «.» added after one that ends in . ! ? or …
     expect(correction('Which colour?', ' blue ')).toBe('Sobre «Which colour?»: blue. Actualiza el Decision log y lo que dependa de ello.')
     for (const end of ['.', '!', '?', '…']) expect(correction('Q', `x${end}`)).toBe(`Sobre «Q»: x${end} Actualiza el Decision log y lo que dependa de ello.`)
+    // Only the last character counts: a dot inside still gets one at the end.
+    expect(correction('Q', 'v1.2 here')).toBe('Sobre «Q»: v1.2 here. Actualiza el Decision log y lo que dependa de ello.')
   })
 
   it('the panel counts and lists the unreviewed assumed decisions', async () => {

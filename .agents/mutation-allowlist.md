@@ -1,0 +1,7 @@
+# Mutation allowlist
+
+Surviving mutants `pnpm mutate` accepts, one per line: `- <file> | <mutator> | <replacement> — <why it cannot or need not be killed>`.
+Matched on all three fields. A justified survivor still counts against the file's 80% floor: kill it with a test when you can.
+
+- src/main/paths.ts | ArrowFunction | () => undefined — the arrow is built once at import (Stryker marks it static), so no test run can switch it on; swapped by hand, paths.test.ts «the user home is HOME when set, else the system one» fails
+- src/renderer/App.tsx | ArrayDeclaration | ["Stryker was here"] — the menu subscription's deps: any constant array subscribes once, the same as `[]`; an equivalent mutant

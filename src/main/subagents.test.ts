@@ -5,11 +5,12 @@ import type { SubagentEntry } from '../preload/api'
 import { run } from './run'
 import { parseSubagentLog } from './subagent-log'
 import { createSubagents } from './subagents'
-import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
+import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 import { openWorktree, removeWorkspace } from './workspaces'
 
 let sock: string
 let home: string
+let sub: ReturnType<typeof createSubagents> | undefined
 beforeEach(() => {
   sock = tmuxSock()
   home = tmp()
@@ -17,6 +18,8 @@ beforeEach(() => {
   process.env['ATRIL_HOME'] = home
 })
 afterEach(() => {
+  sub?.stop()
+  sub = undefined
   killTmux(sock)
   delete process.env['ATRIL_TMUX_SOCKET']
   delete process.env['ATRIL_HOME']
@@ -31,7 +34,17 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 async function until(done: () => boolean, ms = 5000): Promise<void> {
   const end = Date.now() + ms
   while (!done() && Date.now() < end) await wait(50)
+  if (!done()) throw new Error(`nothing after ${ms} ms`)
 }
+// W1328: the watcher only emits on a registered workspace's change, so the probe is a workspace of its own.
+const PROBE = 'aaaaaaa9'
+const probeRecord = { id: PROBE, branch: 'probe', session: `atril-${PROBE}`, path: '/x' }
+const watched = (emit: ReturnType<typeof vi.fn>): Promise<void> =>
+  untilWatched(
+    join(home, 'subagents'),
+    () => emit.mock.calls.filter((c) => c[0] === PROBE).length,
+    (n) => write(`atril-${PROBE}`, { entries: [{ id: 'p', type: 'probe', startedAt: n }] })
+  )
 
 describe('subagents', () => {
   const running: SubagentEntry = { id: 'a1', type: 'explorer', description: 'T5 paginación', startedAt: 10 }
@@ -39,11 +52,11 @@ describe('subagents', () => {
   it('the subagent list reaches the window', async () => {
     writeFileSync(
       join(home, 'workspaces.json'),
-      JSON.stringify({ workspaces: ['aaaaaaa1', 'aaaaaaa2'].map((id) => ({ id, branch: `b-${id}`, session: `atril-${id}`, path: '/x' })) })
+      JSON.stringify({ workspaces: [...['aaaaaaa1', 'aaaaaaa2'].map((id) => ({ id, branch: `b-${id}`, session: `atril-${id}`, path: '/x' })), probeRecord] })
     )
     write('atril-aaaaaaa1', { entries: [running], pending: [{ type: 'explorer', description: 'pendiente', at: 1 }] })
     const emit = vi.fn()
-    const sub = createSubagents({ emit })
+    sub = createSubagents({ emit })
     await sub.start()
 
     // The entries only: never the pending queue; nothing without a file or for an unknown workspace.
@@ -54,6 +67,7 @@ describe('subagents', () => {
     expect(emit.mock.calls.map((c) => c[0])).not.toContain('aaaaaaa2')
 
     // An endedAt flip keeps the same ids and count: it is still a change.
+    await watched(emit)
     emit.mockClear()
     const ended = { ...running, endedAt: 55 }
     write('atril-aaaaaaa1', { entries: [ended], pending: [] })
@@ -77,7 +91,7 @@ describe('subagents', () => {
   }, 30000)
 
   it('the description comes from the meta file', async () => {
-    writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ id: 'aaaaaaa1', branch: 'b', session: 'atril-aaaaaaa1', path: '/x' }] }))
+    writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ id: 'aaaaaaa1', branch: 'b', session: 'atril-aaaaaaa1', path: '/x' }, probeRecord] }))
     const dir = tmp()
     const tr = (id: string): string => join(dir, `agent-${id}.jsonl`)
     const meta = (id: string, body: string): void => writeFileSync(join(dir, `agent-${id}.meta.json`), body)
@@ -95,7 +109,7 @@ describe('subagents', () => {
     ]
     write('atril-aaaaaaa1', { entries: stored })
     const emit = vi.fn()
-    const sub = createSubagents({ emit })
+    sub = createSubagents({ emit })
     await sub.start()
 
     const expected: SubagentEntry[] = [
@@ -111,6 +125,7 @@ describe('subagents', () => {
     expect(JSON.stringify(emit.mock.calls)).not.toContain(dir)
 
     // A meta that shows up later is read on the next change of the entries file.
+    await watched(emit)
     meta('a3', JSON.stringify({ description: 'del meta' }))
     emit.mockClear()
     write('atril-aaaaaaa1', { entries: stored.map((e) => (e.id === 'a1' ? { ...e, endedAt: 9 } : e)) })
@@ -118,7 +133,6 @@ describe('subagents', () => {
     const [, last] = emit.mock.calls.at(-1) as [string, SubagentEntry[]]
     expect(last.find((e) => e.id === 'a3')?.description).toBe('del meta')
     expect(last.find((e) => e.id === 'a1')).toEqual({ ...expected[0], endedAt: 9 })
-    sub.stop()
   }, 30000)
 
   it('the log reads only the stored transcript', async () => {
@@ -137,7 +151,7 @@ describe('subagents', () => {
       ]
     })
     write('atril-aaaaaaa2', { entries: [{ id: 'b1', type: 'explorer', transcript: tr, startedAt: 1 }] })
-    const sub = createSubagents({ emit: vi.fn() })
+    sub = createSubagents({ emit: vi.fn() })
 
     expect(await sub.log('aaaaaaa1', 'a1')).toEqual([{ kind: 'text', text: 'hola' }])
     // Unknown workspace or agent, an agent from another workspace, no stored path, a file that is gone.
