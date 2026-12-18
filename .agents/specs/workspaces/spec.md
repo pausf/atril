@@ -6599,7 +6599,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/rules.test.ts drives attach verified, film only the window and tests use their own tmux
 - **W1310** `launch` in `scripts/cdp-record.mjs` shall refuse before seeding or spawning anything when `<root>/node_modules/electron/path.txt` is missing or names no file under `<root>/node_modules/electron/dist`, with an error that names `node node_modules/electron/install.js && pnpm -s run rebuild`; nothing is seeded or spawned.
   Proof: scripts/cdp-record.test.ts launch refuses a worktree whose Electron is not installed
-- **W1311** `src/main/index.ts` shall have at most 1106 newlines; `src/preload/api.ts` at most 23 occurrences of `{ error: string }`; `.agents/changes` at most one folder; no two tracked paths under `src` or `scripts` shall differ only by letter case once the extension is dropped.
+- **W1311** `src/main/index.ts` shall have at most 1106 newlines; `src/preload/api.ts` at most 23 occurrences of `{ error: string }`; `.agents/changes` at most one folder whose `proposal.md` has no `Queued:` line (a queued idea is not started work) (amended); no two tracked paths under `src` or `scripts` shall differ only by letter case once the extension is dropped.
   Proof: src/main/rules.test.ts the ratchets hold
 - **W1312** `CLAUDE.md` shall name `.agents/user-map.md` and `Check:` and stay at most 7000 bytes.
   Proof: src/main/harness.test.ts CLAUDE.md stays a short brief that points at the hooks

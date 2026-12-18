@@ -143,7 +143,9 @@ describe('rules', () => {
   it('the ratchets hold', () => {
     expect((read('src/main/index.ts').match(/\n/g) ?? []).length, 'index.ts grows: move handlers out instead').toBeLessThanOrEqual(1106)
     expect(read('src/preload/api.ts').split('{ error: string }').length - 1, 'a bare error shape: give it cant and fix').toBeLessThanOrEqual(23)
-    const changes = existsSync(at('.agents/changes')) ? readdirSync(at('.agents/changes'), { withFileTypes: true }).filter((d) => d.isDirectory()) : []
+    // A queued idea (its proposal still says `Queued:`) is not work on this branch.
+    const queued = (name: string): boolean => /^Queued: /m.test(existsSync(at(`.agents/changes/${name}/proposal.md`)) ? read(`.agents/changes/${name}/proposal.md`) : '')
+    const changes = existsSync(at('.agents/changes')) ? readdirSync(at('.agents/changes'), { withFileTypes: true }).filter((d) => d.isDirectory() && !queued(d.name)) : []
     expect(changes.length, 'another change rides on this branch').toBeLessThanOrEqual(1)
     const seen = new Map<string, string>()
     const clashes: string[] = []
