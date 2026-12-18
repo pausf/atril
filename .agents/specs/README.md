@@ -12,13 +12,13 @@
 | [settings](settings/spec.md) | `src/main/credentials/** src/renderer/settings/**` |  |
 | [skills](skills/spec.md) | `src/main/skills/** src/renderer/skills/**` | The skills and slash commands the person's Claude Code has at hand, read from their folders and settings without calling Claude. |
 | [work-inbox](work-inbox/spec.md) | `src/main/jira/** src/renderer/inbox/**` |  |
-| [workspaces](workspaces/spec.md) | `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**` |  |
+| [workspaces](workspaces/spec.md) | `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**` |  |
 
 ## avisos
 
 A feed of what changed in your MRs and agents, derived from successive MR listings and agent states, with no extra forge request.
 
-Governs: `src/main/avisos.ts src/renderer/avisos/**`
+**Governs** `src/main/avisos.ts src/renderer/avisos/**`
 
 - {**V1** When an MR listing completes after a previous one, Atril shall add, with the MR title as detail: «Te piden revisión» (`review`) for an URL in Me toca revisar that was not there before; «Comentario nuevo» (`comment`) when the `notes` count of an MR in Mías or Me toca revisar is higher than before; «MR nueva en lo que sigues» (`following`) for an URL in Sigo that was in no list before; «Has abierto una MR» (`opened`) for an URL in Mías that was in no list before. A forge with an error in either listing, or a list cut at its cap (`more`), shall produce no notice of «new» or «gone» for that forge's rows of that list. One test holds the four kinds and both rules, one assertion per kind. src/main/avisos.test.ts listings}
 - {**V2** The first listing after Atril starts with no stored baseline shall produce no notice. src/main/avisos.test.ts the}
@@ -50,7 +50,7 @@ Governs: `src/main/avisos.ts src/renderer/avisos/**`
 
 What Atril does when it fails in a way it did not expect: it builds a report without private data and, when the person has turned it on, proposes it as a pull request to the official repo.
 
-Governs: `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report.yml`
+**Governs** `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report.yml`
 
 - {**R1** The report builder shall turn `{ where, message, stack, at }` into markdown: a title line `# Crash: {first message line without @ ` < > [ ], at most 72 characters}`, then the fields `- Where:` (`main`, `window` or `process`), `- Atril:`, `- Electron:`, `- macOS:` and `- Time:`, all report text in English, then the message and the stack each in a fenced block whose fence is longer than any backtick run inside it; before that, message and stack shall be scrubbed, in this order: the home directory (spaces included) → `<path>`; `ghp_`, `gho_`, `ghs_`, `github_pat_`, `glpat-`, `xox?-`, `sk-ant-`, `AKIA` values, JWTs (`eyJ….….…`), `Bearer …`, `Basic …`, `token=…` and any run of 32 or more base64 or hex characters → `<token>`; e-mail addresses → `<email>`; every `scheme://…` URL, IPv4, IPv6, `host:port` and `git@host:` → `<url>`; every other absolute path (`/Users/`, `/home/`, `/private/`, `/var/`, `/tmp/`, `/Volumes/`, `C:\`) and `~/` path → `<path>`, except that a path containing `app.asar/` or `out/main/`, `out/preload/`, `out/renderer/` keeps the part from there on; Jira-like keys (`[A-Z][A-Z0-9]+-\d+`) → `<key>`; and, in message and stack, text between `"…"`, `'…'` or `«…»` → `<text>`; a bare hostname with two or more dots (labels not all digits) and any `github.com/…` or `gitlab.com/…` path → `<url>`; `password=`, `passwd=`, `secret=`, `api_key=`, `apikey=` values and `Authorization: <scheme> <value>` → `<token>`; an absolute path keeps going across spaces until a quote, `)`, `,`, a `:<digits>` line suffix or the end of the line, and `/etc/`, `/opt/`, `/usr/local/`, `C:/` and relative paths of two or more segments (`./a/b`, `a/b/c`) count as paths too; message and stack shall be cut to 4 000 characters each before scrubbing, and scrubbing a 16 KB adversarial string (`a-` repeated) shall take under 50 ms. One test holds one case per pattern. src/main/crash/report.test.ts "scrubs}
 - {**R2** The signature shall be the first 12 hex characters of SHA-256 over the Atril version, a newline, the scrubbed message with every run of digits replaced by `N`, a newline, and the first stack line that starts with `at` (empty when none); two reports differing only in numbers or in later stack lines shall share it, and the same report under another version shall not. src/main/crash/report.test.ts "the}
@@ -67,7 +67,7 @@ Governs: `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report
 
 A small, fixed set of tasks that Claude Code runs through the Libretto flow in a throwaway sample repo, each run scored by deterministic checks, so a change in the skills, in `CLAUDE.md` or in the model reads as "x of N before, y of N after".
 
-Governs: `evals/**`
+**Governs** `evals/**`
 
 - {**E1** The `spec` check shall pass when the added text under `.agents/` holds at least one criterion line (a bullet containing `shall`) and every criterion line is followed, on its next non-empty line, by a `Proof:` line of the form `Proof: <path> "<test name>"` (a path, then the test name in double quotes); otherwise it shall fail and name what is missing (no criterion, or the criterion line without its Proof). evals/score.test.ts "the}
 - {**E2** The `tests-first` check shall pass when the first write to a test path (`test/`, `tests/`, `__tests__/` or `*.test.*`) comes before the first write to a source path (any other path outside `.agents/` and not `*.md` or `package.json`); it shall fail, with the reason, when no test is written, when no source is written, or when source comes first. evals/score.test.ts "tests}
@@ -93,7 +93,7 @@ Governs: `evals/**`
 
 ## flow-status
 
-Governs: `src/main/flow/** src/renderer/flow/**`
+**Governs** `src/main/flow/** src/renderer/flow/**`
 
 - {**F1** Where a change's the workspaces spec has no `## Verification criteria` heading, Atril shall show the stage Entrada. src/main/flow/stage.test.ts proposal}
 - {**F2** Where it has `## Verification criteria` and no `## Approach`, Atril shall show Spec. src/main/flow/stage.test.ts criteria}
@@ -188,7 +188,7 @@ Governs: `src/main/flow/** src/renderer/flow/**`
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
 
-Governs: `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/renderer/mr/**`
+**Governs** `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/renderer/mr/**`
 
 - {**M1** When the lists load, Atril shall put in **Mías** the open MRs you authored, in **Me toca revisar** the open MRs where your review is requested, and in **Sigo** other people's open MRs in your followed projects. src/main/forge/mrs.test.ts lists}
 - {**M2** An MR that belongs to an earlier list shall not repeat in a later one (order: Mías, Me toca revisar, Sigo). src/main/forge/mrs.test.ts an}
@@ -247,7 +247,7 @@ Governs: `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts s
 
 ## settings
 
-Governs: `src/main/credentials/** src/renderer/settings/**`
+**Governs** `src/main/credentials/** src/renderer/settings/**`
 
 - {**S1** When a token is saved, Atril shall store it encrypted with `safeStorage` in `~/.atril/secrets.bin`, and the file shall not contain the token in clear. src/main/credentials/store.test.ts saved}
 - {**S2** If `safeStorage` encryption is unavailable, then Atril shall refuse to save and say why. src/main/credentials/store.test.ts refuses}
@@ -314,7 +314,7 @@ Governs: `src/main/credentials/** src/renderer/settings/**`
 
 The skills and slash commands the person's Claude Code has at hand, read from their folders and settings without calling Claude.
 
-Governs: `src/main/skills/** src/renderer/skills/**`
+**Governs** `src/main/skills/** src/renderer/skills/**`
 
 - {**K1** When the window asks `atril:skills:list(repoId?)`, main shall answer `{ items, warnings }` with one item per skill (`skills/<n>/SKILL.md`) and per command (`commands/<n>.md`, top level only) found in: `claudeDir()` (origin `personal`); the `.claude` folder of the repo `repoId` from Atril's repo list (origin `project`; none when `repoId` is absent, unknown or the repo list fails, which adds one warning); each plugin in `claudeDir()/plugins/installed_plugins.json` by its `installPath` (origin `plugin`, `plugin` = its `name@marketplace`); and Atril's Libretto folder (origin `atril`, `plugin` = `libretto`). Each item shall carry `name` (frontmatter `name`, else the folder or file name), `kind` (`skill` | `command`), `origin`, `path`, `description`, `whenToUse`, `argumentHint`, `allowedTools`, `model`, `effort`, `disableModelInvocation`, `userInvocable`, and `body` (the text after the frontmatter). src/main/skills/skills.test.ts lists}
 - {**K2** If a folder is missing, then main shall add nothing for it; if a `SKILL.md` or command file has no valid frontmatter, then main shall list it with `broken: true`, its name from the folder or file and the rest of the answer intact. src/main/skills/skills.test.ts a}
@@ -366,7 +366,7 @@ Governs: `src/main/skills/** src/renderer/skills/**`
 
 ## work-inbox
 
-Governs: `src/main/jira/** src/renderer/inbox/**`
+**Governs** `src/main/jira/** src/renderer/inbox/**`
 
 - {**I1** When the inbox refreshes, Atril shall call `GET /rest/api/3/search/jql` once with the JQL in Constraints. src/main/jira/inbox.test.ts queries}
 - {**I2** When the API returns issues, Atril shall list each issue's key, summary, type and status. src/main/jira/inbox.test.ts parses}
@@ -415,7 +415,7 @@ Governs: `src/main/jira/** src/renderer/inbox/**`
 
 ## workspaces
 
-Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**`
+**Governs** `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**`
 
 - {**W1** When a repo is registered and no signal (W3) is found, Atril shall set its mode to `worktree`. src/main/repos.test.ts chooses}
 - {**W2** If the checkout holds git-ignored files, then Atril shall not take any of them as a reason for `in-place`, whatever their names (a config file, a `.env`, a media file); the mode is decided by W3 and W4 alone, and with no other signal it is `worktree`. src/main/repos.test.ts an}
@@ -874,5 +874,19 @@ Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-build
 - {**W1136** `concatList(frames, end)` shall write, for frames `{ file, ts }` in seconds, one `file '<file>'` line and one `duration <d>` line per frame, `d` being the next frame's `ts` minus its own (at least 0.04) and, for the last, `max(end - ts, 1)`, followed by the last `file` line again (an empty list throws «no frames»); and `ffmpegArgs(list, out)` shall answer two argument lists, the first reading `-f concat -safe 0 -i <list>` and writing `<out>.mp4` as H.264 `yuv420p` with width and height rounded down to even, the second reading `<out>.mp4` and writing `<out>.gif` through `palettegen` and `paletteuse`. Ceiling: one test holds a case per clause. scripts/cdp-record.test.ts frames}
 - {**W1137** `fakeShell(dir)` shall write `<dir>/doubles/claude` and `<dir>/shell`, both executable, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`. scripts/cdp-record.test.ts the}
 - {**W1138** `launch({ root, seed, spawn, attach, exec })` shall check the fake shell first, call `seed(home, socket)`, and then spawn `pnpm -s dev` in `root` as a new process group with `ATRIL_HOME` a new temp folder, `ATRIL_TMUX_SOCKET` starting `atril-rec-`, `ATRIL_CDP_PORT` from 40000 to 59999, `ATRIL_LAUNCH_TOKEN` 32 characters of `A-Za-z0-9_-` and `SHELL` the fake shell, retrying `attach(port, token)` (by default `attachVerified`) until it answers a page or 90 s pass, then wait `settleMs` (3 s), close that connection and attach once more (the dev window can reload once while Vite settles, leaving the first page dead); if the child exits first, then `launch` shall reject at once naming its exit code and the last lines of its output (kept in `<home>/dev.log`), and after 90 s it shall reject, having stopped the child. Its `stop()` shall signal the spawned process group, run `pkill -f <root>/node_modules` and `tmux -L <socket> kill-server`, and nothing else that ends processes. `record(page, out, drive)` shall start `Page.startScreencast` on a CDP session of `page`, write each frame's JPEG to a new temp folder with its `metadata.timestamp`, acknowledge every frame, run `drive(page)`, take `end` as the time (epoch seconds) the drive returned, stop the screencast even when `drive` throws (rethrowing it after), and only after a drive that did not throw run ffmpeg with `ffmpegArgs`, answering `{ mp4, gif }`, and remove the temp folder either way. Ceiling: one test holds a case per clause. scripts/cdp-record.test.ts launch}
+- {**W1300** Each `## ` block of `.agents/lessons.md` shall hold exactly one line starting `Check: `, whose value is either `none — ` followed by a reason, or one or more items joined by ` · `, each `<repo path>` optionally followed by ` «<name>»`, where the path is a file in the repo and the name appears verbatim in it; only `none — ` with an em dash counts; any other block shall fail the suite with its header and what is wrong (no check, two checks, no reason, a path that is not a file, a name not in the file). src/main/rules.test.ts every}
+- {**W1301** Every `Proof:` line in `.agents/specs/*/spec.md` and `.agents/changes/*/proposal.md` shall cite, per item joined by `;`, a file that exists and a test name that appears verbatim in it; no `it(`/`test(` name in `src` or `scripts` shall be written with an escaped apostrophe (`\'`). src/main/rules.test.ts every}
+- {**W1302** `.agents/user-map.md` shall name in backticks every screen id of `src/renderer/components/Rail.tsx`, every view name compared as `v === '…'` in a renderer file that calls `snapshotView()`, and every literal `accelerator` of `src/main/menu.ts` (the templated `CmdOrCtrl+${i + 1}` is not a literal); a missing one shall fail naming it. src/renderer/usermap.test.ts the}
+- {**W1303** `.githooks/commit-msg` shall refuse (non-zero, saying why) a message whose first line is not `<type>[(scope)][!]: <text>` with type one of feat fix docs style refactor perf test build ci chore revert merge, unless it starts with git's own `Merge `, `Revert "`, `fixup! ` or `squash! `; and any message holding a `Co-Authored-By:` line or `Generated with` followed by `Claude` on the same line, case-insensitive, ignoring lines that start with `#`; it shall accept the rest, and a real `git commit` shall run it. src/main/harness.test.ts the}
+- {**W1304** Where the private work-identifier list exists, `.githooks/pre-push` shall refuse a push to a remote whose URL is a network URL (`scheme://` or `user@host:`; an ssh host alias counts as not GitHub) and not `github.com` `pausf/atril` (with or without `.git`); local path remotes and `pausf/atril` over https or ssh shall pass. src/main/harness.test.ts the}
+- {**W1305** `src/renderer/styles.css` shall hold colour literals (`#hex`, `rgb(`, `rgba(`, `hsl(`, `hsla(`) only inside rules whose innermost selector is `:root` or made only of `[data-theme=…]`/`[data-palette=…]` (at-rules are descended into); non-test `src/**/*.{ts,tsx}` shall hold no `#hex` colour string except `src/main/index.ts` `#fbfbfd` and `src/renderer/components/Terminal.tsx` `#16161a`, `#d1d1d6`. src/renderer/theme.test.ts colour}
+- {**W1306** No non-test `src/renderer/**/*.tsx` shall hold JSX text with a Unicode letter, or a string-literal `placeholder`, `title`, `aria-label`, `alt` or `label` attribute with a letter, except the names Atril, Jira, Claude, Libretto, Worktree, In-place, `tmux ·` and the sample inputs `https://gitlab.com`, `.env`, `~/code/my-repo`, `pnpm run dev`. src/preload/i18n.test.ts no}
+- {**W1307** No tracked path shall have a segment named `secrets`; the string `secrets.bin` shall appear in non-test source only in `src/main/credentials/store.ts`; `readSecret` and imports of a `credentials/` module shall appear only under `src/main`. src/main/rules.test.ts secrets}
+- {**W1308** Except `src/main/rules.test.ts` (the scan itself), no file under `.githooks`, `.claude` or `.github`, no `package.json` script and no test file outside `evals/` shall name `evals/run.mjs`. src/main/rules.test.ts nothing}
+- {**W1309** Outside `src/main/rules.test.ts`, `connectOverCDP` shall appear only in `scripts/cdp-drive.mjs`; every `screencapture` call in `scripts` and `src` shall pass `-l`; every direct tmux spawn (a call `('tmux', [`) in a test file or `src/main/test-helpers.ts` shall pass `'-L'` as its first argument, and every such spawn in non-test `src/main` shall spread `tmuxArgs()` first. src/main/rules.test.ts drives}
+- {**W1310** `launch` in `scripts/cdp-record.mjs` shall refuse before seeding or spawning anything when `<root>/node_modules/electron/path.txt` is missing or names no file under `<root>/node_modules/electron/dist`, with an error that names `node node_modules/electron/install.js && pnpm -s run rebuild`; nothing is seeded or spawned. scripts/cdp-record.test.ts launch}
+- {**W1311** `src/main/index.ts` shall have at most 1106 newlines; `src/preload/api.ts` at most 23 occurrences of `{ error: string }`; `.agents/changes` at most one folder; no two tracked paths under `src` or `scripts` shall differ only by letter case once the extension is dropped. src/main/rules.test.ts the}
+- {**W1312** `CLAUDE.md` shall name `.agents/user-map.md` and `Check:` and stay at most 7000 bytes. src/main/harness.test.ts CLAUDE.md}
+- {**W1313** Under vitest, `claude` found first on `PATH` shall be a double that exits 97 saying «the real claude is refused in tests», unless a test puts its own fake first. src/main/rules.test.ts a}
 
 [full spec](workspaces/spec.md)

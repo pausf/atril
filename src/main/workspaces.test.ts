@@ -351,7 +351,7 @@ describe('workspaces', () => {
       writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
     })
 
-    it('never trusts the person\'s own checkout', async () => {
+    it("never trusts the person's own checkout", async () => {
       const cfg = process.env['ATRIL_CLAUDE_JSON'] as string
       writeFileSync(cfg, JSON.stringify({ keep: 1, projects: {} }))
       const r = await openWorktree({ repoId: 'demo', branch: 'feat/trust', agent: 'claude', argv: SLEEP })
