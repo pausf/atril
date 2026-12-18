@@ -384,7 +384,7 @@ describe('workspaces', () => {
       writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
     })
 
-    it('never trusts the person\'s own checkout', async () => {
+    it("never trusts the person's own checkout", async () => {
       const cfg = process.env['ATRIL_CLAUDE_JSON'] as string
       writeFileSync(cfg, JSON.stringify({ keep: 1, projects: {} }))
       const r = await openWorktree({ repoId: 'demo', branch: 'feat/trust', agent: 'claude', argv: SLEEP })
@@ -623,6 +623,10 @@ describe('workspaces', () => {
       expect(plain.workspace).toMatchObject({ id, session, path, alive: true, effort: 'low' })
       expect(tmuxOut(sock, 'display-message', '-p', '-t', `=${session}:`, '#{pane_id} #{pane_current_path}').trim()).toBe(`${plain.workspace.paneId} ${path}`)
       expect((await readRecords())[0]!.paneId).toBe(plain.workspace.paneId)
+      // W141: each start stamps openedAt, stored and answered.
+      const opened = (await readRecords())[0]!.openedAt!
+      expect(opened).toBeGreaterThan(0)
+      expect(plain.workspace.openedAt).toBe(opened)
       expect(existsSync(marker)).toBe(true)
 
       // A transcript recorded: --continue right after the plugin dir, before model and effort; more lifts low to medium.
@@ -638,7 +642,11 @@ describe('workspaces', () => {
       expect(more.workspace.effort).toBe('medium')
       expect((await readRecords())[0]!.effort).toBe('medium')
 
-      // The ladder: none and medium go to high, high to xhigh.
+      expect(more.workspace.openedAt).toBeGreaterThan(opened)
+
+      // The ladder: none and medium go to high, high to xhigh; with the clock frozen, openedAt still moves on each start.
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(opened)
+      let last = more.workspace.openedAt!
       for (const [from, to] of [[undefined, 'high'], ['default', 'high'], ['medium', 'high'], ['high', 'xhigh']] as Array<[Effort | undefined, Effort]>) {
         tmuxOut(sock, 'kill-session', '-t', `=${session}`)
         const rec = { ...(await readRecords())[0]! }
@@ -648,7 +656,10 @@ describe('workspaces', () => {
         if (!('workspace' in up)) throw new Error(up.error)
         expect(flag(spy.argvs.at(-1)!, '--effort')).toBe(to)
         expect((await readRecords())[0]!.effort).toBe(to)
+        expect(up.workspace.openedAt).toBeGreaterThan(last)
+        last = up.workspace.openedAt!
       }
+      clock.mockRestore()
 
       // W16: the session alive but the agent's pane dead is stopped too; that session is ended first, never two.
       const deadPane = (await readRecords())[0]!.paneId

@@ -1,13 +1,14 @@
 // Claude Code hook: ELECTRON_RUN_AS_NODE=1 <execPath> claude-hook.mjs <Event>.
 // Atril's own Electron is the Node here: a Finder-launched app has no node or jq on PATH.
 // The payload is read once and never written anywhere; only a short summary and the transcript's path leave this process.
-import { execFileSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { accessSync, closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { lastText, stuckAfter, summarise } from './summarise.mjs'
+import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
@@ -32,6 +33,24 @@ function commandText(command) {
 }
 const ASK = {
   hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Modo automático: confirma antes de subir' }
+}
+
+/**
+ * W1402: the bundled plugin's `libretto guard` (hooks/hooks.json) runs beside this hook on the same payload, and a call
+ * it blocks fires no Post event. So ask the same CLI, resolved the same way, and say so on the work.
+ */
+const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'libretto')
+function guardBlocked(payload, raw) {
+  const command = payload?.tool_input?.command
+  if (payload?.tool_name !== 'Bash' || typeof command !== 'string' || !GUARD_WORDS.test(command)) return null
+  let cli = join(PLUGIN_ROOT, 'bin', 'libretto')
+  try {
+    accessSync(cli, constants.X_OK)
+  } catch {
+    cli = 'libretto'
+  }
+  const r = spawnSync(cli, ['guard'], { input: raw, encoding: 'utf8', timeout: 5000, env: { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT } })
+  return r.status === 2 ? guardLine(r.stderr) : null
 }
 
 const MAX_LINES = 200
@@ -196,8 +215,10 @@ try {
   if (!STATES[event] && !SUBAGENT_EVENTS.includes(event)) process.exit(0)
 
   let payload = {}
+  let raw = ''
   try {
-    payload = JSON.parse(readFileSync(0, 'utf8'))
+    raw = readFileSync(0, 'utf8')
+    payload = JSON.parse(raw)
   } catch {
     /* no stdin or not JSON: the state still counts */
   }
@@ -216,11 +237,20 @@ try {
     trackSubagents(home, name, event, payload, at)
     process.exit(0)
   }
+  let blocked = null
+  if (event === 'PreToolUse') {
+    try {
+      blocked = guardBlocked(payload, raw)
+    } catch {
+      /* the guard's verdict never costs the usual line */
+    }
+  }
   const command = payload?.tool_input?.command
-  if (event === 'PreToolUse' && payload?.tool_name === 'Bash' && typeof command === 'string' && UPLOAD.test(commandText(command)) && existsSync(join(home, 'auto', name))) {
+  // W1406: a call the guard refuses is never put to the person first.
+  if (!blocked && event === 'PreToolUse' && payload?.tool_name === 'Bash' && typeof command === 'string' && UPLOAD.test(commandText(command)) && existsSync(join(home, 'auto', name))) {
     process.stdout.write(JSON.stringify(ASK))
   }
-  const line = summarise(event, payload, readTail)
+  const line = blocked ?? summarise(event, payload, readTail)
 
   if (line) {
     const dir = join(home, 'activity')

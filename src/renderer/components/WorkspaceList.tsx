@@ -1,7 +1,7 @@
-import { useT } from '../ui'
+import { useT, type T } from '../ui'
 import { StateLabel } from './StateLabel'
-import { useContext, useEffect, useState } from 'react'
-import type { QuickAnswer, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
+import { useContext, useEffect, useRef, useState } from 'react'
+import type { KeptWhy, QuickAnswer, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { subagentCount, useSubagents } from '../subagents'
 import { localiseActivity } from '../../preload/activity-i18n'
@@ -35,6 +35,20 @@ function RadarLine({ hits = [] }: { hits?: RadarHit[] }) {
   )
 }
 
+/** W1208: why main's merged sweep kept a work's folder, in one sentence. */
+const keptWhat = (t: T, why: KeptWhy): string =>
+  why === 'ahead'
+    ? t('Its folder stays: it has commits that are not in the main branch.')
+    : why === 'dirty'
+      ? t('Its folder stays: it has uncommitted changes.')
+      : why === 'ignored'
+        ? t('Its folder stays: it has ignored files your copy does not have the same.')
+        : why === 'detached'
+          ? t('Its folder stays: it is on no branch (detached HEAD).')
+          : why === 'session'
+            ? t('Its folder stays: its agent is still working or waiting for your answer.')
+            : t('Its folder stays: git could not remove it.')
+
 interface Props {
   workspaces: WorkspaceView[]
   /** W145: workspaces.json is damaged; shown instead of the empty state. */
@@ -59,6 +73,9 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
   // W136: a live agent is only stopped after a second, explicit «Cerrar».
   const [confirming, setConfirming] = useState<string | null>(null)
+  // W1158: on the last rows the confirmation would open under the footer.
+  const confirmBox = useRef<HTMLDivElement>(null)
+  useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
   useEffect(() => {
     const take = (id: string): void => {
       pendingClose = null
@@ -96,6 +113,19 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
           return next
         })
       )
+  }
+
+  // W1208: per kept work, while main sweeps it again.
+  const [checking, setChecking] = useState<Set<string>>(new Set())
+  const checkAgain = (id: string): void => {
+    setChecking((s) => new Set(s).add(id))
+    void window.atril.workspaces.cleanup(id).finally(() =>
+      setChecking((s) => {
+        const next = new Set(s)
+        next.delete(id)
+        return next
+      })
+    )
   }
 
   const [closing, setClosing] = useState<string | null>(null)
@@ -188,6 +218,17 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 </button>
               </div>
             </div>
+            {w.merged && w.kept && (
+              <Problem
+                what={keptWhat(t, w.kept.why)}
+                fix={w.kept.why === 'session' ? fixLabel(t, 'retry') : fixLabel(t, 'terminal')}
+                onFix={() => (w.kept!.why === 'session' ? checkAgain(w.id) : void window.atril.workspaces.terminal({ id: w.id }))}
+                alt={w.kept.why === 'session' ? undefined : fixLabel(t, 'retry')}
+                onAlt={() => checkAgain(w.id)}
+                detail={w.kept.detail}
+                busy={checking.has(w.id)}
+              />
+            )}
             {compactProblem &&
               (compactProblem.fix === 'reopen' ? (
                 <ReplyProblem
@@ -202,7 +243,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                 <Problem what={compactProblem.error} cant={t('Its context stays as it was.')} detail="" onClose={() => forgetRefusal(w.id)} />
               ))}
             {confirming === w.id && (
-              <div className="ws-confirm">
+              <div className="ws-confirm" ref={confirmBox}>
                 <p>{t('Close {branch}? Its agent stops and the work moves to Finished.', { branch: w.branch })}</p>
                 <button type="button" className="btn p" disabled={closing === w.id} onClick={() => close(w.id, onRemove)}>
                   {closing === w.id ? t('Closing…') : t('Close')}

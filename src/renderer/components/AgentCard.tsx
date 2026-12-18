@@ -49,6 +49,8 @@ interface Button {
   choice: Choice
   description?: string
   recommended?: boolean
+  /** W201: a key that is not its number (deny is Esc, as in Claude Code's own menu); no number key presses it. */
+  key?: string
 }
 
 /** W644: the field behind «Other…»; Enter or «Send» sends, Escape or «Cancel» closes, nothing while an answer is on its way (W649). */
@@ -166,7 +168,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     head = p?.summary ? t('Wants to run {summary}', { summary: p.summary }) : p ? t('Wants to use {tool}', { tool: p.tool }) : t('Wants permission to go on')
     buttons = [
       { label: t('Allow'), choice: { allow: true } },
-      { label: t('Deny'), choice: { deny: true } }
+      { label: t('Deny'), choice: { deny: true }, key: 'Esc' }
     ]
   } else if (question) {
     head = question.question
@@ -205,8 +207,14 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
     if (busy || e.target instanceof HTMLInputElement) return
+    const named = e.key === 'Escape' ? buttons.find((b) => b.key === 'Esc') : undefined
+    if (named) {
+      e.preventDefault()
+      return press(named.choice)
+    }
     const n = Number(e.key)
     if (!Number.isInteger(n) || n < 1 || n > buttons.length + (canOther ? 1 : 0)) return
+    if (n <= buttons.length && buttons[n - 1]!.key) return
     e.preventDefault()
     if (n > buttons.length) return setOther((text) => text ?? '')
     press(buttons[n - 1]!.choice)
@@ -230,7 +238,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
         {wait.why === 'cap' && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
         {buttons.map((b, i) => (
           <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
-            <kbd aria-hidden="true">{i + 1}</kbd>
+            <kbd aria-hidden="true">{b.key ?? i + 1}</kbd>
             <span className="ask-text">
               <span className="ask-label">{b.label}</span>
               {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}

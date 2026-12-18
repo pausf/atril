@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Runner } from './run'
 
@@ -12,4 +13,10 @@ export async function loginPath(run: Runner, env: NodeJS.ProcessEnv = process.en
   const home = env['HOME'] ?? ''
   const all = [...found.split(':'), ...(home ? [join(home, '.local/bin')] : []), '/opt/homebrew/bin', '/usr/local/bin', ...(env['PATH'] ?? '').split(':')]
   return [...new Set(all.filter(Boolean))].join(':')
+}
+
+/** W1141: Atril's own `libretto` (resources/libretto/bin) goes first when it was built into the app. */
+export function withBundledLibretto(path: string, bin: string): string {
+  if (!existsSync(join(bin, 'libretto'))) return path
+  return [bin, ...path.split(':').filter((p) => p && p !== bin)].join(':')
 }

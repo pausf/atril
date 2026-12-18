@@ -17,7 +17,9 @@ export function Shortcuts() {
       {keys.map(([k, l], n) => (
         <Fragment key={k}>
           {n > 0 && ' · '}
-          <kbd>{k}</kbd> {l}
+          <span className="kbd-i">
+            <kbd>{k}</kbd> {l}
+          </span>
         </Fragment>
       ))}
     </p>

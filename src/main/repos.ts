@@ -203,7 +203,7 @@ export const setCarry = (id: string, files: unknown): Promise<RepoResult> =>
     return { ok: true as const }
   })
 
-const BUILD_DIRS = new Set(['node_modules', 'vendor', 'dist', 'build', 'out', 'target', 'coverage', '.next', '.nuxt', '.svelte-kit', '.venv', 'venv', '__pycache__', '.cache', '.turbo', '.gradle', 'Pods', 'DerivedData'])
+export const BUILD_DIRS = new Set(['node_modules', 'vendor', 'dist', 'build', 'out', 'target', 'coverage', '.next', '.nuxt', '.svelte-kit', '.venv', 'venv', '__pycache__', '.cache', '.turbo', '.gradle', 'Pods', 'DerivedData'])
 
 /** W482: names only, from git's index of ignored files; no file is opened. */
 export async function suggestCarry(id: string, run: Runner): Promise<string[] | { error: string; detail: string }> {

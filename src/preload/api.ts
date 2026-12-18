@@ -135,8 +135,19 @@ export interface WorkspaceRecord {
   paneId: string
   /** Epoch seconds; records older than W95 have none. */
   createdAt?: number
+  /** W141: epoch ms of the last reopen; it changes even when the new tmux reuses the pane id (W1151). */
+  openedAt?: number
   /** W483: set only when the repo had a carry list and the work got a new worktree. */
   carried?: Carried
+  /** W1201–W1206: why the last sweep kept this merged work's folder. */
+  kept?: Kept
+}
+
+/** W1201–W1206: the first check that kept a merged work's folder; `detail` is git's words, the files or the state. */
+export type KeptWhy = 'ahead' | 'dirty' | 'ignored' | 'detached' | 'session' | 'failed'
+export interface Kept {
+  why: KeptWhy
+  detail: string
 }
 
 export interface WorkspaceView extends WorkspaceRecord {
@@ -168,6 +179,8 @@ export interface WorkspacesApi {
   reopen(id: string, more: boolean): Promise<WorkspaceResult>
   /** W134: Terminal in the repo's or the work's folder, looked up by id in main. */
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
+  /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
+  cleanup(id: string): Promise<void>
 }
 
 export type TermAttach = { ok: boolean } | { error: string; detail: string }
@@ -1004,6 +1017,8 @@ export interface NewTest {
 }
 /** W1124: the work's new test files, or why they could not be listed. */
 export type NewTests = { files: NewTest[] } | { error: string; detail: string }
+/** W1131: the work's open MR and whether its description has a «Demo» video; null without one. */
+export type ProofVideo = { url: string; forge: ForgeId; video: boolean } | { error: string; detail: string; fix?: NetFix | 'recheck' } | null
 
 export interface FlowDocs {
   change: string
@@ -1110,6 +1125,8 @@ export interface FlowApi {
   report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
   /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
   tests(workspaceId: string): Promise<NewTests | null>
+  /** W1131, W1132: `fresh` lists the forges again («Volver a comprobar»). */
+  proof(workspaceId: string, fresh: boolean): Promise<ProofVideo>
 }
 
 export interface UsageWindow {

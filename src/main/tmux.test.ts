@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Runner } from './run'
-import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
+import { cleanTmp, killTmux, makeRegisteredRepo, reapTestServers, tmp, tmuxOut, tmuxSock } from './test-helpers'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
 let sock: string
@@ -24,6 +24,94 @@ afterEach(() => {
 })
 
 describe('tmux', () => {
+  it('without its own socket a tmux call throws and starts nothing', async () => {
+    // W1209: a late call from a timed-out test must never reach the person's default tmux server.
+    const tmux = await import('./tmux')
+    const { run } = await import('./run')
+    delete process.env['ATRIL_TMUX_SOCKET']
+    // Even a broken guard could only reach a fresh, empty socket folder.
+    const prev = process.env['TMUX_TMPDIR']
+    const dir = tmp()
+    process.env['TMUX_TMPDIR'] = dir
+    try {
+      await expect(tmux.newSession('nosock', tmp(), ['true'])).rejects.toThrow(/ATRIL_TMUX_SOCKET/)
+      await expect(tmux.hasSession('nosock')).rejects.toThrow(/ATRIL_TMUX_SOCKET/)
+      await expect(run('tmux', ['list-sessions'])).rejects.toThrow(/ATRIL_TMUX_SOCKET/)
+      expect(readdirSync(dir)).toEqual([])
+      // `tmux -V` reaches no server; a fake runner is never stopped.
+      expect((await run('tmux', ['-V'])).code).toBe(0)
+      expect(await tmux.hasSession('nosock', async () => ({ code: 0, stdout: '', stderr: '' }))).toBe(true)
+    } finally {
+      // A broken guard's server lives in that folder only: end it before the folder goes.
+      spawnSync('tmux', ['kill-server'], { env: { ...process.env, TMUX_TMPDIR: dir }, stdio: 'ignore' })
+      if (prev === undefined) delete process.env['TMUX_TMPDIR']
+      else process.env['TMUX_TMPDIR'] = prev
+    }
+  })
+
+  it("the reaper kills dead runs' test servers and nothing else", () => {
+    // W1210: a run killed before afterEach leaves its servers; the next run's setup ends them by the dead pid.
+    expect(sock).toMatch(new RegExp(`^atril-test-${process.env['ATRIL_TEST_PID']}-`))
+    let dead = 4_000_000
+    for (;;) {
+      try {
+        process.kill(dead, 0)
+        dead++
+      } catch {
+        break
+      }
+    }
+    const rand = Math.random().toString(36).slice(2, 8)
+    const socks = { dead: `atril-test-${dead}-${rand}`, live: `atril-test-${process.pid}-${rand}`, old: `atril-test-${rand}x` }
+    const up = (s: string): boolean => {
+      try {
+        tmuxOut(s, 'has-session')
+        return true
+      } catch {
+        return false
+      }
+    }
+    try {
+      for (const s of Object.values(socks)) tmuxOut(s, 'new-session', '-d', 'sleep', '300')
+      reapTestServers()
+      expect([up(socks.dead), up(socks.live), up(socks.old)]).toEqual([false, true, true])
+      reapTestServers(process.pid)
+      expect([up(socks.live), up(socks.old)]).toEqual([false, true])
+    } finally {
+      for (const s of Object.values(socks)) killTmux(s)
+    }
+  })
+
+  it('a session sees the bundled libretto first on an older server', async () => {
+    // A server started before Atril, with a PATH that has no bundled folder.
+    const tmuxDir = execFileSync('sh', ['-c', 'command -v tmux'], { encoding: 'utf8' }).trim().replace(/\/tmux$/, '')
+    const own = tmp()
+    writeFileSync(join(own, 'libretto'), '#!/bin/sh\necho own\n')
+    chmodSync(join(own, 'libretto'), 0o755)
+    execFileSync('tmux', ['-L', sock, 'new-session', '-d', '-s', 'older', 'sleep', '300'], { env: { ...process.env, PATH: `${own}:/usr/bin:/bin:${tmuxDir}` } })
+    const bundled = join(tmp(), 'bin')
+    mkdirSync(bundled)
+    writeFileSync(join(bundled, 'libretto'), '#!/bin/sh\necho bundled\n')
+    chmodSync(join(bundled, 'libretto'), 0o755)
+    const saved = process.env['PATH']
+    process.env['PATH'] = `${bundled}:${own}:/usr/bin:/bin:${tmuxDir}`
+    try {
+      const tmux = await import('./tmux')
+      const cwd = tmp()
+      await tmux.newSession('lb', cwd, ['sh', '-c', 'command -v libretto > agent.txt; exec sleep 300'])
+      await tmux.splitCommand('lb', cwd, ['sh', '-c', 'command -v libretto > split.txt; exec sleep 300'])
+      const read = async (f: string): Promise<string> => {
+        const until = Date.now() + 3000
+        while (!existsSync(join(cwd, f)) && Date.now() < until) await new Promise((ok) => setTimeout(ok, 50))
+        return readFileSync(join(cwd, f), 'utf8').trim()
+      }
+      expect(await read('agent.txt')).toBe(join(bundled, 'libretto'))
+      expect(await read('split.txt')).toBe(join(bundled, 'libretto'))
+    } finally {
+      process.env['PATH'] = saved
+    }
+  })
+
   it('keys reach a pane that a read-only client watches', async () => {
     // W196: Atril's terminal is `tmux attach -r`; tmux 3.7 then refuses send-keys to that session ("client is read-only").
     const tmux = await import('./tmux')
