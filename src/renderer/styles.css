@@ -1885,6 +1885,7 @@ kbd {
   overflow: auto;
   padding: 28px 36px;
   max-width: 1100px;
+  margin-inline: auto;
 }
 /* W780–W782: one header and one box for every rail screen but Trabajo. */
 .screen-head {
@@ -5321,6 +5322,11 @@ button.fx-bt {
 .sk-bar select {
   font: inherit;
   font-size: 12.5px;
+  padding: 5px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
 }
 .sksum {
   display: flex;
@@ -5856,6 +5862,9 @@ button.skct[aria-pressed='true'] {
   .seg6:has(.stp.c) > .stp:not(.c) .dk {
     visibility: hidden;
   }
+}
+.lbuntracked {
+  margin-bottom: 10px;
 }
 .lbhint {
   margin: 4px 2px 0;

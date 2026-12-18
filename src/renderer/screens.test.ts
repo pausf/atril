@@ -44,7 +44,7 @@ describe('one screen header', () => {
   })
 
   it('every screen uses the shared header', async () => {
-    mockApi({ issues: [issue('PF-10', 'todo'), issue('PF-11', 'doing')], avisos: [aviso] })
+    mockApi({ issues: [issue('PF-10', 'todo'), issue('PF-11', 'doing')], avisos: [aviso], mrs: { connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] } })
     const user = userEvent.setup()
     render(createElement(App))
     const rail = await screen.findByRole('navigation', { name: 'Pantallas' })
@@ -87,10 +87,12 @@ describe('one screen header', () => {
     const box = bodies(/^\.tasks-screen$/).join(';')
     expect(box).toMatch(/padding: 28px 36px/)
     expect(box).toMatch(/max-width: 1100px/)
+    // Centred in a window wider than the box.
+    expect(box).toMatch(/margin-inline: auto/)
     // Any compound selector naming a screen counts (`.tasks-screen.skills` too); M43's opened MR page is exempt.
     const others = bodies(/^(\.[\w-]+)*\.(ajustes|lbw|skills|libretto|qa-screen|avisos|mr-screen)(\.(?!open\b)[\w-]+)*$/)
     expect(others.length).toBeGreaterThan(0)
-    for (const b of others) expect(b).not.toMatch(/(^|[;\s])(padding|max-width|margin-left)\s*:/)
+    for (const b of others) expect(b).not.toMatch(/(^|[;\s])(padding|max-width|margin-left|margin-inline)\s*:/)
     const h1 = bodies(/^\.screen-head h1$/).join(';')
     expect(h1).toMatch(/font-size: 24px/)
     expect(h1).toMatch(/margin: 0/)

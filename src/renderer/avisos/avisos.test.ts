@@ -278,6 +278,22 @@ describe('avisos kinds', () => {
     expect(rows()).toEqual([expect.stringMatching(/Filtro nuevo/)])
   })
 
+  it('a permission notice is tagged as a permission', async () => {
+    mockApi({
+      avisos: [
+        aviso('p', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
+        aviso('q', 'ask', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Te pregunta: ¿Uso la tabla del BOE?' })
+      ]
+    })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+    const tags = [...feed().querySelectorAll('.tag')].map((t) => t.textContent)
+    expect(tags).toEqual(['Te pide permiso', 'Te pregunta algo'])
+    const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
+    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Te pregunta algo'])
+  })
+
   it('a merged MR offers to close its work', async () => {
     // A live work mounts its terminal.
     vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })

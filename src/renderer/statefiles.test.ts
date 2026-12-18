@@ -65,7 +65,7 @@ describe('damaged state files', () => {
     // And the new-work dialog, both for its repo list and for an open refused by a damaged file.
     const reveal = vi.fn(async () => true)
     const open = vi.fn().mockResolvedValue(WS)
-    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '' }] }, workspaces: { open }, revealState: reveal })
+    mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }] }, workspaces: { open }, revealState: reveal })
     render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
     await user.type(await screen.findByLabelText('Rama'), 'solo')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))

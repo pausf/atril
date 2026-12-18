@@ -72,6 +72,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('theme', () => {
+  it('the skills repo select follows the theme', () => {
+    const b = block('.sk-bar select')
+    expect(b).toMatch(/border:\s*1px solid var\(--[a-z-]+\)/)
+    expect(b).toMatch(/background:\s*var\(--card\)/)
+    expect(b).toMatch(/color:\s*var\(--text\)/)
+    expect(b).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/i)
+  })
+
   it('theme follows the choice and the system', async () => {
     const user = userEvent.setup()
     const system = mockSystemTheme(false)

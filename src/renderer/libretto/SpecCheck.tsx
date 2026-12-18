@@ -20,10 +20,14 @@ export function SpecCheck({ repoId }: { repoId: string }) {
     )
   }
   const open = (file: string): void => void window.atril.libretto.openFile(repoId, file)
+  // W1187: the path as text, the action said on the button.
   const file = (f: string) => (
-    <button type="button" className="lnk" aria-label={t('Open {file}', { file: f })} onClick={() => open(f)}>
-      {f}
-    </button>
+    <>
+      <span>{f}</span>{' '}
+      <button type="button" className="lnk" aria-label={t('Show {file} in Finder', { file: f })} onClick={() => open(f)}>
+        {t('Show in Finder')}
+      </button>
+    </>
   )
   const byFile = (groups: SpecGroup[]) =>
     groups.map((g) => (

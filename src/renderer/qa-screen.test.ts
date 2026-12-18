@@ -134,6 +134,41 @@ describe('qa screen', () => {
     expect(screen.queryByRole('button', { name: 'Probar en vivo' })).toBeNull()
   })
 
+  it('the QA bar says what is missing without repeating itself', async () => {
+    const { api, user } = await open({
+      qaReports: {
+        [A]: report(),
+        aaaaaaa2: report({ target: tg('android'), targets: [tg('android')], entries: [] }),
+        aaaaaaa3: report({ target: null, targets: [], criteria: [], entries: [], change: null })
+      }
+    })
+    const cards = within(await screen.findByRole('group', { name: 'Trabajos' }))
+    const bar = (): HTMLElement => document.querySelector<HTMLElement>('.qa-bar')!
+    await screen.findByText(W1)
+    expect(bar().querySelector('b')!.textContent).toBe('Chrome')
+    // Something tested: the all-button re-tests.
+    expect(within(bar()).getByRole('button', { name: 'Reprobar todo' })).toBeTruthy()
+    // An untested row says so once, in its tag.
+    expect(within(rowOf('W3')).getByText('Sin probar')).toBeTruthy()
+    expect(within(rowOf('W3')).queryByText('Aún no probado.')).toBeNull()
+
+    // Criteria, none tested yet: «Probar todo».
+    await user.click(cards.getByRole('button', { name: /pf-2/ }))
+    await waitFor(() => expect(bar().querySelector('b')!.textContent).toBe('Android'))
+    expect(within(bar()).getByRole('button', { name: 'Probar todo' })).toBeTruthy()
+    expect(within(bar()).queryByRole('button', { name: 'Reprobar todo' })).toBeNull()
+    // It does what «Reprobar todo» does.
+    await user.click(within(bar()).getByRole('button', { name: 'Probar todo' }))
+    expect(api.qaApi.retest).toHaveBeenLastCalledWith('aaaaaaa2', null)
+
+    // No target and no criteria: the work's name, and no all-button at all.
+    await user.click(cards.getByRole('button', { name: /pf-3/ }))
+    await screen.findByText('No sé cómo abrir este proyecto')
+    expect(bar().querySelector('b')!.textContent).toBe('feat/pf-3')
+    expect(bar().textContent).not.toContain('sin detectar')
+    expect(within(bar()).queryByRole('button', { name: /todo$/ })).toBeNull()
+  })
+
   it('the QA screen follows the report every 3 seconds and keeps slow answers', async () => {
     const { api } = await open()
     await screen.findByText(W1)

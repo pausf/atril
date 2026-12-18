@@ -265,6 +265,48 @@ describe('libretto screen', () => {
     expect(screen.getByRole('heading', { name: /^En curso/ }).textContent).toBe('En curso3')
   })
 
+  it('a missing repo folder points to Settings, not to Iniciar Libretto', async () => {
+    const user = userEvent.setup()
+    const gone: LibrettoState = { error: 'La carpeta de docs ya no existe (/r/docs).', fix: 'settings' }
+    mockApi({
+      repos: [repo('web'), { ...repo('docs'), health: 'missing' }, { ...repo('notes'), health: 'not-git' }],
+      libretto: { web, docs: gone, notes: { none: true } },
+      lessons: { docs: { groups: [] } }
+    })
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    await screen.findByText('add-discounts')
+    expect(screen.getByRole('button', { name: /^docs/ }).textContent).toBe('docscarpeta no encontrada')
+    expect(screen.getByRole('button', { name: /^notes/ }).textContent).toBe('notesno es un repo git')
+
+    await user.click(screen.getByRole('button', { name: /^docs/ }))
+    const p = await screen.findByRole('alert')
+    expect(p.querySelector('b')!.textContent).toBe('La carpeta de docs ya no existe (/r/docs).')
+    expect(p.textContent).toContain('No puedo enseñarte su cola.')
+    expect(screen.queryByRole('button', { name: 'Iniciar Libretto' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Comprobar specs' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /^Lecciones/ })).toBeNull()
+    await user.click(within(p).getByRole('button', { name: 'Abrir Ajustes' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
+  })
+
+  it('an uncommitted .agents folder is said with a Terminal button', async () => {
+    const user = userEvent.setup()
+    mockApi({ repos, libretto: { web: { ...web, untracked: true }, api: { queued: [], inFlight: [] } } })
+    render(createElement(App))
+    await user.click(rail(/Libretto/))
+    await screen.findByText('add-discounts')
+    const line = screen.getByText('.agents/ aún no está en git: los trabajos nuevos salen de la rama por defecto y no lo verán hasta que hagas commit.')
+    expect(line.compareDocumentPosition(screen.getByRole('button', { name: 'Comprobar specs' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(vi.mocked(window.atril.workspaces.terminal)).toHaveBeenCalledWith({ repoId: 'web' })
+    // Without the flag, neither shows.
+    await user.click(screen.getByRole('button', { name: /^api/ }))
+    await screen.findByText('Nada en cola.')
+    expect(screen.queryByText(/^\.agents\/ aún no está en git/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Abrir en Terminal' })).toBeNull()
+  })
+
   describe('queued ideas', () => {
     const open = async (jira: typeof board | undefined = board) => {
       const user = userEvent.setup()
@@ -479,6 +521,28 @@ describe('libretto screen', () => {
       expect(failed.compareDocumentPosition(screen.getByRole('region', { name: /^Lecciones/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('a repo without Libretto shows no lessons section', async () => {
+      const user = userEvent.setup()
+      const api = mockApi({ repos, libretto: { web: { queued: [], inFlight: [] }, api: { none: true } } })
+      // While the state has not answered, an empty ledger shows nothing yet.
+      let answer: () => void = () => undefined
+      const real = lib(api).state.getMockImplementation()!
+      lib(api).state.mockImplementationOnce((id: string) => new Promise((r) => (answer = () => r(real(id)))))
+      render(createElement(App))
+      await user.click(rail(/Libretto/))
+      await waitFor(() => expect(lib(api).lessons).toHaveBeenCalledWith('web'))
+      await act(async () => undefined)
+      expect(screen.queryByRole('heading', { name: /^Lecciones/ })).toBeNull()
+      await act(async () => answer())
+      // A Libretto repo with no ledger keeps its empty section: the control.
+      expect(await within(await screen.findByRole('region', { name: /^Lecciones/ })).findByText('Este repo aún no tiene lecciones.')).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: /^api/ }))
+      await screen.findByText('Este repo no usa Libretto')
+      await waitFor(() => expect(lib(api).lessons).toHaveBeenLastCalledWith('api'))
+      expect(screen.queryByRole('heading', { name: /^Lecciones/ })).toBeNull()
+      expect(screen.queryByText('Este repo aún no tiene lecciones.')).toBeNull()
+    })
+
     it('Retro opens a retro work only when pressed', async () => {
       const user = userEvent.setup()
       const api = mockApi({ repos, libretto: { web, api: { none: true } }, lessons: { web: ledger }, workspaces: [workspace('other01', 'feat/other', false), workspace('retro001', 'retro/2026-12-14', false)] })
@@ -615,12 +679,12 @@ describe('spec check', () => {
     await check(user)
     await screen.findByText('Archivos que ninguna spec gobierna: 10')
     expect(lib(api).specs).toHaveBeenCalledWith('web')
-    expect(screen.getByRole('button', { name: 'Abrir h.ts' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Abrir i.ts' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostrar h.ts en Finder' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mostrar i.ts en Finder' })).toBeNull()
     expect(screen.getByText('y 2 más')).toBeTruthy()
     expect(screen.getByText('Criterios sin Proof: 2')).toBeTruthy()
     expect(screen.getByText('mr')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mostrar .agents/specs/mr/spec.md en Finder' })).toBeTruthy()
     expect(screen.getByText('M3 Hace otra cosa.')).toBeTruthy()
     expect(screen.getByText('Criterios que no se pueden fallar: 1')).toBeTruthy()
     expect(screen.getByText('F1 it opens…')).toBeTruthy()
@@ -643,8 +707,23 @@ describe('spec check', () => {
   it('a file in the spec check is revealed from main', async () => {
     const { user, api } = await start({ librettoSpecs: finds })
     await check(user)
-    await user.click(await screen.findByRole('button', { name: 'Abrir .agents/specs/mr/spec.md' }))
+    await user.click(await screen.findByRole('button', { name: 'Mostrar .agents/specs/mr/spec.md en Finder' }))
     expect(lib(api).openFile).toHaveBeenCalledWith('web', '.agents/specs/mr/spec.md')
+  })
+
+  it('each file in the spec check has a Finder button', async () => {
+    const { user, api } = await start({ librettoSpecs: finds })
+    await check(user)
+    await screen.findByText('Archivos que ninguna spec gobierna: 10')
+    for (const f of ['a.ts', '.agents/specs/mr/spec.md', '.agents/changes/foo/proposal.md']) {
+      // The path is text, not a button; the visible button beside it says what it does.
+      expect(screen.getByText(f).tagName, f).not.toBe('BUTTON')
+      expect(screen.queryByRole('button', { name: f })).toBeNull()
+      const b = screen.getByRole('button', { name: `Mostrar ${f} en Finder` })
+      expect(b.textContent, f).toBe('Mostrar en Finder')
+    }
+    await user.click(screen.getByRole('button', { name: 'Mostrar .agents/changes/foo/proposal.md en Finder' }))
+    expect(lib(api).openFile).toHaveBeenCalledWith('web', '.agents/changes/foo/proposal.md')
   })
 
   it('a missing ripgrep offers to install it', async () => {

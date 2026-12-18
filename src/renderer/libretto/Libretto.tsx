@@ -90,6 +90,7 @@ export function Libretto() {
     setRetroBusy(false)
     retroFor.current++
     setState(null)
+    setLoadError(null)
     setInitBusy(false)
     setInitError(null)
     setRow(null)
@@ -202,7 +203,11 @@ export function Libretto() {
             return (
               <button key={r.id} type="button" className={`lbrepo${c?.none ? ' off' : ''}`} aria-pressed={r.id === repoId} onClick={() => setLibrettoRepo(r.id)}>
                 <b>{r.id}</b>
-                {c !== undefined && <span>{c.none ? t('no Libretto') : [c.queued > 0 && t('{n} queued', { n: c.queued }), c.inFlight > 0 && t('{n} in flight', { n: c.inFlight })].filter(Boolean).join(' · ') || t('nothing going on')}</span>}
+                {r.health === 'missing' ? (
+                  <span>{t('folder not found')}</span>
+                ) : r.health === 'not-git' ? (
+                  <span>{t('not a git repo')}</span>
+                ) : c !== undefined && <span>{c.none ? t('no Libretto') : [c.queued > 0 && t('{n} queued', { n: c.queued }), c.inFlight > 0 && t('{n} in flight', { n: c.inFlight })].filter(Boolean).join(' · ') || t('nothing going on')}</span>}
               </button>
             )
           })}
@@ -221,6 +226,14 @@ export function Libretto() {
       )}
       {state !== null && 'queued' in state && (
         <>
+          {state.untracked && (
+            <p className="lbhint lbuntracked">
+              {t('.agents/ is not in git yet: new works start from the default branch and will not see it until you commit it.')}{' '}
+              <button type="button" className="lnk" onClick={() => repoId && void window.atril.workspaces.terminal({ repoId })}>
+                {t('Open in Terminal')}
+              </button>
+            </p>
+          )}
           <SpecCheck key={repoId} repoId={repoId as string} />
           <div className="lbcomp">
             <textarea
@@ -355,7 +368,7 @@ export function Libretto() {
           </ul>
         </>
       )}
-      {repoId !== null && (lessons !== null || lessonsError !== null) && (
+      {repoId !== null && (lessons !== null || lessonsError !== null) && !(lessons?.length === 0 && ((state !== null && 'none' in state) || loadError?.fix === 'settings' || (state === null && loadError === null))) && (
         <section className="lbles" aria-labelledby="lbles-h">
           <div className="lbles-head">
             <h2 className="lbh" id="lbles-h">

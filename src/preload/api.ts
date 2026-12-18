@@ -1042,7 +1042,8 @@ export interface LibrettoInFlight {
   total: number
   firstOpen?: string
 }
-export type LibrettoState = { none: true } | { queued: LibrettoQueued[]; inFlight: LibrettoInFlight[] } | { error: string }
+/** `untracked`: `.agents/` exists but git holds none of it and does not ignore it (W1193); `fix` a missing folder (W1183). */
+export type LibrettoState = { none: true } | { queued: LibrettoQueued[]; inFlight: LibrettoInFlight[]; untracked?: true } | { error: string; fix?: 'settings' }
 
 /** What each repo card on the Libretto screen counts; `none` is a repo without `.agents/changes/`. */
 export interface LibrettoCounts {
@@ -1105,7 +1106,7 @@ export interface LibrettoApi {
   retro(repoId: string): Promise<WorkspaceResult>
 }
 
-export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' }
+export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' | 'settings' }
 
 export interface FlowApi {
   /** Also starts watching that workspace (and stops watching any other); null stops all. */

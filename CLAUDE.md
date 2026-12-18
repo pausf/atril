@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`merged-cleanup` (W1200–W1211): safe merged works close themselves; «Terminados» says why.
+`qa-libretto-repos` (W1180–W1196): QA fixes: Libretto's counts, Retro, missing repo folders.
 
 ## Next
 

@@ -86,9 +86,12 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
       <ScreenHeader title={t('MR')} lead={opened ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
-        <button className="refresh" onClick={() => void refresh()} disabled={loading}>
-          {loading ? t('Updating…') : t('Refresh')}
-        </button>
+        {/* M7: with no forge there is nothing to refresh, as in Tareas. */}
+        {!(result && result.connected.length === 0) && (
+          <button className="refresh" onClick={() => void refresh()} disabled={loading}>
+            {loading ? t('Updating…') : t('Refresh')}
+          </button>
+        )}
       </ScreenHeader>
       {merged && (
         <p className="f-note mr-merged" role="status">
@@ -114,7 +117,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
       ) : result.connected.length === 0 ? (
         <div className="empty">
           <p>{t('Connect GitHub or GitLab in Settings')}</p>
-          <button className="linklike" onClick={openSettings}>
+          <button className="btn p" onClick={openSettings}>
             {t('Open Settings')}
           </button>
         </div>
