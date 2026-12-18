@@ -1,9 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { branchSize, THRESHOLD } from '../../resources/branchsize.mjs'
 import { stuckAfter, summarise } from '../../resources/summarise.mjs'
 import { WARN_AT } from '../renderer/flow/warn'
+import { localiseActivity } from '../preload/activity-i18n'
+import { translate } from '../preload/i18n'
 import { listChanges } from './flow/changes'
 import { run } from './run'
 import type { WorkspaceView } from '../preload/api'
@@ -370,4 +372,64 @@ describe('activity', () => {
       activity.stop()
     }
   }, 30_000)
+
+  describe('libretto guard', () => {
+    const PATH = process.env['PATH']
+    afterEach(() => {
+      process.env['PATH'] = PATH
+    })
+    /**
+     * A libretto on the pane's PATH that answers `guard` like the real one: 2 and a Demo reason for a request,
+     * 2 and a removal reason for an `rm`, 0 otherwise. It logs every call.
+     */
+    function fakeLibretto(): string {
+      const dir = tmp()
+      const log = join(dir, 'calls')
+      writeFileSync(
+        join(dir, 'libretto'),
+        `#!/bin/sh
+in=$(cat); echo "$* $in" >> '${log}'
+case "$in" in
+  *'gh pr create'*) echo 'libretto guard: blocked \`gh pr create\` — the description has no \`## Demo\` section linking a video' >&2; exit 2;;
+  *'rm -r .agents'*) echo 'libretto guard: blocked — .agents/changes/x is not in HEAD, so removing it loses the change' >&2; exit 2;;
+esac
+exit 0
+`
+      )
+      chmodSync(join(dir, 'libretto'), 0o755)
+      process.env['PATH'] = `${dir}:${PATH ?? ''}`
+      return log
+    }
+    const bash = (command: string): Fire => ['PreToolUse', { tool_name: 'Bash', tool_input: { command }, cwd: '/tmp' }]
+
+    it('a blocked request reaches the work as a block', async () => {
+      fakeLibretto()
+      const ws = await open(fire([bash('gh pr create --title x --body "sin vídeo"'), bash('rm -r .agents/changes/x')]))
+      const got = await until(() => lines(ws.session), (l) => l.length === 2)
+      expect(got.map(({ kind, text }) => ({ kind, text }))).toEqual([
+        { kind: 'fail', text: 'Bloqueado: la MR no lleva vídeo de prueba' },
+        { kind: 'fail', text: 'Bloqueado: borraría un cambio sin commit' }
+      ])
+    }, 30_000)
+
+    it('a command the guard lets through keeps its line', async () => {
+      const log = fakeLibretto()
+      const ws = await open(fire([bash('git status'), bash('ls -la')]))
+      const got = await until(() => lines(ws.session), (l) => l.length === 2)
+      expect(got.map((l) => l.text)).toEqual(['Ejecutando git status', 'Ejecutando ls -la'])
+      // Only the command that names git reached libretto, with the hook's payload on stdin.
+      const calls = readFileSync(log, 'utf8').trim().split('\n')
+      expect(calls).toHaveLength(1)
+      expect(calls[0]).toMatch(/^guard \{.*"command":"git status"/)
+    }, 30_000)
+
+    it('the block lines are localised', () => {
+      const en = (k: string, v?: Record<string, string | number>): string => translate('en', k, v)
+      const es = (k: string, v?: Record<string, string | number>): string => translate('es', k, v)
+      expect(localiseActivity('Bloqueado: la MR no lleva vídeo de prueba', en)).toBe('Blocked: the MR has no proof video')
+      expect(localiseActivity('Bloqueado: borraría un cambio sin commit', en)).toBe('Blocked: it would delete an uncommitted change')
+      expect(localiseActivity('Bloqueado: la MR no lleva vídeo de prueba', es)).toBe('Bloqueado: la MR no lleva vídeo de prueba')
+      expect(localiseActivity('Bloqueado: borraría un cambio sin commit', es)).toBe('Bloqueado: borraría un cambio sin commit')
+    })
+  })
 })

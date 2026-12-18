@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md stryker.config.json vitest.config.ts scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/** test/** scripts/check.mjs scripts/check.test.ts
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md .agents/user-map.md .agents/lessons.md stryker.config.json vitest.config.ts scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md test/** scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -588,6 +588,19 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 
 - A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`: `launch()` starts a dev Atril inside the safe setup (temp `ATRIL_HOME`, its own tmux socket, an unlikely CDP port with a fresh token, a fake `SHELL` whose login PATH starts with a fake `claude`) and attaches with `attachVerified`; `record()` turns the page's screencast frames into the two files with their real timing; `stop()` ends the process group it spawned, then any dev Atril left running from that checkout (`pkill -f <root>/node_modules`, as `CLAUDE.md` asks) and its own tmux socket: one recording per checkout at a time.
 - `CLAUDE.md` says how in a short «Functional video» section, the one Libretto's proof rule points agents at.
+
+### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
+
+- An installed Atril carries its own `libretto` and uses it: Atril's own calls and the agents it starts find it first.
+- A Mac without a bundled or installed `libretto` sees it in the doctor with its install command.
+
+### Session guard (session-guard, 17 dic 2026)
+
+- Every Claude session Atril starts runs `libretto guard` before each Bash call; a `gh pr create` without a
+  `## Demo` video is refused by Claude Code, and the person's `~/.claude/settings.json` is untouched.
+- The work's activity feed shows «Bloqueado: la MR no lleva vídeo de prueba» for that call.
+- A Mac with no `libretto`, or an old one, keeps working with no notice on every command.
+- The bundled payload carries Libretto `main`'s retro, record-work and build-and-check/write-spec changes.
 
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 
@@ -1326,6 +1339,31 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 **In:** `src/main/status.test.ts` and `src/main/agent.test.ts` (split), the new test files beside them, `test/status-harness.ts`, `test/hook-harness.ts`, `test/split-titles.json`, `vitest.config.ts` (`SLOW` entries, maybe `maxWorkers`), `src/main/rules.test.ts` (W1330, W1332, W1333), `src/main/flow/watch.test.ts` «file change updates the stage» and `untilWatched`'s `every` (W1324), `.agents/lessons.md`, and every lesson `Check:` and spec `Proof:` line (`workspaces`, `avisos`) that names a moved test's file (same title, new file); if 6 workers win, W1321 and `test/no-spawn.test.ts`.
 **Out (named):** `workspaces.test.ts` (39–60 s, the largest file now); six workers until `flow/document.test.ts` «an edit inside a stage still notifies» (seen red at six) waits for its watcher; the other `watchFlow` tests that write right after the start (`flow/watch.test.ts` second to sixth); any change to code under `src/` other than tests; removing or merging tests (`prune-tests`); the `unit` project.
 
+### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
+
+**In:** `scripts/build-libretto-bin.mjs` (new) and `scripts/build-libretto-bin.test.ts` (new); `scripts/bundle-libretto.mjs` (keep `bin/`);
+`package.json` (`dist`); `.gitignore`; `src/main/login-path.ts` (`useBundledLibretto`); `src/main/index.ts` (startup);
+`src/main/doctor.ts`; `src/main/libretto.ts` (comment); tests
+`src/main/login-path.test.ts`, `src/main/tmux.test.ts`, `src/main/doctor.test.ts`, `src/main/packaging.test.ts`;
+`.agents/specs/workspaces/spec.md` Governs (the new script, `scripts/bundle-libretto.mjs`, `package.json`, `.gitignore`);
+`CLAUDE.md` «Last landed» and the untested line for `pnpm dist`.
+
+**Out:** running `pnpm dist`; signing or notarising the binary beyond what electron-builder does to the app; pinning the
+CLI to a Libretto tag; `libretto update` inside the app bundle (read-only); a universal build while the app is arm64 only;
+Windows/Linux.
+
+### Session guard (session-guard, 17 dic 2026)
+
+**In:** `scripts/bundle-libretto.mjs` (write `hooks/hooks.json`, export the hooks object); `resources/libretto/**`
+(the sync and the new `hooks/hooks.json`); `resources/claude-hook.mjs` and `resources/summarise.mjs` (the block
+line); `src/preload/activity-i18n.ts` and `src/preload/i18n-es.ts` (the two English lines); `test/setup.ts`; tests `src/main/libretto-bundle.test.ts`, `src/main/activity.test.ts`,
+`src/main/agent.test.ts`; `CLAUDE.md` untested line.
+
+**Out:** changing `libretto guard` itself; a new activity kind or icon; a card or notification for a block; the
+guard for OpenCode or Codex sessions; blocking anything in Atril's own hook (the plugin's guard blocks); upstreaming
+the two kept payload differences; a real `claude` run; showing a QA agent's block; deduplicating a guard the person
+installed in their own settings.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1820,6 +1858,20 @@ Texts through `t()`.
 - Never Pau's `~/.atril`, default tmux server or real repos; never the real `claude` (W-rules on fakes in `CLAUDE.md`).
 - `attachVerified` is the only way to the page (W328, W329); never raw `connectOverCDP`, never `screencapture`.
 - ffmpeg is `$FFMPEG`, else `/opt/homebrew/bin/ffmpeg`.
+
+### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
+
+- No push, no PR. Tests use their own tmux socket and a temp `ATRIL_HOME`; never the default tmux server.
+- Texts through `t()` with Spanish in `src/preload/i18n-es.ts` if any are added.
+
+### Session guard (session-guard, 17 dic 2026)
+
+- Never write the person's `~/.claude`, `~/.claude.json`, real `~/.atril` or default tmux server; tests use a temp
+  `ATRIL_HOME` and their own socket.
+- The hook must never disturb Claude (W-hook rule in `claude-hook.mjs`): any failure in the new check leaves the
+  usual line.
+- Texts through the localiser with a Spanish source in the hook (S27).
+- No network in tests.
 
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 
@@ -4508,6 +4560,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - 2026-12-17: `stop()` kills the spawned process group and then runs `pkill -f <root>/node_modules`, Pau's rule; a second dev Atril in the same checkout dies with it, so one recording per checkout (assumed). Spec-reviewer flagged «only what it started» against the pkill; the outcome now says what it ends.
 - 2026-12-17: frames are CDP `Page.startScreencast` JPEGs, each lasting until the next frame's timestamp, the last held 1 s, encoded through ffmpeg's concat demuxer (assumed). Screencast sends a frame only on change, so a fixed frame rate would compress the still parts.
 
+### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
+
+- 2026-12-17: the Libretto CLI ships inside Atril at `resources/libretto/bin/` (a wrapper `libretto` and the Go binary
+  `libretto-automata`), built at package time, never committed (assumed).
+- 2026-12-17: Atril sessions get Atril's PATH from the tmux client process Atril spawns, whatever server they land on; no `-e` (reproduced on tmux 3.7b).
+- 2026-12-17: supersedes init-libretto's «Atril bundles no binary» and «the person's own `libretto init` from the login
+  PATH»: `initLibretto` runs whichever `libretto` comes first on Atril's PATH, the bundled one when it exists (assumed).
+
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 
 - (2026-12-17, corrections-as-checks) Every lesson carries one `Check:` line that resolves to a real file and a verbatim test name, or `none — <why>`; the suite refuses anything else.
@@ -4520,6 +4580,146 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 | Considered | Why it lost |
 |---|---|
+| Commit the binary in `resources/libretto/bin` | 10 MB per version in a public repo's history forever, and drift from the source. |
+| Absolute bundled path at each `run('libretto')` | Every future call must remember it; PATH order already expresses «bundled first, else PATH». |
+| Rely only on Claude Code's plugin `bin/` | Plugin bins come after the person's PATH, and a pane's own shell would not see it. |
+| Universal binary now | The app is arm64 only; the script follows the config when it changes. |
+
+#### Decision log, answers as given (2026-12-17)
+- Q: lane? → A: contract lane: packaging script, startup PATH, a session PATH guard, a doctor row (assumed).
+- Q: commit the binary or build it at package time? → A: built at package time and gitignored (assumed). A Go binary is
+  ~10 MB per arch and changes every release: committed, each bump adds it to the history forever (Atril is a public
+  repo cloned whole), and a committed binary can drift from the source silently; built at `pnpm dist`, it always
+  matches the Libretto checkout on the building machine and `--version` says which. Cost: `pnpm dist` needs Go and
+  the Libretto checkout (it already needs the checkout for `bundle-libretto.mjs`).
+- Q: which arches? → A: the arches of `electron-builder.config.cjs`'s `mac.target` (today only `arm64`), read from the
+  config, one `make build` per arch with `GOOS=darwin GOARCH=<arch> CGO_ENABLED=0`; two or more are joined with
+  `lipo -create` into one universal file (assumed). An Intel Mac cannot run the arm64 Atril, so a universal CLI today
+  would be 10 MB nobody runs; the day the config adds `x64` the script makes it universal with no change.
+- Q: which Libretto source? → A: the working tree of `~/gitrepos/libretto-automata` as it is, through its own `make build`
+  so the version stamp is Libretto's (`-dirty` when the tree has uncommitted tracked changes) (assumed). Rejected:
+  building at the payload's `plugin.json` sha: the payload today is a hand-synced mix newer than its sha (the
+  proof-video skills are in it, the sha's CLI has no `proof`).
+- Q: how do Atril's own calls prefer the bundled one? → A: at startup, after `loginPath`, the bundled bin folder goes
+  first on `process.env.PATH` when `<resources>/libretto/bin/libretto` exists; every `run('libretto', …)` then finds
+  it first and, without it, the login PATH's (assumed). No call site changes. Rejected: an absolute path at each call
+  site: every future call would need to remember it.
+- Q: `LIBRETTO_ROOT`? → A: the bundled `bin/libretto` is a 3-line `sh` wrapper written by the build script that runs
+  the Go binary beside it (`bin/libretto-automata`) with `LIBRETTO_ROOT` defaulting to the wrapper's parent folder
+  (`resources/libretto`, a full payload), so `libretto wiki` finds a payload on a Mac without Libretto's checkout
+  (assumed). The root travels only with the bundled binary: Atril's `process.env` and its tmux sessions never carry
+  `LIBRETTO_ROOT`, so a person's own CLI in a split pane keeps its own root, and a `LIBRETTO_ROOT` the person set
+  wins over the default. (spec-reviewer: an env-wide root reached the person's own CLI in split panes.)
+- Q: how do agent sessions get it? → A: through Atril's own `process.env.PATH`, with no change to `tmux.ts` (build,
+  2026-12-17, reproduced). Planned was `new-session -e PATH=…` against a default tmux server started before Atril;
+  tried by hand on tmux 3.7b, a pane made by `new-session`, `respawn-pane` or `split-window` from outside tmux takes the
+  PATH of the client process that ran the command, not the server's global one (`show-environment -g` kept the old
+  value; the pane printed the client's). Atril spawns every tmux call with its `process.env`, so W1141's PATH reaches
+  the agent pane and its splits. W1144 pins that with a test, which passed before any code: it is a guard, not a red
+  proof. The plugin `bin/` route (Reading) is a second way in, not relied on.
+- Q: the shells of split panes are login shells (`$SHELL -l`)? → A: their rc files may reorder PATH; the bundled folder
+  stays on it, maybe after a person's own `libretto`. Accepted (assumed): only someone who installed Libretto
+  themselves has another one, and theirs then wins in a hand-opened shell.
+- Q: the doctor row? → A: a fifth tool after `jira`, `libretto`, checked with `libretto --version` through the same
+  `check` as the others (missing, a failing version command and the 5-s timeout give the same rows W21 gives), install
+  `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto`
+  (assumed): Libretto's README command, then a link in `~/.local/bin`, which W128 always puts on PATH, so the
+  recheck finds it (`~/go/bin` is not on W128's list). It needs Go; without it Terminal says `go: command not found`,
+  as `brew` missing does for the tmux row. W21, W98, W960 and W963 are amended; W70 follows W21's list unchanged; W1020's diagnostics report gets a `libretto` line by its own rule (one line per doctor tool), its test fixture updated. With the bundled
+  binary on PATH the row answers ok with the bundled version. Not a Setup step (`CORE` unchanged): a packaged Atril
+  always carries it, so its absence is a dev or broken-bundle case.
+- Q: `bundle-libretto.mjs` wipes `resources/libretto`? → A: it keeps `bin/`: the wipe becomes an exported
+  `clearPayload(out)` that removes every entry but `bin`, and the script runs its work only when executed directly, so
+  the test imports it (assumed).
+- Q: `pnpm dist` without Go or without the Libretto checkout? → A: it fails, naming what is missing, before
+  `electron-vite build` (assumed): an app without its CLI is the case this change removes. The source defaults to
+  `~/gitrepos/libretto-automata` and `LIBRETTO_SRC` overrides it.
+- Q: dev mode? → A: a dev Atril uses `resources/libretto/bin/libretto` too when someone built it there (the default
+  `--out`), even over the person's own `libretto` (assumed): dev runs what the app will ship; `rm -r
+  resources/libretto/bin` goes back to the PATH one. Nothing builds it by itself.
+- Q: W128 and the init-libretto decisions («Atril bundles none», «the person's own `libretto init` from the login
+  PATH»)? → A: W128 is amended to add the bundled folder in front; those two decisions are superseded (Prior decisions).
+- Q: an older tmux that gives panes the server's environment? → A: not handled (assumed): only tmux 3.7b was tried;
+  `-e` would be the fix if one shows up (Risks).
+- Q: prove the script without packaging? → A: the arch plan, the final placement (one file copied or `lipo`), the
+  0755 modes and the wrapper are tested with a fake `exec`; the real Go build is run by hand into a temp folder and the
+  binary asked `--version`, on video (assumed). `pnpm dist` is not run (the `.dmg` is already on the untested list).
+
+### Session guard (session-guard, 17 dic 2026)
+
+- 2026-12-17: the guard is registered by the bundled plugin's `hooks/hooks.json`, generated by
+  `bundle-libretto.mjs`, never in `$ATRIL_HOME/hooks.json` or `~/.claude` (assumed).
+- 2026-12-17: the hook prefers `${CLAUDE_PLUGIN_ROOT}/bin/libretto`, then PATH, and blocks only on exit 2 (assumed).
+- 2026-12-17: Atril reads a block by asking the same `libretto` in its own PreToolUse hook; ceiling: a guard rule that
+  reads state changing between the two parallel runs (a push whose request is edited in that instant) could disagree
+  for that one line (assumed).
+- 2026-12-17: the bundled payload keeps Atril's own `find-work/tracker.md` and `review-work/SKILL.md` (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Guard in `$ATRIL_HOME/hooks.json` (Atril's `--settings`) | Misses the QA agent and every non-Atril user of the plugin; Atril-only. |
+| Both plugin and settings | Two identical blocks per call. |
+| Read the block from the transcript's hook-error tool_result on the next event | Undocumented shape; the line arrives one event late or never if the agent stops. |
+| Plugin command calls back into Atril on exit 2 | Couples the generic plugin to Atril's env and file layout. |
+| New activity kind `blocked` with its own icon | A new kind touches the type, the icon map and the renderer for one line `fail` already draws. |
+
+#### Decision log, answers as given (2026-12-17)
+- Q: lane? → A: contract lane: a generated plugin hooks file, a hook change, a renderer string, a payload sync (assumed).
+- Q: where does the guard get registered for a session? → A: in the bundled plugin, `resources/libretto/hooks/hooks.json`,
+  written by `bundle-libretto.mjs` like `plugin.json` (assumed). Every Claude Code that loads the plugin gets it — Atril's
+  works, the QA agent (which has no `--settings`), and anyone running `claude --plugin-dir` on the payload — and
+  nothing is written to the person's `~/.claude`. Rejected: adding it to `$ATRIL_HOME/hooks.json`: the QA agent would
+  miss it, the plugin's other users too, and a second copy would double every block.
+- Q: which `libretto`? → A: `${CLAUDE_PLUGIN_ROOT}/bin/libretto` when executable (the bundled CLI), else the first
+  `libretto` on PATH, else nothing (assumed). The plugin's own folder first, because Atril ships it with the app.
+- Q: fail open how? → A: the command maps every exit but 2 to 0, and no `libretto` at all to 0 (assumed): an older
+  CLI without `guard` (exit 1) would otherwise print «hook failed» on every Bash call.
+- Q: how does Atril learn of a block, when no Post event fires for a blocked call? → A: Atril's own PreToolUse hook,
+  which runs in parallel with the guard on the same payload, asks the same `libretto` (resolved the same way, with
+  `<resources>/libretto` as the root) with that payload when the command mentions `gh`, `glab`, `git` or `rm`, and
+  writes «Bloqueado: …» in place of «Ejecutando …» when it answers 2 (assumed). Same binary, same input, same
+  verdict. Cost: one extra local process for those commands, and a second forge read for `git push` (the push rule
+  asks the forge for the open request). Rejected: reading the next transcript tail for the hook-error tool_result
+  (shape undocumented, the line would come late); making the plugin's command call back into Atril (couples the
+  plugin to Atril).
+- Q: the line's words? → A: a request or push block (stderr mentions `## Demo`): «Bloqueado: la MR no lleva vídeo de
+  prueba»; any other block: «Bloqueado: borraría un cambio sin commit» (assumed); kind `fail`. English:
+  «Blocked: the MR has no proof video» / «Blocked: it would delete an uncommitted change».
+- Q: how long may Atril's check take? → A: 5 s, then no line about it and the usual «Ejecutando …» (assumed): the hook
+  must never hold Claude; the guard itself has Claude Code's own hook timeout.
+- Q: payload sync? → A: `bundle-libretto.mjs main`, then put back `find-work/tracker.md` and `review-work/SKILL.md` as
+  Atril has them (assumed): the five named skill files become byte-identical to `main` a6151ef, and the two kept files
+  are Atril's deliberate differences (Reading). If wrong: those two need an upstream change first.
+- Q: (fork) one approach? → A: plugin hooks file for the guard + Atril's own PreToolUse asking the same guard for the
+  line (assumed); the losers are under the Approach's table. If wrong: register in `$ATRIL_HOME/hooks.json` instead.
+- Q: (spec-reviewer) W1402 replaces A2's line? → A: A2 is amended: «Ejecutando …» unless W1402 says blocked (assumed).
+- Q: (spec-reviewer) in an automatic work Atril's hook asks before `gh pr create`/`git push` (W59) while the guard blocks
+  the same call? → A: a call the guard refuses gets no `ask` from Atril (W1406): asking the person about a call that is
+  refused anyway is a question for nothing (assumed).
+- Q: (spec-reviewer) the 5 s wait? → A: kept: both hooks run in parallel and Claude Code waits for both, so Atril's
+  check costs about what the guard costs (the same binary, same input); 5 s caps a hung CLI far below Claude Code's
+  own hook timeout (assumed). Risk row added.
+- Q: (spec-reviewer) a `fail` block line feeds W292's `fail` memory? → A: yes, intended: a refused call repeated
+  across stops is the same «it keeps failing» signal W292 exists for (assumed).
+- Q: (spec-reviewer) «containing the word»? → A: anywhere in the command text, as a whole word
+  (`\b(?:gh|glab|git|rm)\b`): `docker run --rm` and `git status` ask the guard; a cheap superset, the guard decides (assumed).
+- Q: (spec-reviewer) W1404 against which copy? → A: the working tree of `~/gitrepos/libretto-automata`, which was on
+  `main` a6151ef, clean, at sync time; the kept two files get W1405 (assumed).
+- Q: (spec-reviewer) W1400 restated W29 and «writes on every bundle» had no failing run? → A: the `agentArgv` part is
+  dropped (W29 owns it); the write is named as a ceiling: seen in the sync (rerunning the script left no diff) (assumed).
+- Q: (spec-reviewer) nothing proves a real Claude Code loads `hooks/hooks.json`? → A: ceiling named in W1400 and an
+  untested line in CLAUDE.md; the video's fake claude runs both registered commands as the docs say Claude Code does (assumed).
+- Q: (spec-reviewer) a person who ran `libretto guard install` too? → A: two identical refusals; accepted, out (assumed).
+- Q: (spec-reviewer) the QA agent's blocks? → A: refused by the plugin, not shown on the work (it has no Atril hook,
+  W29 `hooks: false`); out (assumed).
+- Q: tests touch the real `libretto`? → A: no: a fake `libretto` script on a temp PATH or in a temp plugin root
+  (assumed). The real binary is driven only in the proof video, against a fake `gh` that is never reached for
+  `gh pr create`. Every test file gets a silent fake first on PATH (`test/setup.ts`), so Atril's hook never reaches the
+  person's own CLI; a tree where `pnpm dist` built `resources/libretto/bin` would run that bundled one instead
+  (accepted: its push rule reads no forge in a test repo without `origin`).
+
 | A custom ESLint plugin for every rule | the repo scans read Markdown, CSS and hooks, not only TS; `no-restricted-syntax` already covers what fits |
 | stylelint for colours | a new dependency for one rule a 30-line scan holds |
 | Tests in pre-commit | minutes per commit under git load |
@@ -4720,11 +4920,12 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W20** If the usage cannot be read and there is no earlier good read, then the footer shall show one sentence per cause — no Claude Code session in the keychain or credentials unreadable, token rejected (401), too many requests (429), no network or no answer, any other status or an unreadable body — that names neither `api.anthropic.com` nor a status code; a button «Abrir Claude Code» for the keychain and token causes, which opens Terminal running `claude`, and «Volver a comprobar» for the rest, which reads the usage again; and the technical reason (the status code, or the failing step) only inside a folded «Ver detalle»; if opening Terminal fails, the footer shall show that reason in place of the sentence. After a good read, W37 holds for every cause: the last values stay with their age. The footer test asserts the text outside the `<details>` element, one case per cause in the main test.
   Proof: src/main/usage.test.ts each failure says what happened with its fix and detail apart
   Proof: src/renderer/footer.test.ts usage error shows its fix and folds the detail
-- **W21** If git, tmux, claude or jira is missing or fails its version command — `-V`
+- **W21** If git, tmux, claude, jira or libretto is missing or fails its version command — `-V`
   for tmux, `version` for jira, `--version` for the rest — then Atril shall
   name it with its install command — git `xcode-select --install`, tmux `brew install tmux`,
   claude `curl -fsSL https://claude.ai/install.sh | bash`,
-  jira `brew install ankitpokhrel/jira-cli/jira-cli` — and keep the rest of the app working.
+  jira `brew install ankitpokhrel/jira-cli/jira-cli`,
+  libretto `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto` — and keep the rest of the app working. The doctor lists the five in that order.
   Proof: src/main/doctor.test.ts names each missing tool with its install command
 - **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives, and `⌘J` shall open a folded panel (W521) first, by setting `panel-open` whatever the width (the class only has an effect below 1240 px), and then focus its first control — and every state colour shall carry a text label.
   Proof: src/renderer/a11y.test.ts the J shortcut opens a folded Libretto panel before it takes focus
@@ -4786,8 +4987,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **A2** When PreToolUse reports Read, Edit, Write, Bash, Grep/Glob or Task, the line shall
   read «Leyendo <file>», «Editando <file>», «Escribiendo <file>», «Ejecutando <first 60 chars of
   the command>», «Buscando <pattern>» or «Lanzando un subagente: <first 80 characters of the
-  description>»; any other
-  tool shall show its name.
+  description>», except a Bash call W1402 reads as blocked; any other tool shall show its name.
   Proof: src/main/activity.test.ts summarises each tool
 - **A3** If `PostToolUseFailure` reports a Bash command, or `PostToolUse` reports a Bash command that failed — a non-zero exit code, an error or
   an interruption in the tool response — then the line shall read «✗ <first 60 chars> falló».
@@ -5153,8 +5353,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `entitlementsInherit` at `build/entitlements.mac.plist` (holding `allow-jit`, `allow-unsigned-executable-memory`
   and `disable-library-validation`), `notarize: false`, and `identity` equal to `ATRIL_SIGN_IDENTITY` when set and
   `"-"` when not; `package.json` shall pin `electron-builder` to an exact version and its `dist` script shall run
-  `electron-vite build` then `electron-builder`. One test holds a case per clause; it proves the config text, never
-  a built app.
+  `node scripts/build-libretto-bin.mjs`, then `electron-vite build`, then `electron-builder` (W1140). One test holds a
+  case per clause; it proves the config text, never a built app.
   Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
 - **W99** When packaged, `resourcesDir()` shall return `process.resourcesPath`, and in dev the repo's `resources/`;
   and every file the main process joins onto `resourcesDir()` (`claude-hook.mjs`, `libretto/`), and every
@@ -5292,10 +5492,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Shell PATH (login-path, 11 nov 2026)
 
-- **W128** When Atril starts, main shall set its PATH, before the doctor or any agent runs, to the PATH printed by the person's `$SHELL -ilc` between two markers, then `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and the PATH it was launched with, each folder once, in that order; if the shell fails, prints no markers or has not answered in 3 s, then the same list without the shell's part.
+- **W128** When Atril starts, main shall set its PATH, before the doctor or any agent runs, to the PATH printed by the person's `$SHELL -ilc` between two markers, then `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and the PATH it was launched with, each folder once, in that order; if the shell fails, prints no markers or has not answered in 3 s, then the same list without the shell's part. Then W1141 puts the bundled Libretto folder in front when it exists.
   Proof: src/main/login-path.test.ts the shell's path comes first and nothing repeats
   Proof: src/main/login-path.test.ts a silent or slow shell still adds the usual folders
-
 ### Copy with changes (dirty-copy, 11 nov 2026)
 
 - **W129** When opening is asked with `worktree: true`, Atril shall open that workspace as a worktree even for an `in-place` repo, leave the main checkout's branch and files as they were, and keep the repo's mode.
@@ -5982,11 +6181,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts the spec check waits while it runs
 - **W962** When the person picks another repo, the window shall drop the previous result and show no answer of a check still running for the old repo. Ceiling: one test holds both cases.
   Proof: src/renderer/libretto.test.ts the spec check forgets on another repo
-- **W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep`, any other name outside the doctor's four and `rg` still being refused.
+- **W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep`, any other name outside the doctor's five and `rg` still being refused.
   Proof: src/main/doctor.test.ts rg installs from Terminal
-- **W963** The doctor's tool list shall stay git, tmux, claude and jira.
+- **W963** The doctor's tool list shall stay git, tmux, claude, jira and libretto.
   Proof: src/main/doctor.test.ts rg is not a doctor row
-
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
 - **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause.
@@ -6145,6 +6343,77 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1138** `launch({ root, seed, spawn, attach, exec })` shall check the fake shell first, call `seed(home, socket)`, and then spawn `pnpm -s dev` in `root` as a new process group with `ATRIL_HOME` a new temp folder, `ATRIL_TMUX_SOCKET` starting `atril-rec-`, `ATRIL_CDP_PORT` from 40000 to 59999, `ATRIL_LAUNCH_TOKEN` 32 characters of `A-Za-z0-9_-` and `SHELL` the fake shell, retrying `attach(port, token)` (by default `attachVerified`) until it answers a page or 90 s pass, then wait `settleMs` (3 s), close that connection and attach once more (the dev window can reload once while Vite settles, leaving the first page dead); if the child exits first, then `launch` shall reject at once naming its exit code and the last lines of its output (kept in `<home>/dev.log`), and after 90 s it shall reject, having stopped the child. Its `stop()` shall signal the spawned process group, run `pkill -f <root>/node_modules` and `tmux -L <socket> kill-server`, and nothing else that ends processes. `record(page, out, drive)` shall start `Page.startScreencast` on a CDP session of `page`, write each frame's JPEG to a new temp folder with its `metadata.timestamp`, acknowledge every frame, run `drive(page)`, take `end` as the time (epoch seconds) the drive returned, stop the screencast even when `drive` throws (rethrowing it after), and only after a drive that did not throw run ffmpeg with `ffmpegArgs`, answering `{ mp4, gif }`, and remove the temp folder either way. Ceiling: one test holds a case per clause.
   Proof: scripts/cdp-record.test.ts launch starts a dev atril only inside the safe setup
   Proof: scripts/cdp-record.test.ts record acks frames stops on failure and encodes
+
+### Libretto CLI bundled with Atril (bundle-libretto-cli, 17 dic 2026)
+
+- **W1140** `scripts/build-libretto-bin.mjs [--out <dir>]` shall build Libretto's CLI from `$LIBRETTO_SRC`, else
+  `~/gitrepos/libretto-automata`, by running, for each arch in `electron-builder.config.cjs`'s `mac.target`
+  (deduplicated, `x64` mapped to Go's `amd64`), `make -C <source> build BIN=<stage>/libretto-<goarch>` with `GOOS=darwin`,
+  `GOARCH=<goarch>` and `CGO_ENABLED=0`; then put that one file, or `lipo -create -output` of two or more, at
+  `<out>/libretto-automata` (default `<repo>/resources/libretto/bin`) and write `<out>/libretto`, an `sh` wrapper that
+  runs `<out>/libretto-automata` with every argument and `LIBRETTO_ROOT` set to `<out>`'s parent unless already set;
+  both files mode 0755. If the source folder has no `Makefile` or `go` is not on PATH, it shall exit non-zero naming
+  which, before building anything.
+  Proof: scripts/build-libretto-bin.test.ts the build plan follows the mac targets
+  Proof: scripts/build-libretto-bin.test.ts the wrapper runs the binary beside it with the payload as root
+  Proof: scripts/build-libretto-bin.test.ts a missing source or go stops before building
+  Proof: scripts/build-libretto-bin.test.ts run directly it reads LIBRETTO_SRC and exits non-zero on a missing source
+- **W1145** `.gitignore` shall ignore `resources/libretto/bin/`, and `clearPayload(out)` in `scripts/bundle-libretto.mjs`
+  (what it runs before copying the payload) shall remove every entry of `out` but `bin`.
+  Proof: src/main/packaging.test.ts the bundled libretto is built at package time and never committed
+  Proof: scripts/build-libretto-bin.test.ts rewriting the payload keeps the built cli
+- **W1141** When `<bin>/libretto` exists, `useBundledLibretto(env, bin)` shall put `<bin>` first on `env.PATH` (any other
+  copy of it removed) and change nothing else in `env`; main calls it on `process.env` with
+  `join(librettoDir(), 'bin')` right after W128's `loginPath`, so a `run('libretto', …)` runs the bundled file even
+  when another `libretto` is on the login PATH. Ceiling: the call in `index.ts` is seen in the real-app video (the
+  session's `command -v libretto`), not in a unit test.
+  Proof: src/main/login-path.test.ts a bundled libretto runs before the one on the PATH
+- **W1142** If `<bin>/libretto` does not exist, `useBundledLibretto` shall leave `env` as it was, so a
+  `run('libretto', …)` runs the login PATH's.
+  Proof: src/main/login-path.test.ts without a bundled libretto the one on the PATH runs
+- **W1143** With no bundled and no PATH `libretto`, the doctor's `libretto` row shall be `ok: false` with a `problem` and
+  W21's install, and `installTool('libretto')` shall open that command in Terminal as W70 does.
+  Proof: src/main/doctor.test.ts a missing libretto is a doctor problem with its install command
+- **W1144** An agent pane started by `newSession` and a pane started by `splitCommand` shall run with Atril's
+  `process.env.PATH`, even on a tmux server that started earlier with another PATH, so `command -v libretto` inside
+  both answers the bundled file once W1141 ran. Ceiling: tmux's own behaviour (a pane takes the requesting client's
+  environment), seen on tmux 3.7b; the test is a guard that passed before this change.
+  Proof: src/main/tmux.test.ts a session sees the bundled libretto first on an older server
+
+### Session guard (session-guard, 17 dic 2026)
+
+- **W1400** The bundled plugin shall carry `hooks/hooks.json` holding exactly `{"hooks": {"PreToolUse": [{"matcher":
+  "Bash", "hooks": [{"type": "command", "command": GUARD_COMMAND}]}]}}`, equal to what `bundle-libretto.mjs` exports
+  and writes, so every `claude --plugin-dir <resources>/libretto` session Atril starts (W29) runs the guard on each
+  Bash call. Ceiling: the test holds the committed file and the constant; the script writing it is seen in the sync
+  (a rerun leaves no diff); a real Claude Code loading it is on the untested list.
+  Proof: src/main/libretto-bundle.test.ts the bundled plugin registers the libretto guard
+- **W1401** When the guard command runs with a hook payload on stdin, it shall run `${CLAUDE_PLUGIN_ROOT}/bin/libretto
+  guard` when that file is executable, else the first `libretto` on PATH, passing stdin through and the guard's
+  stderr out; it shall exit 2 when that `libretto` exits 2, and 0 for any other exit or when no `libretto` exists.
+  Proof: src/main/libretto-bundle.test.ts the guard command blocks only when libretto says so
+  Proof: src/main/libretto-bundle.test.ts the guard command prefers the bundled libretto
+- **W1402** When PreToolUse reports a Bash command whose text holds `gh`, `glab`, `git` or `rm` as a whole word and the hook's
+  `libretto` (W1401's order, `<resources>/libretto` as the plugin root) answers `guard` for that payload with exit 2
+  within 5 s, the activity line shall read «Bloqueado: la MR no lleva vídeo de prueba» when its stderr mentions
+  `## Demo`, else «Bloqueado: borraría un cambio sin commit», kind `fail`, in place of A2's «Ejecutando …»; any other
+  answer, a timeout or no `libretto` leaves A2's line; any other command never runs `libretto`.
+  Proof: src/main/activity.test.ts a blocked request reaches the work as a block
+  Proof: src/main/activity.test.ts a command the guard lets through keeps its line
+- **W1403** The activity feed shall show «Bloqueado: la MR no lleva vídeo de prueba» and «Bloqueado: borraría un
+  cambio sin commit» in English as «Blocked: the MR has no proof video» and «Blocked: it would delete an uncommitted
+  change».
+  Proof: src/main/activity.test.ts the block lines are localised
+- **W1404** The five payload files `skills/retro/SKILL.md`, `skills/record-work/SKILL.md`,
+  `skills/record-work/forge.md`, `skills/build-and-check/SKILL.md` and `skills/write-spec/SKILL.md` shall be
+  byte-identical to Libretto's copy when the maintainer's checkout is present.
+  Proof: src/main/libretto-bundle.test.ts the synced skills match libretto
+- **W1405** The bundled `skills/find-work/tracker.md` shall use the example key `WEB-1234`, and the bundled
+  `skills/review-work/SKILL.md` shall carry Atril's `## Review findings` section.
+  Proof: src/main/libretto-bundle.test.ts the bundle keeps atril's own two payload files
+- **W1406** If W1402 reads a PreToolUse Bash call as blocked, then the hook shall not print W59's `ask` for it, even in
+  an automatic work; a call it lets through still gets the `ask` as before.
+  Proof: src/main/agent.test.ts a request the guard refuses is not asked about
 
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 

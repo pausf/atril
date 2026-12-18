@@ -5,6 +5,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 export const SLOW = [
   'evals/fixtures.test.ts',
   'evals/run.test.ts',
+  'scripts/build-libretto-bin.test.ts',
   'scripts/cdp-record.test.ts',
   'scripts/check.test.ts',
   'scripts/land.test.ts',
@@ -29,7 +30,10 @@ export const SLOW = [
   'src/main/harness.test.ts',
   'src/main/history.test.ts',
   'src/main/jira/start.test.ts',
+  'src/main/libretto-bundle.test.ts',
   'src/main/libretto.test.ts',
+  'src/main/login-path.test.ts',
+  'src/main/packaging.test.ts',
   'src/main/pause.test.ts',
   'src/main/qa-publish.test.ts',
   'src/main/qa-report.test.ts',

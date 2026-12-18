@@ -35,6 +35,7 @@
   ["src/main/agent.test.ts", "automatic mode", "the hook ignores a push inside a quoted string"],
   ["src/main/agent.test.ts", "automatic mode", "the hook still asks for a real push around heredocs and quotes"],
   ["src/main/agent.test.ts", "automatic mode", "the hook asks before an automatic push"],
+  ["src/main/agent.test.ts", "automatic mode", "a request the guard refuses is not asked about"],
   ["src/main/agent.test.ts", "automatic mode", "the hook stays silent without the marker"],
   ["src/main/agent.test.ts", "subagents hook", "lessons are pointed out only when the repo keeps them"],
   ["src/main/status-answers.test.ts", "answers", "each answer shape sends its own keys"],

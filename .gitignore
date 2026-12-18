@@ -12,3 +12,5 @@ bocetos/
 
 # mutation testing reports and sandbox (pnpm mutate)
 .mutation/
+# built at package time by scripts/build-libretto-bin.mjs
+resources/libretto/bin/

@@ -14,7 +14,7 @@
     "check:fast": "node scripts/check.mjs --fast",
     "lint": "eslint .",
     "mutate": "node scripts/mutate.mjs",
-    "dist": "electron-vite build && electron-builder --mac",
+    "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
     "prepare": "git config core.hooksPath .githooks"
   },

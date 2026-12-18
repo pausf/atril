@@ -1154,6 +1154,39 @@ Check: none — clean review, noted wiring untested by design
 The cold spec review found every scan would have caught its own test file (it names the strings it hunts), `index.ts`'s ceiling depending on how lines are counted, and colours inside `@media` left undefined. Settled in the decision log before code: the scans skip `rules.test.ts`, lines are newlines, at-rules are descended into.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/renderer/theme.test.ts «colour literals live only in the token blocks»
 
+
+## 2026-12-17 · bundle-libretto-cli · 4→5
+spec-reviewer: W1140 rested four promises on two proofs and changed W98's pinned `dist` string without amending it; an env-wide `LIBRETTO_ROOT` would have reached the person's own CLI in split panes; the install command put the binary in `~/go/bin`, which W128's PATH never holds, so «Instalar» would fix nothing; W21/W70/W128 and init-libretto's «bundles no binary» were contradicted, not amended. Settled: a wrapper carries the root only with the bundled binary, the install links into `~/.local/bin`, amended criteria. Rule: a new tool row checks that its install lands on a folder W128 puts on PATH.
+Check: src/main/doctor.test.ts «a missing libretto is a doctor problem with its install command»
+
+## 2026-12-17 · bundle-libretto-cli · 6
+The planned `tmux new-session -e PATH=…` was unnecessary: on tmux 3.7b a pane made by `new-session`, `respawn-pane` or `split-window` from outside tmux takes the requesting client's PATH, not the server's global one (tried by hand before writing code). The session test passed with no code and stays as a guard. Rule: before fixing an environment «leak», reproduce it with a two-line shell experiment.
+Check: src/main/tmux.test.ts «a session sees the bundled libretto first on an older server»
+
+## 2026-12-17 · bundle-libretto-cli · 6→7
+work-reviewer: the script's direct-run block (the `LIBRETTO_SRC` override and the exit code) had no proof, and «never committed» was only a `.gitignore` line, true even for an already tracked file. Added a run of the script as a process and a `git ls-files` assertion. The Approach still promised the dropped `-e`. Rule: a script's `if (main)` block is code too: one test runs it as a process.
+Check: scripts/build-libretto-bin.test.ts «run directly it reads LIBRETTO_SRC and exits non-zero on a missing source»
+
+## 2026-12-17 · bundle-libretto-cli · real app
+A reopened work's pane (fake claude on the recipe's fake shell, on a tmux server started earlier with `/usr/bin:/bin`) printed `command -v libretto` → `resources/libretto/bin/libretto`, ahead of Pau's own `~/.local/bin/libretto` in `which -a`. Hiding `footer.foot` with `page.addStyleTag` keeps the real quota out of the video without cropping.
+Check: none — an observation from driving the real app with Pau's own libretto on his PATH; no test can hold his machine's setup
+
+## 2026-12-17 · session-guard · 4→5
+spec-reviewer: W1402 replaced A2's line without amending A2; in an automatic work Atril's own hook would have asked the person about a `gh pr create` the guard refuses in the same instant (W59 vs the guard); a `fail` block line silently feeds W292's repeat memory; the bundle test restated W29. Settled: A2 amended, no `ask` for a refused call (W1406), the W292 effect stated. Rule: a new verdict on a hook event names every other output the same hook already writes for that event.
+Check: src/main/agent.test.ts «a request the guard refuses is not asked about»
+
+## 2026-12-17 · session-guard · 6
+Making Atril's hook ask `libretto` put every test file one PATH lookup away from Pau's own CLI, and a global fake in `test/setup.ts` that answered everything turned `it.runIf(libretto --help)` on and broke the real-init test. The fake answers only `guard` and hands other subcommands to the next `libretto` on PATH with its own folder removed. Rule: a test double put on PATH for every file forwards what it does not fake.
+Check: src/main/libretto.test.ts «the real libretto init bootstraps a temp repo»
+
+## 2026-12-17 · session-guard · real app
+The first recording's hooks wrote `activity/` and `state/` files into Pau's real `~/.atril`: the seed started the recipe's tmux server from the drive script, whose env has no `ATRIL_HOME`, so the agent pane (and every hook it fires) fell back to `~/.atril`. Earlier videos fired no hook and never showed it. Removed the two files (an id no real work has); the seed now starts the server with `ATRIL_HOME` and `ATRIL_TMUX_SOCKET`, and the fake claude refuses to fire hooks without `ATRIL_HOME`. Rule: a recording whose fake agent fires hooks starts its tmux server with the temp `ATRIL_HOME` in its env.
+Check: none — the seed is the caller's code in a scratch drive script; `launch()` in scripts/cdp-record.mjs does not start the server
+
+## 2026-12-17 · session-guard · 6→7
+work-reviewer: every cited proof passed; it flagged the W1400 untested line and the lessons still uncommitted (they land in the landing commit) and the «a rerun leaves no diff» ceiling as unverified by it. Rerun by hand: `bundle-libretto.mjs main` rewrote only the two files Atril keeps (restored with `git checkout`), `hooks/hooks.json` unchanged. Rule: a ceiling a reviewer cannot run is rerun by the builder and its output named.
+Check: src/main/libretto-bundle.test.ts «the bundle keeps atril's own two payload files»
+
 ## 2026-12-17 · corrections-as-checks · 6→7
 The work-reviewer slipped past W1309 with `execSync("screencapture …")` and a double-quoted `"tmux"`, and past W1308 with an untracked hook: a scan that matches one spelling is prose with a regex. Fixed: any line naming screencapture needs `-l`, both quote styles count, hooks and tests are read from disk (each mutation seen red). Two lesson links pointed at a test that guards a neighbour of the lesson; now `none` with the reason.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/main/rules.test.ts «nothing automatic starts the evals»
@@ -1213,3 +1246,7 @@ Check: none — measurement setup outside the repo's code
 ## 2026-12-18 · prune-tests · 4→5
 The search for redundant tests (a subset scan of `expect` lines over 928 tests in 180 files, plus a read of the pure-module tests) found one candidate, `src/main/ui.test.ts` «starts with the tutorial pending and the automatic theme», and its removal left all 181 mutants of `ui.ts` with the same status. spec-reviewer: it is still the only whole-object assertion on `readUi`'s missing-file path (the first launch, where the tutorial must show); Stryker makes a single `{}` mutant there, killed by the corrupt-file test's `.theme` check, so a catch branch returning `tutorialSeen: true` would pass every remaining test. Kept; nothing removed, the change closed without landing a criterion. Rule: mutation equality is necessary, not sufficient, to call a test redundant: the covering test must assert the same fields on the same path, read in the code, not inferred from the mutant list.
 Check: none — a judgment about test coverage; the search and the reasons are here, not in code
+
+## 2026-12-18 · session-guard · merge
+Re-syncing the payload with `node scripts/bundle-libretto.mjs main` while merging overwrote Atril's own `find-work/tracker.md` and `review-work/SKILL.md` with Libretto's, and Libretto's tracker carries a real work identifier into a public repo. The bundle test caught it; both files were restored from the branch. Rule: after a payload sync, run the bundle tests and the identifier scan before staging.
+Check: src/main/libretto-bundle.test.ts «the bundle keeps atril's own two payload files»

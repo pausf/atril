@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`faster-slow-tests` (W1330–W1333): slowest test files split, no title lost; before, `test-teardown`.
+`faster-slow-tests` (W1330–W1333): slowest test files split, no title lost.
 
 ## Next
 
@@ -27,11 +27,11 @@ below point at files on Pau's disk, not in the repo.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
-- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto` included.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
-- Proof video (W1130): a real MR description with a forge video upload under «Demo».
+- A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).
 
 ## Working rules
 
@@ -42,9 +42,9 @@ below point at files on Pau's disk, not in the repo.
 - **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
   each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
 - **Gates:** `pnpm check` (typecheck, lint, all tests, in parallel) before each commit, behind an `if` that refuses a red
-  commit; inner loop `pnpm check:fast` (no test that spawns: those go in `SLOW`, `vitest.config.ts`). The pre-commit
-  hook runs typecheck and lint. Logic changes also pass `pnpm mutate` (changed lines, ≥ 80% per file; survivors
-  killed or in `.agents/mutation-allowlist.md`).
+  commit; inner loop `pnpm check:fast` (spawning tests go in `SLOW`, `vitest.config.ts`). The pre-commit
+  hook runs typecheck and lint. Logic changes pass `pnpm mutate` (≥ 80% per changed file; survivors killed
+  or in `.agents/mutation-allowlist.md`).
 - **Enforced, not written:** `.githooks/pre-push` refuses a push that carries a work identifier (the list is
   `~/.config/atril/work-identifiers.txt`, outside the repo: never copy it here; use example names shop-web, WEB, SHOP,
   PF, OPS, acme). `pnpm build` is denied by the PreToolUse guard registered in `.claude/settings.json`.
@@ -63,7 +63,7 @@ below point at files on Pau's disk, not in the repo.
   the doubles folder (`fakeShell` in `scripts/cdp-record.mjs`), else the real one spends quota.
 - **Recording recipe** (the MR's `## Demo` videos): functional with
   `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
-  drive)`: mp4 + gif); terminal of the gates and `pnpm mutate` with `libretto proof record --out x.mp4 -- bash -c '…'`.
+  drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
   Where each screen, shortcut and selector is: `.agents/user-map.md`. `ffprobe` both.
 - **Errors:** never a bare "error 500". Say what happened, what you can't do because of it, and one button that fixes
   it (Terminal with the command, token page, Settings, "Check again"); the code only under a folded "See detail". Catalog: `bocetos/errores.html`.

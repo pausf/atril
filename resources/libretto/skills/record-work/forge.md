@@ -79,6 +79,30 @@ branch as work in flight when it had already been merged and tagged, because loc
 was seven commits behind. The reading was wrong, it was reported as fact, and the
 correction cost a round trip.
 
+## Then remove the worktrees the push made safe
+
+Still on the yes path, from the base branch: remove every linked worktree the push made safe,
+so they do not pile up — in Orca's sidebar or on disk. A worktree is safe when all five hold,
+each one git command:
+
+- it is linked — not the main checkout — and not the one this session runs in
+  (`git rev-parse --show-toplevel`)
+- its branch is not the base
+- its branch has work of its own: `git rev-list --count <base>..<branch>` is above zero
+- all of that work was just pushed: `git merge-base --is-ancestor <branch> <remote>/<pushed-branch>`
+- its tree is clean: `git -C <path> status --porcelain` prints nothing
+
+List them from `git worktree list --porcelain`. Then, for each, resolve the Orca executable
+the way `build-and-check` does — never bare `orca` on Linux — and ask Orca about that one path,
+never scan its list, which is capped: if `<orca> worktree show --worktree path:<path> --json`
+answers `"ok": true`, run `<orca> worktree rm --worktree path:<path>`; otherwise `git worktree remove <path>`.
+One `git worktree prune` after the git removals. The branch stays, for the same reason the
+feature branch does — and an older Orca host may follow its own branch policy, so after an
+Orca removal check `git branch --list <branch>` and report a branch that went.
+
+A dirty worktree is reported and left. Never `--force`: an uncommitted change in a worktree
+is work that exists nowhere else, and deleting it is not bookkeeping. The current worktree
+is never a candidate — `orca worktree rm` stops the session inside the workspace it removes.
 ## Last of all, under `/libretto-attacca`: the bump
 
 **This is the only question an unattended run asks, and it is the last thing that
@@ -184,10 +208,12 @@ Two kinds, the functional video first:
 | Kind | When | What it shows |
 |---|---|---|
 | **functional video** | whenever the change has behaviour a user can see — a UI, a CLI's output, an API answer | the real app doing what the spec's criteria say, recorded with the project's own recipe (`skills/build-and-check/`) |
-| **terminal video** | always, including a change with no runnable surface | the change's `Proof:` commands and the project's gates going green, chained in one `bash -c '… && …'` so the first red ends it on screen |
+| **terminal video** | always, including a change with no runnable surface | the change's `Proof:` commands and the project's gates going green — and, where the project declares a mutation command and the change touches logic, its run on the touched files with the score — chained in one `bash -c '… && …'` so the first red ends it on screen |
 
 A CLI change gets both: the functional video runs the feature's own commands, the terminal
-one the gates. A change that is only prose — a skill, a doc — gets the terminal one alone.
+one the gates. Where the project names a playbook, the terminal video is its `Record:` line
+with `<Gates>` filled from `Gates:` — the order the gates run in — and, for logic, the
+filled `Mutation:` chained after. A change that is only prose — a skill, a doc — gets the terminal one alone.
 
 `libretto proof record --out <name>.mp4 -- <cmd…>` records a terminal run as mp4 + gif,
 and exits non-zero when the recorded command did; `libretto proof host <file…>` uploads
@@ -197,6 +223,16 @@ video, not the tool.
 
 **The description opens with a `## Demo` section**: the videos first, one line under each
 naming the criterion it shows. Then the rest of the description below.
+
+**`proof host` deletes the files it hosted** once every upload succeeded — the copy that
+matters is on the forge — so record into a temporary directory (`$TMPDIR`), never inside
+the repository; `--keep` keeps them, and a failed upload deletes nothing and names the file.
+
+**Where the guard is installed, this rule is enforced, not only stated.** `libretto guard
+install` adds a Claude Code PreToolUse hook that refuses `gh pr create` / `glab mr create`
+without a `## Demo` section linking a video, an edit that drops it, and a push to a branch
+whose open request lacks it. It is the user's to install; a refusal from it is this rule
+arriving, never a reason to route around it.
 
 **No video, no request.** Say which video is missing and why — no recipe, the app would not
 start, the recorder failed — and stop on the branch. Under `/libretto-attacca` this is the
