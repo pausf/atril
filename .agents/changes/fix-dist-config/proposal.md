@@ -2,6 +2,7 @@
 
 Tracker: none
 Targets: workspaces
+Durable decisions: none
 
 ## Ask (verbatim)
 
@@ -20,6 +21,7 @@ A bug: something already built (`pnpm dist`, spec workspaces «Packaging») beha
 - Q: Where does the proof live: a new test file or the existing packaging test? → A: the existing `src/main/packaging.test.ts` — its last assertion already pins the old script string, so it is amended, not duplicated (assumed). If wrong: move the case to a new file; nothing else changes.
 - Q: Pin the whole script string, or only that `--config electron-builder.config.cjs` is present? → A: only the flag with its value, so a later `--arm64` or reordering does not fail it (assumed). If wrong: tighten to the exact string.
 - Q: Prove the packed file list by running `pnpm dist`? → A: no, the ask forbids `pnpm dist` and `pnpm build`; the config's `files` is already pinned by the existing test and the missing link is only the flag (assumed).
+- Q: Fork — pass the config by flag, rename it to a name electron-builder detects, or move it into package.json `build`? → A: the flag, as the ask says (assumed). If wrong: renaming to `electron-builder.config.js`-style detected name would need the identity fallback re-proved; `build` in package.json loses the JS fallback.
 
 ## Outcomes
 
@@ -55,3 +57,43 @@ Out, named:
 
 - **W1127** When `pnpm dist` runs, the `dist` script shall pass `--config electron-builder.config.cjs` to electron-builder, so the config's `files` list is the one applied.
   Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
+
+## Approach
+
+### Summary
+
+Add `--config electron-builder.config.cjs` to the `dist` script and make the packaging test pin it.
+
+### Technical context
+
+pnpm scripts in `package.json`; electron-builder 26.18.0; vitest in `src/main/packaging.test.ts`. Blast radius: 2 files (`package.json`, `src/main/packaging.test.ts`) plus this change folder. Gates: typecheck, lint, test.
+
+### The approach
+
+Red first: replace the last assertion of the packaging test (`scripts.dist` equals the old string) with one that the script matches `/electron-builder\b.*--config electron-builder\.config\.cjs/` and still starts `electron-vite build`; run it, see it fail. Then edit the script to `electron-vite build && electron-builder --mac --config electron-builder.config.cjs`; see it green.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| Rename the config to an auto-detected name | the `.cjs` name was chosen so the identity falls back to ad-hoc in JS; a rename changes the file the whole packaging spec cites |
+| `build` key in package.json | JSON cannot express the ad-hoc fallback |
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| The flag is present but the path is wrong | the test loads the same path the script names (`electron-builder.config.cjs` at the repo root, already read by `loadConfig`) |
+| The real packed file list is never observed | not mitigated here: building is forbidden; the person's next `pnpm dist` is the check, reported as untested |
+
+### Validation and rollback
+
+`pnpm -s test` on `packaging.test.ts`; the amended assertion must be seen red against the old script before the edit. One revert, nothing migrates.
+
+### Complexity deliberately kept
+
+None.
+
+## Checklist
+
+- [ ] the packaging test pins `--config electron-builder.config.cjs` (seen red), and the `dist` script passes it (green) · Closes: W1127
