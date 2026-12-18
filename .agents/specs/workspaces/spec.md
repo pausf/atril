@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/cdp-record.mjs scripts/cdp-record.test.ts scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -583,6 +583,11 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - The Libretto screen shows the selected repo's lessons, grouped by the seam each lesson names, each group folded with its count.
 - «Retro» opens a new work whose agent runs `/libretto:libretto-retro` over those lessons, and only when pressed.
 - A repo with no lessons, or an empty ledger, says so in one line and offers no Retro.
+
+### Proof video (proof-video, 17 dic 2026)
+
+- A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`: `launch()` starts a dev Atril inside the safe setup (temp `ATRIL_HOME`, its own tmux socket, an unlikely CDP port with a fresh token, a fake `SHELL` whose login PATH starts with a fake `claude`) and attaches with `attachVerified`; `record()` turns the page's screencast frames into the two files with their real timing; `stop()` ends the process group it spawned, then any dev Atril left running from that checkout (`pkill -f <root>/node_modules`, as `CLAUDE.md` asks) and its own tmux socket: one recording per checkout at a time.
+- `CLAUDE.md` says how in a short «Functional video» section, the one Libretto's proof rule points agents at.
 
 ## Scope boundaries
 
@@ -1281,6 +1286,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** writing or editing lessons from Atril; marking an entry resolved by hand; summarising lessons with a model; counting lessons on the repo buttons (W111); a lessons view in the work screen or the flow panel; renaming the bundled command; the `reviewer-findings` change.
 
+### Proof video (proof-video, 17 dic 2026)
+
+**In:** `scripts/cdp-record.mjs` (new), `scripts/cdp-record.test.ts` (new), `CLAUDE.md` (the «Recording recipe», «Last landed», and condensing other rules to stay under `harness.test.ts`'s 7000 bytes), this spec's `Governs:` line gains `scripts/cdp-record.mjs scripts/cdp-record.test.ts`.
+
+**Out:** a CLI wrapper (each drive is its own Playwright lines); terminal recordings (Libretto's `libretto proof record`); uploading the video (Libretto's `libretto proof host`, or the forge's own upload); audio; recording anything but Atril's own page.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1769,6 +1780,12 @@ Texts through `t()`.
 - Errors are a `Problem` (W653's shape: what happened, what it stops, one fix, the detail folded).
 - Zero quota: reading the ledger is a file read; the only Claude call is the work «Retro» starts.
 - W175: a lessons file behind a link is not read.
+
+### Proof video (proof-video, 17 dic 2026)
+
+- Never Pau's `~/.atril`, default tmux server or real repos; never the real `claude` (W-rules on fakes in `CLAUDE.md`).
+- `attachVerified` is the only way to the page (W328, W329); never raw `connectOverCDP`, never `screencapture`.
+- ffmpeg is `$FFMPEG`, else `/opt/homebrew/bin/ffmpeg`.
 
 ## Prior decisions
 
@@ -4415,6 +4432,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) Retro stays disabled, and a late answer jumps, after switching repo? → A: yes; a counter bumped on each repo change drops the late answer and the busy flag resets (seen red without it) (assumed).
 - Q: (work-reviewer) a Retro refusal never clears? → A: it clears whenever the queue is read again (assumed).
 
+### Proof video (proof-video, 17 dic 2026)
+
+- 2026-12-17: the recorder exports `launch` and `record`, not a CLI (assumed).
+- 2026-12-17: its tests inject `spawn`, `exec` and `attach` and never run ffmpeg or Electron; the real encode is proven by the change's real-app video and `ffprobe` (assumed).
+- 2026-12-17: `launch` takes a `seed(home, socket)` callback that writes the temp `ATRIL_HOME` (repos, works, tmux panes on its socket running the fake) before Atril starts (assumed).
+- 2026-12-17: `stop()` kills the spawned process group and then runs `pkill -f <root>/node_modules`, Pau's rule; a second dev Atril in the same checkout dies with it, so one recording per checkout (assumed). Spec-reviewer flagged «only what it started» against the pkill; the outcome now says what it ends.
+- 2026-12-17: frames are CDP `Page.startScreencast` JPEGs, each lasting until the next frame's timestamp, the last held 1 s, encoded through ffmpeg's concat demuxer (assumed). Screencast sends a frame only on change, so a fixed frame rate would compress the still parts.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5899,3 +5924,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts unreadable lessons read as a problem with try again
 - **W1087** The section's rules (`.lbles…`) in `styles.css` shall use only colour tokens.
   Proof: src/renderer/libretto.test.ts the lessons styles use only colour tokens
+
+### Proof video (proof-video, 17 dic 2026)
+
+- **W1136** `concatList(frames, end)` shall write, for frames `{ file, ts }` in seconds, one `file '<file>'` line and one `duration <d>` line per frame, `d` being the next frame's `ts` minus its own (at least 0.04) and, for the last, `max(end - ts, 1)`, followed by the last `file` line again (an empty list throws «no frames»); and `ffmpegArgs(list, out)` shall answer two argument lists, the first reading `-f concat -safe 0 -i <list>` and writing `<out>.mp4` as H.264 `yuv420p` with width and height rounded down to even, the second reading `<out>.mp4` and writing `<out>.gif` through `palettegen` and `paletteuse`. Ceiling: one test holds a case per clause.
+  Proof: scripts/cdp-record.test.ts frames last until the next one and encode to mp4 and gif
+- **W1137** `fakeShell(dir)` shall write `<dir>/doubles/claude` and `<dir>/shell`, both executable, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`.
+  Proof: scripts/cdp-record.test.ts the fake shell puts the fake claude first
+- **W1138** `launch({ root, seed, spawn, attach, exec })` shall check the fake shell first, call `seed(home, socket)`, and then spawn `pnpm -s dev` in `root` as a new process group with `ATRIL_HOME` a new temp folder, `ATRIL_TMUX_SOCKET` starting `atril-rec-`, `ATRIL_CDP_PORT` from 40000 to 59999, `ATRIL_LAUNCH_TOKEN` 32 characters of `A-Za-z0-9_-` and `SHELL` the fake shell, retrying `attach(port, token)` (by default `attachVerified`) until it answers a page or 90 s pass, then wait `settleMs` (3 s), close that connection and attach once more (the dev window can reload once while Vite settles, leaving the first page dead); if the child exits first, then `launch` shall reject at once naming its exit code and the last lines of its output (kept in `<home>/dev.log`), and after 90 s it shall reject, having stopped the child. Its `stop()` shall signal the spawned process group, run `pkill -f <root>/node_modules` and `tmux -L <socket> kill-server`, and nothing else that ends processes. `record(page, out, drive)` shall start `Page.startScreencast` on a CDP session of `page`, write each frame's JPEG to a new temp folder with its `metadata.timestamp`, acknowledge every frame, run `drive(page)`, take `end` as the time (epoch seconds) the drive returned, stop the screencast even when `drive` throws (rethrowing it after), and only after a drive that did not throw run ffmpeg with `ffmpegArgs`, answering `{ mp4, gif }`, and remove the temp folder either way. Ceiling: one test holds a case per clause.
+  Proof: scripts/cdp-record.test.ts launch starts a dev atril only inside the safe setup
+  Proof: scripts/cdp-record.test.ts record acks frames stops on failure and encodes

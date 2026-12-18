@@ -859,3 +859,13 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-17 · proof-video · 4→5
+spec-reviewer: the line hung from `LibrettoFlow`, whose early returns (no flow, `sin-libretto`) would hide it and whose tab switch would remount and ask the forge again; W174's 60-s listing made a just-opened MR read as none with no button to retry; `stop()` promised «only what it started» while running `pkill -f <root>/node_modules`. Settled: the line lives above the tabs, the press lists again, the outcome names what `stop()` ends. Rule: a section that costs a network call lives where tab and stage changes do not remount it.
+
+## 2026-12-17 · proof-video · real app
+A fresh worktree has no Electron binary (pnpm 11 skips build scripts) and node-pty built for Node, not Electron: `node node_modules/electron/install.js` and `pnpm -s run rebuild` once, or the terminal reads «No he podido abrir la terminal». A seeded tmux pane shows the Mac's host name in its status line: `set -g status off` on the socket before filming. The first attached page can die while Vite settles: attach again after 3 s. Late screencast frames after `stopScreencast` must be dropped before the folder goes. JPEG frames encode as `yuvj420p` unless the scale sets `out_range=tv`.
+
+## 2026-12-17 · proof-video · 6→7
+work-reviewer: nothing against the contract; it noted `CLAUDE.md` condensed beyond the recipe (the 7000-byte cap of `harness.test.ts`), the video living outside the checkout, and untested `index.ts` wiring (the real-app video drives it).
+

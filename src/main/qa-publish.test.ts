@@ -170,6 +170,20 @@ describe('qa to the mr', () => {
     expect(await qa.mrFor('nope0001')).toBeNull()
   })
 
+  it('a fresh ask lists the forges again', async () => {
+    seed('git@github.com:acme/shop-web.git')
+    const fresh = lists([item(OWN, 'acme/shop-web', BRANCH, '2026-11-10T10:00:00Z')])
+    const now = 1_000_000
+    const list = vi.fn(async () => fresh)
+    const qa = createQaPublish({ ...noPictures(), run, last: () => ({ at: now - 1_000, lists: lists([]) }), list, post: vi.fn(), now: () => now })
+    // A second-old listing without the MR is reused by a plain ask…
+    expect(await qa.mrFor(ID)).toBeNull()
+    expect(list).not.toHaveBeenCalled()
+    // …and skipped by a fresh one.
+    expect(await qa.mrFor(ID, true)).toEqual({ url: OWN })
+    expect(list).toHaveBeenCalledTimes(1)
+  })
+
   it('the qa summary reaches the mr as one comment', async () => {
     seed('https://github.com/acme/shop-web.git')
     const calls: Array<{ method: string; url: string; body: unknown }> = []

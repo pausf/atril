@@ -1004,6 +1004,8 @@ export interface NewTest {
 }
 /** W1124: the work's new test files, or why they could not be listed. */
 export type NewTests = { files: NewTest[] } | { error: string; detail: string }
+/** W1131: the work's open MR and whether its description has a «Demo» video; null without one. */
+export type ProofVideo = { url: string; forge: ForgeId; video: boolean } | { error: string; detail: string; fix?: NetFix | 'recheck' } | null
 
 export interface FlowDocs {
   change: string
@@ -1109,6 +1111,8 @@ export interface FlowApi {
   report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
   /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
   tests(workspaceId: string): Promise<NewTests | null>
+  /** W1131, W1132: `fresh` lists the forges again («Volver a comprobar»). */
+  proof(workspaceId: string, fresh: boolean): Promise<ProofVideo>
 }
 
 export interface UsageWindow {

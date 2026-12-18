@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`proof-video` (17 Dec, W1130–W1138): «La MR no lleva vídeo de prueba» on a work whose MR lacks a «Demo» video;
+`scripts/cdp-record.mjs` films the real app to mp4 + gif.
 
 ## Next
 
@@ -17,8 +17,7 @@ agent's transcript runs: red then green, only green, or red; none when no run na
 2. Goal: improve the idea, don't change it, so one person can run 3 tasks at once without losing focus.
    Queue: Libretto inside Atril (live code panel, QA screen per platform, questions in a bubble,
    better MRs); then the ★ ideas in `bocetos/ideas.html`.
-3. At the end: end-to-end QA of Atril itself (real app with Playwright, fake forges and Jira) and a guided
-   list for Pau with his real accounts (`bocetos/qa-final.html`).
+3. At the end: end-to-end QA of Atril (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
 
 ## Untested with real data
 
@@ -34,6 +33,7 @@ agent's transcript runs: red then green, only green, or red; none when no run na
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
 - `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
+- Proof video (W1130): a real MR description with a forge video upload under «Demo».
 
 ## Working rules
 
@@ -55,13 +55,15 @@ agent's transcript runs: red then green, only green, or red; none when no run na
 - **Each function that lands** is driven in the real app (Playwright) first, then updates `bocetos/novedades.html`
   (section, real photo in `bocetos/novedades/*.png`, history) and `bocetos/fase1-nucleo.html`.
 - **Photos:** `ATRIL_HOME=$(mktemp -d) ATRIL_SNAPSHOT=$PWD/bocetos/novedades/x.png ATRIL_SNAPSHOT_VIEW=<view>
-  ATRIL_SNAPSHOT_DELAY_MS=6000 pnpm -s dev` in the background; wait for the PNG; stop it with `pkill -f "$PWD/node_modules"`
-  (other worktrees run theirs). Never `screencapture` the whole screen: only Atril's window (`page.screenshot` over CDP, or
-  `screencapture -l <windowid>`). To drive it: an unlikely port and a fresh token (16–128 chars `A-Za-z0-9_-`) as
-  `ATRIL_CDP_PORT`/`ATRIL_LAUNCH_TOKEN` (a busy port makes Atril exit 1); attach only with `attachVerified` from
-  `scripts/cdp-drive.mjs`, never raw `connectOverCDP`.
-- **Fake `claude` in tests:** Atril puts your login shell's PATH first, so a fake only in `PATH` loses and the real one
-  runs (spends quota). Launch with `SHELL` pointing at a fake shell that, with `-ilc`, prepends the doubles folder.
+  ATRIL_SNAPSHOT_DELAY_MS=6000 pnpm -s dev` in the background; stop it with `pkill -f "$PWD/node_modules"`. Only Atril's
+  window, never the whole screen. To drive it: an unlikely `ATRIL_CDP_PORT` and a fresh `ATRIL_LAUNCH_TOKEN` (16–128
+  chars `A-Za-z0-9_-`; a busy port makes Atril exit 1), attached only with `attachVerified` (`scripts/cdp-drive.mjs`).
+- **Fake `claude`:** Atril puts the login shell's PATH first: launch with `SHELL` at a fake shell whose `-ilc` prepends
+  the doubles folder (`fakeShell` in `scripts/cdp-record.mjs`), else the real one spends quota.
+- **Recording recipe** (the MR's `## Demo` videos): functional with
+  `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
+  drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
+  New worktree: `node node_modules/electron/install.js && pnpm -s run rebuild`. `ffprobe` both.
 - **Errors:** never a bare "error 500". Say what happened, what you can't do because of it, and one button that fixes
   it (Terminal with the command, token page, Settings, "Check again"); the code only under a folded "See detail". Catalog: `bocetos/errores.html`.
 - **Texts** go through `t()`/`useT()`; the key is the English text and its Spanish entry lives in
