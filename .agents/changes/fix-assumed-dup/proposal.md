@@ -12,6 +12,7 @@ Arreglar las decisiones asumidas duplicadas: en el panel de Libretto la sección
 Bug. Observed: the «N decisiones asumidas» section repeats and grows on every refresh (120 sibling copies seen in the right column). Expected: exactly one `.fassumed` section. Produced by: three siblings in FlowPanel.tsx sharing `key={workspaceId}` (BigWarning L160, AssumedDecisions L183, NewTests L193). Same class as the lesson of 2026-11 «sibling sections keyed by the same id need their own prefix».
 
 Targets: flow-status
+Durable decisions: none
 
 ## Decision log
 
@@ -58,3 +59,45 @@ React 19.3: two siblings with one key are a warning and undefined behaviour (dup
 - **W1130** While the selected work's current change has at least one unreviewed assumed decision (W850), the Libretto tab shall hold exactly one `.fassumed` section, and at most one `.ftests` section, however many times the flow stage, the boxes and the documents of that work are announced again; the rows of `.fassumed` shall be as many as the decisions. After selecting another work and back, the same shall hold. One test holds a case per clause (several refreshes, the counts, the rows, a switch and back).
   Proof: src/renderer/flow/dupkeys.test.ts the assumed decisions section stays single across refreshes
   Proof: src/renderer/flow/dupkeys.test.ts the sections stay single after switching work and back
+
+## Approach
+
+### Summary
+
+Three siblings in `LibrettoFlow` share `key={workspaceId}`. Give each a key of its own, with the prefix style `ReviewFindings` already uses, and prove it with one test that refreshes the panel and counts sections.
+
+### Technical context
+
+TypeScript, React 19.3, vitest 5 + Testing Library in jsdom, through `App` with `mockApi` (as `assumed.test.ts` and `findings.test.ts` do). Gates: `pnpm -s typecheck`, `lint`, `test`. Blast radius: 1 source file (`FlowPanel.tsx`, 3 lines), 1 new test file, the spec on landing.
+
+### The approach
+
+In `FlowPanel.tsx`: `BigWarning key={`bigwarning-${workspaceId}`}`, `AssumedDecisions key={`assumed-${workspaceId}`}`, `NewTests key={`newtests-${workspaceId}`}`. The new `dupkeys.test.ts` boots a work with assumed decisions at stage `construir`, pushes several flow/boxes/documents announcements through the mock API, and asserts one `.fassumed` and at most one `.ftests`, rows equal to decisions, again after switching work and back. Written first, seen red on the current keys (the build stops if it is not red). Then `findings.test.ts` is run repeatedly before and after.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| Drop the three keys, reset state with effects on `workspaceId` | The keys are what resets each section's state on a work switch (2026-11 lesson); effects add code and a frame of the old work's state |
+| One wrapper element with a single key around the three | Changes the DOM shape the sections' CSS and the tour rely on, for no gain |
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| The new test passes on the old keys (jsdom does not reproduce the duplicate) | The build runs it against the old keys first and stops if it is green |
+| A distinct key changes remount behaviour on switch | The same test switches work and back; `assumed.test.ts` stays green |
+| `findings.test.ts` is flaky for another reason | Reported as found, not claimed fixed |
+
+### Validation and rollback
+
+Gates above plus the new test red first. The test that could pass for the wrong reason is the new one: it must be seen red on the old keys. Rollback: one revert, nothing migrates.
+
+### Complexity deliberately kept
+
+None.
+
+## Checklist
+
+- [ ] the three siblings keyed apart, proved by a refresh test seen red on the old keys · Closes: W1130
+- [ ] `findings.test.ts` run repeatedly before and after, what it showed written in the request · waits on box 1 · Closes: W1130
