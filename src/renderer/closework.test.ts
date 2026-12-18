@@ -72,7 +72,7 @@ describe('closing a work', () => {
   })
 
   it('the close confirmation scrolls into view', async () => {
-    // W1148: on the last rows the confirmation opens under the footer; it is brought into view when it opens.
+    // W1158: on the last rows the confirmation opens under the footer; it is brought into view when it opens.
     const seen: Array<{ el: Element; arg: unknown }> = []
     const had = Element.prototype.scrollIntoView
     Element.prototype.scrollIntoView = function (this: Element, arg?: unknown) {

@@ -4,6 +4,7 @@ import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { NewTests } from './NewTests'
+import { ProofVideo } from './ProofVideo'
 import { Boxes } from './Boxes'
 import { Problem, rejection } from '../components/Problem'
 import { ReviewFindings } from './ReviewFindings'
@@ -120,6 +121,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
           </button>
         ))}
       </div>
+      {workspaceId && <ProofVideo key={`proof-${workspaceId}`} workspaceId={workspaceId} />}
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'activity' ? (
           <ActivityFeed workspaceId={workspaceId} />

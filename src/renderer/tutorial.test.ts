@@ -221,7 +221,7 @@ describe('tutorial', () => {
   })
 
   it('the first step names the eight screens and skills has its step', async () => {
-    // W1142: eight screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
+    // W1152: eight screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
     const user = userEvent.setup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
     render(createElement(App))
@@ -246,7 +246,7 @@ describe('tutorial', () => {
   })
 
   it('the quota step says why when the quota cannot be read', async () => {
-    // W1143: with the footer's error the step says the quota cannot be read now; with the bars, its own text.
+    // W1153: with the footer's error the step says the quota cannot be read now; with the bars, its own text.
     const user = userEvent.setup()
     const reach = async () => {
       render(createElement(App))
@@ -277,7 +277,7 @@ describe('tutorial', () => {
   })
 
   it('the welcome chain stays on one line', () => {
-    // W1145: a 560 px card and a chain that does not wrap; that it fits is seen in the photo.
+    // W1155: a 560 px card and a chain that does not wrap; that it fits is seen in the photo.
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = (sel: string): string => [...css.matchAll(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join(';')
     expect(rule('.tip.welcome')).toMatch(/(^|;|\s)width:\s*560px/)

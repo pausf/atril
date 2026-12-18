@@ -123,7 +123,7 @@ describe('reopening a stopped work', () => {
   })
 
   it('a reopen on a reused pane id attaches a new terminal', async () => {
-    // W1141: a killed server leaves the list alive with a dead pane; the new server numbers its pane as before.
+    // W1151: a killed server leaves the list alive with a dead pane; the new server numbers its pane as before.
     const user = userEvent.setup()
     const ws = { ...workspace('aaaaaaa1', 'PF-1', true), paneId: '%0' }
     const api = mockApi({ workspaces: [ws], states: { aaaaaaa1: 'stopped' } })

@@ -29,6 +29,7 @@ import { createMerge } from './forge/merge'
 import { createQaPublish } from './qa-publish'
 import { ocrText } from './qa-pictures'
 import { createQaHosting, splice } from './forge/qa-hosting'
+import { createProofCheck } from './flow/proof'
 import { forgetPlans } from './flow/boxes'
 import { closeQuiet } from './flow/quiet'
 import { createClashWatch, radar } from './radar'
@@ -63,7 +64,7 @@ import { createRefiner } from './refine'
 import { orProblem, revealState } from './state'
 import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
 import * as pty from './pty'
-import { loginPath } from './login-path'
+import { loginPath, withBundledLibretto } from './login-path'
 import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
@@ -384,7 +385,7 @@ installCrashHooks({ proc: process, app, ipc: ipcMain, isOwnWindow: (s) => Browse
 app.whenReady().then(async () => {
   await cdpGate()
   // W128: before the doctor or any agent spawns anything.
-  process.env['PATH'] = await loginPath(run)
+  process.env['PATH'] = withBundledLibretto(await loginPath(run), join(librettoDir(), 'bin'))
   // Packaged builds take build/icon.icns from the bundle; in dev the Dock needs telling.
   if (!app.isPackaged) app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=doctor photographs two missing tools with the list open.
@@ -669,6 +670,10 @@ app.whenReady().then(async () => {
     ...(FAKE_QA_FORGE && fakeQaForge())
   })
   ipcMain.handle('atril:qa:mrFor', (_e, id: unknown) => qaPublish.mrFor(String(id)))
+  // W1131: wiring only; the fake forge's MR 41 when ATRIL_FAKE_QA_FORGE=1.
+  const proofForge = FAKE_QA_FORGE ? fakeQaForge() : { hosting: createQaHosting({ store: secretStore }), target: guards.threadTarget }
+  const proofCheck = createProofCheck({ mrFor: qaPublish.mrFor, target: proofForge.target, readMr: proofForge.hosting.readMr })
+  ipcMain.handle('atril:flow:proof', (_e, id: unknown, fresh: unknown) => (typeof id === 'string' ? proofCheck.proof(id, fresh === true) : null))
   ipcMain.handle('atril:qa:preparePublish', (_e, id: unknown) => qaPublish.preparePublish(String(id)))
   ipcMain.handle('atril:qa:publish', (_e, id: unknown, token: unknown) => qaPublish.publish(String(id), typeof token === 'string' ? token : undefined))
   ipcMain.handle('atril:mr:reply', (_e, url: unknown, threadId: unknown, body: unknown) =>

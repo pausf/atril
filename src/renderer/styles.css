@@ -5831,7 +5831,7 @@ button.skct[aria-pressed='true'] {
     font-size: 11.5px;
     line-height: 20px;
   }
-  /* W1147: the «Libretto» tab gets its own strip above the steps. */
+  /* W1157: the «Libretto» tab gets its own strip above the steps. */
   .body .col.center {
     padding-top: 34px;
   }

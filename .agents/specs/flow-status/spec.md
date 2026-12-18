@@ -134,6 +134,12 @@ When review-work has settled the cold reviewer's findings, the work's Libretto p
 
 The Libretto panel shows each of its sections once, whatever the refreshes, and they leave with their work. Assumed decisions and review findings show their whole text, the assumed answer on its own line.
 
+### Proof video (proof-video, 17 dic 2026)
+
+- On a work whose open MR's description has no «Demo» section with a video link, the Libretto panel says «La MR no lleva vídeo de prueba», what to do about it, and offers to open the MR and to check again.
+- With a Demo video in the MR, or with no open MR, nothing is shown.
+- A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`, inside the same safe launch `CLAUDE.md` asks for, and `CLAUDE.md` says how in a few lines.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -288,6 +294,20 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 **In:** `src/renderer/flow/FlowPanel.tsx` (section keys), `src/renderer/flow/AssumedDecisions.tsx` (whole question and answer, no unwrapping button), `src/renderer/flow/ReviewFindings.tsx` (wrapping text), their CSS in `src/renderer/styles.css`; tests `src/renderer/flow/assumed.test.ts`, `src/renderer/flow/findings.test.ts`, `src/renderer/flow/subagents.test.ts` (F30), `src/renderer/flow/panel.test.ts` (F29).
 **Out:** what is parsed (W850, W1100); «Vale» and «Corregir»'s behaviour (W852, W853).
 
+### Proof video (proof-video, 17 dic 2026)
+
+**In:** `src/main/flow/proof.ts` (new: `hasDemoVideo`, `createProofCheck`); `src/main/index.ts` (`atril:flow:proof`, wired to `qaPublish.mrFor` and the same hosting and target, the fake forge's when `ATRIL_FAKE_QA_FORGE=1`); `src/preload/api.ts` (`FlowApi.proof`, `ProofVideo`); `src/preload/index.ts`; `src/preload/i18n-es.ts`; `src/renderer/flow/ProofVideo.tsx` (new); `src/renderer/flow/FlowPanel.tsx`; `src/renderer/mockApi.ts` (`flow.proof`); `src/main/qa-publish.ts` (`mrFor(id, fresh?)`); the `index.ts`, preload and mockApi lines are wiring under `workspaces`' `Governs:`, as W1041's; tests `src/main/flow/proof.test.ts`, `src/renderer/flow/proofvideo.test.ts`; `resources/libretto/skills/**` (the four files of Libretto's proof rule, synced). The recorder is in `spec-workspaces.md`.
+
+**Out:** writing or hosting a video from Atril (Libretto's `proof host` and the agent do that); checking that the video shows the right thing; MRs in «Revisar» or «Siguiendo»; a notice, a card or a message to the agent; a badge in the MR screen; polling.
+
+**Limits:**
+
+- **A link is trusted by its shape.** A dead link or a video of something else passes.
+- **Only the description.** A video posted as an MR comment does not count.
+- **The first «Demo» section that has a video wins;** several Demo sections are each searched.
+- **A new MR can take a minute to show:** the ask on selection reuses W174's listing when it is under 60 s old.
+- **Setext headings** (`Demo` underlined with `===`) and a `## Demo` inside a code fence are not told apart from prose and code: the first does not open a section, the second does.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -406,6 +426,12 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Transcript contents never leave main's memory and are never written: only test file paths are kept.
 - Texts through `t()` with the English key and the Spanish in `src/preload/i18n-es.ts`; colours only as tokens; the error is a `Problem`.
 - Tests use a temp `ATRIL_HOME` and fixture transcripts; none reads a real transcript.
+
+### Proof video (proof-video, 17 dic 2026)
+
+- No Claude call; nothing sent to an agent. Reading the MR uses the token only in main (S-rules), as `readMr` already does.
+- Texts through `t()` with the English key and the Spanish in `src/preload/i18n-es.ts`; colours only as tokens (the section reuses `Problem`, no new CSS); errors as `Problem`.
+- Tests use mocks for the forge and `mockApi` for the window; none reaches a forge.
 
 ## Prior decisions
 
@@ -930,6 +956,43 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - (2026-12-16, qa-blockers) Sibling sections of the panel carry distinct key prefixes: `warn:`, `assumed:`, `findings:`, `tests:` (assumed).
 - (2026-12-16, qa-blockers) An assumed decision shows its question and its answer whole, wrapping, never cut (assumed).
 
+### Proof video (proof-video, 17 dic 2026)
+
+- 2026-12-17: a «Demo» section is an ATX heading holding the word `Demo` or a `**Demo**` line, to the next heading of the same or higher level (assumed).
+- 2026-12-17: a video link is a link, image, `src`/`href` or bare URL ending `.gif|.mp4|.mov|.webm`, or a GitHub `user-attachments/assets` URL (assumed).
+- 2026-12-17: asked on selection and on «Volver a comprobar» only, never polled; the press lists the forges again (assumed).
+- 2026-12-17: the line lives above the panel's tabs, in every flow state (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A badge in the MR screen's rows | The ask is about a work going to review; the work's panel is where its agent's output is judged. |
+| Polling with the boxes tick | Each ask may list both forges (W174's 60-s cache) and reads the MR: a forge call every 3 s per open panel. |
+| Any `.mp4` anywhere in the description | Pau asked for a «Demo» section; it also keeps a release note mentioning a file from counting. |
+| A Markdown parser (remark) | A new dependency for one heading and a few link shapes. |
+
+#### Decision log, answers as given (2026-12-17)
+- Q: lane? → A: contract lane: a detection rule, an IPC, a panel section and a recording script (assumed).
+- Q: which capability? → A: `flow-status` for the check and the panel line (its section lives in `LibrettoFlow`, its main code in `src/main/flow/proof.ts`); `workspaces` for `scripts/cdp-record.mjs` and `CLAUDE.md`, in `spec-workspaces.md`, as `cdp-drive.mjs` is there (assumed).
+- Q: what is a «Demo» section? → A: an ATX heading (`#` to `######`) whose text holds the word `Demo` (any case), or a line that is only `**Demo**` (optionally with a trailing `:`); it runs to the next ATX heading of the same or a higher level (any ATX heading for the bold form) or the end (assumed). Libretto's `proof host` prints a «Demo» heading; GitHub and GitLab both render ATX headings.
+- Q: what is a video link? → A: inside that section, a Markdown link or image target `](x)`, an HTML `src="x"`/`href="x"` (single or double quotes), or a bare `http(s)://` URL, whose path (before `?` or `#`) ends in `.gif`, `.mp4`, `.mov` or `.webm` (any case), or that is a `https://github.com/user-attachments/assets/<id>` URL (GitHub's drag-and-drop video has no extension) (assumed). Relative `/uploads/…/x.mp4` targets count: GitLab writes them so. A file name in prose (`see x.mp4`) does not.
+- Q: which MR? → A: `mrFor(id)`'s, unchanged: open MRs in «Mías» only; no MR, nothing shown (assumed).
+- Q: when is it asked? → A: when the work is selected and on «Volver a comprobar»; not on the 3-s tick, because each ask may list the forges and read the MR (assumed). An MR edited elsewhere shows its new state on the next selection or press.
+- Q: where does the ask state live? → A: in `FlowPanel`, above the tabs, keyed by work: the line shows on both tabs and in every flow state (no change yet, `sin-libretto`, any stage), so switching tabs or stages does not ask again (assumed). A review session has no MR of its own: `mrFor` already answers `null`.
+- Q: (spec-reviewer) an MR opened in the last minute answers `null` from W174's 60-s listing? → A: the ask on selection keeps W174's cache; «Volver a comprobar» lists again (`mrFor(id, true)`) (assumed). A `null` shows nothing and has no button: an MR opened while the work is selected shows on the next selection after the listing ages (limit).
+- Q: (spec-reviewer) the word `Demo`? → A: `\bDemo\b`, ASCII word boundary, any case: `Demo:`, `Demo-video` and `🎬 Demo` count, `Demos` and `Demo_1` do not; Setext headings do not (limit) (assumed). The shape Libretto's `proof host` prints is the other change's; this rule accepts any heading holding the word.
+- Q: (spec-reviewer) who governs the `index.ts`, preload and mockApi lines? → A: `workspaces`, as wiring only, as W1041 did; the behaviour is `flow-status`'s (assumed).
+- Q: (work-reviewer) `CLAUDE.md` rewritten beyond the recipe? → A: yes, on purpose: `harness.test.ts` caps it at 7000 bytes, so the Photos and fake-`claude` rules and «Next» 3 were condensed to make room; no rule was dropped.
+- Q: (work-reviewer) the dogfood video is not in the checkout? → A: it lives in `bocetos/novedades/` (local-only, gitignored), with its `ffprobe`; the real encode is proven there.
+- Q: (work-reviewer) the `ATRIL_FAKE_QA_FORGE` wiring in `index.ts` has no test? → A: wiring only, like W1041's; the real-app video exercises it (MR 41's description read, then re-read after «Volver a comprobar»).
+- Q: (coordinator) Libretto's payload? → A: `resources/libretto/skills/{record-work/forge.md,record-work/SKILL.md,build-and-check/SKILL.md,present-work/SKILL.md}` copied byte for byte from Libretto's `proof-video` branch; the `CLAUDE.md` section is named «Recording recipe», the words `build-and-check` points at.
+- Q: what does the line say? → A: what «La MR no lleva vídeo de prueba», cant «Graba la app haciendo el cambio (o los tests y el lint en verde) y enlaza el gif o el mp4 bajo un título «Demo» en su descripción.», fix «Abrir en {forge} ↗» opening the MR, alt «Volver a comprobar» (assumed).
+- Q: where in the panel? → A: superseded by the next-but-one answer: above the tabs (assumed).
+- Q: a failure? → A: a `{ error, detail }` from main or a rejected ask: Problem with main's text (or «No he podido comprobar si la MR lleva vídeo de prueba.»), cant «El aviso del vídeo que falta no se ve hasta que se pueda leer.», «Volver a comprobar», detail folded (assumed).
+- Q: the recorder? → A: `scripts/cdp-record.mjs` exports `launch()` (the safe launch done once, in code) and `record(page, out, drive)` (Page.startScreencast frames → ffmpeg concat with each frame's real duration → `<out>.mp4` and `<out>.gif`); a drive script imports both (assumed). A CLI wrapper is left out: each drive is its own few lines of Playwright.
+- Q: does the recorder test run ffmpeg? → A: no: the unit tests cover the frame timing, the ffmpeg arguments and the fake shell; the real encode is proven by the dogfood video and its `ffprobe` (assumed). The repo has no CI and the recorder is a dev tool.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1274,5 +1337,19 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 ### Final QA blockers (qa-blockers, 16 dic 2026)
 
-- **W1140** While a work is selected, the Libretto panel shall show at most one each of the big-branch warning (F25), the assumed decisions section (`.fassumed`), the review findings section (`.ffindings`) and the new tests section (`.ftests`), however many times the panel refreshes (F38's 3-s tick, flow watcher events), and «Vale» on a decision shall remove that decision's only row; when another work is selected, none of the previous work's sections shall remain. Ceiling: one test holds a case per clause, with ten ticks.
+- **W1150** While a work is selected, the Libretto panel shall show at most one each of the big-branch warning (F25), the assumed decisions section (`.fassumed`), the review findings section (`.ffindings`) and the new tests section (`.ftests`), however many times the panel refreshes (F38's 3-s tick, flow watcher events), and «Vale» on a decision shall remove that decision's only row; when another work is selected, none of the previous work's sections shall remain. Ceiling: one test holds a case per clause, with ten ticks.
   Proof: src/renderer/flow/assumed.test.ts each panel section shows once across refreshes and leaves with its work
+
+### Proof video (proof-video, 17 dic 2026)
+
+- **W1130** `hasDemoVideo(description)` shall answer `true` when and only when the description holds a «Demo» section — an ATX heading line (`#` to `######` then a space) whose text matches `\bDemo\b` in any case (so `Demo:`, `Demo-video` and `🎬 Demo` count, `Demos` and `Demo_1` do not), running to the next ATX heading of the same or a higher level or the end; or a line that is only `**Demo**` or `**Demo:**` (spaces around allowed), running to the next ATX heading or the end — inside which a Markdown link or image target `](x)`, an HTML `src="x"` or `href="x"` (single or double quotes), or a bare `http://` or `https://` URL has a path (the part before `?` or `#`) ending in `.gif`, `.mp4`, `.mov` or `.webm` in any case, or starts with `https://github.com/user-attachments/assets/`. A `null` or empty description, a video link outside every Demo section, a word like `Demos` or `demonstration`, a Demo section with only a `.png`, and a file name in prose (`see x.mp4`) answer `false`; a `## Demo` section closed by a `### Notes` sub-heading holding the video still answers `true` (a lower level does not close it), while one closed by `## Notes` does not. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/proof.test.ts a demo section with a video link is proof
+- **W1131** `createProofCheck({ mrFor, target, readMr })`'s `proof(id, fresh)` shall call `mrFor(id, fresh)`, answer `null` when it answers `null` or `target(url)` is `undefined`; `{ url, forge, video }` with `video = hasDemoVideo(description)` when `readMr` answers a state; `{ error, detail, fix? }` as `readMr` gives it when it answers a Problem (`detail` `''` when it has none); and, if `mrFor` or `readMr` throws, `{ error: «No he podido comprobar si la MR lleva vídeo de prueba.», detail: <the thrown message> }`. `mrFor(id, true)` shall list the forges again even when the last listing is under 60 s old, and `mrFor(id)` shall keep W174's reuse. `index.ts` shall register it as `atril:flow:proof` with `qaPublish.mrFor`, `guards.threadTarget` and `createQaHosting`'s `readMr`, each replaced by the fake forge's when `ATRIL_FAKE_QA_FORGE=1`. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/proof.test.ts the answer per work and its failures
+  Proof: src/main/qa-publish.test.ts a fresh ask lists the forges again
+- **W1132** When a work is selected and `flow.proof(id, false)` answers `{ video: false }`, the right panel shall show, between its tabs and the tab's content, on both tabs and whatever the work's flow state, a `Problem` with «La MR no lleva vídeo de prueba», «Graba la app haciendo el cambio (o los tests y el lint en verde) y enlaza el gif o el mp4 bajo un título «Demo» en su descripción.», a button «Abrir en GitHub ↗» (GitLab for a GitLab MR) that calls `forge.open(url)` and a second «Volver a comprobar» that asks `flow.proof(id, true)`; with `{ video: true }` or `null` it shall show nothing. The window shall ask once per selected work (switching tabs, or the flow changing stage, does not ask again) and on each press, never on the boxes tick, and only the newest ask's answer shows: an answer for a work no longer selected, or older than a later press's, is dropped. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/proofvideo.test.ts an mr without a demo video says so and opens it
+  Proof: src/renderer/flow/proofvideo.test.ts a video or no mr shows nothing and the tick does not ask
+  Proof: src/renderer/flow/proofvideo.test.ts tabs do not ask again and only the newest answer shows
+- **W1133** If `flow.proof` answers `{ error, detail }` or rejects, then the panel shall show in that place a `Problem` with main's text (or «No he podido comprobar si la MR lleva vídeo de prueba.» for a rejection, its message as detail), «El aviso del vídeo que falta no se ve hasta que se pueda leer.», «Volver a comprobar» that asks `flow.proof(id, true)`, and the detail under «Ver detalle»; the next answer replaces it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/proofvideo.test.ts a failed check is a problem that checks again

@@ -59,7 +59,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
   // W136: a live agent is only stopped after a second, explicit «Cerrar».
   const [confirming, setConfirming] = useState<string | null>(null)
-  // W1148: on the last rows the confirmation would open under the footer.
+  // W1158: on the last rows the confirmation would open under the footer.
   const confirmBox = useRef<HTMLDivElement>(null)
   useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
   useEffect(() => {

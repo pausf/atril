@@ -83,7 +83,7 @@ describe('doctor install', () => {
     expect(await within(row('jira')).findByText('not allowed')).toBeTruthy()
 
     const before = doctor.mock.calls.length
-    // Terminal takes the focus: the list closes (W1149); back in Atril the doctor runs again and the list stays closed.
+    // Terminal takes the focus: the list closes (W1159); back in Atril the doctor runs again and the list stays closed.
     act(() => {
       fireEvent(window, new Event('blur'))
     })
@@ -118,7 +118,7 @@ describe('doctor install', () => {
   })
 
   it('the tools list closes when the window loses focus', async () => {
-    // W1149: «Instalar» leaves for Terminal; the list goes with the focus and does not cover the panel on return.
+    // W1159: «Instalar» leaves for Terminal; the list goes with the focus and does not cover the panel on return.
     const user = userEvent.setup()
     render(createElement(TopBar, { problems }))
     await user.click(await screen.findByRole('button', { name: '2 herramientas por instalar' }))

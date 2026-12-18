@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -54,7 +55,13 @@ describe('packaging', () => {
 
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     expect(pkg.devDependencies['electron-builder']).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(pkg.scripts.dist).toBe('electron-vite build && electron-builder --mac')
+    expect(pkg.scripts.dist).toBe('node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac')
+  })
+
+  it('the bundled libretto is built at package time and never committed', () => {
+    const ignore = readFileSync(join(root, '.gitignore'), 'utf8').split('\n')
+    expect(ignore).toContain('resources/libretto/bin/')
+    expect(execFileSync('git', ['ls-files', 'resources/libretto/bin'], { cwd: root, encoding: 'utf8' })).toBe('')
   })
 
   it('bundled reviewers run on sonnet', () => {

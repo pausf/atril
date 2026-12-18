@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { agentArgv } from './agent'
 import { readCriteria } from './qa-criteria'
 import { t } from './lang'
-import { atrilHome } from './paths'
+import { atrilHome, userHome } from './paths'
 import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget } from '../preload/api'
 import type { Runner } from './run'
 import { hasPane, killPane, splitCommand } from './tmux'
@@ -68,7 +67,7 @@ const VERSION_ARGS: Record<string, string[]> = { node: ['--version'], adb: ['ver
 function sdkPaths(tool: string): string[] {
   const sub = tool === 'adb' ? join('platform-tools', 'adb') : tool === 'emulator' ? join('emulator', 'emulator') : null
   if (!sub) return []
-  const roots = [process.env['ANDROID_HOME'], process.env['ANDROID_SDK_ROOT'], join(homedir(), 'Library', 'Android', 'sdk')]
+  const roots = [process.env['ANDROID_HOME'], process.env['ANDROID_SDK_ROOT'], join(userHome(), 'Library', 'Android', 'sdk')]
   return roots.flatMap((r) => (r && existsSync(join(r, sub)) ? [join(r, sub)] : []))
 }
 

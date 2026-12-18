@@ -159,7 +159,7 @@ export async function queueIdea(repoPath: string, text: string, run: Runner = de
   return { name }
 }
 
-/** W1060–W1061: the person's own `libretto init` (login PATH; Atril bundles no binary). It never commits. */
+/** W1060–W1061: `libretto init` from Atril's PATH, the bundled one first (W1141). It never commits. */
 export async function initLibretto(repoId: string, run: Runner = defaultRun): Promise<LibrettoInitResult> {
   const repo = (await readRepos()).find((r) => r.id === repoId)
   if (!repo) return { error: t('There is no repo “{id}”', { id: repoId }) }

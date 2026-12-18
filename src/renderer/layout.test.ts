@@ -129,14 +129,14 @@ describe('the work screen layout (responsive-work-layout)', () => {
   })
 
   it('below 1240 px the panel button has its own strip above the steps', () => {
-    // W1147: the centre's top padding holds the 22 px tab and a gap, so the tab never sits on the steps' row.
+    // W1157: the centre's top padding holds the 22 px tab and a gap, so the tab never sits on the steps' row.
     expect(decl('.body .col.center', NARROW)['padding-top']).toBe('34px')
     expect(Number.parseInt(decl('.panel-toggle', NARROW).height!)).toBeLessThan(34)
     expect(decl('.body .col.center')['padding-top']).toBeUndefined()
   })
 
   it('the terminal box has its own edge in dark themes', () => {
-    // W1146: a 1 px border of --term-edge, transparent in the light palettes and a colour in the dark ones.
+    // W1156: a 1 px border of --term-edge, transparent in the light palettes and a colour in the dark ones.
     expect(decl('.pane').border).toBe('1px solid var(--term-edge)')
     const token = (sel: string): string | undefined => decl(sel)['--term-edge']
     expect([token(':root'), token("[data-palette='grafito']")]).toEqual(['transparent', 'transparent'])

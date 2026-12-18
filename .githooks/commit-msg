@@ -1,0 +1,21 @@
+#!/bin/sh
+# Refuses a commit message that is not a conventional commit, or that carries AI attribution.
+# Lines starting with # are git's comments and are ignored.
+msg=$(grep -v '^#' "$1")
+subject=$(printf '%s\n' "$msg" | sed -n '/[^[:space:]]/{p;q;}')
+
+case "$subject" in
+  'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '*) ;;
+  *)
+    if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|merge)(\([^)]+\))?!?: [^[:space:]]'; then
+      echo "commit-msg: not a conventional commit: <type>[(scope)][!]: <text> (feat fix docs style refactor perf test build ci chore revert merge)" >&2
+      exit 1
+    fi
+    ;;
+esac
+
+if printf '%s\n' "$msg" | grep -Eiq '^co-authored-by:|generated with.*claude'; then
+  echo "commit-msg: no Co-Authored-By or AI attribution in commits" >&2
+  exit 1
+fi
+exit 0

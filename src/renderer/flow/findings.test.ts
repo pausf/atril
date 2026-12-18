@@ -67,6 +67,9 @@ describe('review findings', () => {
     ])
     expect(findingsOf('## Review findings\n  nothing FOUND.  \n')).toEqual([])
     expect(findingsOf('## Review findings\nAll good, nothing to see.\n- fixed:\n')).toBeNull()
+    // «Nothing found.» is the whole line, not part of one.
+    expect(findingsOf('## Review findings\nWell, nothing found.\n')).toBeNull()
+    expect(findingsOf('## Review findings\nNothing found. Except one thing\n')).toBeNull()
   })
 
   it('the panel lists the review findings with their state', async () => {
@@ -76,6 +79,8 @@ describe('review findings', () => {
     const title = within(sec).getByText('3 hallazgos del revisor')
     expect(title.closest('button')).toBeNull()
     const panel = document.querySelector<HTMLElement>('aside.right')!
+    // The checklist row and the assumed decisions load on their own: wait for them, don't race them.
+    await vi.waitFor(() => expect([panel.querySelector('.crow'), panel.querySelector('.fassumed')]).not.toContain(null))
     const after = (a: Element, b: Element): boolean => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(after(panel.querySelector('.crow')!, sec)).toBe(true)
     expect(after(panel.querySelector('.fassumed')!, sec)).toBe(true)

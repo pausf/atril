@@ -206,7 +206,7 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
             </div>
             <h4 id="tour-title">{step.title}</h4>
             <p>
-              {/* W1143: without a session the footer shows why, not bars. */}
+              {/* W1153: without a session the footer shows why, not bars. */}
               {step.target === 'usage' && document.querySelector('.foot-err')
                 ? t('At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.')
                 : step.text}
