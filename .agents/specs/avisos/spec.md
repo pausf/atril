@@ -22,6 +22,10 @@ states, with no extra forge request.
 - In Ajustes → Notificaciones you choose per type Mac / Solo Avisos / Nada, per group at once, the reminder minutes, focus mode, grouping and quiet hours; «Probar un aviso» fires a real one, and if macOS does not allow notifications it tells you so with «Abrir Ajustes del Sistema».
 - Avisos stops piling up questions that were already answered, keeps what the agent asked, and learns about MRs even when the window is closed.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- A permission request in Avisos is tagged «Te pide permiso», as the sidebar row says it.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -42,6 +46,12 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 **Never scoped out:** no notice triggers a call to Claude; forge and agent texts are shown as text, never as HTML; the whole card is keyboard-operable (radios with arrows, switches with space); a failure to save or read the permissions follows the errors rule.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+**In:** `src/renderer/avisos/Avisos.tsx`; `src/renderer/avisos/avisos.test.ts`.
+
+**Out:** the kind filter's labels; the row's detail line («Te pregunta: ¿Puede usar …?», shared with the feed); main's notice kinds.
+
 ## Constraints
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -58,6 +68,10 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - **Titles:** a job's Mac notice carries its name in the title — `jiraKey`, or the branch if it has none — and the repo in the subtitle; MR ones carry the kind's phrase in the title and the MR title in the body.
 - Atomic (`.tmp` + `rename`) and serialised writes, like `avisos.json` and `ui.json`.
 - Tests with a temporary `ATRIL_HOME` and their own tmux socket; no `~/.claude.json`, no default tmux sessions, no real repos.
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- The permission is read from the stored detail's prefix `Te pregunta: Claude needs your permission`, the one `src/preload/activity-i18n.ts` already reads; texts through `t()`.
 
 ## Prior decisions
 
@@ -134,6 +148,10 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - Q: (Pau, 12 nov) «para una tarea tan pequeña tengo 40 avisos… cuando tenga 200 no es gestionable» (in the test, 32 of 40 were unread `agent` from just 3 jobs) → A: a single unread agent notice per job (V18), read ones expire after 7 days with a cap of 300 (V19, replaces V4's cap of 200, which becomes amended) and the counter counts jobs, not agent notices (V20, computed in the window: `src/renderer/avisos/Avisos.tsx`).
 - Q: (Pau, 12 nov, comparing with Orca, whose counter «se limpia al visitar el trabajo») → A: opening a job marks its agent notices read (V21); the window tells main with `avisos.seen(id)`.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- 2026-12-16: only the row's tag changes; the `ask` filter keeps «Te pregunta algo» (QA pulido 13) (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -147,7 +165,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - **V3** When an agent enters «te necesita» (once per entry, W15), Atril shall add a notice of kind `done` when the hook text starts with «Claude dice: » or is exactly «Claude ha terminado», and `ask` otherwise (starts with «Te pregunta: », is «Claude te necesita», is missing or anything else), titled with the work's name (`jiraKey`, else the branch), linked to its workspace, and carrying the hook text as `detail` — except while Automático answers that wait by itself (W205, W206) or W199 shows it as working, when it adds none.
   Proof: src/main/avisos.test.ts an agent that needs you is a notice
   Proof: src/main/avisos.test.ts a question and an end of turn are different kinds
-  Proof: src/main/status.test.ts automatic answers its own questions with the recommended option
+  Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
 - **V4** Atril shall keep the notices and the baseline in `$ATRIL_HOME/avisos.json` across restarts, bounded as V19 says: past 300, the oldest read go first, then the oldest unread.
   Proof: src/main/avisos.test.ts notices survive a restart and stay bounded
 - **V5** The rail shall show «Avisos» with the number of unread stored notices when it is not zero;
@@ -182,7 +200,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/main/avisos.test.ts route honours the type, focus and quiet hours
 - **V11** When a workspace's agent state changes to any state but `needs-you` and `done`, or it leaves the workspace list, Atril shall mark read every unread `ask`, `done`, `idle`, `stuck` and legacy `agent` notice of that workspace, and leave its other notices as they were; entering `done` marks nothing read. (Bug 1.)
   Proof: src/main/avisos.test.ts answered questions stop counting as unread
-  Proof: src/main/status.test.ts entering done adds one done notice
+  Proof: src/main/status-answers.test.ts entering done adds one done notice
 - **V12** When the person clicks a Mac notification that came from a stored notice, Atril shall mark that notice read; a grouped notification, or W179's, shall mark read every stored notice id it carries. (Bug 2.)
   Proof: src/main/avisos.test.ts clicking the Mac notice marks its notice read
 
@@ -190,7 +208,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 - **V13** The Avisos screen shall show, under the title of an `ask`, `done` or `stuck` notice that has a `detail`, that text localised as the needs-you body is (S28), as plain text; a notice without `detail` shows its title alone. (Bug 4.)
   Proof: src/renderer/avisos/avisos.test.ts a question keeps what it asked
-- **V14** The Avisos screen shall give each kind its own label — «te pregunta», «ha terminado su turno», «se ha parado», «te espera», «choca con otro trabajo», «QA terminada», «La CI vuelve a pasar», «MR fusionada», «MR cerrada», plus today's — and the kind filter shall list every kind present in the stored notices.
+- **V14** The Avisos screen shall give each kind its own label — «te pregunta», «ha terminado su turno», «se ha parado», «te espera», «choca con otro trabajo», «QA terminada», «La CI vuelve a pasar», «MR fusionada», «MR cerrada», plus today's — and the kind filter shall list every kind present in the stored notices; an `ask` row that is a permission takes W1196's tag instead. Ceiling: one test holds a case per clause.
   Proof: src/renderer/avisos/avisos.test.ts every kind has its label and its filter
 - **V15** Where a `merged` or `closed` notice's MR branch matches a non-review workspace of the same repo, the notice row shall offer «Cerrar su trabajo», which opens that workspace's close confirmation (W136) without closing anything by itself; with no matching workspace the button is absent.
   Proof: src/renderer/avisos/avisos.test.ts a merged MR offers to close its work
@@ -205,3 +223,8 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - **W935** Avisos shall show a `stuck` notice as «{work} está atascado» with its `detail` localised under it as V13 does, label its kind «Atascado» in the filter, (V13, V14), count it as an agent notice (V20) and mark it read when its work is opened (V21); `typeOf('stuck')` shall be `ask`, so the «Te pregunta» setting routes and mutes it (V9, V10).
   Proof: src/renderer/avisos/avisos.test.ts a stuck notice says its work is stuck
   Proof: src/main/avisos.test.ts a stuck notice follows the ask setting
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- **W1196** When an `ask` notice's `detail` starts with `Te pregunta: Claude needs your permission`, its row's tag shall read «Te pide permiso»; any other `ask` keeps «Te pregunta algo», and the filter button for `ask` keeps «Te pregunta algo». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/avisos/avisos.test.ts a permission notice is tagged as a permission

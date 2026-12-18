@@ -51,6 +51,9 @@ export function avisoTarget(n: Aviso): AvisoTarget | null {
   return n.kind === 'qa' ? { kind: 'qa', id: n.workspaceId } : { kind: 'workspace', id: n.workspaceId }
 }
 
+/** W1196: a permission arrives as an `ask` whose stored detail is Claude Code's own permission line (as activity-i18n reads it). */
+const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith('Te pregunta: Claude needs your permission') ?? false) // i18n-ignore: matches the stored hook text, never shown
+
 /** V14: a work's notice reads as a sentence about it; an MR's shows its title. */
 function line(t: T, n: Aviso): string {
   const work = n.title
@@ -160,7 +163,7 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
           return (
             <li key={n.id}>
               <button className={`mr-row aviso${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{label[n.kind]}</span>
+                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : label[n.kind]}</span>
                 <span className="s" title={n.title}>
                   {line(t, n)}
                   {detail && <span className="detail">{detail}</span>}

@@ -10,6 +10,8 @@ export function localiseActivity(text: string, t: T): string {
   if (text === 'Claude ha terminado') return t('Claude has finished')
   if (text === 'Sigue: le quedan casillas abiertas') return t('Keeps going: boxes still open')
   if (text === 'Esperando a un subagente') return t('Waiting for a subagent')
+  if (text === 'Bloqueado: la MR no lleva vídeo de prueba') return t('Blocked: the MR has no proof video') // i18n-ignore: matches the hook's Spanish, shown through t()
+  if (text === 'Bloqueado: borraría un cambio sin commit') return t('Blocked: it would delete an uncommitted change') // i18n-ignore: matches the hook's Spanish, shown through t()
   if (text === 'Esperando a una shell en segundo plano') return t('Waiting for a background shell')
   // W203: lines written before the hook told Claude Code's English messages in Atril's words.
   const tool = /^Te pregunta: Claude needs your permission to use (.+)$/.exec(text) // i18n-ignore: matches Claude Code's English, never shown

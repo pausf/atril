@@ -258,6 +258,17 @@ describe('boxes timeline', () => {
     const none = await boot({ stage: 'plan', change: 'add-x', others: [] }, { boxes: [], total: 0 }, true)
     act(() => none.api.menu({ kind: 'bigCode' }))
     expect(screen.queryByRole('region', { name: 'Código ampliado' })).toBeNull()
+    cleanup()
+
+    // No current box: the last closed one, neither the first nor a pending one after it.
+    const third = { index: 2, text: 'third', state: 'closed' as const, commit: 'c7d8e9f', files: [file('src/y.ts', 1, 0)] }
+    const pending = { index: 3, text: 'later', state: 'pending' as const, files: [file('src/z.ts', 1, 0)] }
+    const closed = await boot(building, { boxes: [...boxes.boxes.slice(0, 2), third, pending], total: 8 }, true)
+    await vi.waitFor(() => expect(closed.api.menuApi.setBig).toHaveBeenLastCalledWith(true))
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
+    act(() => closed.api.menu({ kind: 'bigCode' }))
+    await screen.findByRole('region', { name: 'Código ampliado' })
+    await vi.waitFor(() => expect(closed.api.flowApi.boxDiff).toHaveBeenLastCalledWith('aaaaaaa1', 2, 'src/y.ts'))
   })
 })
 

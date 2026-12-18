@@ -273,13 +273,16 @@ export function QaScreen({ workspaces, selected, pending, setPending, openSettin
           )}
           <div className="qa-bar">
             <div className="qa-grow">
-              <b>{report.target ? targetLabel(t, report.target) : platformLabel(t, null)}</b>
+              {/* W1189: with no target the bar names the work; the missing target is said in the box above. */}
+              <b>{report.target ? targetLabel(t, report.target) : ws.jiraKey ?? ws.branch}</b>
               <span>{report.change ? t('Change: {change}', { change: report.change }) : t('No open change')}</span>
             </div>
             {status?.live && <span className="qa-live">● {t('live')}</span>}
-            <button type="button" className="btn" disabled={busy || report.criteria.length === 0} onClick={() => void retest(null)}>
-              {t('Test all again')}
-            </button>
+            {report.criteria.length > 0 && (
+              <button type="button" className="btn" disabled={busy} onClick={() => void retest(null)}>
+                {report.entries.length > 0 ? t('Test all again') : t('Test all')}
+              </button>
+            )}
             {status && (status.live || report.target) && (
               <button type="button" className={status.live ? 'btn' : 'btn p'} disabled={busy} onClick={() => void press()}>
                 {status.live ? t('Stop QA') : t('Test live')}
@@ -434,7 +437,7 @@ function Row({ c, entry, testing, shots, onHow, onBug, onTest, busy }: { c: QaCr
             <img src={shots.get(first.shot!)} alt="" />
           </button>
         )}
-        <span className="qa-note">{testing ? '' : [entry?.note || (entry ? '' : t('Not tested yet.')), summary].filter(Boolean).join(' · ')}</span>
+        <span className="qa-note">{testing ? '' : [entry?.note, summary].filter(Boolean).join(' · ')}</span>
         <span className="qa-sp" />
         {!testing && status === 'fail' && (
           <button type="button" className="btn" data-qa={`${c.id}-bug`} onClick={onBug}>

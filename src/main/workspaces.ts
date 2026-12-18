@@ -72,7 +72,7 @@ export async function writeRecords(workspaces: WorkspaceRecord[]): Promise<void>
 }
 
 /** W300, W302: origin's default branch after a fetch (or as last fetched); null without origin or any of its refs. */
-async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
+export async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
   if ((await run('git', ['-C', path, 'remote', 'get-url', 'origin'])).code !== 0) return null
   const fetched = (await run('git', ['-C', path, 'fetch', 'origin'], { timeoutMs: 15_000 })).code === 0
   const head = await run('git', ['-C', path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'])
@@ -291,6 +291,11 @@ export async function openWorktree(
   } else {
     path = worktreePath(repoId, branch)
     let where = base ? ['--no-track', '-b', branch, path, base.ref] : ['-b', branch, path]
+    // W1180: a local branch of that name is reused as it is, never recreated or deleted.
+    if (input.existing !== true && !review && (await run('git', ['-C', repo.path, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])).code === 0) {
+      where = [path, branch]
+      madeBranch = false
+    }
     if (input.existing === true) {
       const remote = input.remote ?? 'origin'
       const fetch = await run('git', ['-C', repo.path, 'fetch', remote, branch])
@@ -412,8 +417,10 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
     return { ok: true }
   }
 
+  // W1185: with the repo gone no git can run; forgetting is the way out.
   const repo = (await readRepos()).find((r) => r.id === rec.repoId)
-  if (!repo) return { error: t('There is no repo “{id}”', { id: rec.repoId }) }
+  if (!repo) return { error: t('There is no repo “{id}”', { id: rec.repoId }), fix: 'forget' }
+  if (!existsSync(repo.path)) return { error: t('The folder of {repo} no longer exists ({path}).', { repo: repo.id, path: repo.path }), fix: 'forget' }
 
   const branch = rec.branch
   if (!existsSync(rec.path)) return { error: t('The folder of {branch} no longer exists.', { branch }), fix: 'forget' }
@@ -434,7 +441,8 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
   // W95: read before the folder and the transcript list go; written only once the removal got through.
   const entry = await historyEntry(rec, run)
   const done = async (): Promise<RemoveResult> => {
-    await writeRecords(records.filter((r) => r.id !== id))
+    // Re-read: the removal takes seconds, and a work opened or marked meanwhile must keep its record.
+    await writeRecords((await readRecords()).filter((r) => r.id !== id))
     await dropFiles(id)
     await appendHistory(entry).catch(() => undefined)
     return { ok: true }
@@ -509,7 +517,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))
   }
-  const updated: WorkspaceRecord = { ...rec, paneId, ...(effort !== undefined && { effort }) }
+  const updated: WorkspaceRecord = { ...rec, paneId, openedAt: Math.max(Date.now(), (rec.openedAt ?? 0) + 1), ...(effort !== undefined && { effort }) }
   // Re-read: the list may have changed while tmux started.
   await writeRecords((await readRecords()).map((r) => (r.id === id ? updated : r)))
   return { workspace: { ...updated, alive: true } }

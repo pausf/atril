@@ -29,6 +29,7 @@ import { createMerge } from './forge/merge'
 import { createQaPublish } from './qa-publish'
 import { ocrText } from './qa-pictures'
 import { createQaHosting, splice } from './forge/qa-hosting'
+import { createProofCheck } from './flow/proof'
 import { forgetPlans } from './flow/boxes'
 import { closeQuiet } from './flow/quiet'
 import { createClashWatch, radar } from './radar'
@@ -61,15 +62,16 @@ import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
 import { createRefiner } from './refine'
 import { orProblem, revealState } from './state'
-import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoState, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
+import { dropIdea, editIdea, ideaToJira, librettoCounts, librettoStateFor, queueIdea, readLessons, startQueued, startRetro, initLibretto } from './libretto'
 import * as pty from './pty'
-import { loginPath } from './login-path'
+import { loginPath, withBundledLibretto } from './login-path'
 import { checkSpecs, revealablePath } from './speccheck'
 import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
-import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { createClosing } from './cleanup'
+import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
@@ -384,7 +386,7 @@ installCrashHooks({ proc: process, app, ipc: ipcMain, isOwnWindow: (s) => Browse
 app.whenReady().then(async () => {
   await cdpGate()
   // W128: before the doctor or any agent spawns anything.
-  process.env['PATH'] = await loginPath(run)
+  process.env['PATH'] = withBundledLibretto(await loginPath(run), join(librettoDir(), 'bin'))
   // Packaged builds take build/icon.icns from the bundle; in dev the Dock needs telling.
   if (!app.isPackaged) app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=doctor photographs two missing tools with the list open.
@@ -568,11 +570,15 @@ app.whenReady().then(async () => {
     },
     closable
   })
+  // W1211: set once «Cerrar trabajo»'s path exists, below.
+  let sweep: (only?: string) => Promise<void> = async () => undefined
   const tell = (p: Promise<Aviso[]>): void =>
     void p
       .then((added) => {
-        // W306: whatever the notice's own route, a merged MR marks its work.
-        void markMergedFrom(added, closable).catch(() => undefined)
+        // W306: whatever the notice's own route, a merged MR marks its work; W1211 then sweeps it.
+        void markMergedFrom(added, closable)
+          .then(() => (added.some((a) => a.kind === 'merged') ? sweep() : undefined))
+          .catch(() => undefined)
         return notifier.notify(added)
       })
       .catch(() => undefined)
@@ -669,6 +675,10 @@ app.whenReady().then(async () => {
     ...(FAKE_QA_FORGE && fakeQaForge())
   })
   ipcMain.handle('atril:qa:mrFor', (_e, id: unknown) => qaPublish.mrFor(String(id)))
+  // W1131: wiring only; the fake forge's MR 41 when ATRIL_FAKE_QA_FORGE=1.
+  const proofForge = FAKE_QA_FORGE ? fakeQaForge() : { hosting: createQaHosting({ store: secretStore }), target: guards.threadTarget }
+  const proofCheck = createProofCheck({ mrFor: qaPublish.mrFor, target: proofForge.target, readMr: proofForge.hosting.readMr })
+  ipcMain.handle('atril:flow:proof', (_e, id: unknown, fresh: unknown) => (typeof id === 'string' ? proofCheck.proof(id, fresh === true) : null))
   ipcMain.handle('atril:qa:preparePublish', (_e, id: unknown) => qaPublish.preparePublish(String(id)))
   ipcMain.handle('atril:qa:publish', (_e, id: unknown, token: unknown) => qaPublish.publish(String(id), typeof token === 'string' ? token : undefined))
   ipcMain.handle('atril:mr:reply', (_e, url: unknown, threadId: unknown, body: unknown) =>
@@ -748,10 +758,7 @@ app.whenReady().then(async () => {
   })
   const repoPath = async (id: unknown): Promise<string | undefined> => (await readRepos()).find((r) => r.id === id)?.path
   const noRepo = (id: unknown): { error: string } => ({ error: t('There is no repo “{id}”', { id: String(id) }) })
-  ipcMain.handle('atril:libretto:state', async (_e, id: unknown) => {
-    const path = await repoPath(id)
-    return path === undefined ? noRepo(id) : librettoState(path, run)
-  })
+  ipcMain.handle('atril:libretto:state', (_e, id: unknown) => librettoStateFor(String(id), run))
   ipcMain.handle('atril:libretto:queue', async (_e, id: unknown, text: unknown) => {
     const path = await repoPath(id)
     if (path === undefined) return noRepo(id)
@@ -765,7 +772,7 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('atril:libretto:retro', (_e, id: unknown) => startRetro(String(id), run))
   ipcMain.handle('atril:libretto:repos', async () =>
-    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.path, run)] as const)))
+    Object.fromEntries(await Promise.all((await readRepos()).map(async (r) => [r.id, await librettoCounts(r.id, run)] as const)))
   )
   ipcMain.handle('atril:libretto:edit', async (_e, id: unknown, name: unknown, text: unknown) => {
     const path = await repoPath(id)
@@ -877,20 +884,15 @@ app.whenReady().then(async () => {
     closeQuiet(ws.path)
   }
   // W178: between «Cerrar» and its record's removal, a stopped agent is not news.
-  const closingIds = new Set<string>()
-  ipcMain.handle('atril:ws:remove', async (e, id: string) => {
-    closingIds.add(id)
-    pty.detach(id)
-    flow.forget(id)
-    await dropPlans(id)
-    const r = await removeWorkspace(id, run).finally(() => {
-      closingIds.delete(id)
-      void pushNext()
-    })
-    // W96: a removal that got through has appended its line.
-    if ('ok' in r) void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
-    return r
-  })
+  const pushHistory = (): void => void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
+  const closer = createClosing({ before: async (id) => {
+      pty.detach(id)
+      flow.forget(id)
+      await dropPlans(id)
+    }, after: () => void pushNext(), changed: pushHistory }, run)
+  sweep = closer.sweep
+  ipcMain.handle('atril:ws:remove', (_e, id: string) => closer.close(id))
+  ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))
@@ -999,7 +1001,7 @@ app.whenReady().then(async () => {
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
     stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
-    closing: (id) => closingIds.has(id),
+    closing: (id) => closer.closing.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)
   })
   pushNext = async (): Promise<void> => {

@@ -242,6 +242,37 @@ describe('focus mode', () => {
     expect(screen.getByRole('heading', { name: 'WEB-1' })).toBeTruthy()
   })
 
+  it('a menu action right after a render reads that render', async () => {
+    // W1314: the rows are on the DOM before React runs its passive effects; an action in that gap used the old list.
+    const api = mockApi(data())
+    let fired = false
+    const seen = new MutationObserver(() => {
+      if (fired || !screen.queryByRole('button', { name: /^WEB-1/ })) return
+      fired = true
+      api.menu({ kind: 'select', index: 0 })
+    })
+    seen.observe(document.body, { childList: true, subtree: true })
+    render(createElement(App))
+    try {
+      expect(await screen.findByRole('heading', { name: 'WEB-1' })).toBeTruthy()
+    } finally {
+      seen.disconnect()
+    }
+    expect(fired).toBe(true)
+  })
+
+  it('the app listens to the menu once for its life', async () => {
+    // W1314: a fresh subscription per render leaves a gap where actions hit the previous render's closure.
+    const api = mockApi(data())
+    render(createElement(App))
+    await screen.findByRole('button', { name: 'WEB-2 te necesita' })
+    act(() => api.menu({ kind: 'select', index: 0 }))
+    await screen.findByRole('heading', { name: 'WEB-1' })
+    act(() => api.menu({ kind: 'focusMode' }))
+    await screen.findByRole('button', { name: 'Salir del foco' })
+    expect(api.menuApi.onAction).toHaveBeenCalledTimes(1)
+  })
+
   it('a digit shortcut skips merged works', async () => {
     // W562: ⌘1 is the first row of «Trabajo en marcha», and a merged work is not in it. Seeded first, so removing the filter reaches it.
     const api = mockApi({ workspaces: [{ ...workspace('aaaaaaa1', 'WEB-1', false), merged: true as const }, workspace('aaaaaaa2', 'WEB-2', false), workspace('aaaaaaa3', 'WEB-3', false)] })

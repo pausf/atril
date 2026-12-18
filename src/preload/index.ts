@@ -106,6 +106,7 @@ const api: AtrilApi = {
     boxDiff: (id, index, path) => ipcRenderer.invoke('atril:flow:boxdiff', id, index, path),
     report: (id) => ipcRenderer.invoke('atril:flow:report', id),
     tests: (id) => ipcRenderer.invoke('atril:flow:tests', id),
+    proof: (id, fresh) => ipcRenderer.invoke('atril:flow:proof', id, fresh),
     onChange: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, stage: FlowStage): void => cb(id, stage)
       ipcRenderer.on('atril:flow:changed', h)
@@ -196,7 +197,8 @@ const api: AtrilApi = {
     remove: (id) => ipcRenderer.invoke('atril:ws:remove', id),
     forget: (id) => ipcRenderer.invoke('atril:ws:forget', id),
     reopen: (id, more) => ipcRenderer.invoke('atril:ws:reopen', id, more),
-    terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target)
+    terminal: (target) => ipcRenderer.invoke('atril:ws:terminal', target),
+    cleanup: (id) => ipcRenderer.invoke('atril:ws:cleanup', id)
   },
   jira: {
     inbox: () => ipcRenderer.invoke('atril:jira:inbox'),

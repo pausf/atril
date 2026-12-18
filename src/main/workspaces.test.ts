@@ -278,6 +278,39 @@ describe('workspaces', () => {
     expect(existsSync(join(home, 'history.jsonl'))).toBe(false)
   }, 40_000)
 
+  it('a work whose repo is gone can be forgotten from close', async () => {
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/orphan', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in r)) throw new Error(r.error)
+    const ws = r.workspace
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      calls.push([cmd, ...args])
+      return run(cmd, args, opts)
+    }
+    const alive = (): boolean => {
+      try {
+        tmuxOut(sock, 'has-session', '-t', ws.session)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    // The repo's folder is gone; the work's worktree is still on disk, its .git pointing nowhere.
+    rmSync(repo, { recursive: true, force: true })
+    expect(existsSync(ws.path)).toBe(true)
+    expect(await removeWorkspace(ws.id, spy)).toEqual({ error: `La carpeta de demo ya no existe (${repo}).`, fix: 'forget' })
+    // The repo no longer registered at all.
+    writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [] }))
+    expect(await removeWorkspace(ws.id, spy)).toEqual({ error: 'No hay ningún repo «demo»', fix: 'forget' })
+    expect(calls.filter((c) => c[0] === 'git')).toEqual([])
+    expect(alive()).toBe(true)
+    expect((await readRecords()).map((w) => w.id)).toEqual([ws.id])
+
+    expect(await forgetWorkspace(ws.id)).toEqual({ ok: true })
+    expect(await readRecords()).toEqual([])
+  })
+
   it('forgetting a broken work runs no git', async () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/lost', agent: 'claude', auto: true, prompt: 'x', argv: SLEEP })
     if (!('workspace' in r)) throw new Error(r.error)
@@ -351,7 +384,7 @@ describe('workspaces', () => {
       writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'demo', path: repo, override: 'in-place' }] }))
     })
 
-    it('never trusts the person\'s own checkout', async () => {
+    it("never trusts the person's own checkout", async () => {
       const cfg = process.env['ATRIL_CLAUDE_JSON'] as string
       writeFileSync(cfg, JSON.stringify({ keep: 1, projects: {} }))
       const r = await openWorktree({ repoId: 'demo', branch: 'feat/trust', agent: 'claude', argv: SLEEP })
@@ -590,6 +623,10 @@ describe('workspaces', () => {
       expect(plain.workspace).toMatchObject({ id, session, path, alive: true, effort: 'low' })
       expect(tmuxOut(sock, 'display-message', '-p', '-t', `=${session}:`, '#{pane_id} #{pane_current_path}').trim()).toBe(`${plain.workspace.paneId} ${path}`)
       expect((await readRecords())[0]!.paneId).toBe(plain.workspace.paneId)
+      // W141: each start stamps openedAt, stored and answered.
+      const opened = (await readRecords())[0]!.openedAt!
+      expect(opened).toBeGreaterThan(0)
+      expect(plain.workspace.openedAt).toBe(opened)
       expect(existsSync(marker)).toBe(true)
 
       // A transcript recorded: --continue right after the plugin dir, before model and effort; more lifts low to medium.
@@ -605,7 +642,11 @@ describe('workspaces', () => {
       expect(more.workspace.effort).toBe('medium')
       expect((await readRecords())[0]!.effort).toBe('medium')
 
-      // The ladder: none and medium go to high, high to xhigh.
+      expect(more.workspace.openedAt).toBeGreaterThan(opened)
+
+      // The ladder: none and medium go to high, high to xhigh; with the clock frozen, openedAt still moves on each start.
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(opened)
+      let last = more.workspace.openedAt!
       for (const [from, to] of [[undefined, 'high'], ['default', 'high'], ['medium', 'high'], ['high', 'xhigh']] as Array<[Effort | undefined, Effort]>) {
         tmuxOut(sock, 'kill-session', '-t', `=${session}`)
         const rec = { ...(await readRecords())[0]! }
@@ -615,7 +656,10 @@ describe('workspaces', () => {
         if (!('workspace' in up)) throw new Error(up.error)
         expect(flag(spy.argvs.at(-1)!, '--effort')).toBe(to)
         expect((await readRecords())[0]!.effort).toBe(to)
+        expect(up.workspace.openedAt).toBeGreaterThan(last)
+        last = up.workspace.openedAt!
       }
+      clock.mockRestore()
 
       // W16: the session alive but the agent's pane dead is stopped too; that session is ended first, never two.
       const deadPane = (await readRecords())[0]!.paneId
@@ -762,6 +806,57 @@ describe('the base of a new work', () => {
     expect(tracking(repo, 'feat/fresh')).toBe('')
     expect(git(repo, 'branch', '--show-current').trim()).toBe('crash-reports')
     expect(git(repo, 'rev-parse', 'HEAD').trim()).toBe(stale)
+  }, 30_000)
+
+  it('a worktree opens on a local branch that already exists', async () => {
+    const { ahead } = drifted()
+    git(repo, 'switch', '-q', '-c', 'feat/holiday')
+    writeFileSync(join(repo, 'holiday.txt'), 'mine')
+    git(repo, 'add', '.')
+    git(repo, 'commit', '-q', '-m', 'holiday')
+    const tip = git(repo, 'rev-parse', 'HEAD').trim()
+    git(repo, 'switch', '-q', 'crash-reports')
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (cmd === 'git') calls.push(args)
+      return run(cmd, args, opts)
+    }
+
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/holiday', agent: 'claude', argv: SLEEP }, spy)
+    if (!('workspace' in r)) throw new Error(r.error)
+    expect(calls.some((a) => a.includes('fetch'))).toBe(true)
+    expect(calls.find((a) => a.includes('worktree') && a.includes('add'))).toEqual(['-C', repo, 'worktree', 'add', r.workspace.path, 'feat/holiday'])
+    expect(git(r.workspace.path, 'rev-parse', 'HEAD').trim()).toBe(tip)
+    expect(r.workspace.baseRef).toBe('origin/main')
+    expect(r.workspace.baseCommit).toBe(ahead)
+
+    // An undone attempt removes the folder and keeps the branch it did not make.
+    git(repo, 'branch', 'feat/keep')
+    const refused = await openWorktree({ repoId: 'demo', branch: 'feat/keep', agent: 'claude', argv: SLEEP }, run, async () => 'no')
+    expect(refused).toEqual({ error: 'no' })
+    expect(git(repo, 'rev-parse', '--verify', '--quiet', 'refs/heads/feat/keep').trim()).not.toBe('')
+    expect(existsSync(join(home, 'wt', 'demo', 'feat/keep'))).toBe(false)
+    // tmux failing undoes the same way: the reused branch stays.
+    const noTmux: Runner = (c, a, o) => (c === 'tmux' && a.includes('new-session') ? Promise.resolve({ code: 1, stdout: '', stderr: 'no server' }) : run(c, a, o))
+    const tmuxFailed = await openWorktree({ repoId: 'demo', branch: 'feat/keep', agent: 'claude', argv: SLEEP }, noTmux)
+    expect('error' in tmuxFailed && tmuxFailed.error).toBe('tmux no ha podido arrancar el agente.')
+    expect(git(repo, 'rev-parse', '--verify', '--quiet', 'refs/heads/feat/keep').trim()).not.toBe('')
+    expect(existsSync(join(home, 'wt', 'demo', 'feat/keep'))).toBe(false)
+
+    // A branch checked out in another folder (here, the repo's own copy) is said as such.
+    const held = await openWorktree({ repoId: 'demo', branch: 'crash-reports', agent: 'claude', argv: SLEEP })
+    if (!('error' in held)) throw new Error('opened a held branch')
+    expect(held.error).toBe('La rama crash-reports ya está abierta en otra carpeta.')
+    expect(held.fix).toBe('terminal')
+    expect(git(repo, 'rev-parse', '--verify', '--quiet', 'refs/heads/crash-reports').trim()).not.toBe('')
+
+    // With no origin, the reused branch's base is the repo's HEAD and there is no baseRef.
+    git(repo, 'remote', 'remove', 'origin')
+    git(repo, 'branch', 'feat/local')
+    const local = await openWorktree({ repoId: 'demo', branch: 'feat/local', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in local)) throw new Error(local.error)
+    expect(local.workspace.baseCommit).toBe(git(repo, 'rev-parse', 'HEAD').trim())
+    expect(local.workspace.baseRef).toBeUndefined()
   }, 30_000)
 
   it("an in-place new work starts from origin's default branch", async () => {

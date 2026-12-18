@@ -52,7 +52,7 @@ describe('diagnostics', () => {
   it('the report lists versions, tools, hooks, sessions, works and connections', async () => {
     seed()
     const run = fake(
-      { git: { code: 0, stdout: 'git version 2.45.1\n' }, tmux: { code: 0, stdout: 'tmux next-3.5a\n' }, claude: { code: 0, stdout: 'Claude Code\n' }, jira: { code: 127, stderr: 'jira: command not found' } },
+      { git: { code: 0, stdout: 'git version 2.45.1\n' }, tmux: { code: 0, stdout: 'tmux next-3.5a\n' }, claude: { code: 0, stdout: 'Claude Code\n' }, jira: { code: 127, stderr: 'jira: command not found' }, libretto: { code: 0, stdout: 'libretto-automata v0.46.1-10-g312891b\n' } },
       // aaaaaaa1 alive (two panes, one session), a stray atril- session of no work, a session of the person's own
       'atril-aaaaaaa1 %1 0\natril-aaaaaaa1 %2 0\natril-zzzzzzz9 %3 0\nmain %4 0\n'
     )
@@ -68,6 +68,7 @@ describe('diagnostics', () => {
         '  tmux: 3.5',
         '  claude: ok',
         '  jira: not responding',
+        '  libretto: 0.46.1',
         'Hooks: registered',
         'tmux sessions: 2',
         'Works:',
@@ -119,7 +120,7 @@ describe('diagnostics', () => {
 
     for (const secret of [TOKEN, EMAIL, ACCOUNT, SITE, 'hunter2', 'atlassian', 'feat/', 'demo', home, '@', '://', '/Users', 'crashLast']) expect(text).not.toContain(secret)
     const line =
-      /^(Atril diagnostics|Atril: [\d.]+|macOS: unknown|Language: (es|en) \((system|es|en)\)|Theme: (light|dark|auto)|Tools:|Tools: unavailable| {2}(git|tmux|claude|jira): ([\d.]+|ok|not responding)|Hooks: (not )?registered|tmux sessions: \d+|Works:| {2}atril-[A-Za-z0-9]{1,16}: (alive|stopped)| {2}\(unnamed\): (alive|stopped)|Connections:| {2}(Jira|GitHub|GitLab): (yes|no)|)$/
+      /^(Atril diagnostics|Atril: [\d.]+|macOS: unknown|Language: (es|en) \((system|es|en)\)|Theme: (light|dark|auto)|Tools:|Tools: unavailable| {2}(git|tmux|claude|jira|libretto): ([\d.]+|ok|not responding)|Hooks: (not )?registered|tmux sessions: \d+|Works:| {2}atril-[A-Za-z0-9]{1,16}: (alive|stopped)| {2}\(unnamed\): (alive|stopped)|Connections:| {2}(Jira|GitHub|GitLab): (yes|no)|)$/
     for (const l of text.split('\n')) expect(l, l).toMatch(line)
     // The seeded strings were really there to be copied: the work and its session are listed.
     expect(text).toContain('  atril-aaaaaaa1: alive')

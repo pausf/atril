@@ -94,7 +94,7 @@ describe('stageOf', () => {
     change(path, 'c', { 'tasks.md': '- [x] a\n- [ ] b\n' })
     expect(await stageOf(path, base, run)).toMatchObject({ stage: 'construir', checklist: { file: 'tasks.md' } })
   })
-  it('a queued idea is not the work\'s change', async () => {
+  it("a queued idea is not the work's change", async () => {
     const { path, base } = repo()
     change(path, 'dark-checkout', { 'proposal.md': '# dark-checkout\n\nTracker: none\nQueued: 2026-12-10\n\n## The ask, verbatim\n\n> x\n' }, 1_700_000_300)
     expect(await stageOf(path, base, run)).toEqual({ stage: 'entrada', others: [] })

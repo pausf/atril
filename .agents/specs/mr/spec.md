@@ -77,6 +77,10 @@ the projects you follow. Phase 2 of Atril; scores, threads and notifications bui
 
 With an MR open, the code reads across the full width: the inbox takes no space, the cards are 300 px (240 under 1100 px) and you go from one MR to the next with J/K without going back. In the inbox, nothing is mounted on top of another row.
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- With no forge connected, the MR screen looks like Tareas unconnected: no «Actualizar», one primary «Abrir Ajustes».
+
 ## Scope boundaries
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -169,6 +173,12 @@ on an existing branch, «Ir al trabajo», the errors in the view.
 
 **Never scoped out:** nothing calls Claude without a press (Puntuar, Comentar and A fondo run only when chosen); nothing is published or merged without the person's press, and each press acts once; main only reads, publishes or merges MRs of its latest listing (M17, M22, W52); the text from the forge, from Claude and from the description is shown as text, never as markup; tokens do not leave main and requests do not follow redirects; the whole page, the menu and the confirmation work with the keyboard; every failure follows the errors rule (`Problem`).
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+**In:** `src/renderer/mr/MrScreen.tsx`; `src/renderer/mr/mrs.test.ts`.
+
+**Out:** the connected lists, a forge that fails (M6's Problems), the opened MR page.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -216,6 +226,10 @@ on an existing branch, «Ir al trabajo», the errors in the view.
 
 - M43 stands: Escape closes only the top layer; leaving with an unsent reply asks first.
 - Texts through `t()` with an English entry; colours through tokens.
+
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- Same `.empty` block and `btn p` as Tareas' unconnected state (`Inbox.tsx`, I26); texts through `t()`.
 
 ## Prior decisions
 
@@ -544,6 +558,10 @@ on an existing branch, «Ir al trabajo», the errors in the view.
 - Q: (work-reviewer) M5 and M23 cite the renamed test → A: their `Proof:` lines move to the new name on landing; the summary line and the decision «also when choosing another row» of the live spec are rewritten in the same commit (assumed).
 - Q: (spec-reviewer) The `@media (max-width: 1100px)`? → A: it becomes `minmax(0,1fr) 240px` (assumed).
 
+### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
+
+- 2026-12-16: unconnected MR mirrors unconnected Tareas (QA pulido 10) (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -571,8 +589,7 @@ on an existing branch, «Ir al trabajo», the errors in the view.
 - **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Ninguna MR.».
   Proof: src/main/forge/mrs.test.ts one forge failing keeps the other
   Proof: src/renderer/mr/mrscreen.test.ts a failed list shows its problem and no empty sections
-- **M7** While no forge is connected the screen shall say «Conecta GitHub o GitLab en Ajustes» with
-  a button that opens Ajustes.
+- **M7** While the lists answered with no forge connected, the screen shall say «Conecta GitHub o GitLab en Ajustes» in its `.empty` block with one `btn p` button «Abrir Ajustes» that opens Ajustes, and its header shall hold no «Actualizar»; while the first answer is pending, «Actualizar» shows as before. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/mrs.test.ts no forge connected points to ajustes
 - **M8** Atril shall follow per forge the 10 followed projects with the most recent activity, cut
   each list at 50 rows with «Hay más: ábrelas en {forge}» when more existed, and fetch at most 60 MR

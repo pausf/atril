@@ -49,7 +49,8 @@ export async function checkSpecs(repoPath: string, run: Runner = defaultRun, scr
   if (/^spec-drift: no specs found/m.test(trace.stdout)) return { none: true }
 
   const lines = trace.stdout.split('\n')
-  const orphans = lines.flatMap((l) => /^ {2}orphan {2}(.+)$/.exec(l)?.[1] ?? [])
+  // W1186: Libretto's own files are not product code.
+  const orphans = lines.flatMap((l) => /^ {2}orphan {2}(.+)$/.exec(l)?.[1] ?? []).filter((f) => !f.startsWith('.agents/'))
   const proofless: Array<[string, string]> = []
   let inUnproven = false
   lines.forEach((l, i) => {

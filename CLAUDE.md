@@ -8,8 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`qa-status-flow` (16 Dec, W1160–W1167): queued ideas are no work's «Cambio»; a turn before the checklist «te necesita»;
-an idle agent «en espera»; the report splits done from open; no «claude» in the header; «Todos» in sidebar order with context.
+`qa-status-flow` (W1160–W1167): QA state fixes.
 
 ## Next
 
@@ -17,8 +16,7 @@ an idle agent «en espera»; the report splits done from open; no «claude» in 
 2. Goal: improve the idea, don't change it, so one person can run 3 tasks at once without losing focus.
    Queue: Libretto inside Atril (live code panel, QA screen per platform, questions in a bubble,
    better MRs); then the ★ ideas in `bocetos/ideas.html`.
-3. At the end: end-to-end QA of Atril itself (real app with Playwright, fake forges and Jira) and a guided
-   list for Pau with his real accounts (`bocetos/qa-final.html`).
+3. At the end: end-to-end QA of Atril (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
 
 ## Untested with real data
 
@@ -29,12 +27,12 @@ an idle agent «en espera»; the report splits done from open; no «claude» in 
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
-- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4).
+- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto` included.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
-- `openmr.test.ts` and `pause.test.ts` sometimes fail in the full suite under git load: look in the QA round.
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
-- `idle` (W1162): no real Claude Code hook at start-up or `--continue` before a first message.
+- `idle` (W1162): no real hook before a prompt.
+- A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).
 
 ## Working rules
 
@@ -42,27 +40,32 @@ an idle agent «en espera»; the report splits done from open; no «claude» in 
   log, EARS criteria with `Proof:`, Approach, Checklist; other capabilities' deltas in `spec-<cap>.md`). A cold
   spec-reviewer before building; the builder writes tests first, red; then a cold work-reviewer, fixes, lessons; then land.
 - **Autonomy:** don't ask; take the recommended option and mark it `(assumed)`. Push only to pausf/atril.
-- **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too.
-- **Gates:** `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`, all before each commit, behind an `if` that refuses
-  a red commit. `.githooks/pre-commit` runs typecheck and lint (`pnpm run prepare` turns hooks on).
+- **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
+  each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
+- **Gates:** `pnpm check` (typecheck, lint, all tests, in parallel) before each commit, behind an `if` that refuses a red
+  commit; inner loop `pnpm check:fast` (spawning tests go in `SLOW`, `vitest.config.ts`). The pre-commit
+  hook runs typecheck and lint. Logic changes pass `pnpm mutate` (≥ 80% per changed file; survivors killed
+  or in `.agents/mutation-allowlist.md`).
 - **Enforced, not written:** `.githooks/pre-push` refuses a push that carries a work identifier (the list is
   `~/.config/atril/work-identifiers.txt`, outside the repo: never copy it here; use example names shop-web, WEB, SHOP,
   PF, OPS, acme). `pnpm build` is denied by the PreToolUse guard registered in `.claude/settings.json`.
-- rg/fd/eza/bat, not grep/find/ls/cat. Conventional commits, no `Co-Authored-By` or AI attribution.
-- Never a folder called `secrets` (a global deny rule); never read `~/.atril/secrets.bin`. Tokens live only in main.
+- rg/fd/eza/bat, not grep/find/ls/cat. Commit messages: `.githooks/commit-msg`.
+- Never a folder called `secrets`; never read `~/.atril/secrets.bin`. Tokens live only in main.
 - Don't touch Pau's real repos, his default tmux sessions or `~/.claude.json`. Tests use their own tmux socket and a temp `ATRIL_HOME`.
 - **Quota:** no automatic Claude calls, on demand only. Subagents scoped, Sonnet for mechanical work, never Fable.
-- **Evals (by hand only):** `node evals/run.mjs --model <m>` runs the Libretto flow headless on 3 fixed tasks and scores each run (spec: `.agents/specs/evals/spec.md`). It spends real quota: never start it from a hook, a test or CI, and never without Pau's go-ahead.
+- **Evals:** by hand only, with Pau's go-ahead: `node evals/run.mjs --model <m>` runs the flow headless on 3 fixed tasks and scores each (`.agents/specs/evals/spec.md`); it spends real quota.
 - **Each function that lands** is driven in the real app (Playwright) first, then updates `bocetos/novedades.html`
   (section, real photo in `bocetos/novedades/*.png`, history) and `bocetos/fase1-nucleo.html`.
 - **Photos:** `ATRIL_HOME=$(mktemp -d) ATRIL_SNAPSHOT=$PWD/bocetos/novedades/x.png ATRIL_SNAPSHOT_VIEW=<view>
-  ATRIL_SNAPSHOT_DELAY_MS=6000 pnpm -s dev` in the background; wait for the PNG; stop it with `pkill -f "$PWD/node_modules"`
-  (other worktrees run theirs). Never `screencapture` the whole screen: only Atril's window (`page.screenshot` over CDP, or
-  `screencapture -l <windowid>`). To drive it: an unlikely port and a fresh token (16–128 chars `A-Za-z0-9_-`) as
-  `ATRIL_CDP_PORT`/`ATRIL_LAUNCH_TOKEN` (a busy port makes Atril exit 1); attach only with `attachVerified` from
-  `scripts/cdp-drive.mjs`, never raw `connectOverCDP`.
-- **Fake `claude` in tests:** Atril puts your login shell's PATH first, so a fake only in `PATH` loses and the real one
-  runs (spends quota). Launch with `SHELL` pointing at a fake shell that, with `-ilc`, prepends the doubles folder.
+  ATRIL_SNAPSHOT_DELAY_MS=6000 pnpm -s dev` in the background; stop it with `pkill -f "$PWD/node_modules"`. Only Atril's
+  window, never the whole screen. To drive it: an unlikely `ATRIL_CDP_PORT` and a fresh `ATRIL_LAUNCH_TOKEN` (16–128
+  chars `A-Za-z0-9_-`; a busy port makes Atril exit 1), attached only with `attachVerified` (`scripts/cdp-drive.mjs`).
+- **Fake `claude`:** Atril puts the login shell's PATH first: launch with `SHELL` at a fake shell whose `-ilc` prepends
+  the doubles folder (`fakeShell` in `scripts/cdp-record.mjs`), else the real one spends quota.
+- **Recording recipe** (the MR's `## Demo` videos): functional with
+  `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
+  drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
+  Where each screen, shortcut and selector is: `.agents/user-map.md`. `ffprobe` both.
 - **Errors:** never a bare "error 500". Say what happened, what you can't do because of it, and one button that fixes
   it (Terminal with the command, token page, Settings, "Check again"); the code only under a folded "See detail". Catalog: `bocetos/errores.html`.
 - **Texts** go through `t()`/`useT()`; the key is the English text and its Spanish entry lives in

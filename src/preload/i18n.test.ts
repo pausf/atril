@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { globSync } from 'node:fs'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { localiseActivity } from './activity-i18n'
 import { translate } from './i18n'
@@ -55,6 +56,27 @@ describe('i18n catalog', () => {
       })
     }
     expect(offenders).toEqual([])
+  })
+
+  it('no bare jsx text or label skips t', () => {
+    // W1306: what t() never sees — JSX text and label attributes written as plain strings. Names and sample inputs stay.
+    const KEEP = new Set(['Atril', 'Jira', 'Claude', 'Libretto', 'Worktree', 'In-place', 'tmux ·', 'https://gitlab.com', '.env', '~/code/my-repo', 'pnpm run dev'])
+    const ATTRS = new Set(['placeholder', 'title', 'aria-label', 'alt', 'label'])
+    const bare: string[] = []
+    for (const [file, text] of source.filter(([f]) => f.endsWith('.tsx'))) {
+      const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      const at = (n: ts.Node): string => `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
+      const visit = (n: ts.Node): void => {
+        if (ts.isJsxText(n) && /\p{L}/u.test(n.text) && !KEEP.has(n.text.trim())) bare.push(`${at(n)}: ${n.text.trim()}`)
+        if (ts.isJsxAttribute(n) && ATTRS.has(n.name.getText()) && n.initializer && ts.isStringLiteral(n.initializer)) {
+          const v = n.initializer.text
+          if (/\p{L}/u.test(v) && !KEEP.has(v)) bare.push(`${at(n)}: ${n.name.getText()}="${v}"`)
+        }
+        ts.forEachChild(n, visit)
+      }
+      visit(sf)
+    }
+    expect(bare).toEqual([])
   })
 
   it('hook prefixes follow the language', () => {

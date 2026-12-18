@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FlowStage } from '../../preload/api'
 import { run } from '../run'
-import { cleanTmp, git, tmp } from '../test-helpers'
+import { cleanTmp, git, tmp, untilWatched } from '../test-helpers'
 import { watchFlow, type FlowWatcher } from './watch'
 
 let watcher: FlowWatcher | undefined
@@ -35,9 +35,12 @@ describe('watchFlow', () => {
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [ ] a\n')
     let got: FlowStage | undefined
-    watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => (got = s) })
+    let calls = 0
+    watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => ((got = s), calls++) })
+    // W1324: macOS arms the watch late; a probe in the change folder moves its mtime, so the watcher answers.
+    await untilWatched(dir, () => calls, undefined, 700)
     writeFileSync(join(dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n')
-    const took = await until(() => got, 1500)
+    const took = await until(() => (got?.stage === 'terminado' ? got : undefined), 1500)
     expect(got?.stage).toBe('terminado')
     expect(took).toBeLessThan(1000)
   })

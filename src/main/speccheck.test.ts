@@ -63,6 +63,15 @@ describe('speccheck', () => {
     expect(await checkSpecs(root)).toEqual({ clear: true })
   })
 
+  it('orphans under .agents are not counted', async () => {
+    const spec = '# mr\n\nGoverns: src/**\n\n## Verification criteria\n\n- **M1** The app shall open.\n  Proof: src/a.test.ts opens\n'
+    const root = repoWith({ 'src/a.ts': 'a', 'loose.txt': 'l', '.agents/lessons.md': '## x\n', '.agents/notes/todo.md': 't', '.agents/specs/mr/spec.md': spec })
+    expect(await checkSpecs(root)).toMatchObject({ orphans: ['loose.txt'] })
+    // Only Libretto's own files left over: nothing to report.
+    const clean = repoWith({ 'src/a.ts': 'a', '.agents/lessons.md': '## x\n', '.agents/specs/mr/spec.md': spec })
+    expect(await checkSpecs(clean)).toEqual({ clear: true })
+  })
+
   it('a repo without specs is none', async () => {
     const root = repoWith({ 'a.txt': 'a', '.agents/changes/foo/proposal.md': '## Verification criteria\n\n- **F1** it opens\n  Proof: x\n' })
     expect(await checkSpecs(root)).toEqual({ none: true })

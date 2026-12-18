@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -72,6 +72,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('theme', () => {
+  it('the skills repo select follows the theme', () => {
+    const b = block('.sk-bar select')
+    expect(b).toMatch(/border:\s*1px solid var\(--[a-z-]+\)/)
+    expect(b).toMatch(/background:\s*var\(--card\)/)
+    expect(b).toMatch(/color:\s*var\(--text\)/)
+    expect(b).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/i)
+  })
+
   it('theme follows the choice and the system', async () => {
     const user = userEvent.setup()
     const system = mockSystemTheme(false)
@@ -195,5 +203,33 @@ describe('theme', () => {
     mockApi({}, stored)
     render(createElement(App))
     await waitFor(() => expect(root.dataset['palette']).toBe('grafito'))
+  })
+  it('colour literals live only in the token blocks', () => {
+    // W1305: walk the rules by brace depth; a colour is fine only when its innermost rule is a token block.
+    const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g
+    const TOKENS = /^(:root|(\[data-(theme|palette)=[^\]]+\])+)$/
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+    const leaks: string[] = []
+    const stack: string[] = []
+    let from = 0
+    for (let i = 0; i < plain.length; i++) {
+      const ch = plain[i]
+      if (ch !== '{' && ch !== '}' && ch !== ';') continue
+      const chunk = plain.slice(from, i)
+      if (ch === '{') stack.push(chunk.trim())
+      else {
+        const inner = stack.at(-1) ?? ''
+        if (COLOUR.test(chunk) && !TOKENS.test(inner)) leaks.push(`styles.css:${plain.slice(0, i).split('\n').length}: ${inner} ${chunk.trim()}`)
+        COLOUR.lastIndex = 0
+        if (ch === '}') stack.pop()
+      }
+      from = i + 1
+    }
+    expect(leaks).toEqual([])
+    // main paints the window before any CSS exists; xterm takes plain strings.
+    const allowed = new Set(['src/main/index.ts #fbfbfd', 'src/renderer/components/Terminal.tsx #16161a', 'src/renderer/components/Terminal.tsx #d1d1d6'])
+    const ts = globSync('src/**/*.{ts,tsx}').filter((f) => !/\.test\.tsx?$/.test(f))
+    const hex = ts.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/['"`]#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})['"`]/g)].map((m) => `${f} #${m[1]}`))
+    expect(hex.filter((h) => !allowed.has(h))).toEqual([])
   })
 })

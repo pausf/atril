@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryEntry } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
@@ -154,5 +154,53 @@ describe('history', () => {
     expect(items[1]!.compareDocumentPosition(slowest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(slowest.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(rows()).toHaveLength(3)
+  })
+  it('a kept merged work says why with its detail and buttons', async () => {
+    // W1208: the sweep kept these folders; each row says why in a sentence, the raw words folded.
+    const api = mockApi({
+      workspaces: [
+        { ...workspace('aaaaaaa1', 'PF-1'), merged: true as const, kept: { why: 'dirty' as const, detail: ' M a.txt' } },
+        { ...workspace('aaaaaaa2', 'PF-2'), merged: true as const, kept: { why: 'session' as const, detail: 'working' } },
+        { ...workspace('aaaaaaa3', 'PF-3'), merged: true as const },
+        { ...workspace('aaaaaaa4', 'PF-4'), kept: { why: 'ahead' as const, detail: 'origin/main' } }
+      ]
+    })
+    let answer: () => void = () => undefined
+    vi.mocked(api.ws.cleanup).mockImplementation(() => new Promise<void>((ok) => (answer = ok)))
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^Terminados/ }))
+    const item = (branch: string): HTMLElement => screen.getByText(branch, { selector: '.ws-branch' }).closest('.ws-item') as HTMLElement
+    const dirty = item('PF-1')
+    expect(dirty.querySelector('.problem b')?.textContent).toBe('Su carpeta sigue aquí: tiene cambios sin commit.')
+    expect(dirty.querySelector('.problem summary')?.textContent).toBe('Ver detalle')
+    expect(dirty.querySelector('.problem code')?.textContent).toBe(' M a.txt')
+    await user.click(within(dirty).getByRole('button', { name: 'Abrir en Terminal' }))
+    expect(api.ws.terminal).toHaveBeenCalledWith({ id: 'aaaaaaa1' })
+    const again = within(dirty).getByRole('button', { name: 'Volver a comprobar' })
+    await user.click(again)
+    expect(api.ws.cleanup).toHaveBeenCalledWith('aaaaaaa1')
+    expect((again as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => answer())
+    expect((within(item('PF-1')).getByRole('button', { name: 'Volver a comprobar' }) as HTMLButtonElement).disabled).toBe(false)
+
+    const session = item('PF-2')
+    expect(session.querySelector('.problem b')?.textContent).toBe('Su carpeta sigue aquí: su agente sigue trabajando o espera tu respuesta.')
+    expect(within(session).queryByRole('button', { name: 'Abrir en Terminal' })).toBeNull()
+    expect(within(session).getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy()
+    // Not kept, or not merged: no problem.
+    expect(item('PF-3').querySelector('.problem')).toBeNull()
+    expect(item('PF-4').querySelector('.problem')).toBeNull()
+  })
+
+  it('a pushed history change lists the works again', async () => {
+    // W1207: a sweep closes works in main and says so through atril:history:changed.
+    const works = [{ ...workspace('aaaaaaa1', 'PF-1'), merged: true as const }]
+    const api = mockApi({ workspaces: works })
+    render(createElement(App))
+    await screen.findByRole('button', { name: /^Terminados\s*1$/ })
+    works.push({ ...workspace('aaaaaaa2', 'PF-2'), merged: true as const })
+    act(() => api.pushHistory([entry('feat/done', noon(0))]))
+    await screen.findByRole('button', { name: /^Terminados\s*3$/ })
   })
 })

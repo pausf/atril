@@ -4,6 +4,7 @@ import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { NewTests } from './NewTests'
+import { ProofVideo } from './ProofVideo'
 import { Boxes } from './Boxes'
 import { Problem, rejection } from '../components/Problem'
 import { ReviewFindings } from './ReviewFindings'
@@ -120,6 +121,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
           </button>
         ))}
       </div>
+      {workspaceId && <ProofVideo key={`proof-${workspaceId}`} workspaceId={workspaceId} />}
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'activity' ? (
           <ActivityFeed workspaceId={workspaceId} />
@@ -157,7 +159,7 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
     )
   return (
     <>
-      {workspaceId && <BigWarning key={workspaceId} lines={boxes.total} workspaceId={workspaceId} />}
+      {workspaceId && <BigWarning key={`warn:${workspaceId}`} lines={boxes.total} workspaceId={workspaceId} />}
       {flow?.change && (
         <p className="fmeta crow">
           <span className="cname" title={flow.change}>
@@ -180,8 +182,8 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
       {flow?.change && report.answer && 'error' in report.answer && (
         <Problem what={report.answer.error} cant={t('Your clipboard is as it was.')} fix={t('Try again')} onFix={report.copy} detail={report.answer.detail ?? ''} />
       )}
-      {workspaceId && flow?.change && <AssumedDecisions key={workspaceId} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
-      {workspaceId && flow?.change && <ReviewFindings key={`findings-${workspaceId}`} workspaceId={workspaceId} flow={flow} />}
+      {workspaceId && flow?.change && <AssumedDecisions key={`assumed:${workspaceId}`} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
+      {workspaceId && flow?.change && <ReviewFindings key={`findings:${workspaceId}`} workspaceId={workspaceId} flow={flow} />}
       {early && (
         <p className="fmeta">
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}
@@ -190,7 +192,7 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
       {lone && <p className="fmeta crow">{t('Subagents')}</p>}
       {subs && !hung && <Branches view={subs} />}
       {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} />}
-      {workspaceId && flow && BUILDING.includes(flow.stage) && <NewTests key={workspaceId} workspaceId={workspaceId} tick={boxes.tick} />}
+      {workspaceId && flow && BUILDING.includes(flow.stage) && <NewTests key={`tests:${workspaceId}`} workspaceId={workspaceId} tick={boxes.tick} />}
       {flow && flow.others.length > 0 && (
         <p className="fmeta crow">
           <span>{flow.others.length === 1 ? t('1 more change in this repo') : t('{n} more changes in this repo', { n: flow.others.length })}</span>
