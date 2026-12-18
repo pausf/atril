@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { reapTestServers } from '../src/main/test-helpers'
 
 const answers = (sock: string): boolean => {
   try {
@@ -29,6 +30,9 @@ export function sweep(dir: string): void {
 }
 
 export default function setup(): () => void {
+  // W1210: workers name their sockets after this run's pid; a run killed before its teardown is reaped here, by the next.
+  process.env['ATRIL_TEST_PID'] = String(process.pid)
+  reapTestServers()
   const dir = mkdtempSync(join(tmpdir(), 'atril-test-run-'))
   process.env['ATRIL_TEST_RUN'] = dir
   return () => sweep(dir)

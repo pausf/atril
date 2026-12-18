@@ -231,6 +231,8 @@ function Shell() {
     return window.atril.history.onChange((e) => {
       pushed = true
       setWorked(e.length > 0)
+      // W1211: main's merged sweep closes works or marks why it kept them; either way the list changed.
+      void listWorkspaces()
     })
   }, [])
   // W97: only for someone who never worked here, and never over the tutorial. A live workspace is any listed one,

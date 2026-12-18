@@ -20,8 +20,10 @@ export interface RunOptions {
 export type Runner = (cmd: string, args: string[], opts?: RunOptions) => Promise<RunResult>
 
 // The only place in main that spawns a process. Argument array, never a shell.
-export const run: Runner = (cmd, args, opts = {}) =>
-  new Promise((resolve) => {
+export const run: Runner = (cmd, args, opts = {}) => {
+  // W1209: under vitest a tmux call without its own socket (a timed-out test's late call) never reaches the person's server.
+  if (cmd === 'tmux' && process.env['VITEST'] && args[0] !== '-L' && args[0] !== '-V') return Promise.reject(new Error('ATRIL_TMUX_SOCKET no está fijado en este test')) // i18n-ignore
+  return new Promise((resolve) => {
     let stdout = ''
     let stderr = ''
     let settled = false
@@ -51,3 +53,4 @@ export const run: Runner = (cmd, args, opts = {}) =>
       child.on('error', () => clearTimeout(timer))
     }
   })
+}

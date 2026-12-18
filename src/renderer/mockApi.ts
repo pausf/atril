@@ -267,7 +267,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         if ('workspace' in r) revived.add(id)
         return r
       }),
-      terminal: vi.fn(async () => ({ ok: true as const }))
+      terminal: vi.fn(async () => ({ ok: true as const })),
+      cleanup: vi.fn(async (): Promise<void> => undefined)
     },
     harness: {
       get: vi.fn(async (repoId: string): Promise<HarnessResult> =>

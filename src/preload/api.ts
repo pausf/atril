@@ -139,6 +139,15 @@ export interface WorkspaceRecord {
   openedAt?: number
   /** W483: set only when the repo had a carry list and the work got a new worktree. */
   carried?: Carried
+  /** W1201–W1206: why the last sweep kept this merged work's folder. */
+  kept?: Kept
+}
+
+/** W1201–W1206: the first check that kept a merged work's folder; `detail` is git's words, the files or the state. */
+export type KeptWhy = 'ahead' | 'dirty' | 'ignored' | 'detached' | 'session' | 'failed'
+export interface Kept {
+  why: KeptWhy
+  detail: string
 }
 
 export interface WorkspaceView extends WorkspaceRecord {
@@ -170,6 +179,8 @@ export interface WorkspacesApi {
   reopen(id: string, more: boolean): Promise<WorkspaceResult>
   /** W134: Terminal in the repo's or the work's folder, looked up by id in main. */
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
+  /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
+  cleanup(id: string): Promise<void>
 }
 
 export type TermAttach = { ok: boolean } | { error: string; detail: string }

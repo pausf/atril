@@ -70,7 +70,8 @@ import { run } from './run'
 import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
-import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, removeWorkspace, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { createClosing } from './cleanup'
+import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
@@ -569,11 +570,15 @@ app.whenReady().then(async () => {
     },
     closable
   })
+  // W1211: set once «Cerrar trabajo»'s path exists, below.
+  let sweep: (only?: string) => Promise<void> = async () => undefined
   const tell = (p: Promise<Aviso[]>): void =>
     void p
       .then((added) => {
-        // W306: whatever the notice's own route, a merged MR marks its work.
-        void markMergedFrom(added, closable).catch(() => undefined)
+        // W306: whatever the notice's own route, a merged MR marks its work; W1211 then sweeps it.
+        void markMergedFrom(added, closable)
+          .then(() => (added.some((a) => a.kind === 'merged') ? sweep() : undefined))
+          .catch(() => undefined)
         return notifier.notify(added)
       })
       .catch(() => undefined)
@@ -882,20 +887,15 @@ app.whenReady().then(async () => {
     closeQuiet(ws.path)
   }
   // W178: between «Cerrar» and its record's removal, a stopped agent is not news.
-  const closingIds = new Set<string>()
-  ipcMain.handle('atril:ws:remove', async (e, id: string) => {
-    closingIds.add(id)
-    pty.detach(id)
-    flow.forget(id)
-    await dropPlans(id)
-    const r = await removeWorkspace(id, run).finally(() => {
-      closingIds.delete(id)
-      void pushNext()
-    })
-    // W96: a removal that got through has appended its line.
-    if ('ok' in r) void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
-    return r
-  })
+  const pushHistory = (): void => void readHistory().then((h) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:history:changed', h)))
+  const closer = createClosing({ before: async (id) => {
+      pty.detach(id)
+      flow.forget(id)
+      await dropPlans(id)
+    }, after: () => void pushNext(), changed: pushHistory }, run)
+  sweep = closer.sweep
+  ipcMain.handle('atril:ws:remove', (_e, id: string) => closer.close(id))
+  ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))
@@ -1004,7 +1004,7 @@ app.whenReady().then(async () => {
     idle: (ws, m) => tell(avisos.onAgent(ws, 'idle', undefined, { m })),
     stuck: (ws, text) => tell(avisos.onAgent(ws, 'stuck', text)),
     idleMinutes: async () => (await readNotifySettings()).idleMinutes,
-    closing: (id) => closingIds.has(id),
+    closing: (id) => closer.closing.has(id),
     left: (id) => void avisos.expire(id).catch(() => undefined)
   })
   pushNext = async (): Promise<void> => {

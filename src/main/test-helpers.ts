@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
@@ -32,13 +32,39 @@ export function makeRegisteredRepo(home: string, id = 'demo'): string {
 }
 
 // W1325: every name goes on this file's list (killMine) and the run's registry (test/tmux-leaks.ts sweeps it).
+// W1210: the run's pid in the name lets the next run's setup reap what a killed run left.
 const socks: string[] = []
 export const tmuxSock = (): string => {
-  const sock = `atril-test-${Math.random().toString(36).slice(2, 10)}`
+  const sock = `atril-test-${process.env['ATRIL_TEST_PID'] ?? process.pid}-${Math.random().toString(36).slice(2, 10)}`
   socks.push(sock)
   const run = process.env['ATRIL_TEST_RUN']
   if (run) appendFileSync(join(run, 'sockets'), `${sock}\n`)
   return sock
+}
+const pidAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+/** W1210: kills the test servers of runs whose pid is gone, and those of `own`; old-format sockets are never touched. */
+export function reapTestServers(own?: number): void {
+  const dir = join(process.env['TMUX_TMPDIR'] ?? '/tmp', `tmux-${process.getuid?.() ?? 0}`)
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(/^atril-test-(\d+)-/.exec(name)?.[1])
+    if (!pid || (pid !== own && pidAlive(pid))) continue
+    killTmux(name)
+    // A killed server can leave its socket file behind.
+    rmSync(join(dir, name), { force: true })
+  }
 }
 export const killTmux = (sock: string): void => {
   try {

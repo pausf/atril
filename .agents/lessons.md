@@ -1139,6 +1139,23 @@ Check: src/renderer/flow/newtests.test.ts «volver a intentar asks at once even 
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
 Check: none — a real-app drive recipe, not a rule
 
+## 2026-12-16 · merged-cleanup · 4→5
+spec-reviewer: W1207 promised eight things (scope, triggers, queue, the close path, the push, the re-list) with two proofs; `kept` on a work whose folder later went would have said «Su carpeta sigue aquí» forever; `failed` claimed the session was already stopped while `removeWorkspace` refuses before the kill in four cases; the reaper's test had no importable seam; `test/**` and `vitest.config.ts` belonged to no capability. Settled: W1207 split into W1207 and W1211 with a tested `createSweeper` and a named ceiling for the triggers, a sweep drops `kept` from a gone folder, `failed` says nothing about the session, `reapTestServers` lives in test-helpers, `Governs:` gained both paths.
+Check: src/main/cleanup.test.ts «a merged clean work is removed, its session closed and its branch kept» · src/main/cleanup.test.ts «sweeps queue one after another»
+
+## 2026-12-16 · merged-cleanup · 6
+The default-socket guard first went into `tmuxArgs()` and the full gate failed 14 tests that drive tmux functions through fake runners and start no process. A guard against reaching a server belongs where the process would start (`run`), not where the arguments are built. Its own red run (guard removed) then created a real server: the test points `TMUX_TMPDIR` at a temp folder and kills that folder's server in `finally`, so a broken guard can never reach the person's tmux.
+Check: src/main/tmux.test.ts «without its own socket a tmux call throws and starts nothing»
+
+## 2026-12-16 · merged-cleanup · real app
+A temp `ATRIL_HOME` seeded with two `merged: true` worktree records on a scratch repo with a bare origin is enough to see the launch sweep for real: the clean one became a history line, the dirty one showed its reason in «Terminados», and «Volver a comprobar» after `git checkout -- a.txt` closed it too; both branches stayed.
+Check: none — a real-app drive recipe, not a rule
+
+## 2026-12-16 · merged-cleanup · 6→7
+work-reviewer: `removeWorkspace` wrote back a records snapshot read before a seconds-long `git worktree remove`; harmless behind a click, a record-loser once a sweep reaches it unasked at launch. And one unreadable ignored folder threw out of the whole sweep, so no work got its reason. Both fixed, each seen red first. Lesson: a path that only a person could reach becomes concurrent the day a timer calls it; re-check its read-modify-writes and its throws then.
+Check: src/main/cleanup.test.ts «a record written while a work is removed survives» · src/main/cleanup.test.ts «one work that cannot be read does not stop the sweep»
+
+
 ## 2026-12-16 · qa-blockers · 4→5
 spec-reviewer: W646 and W23 still said the opposite of the change (Deny on 2, 25 steps); W523 left open whether the other step names stay in the accessibility tree; the word cut returned 41 characters for a long first word and said nothing about the `-n` suffix; `Date.now()` can repeat, so two reopens in one millisecond kept the terminal's key. Settled: both amended, names clipped like `.sr-only`, `cut` with a fixed formula and the suffix inside the 40, `openedAt = max(now, previous + 1)`. Rule: a change that alters a shown number or key amends every older criterion that names the old one, in the same document.
 Check: src/renderer/reopen.test.ts «a reopen on a reused pane id attaches a new terminal»

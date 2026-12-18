@@ -16,6 +16,7 @@ export const SLOW = [
   'src/main/agent-hook-waits.test.ts',
   'src/main/agent.test.ts',
   'src/main/away.test.ts',
+  'src/main/cleanup.test.ts',
   'src/main/compact.test.ts',
   'src/main/flow/boxes.test.ts',
   'src/main/flow/changes.test.ts',

@@ -126,7 +126,10 @@ describe('rules', () => {
     const spawns = (f: string): string[] => [...read(f).matchAll(/\(\s*['"`]tmux['"`],\s*\[([^\]\n]*)/g)].map((m) => m[1]!.trim().replace(/"/g, "'"))
     // W1333: test/ holds the split files' harnesses and the leak check; they call tmux like tests do.
     const testSide = code.filter((f) => isTest(f) || f === 'src/main/test-helpers.ts' || f.startsWith('test/'))
-    expect(testSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith("'-L'")).map((a) => `${f}: ${a}`))).toEqual([])
+    // W1209: these call tmux bare on purpose, to prove the runner refuses them (`-V` reaches no server), and end a broken
+    // guard's server inside the test's own temp TMUX_TMPDIR.
+    const proves = ["src/main/tmux.test.ts: 'list-sessions'", "src/main/tmux.test.ts: '-V'", "src/main/tmux.test.ts: 'kill-server'"]
+    expect(testSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith("'-L'")).map((a) => `${f}: ${a}`)).filter((x) => !proves.includes(x))).toEqual([])
     const mainSide = code.filter((f) => f.startsWith('src/main/') && !testSide.includes(f))
     expect(mainSide.flatMap((f) => spawns(f).filter((a) => !a.startsWith('...tmuxArgs()')).map((a) => `${f}: ${a}`))).toEqual([])
   })

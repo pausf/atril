@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`qa-blockers` (W1150–W1159): the final QA's blockers and twelve polish items.
+`merged-cleanup` (W1200–W1211): safe merged works close themselves; «Terminados» says why.
 
 ## Next
 
