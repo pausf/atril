@@ -859,3 +859,6 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-18 · fix-dist-config · 6→7
+The proposal said W98 was amended but carried no `- **W98** (amended)` block, so `land.py` would have left W98 naming the old script. work-reviewer: nothing else against the contract (the fix was uncommitted at review time; committed at landing). Root cause read in electron-builder 26.18's `app-builder-lib/out/util/config/load.js`: it looks for `electron-builder.<ext>` only, so `electron-builder.config.cjs` was never loaded. Rule: a Decision-log line that says «amended» needs the `(amended)` criterion itself, or the landing does not amend.

@@ -584,6 +584,11 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - «Retro» opens a new work whose agent runs `/libretto:libretto-retro` over those lessons, and only when pressed.
 - A repo with no lessons, or an empty ledger, says so in one line and offers no Retro.
 
+### Packaging config loaded (fix-dist-config, 18 dic 2026)
+
+- The `dist` script hands `electron-builder.config.cjs` to electron-builder, whose `files` (`out/**`, `package.json`) then decide what is packed, so `bocetos/`, `.claude/`, `.agents/` and `evals/` stay out of the app. Proved on text only; the person's next `pnpm dist` is the real check.
+- A later edit that drops the flag, or widens `files`, turns `pnpm test` red.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1281,6 +1286,15 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** writing or editing lessons from Atril; marking an entry resolved by hand; summarising lessons with a model; counting lessons on the repo buttons (W111); a lessons view in the work screen or the flow panel; renaming the bundled command; the `reviewer-findings` change.
 
+### Packaging config loaded (fix-dist-config, 18 dic 2026)
+
+In: the `dist` script in `package.json`; the `packaging` test that pins it and the config's `files`; W98's last clause (amended). `package.json` is claimed by no capability's `Governs:`; left that way (adding it is out of scope).
+Out, named:
+- Running `pnpm dist` or `pnpm build` (the ask and CLAUDE.md forbid it).
+- Changing `electron-builder.config.cjs`, signing, targets or `files`.
+- Inspecting a built `.app`/asar: nobody builds in this change.
+- Renaming the config to a name electron-builder detects on its own (`electron-builder.yml` was rejected earlier for the ad-hoc identity fallback).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1769,6 +1783,12 @@ Texts through `t()`.
 - Errors are a `Problem` (W653's shape: what happened, what it stops, one fix, the detail folded).
 - Zero quota: reading the ledger is a file read; the only Claude call is the work «Retro» starts.
 - W175: a lessons file behind a link is not read.
+
+### Packaging config loaded (fix-dist-config, 18 dic 2026)
+
+- Config stays `.cjs` (the identity falls back to ad-hoc in JS).
+- Flag spelled `--config electron-builder.config.cjs`, relative to the repo root where `pnpm dist` runs.
+- Gates before commit: `pnpm -s typecheck`, `pnpm -s lint`, `pnpm -s test`.
 
 ## Prior decisions
 
@@ -4415,6 +4435,27 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) Retro stays disabled, and a late answer jumps, after switching repo? → A: yes; a counter bumped on each repo change drops the late answer and the busy flag resets (seen red without it) (assumed).
 - Q: (work-reviewer) a Retro refusal never clears? → A: it clears whenever the queue is read again (assumed).
 
+### Packaging config loaded (fix-dist-config, 18 dic 2026)
+
+- 2026-11-10 package-and-sign: config in `electron-builder.config.cjs`, `dist` = `electron-vite build && electron-builder --mac`. That decision assumed electron-builder would find a `.cjs` config on its own; the ask reports it does not (not re-run here: building is forbidden), so the config never loaded. This change amends the script, not the decision to use `.cjs`.
+- All Decision-log answers above are **assumed**; each names what changes if wrong.
+- Root cause confirmed by reading electron-builder 26.18.0's `app-builder-lib/out/util/config/load.js`: the detected names are `electron-builder.<ext>`; `electron-builder.config.cjs` is not among them.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Rename the config to an auto-detected name | the `.cjs` name was chosen so the identity falls back to ad-hoc in JS; a rename changes the file the whole packaging spec cites |
+| `build` key in package.json | JSON cannot express the ad-hoc fallback |
+
+#### Decision log, answers as given (2026-12-18)
+- Q: Where does the proof live: a new test file or the existing packaging test? → A: the existing `src/main/packaging.test.ts` — its last assertion already pins the old script string, so it is amended, not duplicated (assumed). If wrong: move the case to a new file; nothing else changes.
+- Q: Pin the whole script string, or only that `--config electron-builder.config.cjs` is present? → A: the whole string, because W98 already pinned `electron-vite build` then `electron-builder` and `--mac`, and a flag-only regex would drop that (assumed; acts on spec-reviewer 2026-12-18). If wrong: loosen to a regex, at the price of leaving `--mac` unpinned.
+- Q: Prove the packed file list by running `pnpm dist`? → A: no, the ask forbids `pnpm dist` and `pnpm build`; the test pins the script text and the config's `files` text, never a built app (assumed). The existing test did NOT pin `files` (spec-reviewer found it), so this change adds that assertion. If wrong: someone builds and lists the asar by hand.
+- Q: Is W98 amended or does W1127 sit beside it? → A: W98's last clause is amended to the new script string and W1127/W1128 are new (assumed; acts on spec-reviewer). If wrong: two statements about one script.
+- Q: Does the PR and its demo belong in the checklist? → A: no, they are phase 8 and the invocation's ask (PR against main, `## Demo` from `libretto proof record` + `libretto proof host`, not merged); the checklist covers the code only (assumed; acts on spec-reviewer).
+- Q: Fork — pass the config by flag, rename it to a name electron-builder detects, or move it into package.json `build`? → A: the flag, as the ask says (assumed). If wrong: renaming to `electron-builder.config.js`-style detected name would need the identity fallback re-proved; `build` in package.json loses the JS fallback.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -4916,9 +4957,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   resources dir, `asarUnpack` covering `node-pty`, `hardenedRuntime: true`, `entitlements` and
   `entitlementsInherit` at `build/entitlements.mac.plist` (holding `allow-jit`, `allow-unsigned-executable-memory`
   and `disable-library-validation`), `notarize: false`, and `identity` equal to `ATRIL_SIGN_IDENTITY` when set and
-  `"-"` when not; `package.json` shall pin `electron-builder` to an exact version and its `dist` script shall run
-  `electron-vite build` then `electron-builder`. One test holds a case per clause; it proves the config text, never
-  a built app.
+  `"-"` when not; `package.json` shall pin `electron-builder` to an exact version and its `dist` script shall be the
+  one W1127 names. One test holds a case per clause; it proves the config text, never a built app.
   Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
 - **W99** When packaged, `resourcesDir()` shall return `process.resourcesPath`, and in dev the repo's `resources/`;
   and every file the main process joins onto `resourcesDir()` (`claude-hook.mjs`, `libretto/`), and every
@@ -5899,3 +5939,12 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts unreadable lessons read as a problem with try again
 - **W1087** The section's rules (`.lbles…`) in `styles.css` shall use only colour tokens.
   Proof: src/renderer/libretto.test.ts the lessons styles use only colour tokens
+
+### Packaging config loaded (fix-dist-config, 18 dic 2026)
+
+- **W1127** The `dist` script in `package.json` shall be `electron-vite build && electron-builder --mac --config electron-builder.config.cjs`, because electron-builder 26 only looks for `electron-builder.{yml,yaml,json,json5,toml,js,cjs,ts}` and never finds `electron-builder.config.cjs` alone.
+  Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
+- **W1128** The packaging config's `files` shall be exactly `out/**` and `package.json`.
+  Proof: src/main/packaging.test.ts the packaging config asks for a signed arm64 app
+
+Ceiling: one case holds W98, W1127 and W1128; it proves the script and config text, never a built app.

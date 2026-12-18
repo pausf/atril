@@ -54,7 +54,8 @@ describe('packaging', () => {
 
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     expect(pkg.devDependencies['electron-builder']).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(pkg.scripts.dist).toBe('electron-vite build && electron-builder --mac')
+    expect(pkg.scripts.dist).toBe('electron-vite build && electron-builder --mac --config electron-builder.config.cjs')
+    expect(config.files).toEqual(['out/**', 'package.json'])
   })
 
   it('bundled reviewers run on sonnet', () => {

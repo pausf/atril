@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`fix-dist-config` (18 Dec, W98 amended, W1127–W1128): `pnpm dist` passes `--config electron-builder.config.cjs`, so only
+`out/**` and `package.json` are packed; the packaging test pins the script and `files`.
 
 ## Next
 
