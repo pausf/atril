@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Effort } from '../preload/api'
 import { translate } from '../preload/i18n'
@@ -333,6 +333,19 @@ describe('automatic mode', () => {
     expect(outs).toEqual(CASES.map(([, , asks]) => (asks ? ASK : '')))
     // The existing state file is still written.
     expect(readdirSync(join(home, 'state')).length).toBe(1)
+  }, 30000)
+
+  it('a request the guard refuses is not asked about', async () => {
+    const bin = tmp()
+    writeFileSync(join(bin, 'libretto'), `#!/bin/sh\ncase "$(cat)" in *'gh pr create'*) echo 'libretto guard: blocked, no ## Demo' >&2; exit 2;; esac\nexit 0\n`)
+    chmodSync(join(bin, 'libretto'), 0o755)
+    const PATH = process.env['PATH']
+    process.env['PATH'] = `${bin}:${PATH ?? ''}`
+    try {
+      expect(await runHooks(true, [bash('gh pr create --fill', false), bash('git push', true)])).toEqual(['', ASK])
+    } finally {
+      process.env['PATH'] = PATH
+    }
   }, 30000)
 
   it('the hook stays silent without the marker', async () => {
