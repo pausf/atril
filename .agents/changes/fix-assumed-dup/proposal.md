@@ -26,7 +26,7 @@ Durable decisions: none
 
 - Reading the Libretto tab of a work whose change holds assumed decisions, the panel shows exactly one «N decisiones asumidas» section (`.fassumed`) however many times the flow, the boxes or the documents are read again, and never more rows than decisions.
 - The same for the «Pruebas nuevas» section (`.ftests`) and the big-code warning: one each at most.
-- The three sections keep their state when the person selects another work and comes back (the 2026-11 `assumed.test.ts` lesson stays true).
+- After selecting another work and coming back, each section shows that work's own data and nothing of the other's, still once (the 2026-11 `assumed.test.ts` lesson stays true: the keys are what reset a section on a switch; its own test is the proof and must stay green).
 
 ## Scope boundaries
 
@@ -56,9 +56,12 @@ React 19.3: two siblings with one key are a warning and undefined behaviour (dup
 
 ## Verification criteria
 
-- **W1130** While the selected work's current change has at least one unreviewed assumed decision (W850), the Libretto tab shall hold exactly one `.fassumed` section, and at most one `.ftests` section, however many times the flow stage, the boxes and the documents of that work are announced again; the rows of `.fassumed` shall be as many as the decisions. After selecting another work and back, the same shall hold. One test holds a case per clause (several refreshes, the counts, the rows, a switch and back).
+- **W1130** While the selected work's current change has at least one unreviewed assumed decision (W851), the Libretto tab shall hold exactly one `.fassumed` section with one row per unreviewed decision, however many times the work's stage is announced again, its boxes are read again (F38's 3-s tick) and its `proposal.md` is rewritten.
   Proof: src/renderer/flow/dupkeys.test.ts the assumed decisions section stays single across refreshes
-  Proof: src/renderer/flow/dupkeys.test.ts the sections stay single after switching work and back
+- **W1131** While the stage is Construir and `flow.tests` answers at least one file and the boxes' `total` is above `WARN_AT`, the Libretto tab shall hold exactly one `.ftests` section with one row per file and exactly one `.fbig` warning, however many times the stage is announced again and the boxes are read again; a test that finds no `.ftests` or no `.fbig` before the refreshes fails, so that zero never satisfies it.
+  Proof: src/renderer/flow/dupkeys.test.ts the tests and big-code sections stay single across refreshes
+- **W1132** When the person selects a second work whose change holds other assumed decisions and then the first again, the Libretto tab shall show once the decisions of the selected work only, each time.
+  Proof: src/renderer/flow/dupkeys.test.ts the sections stay single and follow the work after switching and back
 
 ## Approach
 
@@ -72,7 +75,7 @@ TypeScript, React 19.3, vitest 5 + Testing Library in jsdom, through `App` with 
 
 ### The approach
 
-In `FlowPanel.tsx`: `BigWarning key={`bigwarning-${workspaceId}`}`, `AssumedDecisions key={`assumed-${workspaceId}`}`, `NewTests key={`newtests-${workspaceId}`}`. The new `dupkeys.test.ts` boots a work with assumed decisions at stage `construir`, pushes several flow/boxes/documents announcements through the mock API, and asserts one `.fassumed` and at most one `.ftests`, rows equal to decisions, again after switching work and back. Written first, seen red on the current keys (the build stops if it is not red). Then `findings.test.ts` is run repeatedly before and after.
+In `FlowPanel.tsx`: `BigWarning key={`bigwarning-${workspaceId}`}`, `AssumedDecisions key={`assumed-${workspaceId}`}`, `NewTests key={`newtests-${workspaceId}`}`. The new `dupkeys.test.ts` goes through `App` and `mockApi` with fake timers (as `newtests.test.ts` does): a work at stage `construir` whose `proposal.md` holds two unreviewed assumed decisions, `boxes` with `total` = `WARN_AT + 1` (imported from `./warn`) and `tests` answering two files. It first asserts `.fassumed`, `.ftests` and `.fbig` are each present once (so zero cannot pass), then repeats five times: `api.pushFlow` of the same stage, a rewritten `docs` answer, and `advanceTimersByTimeAsync(3000)`; and asserts the counts again. A second case selects a second work with a different decision and goes back. `assumed.test.ts` is the existing proof that a switch resets state and is re-run, not changed. Written first, seen red on the current keys (the build stops if it is not red). Then `findings.test.ts` is run repeatedly before and after.
 
 ### The alternatives it beat
 
@@ -99,5 +102,5 @@ None.
 
 ## Checklist
 
-- [ ] the three siblings keyed apart, proved by a refresh test seen red on the old keys · Closes: W1130
-- [ ] `findings.test.ts` run repeatedly before and after, what it showed written in the request · waits on box 1 · Closes: W1130
+- [ ] the three siblings keyed apart, proved by `dupkeys.test.ts` seen red on the old keys (the red output pasted in the closing Evidence line; if it is green on the old keys the box stays open and the run stops without a request) · Closes: W1130, W1131, W1132
+- [ ] `findings.test.ts` run 10 times before and 10 after the fix (`pnpm exec vitest run src/renderer/flow/findings.test.ts`), the pass counts written in this box's Evidence line and in the request's description under «findings.test.ts»; no change to that file unless a failure shows the duplicate as its cause · waits on box 1 · Closes: none (an investigation the ask requested; W1130–W1132 are closed by box 1)
