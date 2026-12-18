@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentState, FlowDocs, FlowStage, UiState } from '../../preload/api'
@@ -80,23 +82,30 @@ describe('assumed decisions', () => {
   })
 
   it('the panel counts and lists the unreviewed assumed decisions', async () => {
-    // W851: title, one row per unreviewed decision, unwrapping, absent with none.
+    // W851: title, one row per unreviewed decision with its whole question and answer, absent with none.
     await boot()
     const sec = await section()
     const title = within(sec).getByText('2 decisiones asumidas')
     expect(title.closest('button')).toBeNull()
-    const row = within(sec).getByRole('button', { name: 'Where does it sit? → under the change line.' })
-    within(sec).getByRole('button', { name: 'How long is a row? → one line; if wrong, two.' })
+    const rows = [...sec.querySelectorAll('li')]
+    expect(rows.map((r) => [r.querySelector('.fa-q')?.textContent, r.querySelector('.fa-a')?.textContent])).toEqual([
+      ['Where does it sit?', '→ under the change line.'],
+      ['How long is a row?', '→ one line; if wrong, two.']
+    ])
+    // The answer is its own line, after the question; the buttons come after both.
+    const [q, a, vale] = [rows[0]!.querySelector('.fa-q')!, rows[0]!.querySelector('.fa-a')!, within(rows[0]!).getByRole('button', { name: 'Vale' })]
+    expect(q.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(a.compareDocumentPosition(vale) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(sec).queryByText(/Which colour/)).toBeNull()
-    expect(row.getAttribute('aria-expanded')).toBe('false')
-    await userEvent.setup().click(row)
-    expect(row.getAttribute('aria-expanded')).toBe('true')
-    await userEvent.setup().click(row)
-    expect(row.getAttribute('aria-expanded')).toBe('false')
-    // Under the change line, and the only things in the panel that expand are these rows.
+    // Nothing unwraps: the text is whole, and no rule cuts it with an ellipsis.
+    expect(sec.querySelector('[aria-expanded]')).toBeNull()
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const body = [...css.matchAll(/(?:^|\})\s*\.fa-q,\s*\.fa-a\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';')
+    expect(body).toMatch(/overflow-wrap:\s*anywhere/)
+    expect(css).not.toMatch(/\.fa-(q|a)[^{]*\{[^}]*(text-overflow|nowrap)/)
+    // Under the change line.
     const panel = document.querySelector<HTMLElement>('aside.right')!
     expect(panel.querySelector('.crow')!.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const el of panel.querySelectorAll('[aria-expanded]')) expect(el.closest('.fassumed') && el.classList.contains('fa-line')).toBe(true)
     cleanup()
 
     await boot({ docs: docs('- Q: One? → A: yes (assumed).') })
@@ -201,6 +210,50 @@ describe('assumed decisions', () => {
     await screen.findByText('Enviado al agente')
     await user.click(screen.getByRole('button', { name: /^PF-2/ }))
     await vi.waitFor(() => expect(screen.queryByText('Enviado al agente')).toBeNull())
+  })
+
+  it('each panel section shows once across refreshes and leaves with its work', async () => {
+    // W1150: a work in Construir with a big branch, assumed decisions, findings and new tests; ten 3-s ticks; then another work.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const text = `${LOG}\n## Review findings\n\n- fixed: a finding.\n`
+      const api = mockApi(
+        {
+          workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)],
+          states: { aaaaaaa1: 'working', aaaaaaa2: 'working' },
+          flow: { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } },
+          boxes: { total: 450, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] },
+          tests: { files: [{ path: 'src/a.test.ts', seen: 'green' }] },
+          docs: docs(text)
+        },
+        { tutorialSeen: true, theme: 'auto', folded: {} }
+      )
+      vi.mocked(api.flowApi.docs).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? docs(text) : null))
+      vi.mocked(api.flowApi.tests).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? { files: [{ path: 'src/a.test.ts', seen: 'green' }] } : null))
+      vi.mocked(api.flowApi.boxes).mockImplementation(async (id: string) => (id === 'aaaaaaa1' ? { total: 450, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] } : { total: 3, boxes: [] }))
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+      render(createElement(App))
+      await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+      await screen.findByRole('region', { name: 'Pruebas nuevas' })
+      await section()
+      for (let i = 0; i < 10; i++) await act(async () => void vi.advanceTimersByTime(3000))
+      const count = (sel: string) => document.querySelectorAll(sel).length
+      expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([1, 1, 1, 1])
+      expect(screen.getAllByText('2 decisiones asumidas')).toHaveLength(1)
+
+      // «Vale» takes its decision's only row.
+      await user.click(within(await section()).getAllByRole('button', { name: 'Vale' })[0]!)
+      expect(screen.queryAllByText(/Where does it sit/)).toHaveLength(0)
+      expect(screen.getAllByText('1 decisión asumida')).toHaveLength(1)
+
+      // Another work: none of PF-1's sections remain.
+      await user.click(screen.getByRole('button', { name: /^PF-2/ }))
+      await waitFor(() => expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0, 0]))
+      for (let i = 0; i < 3; i++) await act(async () => void vi.advanceTimersByTime(3000))
+      expect([count('.fbig'), count('.fassumed'), count('.ffindings'), count('.ftests')]).toEqual([0, 0, 0, 0])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Corregir is disabled on a stopped work', async () => {

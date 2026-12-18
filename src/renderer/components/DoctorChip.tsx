@@ -25,11 +25,15 @@ export function DoctorChip({ problems, openRequest = 0, onRecheck }: { problems:
     const onDown = (e: MouseEvent): void => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
+    // W1159: «Instalar» leaves for Terminal; the list should not wait over the panel for the person's return.
+    const onBlur = (): void => setOpen(false)
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onDown)
+    window.addEventListener('blur', onBlur)
     return () => {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('blur', onBlur)
     }
   }, [open])
 

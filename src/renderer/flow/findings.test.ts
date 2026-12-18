@@ -94,6 +94,11 @@ describe('review findings', () => {
     const line = within(sec).getByText('W1 proof did not fail — now it does')
     expect(line.getAttribute('title')).toBe('W1 proof did not fail — now it does')
     expect(sec.querySelector('button, [aria-expanded]')).toBeNull()
+    // The whole text wraps: no rule cuts it to one line with an ellipsis.
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const text = [...css.matchAll(/(?:^|\})\s*\.ff-text\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';')
+    expect(text).not.toMatch(/text-overflow|nowrap/)
+    expect(text).toMatch(/overflow-wrap:\s*anywhere/)
 
     // The agent rewrites the section: the rows follow.
     vi.mocked(api.flowApi.docs).mockResolvedValue(docs('## Review findings\n- fixed: only this one\n'))

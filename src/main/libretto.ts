@@ -123,12 +123,15 @@ const today = (): string => {
 
 const taken = (dir: string, name: string): Promise<boolean> => stat(join(dir, name)).then(() => true, () => false)
 
+/** W101: whole words up to `max`; the extra character keeps a word that ends exactly at `max`, and only a first word longer than that is cut. */
+const cut = (s: string, max: number): string => (s.length <= max ? s : (/^(.*)-/.exec(s.slice(0, max + 1))?.[1] ?? s.slice(0, max)))
+
 async function freeName(dir: string, text: string): Promise<string> {
-  const base = slug(text).slice(0, MAX_NAME).replace(/-+$/, '') || 'idea'
+  const base = cut(slug(text), MAX_NAME) || 'idea'
   if (!(await taken(dir, base))) return base
   for (let n = 2; ; n++) {
     const suffix = `-${n}`
-    const name = `${base.slice(0, MAX_NAME - suffix.length).replace(/-+$/, '')}${suffix}`
+    const name = `${cut(base, MAX_NAME - suffix.length)}${suffix}`
     if (!(await taken(dir, name))) return name
   }
 }

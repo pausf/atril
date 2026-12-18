@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`faster-slow-tests` (W1330–W1333): slowest test files split, no title lost.
+`qa-blockers` (W1150–W1159): the final QA's blockers and twelve polish items.
 
 ## Next
 

@@ -130,6 +130,10 @@ When review-work has settled the cold reviewer's findings, the work's Libretto p
 - The dot is evidence read from the agent's transcripts (the command, whether it failed, and the runner's output), not what the agent says it did.
 - Nothing is called, sent or written to read it.
 
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+The Libretto panel shows each of its sections once, whatever the refreshes, and they leave with their work. Assumed decisions and review findings show their whole text, the assumed answer on its own line.
+
 ### Proof video (proof-video, 17 dic 2026)
 
 - On a work whose open MR's description has no «Demo» section with a video link, the Libretto panel says «La MR no lleva vídeo de prueba», what to do about it, and offers to open the MR and to check again.
@@ -284,6 +288,11 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 - **Name collisions:** a bare file name in the output (`x.test.ts`) names every new file with that name.
 - **The 4 MiB cap** on a saved full output: a failure line past it is not seen; when Claude Code's saved file is gone, only the 2 KB preview is read.
 - **The output format of Claude Code's transcripts** (`tool_use`/`tool_result`, `is_error`, the saved-output sentence) is internal to Claude Code and was taken from this session's own output and Atril's existing readers, not from a published schema: listed under «Untested with real data».
+
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+**In:** `src/renderer/flow/FlowPanel.tsx` (section keys), `src/renderer/flow/AssumedDecisions.tsx` (whole question and answer, no unwrapping button), `src/renderer/flow/ReviewFindings.tsx` (wrapping text), their CSS in `src/renderer/styles.css`; tests `src/renderer/flow/assumed.test.ts`, `src/renderer/flow/findings.test.ts`, `src/renderer/flow/subagents.test.ts` (F30), `src/renderer/flow/panel.test.ts` (F29).
+**Out:** what is parsed (W850, W1100); «Vale» and «Corregir»'s behaviour (W852, W853).
 
 ### Proof video (proof-video, 17 dic 2026)
 
@@ -942,6 +951,11 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (work-reviewer) error → `null`, Aterrizado and an unreadable transcript had no assertion? → A: added; all three green at once (the code already did it, the proof was missing).
 - Q: (work-reviewer) `useBoxes` has the same rejection gap? → A: noted, not fixed here: F38 is another change's.
 
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- (2026-12-16, qa-blockers) Sibling sections of the panel carry distinct key prefixes: `warn:`, `assumed:`, `findings:`, `tests:` (assumed).
+- (2026-12-16, qa-blockers) An assumed decision shows its question and its answer whole, wrapping, never cut (assumed).
+
 ### Proof video (proof-video, 17 dic 2026)
 
 - 2026-12-17: a «Demo» section is an ATX heading holding the word `Demo` or a `**Demo**` line, to the next heading of the same or higher level (assumed).
@@ -1112,9 +1126,9 @@ Aterrizado**.
   Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
-- **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px only the current one on screen (W523); and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
+- **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px laid out as W523 says; and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
   Proof: src/renderer/flow/panel.test.ts the steps show as six named segments above the work
-- **F30** The Libretto panel shall have no foldable sections; a decision row of W851 that unwraps its own text is not a section.
+- **F30** The Libretto panel shall have no foldable sections.
   Proof: src/renderer/flow/subagents.test.ts the panel has no foldable sections
 - **F31** The Libretto panel shall show no list of the branch's files and no «+{n} más» files button.
   Proof: src/renderer/flow/changes.test.ts the panel shows no list of changes
@@ -1232,7 +1246,7 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 - **W850** Atril shall read as an assumed decision each line of the current change's `proposal.md` that, after optional leading spaces, starts with `- Q:`, contains an arrow `→` or `->`, and holds `(assumed)` after that arrow, and no line inside a code fence opened by ``` or ~~~ (only the marker that opened a fence closes it); its question shall be the text between `Q:` and the first arrow, trimmed, and its answer the text after that arrow without a leading `A:`, with each `(assumed)` and the spaces before it removed and runs of spaces collapsed, trimmed; when two lines have the same question, only the last line's answer shall be kept, at the first line's position. One test holds a case per clause (fence, no arrow, `(assumed)` only in the question, `->`, leading spaces, a repeated question).
   Proof: src/renderer/flow/assumed.test.ts the decision log is parsed for assumed answers
-- **W851** While the selected work's current change has at least one assumed decision (W850) not marked reviewed for that change, the Libretto tab shall show under the «Cambio:» line a section with class `fassumed` whose title, not a button, reads «{n} decisiones asumidas» («1 decisión asumida») with n the unreviewed count, followed by one row per unreviewed decision whose text button reads «{question} → {answer}» on one line and, when pressed, shows its whole text (`aria-expanded` true) until pressed again; with none unreviewed and no «Enviado al agente» note (W853) showing, the section shall be absent; every `[aria-expanded]` element in the panel shall be such a row button. One test holds a case per clause.
+- **W851** While the selected work's current change has at least one assumed decision (W850) not marked reviewed for that change, the Libretto tab shall show under the «Cambio:» line a section with class `fassumed` whose title, not a button, reads «{n} decisiones asumidas» («1 decisión asumida») with n the unreviewed count, followed by one row per unreviewed decision holding its whole question (`.fa-q`), then its whole answer on its own line (`.fa-a`, «→ {answer}»), both wrapping and never cut with an ellipsis, then «Vale» and «Corregir»; with none unreviewed and no «Enviado al agente» note (W853) showing, the section shall be absent; the section shall hold no `[aria-expanded]`. One test holds a case per clause.
   Proof: src/renderer/flow/assumed.test.ts the panel counts and lists the unreviewed assumed decisions
 - **W852** When the person presses «Vale» on a decision's row, the window shall store `assumedOk["<change>\n<question>"] = true` through `ui.set`, the row shall leave the list and the count shall drop by one; on the next read of the panel a decision so marked shall not be shown, while the same question under another change name still is. Ceiling: one test holds a case per clause.
   Proof: src/renderer/flow/assumed.test.ts Vale marks a decision reviewed outside the repo
@@ -1296,7 +1310,7 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 - **W1100** Atril shall read the review findings of the current change's `proposal.md` from the section opened by a line `## Review findings` (trailing spaces allowed) and ended by the next line starting `## ` or the end of the text, where no line inside a code fence opened by ``` or ~~~ counts, heading lines included (only the marker that opened a fence closes it): each line of the section that after optional leading spaces starts with `- ` followed by the tag `fixed:`, `stopped:` or `not ours:` (case-insensitive, one or more spaces between `not` and `ours`) shall be a finding with that state and as text the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and any other line shall be ignored; findings keep their order and repeats; when the section holds no finding but a line that, trimmed, reads `Nothing found.` (case-insensitive), the result shall be «nothing found»; with no section, or a section with neither, the result shall be none. One test holds a case per clause (no section, a fenced heading, each tag, case, `not  ours`, a fenced finding, a line after the next `## `, an untagged line, empty text, order and a repeat, `Nothing found.`, a section with neither).
   Proof: src/renderer/flow/findings.test.ts the review findings section is parsed
-- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado» or «no era nuestro» (class `ff-fixed`, `ff-stopped` or `ff-notours`) and the finding's text on one line with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the three labels and classes, `title`, no button, absence, a rewrite).
+- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado» or «no era nuestro» (class `ff-fixed`, `ff-stopped` or `ff-notours`) and the finding's whole text, wrapping onto as many lines as it needs and never cut with an ellipsis, with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the three labels and classes, `title`, wrapping, no button, absence, a rewrite).
   Proof: src/renderer/flow/findings.test.ts the panel lists the review findings with their state
 - **W1102** While W1100's result for the current change is «nothing found», the `ffindings` section shall show only «El revisor no encontró nada».
   Proof: src/renderer/flow/findings.test.ts a clean review says the reviewer found nothing
@@ -1320,6 +1334,11 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/newtests.test.ts a failed listing shows a problem that retries
   Proof: src/renderer/flow/newtests.test.ts an error then a null answer leaves nothing, and a rejected ask is a problem
   Proof: src/renderer/flow/newtests.test.ts volver a intentar asks at once even while a poll ask is pending
+
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- **W1150** While a work is selected, the Libretto panel shall show at most one each of the big-branch warning (F25), the assumed decisions section (`.fassumed`), the review findings section (`.ffindings`) and the new tests section (`.ftests`), however many times the panel refreshes (F38's 3-s tick, flow watcher events), and «Vale» on a decision shall remove that decision's only row; when another work is selected, none of the previous work's sections shall remain. Ceiling: one test holds a case per clause, with ten ticks.
+  Proof: src/renderer/flow/assumed.test.ts each panel section shows once across refreshes and leaves with its work
 
 ### Proof video (proof-video, 17 dic 2026)
 

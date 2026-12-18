@@ -584,6 +584,15 @@ The bundled review-work skill writes the settled findings of the cold reviewer i
 - «Retro» opens a new work whose agent runs `/libretto:libretto-retro` over those lessons, and only when pressed.
 - A repo with no lessons, or an empty ledger, says so in one line and offers no Retro.
 
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- The Libretto panel shows each section once, whatever the refreshes, and a work switch takes them all with it.
+- «Volver a abrir» brings the terminal back even when the new tmux numbers its pane as the old one did.
+- The permission card teaches Claude Code's own keys: 1 allows, Esc denies.
+- The tour counts the same total from start to end, names the eight screens, has a Skills step and does not promise quota bars that are not there; the welcome's chain reads on one line and «Ver detalle» can be read.
+- Assumed decisions and review findings show their whole text; names made from text are cut between words.
+- The terminal has an edge in dark mode; the question card leaves most of the terminal visible; the shortcuts line shows every shortcut; at 900 px the steps keep their six bars and the «Libretto» tab has its own room; the close confirmation comes into view; the doctor's list goes away once you leave for Terminal.
+
 ### Proof video (proof-video, 17 dic 2026)
 
 - A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`: `launch()` starts a dev Atril inside the safe setup (temp `ATRIL_HOME`, its own tmux socket, an unlikely CDP port with a fresh token, a fake `SHELL` whose login PATH starts with a fake `claude`) and attaches with `attachVerified`; `record()` turns the page's screencast frames into the two files with their real timing; `stop()` ends the process group it spawned, then any dev Atril left running from that checkout (`pkill -f <root>/node_modules`, as `CLAUDE.md` asks) and its own tmux socket: one recording per checkout at a time.
@@ -1323,6 +1332,12 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 **Out:** writing or editing lessons from Atril; marking an entry resolved by hand; summarising lessons with a model; counting lessons on the repo buttons (W111); a lessons view in the work screen or the flow panel; renaming the bundled command; the `reviewer-findings` change.
 
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+**In:** `src/renderer/flow/FlowPanel.tsx`, `AssumedDecisions.tsx`, `ReviewFindings.tsx` (flow-status, `spec-flow-status.md`); `src/main/workspaces.ts` (`openedAt` on reopen), `src/preload/api.ts` (`WorkspaceRecord.openedAt`); `src/renderer/components/Workspace.tsx`, `AgentCard.tsx`, `Shortcuts.tsx`, `WorkspaceList.tsx`, `DoctorChip.tsx`, `Rail.tsx`; `src/renderer/tour/Tour.tsx`; `src/renderer/inbox/branch.ts` (work-inbox, `spec-work-inbox.md`); `src/main/libretto.ts` (`freeName` only); `src/renderer/styles.css`; `src/preload/i18n-es.ts`; tests `src/renderer/flow/assumed.test.ts`, `src/renderer/flow/findings.test.ts`, `src/renderer/flow/subagents.test.ts` (F30), `src/renderer/flow/panel.test.ts` (F29 if its text moves), `src/main/workspaces.test.ts`, `src/renderer/reopen.test.ts`, `src/renderer/components/agentcard.test.tsx`, `src/renderer/tutorial.test.ts`, `src/renderer/footer.test.ts`, `src/renderer/quickreplies.test.ts`, `src/renderer/components/workspace.test.tsx`, `src/renderer/layout.test.ts`, `src/renderer/closework.test.ts`, `src/renderer/doctor.test.ts`, `src/main/libretto.test.ts`, `src/renderer/inbox/owntask.test.ts`; `CLAUDE.md` «Last landed».
+
+**Out:** the other QA changes' findings (M1–M9, pulido 4–6, 9–13, 15, 16, 20, 22, 23); `libretto.ts` outside `freeName` (M6–M8 live there); the sidebar row's and «Qué me toca» chip's ellipses; a Skills screen element for the tour; main's tmux pane numbering; the refusal under a closing row (M9's).
+
 ### Proof video (proof-video, 17 dic 2026)
 
 **In:** `scripts/cdp-record.mjs` (new), `scripts/cdp-record.test.ts` (new), `CLAUDE.md` (the «Recording recipe», «Last landed», and condensing other rules to stay under `harness.test.ts`'s 7000 bytes), this spec's `Governs:` line gains `scripts/cdp-record.mjs scripts/cdp-record.test.ts`.
@@ -1852,6 +1867,11 @@ Texts through `t()`.
 - Errors are a `Problem` (W653's shape: what happened, what it stops, one fix, the detail folded).
 - Zero quota: reading the ledger is a file read; the only Claude call is the work «Retro» starts.
 - W175: a lessons file behind a link is not read.
+
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- Texts through `t()` with the English key and the Spanish in `src/preload/i18n-es.ts`; colours only as tokens defined in `:root`, `[data-theme='dark']` and both Grafito blocks.
+- No `pnpm build`; no Claude call; the drive uses a fake `claude` checked with `$SHELL -ilc 'command -v claude'` before launch.
 
 ### Proof video (proof-video, 17 dic 2026)
 
@@ -4552,6 +4572,14 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (work-reviewer) Retro stays disabled, and a late answer jumps, after switching repo? → A: yes; a counter bumped on each repo change drops the late answer and the busy flag resets (seen red without it) (assumed).
 - Q: (work-reviewer) a Retro refusal never clears? → A: it clears whenever the queue is read again (assumed).
 
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- 2026-12-16: sibling sections of the Libretto panel carry distinct key prefixes (assumed).
+- 2026-12-16: a reopen stamps `openedAt` on the record and the terminal's key carries it (assumed).
+- 2026-12-16: the permission card's deny is `Esc`, never a number (assumed).
+- 2026-12-16: the tour has no optional step off the Work screen, so its total is fixed at «Show me» (assumed).
+- 2026-12-16: names made from text keep whole words up to 40 characters (assumed).
+
 ### Proof video (proof-video, 17 dic 2026)
 
 - 2026-12-17: the recorder exports `launch` and `record`, not a CLI (assumed).
@@ -4580,6 +4608,39 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 | Considered | Why it lost |
 |---|---|
+| B2: a window-side reopen counter | Misses reopens from the card and composer (W653) and a reload. |
+| M10: «Denegar» as 3 | Still a number on a button that sends Escape; Claude Code's 3 is «No, and tell Claude…», which is a different answer. |
+| Pulido 1: predict `mr-tools` at «Show me» | The MR screen is not mounted then; nothing to look at. |
+| Pulido 3: two forced rows | Reads as two flows; one line is the drawing in the sketch. |
+| Pulido 19: drop W523 and show six names | At 900 px the centre is ~520 px: six names do not fit. |
+
+#### Decision log, answers as given (2026-12-16)
+- Q: lane? → A: contract lane: fourteen findings across three capabilities, two of them amend promises (W523, W541) (assumed).
+- Q: B1's fix? → A: each panel section gets its own key prefix (`warn:`, `assumed:`, `findings:`, `tests:`) (assumed). The proof renders a work in Construir with assumed decisions, findings and new tests, lets the 3-s tick refresh many times, and counts each section; then switches to a second work.
+- Q: B2's fix? → A: main stamps `openedAt` (epoch ms) on the record at every reopen, and the terminal's key adds it (assumed). A window-side counter would miss the reopen paths that are not the stopped bar (the card's and the composer's «Volver a abrir», W653); the stamp covers them all and survives a reload.
+- Q: B2, and a record that never had `openedAt`? → A: the key reads `''` for it; the first reopen sets a value, so the key still changes (assumed).
+- Q: M10's fix? → A: «Denegar» shows `Esc` instead of `2`, and Escape on the focused card denies; «2» on a permission card sends nothing (assumed). The card then teaches the same keys as Claude Code's menu (1 = Yes, Esc = No); numbering «Denegar» 3 would still put a number on a button that sends Escape.
+- Q: pulido 1, the falling total? → A: `mr-tools` stops being optional: like `start-mode` and `palette`, it shows centred when its element is not there (assumed). The total is then fixed when «Show me» is pressed, since every optional step left is on the Work screen.
+- Q: pulido 1, Skills? → A: step 1 names the eight screens, and a new step «Skills» after «QA» spotlights the rail's Skills button (`data-tour="skills"` on it) on the Skills screen (assumed). The rail button is the one element of that screen that always exists, and it lives in `Rail.tsx` (workspaces), so no skills file changes.
+- Q: pulido 1, the quota step with no session? → A: while the footer shows its error (`.foot-err`), the step reads another text that says the quota cannot be read now and that the line says why (assumed).
+- Q: pulido 2? → A: `.foot-err summary` takes `var(--sub)`, the footer's own text colour, and an underline like the footer's link (assumed).
+- Q: pulido 3? → A: the welcome card grows to 560 px and the chain does not wrap (`flex-wrap: nowrap`, each item `white-space: nowrap`) at 11.5 px with 5 px gaps; the window's minimum (900 px) still holds it (assumed). The real-app photo shows it fits in Spanish.
+- Q: pulido 7? → A: an assumed decision's row shows the whole question, then the whole answer on its own line, both wrapping; «Vale» and «Corregir» sit under them; the row is no longer a button that unwraps (assumed). A review finding's text wraps instead of ending in «…» (assumed).
+- Q: pulido 8? → A: a branch proposed from text (I24) and a queued idea's name (W101) keep as many whole words as fit in 40 characters; only a first word longer than 40 is cut (assumed). I24 drops its five-word limit: «mostrar los festivos de cada provincia» now fits whole.
+- Q: pulido 14? → A: a new token `--term-edge`, `transparent` in both light palettes and a visible line in both dark ones, as `.pane`'s 1 px border (assumed).
+- Q: pulido 17? → A: `.term-ask` gets `max-height: 32vh` and, inside it, an option's description sits on the label's line (`flex-basis: auto`) (assumed). The card scrolls inside itself past the ceiling, as W337 already makes it do past its floor.
+- Q: pulido 18? → A: the line wraps between shortcuts, never inside one (each `kbd` + label a `nowrap` span), and no longer ends in an ellipsis (assumed).
+- Q: pulido 19? → A: below 1240 px all six bars stay in six columns; only the current step shows its name, on one line, running over the next columns when it is wider than its own; the others' names are clipped like `.sr-only`, so a screen reader still reads them, and their Spec/Plan buttons stay `visibility: hidden` as before (assumed). The centre column's top padding grows to 34 px so the 22 px tab has its own strip above the steps (assumed).
+- Q: pulido 21? → A: when the confirmation opens, it is scrolled into view (`scrollIntoView({ block: 'nearest' })`) (assumed).
+- Q: pulido 24? → A: the popover also closes when the window loses focus (`blur`) (assumed). «Instalar» leaves for Terminal; on return the doctor checks again (W71) and the chip says what is left. W71 promised «an open list» after the recheck: amended, the list is open on return only if the person opens it again.
+- Q: (spec-reviewer) W646 still let 2 deny, W23 still said 25 steps? → A: both amended here.
+- Q: (spec-reviewer) W523's hidden names: screen readers or not? → A: clipped like `.sr-only`, read; the current name overflows into the next columns (W523).
+- Q: (spec-reviewer) the word cut returned 41 characters for a long first word, and the suffix path? → A: fixed in the Approach; the `libretto.test.ts` case has a 45-character word and a taken name.
+- Q: (spec-reviewer) `Date.now()` can repeat? → A: `openedAt` is at least the previous one plus 1.
+- Q: (spec-reviewer) W71's «if it was opened again» could not fail? → A: reworded: the list is closed on return until pressed; the test fires `blur` then `focus`.
+- Q: (spec-reviewer) W851/W1101's wrapping lives in `styles.css`, which workspaces governs? → A: kept in flow-status, as W854 did: the rows are flow-status's, the stylesheet is shared (assumed).
+- Q: the photos? → A: a temp `ATRIL_HOME` seeded by hand, a tmux socket of this builder, a fake `claude` behind a fake `SHELL`, driven only with `attachVerified`; photos in the session scratchpad, not in the repo (assumed).
+
 | Commit the binary in `resources/libretto/bin` | 10 MB per version in a public repo's history forever, and drift from the source. |
 | Absolute bundled path at each `run('libretto')` | Every future call must remember it; PATH order already expresses «bundled first, else PATH». |
 | Rely only on Claude Code's plugin `bin/` | Plugin bins come after the person's PATH, and a pane's own shell would not see it. |
@@ -4929,7 +4990,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/doctor.test.ts names each missing tool with its install command
 - **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives, and `⌘J` shall open a folded panel (W521) first, by setting `panel-open` whatever the width (the class only has an effect below 1240 px), and then focus its first control — and every state colour shall carry a text label.
   Proof: src/renderer/a11y.test.ts the J shortcut opens a folded Libretto panel before it takes focus
-- **W23** When Atril launches for the first time, it shall run the tutorial over the 25 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; start-mode and palette never have one and show centred, and the steps whose target is missing are skipped (W540). One test holds a case per clause.
+- **W23** When Atril launches for the first time, it shall run the tutorial over the 26 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; a step that is not optional and has no element (start-mode and palette always, mr-tools while no MR is listed) shows centred, and the optional steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
 - **W24** When the person skips or finishes the tutorial, Atril shall not run it again on
   launch, and shall reopen it from Help → Tutorial.
@@ -5205,14 +5266,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   case per clause: a listed tool, a forged name (`tmux; rm -rf /`), a non-zero exit, and the escaping
   through the exported quoting function.
   Proof: src/main/doctor.test.ts opens the terminal with the listed command only
-- **W71** When the person presses «Instalar» on a tool with an install command, Atril shall ask main to
-  install that tool by name and show «Instalando en Terminal…» on it, or the error main answered; while
-  any tool is missing, each time the Atril window regains focus it shall run the doctor again, show the
-  chip (and an open list) only for what is still missing, and put back «Instalar» without state on each
-  tool still missing. One test holds a case for the running text, the error, and the recheck counted
-  before and after a `focus` event.
+- **W71** When the person presses «Instalar» on a tool with an install command, Atril shall ask main to install that tool by name and show «Instalando en Terminal…» on it, or the error main answered; while any tool is missing, each time the Atril window regains focus it shall run the doctor again, show the chip only for what is still missing, with the list closed until the person presses the chip again (it closed when the window lost focus, W1159), and put back «Instalar» without state on each tool still missing. One test holds a case for the running text, the error, and the recheck counted before and after a `focus` event.
   Proof: src/renderer/doctor.test.ts install runs in the terminal and rechecks on focus
-
 ### Grafito palette (adopt-grafito, 10 nov 2026)
 
 - **W72** Where the palette is Grafito, every colour token in both themes other than `--ed-*`,
@@ -5232,6 +5287,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description }], multiSelect }`, labels and descriptions whole with whitespace collapsed; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you.
   Proof: src/main/agent-hook-waits.test.ts the hook keeps every question and what a permission is for
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
+  Proof: src/main/status-answers.test.ts each answer shape sends its own keys
+- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
+
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
@@ -5370,14 +5428,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `feat/<name>` exists; and every other folder as in flight with name and `readChecklist`'s closed, total and first
   open box (or none); and if the repo has no `.agents/changes/`, then it shall return `{ none: true }`.
   Proof: src/main/libretto.test.ts a repo's queue and work in flight are read from disk
-- **W101** When the person queues an idea, Atril shall write `.agents/changes/<name>/proposal.md` with
-  `# <name>`, `Tracker: none`, `Queued: <local date>`, `## The ask, verbatim` with every line of the text quoted, and
-  `## Reading` holding the text's first line, the name taken from that line (lowercase, accents stripped,
-  non-alphanumerics to one dash, no edge dashes, at most 40 characters including a `-2`… suffix when taken, `idea`
-  when empty), and commit only that file as `docs(queue): capture <name>`, leaving every other change in the repo
-  uncommitted; if the text is blank or the repo has no `.agents/changes/`, then it shall write nothing; if the commit
-  fails, then it shall remove the folder and return the error.
+- **W101** When the person queues an idea, Atril shall write `.agents/changes/<name>/proposal.md` with `# <name>`, `Tracker: none`, `Queued: <local date>`, `## The ask, verbatim` with every line of the text quoted, and `## Reading` holding the text's first line, the name taken from that line (lowercase, accents stripped, non-alphanumerics to one dash, no edge dashes, as many whole words as fit in 40 characters including a `-2`… suffix when taken — a first word longer than that is cut —, `idea` when empty), and commit only that file as `docs(queue): capture <name>`, leaving every other change in the repo uncommitted; if the text is blank or the repo has no `.agents/changes/`, then it shall write nothing; if the commit fails, then it shall remove the folder and return the error. Ceiling: one test holds a case per clause.
   Proof: src/main/libretto.test.ts queueing an idea writes and commits only its proposal
+  Proof: src/main/libretto.test.ts a long idea name is cut between words
 - **W102** When the person starts a queued idea, Atril shall open a workspace in that repo on branch `feat/<name>`,
   remove the `Queued:` line from that workspace's `proposal.md` and commit it there as `docs(queue): start <name>`,
   and send `/libretto:write-spec <name>` as the first message; if opening fails, then it shall return the error and
@@ -5530,7 +5583,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Reopen (reopen-work, 11 nov 2026)
 
-- **W141** When reopening a workspace is asked by id while its agent is stopped — no session, or a session whose recorded pane is dead (W16), which is ended first — and its folder exists, Atril shall start a tmux session with the same name in that folder running `agentArgv` with the record's model and effort, plus `--continue` only when a transcript is recorded for it (`transcripts/<session>`), leaving its auto marker as it is, store the new pane id, and answer the workspace as alive; with `more: true` the effort goes one level up (none or `medium` → `high`, `low` → `medium`, `high` → `xhigh`) and is stored.
+- **W141** When reopening a workspace is asked by id while its agent is stopped — no session, or a session whose recorded pane is dead (W16), which is ended first — and its folder exists, Atril shall start a tmux session with the same name in that folder running `agentArgv` with the record's model and effort, plus `--continue` only when a transcript is recorded for it (`transcripts/<session>`), leaving its auto marker as it is, store the new pane id and `openedAt` (the time of this start in epoch milliseconds, different from the record's previous one), and answer the workspace as alive; with `more: true` the effort goes one level up (none or `medium` → `high`, `low` → `medium`, `high` → `xhigh`) and is stored.
   Proof: src/main/workspaces.test.ts a stopped work reopens where it was
 - **W142** If reopening is asked for an unknown id, a workspace whose agent is not stopped, a folder that no longer exists, or `more: true` at `xhigh`, then Atril shall start nothing and answer — «Ese trabajo ya no existe», «Este trabajo ya está abierto.», «La carpeta de {branch} ya no existe.» with `fix: 'forget'`, «Ya está en el esfuerzo más alto.»; if tmux fails to start, it shall end any half-made session and answer «tmux no ha podido arrancar el agente.» with the message as `detail` and `fix: 'terminal'`.
   Proof: src/main/workspaces.test.ts reopening refuses what it cannot do
@@ -5694,7 +5747,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status-answers.test.ts a done agent waits for its subagents too
 - **W200** For a `question`, the card shall show the next unanswered question, its header and each option as a button with its number, label and description, the option whose label ends «(Recommended)» or «(Recomendado)» marked «Recomendada» without that suffix, and — unless it is multiSelect — a last entry «Otra…» (W644); for `multiSelect` it shows the options without buttons and «Contesta por escrito abajo».
   Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
-- **W201** For a `permission`, the card shall read «Quiere ejecutar {summary}» (or «Quiere usar {tool}», or «Quiere permiso para seguir» with no tool) with «Permitir» and «Denegar».
+- **W201** For a `permission`, the card shall read «Quiere ejecutar {summary}» (or «Quiere usar {tool}», or «Quiere permiso para seguir» with no tool) with «Permitir», its key shown as `1`, and «Denegar», its key shown as `Esc`.
   Proof: src/renderer/components/agentcard.test.tsx a permission card allows or denies
 - **W202** For a `turn-end` without a W293 reason, the card shall show «Ha terminado: {last text}» with «Sigue» (`{ continue: true }`) and focus the composer; while `idle` is true it adds «Lleva un rato esperándote».
   Proof: src/renderer/components/agentcard.test.tsx a turn end offers to continue
@@ -5925,7 +5978,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Card answer lands (card-answer-lands, 27 nov 2026)
 
-- **W337** The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px` and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px`; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it. Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive (box 5).
+- **W337** The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 32vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px`; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it, and an option's description (`.term-ask .ask-desc`) shall sit on its label's line (`flex-basis: auto`). Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
   Proof: src/renderer/quickreplies.test.ts a tall card scrolls inside itself and the terminal keeps its height
 - **W338** Main shall attach and resize an agent's read-only tmux client with at least 10 rows, whatever rows the window asks for; columns pass unchanged.
   Proof: src/main/pty.test.ts the tmux client never goes under ten rows
@@ -5995,14 +6048,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Tour skips steps with no target (tour-skips-missing, 8 dic 2026)
 
-- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, mr-tools, doctor, session) has no element in the document — for a step on the Work screen, when «Show me» is pressed; for a step on another screen, 300 ms after the tutorial reaches it — then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked.
+- **W540** If a step marked optional (next-up, stages, flow-checklist, flow-subagents, doctor, session; all on the Work screen) has no element in the document when «Show me» is pressed, then the tutorial shall skip it, going on to the next shown step on Next and to the previous shown one on Back. An element that appears or disappears later is not re-checked; a step that is not optional and has no element shows centred (W525's look).
   Proof: src/renderer/tutorial.test.ts first launch with no works skips the steps with no target
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
-- **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing, so the last step reads «Paso N de N»; a step found missing on arrival (mr-tools) leaves the count at that moment, so the total may fall once, by that step, and never by any Work step after «Show me».
+- **W541** While the tutorial runs, the step counter and the dots shall count only the steps not known to be missing when «Show me» was pressed, so the total never changes during a run and the last step reads «Paso N de N».
   Proof: src/renderer/tutorial.test.ts first launch with no works counts only the steps it shows
-- **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 25 steps, each reading «Paso n de 25».
+- **W542** If every optional target is in the document (`document.querySelector` finds it, also inside the hidden Work screen), then the tutorial shall show all 26 steps, each reading «Paso n de 26».
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
-
 ### Responsive work layout (responsive-work-layout, 8 dic 2026)
 
 - **W520** The Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the Libretto panel is never narrower than 330 px, grows with the window and stops at 560 px.
@@ -6011,8 +6063,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/layout.test.ts below 1240 px the right panel leaves the grid and opens over the centre
 - **W522** The work header shall render a «Libretto» button, shown only while the window is narrower than 1240 px as a 22 px tab on the top edge of `.body`, above the drawer and clear of the header's own controls, with `aria-expanded` and `aria-controls` naming an id that the panel's aside carries; pressing it shall toggle `panel-open` on the body; opening a box's code (`onBig`) shall close the panel. One test holds every clause.
   Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
-- **W523** While the window is narrower than 1240 px and a step is current, the steps (`.seg6`) shall show only that step on screen and keep every other one in the accessibility tree, visually hidden like `.sr-only`, except that the Spec and Plan buttons (F13) of a hidden step shall be `visibility: hidden`, out of the tab order and out of the pointer's reach, while that step's status text stays; when no step is current none shall be hidden. One test holds every clause.
-  Proof: src/renderer/layout.test.ts below 1240 px the steps keep only the current one on screen
+- **W523** While the window is narrower than 1240 px and a step is current, the steps (`.seg6`) shall keep all six bars in six equal columns and show only the current step's name, on one line (`white-space: nowrap`), running over the next columns when wider than its own; every other step's plain name (`.stp-n`) shall be clipped like `.sr-only`, so it stays in the accessibility tree, and its Spec and Plan button (F13) shall be `visibility: hidden`, out of the tab order and out of the pointer's reach; every step's status text stays; when no step is current, every name shows. One test holds every clause.
+  Proof: src/renderer/layout.test.ts below 1240 px the steps keep six bars and only the current name
 - **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
   Proof: src/renderer/layout.test.ts the work header keeps its tools on one line
 - **W525** If a tour step's target has no box (zero width or height), then the tour shall show the step's text without a spotlight, the same as for a target that is not there.
@@ -6079,7 +6131,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx typing in the field never presses an option
 - **W645** When the person sends the field (Enter or «Enviar») with a non-blank text, the card shall answer `{ question: wait.next, other: text }` through the card's answer path, show «Sending…» until main answers, then «Sent»; if main answers an error, the card shall show it as the card's problem with «Try again», keep the field's text, and «Try again» shall send the same text again. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx an Other answer sends the words and keeps them on failure
-- **W646** While a card shows a multiSelect question, a question in prose with no options, a permission or a turn end, the card shall show no «Otra…» entry, and its keys 1–4 shall press the buttons it has as before. Ceiling: one test holds a case per clause.
+- **W646** While a card shows a multiSelect question, a question in prose with no options, a permission or a turn end, the card shall show no «Otra…» entry, and its number keys shall press the buttons it has as before, except that on a permission card 2 sends nothing and Escape denies (W76). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx only a question that can take it shows Other
 - **W647** While a workspace's question card sits in its «Todos» card (W82), opening the field, typing in it, sending it and cancelling shall not open the workspace; the case is added to the test W82 already cites.
   Proof: src/renderer/overview.test.ts a card opens its workspace or answers in place
@@ -6210,7 +6262,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
 - **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
-- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer one line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>`, its whole text as `title`, styled `white-space: nowrap` with `text-overflow: ellipsis`; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
 - **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
@@ -6333,6 +6385,27 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts unreadable lessons read as a problem with try again
 - **W1087** The section's rules (`.lbles…`) in `styles.css` shall use only colour tokens.
   Proof: src/renderer/libretto.test.ts the lessons styles use only colour tokens
+
+### Final QA blockers (qa-blockers, 16 dic 2026)
+
+- **W1151** When the selected work's `openedAt` changes, even with the same `paneId`, Trabajo shall mount a new terminal for it (which attaches a new tmux client), and the stopped bar (W143) shall leave once the reopen answers.
+  Proof: src/renderer/reopen.test.ts a reopen on a reused pane id attaches a new terminal
+- **W1152** The tutorial's first step shall read «A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
+  Proof: src/renderer/tutorial.test.ts the first step names the eight screens and skills has its step
+- **W1153** While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.» instead of its text about the bars; with the bars shown, its text stays.
+  Proof: src/renderer/tutorial.test.ts the quota step says why when the quota cannot be read
+- **W1154** The footer's «Ver detalle» (`.foot-err summary`) shall be coloured `var(--sub)` and underlined, never `var(--faint)`. Ceiling: the rule is read from `styles.css`; the contrast is seen in the photo.
+  Proof: src/renderer/footer.test.ts the detail link reads like the rest of the line
+- **W1155** The welcome card (`.tip.welcome`) shall be 560 px wide and its chain (`.tip .flowmini`) shall not wrap (`flex-wrap: nowrap`, each `li` `white-space: nowrap`). Ceiling: the rules are read from `styles.css`; that the Spanish chain fits on one line is seen in the photo.
+  Proof: src/renderer/tutorial.test.ts the welcome chain stays on one line
+- **W1156** The terminal box (`.pane`) shall have a 1 px solid border of `--term-edge`, a token that is `transparent` in `:root` and `[data-palette='grafito']` and a visible colour in `[data-theme='dark']` and `[data-palette='grafito'][data-theme='dark']`. Ceiling: the rules are read from `styles.css`; the edge is seen in the dark photo.
+  Proof: src/renderer/layout.test.ts the terminal box has its own edge in dark themes
+- **W1157** While the window is narrower than 1240 px, the centre column (`.body .col.center`) shall have a top padding of 34 px, so the 22 px «Libretto» tab (W522) sits in a strip of its own above the steps. Ceiling: the rule is read from `styles.css`; the layout is seen in the 900 px photo.
+  Proof: src/renderer/layout.test.ts below 1240 px the panel button has its own strip above the steps
+- **W1158** When «Cerrar trabajo…» opens its confirmation (W136), that confirmation shall be scrolled into view with `scrollIntoView({ block: 'nearest' })`.
+  Proof: src/renderer/closework.test.ts the close confirmation scrolls into view
+- **W1159** While the doctor's list of missing tools is open, the window losing focus (`blur`) shall close it, as Escape and a click elsewhere do.
+  Proof: src/renderer/doctor.test.ts the tools list closes when the window loses focus
 
 ### Proof video (proof-video, 17 dic 2026)
 

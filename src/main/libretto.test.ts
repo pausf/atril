@@ -101,6 +101,19 @@ describe('libretto', () => {
     expect(await queueIdea(repo, '¡¿?!', run)).toEqual({ name: 'idea' })
   })
 
+  it('a long idea name is cut between words', async () => {
+    // W101: whole words up to 40 characters, the suffix included; a word ending exactly at 40 stays.
+    mkdirSync(changes(), { recursive: true })
+    writeFileSync(join(changes(), '.gitkeep'), '')
+    commitAll()
+    expect(await queueIdea(repo, 'Mostrar el coste de envío antes del checkout', run)).toEqual({ name: 'mostrar-el-coste-de-envio-antes-del' })
+    expect(await queueIdea(repo, 'Mostrar el coste de envío antes del checkout', run)).toEqual({ name: 'mostrar-el-coste-de-envio-antes-del-2' })
+    const exact = `${'a'.repeat(30)} ${'b'.repeat(9)} c`
+    expect(await queueIdea(repo, exact, run)).toEqual({ name: `${'a'.repeat(30)}-${'b'.repeat(9)}` })
+    // Taken: the base loses its last word so the suffix fits.
+    expect(await queueIdea(repo, exact, run)).toEqual({ name: `${'a'.repeat(30)}-2` })
+  })
+
   it('queueing refuses blank text or a repo without changes and cleans up a failed commit', async () => {
     expect('error' in (await queueIdea(repo, '   \n ', run))).toBe(true)
     expect(existsSync(join(repo, '.agents'))).toBe(false)

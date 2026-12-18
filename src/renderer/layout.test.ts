@@ -102,15 +102,17 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(decl('.body.panel-open .col.right').display).toBeUndefined()
   })
 
-  it('below 1240 px the steps keep only the current one on screen', async () => {
-    // W523 and F29: only the current step is on screen, the rest stay readable (clipped like .sr-only); the guard leaves all six when none is current.
-    const hidden = decl('.seg6:has(.stp.c) > .stp:not(.c)', NARROW)
-    expect(decl('.seg6', NARROW)['grid-template-columns']).toBe('1fr')
+  it('below 1240 px the steps keep six bars and only the current name', async () => {
+    // W523 and F29: six columns, so every bar stays; the other names are clipped like .sr-only (still read), their Spec/Plan
+    // buttons hidden; the current name stays on one line; the guard leaves every name when none is current.
+    expect(decl('.seg6', NARROW)['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))')
+    expect(decl('.seg6:has(.stp.c) > .stp:not(.c)', NARROW)).toEqual({})
     const srOnly = decl('.sr-only')
     expect(Object.keys(srOnly).length).toBeGreaterThan(3)
-    expect(hidden).toMatchObject(srOnly)
-    expect(hidden.display).toBeUndefined()
+    expect(decl('.seg6:has(.stp.c) > .stp:not(.c) .stp-n', NARROW)).toMatchObject(srOnly)
     expect(decl('.seg6:has(.stp.c) > .stp:not(.c) .dk', NARROW).visibility).toBe('hidden')
+    expect(decl('.stp-n')['white-space']).toBe('nowrap')
+    expect(decl('.seg6 .stp.c', NARROW).overflow ?? 'visible').toBe('visible')
     // No unguarded rule hides a step: without a current one nothing is hidden.
     expect(rules.filter((r) => r.media === NARROW && r.selectors.some((s) => s.includes('.stp:not(.c)') && !s.includes(':has(.stp.c)')))).toEqual([])
 
@@ -124,6 +126,21 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(steps).toHaveLength(6)
     expect(document.querySelectorAll('.seg6 > .stp.c')).toHaveLength(1)
     expect(steps.every((s) => s.querySelector('.sr-only')?.textContent?.trim())).toBe(true)
+  })
+
+  it('below 1240 px the panel button has its own strip above the steps', () => {
+    // W1157: the centre's top padding holds the 22 px tab and a gap, so the tab never sits on the steps' row.
+    expect(decl('.body .col.center', NARROW)['padding-top']).toBe('34px')
+    expect(Number.parseInt(decl('.panel-toggle', NARROW).height!)).toBeLessThan(34)
+    expect(decl('.body .col.center')['padding-top']).toBeUndefined()
+  })
+
+  it('the terminal box has its own edge in dark themes', () => {
+    // W1156: a 1 px border of --term-edge, transparent in the light palettes and a colour in the dark ones.
+    expect(decl('.pane').border).toBe('1px solid var(--term-edge)')
+    const token = (sel: string): string | undefined => decl(sel)['--term-edge']
+    expect([token(':root'), token("[data-palette='grafito']")]).toEqual(['transparent', 'transparent'])
+    for (const dark of ["[data-theme='dark']", "[data-palette='grafito'][data-theme='dark']"]) expect(token(dark)).toMatch(/^#[0-9a-f]{6}$/i)
   })
 
   it('the panel button folds and opens the Libretto panel', async () => {

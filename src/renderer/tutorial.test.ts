@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -83,10 +85,10 @@ describe('tutorial', () => {
     await waitFor(() => expect(document.querySelector('[data-tour="session"]')).not.toBeNull())
     await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
 
-    // The 25 steps of «Pasos», in order.
+    // The 26 steps of «Pasos», in order.
     expect(STEPS.map((s) => s.target)).toEqual([
       'rail', 'next-up', 'new-work', 'workspaces', 'terminal', 'flow', 'stages', 'flow-checklist', 'flow-subagents', 'activity', 'tasks',
-      'start-mode', 'new-task', 'mr', 'mr-tools', 'avisos', 'libretto', 'qa', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
+      'start-mode', 'new-task', 'mr', 'mr-tools', 'avisos', 'libretto', 'qa', 'skills', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
     ])
     const NEVER = ['start-mode', 'palette']
     for (const [n, step] of STEPS.entries()) {
@@ -218,8 +220,73 @@ describe('tutorial', () => {
     }
   })
 
+  it('the first step names the eight screens and skills has its step', async () => {
+    // W1152: eight screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
+    const user = userEvent.setup()
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    render(createElement(App))
+    await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
+    await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
+    await waitFor(() => expect(tip().querySelector('h4')?.textContent).toBe('Tus pantallas'))
+    expect(tip().querySelector('p')?.textContent).toMatch(/^A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes\. /)
+    const titles = STEPS.map((x) => x.title)
+    expect(titles[titles.indexOf('QA') + 1]).toBe('Skills')
+    for (let i = 0; i < 40; i++) {
+      if ((await waitFor(() => tip().querySelector('h4')!.textContent)) === 'Skills') break
+      await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    }
+    expect(tip().querySelector('p')?.textContent).toBe(
+      'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.'
+    )
+    await waitFor(() => expect(spot()?.dataset['target']).toBe('skills'))
+    const target = document.querySelector('[data-tour="skills"]')!
+    expect(target.closest('nav.rail')).not.toBeNull()
+    expect(target.textContent).toContain('Skills')
+    expect(document.querySelector('.rail [aria-current="page"]')?.textContent).toContain('Skills')
+  })
+
+  it('the quota step says why when the quota cannot be read', async () => {
+    // W1153: with the footer's error the step says the quota cannot be read now; with the bars, its own text.
+    const user = userEvent.setup()
+    const reach = async () => {
+      render(createElement(App))
+      await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
+      await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
+      for (let i = 0; i < 40; i++) {
+        if ((await waitFor(() => tip().querySelector('h4')!.textContent)) === 'Tu cuota de Claude') break
+        await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+      }
+      return tip().querySelector('p')!.textContent
+    }
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} }, {
+      usage: { get: async () => ({ error: 'Claude Code no tiene la sesión abierta en este Mac: no puedo leer tu cuota.', detail: 'x', fix: 'claude' }), onChange: () => () => undefined, fix: vi.fn() }
+    })
+    expect(await reach()).toBe('Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.')
+    cleanup()
+    // The quota comes back while the step is up: the text follows it.
+    let push: (u: unknown) => void = () => undefined
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} }, {
+      usage: { get: async () => ({ error: 'sin sesión', detail: 'x', fix: 'claude' }), onChange: (cb: (u: unknown) => void) => ((push = cb), () => undefined), fix: vi.fn() }
+    })
+    expect(await reach()).toMatch(/^Abajo va tu cuota de Claude/)
+    act(() => push({ fiveHour: { pct: 10, resetsAt: null }, sevenDay: { pct: 20, resetsAt: null } }))
+    await waitFor(() => expect(tip().querySelector('p')!.textContent).toMatch(/^Abajo ves cuánto llevas gastado de Claude/))
+    cleanup()
+    mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
+    expect(await reach()).toMatch(/^Abajo ves cuánto llevas gastado de Claude/)
+  })
+
+  it('the welcome chain stays on one line', () => {
+    // W1155: a 560 px card and a chain that does not wrap; that it fits is seen in the photo.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = (sel: string): string => [...css.matchAll(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join(';')
+    expect(rule('.tip.welcome')).toMatch(/(^|;|\s)width:\s*560px/)
+    expect(rule('.tip .flowmini')).toMatch(/flex-wrap:\s*nowrap/)
+    expect(rule('.tip .flowmini li')).toMatch(/white-space:\s*nowrap/)
+  })
+
   describe('a first launch with no works', () => {
-    const SKIPPED = ['next-up', 'stages', 'flow-checklist', 'flow-subagents', 'mr-tools', 'doctor']
+    const SKIPPED = ['next-up', 'stages', 'flow-checklist', 'flow-subagents', 'doctor']
 
     // Walks with «Siguiente» to the end, reading each card's target, number and total.
     const walk = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -255,18 +322,19 @@ describe('tutorial', () => {
       await start(user)
       const seen = await walk(user)
       expect(seen.map((c) => c.target)).toEqual(STEPS.map((s) => s.target).filter((t) => !SKIPPED.includes(t)))
-      // The two that never have an element stay, centred.
-      expect(seen.map((c) => c.target)).toEqual(expect.arrayContaining(['start-mode', 'palette']))
+      // The ones with no element stay, centred: mr-tools too, with no MR listed (W23).
+      expect(seen.map((c) => c.target)).toEqual(expect.arrayContaining(['start-mode', 'palette', 'mr-tools']))
     })
 
     it('first launch with no works counts only the steps it shows', async () => {
       const user = userEvent.setup()
       await start(user)
       const seen = await walk(user)
-      // Five Work steps are known missing at «Show me»; the MR one is found on arrival and the total falls once.
-      expect(seen[0]).toMatchObject({ n: 1, total: 20 })
-      expect(seen.at(-1)).toMatchObject({ n: 19, total: 19 })
+      // Five Work steps are known missing at «Show me»; the total never changes after that (W541).
+      expect(seen[0]).toMatchObject({ n: 1, total: 21 })
+      expect(seen.at(-1)).toMatchObject({ n: 21, total: 21 })
       expect(seen.map((c) => c.n)).toEqual(seen.map((_, i) => i + 1))
+      expect(new Set(seen.map((c) => c.total))).toEqual(new Set([21]))
     })
 
     it('without Jira the session step is skipped', async () => {
@@ -283,14 +351,14 @@ describe('tutorial', () => {
       await waitFor(() => expect(spot()?.dataset['target']).toBe('session'))
       cleanup()
 
-      // Without: no chip, no step, and one step less than the 20 → 19 of a first launch with Jira.
+      // Without: no chip, no step, and one step less than the 21 of a first launch with Jira.
       await start(user, false)
       expect(document.querySelector('[data-tour="session"]')).toBeNull()
       const seen = await walk(user)
       expect(seen.map((c) => c.target)).not.toContain('session')
       expect(seen.map((c) => c.target)).toEqual(STEPS.map((s) => s.target).filter((t) => !SKIPPED.includes(t) && t !== 'session'))
-      expect(seen[0]).toMatchObject({ n: 1, total: 19 })
-      expect(seen.at(-1)).toMatchObject({ n: 18, total: 18 })
+      expect(seen[0]).toMatchObject({ n: 1, total: 20 })
+      expect(seen.at(-1)).toMatchObject({ n: 20, total: 20 })
     })
 
     it('first launch with no works goes back over the skipped steps', async () => {
@@ -309,10 +377,11 @@ describe('tutorial', () => {
       await goTo('new-work')
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
       await waitFor(() => expect(current()).toBe('rail'))
-      // mr-tools is found missing only on arrival; Back from the step after it lands on the MR step.
+      // mr-tools is not optional: Back from the step after it lands on it, centred.
       await goTo('avisos')
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
-      await waitFor(() => expect(current()).toBe('mr'))
+      await waitFor(() => expect(current()).toBe('mr-tools'))
+      expect(spot()).toBeNull()
     })
   })
 })

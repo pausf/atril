@@ -80,14 +80,23 @@ describe('agent card', () => {
     await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
     expect(answer).toHaveBeenLastCalledWith('w2', { option: 0, question: 0 })
 
-    // A permission card answers with 1 and 2 too.
+    // A permission card: 2 sends nothing (Claude Code's 2 allows for ever), Escape denies, 1 allows.
     cleanup()
     wait = { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false }
     render(createElement(AgentCard, { workspaceId: 'w3', activityAt: 1 }))
     await screen.findByText('Quiere ejecutar ls')
     card().focus()
+    answer.mockClear()
     await user.keyboard('2')
+    expect(answer).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
     expect(answer).toHaveBeenLastCalledWith('w3', { deny: true })
+    cleanup()
+    render(createElement(AgentCard, { workspaceId: 'w4', activityAt: 1 }))
+    await screen.findByText('Quiere ejecutar ls')
+    card().focus()
+    await user.keyboard('1')
+    expect(answer).toHaveBeenLastCalledWith('w4', { allow: true })
     cleanup()
 
     // In the app: the strip above the terminal carries the card (the row carries one line, W800).
@@ -274,6 +283,8 @@ describe('agent card', () => {
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
     await screen.findByText('Quiere ejecutar git push origin <b>main</b>')
     expect(buttons()).toEqual(['Permitir', 'Denegar'])
+    // W201: the keys shown are Claude Code's own: 1 allows, Esc denies.
+    expect([...card().querySelectorAll('.ask-opt kbd')].map((k) => k.textContent)).toEqual(['1', 'Esc'])
     await user.click(screen.getByRole('button', { name: 'Permitir' }))
     expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
     cleanup()
@@ -509,11 +520,13 @@ describe('agent card', () => {
       expect(answer).not.toHaveBeenCalled()
       cleanup()
     }
-    // The keys 1 and 2 still answer a permission.
+    // On a permission 1 still allows, 2 sends nothing and Escape denies (W76).
     wait = cases[1]![1]
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
     await screen.findByText('Quiere ejecutar ls')
     card().focus()
+    await user.keyboard('2')
+    expect(answer).not.toHaveBeenCalled()
     await user.keyboard('1')
     expect(answer).toHaveBeenLastCalledWith('w1', { allow: true })
   })
