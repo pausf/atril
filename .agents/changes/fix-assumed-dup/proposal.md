@@ -21,6 +21,8 @@ Durable decisions: none
 - Q: Does the fix have to explain the unstable `findings.test.ts`? → A: it is checked, not promised: the build runs that file repeatedly before and after and reports what it saw; no change to that test unless the duplicate is its cause (assumed; if wrong, the flake stays open and the request says so)
 - Q: Is the proof in jsdom enough to show the duplication? → A: yes, if the new test is red on the current keys; if it is not red, the build stops and says so instead of shipping a test that proves nothing (assumed; if wrong, a real-app drive replaces it)
 - Q: Are other repeated keys in the panel in scope? → A: only the three siblings in `LibrettoFlow`; a repo-wide key sweep is out (assumed; if wrong, queue it as its own change)
+- Q: Which approach? → A: distinct prefixed keys on the three siblings; the other fork (drop the keys and reset state in effects) lost because the keys exist to reset each section's state on a work switch and effects would add code and a frame of the old work's state (assumed; if wrong, swap to effects in the same three components)
+- Q: The stop before code → A: answered by the invocation (/libretto-attacca); the run carried the document into phase 6 after acting on the cold reader's findings: W1130 split into W1130–W1132 with «unreviewed» rows and a `.ftests`/`.fbig` clause that cannot pass on zero; Outcome 3 corrected (a switch resets a section, it does not keep state); the test setup named in the Approach; box 2 given a run count, a place for its result and an end; the two minor findings (unbounded «however many», the W850/W851 cross-reference) acted on in the rewording (assumed)
 
 ## Outcomes
 
