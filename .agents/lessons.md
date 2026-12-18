@@ -1154,6 +1154,23 @@ Check: none — clean review, noted wiring untested by design
 The cold spec review found every scan would have caught its own test file (it names the strings it hunts), `index.ts`'s ceiling depending on how lines are counted, and colours inside `@media` left undefined. Settled in the decision log before code: the scans skip `rules.test.ts`, lines are newlines, at-rules are descended into.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/renderer/theme.test.ts «colour literals live only in the token blocks»
 
+
+## 2026-12-17 · bundle-libretto-cli · 4→5
+spec-reviewer: W1140 rested four promises on two proofs and changed W98's pinned `dist` string without amending it; an env-wide `LIBRETTO_ROOT` would have reached the person's own CLI in split panes; the install command put the binary in `~/go/bin`, which W128's PATH never holds, so «Instalar» would fix nothing; W21/W70/W128 and init-libretto's «bundles no binary» were contradicted, not amended. Settled: a wrapper carries the root only with the bundled binary, the install links into `~/.local/bin`, amended criteria. Rule: a new tool row checks that its install lands on a folder W128 puts on PATH.
+Check: src/main/doctor.test.ts «a missing libretto is a doctor problem with its install command»
+
+## 2026-12-17 · bundle-libretto-cli · 6
+The planned `tmux new-session -e PATH=…` was unnecessary: on tmux 3.7b a pane made by `new-session`, `respawn-pane` or `split-window` from outside tmux takes the requesting client's PATH, not the server's global one (tried by hand before writing code). The session test passed with no code and stays as a guard. Rule: before fixing an environment «leak», reproduce it with a two-line shell experiment.
+Check: src/main/tmux.test.ts «a session sees the bundled libretto first on an older server»
+
+## 2026-12-17 · bundle-libretto-cli · 6→7
+work-reviewer: the script's direct-run block (the `LIBRETTO_SRC` override and the exit code) had no proof, and «never committed» was only a `.gitignore` line, true even for an already tracked file. Added a run of the script as a process and a `git ls-files` assertion. The Approach still promised the dropped `-e`. Rule: a script's `if (main)` block is code too: one test runs it as a process.
+Check: scripts/build-libretto-bin.test.ts «run directly it reads LIBRETTO_SRC and exits non-zero on a missing source»
+
+## 2026-12-17 · bundle-libretto-cli · real app
+A reopened work's pane (fake claude on the recipe's fake shell, on a tmux server started earlier with `/usr/bin:/bin`) printed `command -v libretto` → `resources/libretto/bin/libretto`, ahead of Pau's own `~/.local/bin/libretto` in `which -a`. Hiding `footer.foot` with `page.addStyleTag` keeps the real quota out of the video without cropping.
+Check: none — an observation from driving the real app with Pau's own libretto on his PATH; no test can hold his machine's setup
+
 ## 2026-12-17 · corrections-as-checks · 6→7
 The work-reviewer slipped past W1309 with `execSync("screencapture …")` and a double-quoted `"tmux"`, and past W1308 with an untracked hook: a scan that matches one spelling is prose with a regex. Fixed: any line naming screencapture needs `-l`, both quote styles count, hooks and tests are read from disk (each mutation seen red). Two lesson links pointed at a test that guards a neighbour of the lesson; now `none` with the reason.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/main/rules.test.ts «nothing automatic starts the evals»

@@ -9,3 +9,6 @@ evals/reports/
 
 # local design sketches, not published
 bocetos/
+
+# built at package time by scripts/build-libretto-bin.mjs
+resources/libretto/bin/
