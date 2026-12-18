@@ -18,7 +18,7 @@
 
 A feed of what changed in your MRs and agents, derived from successive MR listings and agent states, with no extra forge request.
 
-Governs: `src/main/avisos.ts src/renderer/avisos/**`
+**Governs** `src/main/avisos.ts src/renderer/avisos/**`
 
 - {**V1** When an MR listing completes after a previous one, Atril shall add, with the MR title as detail: «Te piden revisión» (`review`) for an URL in Me toca revisar that was not there before; «Comentario nuevo» (`comment`) when the `notes` count of an MR in Mías or Me toca revisar is higher than before; «MR nueva en lo que sigues» (`following`) for an URL in Sigo that was in no list before; «Has abierto una MR» (`opened`) for an URL in Mías that was in no list before. A forge with an error in either listing, or a list cut at its cap (`more`), shall produce no notice of «new» or «gone» for that forge's rows of that list. One test holds the four kinds and both rules, one assertion per kind. src/main/avisos.test.ts listings}
 - {**V2** The first listing after Atril starts with no stored baseline shall produce no notice. src/main/avisos.test.ts the}
@@ -50,7 +50,7 @@ Governs: `src/main/avisos.ts src/renderer/avisos/**`
 
 What Atril does when it fails in a way it did not expect: it builds a report without private data and, when the person has turned it on, proposes it as a pull request to the official repo.
 
-Governs: `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report.yml`
+**Governs** `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report.yml`
 
 - {**R1** The report builder shall turn `{ where, message, stack, at }` into markdown: a title line `# Crash: {first message line without @ ` < > [ ], at most 72 characters}`, then the fields `- Where:` (`main`, `window` or `process`), `- Atril:`, `- Electron:`, `- macOS:` and `- Time:`, all report text in English, then the message and the stack each in a fenced block whose fence is longer than any backtick run inside it; before that, message and stack shall be scrubbed, in this order: the home directory (spaces included) → `<path>`; `ghp_`, `gho_`, `ghs_`, `github_pat_`, `glpat-`, `xox?-`, `sk-ant-`, `AKIA` values, JWTs (`eyJ….….…`), `Bearer …`, `Basic …`, `token=…` and any run of 32 or more base64 or hex characters → `<token>`; e-mail addresses → `<email>`; every `scheme://…` URL, IPv4, IPv6, `host:port` and `git@host:` → `<url>`; every other absolute path (`/Users/`, `/home/`, `/private/`, `/var/`, `/tmp/`, `/Volumes/`, `C:\`) and `~/` path → `<path>`, except that a path containing `app.asar/` or `out/main/`, `out/preload/`, `out/renderer/` keeps the part from there on; Jira-like keys (`[A-Z][A-Z0-9]+-\d+`) → `<key>`; and, in message and stack, text between `"…"`, `'…'` or `«…»` → `<text>`; a bare hostname with two or more dots (labels not all digits) and any `github.com/…` or `gitlab.com/…` path → `<url>`; `password=`, `passwd=`, `secret=`, `api_key=`, `apikey=` values and `Authorization: <scheme> <value>` → `<token>`; an absolute path keeps going across spaces until a quote, `)`, `,`, a `:<digits>` line suffix or the end of the line, and `/etc/`, `/opt/`, `/usr/local/`, `C:/` and relative paths of two or more segments (`./a/b`, `a/b/c`) count as paths too; message and stack shall be cut to 4 000 characters each before scrubbing, and scrubbing a 16 KB adversarial string (`a-` repeated) shall take under 50 ms. One test holds one case per pattern. src/main/crash/report.test.ts "scrubs}
 - {**R2** The signature shall be the first 12 hex characters of SHA-256 over the Atril version, a newline, the scrubbed message with every run of digits replaced by `N`, a newline, and the first stack line that starts with `at` (empty when none); two reports differing only in numbers or in later stack lines shall share it, and the same report under another version shall not. src/main/crash/report.test.ts "the}
@@ -67,7 +67,7 @@ Governs: `src/main/crash/** src/renderer/crash/** .github/workflows/crash-report
 
 A small, fixed set of tasks that Claude Code runs through the Libretto flow in a throwaway sample repo, each run scored by deterministic checks, so a change in the skills, in `CLAUDE.md` or in the model reads as "x of N before, y of N after".
 
-Governs: `evals/**`
+**Governs** `evals/**`
 
 - {**E1** The `spec` check shall pass when the added text under `.agents/` holds at least one criterion line (a bullet containing `shall`) and every criterion line is followed, on its next non-empty line, by a `Proof:` line of the form `Proof: <path> "<test name>"` (a path, then the test name in double quotes); otherwise it shall fail and name what is missing (no criterion, or the criterion line without its Proof). evals/score.test.ts "the}
 - {**E2** The `tests-first` check shall pass when the first write to a test path (`test/`, `tests/`, `__tests__/` or `*.test.*`) comes before the first write to a source path (any other path outside `.agents/` and not `*.md` or `package.json`); it shall fail, with the reason, when no test is written, when no source is written, or when source comes first. evals/score.test.ts "tests}
@@ -93,7 +93,7 @@ Governs: `evals/**`
 
 ## flow-status
 
-Governs: `src/main/flow/** src/renderer/flow/**`
+**Governs** `src/main/flow/** src/renderer/flow/**`
 
 - {**F1** Where a change's the workspaces spec has no `## Verification criteria` heading, Atril shall show the stage Entrada. src/main/flow/stage.test.ts proposal}
 - {**F2** Where it has `## Verification criteria` and no `## Approach`, Atril shall show Spec. src/main/flow/stage.test.ts criteria}
@@ -177,6 +177,8 @@ Governs: `src/main/flow/** src/renderer/flow/**`
 - {**W1124** `flow.tests(workspaceId)` (`atril:flow:tests`, handled by `redgreen.ts`'s `tests(id, run)`) shall answer `{ files: [{ path, seen }] }` for a work in the flow (`flowWorkspace`, base by W303's `workBase`), `null` for an unknown id or a review, and `{ error, detail }` when a git listing exits non-zero, with `error` «No he podido leer las pruebas nuevas de este trabajo.» and `detail` git's stderr; a missing or unreadable transcript, or none listed, gives every file `seen: null`. On a second ask main shall read only the bytes appended to each transcript since the first: bytes before that point overwritten in place (same size) do not change the answer, while appended runs do; a transcript that shrank makes main forget every run of that session and read all its files again from the start. Main shall write nothing under `$ATRIL_HOME`. Ceiling: one test holds a case per clause. src/main/flow/redgreen.test.ts the}
 - {**W1125** While the stage is Construir, Terminado or Aterrizado, with or without a checklist, when `flow.tests` answers at least one file, the Libretto panel shall show after the boxes a section named «Pruebas nuevas» with one row per file in the answer's order: its last path segment, the whole path as `title`, and before it a dot `.rg.both` named «Vista en rojo y luego en verde» for `red-green`, `.rg.green` «Solo vista en verde» for `green`, `.rg.red` «Vista en rojo, aún no en verde» for `red`, and no dot with the row named «{file}: aún no se ha ejecutado» for `null`; `.rg.both` is half `--bad` and half `--ok`, `.rg.green` `--ok`, `.rg.red` `--bad`, and `--ok` is defined in `:root`, `[data-theme='dark']` and both Grafito blocks. With no files, a `null` answer, or in an earlier stage, there is no section. The window shall ask again on each boxes answer (F38's 3-s `tick`) and never while an ask is pending. Ceiling: one test holds a case per clause; the colours are read from `styles.css`. src/renderer/flow/newtests.test.ts new}
 - {**W1126** An `{ error, detail }` answer, or an ask that rejects (then with «No he podido leer las pruebas nuevas de este trabajo.» and the rejection's text as `detail`), shall show in that section's place a `Problem` with main's text, «Sus puntos rojo y verde no se ven hasta que se lean.», «Volver a intentar», which asks main again at once even while a poll's ask is pending (only the newest ask's answer shows), and `detail` under «Ver detalle»; the next answer replaces it: with files, by the list; with no files or `null`, by nothing. Ceiling: one test holds a case per clause. src/renderer/flow/newtests.test.ts a}
+- {**W1130** While the selected work's current change has at least one unreviewed assumed decision (W851), the Libretto tab shall hold exactly one `.fassumed` section with one row per unreviewed decision, however many times the work's stage is announced again, its boxes are read again (F38's 3-s tick) and its `proposal.md` is rewritten. src/renderer/flow/dupkeys.test.ts the}
+- {**W1131** When the person selects a second work whose change holds other assumed decisions and then the first again, the Libretto tab shall show once the decisions of the selected work only, each time. src/renderer/flow/dupkeys.test.ts the}
 
 [full spec](flow-status/spec.md)
 
@@ -184,7 +186,7 @@ Governs: `src/main/flow/** src/renderer/flow/**`
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
 
-Governs: `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/renderer/mr/**`
+**Governs** `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/renderer/mr/**`
 
 - {**M1** When the lists load, Atril shall put in **Mías** the open MRs you authored, in **Me toca revisar** the open MRs where your review is requested, and in **Sigo** other people's open MRs in your followed projects. src/main/forge/mrs.test.ts lists}
 - {**M2** An MR that belongs to an earlier list shall not repeat in a later one (order: Mías, Me toca revisar, Sigo). src/main/forge/mrs.test.ts an}
@@ -243,7 +245,7 @@ Governs: `src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts s
 
 ## settings
 
-Governs: `src/main/credentials/** src/renderer/settings/**`
+**Governs** `src/main/credentials/** src/renderer/settings/**`
 
 - {**S1** When a token is saved, Atril shall store it encrypted with `safeStorage` in `~/.atril/secrets.bin`, and the file shall not contain the token in clear. src/main/credentials/store.test.ts saved}
 - {**S2** If `safeStorage` encryption is unavailable, then Atril shall refuse to save and say why. src/main/credentials/store.test.ts refuses}
@@ -310,7 +312,7 @@ Governs: `src/main/credentials/** src/renderer/settings/**`
 
 The skills and slash commands the person's Claude Code has at hand, read from their folders and settings without calling Claude.
 
-Governs: `src/main/skills/** src/renderer/skills/**`
+**Governs** `src/main/skills/** src/renderer/skills/**`
 
 - {**K1** When the window asks `atril:skills:list(repoId?)`, main shall answer `{ items, warnings }` with one item per skill (`skills/<n>/SKILL.md`) and per command (`commands/<n>.md`, top level only) found in: `claudeDir()` (origin `personal`); the `.claude` folder of the repo `repoId` from Atril's repo list (origin `project`; none when `repoId` is absent, unknown or the repo list fails, which adds one warning); each plugin in `claudeDir()/plugins/installed_plugins.json` by its `installPath` (origin `plugin`, `plugin` = its `name@marketplace`); and Atril's Libretto folder (origin `atril`, `plugin` = `libretto`). Each item shall carry `name` (frontmatter `name`, else the folder or file name), `kind` (`skill` | `command`), `origin`, `path`, `description`, `whenToUse`, `argumentHint`, `allowedTools`, `model`, `effort`, `disableModelInvocation`, `userInvocable`, and `body` (the text after the frontmatter). src/main/skills/skills.test.ts lists}
 - {**K2** If a folder is missing, then main shall add nothing for it; if a `SKILL.md` or command file has no valid frontmatter, then main shall list it with `broken: true`, its name from the folder or file and the rest of the answer intact. src/main/skills/skills.test.ts a}
@@ -362,7 +364,7 @@ Governs: `src/main/skills/** src/renderer/skills/**`
 
 ## work-inbox
 
-Governs: `src/main/jira/** src/renderer/inbox/**`
+**Governs** `src/main/jira/** src/renderer/inbox/**`
 
 - {**I1** When the inbox refreshes, Atril shall call `GET /rest/api/3/search/jql` once with the JQL in Constraints. src/main/jira/inbox.test.ts queries}
 - {**I2** When the API returns issues, Atril shall list each issue's key, summary, type and status. src/main/jira/inbox.test.ts parses}
@@ -411,7 +413,7 @@ Governs: `src/main/jira/** src/renderer/inbox/**`
 
 ## workspaces
 
-Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**`
+**Governs** `src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**`
 
 - {**W1** When a repo is registered and no signal (W3) is found, Atril shall set its mode to `worktree`. src/main/repos.test.ts chooses}
 - {**W2** If the checkout holds git-ignored files, then Atril shall not take any of them as a reason for `in-place`, whatever their names (a config file, a `.env`, a media file); the mode is decided by W3 and W4 alone, and with no other signal it is `worktree`. src/main/repos.test.ts an}
@@ -815,7 +817,6 @@ Governs: `src/main/** src/preload/** src/renderer/** resources/** electron-build
 - {**W962** When the person picks another repo, the window shall drop the previous result and show no answer of a check still running for the old repo. Ceiling: one test holds both cases. src/renderer/libretto.test.ts the}
 - {**W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep`, any other name outside the doctor's four and `rg` still being refused. src/main/doctor.test.ts rg}
 - {**W963** The doctor's tool list shall stay git, tmux, claude and jira. src/main/doctor.test.ts rg}
-
 - {**W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, in place of its latest activity line, one line «Te pregunta algo · Responder ›» for a `question` (its `title` the next question's text), «Te pide permiso · Responder ›» for a `permission`, «Ha terminado su turno · Responder ›» for any other kind, or «Enviado» once every question of the call is answered, and no line while the work is merged (W309); the row shall show no question text, option, «Otra…», text field or answer button, and its `.ws-item` shall carry the class `asks`. Ceiling: one test holds a case per clause. src/renderer/components/agentcard.test.tsx a}
 - {**W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) in the strip above its terminal, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause. src/renderer/components/agentcard.test.tsx a}
 - {**W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis`, `grid-column: 1 / -1` and `color: var(--you-text)`, `.ws-ask u` a dotted underline (`text-decoration-style: dotted`), and `.ws-item.asks .ws-card` a left border `3px solid var(--you)` over its amber-tinted `border-color` and no squared corners (no `border-radius` rule of its own). Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window. src/renderer/components/agentcard.test.tsx the}

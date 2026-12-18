@@ -859,3 +859,6 @@ work-reviewer: a rejected IPC left the poll's `busy` flag set forever, so the se
 
 ## 2026-12-16 · red-green-seen · real app
 A hand-seeded work (in-place record on a scratch repo, a pane from `tmux -L <name>` running a fake `claude`, `transcripts/<session>` listing a fixture transcript) is enough for main to read real git and real transcript bytes over CDP: four rows, three dots and one without. The quota bar at the bottom shows the real account: the photo is clipped above it with `page.screenshot({ clip })`.
+
+## 2026-12-18 · fix-assumed-dup · 6→7
+Three siblings in `LibrettoFlow` (BigWarning, AssumedDecisions, NewTests) still shared `key={workspaceId}` after the 2026-12-14 lesson fixed only ReviewFindings: `.fassumed` grew by one on every `pushFlow` (1, 2, 3, 4 in `findings.test.ts`'s own setup), and two sharing the key stayed single, so only the trio showed it. work-reviewer: the box-2 claim about `findings.test.ts` rested on 10/10 runs that might not mount all three; a throwaway probe showed they do and that its assertions cannot see the copies. Rule: when a lesson fixes one sibling's key, sweep the same parent's other siblings in that change; and a claim that a test «cannot see» a defect is proved by counting the defect inside that test's setup, not by rerunning it.

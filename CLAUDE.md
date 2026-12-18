@@ -8,8 +8,8 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`red-green-seen` (16 Dec, W1120–W1126): the Libretto panel lists a work's new test files, each with a dot read from the
-agent's transcript runs: red then green, only green, or red; none when no run named it.
+`fix-assumed-dup` (18 Dec, W1130–W1131): the Libretto panel's BigWarning, AssumedDecisions and NewTests get a key each,
+so «N decisiones asumidas» no longer gains a copy on every refresh.
 
 ## Next
 

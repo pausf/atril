@@ -130,6 +130,11 @@ When review-work has settled the cold reviewer's findings, the work's Libretto p
 - The dot is evidence read from the agent's transcripts (the command, whether it failed, and the runner's output), not what the agent says it did.
 - Nothing is called, sent or written to read it.
 
+### Assumed decisions shown once (fix-assumed-dup, 18 dic 2026)
+
+- Reading the Libretto tab of a work whose change holds assumed decisions, the panel shows exactly one «N decisiones asumidas» section (`.fassumed`) however many times the flow, the boxes or the documents are read again, and never more rows than decisions.
+- After selecting another work and coming back, each section shows that work's own data and nothing of the other's, still once (the 2026-11 `assumed.test.ts` lesson stays true: the keys are what reset a section on a switch; its own test is the proof and must stay green).
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -279,6 +284,14 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 - **The 4 MiB cap** on a saved full output: a failure line past it is not seen; when Claude Code's saved file is gone, only the 2 KB preview is read.
 - **The output format of Claude Code's transcripts** (`tool_use`/`tool_result`, `is_error`, the saved-output sentence) is internal to Claude Code and was taken from this session's own output and Atril's existing readers, not from a published schema: listed under «Untested with real data».
 
+### Assumed decisions shown once (fix-assumed-dup, 18 dic 2026)
+
+**In:** `src/renderer/flow/FlowPanel.tsx` (`LibrettoFlow`): a key of its own for `BigWarning`, `AssumedDecisions` and `NewTests`; one new test file `src/renderer/flow/dupkeys.test.ts`; a check of what `findings.test.ts` does under repetition.
+
+**Out (named):** any other component or any other repeated key in the app; changes to what a section says or looks like; rewriting `findings.test.ts` unless the duplicate is proven its cause; a key lint rule.
+
+Never scoped out and respected: nothing here touches a trust boundary, secrets, or data written to disk.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -397,6 +410,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Transcript contents never leave main's memory and are never written: only test file paths are kept.
 - Texts through `t()` with the English key and the Spanish in `src/preload/i18n-es.ts`; colours only as tokens; the error is a `Problem`.
 - Tests use a temp `ATRIL_HOME` and fixture transcripts; none reads a real transcript.
+
+### Assumed decisions shown once (fix-assumed-dup, 18 dic 2026)
+
+React 19.3: two siblings with one key are a warning and undefined behaviour (duplicated or dropped nodes on update); each child of one parent needs a key unique among its siblings. Keys are not part of the DOM, so the proof counts nodes, not keys. Tests use jsdom and the mock API; texts through `t()`, no new text is added.
 
 ## Prior decisions
 
@@ -916,6 +933,30 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: (work-reviewer) error → `null`, Aterrizado and an unreadable transcript had no assertion? → A: added; all three green at once (the code already did it, the proof was missing).
 - Q: (work-reviewer) `useBoxes` has the same rejection gap? → A: noted, not fixed here: F38 is another change's.
 
+### Assumed decisions shown once (fix-assumed-dup, 18 dic 2026)
+
+- 2026-11 lesson (add-assumed… `assumed.test.ts`): sibling sections keyed by the same id need their own prefix; `ReviewFindings` already uses `findings-${workspaceId}`. Same fix, same naming.
+- Assumed (2026-12-18, attacca): the prefixes are `bigwarning-`, `assumed-`, `newtests-`; if wrong, rename only.
+- Assumed (2026-12-18, attacca): the `findings.test.ts` link is investigated and reported, not promised; if wrong, the flake stays open.
+- Assumed (2026-12-18, attacca): only `LibrettoFlow`'s siblings are in scope; if wrong, queue a sweep.
+- Ceiling: the proof is jsdom + mock API; a real Electron refresh was not driven by the test (the demo does it).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Drop the three keys, reset state with effects on `workspaceId` | The keys are what resets each section's state on a work switch (2026-11 lesson); effects add code and a frame of the old work's state |
+| One wrapper element with a single key around the three | Changes the DOM shape the sections' CSS and the tour rely on, for no gain |
+
+#### Decision log, answers as given (2026-12-18)
+- Q: Which siblings get their own key? → A: all three the ask names (BigWarning, AssumedDecisions, NewTests), prefixed like ReviewFindings: `bigwarning-`, `assumed-`, `newtests-` + workspaceId (assumed; if wrong, only the prefix text changes)
+- Q: Does the fix have to explain the unstable `findings.test.ts`? → A: it is checked, not promised: the build runs that file repeatedly before and after and reports what it saw; no change to that test unless the duplicate is its cause (assumed; if wrong, the flake stays open and the request says so)
+- Q: Is the proof in jsdom enough to show the duplication? → A: yes, if the new test is red on the current keys; if it is not red, the build stops and says so instead of shipping a test that proves nothing (assumed; if wrong, a real-app drive replaces it)
+- Q: Are other repeated keys in the panel in scope? → A: only the three siblings in `LibrettoFlow`; a repo-wide key sweep is out (assumed; if wrong, queue it as its own change)
+- Q: Which approach? → A: distinct prefixed keys on the three siblings; the other fork (drop the keys and reset state in effects) lost because the keys exist to reset each section's state on a work switch and effects would add code and a frame of the old work's state (assumed; if wrong, swap to effects in the same three components)
+- Q: Does the build still promise a `.ftests`/`.fbig` proof? → A: no; mutating the keys back, in every combination, never turned that case red, so the criterion (W1131 as first written) and its test were dropped and the switch criterion took the number W1131 (assumed; if wrong, find a case that makes them duplicate before bringing it back)
+- Q: The stop before code → A: answered by the invocation (/libretto-attacca); the run carried the document into phase 6 after acting on the cold reader's findings: W1130 split into W1130–W1132 with «unreviewed» rows and a `.ftests`/`.fbig` clause that cannot pass on zero; Outcome 3 corrected (a switch resets a section, it does not keep state); the test setup named in the Approach; box 2 given a run count, a place for its result and an end; the two minor findings (unbounded «however many», the W850/W851 cross-reference) acted on in the rewording (assumed)
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1257,3 +1298,10 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/newtests.test.ts a failed listing shows a problem that retries
   Proof: src/renderer/flow/newtests.test.ts an error then a null answer leaves nothing, and a rejected ask is a problem
   Proof: src/renderer/flow/newtests.test.ts volver a intentar asks at once even while a poll ask is pending
+
+### Assumed decisions shown once (fix-assumed-dup, 18 dic 2026)
+
+- **W1130** While the selected work's current change has at least one unreviewed assumed decision (W851), the Libretto tab shall hold exactly one `.fassumed` section with one row per unreviewed decision, however many times the work's stage is announced again, its boxes are read again (F38's 3-s tick) and its `proposal.md` is rewritten.
+  Proof: src/renderer/flow/dupkeys.test.ts the assumed decisions section stays single across refreshes
+- **W1131** When the person selects a second work whose change holds other assumed decisions and then the first again, the Libretto tab shall show once the decisions of the selected work only, each time.
+  Proof: src/renderer/flow/dupkeys.test.ts the sections stay single and follow the work after switching and back
