@@ -1326,3 +1326,8 @@ Class: nit · always · self-heals
 work-reviewer: both boxes landed in one commit, so history does not show box 2 built after box 1. Not fixed: each box carries its own proof, forced red separately, and splitting a green commit buys no evidence.
 Accepted: the frequency is not rare — fixing it is a rewrite of a green commit for a history detail; the next change commits per box again.
 Check: none — accepted, not a rule to enforce
+
+## 2026-12-21 · lens-classification · 6→7
+Class: nit · rare · sticks
+work-reviewer: M54's clause «a draft with no frequency or healing after those that have them at its severity» had no test — every draft in the order test had all three words — and Stryker makes no mutant for the ternary's fallback, so the 100% on the changed lines said nothing about it. Fixed: the order test rewrites one stored draft without its words and reads the list again. Rule: a 100% on changed lines covers the mutants Stryker made, not every branch; read each clause of a criterion against its test.
+Check: src/main/forge/lenses.test.ts «drafts are listed blocks first»

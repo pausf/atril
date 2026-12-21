@@ -515,6 +515,16 @@ describe('mr lens drafts', () => {
     const order = (await open(l)).drafts.map((d) => d.text)
     // Severity, then frequency, then sticks before self-heals; a tie keeps Claude's order.
     expect(order).toEqual(['b-always', 'b-rare', 's-sticks', 's-heals', 's-some', 'n1', 'n2'])
+
+    // A draft stored before the scale (no frequency, no healing) goes after the rest of its severity.
+    const path = join(home, 'lenses', stored()[0]!)
+    const kept = JSON.parse(readFileSync(path, 'utf8'))
+    kept.drafts = kept.drafts.map((d: Record<string, unknown>) => (d['text'] === 'b-always' ? { ...d, frequency: undefined, healing: undefined } : d))
+    writeFileSync(path, JSON.stringify(kept))
+    const again = await lenser({ keep: true })
+    const read = await again.l.draftsOf(GH_URL)
+    if ('error' in read) throw new Error(read.error)
+    expect(read.drafts.map((d) => d.text)).toEqual(['b-rare', 'b-always', 's-sticks', 's-heals', 's-some', 'n1', 'n2'])
   })
 
   it('drafts on the old scale still read and publish', async () => {

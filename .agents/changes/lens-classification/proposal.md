@@ -16,7 +16,7 @@ Not a bug: the lenses work; they speak an older scale than the rest of the flow.
 
 ## Decision log
 
-### Session 2026-12-22
+### Session 2026-12-21
 - Q: replace high/medium/low, or add the three words beside it? → A: replace: two scales on one draft is the confusion this removes (assumed)
 - Q: drafts already stored with high/medium/low? → A: read high as blocks, medium as should-fix, low as nit, with no frequency or healing, and order them with the rest; never «run the review again» (assumed; Pau's «fix, don't sidestep»)
 - Q: the words on the forge and to the agent — English or Spanish? → A: Libretto's English words, like the lens names already are; only the window translates them (assumed)
@@ -46,8 +46,8 @@ Out: scores (M11), the lens names, anything Libretto's own `/libretto-review` wr
 
 ## Prior decisions
 
-- 2026-12-22 · The lens review speaks Libretto's `<severity> · <frequency> · <healing>` in English wherever it writes; the window translates it. (assumed — if wrong: the window's three label maps and the header function)
-- 2026-12-22 · Drafts on the old scale are read on the new one (high→blocks, medium→should-fix, low→nit) and never thrown away. (assumed — if wrong: the mapping in `readDrafts`)
+- 2026-12-21 · The lens review speaks Libretto's `<severity> · <frequency> · <healing>` in English wherever it writes; the window translates it. (assumed — if wrong: the window's three label maps and the header function)
+- 2026-12-21 · Drafts on the old scale are read on the new one (high→blocks, medium→should-fix, low→nit) and never thrown away. (assumed — if wrong: the mapping in `readDrafts`)
 
 ## Task breakdown
 
