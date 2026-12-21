@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs test/** vitest.config.ts .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts .agents/user-map.md .agents/lessons.md stryker.config.json scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs test/** vitest.config.ts .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts .agents/user-map.md .agents/lessons.md stryker.config.json scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs scripts/libretto-own.mjs scripts/libretto-own.d.mts scripts/libretto-own.test.ts scripts/libretto-models.d.mts package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -660,6 +660,14 @@ A test run ends with no tmux server of its own left alive, even when a test fail
 ### Faster slow tests (faster-slow-tests, 18 dic 2026)
 
 No test file of the two is the `slow` project's floor any more, and the numbers say what bounds its wall time (they show it is the worker count); every test that ran before runs after, by the same title, with the same assertions; the before/after numbers per file and for `pnpm check` are written here.
+
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+- `node scripts/bundle-libretto.mjs main` turns Libretto main (5361bc9 on 22 Dec) into `resources/libretto` with nothing left to fix by hand: the new `create-pull-request` skill, the `/libretto-pr` command, and the `find-work/scan` and `record-work/worktree-cleanup` tools, still executable.
+- Atril's two own payload files are made by code on top of upstream at every resync: `tracker.md` with `WEB-1234`, and `review-work/SKILL.md` at upstream's version (1.4 today, with review classification) plus the `## Review findings` section.
+- A test proves the bundle is exactly Libretto at the commit `plugin.json` records, plus Atril's patches; Libretto landing more does not turn it red.
+- The Libretto tab shows an accepted review finding as «aceptado».
+- A request the guard refuses for its `## Evidence` floor reads «Bloqueado: la MR no lleva sus evidencias» in the work's activity.
 
 ## Scope boundaries
 
@@ -1423,6 +1431,14 @@ guard for OpenCode or Codex sessions; blocking anything in Atril's own hook (the
 the two kept payload differences; a real `claude` run; showing a QA agent's block; deduplicating a guard the person
 installed in their own settings.
 
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+In: `scripts/bundle-libretto.mjs`, a new `scripts/libretto-own.mjs` with its test, `resources/libretto/**` regenerated, `src/main/libretto-bundle.test.ts`, `resources/summarise.mjs` (`guardLine`), `src/renderer/flow/findings.ts` and `ReviewFindings.tsx` (spec-flow-status.md), the Spanish entries.
+
+The landing adds `scripts/libretto-own.mjs` and `scripts/libretto-own.test.ts` to workspaces' `Governs:`, beside `scripts/bundle-libretto.mjs`. The old tests «the synced skills match libretto» and «the bundle keeps atril's own two payload files» are replaced by W1404's and W1405's in box 1; W1103's test gains the fourth finding in box 1, as the paragraph changes there.
+
+Out: a resync run automatically (by `pnpm dist`, a timer or a hook); changing Libretto itself; Atril reading `## Evidence` or writing it into MRs (the «Demo» upload, W1130, stays); `lock-atril-worktrees`, its own change.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1989,6 +2005,12 @@ Texts through `t()`.
 - No test dropped: the multiset of `(describe, title)` pairs across the split files equals the one before (titles are what lessons and specs cite).
 - Each split file still runs in `slow` (listed in `SLOW`), owns its tmux socket and temp `ATRIL_HOME` per test.
 - The video and numbers are measured back to back, same machine, load written beside them.
+
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+- Plain Node `.mjs`, no new dependency; the bundle script stays the one way the payload changes (W151's precedent: the copy is regenerated).
+- Never a work identifier in the repo (`.githooks/pre-push`); the tracker patch must not name upstream's key.
+- Tests that read `~/gitrepos/libretto-automata` skip when it is absent, as W1404 does; such a test spawns `git`, so it goes in `SLOW`.
 
 ## Prior decisions
 
@@ -5099,6 +5121,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (measured) Four workers or six? → A: four: six was faster in two of three rounds but red twice in four, on `fs.watch` races in flow tests; W1321 does not change. The watch test seen red is fixed with `untilWatched`, which gains an `every` (its probe period) because `watchFlow` debounces 500 ms and a probe every 100 ms restarted the debounce forever.
 - Q: Split by what? → A: by concern, describe blocks whole: `status.test.ts` → `status.test.ts` («status», «status notices»), `status-answers.test.ts` («answers»), `status-free-text.test.ts` («free-text answers»), `status-lifecycle.test.ts` («automatic», «a merged work», «a finished work from an older hook», «an agent going round»); `agent.test.ts` keeps «agentArgv», «model», «trust prompt», «automatic mode»; «subagents hook» moves out, cut by concern into `agent-hook-subagents.test.ts` (subagent records and the list), `agent-hook-stop.test.ts` (keep-going on Stop) and `agent-hook-waits.test.ts` (wait kinds, questions, permissions, idle reminder, branch size, lessons) (assumed).
 
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+- W151: Atril pins the reviewers' models when bundling, never in the copy.
+- W1404 and W1405 are amended: the five-file byte check grows to the whole payload, compared with the recorded commit rather than the checkout's working tree (assumed, 21 Dec: the queued ask was that the old check went red each time Libretto landed). W1405 swaps only the prefix, so upstream's two distinct example keys stay distinct (assumed, after the cold read).
+- Everything in the Decision log marked (assumed), with what changes if wrong.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep the two files as frozen copies, checked by a test | That is today: review-work sat at 1.3 while upstream moved to 1.4, and the check could not see it |
+| `.patch` files applied with `git apply` | Context-based: breaks on any nearby upstream edit; its context lines would also put upstream's real project key in the public repo |
+| Compare the bundle with the checkout's working tree (W1404 today) | Red on every branch each time Libretto lands, which is the queued complaint |
+| Resync inside `pnpm dist` | Out of scope (assumed); the recorded-commit check makes it safe to add later |
+
+#### Decision log, answers as given (2026-12-21)
+- Q: pick Libretto's changes up automatically, or keep one resync command? → A: one command run by hand (`node scripts/bundle-libretto.mjs <ref>`); the bundle is checked against the commit it records, so Libretto moving never turns a branch red. If wrong: a resync inside `pnpm dist` (assumed)
+- Q: how does the tracker patch avoid naming upstream's real project key? → A: it reads the key from the file itself (the first `ABC-123` shape) and swaps it; the key never appears in Atril (assumed)
+- Q: where does Atril's findings section go in upstream's review-work? → A: right before its one `## Output` heading; no such heading fails the bundle (assumed)
+- Q: label for an accepted finding? → A: «aceptado», class `ff-accepted` (assumed)
+- Q: the exec bit in the packaged app? → A: proved in the repo (git mode 100755) only; the `.dmg` joins «Untested with real data», as `pnpm dist` is not run here (assumed)
+- Q: the guard's new refusal, in the activity feed? → A: «Bloqueado: la MR no lleva sus evidencias» (assumed)
+- Q: how are the own patches made? → A: two pure functions in `scripts/libretto-own.mjs` applied to the staged upstream copy, like `pinModels`; rejected: frozen copies (drift silently, as review-work 1.3 did) and `.patch` files for `git apply` (break on any nearby upstream edit, and their context lines would carry upstream's real key into the repo) (assumed)
+- Q: the stop before code → A: carried by /libretto-attacca; the review-spec findings acted on are listed in the request (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6543,9 +6590,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Reviewer findings (reviewer-findings, 14 dic 2026)
 
-- **W1103** The bundled `resources/libretto/skills/review-work/SKILL.md` shall contain, verbatim, the sentence «Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:` or `- not ours:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.»; and it shall carry a fenced block whose first line is `## Review findings` and whose body, without its fence lines, W1100's parser reads as three findings, `fixed`, `stopped` and `not ours` in that order.
+- **W1103** The bundled `resources/libretto/skills/review-work/SKILL.md` shall contain, verbatim, the sentence «Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:`, `- not ours:` or `- accepted:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.»; and it shall carry a fenced block whose first line is `## Review findings` and whose body, without its fence lines, W1100's parser reads as four findings, `fixed`, `stopped`, `not ours` and `accepted` in that order.
   Proof: src/renderer/flow/findings.test.ts the bundled review-work skill writes the section the panel reads
-
 ### Lessons in Libretto (lessons-view, 14 dic 2026)
 
 - **W1080** `readLessons(repoPath)` shall answer `{ groups: [] }` when the repo has no lessons file under W175's rule (a missing file, or `.agents` or `lessons.md` a link) or a file with no line starting `## `; otherwise it shall read CRLF as LF, split the file at each line starting `## `, ignore the text before the first, and give each entry `date`, `change` and `seam` from its heading's ` · ` parts (first, middle ones joined by ` · `, last; a heading with fewer than three parts: `date` and `change` from what is there, `seam` `''`), `text` its body with surrounding blank lines trimmed, and `resolved` true exactly when a body line starts with `Resolved:`. Entries are grouped by `seam` as written; groups ordered with digit-led seams first by their leading number then by text, then other seams by text, `''` last; entries in a group newest first (reverse file order). Ceiling: one test holds a case per clause.
@@ -6722,21 +6768,19 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/libretto-bundle.test.ts the guard command prefers the bundled libretto
 - **W1402** When PreToolUse reports a Bash command whose text holds `gh`, `glab`, `git` or `rm` as a whole word and the hook's
   `libretto` (W1401's order, `<resources>/libretto` as the plugin root) answers `guard` for that payload with exit 2
-  within 5 s, the activity line shall read «Bloqueado: la MR no lleva vídeo de prueba» when its stderr mentions
-  `## Demo`, else «Bloqueado: borraría un cambio sin commit», kind `fail`, in place of A2's «Ejecutando …»; any other
+  within 5 s, the activity line shall read «Bloqueado: la MR no lleva sus evidencias» when its stderr mentions
+  `## Evidence`, else «Bloqueado: la MR no lleva vídeo de prueba» when it mentions `## Demo`, else «Bloqueado: borraría un cambio sin commit», kind `fail`, in place of A2's «Ejecutando …»; any other
   answer, a timeout or no `libretto` leaves A2's line; any other command never runs `libretto`.
   Proof: src/main/activity.test.ts a blocked request reaches the work as a block
   Proof: src/main/activity.test.ts a command the guard lets through keeps its line
-- **W1403** The activity feed shall show «Bloqueado: la MR no lleva vídeo de prueba» and «Bloqueado: borraría un
-  cambio sin commit» in English as «Blocked: the MR has no proof video» and «Blocked: it would delete an uncommitted
+  Proof: src/main/activity.test.ts the evidence refusal reads as missing evidence
+- **W1403** The activity feed shall show «Bloqueado: la MR no lleva sus evidencias», «Bloqueado: la MR no lleva vídeo de prueba» and «Bloqueado: borraría un
+  cambio sin commit» in English as «Blocked: the MR lacks its evidence», «Blocked: the MR has no proof video» and «Blocked: it would delete an uncommitted
   change».
   Proof: src/main/activity.test.ts the block lines are localised
-- **W1404** The five payload files `skills/retro/SKILL.md`, `skills/record-work/SKILL.md`,
-  `skills/record-work/forge.md`, `skills/build-and-check/SKILL.md` and `skills/write-spec/SKILL.md` shall be
-  byte-identical to Libretto's copy when the maintainer's checkout is present.
+- **W1404** Where `~/gitrepos/libretto-automata` holds the commit `resources/libretto/.claude-plugin/plugin.json` records as `version`, every file Libretto's `skills`, `agents`, `commands`, `LICENSE`, `THIRD-PARTY.md` and `licenses` hold at that commit (dotfiles included) shall be in the bundle at the same path: `agents/<name>.md` equal to `pinModels(<upstream>, <name>)`, the two files of W1405 and W1412 equal to their patch of upstream, every other one byte-identical; and the bundle shall hold no further file but `.claude-plugin/plugin.json`, `hooks/hooks.json` and what is under `bin/`. Libretto landing commits past the recorded one shall not change this check's result.
   Proof: src/main/libretto-bundle.test.ts the bundle is libretto at its recorded commit plus atril's patches
-- **W1405** The bundled `skills/find-work/tracker.md` shall use the example key `WEB-1234`, and the bundled
-  `skills/review-work/SKILL.md` shall carry Atril's `## Review findings` section.
+- **W1405** The tracker patch shall take the first `[A-Z][A-Z0-9]+-[0-9]+` of `skills/find-work/tracker.md` and replace every whole-word occurrence of that key's prefix with `WEB`, changing nothing else; if the file holds no such key, or the prefix still appears in any case or inside another word after the swap, then it shall throw.
   Proof: scripts/libretto-own.test.ts the tracker patch swaps the upstream prefix for WEB
 - **W1406** If W1402 reads a PreToolUse Bash call as blocked, then the hook shall not print W59's `ask` for it, even in
   an automatic work; a call it lets through still gets the `ask` as before.
@@ -6826,3 +6870,12 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/rules.test.ts status tests cue their panes instead of sleeping
 - **W1333** The `rules.test.ts` tmux scan shall read `test/**` as test side, so a harness there that calls tmux without `-L` fails it.
   Proof: src/main/rules.test.ts drives attach verified, film only the window and tests use their own tmux
+
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+- **W1412** The review-work patch shall insert Atril's paragraph (W1103's sentence and example) before the one line `## Output` of `skills/review-work/SKILL.md`; if that line is absent or repeated, then it shall throw naming the file.
+  Proof: scripts/libretto-own.test.ts the review-work patch adds the findings section or refuses
+- **W1413** Every file of the payload shall be tracked in `resources/libretto` with the git mode it has upstream at the recorded commit (100755 or 100644), in both directions.
+  Proof: src/main/libretto-bundle.test.ts the payload's tools stay executable
+- **W1415** Where the maintainer's checkout holds the recorded commit, the string constant `proofMissing` of its `cmd/libretto/guard.go`, read through `guardLine`, shall give «Bloqueado: la MR no lleva sus evidencias».
+  Proof: src/main/activity.test.ts the real guard refusals read as their block lines
