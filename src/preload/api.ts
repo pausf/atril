@@ -451,13 +451,19 @@ export type MrThreads = { threads: MrThread[]; more: boolean } | { error: string
 export type MrReply = { comment: MrComment } | { error: string; detail?: string; fix?: NetFix }
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
-export type LensSeverity = 'high' | 'medium' | 'low'
+/** M53: Libretto's three words for a finding. */
+export type LensSeverity = 'blocks' | 'should-fix' | 'nit'
+export type LensFrequency = 'always' | 'sometimes' | 'rare'
+export type LensHealing = 'self-heals' | 'sticks'
 
 /** M26: one finding of the lens review. Claude's words, never translated, shown as text. */
 export interface MrDraft {
   id: string
   lens: LensName
   severity: LensSeverity
+  /** Absent on drafts stored before M53 (M55). */
+  frequency?: LensFrequency
+  healing?: LensHealing
   file?: string
   line?: number
   text: string

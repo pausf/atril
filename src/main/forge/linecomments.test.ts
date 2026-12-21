@@ -31,7 +31,7 @@ afterEach(() => {
   cleanTmp()
 })
 
-const LINE = { lens: 'security', severity: 'high', file: 'src/a.ts', line: 12, text: 'Entrada sin validar.' }
+const LINE = { lens: 'security', severity: 'blocks', frequency: 'always', healing: 'sticks', file: 'src/a.ts', line: 12, text: 'Entrada sin validar.' }
 const claudeWith = (findings: unknown[]): Runner =>
   vi.fn(async (): Promise<RunResult> => ({ code: 0, stdout: JSON.stringify({ type: 'result', is_error: false, result: '', structured_output: { findings } }), stderr: '' })) as unknown as Runner
 
@@ -110,7 +110,7 @@ describe('mr line comments', () => {
     expect(gh.forge.calls.slice(before).map((c) => `${c.method} ${c.url.pathname}`)).toEqual(['GET /repos/acme/api/pulls/7', 'POST /repos/acme/api/pulls/7/comments'])
     const post = gh.forge.posts()[0]!
     expect(post.url.href).toBe('https://api.github.com/repos/acme/api/pulls/7/comments')
-    expect(post.body).toEqual({ body: '**security · high**\n\nEntrada sin validar.', commit_id: 'gh1', path: 'src/a.ts', line: 12, side: 'RIGHT' })
+    expect(post.body).toEqual({ body: '**security · blocks · always · sticks**\n\nEntrada sin validar.', commit_id: 'gh1', path: 'src/a.ts', line: 12, side: 'RIGHT' })
     const done = drafts([a, b].find((x) => !('error' in x))!)
     expect(done).toEqual([{ ...d, state: 'published' }])
     expect(drafts(await gh.l.draftsOf(GH_URL))).toEqual(done)
@@ -128,7 +128,7 @@ describe('mr line comments', () => {
     const note = gl.forge.posts()[0]!
     expect(note.url.href).toBe(`${GL}/api/v4/projects/10/merge_requests/5/discussions`)
     expect(note.body).toEqual({
-      body: '**security · high**\n\nEntrada sin validar.',
+      body: '**security · blocks · always · sticks**\n\nEntrada sin validar.',
       position: { position_type: 'text', base_sha: 'base1', start_sha: 'start1', head_sha: 'gl1', old_path: 'src/a.ts', new_path: 'src/a.ts', new_line: 12 }
     })
     await gl.l.publish(GL_URL, rn!.id)
@@ -146,7 +146,7 @@ describe('mr line comments', () => {
   })
 
   it('a draft that cannot land falls back to a general comment', async () => {
-    const general = '**security · high** — `src/a.ts:12`\n\nEntrada sin validar.'
+    const general = '**security · blocks · always · sticks** — `src/a.ts:12`\n\nEntrada sin validar.'
 
     const NOTE = 'Publicado como comentario general: la forja no aceptó esa línea'
     // The forge refuses the line (GitHub 422, GitLab 400): one general comment after it, and the draft says so.
@@ -179,13 +179,13 @@ describe('mr line comments', () => {
     }
 
     // No line, or no file: the general comment, once, with no note.
-    const bare = await lenser({ findings: [{ ...LINE, line: undefined }, { lens: 'tests', severity: 'low', text: 'Falta un test.' }] })
+    const bare = await lenser({ findings: [{ ...LINE, line: undefined }, { lens: 'tests', severity: 'nit', frequency: 'rare', healing: 'self-heals', text: 'Falta un test.' }] })
     const [noLine, noFile] = drafts(await bare.l.review(GH_URL))
     await bare.l.publish(GH_URL, noLine!.id)
     expect(drafts(await bare.l.publish(GH_URL, noFile!.id))).toEqual([{ ...noLine, state: 'published' }, { ...noFile, state: 'published' }])
     expect(bare.forge.posts().map((c) => [c.url.pathname, c.body])).toEqual([
-      ['/repos/acme/api/issues/7/comments', { body: '**security · high** — `src/a.ts`\n\nEntrada sin validar.' }],
-      ['/repos/acme/api/issues/7/comments', { body: '**tests · low**\n\nFalta un test.' }]
+      ['/repos/acme/api/issues/7/comments', { body: '**security · blocks · always · sticks** — `src/a.ts`\n\nEntrada sin validar.' }],
+      ['/repos/acme/api/issues/7/comments', { body: '**tests · nit · rare · self-heals**\n\nFalta un test.' }]
     ])
 
     // Any other failure of the line post (5xx, network): the draft stays open with M6's message and nothing else is posted.
