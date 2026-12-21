@@ -15,3 +15,4 @@ export interface Stuck {
   id?: string
 }
 export function stuckAfter(prev: Stuck | undefined, event: string, payload: unknown, now: number): Stuck | undefined
+export function guardLine(stderr: unknown): Summary

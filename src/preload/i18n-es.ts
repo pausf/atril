@@ -75,6 +75,7 @@ export const ES: Record<string, string> = {
   'On: {box}': 'Va por: {box}',
   'Waiting for a background shell': 'Esperando a una shell en segundo plano',
   'Blocked: the MR has no proof video': 'Bloqueado: la MR no lleva vídeo de prueba',
+  'Blocked: the MR lacks its evidence': 'Bloqueado: la MR no lleva sus evidencias',
   'Blocked: it would delete an uncommitted change': 'Bloqueado: borraría un cambio sin commit',
   '✎ editable · Claude has finished': '✎ editable · Claude ha terminado',
   'Decided: {detail}': 'Decidió: {detail}',
