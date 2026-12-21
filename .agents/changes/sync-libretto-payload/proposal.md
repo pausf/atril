@@ -1,13 +1,16 @@
 # sync-libretto-payload
 
 Tracker: none
-Queued: 2026-12-18
 
 ## The ask, verbatim
 
 > en atril van habiendo cmbios de skills etc
 
 Asked back: "¿Quieres que Atril coja automáticamente los cambios de skills de Libretto (en vez de sincronizarlos a mano en cada rama)…?" Answer: "si".
+
+Asked again 21 Dec, the scope given with it:
+
+> vale pues sigue hacia delante pero ten en cuenta esto [the BettaTech «Software Factory» notes: critical rules as deterministic code, not Markdown] es bastante importante para nuestro atril y libretto, y por cierto vigita libretto que se han hecho nueevas cosas actualiza atril con lo nuevo de libretto
 
 ## Reading
 
