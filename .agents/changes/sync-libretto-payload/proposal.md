@@ -44,6 +44,8 @@ Seen 18 Dec while opening #63: `src/main/libretto-bundle.test.ts` «the synced s
 
 In: `scripts/bundle-libretto.mjs`, a new `scripts/libretto-own.mjs` with its test, `resources/libretto/**` regenerated, `src/main/libretto-bundle.test.ts`, `resources/summarise.mjs` (`guardLine`), `src/renderer/flow/findings.ts` and `ReviewFindings.tsx` (spec-flow-status.md), the Spanish entries.
 
+The landing adds `scripts/libretto-own.mjs` and `scripts/libretto-own.test.ts` to workspaces' `Governs:`, beside `scripts/bundle-libretto.mjs`. The old tests «the synced skills match libretto» and «the bundle keeps atril's own two payload files» are replaced by W1404's and W1405's in box 1; W1103's test gains the fourth finding in box 1, as the paragraph changes there.
+
 Out: a resync run automatically (by `pnpm dist`, a timer or a hook); changing Libretto itself; Atril reading `## Evidence` or writing it into MRs (the «Demo» upload, W1130, stays); `lock-atril-worktrees`, its own change.
 
 ## Constraints
@@ -55,7 +57,7 @@ Out: a resync run automatically (by `pnpm dist`, a timer or a hook); changing Li
 ## Prior decisions
 
 - W151: Atril pins the reviewers' models when bundling, never in the copy.
-- W1404/W1405 become W1410–W1412: the five-file byte check grows to the whole payload, compared with the recorded commit rather than the checkout's working tree (assumed, 21 Dec: the queued ask was that the old check went red each time Libretto landed).
+- W1404 and W1405 are amended: the five-file byte check grows to the whole payload, compared with the recorded commit rather than the checkout's working tree (assumed, 21 Dec: the queued ask was that the old check went red each time Libretto landed). W1405 swaps only the prefix, so upstream's two distinct example keys stay distinct (assumed, after the cold read).
 - Everything in the Decision log marked (assumed), with what changes if wrong.
 
 ## Task breakdown
@@ -67,17 +69,29 @@ Out: a resync run automatically (by `pnpm dist`, a timer or a hook); changing Li
 
 ## Verification criteria
 
-- **W1410** Where `~/gitrepos/libretto-automata` holds the commit `resources/libretto/.claude-plugin/plugin.json` records as `version`, every file of Libretto's `skills`, `commands`, `LICENSE`, `THIRD-PARTY.md` and `licenses` at that commit shall be in the bundle byte-identical, `agents/<name>.md` shall equal `pinModels(<upstream>, <name>)`, the two files of W1411 and W1412 shall equal their patch of upstream, and the bundle shall hold no other file but `.claude-plugin/plugin.json`, `hooks/hooks.json` and `bin/`. Replaces W1404.
+- **W1404** (amended) Where `~/gitrepos/libretto-automata` holds the commit `resources/libretto/.claude-plugin/plugin.json` records as `version`, every file Libretto's `skills`, `agents`, `commands`, `LICENSE`, `THIRD-PARTY.md` and `licenses` hold at that commit (dotfiles included) shall be in the bundle at the same path: `agents/<name>.md` equal to `pinModels(<upstream>, <name>)`, the two files of W1405 and W1412 equal to their patch of upstream, every other one byte-identical; and the bundle shall hold no further file but `.claude-plugin/plugin.json`, `hooks/hooks.json` and what is under `bin/`. Libretto landing commits past the recorded one shall not change this check's result.
   Proof: src/main/libretto-bundle.test.ts the bundle is libretto at its recorded commit plus atril's patches
-- **W1411** The tracker patch shall take the first `[A-Z][A-Z0-9]+-[0-9]+` of `skills/find-work/tracker.md`, replace every whole-word occurrence of that key's prefix followed by `-<digits>` with `WEB-1234` and every other whole-word occurrence of the prefix with `WEB`, and change nothing else; if the file holds no such key, then it shall throw. Replaces W1405's first half.
-  Proof: scripts/libretto-own.test.ts the tracker patch swaps the upstream key for WEB-1234
-- **W1412** The review-work patch shall insert Atril's paragraph before the one line `## Output` of `skills/review-work/SKILL.md`, the paragraph naming the tags `- fixed:`, `- stopped:`, `- not ours:` and `- accepted:` and the line `Nothing found.`; if that line is absent or repeated, then it shall throw naming the file. Replaces W1405's second half.
+- **W1405** (amended) The tracker patch shall take the first `[A-Z][A-Z0-9]+-[0-9]+` of `skills/find-work/tracker.md` and replace every whole-word occurrence of that key's prefix with `WEB`, changing nothing else; if the file holds no such key, then it shall throw.
+  Proof: scripts/libretto-own.test.ts the tracker patch swaps the upstream prefix for WEB
+- **W1103** (amended) The bundled `resources/libretto/skills/review-work/SKILL.md` shall contain, verbatim, the sentence «Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:`, `- not ours:` or `- accepted:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section.»; and it shall carry a fenced block whose first line is `## Review findings` and whose body, without its fence lines, W1100's parser reads as four findings, `fixed`, `stopped`, `not ours` and `accepted` in that order.
+  Proof: src/renderer/flow/findings.test.ts the bundled review-work skill writes the section the panel reads
+- **W1412** The review-work patch shall insert Atril's paragraph (W1103's sentence and example) before the one line `## Output` of `skills/review-work/SKILL.md`; if that line is absent or repeated, then it shall throw naming the file.
   Proof: scripts/libretto-own.test.ts the review-work patch adds the findings section or refuses
-- **W1413** Every file of the payload whose upstream git mode is 100755 shall be tracked in `resources/libretto` with mode 100755.
+- **W1413** Every file of the payload shall be tracked in `resources/libretto` with the git mode it has upstream at the recorded commit (100755 or 100644), in both directions.
   Proof: src/main/libretto-bundle.test.ts the payload's tools stay executable
-- **W1414** When the guard's refusal on stderr mentions `## Evidence`, the activity line shall read «Bloqueado: la MR no lleva sus evidencias» (English «Blocked: the MR lacks its evidence»), ahead of W1402's `## Demo` reading. Amends W1402 and W1403.
+- **W1402** (amended) When PreToolUse reports a Bash command whose text holds `gh`, `glab`, `git` or `rm` as a whole word and the hook's
+  `libretto` (W1401's order, `<resources>/libretto` as the plugin root) answers `guard` for that payload with exit 2
+  within 5 s, the activity line shall read «Bloqueado: la MR no lleva sus evidencias» when its stderr mentions
+  `## Evidence`, else «Bloqueado: la MR no lleva vídeo de prueba» when it mentions `## Demo`, else «Bloqueado: borraría un cambio sin commit», kind `fail`, in place of A2's «Ejecutando …»; any other
+  answer, a timeout or no `libretto` leaves A2's line; any other command never runs `libretto`.
+  Proof: src/main/activity.test.ts a blocked request reaches the work as a block
+  Proof: src/main/activity.test.ts a command the guard lets through keeps its line
   Proof: src/main/activity.test.ts the evidence refusal reads as missing evidence
-- **W1415** Where the maintainer's checkout holds the recorded commit, the string constant `proofMissing` of its `cmd/libretto/guard.go`, read through `guardLine`, shall give W1414's line.
+- **W1403** (amended) The activity feed shall show «Bloqueado: la MR no lleva sus evidencias», «Bloqueado: la MR no lleva vídeo de prueba» and «Bloqueado: borraría un
+  cambio sin commit» in English as «Blocked: the MR lacks its evidence», «Blocked: the MR has no proof video» and «Blocked: it would delete an uncommitted
+  change».
+  Proof: src/main/activity.test.ts the block lines are localised
+- **W1415** Where the maintainer's checkout holds the recorded commit, the string constant `proofMissing` of its `cmd/libretto/guard.go`, read through `guardLine`, shall give «Bloqueado: la MR no lleva sus evidencias».
   Proof: src/main/activity.test.ts the real guard refusals read as their block lines
 
 ## Approach
@@ -92,11 +106,11 @@ Node 24 `.mjs` scripts, vitest (`unit` and `slow`; anything spawning `git` goes 
 
 ### The approach
 
-- `scripts/libretto-own.mjs` exports `patchTracker(text)` (W1411), `patchReviewWork(text)` (W1412, Atril's paragraph as a constant, inserted before the single `## Output` line) and `OWN = { 'skills/find-work/tracker.md': patchTracker, 'skills/review-work/SKILL.md': patchReviewWork }`.
+- `scripts/libretto-own.mjs` exports `patchTracker(text)` (W1405), `patchReviewWork(text)` (W1412, Atril's paragraph as a constant, inserted before the single `## Output` line) and `OWN = { 'skills/find-work/tracker.md': patchTracker, 'skills/review-work/SKILL.md': patchReviewWork }`.
 - `bundle-libretto.mjs` applies `OWN` to the stage right after `pinModels`, so a run writes the final files and nothing is restored by hand.
-- `libretto-bundle.test.ts`: reads `version` from `plugin.json`; skips when the checkout is absent or lacks that commit; lists `git ls-tree -r <sha>` over the payload items; for each blob compares `git show <sha>:<path>`, transformed by `pinModels` or `OWN` when it applies, with the bundled bytes; checks the bundle has no extra file (W1410); compares the upstream mode with `git ls-files -s resources/libretto` in Atril (W1413).
-- `guardLine` checks `## Evidence` before `## Demo` (W1414); the activity test reads `proofMissing` from `git show <sha>:cmd/libretto/guard.go` (W1415).
-- `findings.ts` adds the `accepted` tag, `ReviewFindings.tsx` its label and class (W1416).
+- `libretto-bundle.test.ts`: reads `version` from `plugin.json`; skips when the checkout is absent or lacks that commit; lists `git ls-tree -r <sha>` over the payload items; for each blob compares `git show <sha>:<path>`, transformed by `pinModels` or `OWN` when it applies, with the bundled bytes; checks the bundle has no extra file (W1404); compares the upstream mode with `git ls-files -s resources/libretto` in Atril (W1413).
+- `guardLine` checks `## Evidence` before `## Demo` (W1402); the activity test reads `proofMissing` from `git show <sha>:cmd/libretto/guard.go` (W1415).
+- `findings.ts` adds the `accepted` tag, `ReviewFindings.tsx` its label and class (W1100, W1101).
 - Finally `node scripts/bundle-libretto.mjs main` at ca12600.
 
 ### The alternatives it beat
@@ -113,13 +127,13 @@ Node 24 `.mjs` scripts, vitest (`unit` and `slow`; anything spawning `git` goes 
 | Risk | Mitigation |
 |---|---|
 | Upstream renames or repeats `## Output` | `patchReviewWork` throws naming the file, so the bundle fails instead of shipping without the section (W1412's test) |
-| The first key in tracker.md is not the example one | W1411's test on a fixture; `.githooks/pre-push` still refuses any listed identifier |
+| The first key in tracker.md is not the example one | W1405's test on a fixture; `.githooks/pre-push` still refuses any listed identifier |
 | `proofMissing` renamed upstream | W1415's test fails (not skips) when the commit is present but the constant is not |
 | The bundle check skips on a machine without the checkout | Accepted: it runs on the maintainer's machine, where resyncs happen |
 
 ### Validation and rollback
 
-New tests: `scripts/libretto-own.test.ts` (W1411, W1412), the two in `libretto-bundle.test.ts` (W1410, W1413), two in `activity.test.ts` (W1414, W1415), one in `findings.test.ts` (W1416). Forced red before believed: W1410 by editing one bundled byte, W1413 by `chmod -x` on `scan`. W1410 passes for the wrong reason if it skips: the run must show it executed (not skipped) here. Rollback: one revert, nothing migrates.
+New tests: `scripts/libretto-own.test.ts` (W1405, W1412), the two in `libretto-bundle.test.ts` (W1404, W1413), two in `activity.test.ts` (W1402, W1415), one in `findings.test.ts` (W1100, W1101). Forced red before believed: W1404 by editing one bundled byte, W1413 by `chmod -x` on `scan`. W1404 passes for the wrong reason if it skips: the run must show it executed (not skipped) here. Rollback: one revert, nothing migrates.
 
 ### Complexity deliberately kept
 
@@ -127,6 +141,5 @@ The tracker patch derives the key from the text instead of naming it: naming it 
 
 ## Checklist
 
-- [ ] Atril's own payload files made by code, the payload resynced to ca12600 and checked whole against its recorded commit, tools still executable · Closes: W1410, W1411, W1412, W1413
-- [ ] an accepted review finding reads «aceptado» in the Libretto tab · independent · Closes: W1100 (amended), W1416
-- [ ] the guard's evidence refusal reads as missing evidence · waits on box 1 · Closes: W1414, W1415
+- [ ] Atril's own payload files made by code, the payload resynced to ca12600 and checked whole against its recorded commit, modes kept, an accepted finding read and shown · Closes: W1404, W1405, W1103, W1412, W1413, W1100 (amended), W1101 (amended)
+- [ ] the guard's evidence refusal reads as missing evidence · waits on box 1 · Closes: W1402, W1403, W1415
