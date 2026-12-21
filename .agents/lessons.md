@@ -1309,3 +1309,9 @@ Check: none — a judgment about test coverage; the search and the reasons are h
 ## 2026-12-18 · session-guard · merge
 Re-syncing the payload with `node scripts/bundle-libretto.mjs main` while merging overwrote Atril's own `find-work/tracker.md` and `review-work/SKILL.md` with Libretto's, and Libretto's tracker carries a real work identifier into a public repo. The bundle test caught it; both files were restored from the branch. Rule: after a payload sync, run the bundle tests and the identifier scan before staging.
 Check: src/main/libretto-bundle.test.ts «the bundle is libretto at its recorded commit plus atril's patches»
+
+## 2026-12-22 · sync-libretto-payload · 6→7
+Class: should-fix · always · sticks
+work-reviewer: box 2 changed `src/preload/activity-i18n.ts` and shipped with no mutation score, its closing line saying Stryker could not run. The cause was in the tests: `i18n.test.ts` scans the source on disk, and under `pnpm mutate` that source is Stryker's instrumented copy, so the scans failed the dry run and the file had never been mutated at all (12 survivors were waiting). Rule: a tool that cannot run on a file is a defect to fix, not a line to write in the closing note.
+Check: src/preload/i18n.test.ts «every hook line reads in english, and only a whole line matches»
+
