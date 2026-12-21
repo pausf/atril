@@ -34,7 +34,7 @@ Seen 18 Dec while opening #63: `src/main/libretto-bundle.test.ts` «the synced s
 
 ## Outcomes
 
-- `node scripts/bundle-libretto.mjs main` turns Libretto ca12600 into `resources/libretto` with nothing left to fix by hand: the new `create-pull-request` skill, the `/libretto-pr` command, and the `find-work/scan` and `record-work/worktree-cleanup` tools, still executable.
+- `node scripts/bundle-libretto.mjs main` turns Libretto main (5361bc9 on 22 Dec) into `resources/libretto` with nothing left to fix by hand: the new `create-pull-request` skill, the `/libretto-pr` command, and the `find-work/scan` and `record-work/worktree-cleanup` tools, still executable.
 - Atril's two own payload files are made by code on top of upstream at every resync: `tracker.md` with `WEB-1234`, and `review-work/SKILL.md` at upstream's version (1.4 today, with review classification) plus the `## Review findings` section.
 - A test proves the bundle is exactly Libretto at the commit `plugin.json` records, plus Atril's patches; Libretto landing more does not turn it red.
 - The Libretto tab shows an accepted review finding as «aceptado».
@@ -141,7 +141,7 @@ The tracker patch derives the key from the text instead of naming it: naming it 
 
 ## Checklist
 
-- [x] Atril's own payload files made by code, the payload resynced to ca12600 and checked whole against its recorded commit, modes kept, an accepted finding read and shown · Closes: W1404, W1405, W1103, W1412, W1413, W1100 (amended), W1101 (amended)
+- [x] Atril's own payload files made by code, the payload resynced to 5361bc9 and checked whole against its recorded commit, modes kept, an accepted finding read and shown · Closes: W1404, W1405, W1103, W1412, W1413, W1100 (amended), W1101 (amended)
   Evidence: pnpm check all green; libretto-own, findings and bundle tests red then green; W1404 forced red by one byte in forge.md, W1413 by chmod -x on scan, both green again; resync left tracker.md byte-identical · Mutation: 100% (67/67, floor 80) findings.ts; libretto-own.mjs not run — Stryker mutates src/ only, proven by its tests
 - [x] the guard's evidence refusal reads as missing evidence · waits on box 1 · Closes: W1402, W1403, W1415
   Evidence: pnpm check all green (one load flake in subagents.test.ts, 3/3 green alone, green on rerun); the three activity tests red then green, the real-guard one reading guard.go at ca12600 · Mutation: not run — Stryker's dry run fails i18n.test.ts when it instruments activity-i18n.ts (the catalog scan reads the instrumented source); the change is one string branch, proven by «the block lines are localised»
