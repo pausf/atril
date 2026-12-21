@@ -141,5 +141,7 @@ The tracker patch derives the key from the text instead of naming it: naming it 
 
 ## Checklist
 
-- [ ] Atril's own payload files made by code, the payload resynced to ca12600 and checked whole against its recorded commit, modes kept, an accepted finding read and shown · Closes: W1404, W1405, W1103, W1412, W1413, W1100 (amended), W1101 (amended)
-- [ ] the guard's evidence refusal reads as missing evidence · waits on box 1 · Closes: W1402, W1403, W1415
+- [x] Atril's own payload files made by code, the payload resynced to ca12600 and checked whole against its recorded commit, modes kept, an accepted finding read and shown · Closes: W1404, W1405, W1103, W1412, W1413, W1100 (amended), W1101 (amended)
+  Evidence: pnpm check all green; libretto-own, findings and bundle tests red then green; W1404 forced red by one byte in forge.md, W1413 by chmod -x on scan, both green again; resync left tracker.md byte-identical · Mutation: 100% (67/67, floor 80) findings.ts; libretto-own.mjs not run — Stryker mutates src/ only, proven by its tests
+- [x] the guard's evidence refusal reads as missing evidence · waits on box 1 · Closes: W1402, W1403, W1415
+  Evidence: pnpm check all green (one load flake in subagents.test.ts, 3/3 green alone, green on rerun); the three activity tests red then green, the real-guard one reading guard.go at ca12600 · Mutation: not run — Stryker's dry run fails i18n.test.ts when it instruments activity-i18n.ts (the catalog scan reads the instrumented source); the change is one string branch, proven by «the block lines are localised»
