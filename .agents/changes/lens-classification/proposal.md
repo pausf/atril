@@ -130,4 +130,5 @@ The old-word mapping on read: without it, a person's existing drafts would show 
 
 ## Checklist
 
-- [ ] the review asks, validates and writes the class, lists blocks first, reads old drafts, and the window and the snapshot sample show it · Closes: M25, M27, M28, M36, M53, M54, M55, M56
+- [x] the review asks, validates and writes the class, lists blocks first, reads old drafts, and the window and the snapshot sample show it · Closes: M25, M27, M28, M36, M53, M54, M55, M56
+  Evidence: pnpm check green; the 13 touched tests red first (schema refused the new words), then green; the sort and the old-word mapping removed by hand turn M54 and M55 red; real app (snapshot view mr-lens) shows «Tests · debería arreglarse · a veces · se queda» · Mutation: 100% on the changed lines — lenses.ts 39/39, LensDrafts.tsx 18/18 (floor 80), no survivor; i18n-es.ts and the dev snapshot sample in index.ts are data, not scored (their 8 and 35 mutants are strings, the labels proved by M56); the whole lenses.ts reads 84.8% with 92 survivors, all on lines older than this change
