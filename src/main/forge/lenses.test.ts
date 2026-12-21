@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../../preload/api'
@@ -42,8 +42,8 @@ async function connected() {
 const fileDiff = (path: string, plus: number, minus = 0): string =>
   [`diff --git a/${path} b/${path}`, `index 111..222 100644`, `--- a/${path}`, `+++ b/${path}`, `@@ -1,${minus} +1,${plus} @@`, ...Array.from({ length: minus }, (_, i) => `-old ${i}`), ...Array.from({ length: plus }, (_, i) => `+new ${i}`)].join('\n') + '\n'
 
-const F1 = { lens: 'security', severity: 'high', file: 'src/a.ts', line: 12, text: 'Entrada sin validar.' }
-const F2 = { lens: 'tests', severity: 'low', text: 'Falta un test del caso vacío.' }
+const F1 = { lens: 'security', severity: 'blocks', frequency: 'always', healing: 'sticks', file: 'src/a.ts', line: 12, text: 'Entrada sin validar.' }
+const F2 = { lens: 'tests', severity: 'nit', frequency: 'rare', healing: 'self-heals', text: 'Falta un test del caso vacío.' }
 const claudeOk = (findings: unknown[] = [F1, F2]): RunResult => ({ code: 0, stdout: JSON.stringify({ type: 'result', is_error: false, result: '', structured_output: { findings } }), stderr: '' })
 
 /** A fake claude plus a fake `git remote get-url origin` keyed by workspace path. */
@@ -175,12 +175,19 @@ describe('mr lens drafts', () => {
     const schema = JSON.parse(args.at(-2)!)
     expect(schema).toMatchObject({ type: 'object', additionalProperties: false, required: ['findings'] })
     expect(schema.properties.findings).toMatchObject({ type: 'array', maxItems: 12 })
-    expect(schema.properties.findings.items).toMatchObject({ additionalProperties: false, required: ['lens', 'severity', 'text'] })
+    expect(schema.properties.findings.items).toMatchObject({ additionalProperties: false, required: ['lens', 'severity', 'frequency', 'healing', 'text'] })
     expect(schema.properties.findings.items.properties.lens.enum).toEqual(['intent', 'security', 'design', 'reliability', 'tests'])
-    expect(schema.properties.findings.items.properties.severity.enum).toEqual(['high', 'medium', 'low'])
+    expect(schema.properties.findings.items.properties.severity.enum).toEqual(['blocks', 'should-fix', 'nit'])
+    expect(schema.properties.findings.items.properties.frequency.enum).toEqual(['always', 'sometimes', 'rare'])
+    expect(schema.properties.findings.items.properties.healing.enum).toEqual(['self-heals', 'sticks'])
     expect(schema.properties.findings.items.properties.text.maxLength).toBe(400)
     const instruction = args.at(-1)!
     expect(instruction).toMatch(/English/)
+    // M25 amended: Libretto's three words, each with what it means.
+    expect(instruction).toMatch(/severity blocks \(.+\), should-fix \(.+\) or nit/)
+    expect(instruction).toMatch(/frequency always, sometimes or rare/)
+    expect(instruction).toMatch(/healing self-heals \(.+\) or sticks/)
+    expect(instruction).toMatch(/its severity, frequency and healing, the file/)
     for (const lens of ['intent', 'security', 'design', 'reliability', 'tests']) expect(instruction.toLowerCase(), lens).toContain(lens)
     expect(instruction).toMatch(/size S/)
     // M49: the diff comes last, after the request.
@@ -241,10 +248,14 @@ describe('mr lens drafts', () => {
       [{ ...F1, text: 'x'.repeat(401) }],
       [{ ...F1, lens: 'style' }],
       [{ ...F1, severity: 'critical' }],
+      // The old scale and a missing word are outside the schema too.
+      [{ ...F1, severity: 'high' }],
+      [{ ...F1, frequency: undefined }],
+      [{ ...F1, healing: 'heals' }],
       [{ ...F1, line: 1.5 }],
       [{ ...F1, file: 3 }],
       [{ ...F1, extra: leak }],
-      [{ lens: 'tests', severity: 'low' }]
+      [{ lens: 'tests', severity: 'nit', frequency: 'rare', healing: 'self-heals' }]
     ]) {
       x = await say({ claude: fakeRun({ answer: () => claudeOk(bad) }) })
       expect(x.r, JSON.stringify(bad)).toEqual(detail('respuesta fuera del esquema'))
@@ -393,7 +404,7 @@ describe('mr lens drafts', () => {
     expect(await unknown.l.draftsOf(GH_URL)).toEqual(first)
 
     // Asking again on the new head replaces every draft, published ones included.
-    const second = await lenser({ keep: true, target: (u) => (u === GH_URL ? { ...targets[u]!, head: 'gh2' } : targets[u]), forge: fakeForge({ ghHead: 'gh2' }), claude: fakeRun({ answer: () => claudeOk([{ lens: 'design', severity: 'medium', text: 'Otra cosa.' }]) }) })
+    const second = await lenser({ keep: true, target: (u) => (u === GH_URL ? { ...targets[u]!, head: 'gh2' } : targets[u]), forge: fakeForge({ ghHead: 'gh2' }), claude: fakeRun({ answer: () => claudeOk([{ lens: 'design', severity: 'should-fix', frequency: 'sometimes', healing: 'sticks', text: 'Otra cosa.' }]) }) })
     const previous = await second.l.draftsOf(GH_URL)
     expect(previous).toMatchObject({ head: 'gh1' })
     const again = await open(second.l)
@@ -424,7 +435,7 @@ describe('mr lens drafts', () => {
     expect([a, b].filter((x) => 'error' in x)).toHaveLength(1)
     // M27 amended: a draft with file and line goes on its line (M36); the rest is the general comment.
     expect(posts()[0]!.url.pathname).toBe('/repos/acme/api/pulls/7/comments')
-    expect(posts()[0]!.body).toMatchObject({ body: '**security · high**\n\nEntrada sin validar.', path: 'src/a.ts', line: 12 })
+    expect(posts()[0]!.body).toMatchObject({ body: '**security · blocks · always · sticks**\n\nEntrada sin validar.', path: 'src/a.ts', line: 12 })
     const done = [a, b].find((x) => !('error' in x))!
     expect(done).toMatchObject({ drafts: [{ id: secured.id, state: 'published' }, { id: tests.id, state: 'open' }] })
     expect(await l.draftsOf(GH_URL)).toEqual(done)
@@ -438,11 +449,11 @@ describe('mr lens drafts', () => {
 
     // No location when `file` is absent; the text goes as written, markup included.
     await l.publish(GH_URL, tests.id)
-    expect(posts()[1]!.body).toEqual({ body: '**tests · low**\n\nFalta un test del caso vacío.' })
-    const odd = await lenser({ claude: fakeRun({ answer: () => claudeOk([{ lens: 'intent', severity: 'medium', file: 'src/b.ts', text: '<b>mal</b>\n- uno' }]) }) })
+    expect(posts()[1]!.body).toEqual({ body: '**tests · nit · rare · self-heals**\n\nFalta un test del caso vacío.' })
+    const odd = await lenser({ claude: fakeRun({ answer: () => claudeOk([{ lens: 'intent', severity: 'should-fix', frequency: 'sometimes', healing: 'sticks', file: 'src/b.ts', text: '<b>mal</b>\n- uno' }]) }) })
     const o = await open(odd.l)
     await odd.l.publish(GH_URL, o.drafts[0]!.id)
-    expect(odd.forge.calls.find((c) => c.method === 'POST')!.body).toEqual({ body: '**intent · medium** — `src/b.ts`\n\n<b>mal</b>\n- uno' })
+    expect(odd.forge.calls.find((c) => c.method === 'POST')!.body).toEqual({ body: '**intent · should-fix · sometimes · sticks** — `src/b.ts`\n\n<b>mal</b>\n- uno' })
 
     // GitLab: the MR's general note.
     const gl = await lenser()
@@ -477,6 +488,76 @@ describe('mr lens drafts', () => {
     expect(posts()).toHaveLength(2)
   })
 
+  it('a draft is written with its whole class', async () => {
+    const origins = { '/wt/api': 'git@github.com:acme/api.git' }
+    const sent: string[] = []
+    const { l, forge } = await lenser({ claude: fakeRun({ origins }), workspaces: [ws('api', 'feat/x', { path: '/wt/api' })], send: async (_id, text) => (sent.push(text), 'sent') })
+    const r = await open(l)
+    const [secured, tests] = r.drafts as [(typeof r.drafts)[0], (typeof r.drafts)[0]]
+    await l.send(GH_URL, secured.id)
+    await l.publish(GH_URL, tests.id)
+    expect(sent).toEqual(['Revisión de Libretto (security, blocks · always · sticks) en src/a.ts:12: Entrada sin validar.'])
+    expect(forge.calls.find((c) => c.method === 'POST')!.body).toEqual({ body: '**tests · nit · rare · self-heals**\n\nFalta un test del caso vacío.' })
+  })
+
+  it('drafts are listed blocks first', async () => {
+    const f = (text: string, severity: string, frequency: string, healing: string) => ({ lens: 'design', severity, frequency, healing, text })
+    const answer = [
+      f('n1', 'nit', 'always', 'sticks'),
+      f('s-heals', 'should-fix', 'always', 'self-heals'),
+      f('b-rare', 'blocks', 'rare', 'sticks'),
+      f('s-sticks', 'should-fix', 'always', 'sticks'),
+      f('b-always', 'blocks', 'always', 'self-heals'),
+      f('s-some', 'should-fix', 'sometimes', 'sticks'),
+      f('n2', 'nit', 'always', 'sticks')
+    ]
+    const { l } = await lenser({ claude: fakeRun({ answer: () => claudeOk(answer) }) })
+    const order = (await open(l)).drafts.map((d) => d.text)
+    // Severity, then frequency, then sticks before self-heals; a tie keeps Claude's order.
+    expect(order).toEqual(['b-always', 'b-rare', 's-sticks', 's-heals', 's-some', 'n1', 'n2'])
+
+    // A draft stored before the scale (no frequency, no healing) goes after the rest of its severity.
+    const path = join(home, 'lenses', stored()[0]!)
+    const kept = JSON.parse(readFileSync(path, 'utf8'))
+    kept.drafts = kept.drafts.map((d: Record<string, unknown>) => (d['text'] === 'b-always' ? { ...d, frequency: undefined, healing: undefined } : d))
+    writeFileSync(path, JSON.stringify(kept))
+    const again = await lenser({ keep: true })
+    const read = await again.l.draftsOf(GH_URL)
+    if ('error' in read) throw new Error(read.error)
+    expect(read.drafts.map((d) => d.text)).toEqual(['b-rare', 'b-always', 's-sticks', 's-heals', 's-some', 'n1', 'n2'])
+  })
+
+  it('drafts on the old scale still read and publish', async () => {
+    const origins = { '/wt/api': 'git@github.com:acme/api.git' }
+    const sent: string[] = []
+    const setup = { claude: fakeRun({ origins }), workspaces: [ws('api', 'feat/x', { path: '/wt/api' })], send: async (_id: string, text: string) => (sent.push(text), 'sent' as const) }
+    const first = await lenser(setup)
+    await open(first.l)
+    // Rewrite what was stored as a review from before the new scale.
+    const [file] = stored()
+    const path = join(home, 'lenses', file!)
+    const old = JSON.parse(readFileSync(path, 'utf8'))
+    const words: Record<string, string> = { blocks: 'high', nit: 'low' }
+    old.drafts = old.drafts.map((d: Record<string, unknown>) => {
+      const { frequency, healing, ...rest } = d
+      void [frequency, healing]
+      return { ...rest, severity: words[d['severity'] as string] }
+    })
+    old.drafts.push({ ...old.drafts[1], id: 'mid', severity: 'medium', text: 'Medio.' })
+    writeFileSync(path, JSON.stringify(old))
+
+    const { l, forge } = await lenser({ ...setup, keep: true })
+    const r = await l.draftsOf(GH_URL)
+    if ('error' in r) throw new Error(r.error)
+    expect(r.drafts.map((d) => [d.severity, d.frequency, d.healing])).toEqual([['blocks', undefined, undefined], ['should-fix', undefined, undefined], ['nit', undefined, undefined]])
+    const [secured, mid, tests] = r.drafts as [(typeof r.drafts)[0], (typeof r.drafts)[0], (typeof r.drafts)[0]]
+    await l.send(GH_URL, secured.id)
+    await l.publish(GH_URL, tests.id)
+    expect(sent).toEqual(['Revisión de Libretto (security, blocks) en src/a.ts:12: Entrada sin validar.'])
+    expect(forge.calls.find((c) => c.method === 'POST')!.body).toEqual({ body: '**tests · nit**\n\nFalta un test del caso vacío.' })
+    expect(await l.discard(GH_URL, mid.id)).not.toHaveProperty('error')
+  })
+
   it('a draft goes to the one agent on that branch', async () => {
     const origins = { '/wt/api': 'git@github.com:acme/api.git', '/wt/api2': 'https://github.com/acme/api.git', '/wt/other': 'git@github.com:acme/api-extra.git', '/wt/shop': `${GL}/grp/shop.git`, '/wt/elsewhere': 'git@gitlab.example.org:acme/api.git' }
     const one = [ws('api', 'feat/x', { path: '/wt/api' }), ws('other', 'feat/x', { path: '/wt/other' }), ws('dead', 'feat/x', { path: '/wt/api2', alive: false }), ws('elsewhere', 'feat/z', { path: '/wt/api2' })]
@@ -491,20 +572,20 @@ describe('mr lens drafts', () => {
 
     const [secured, tests] = r.drafts as [(typeof r.drafts)[0], (typeof r.drafts)[0]]
     const sentOne = await l.send(GH_URL, secured.id)
-    expect(sent).toEqual([['api', 'Revisión de Libretto (security, high) en src/a.ts:12: Entrada sin validar.']])
+    expect(sent).toEqual([['api', 'Revisión de Libretto (security, blocks · always · sticks) en src/a.ts:12: Entrada sin validar.']])
     expect(sentOne).toMatchObject({ drafts: [{ id: secured.id, state: 'sent' }, { id: tests.id, state: 'open' }] })
     // No location: «la MR».
     await l.send(GH_URL, tests.id)
-    expect(sent[1]).toEqual(['api', 'Revisión de Libretto (tests, low) en la MR: Falta un test del caso vacío.'])
+    expect(sent[1]).toEqual(['api', 'Revisión de Libretto (tests, nit · rare · self-heals) en la MR: Falta un test del caso vacío.'])
     // Sent once.
     expect(await l.send(GH_URL, secured.id)).toEqual({ error: 'Ese borrador ya no está abierto' })
     expect(send).toHaveBeenCalledTimes(2)
 
     // File without line: just the file.
-    const fileOnly = await lenser({ claude: fakeRun({ origins, answer: () => claudeOk([{ lens: 'design', severity: 'low', file: 'src/c.ts', text: 'Nombre confuso.' }]) }), workspaces: one, send: async (id, text) => (sent.push([id, text]), 'sent') })
+    const fileOnly = await lenser({ claude: fakeRun({ origins, answer: () => claudeOk([{ lens: 'design', severity: 'nit', frequency: 'rare', healing: 'self-heals', file: 'src/c.ts', text: 'Nombre confuso.' }]) }), workspaces: one, send: async (id, text) => (sent.push([id, text]), 'sent') })
     const fo = await open(fileOnly.l)
     await fileOnly.l.send(GH_URL, fo.drafts[0]!.id)
-    expect(sent.at(-1)![1]).toBe('Revisión de Libretto (design, low) en src/c.ts: Nombre confuso.')
+    expect(sent.at(-1)![1]).toBe('Revisión de Libretto (design, nit · rare · self-heals) en src/c.ts: Nombre confuso.')
 
     // Two live workspaces on that branch in repos of the project: not offered, never sent.
     const two = await lenser({ claude: fakeRun({ origins }), workspaces: [ws('api', 'feat/x', { path: '/wt/api' }), ws('api2', 'feat/x', { path: '/wt/api2' })] })

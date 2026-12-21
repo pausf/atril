@@ -16,7 +16,7 @@ const c = (id: string, author: string, h: number, body = `texto ${id}`) => ({ id
 
 const MINE = mr(GH, { title: 'Envío con IVA', author: 'pau', branch: 'feat/envio', target: 'main' })
 const REVIEW = mr(GL, { forge: 'gitlab', title: 'Nuevo filtro', project: 'grp/shop', author: 'ana', branch: 'feat/filtro', target: 'develop' })
-const draft = (id: string, o: Partial<MrDraft> = {}): MrDraft => ({ id, lens: 'security', severity: 'high', text: `borrador ${id}`, state: 'open', ...o })
+const draft = (id: string, o: Partial<MrDraft> = {}): MrDraft => ({ id, lens: 'security', severity: 'blocks', frequency: 'always', healing: 'sticks', text: `borrador ${id}`, state: 'open', ...o })
 const th = (id: string, o: Partial<MrThread> = {}): MrThread => ({ id, forge: 'github', comments: [c(`c${id}`, 'eva', 2, `hilo ${id}`)], yourTurn: false, ...o })
 const FILES: MrPageFile[] = [
   {

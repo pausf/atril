@@ -61,11 +61,21 @@ export function useDrafts(m: MrItem): DraftsState {
 export function Draft({ d, s }: { d: MrDraft; s: DraftsState }) {
   const t = useT()
   const lens = { intent: t('Intent'), security: t('Security'), design: t('Design'), reliability: t('Reliability'), tests: t('Tests') }
-  const severity = { high: t('High'), medium: t('Medium'), low: t('Low') }
+  // M56: Libretto's words, the English labels too.
+  const word = {
+    blocks: t('blocks'),
+    'should-fix': t('should-fix'),
+    nit: t('nit'),
+    always: t('always'),
+    sometimes: t('sometimes'),
+    rare: t('rare'),
+    'self-heals': t('self-heals'),
+    sticks: t('sticks')
+  }
   const api = window.atril.mr
   return (
     <div className="mr-draft">
-      <span className="tag">{`${lens[d.lens]} · ${severity[d.severity]}`}</span>
+      <span className="tag">{[lens[d.lens], word[d.severity], d.frequency && word[d.frequency], d.healing && word[d.healing]].filter(Boolean).join(' · ')}</span>
       {place(d) && <code className="mr-draft-place">{place(d)}</code>}
       <p>{d.text}</p>
       {d.state === 'open' ? (

@@ -257,10 +257,10 @@ function fakeDrafts(): MrDrafts {
     stale: false,
     canSend: true,
     drafts: [
-      { id: 'd1', lens: 'security', severity: 'high', file: 'src/Delivery/PromiseDate.php', line: 48, text: 'La provincia llega del pedido sin validar y se usa como clave del calendario: un valor inesperado rompe el cálculo.', state: 'open' }, // i18n-ignore
-      { id: 'd2', lens: 'tests', severity: 'medium', text: 'No hay ningún test del salto de festivos en domingo.', state: 'open' }, // i18n-ignore
-      { id: 'd3', lens: 'reliability', severity: 'low', file: 'src/Delivery/Import.php', line: 12, text: 'Si el BOE cambia el formato, la importación falla en silencio.', state: 'published' }, // i18n-ignore
-      { id: 'd4', lens: 'design', severity: 'low', file: 'src/Delivery/PromiseDate.php', text: 'El calendario nacional y el provincial podrían compartir una sola interfaz.', state: 'sent' } // i18n-ignore
+      { id: 'd1', lens: 'security', severity: 'blocks', frequency: 'always', healing: 'sticks', file: 'src/Delivery/PromiseDate.php', line: 48, text: 'La provincia llega del pedido sin validar y se usa como clave del calendario: un valor inesperado rompe el cálculo.', state: 'open' }, // i18n-ignore
+      { id: 'd2', lens: 'tests', severity: 'should-fix', frequency: 'sometimes', healing: 'sticks', text: 'No hay ningún test del salto de festivos en domingo.', state: 'open' }, // i18n-ignore
+      { id: 'd3', lens: 'reliability', severity: 'nit', frequency: 'rare', healing: 'sticks', file: 'src/Delivery/Import.php', line: 12, text: 'Si el BOE cambia el formato, la importación falla en silencio.', state: 'published' }, // i18n-ignore
+      { id: 'd4', lens: 'design', severity: 'nit', frequency: 'sometimes', healing: 'self-heals', file: 'src/Delivery/PromiseDate.php', text: 'El calendario nacional y el provincial podrían compartir una sola interfaz.', state: 'sent' } // i18n-ignore
     ]
   }
 }

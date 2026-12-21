@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`lock-atril-worktrees` (W1416–W1421): works' worktrees locked.
+`lens-classification` (M53–M56): lens drafts on Libretto's scale.
 
 ## Next
 
