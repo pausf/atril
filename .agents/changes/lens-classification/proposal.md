@@ -20,7 +20,9 @@ Not a bug: the lenses work; they speak an older scale than the rest of the flow.
 - Q: replace high/medium/low, or add the three words beside it? → A: replace: two scales on one draft is the confusion this removes (assumed)
 - Q: drafts already stored with high/medium/low? → A: read high as blocks, medium as should-fix, low as nit, with no frequency or healing, and order them with the rest; never «run the review again» (assumed; Pau's «fix, don't sidestep»)
 - Q: the words on the forge and to the agent — English or Spanish? → A: Libretto's English words, like the lens names already are; only the window translates them (assumed)
+- Q: English labels in the window? → A: Libretto's words as they are, lower case: `blocks`, `should-fix`, `nit`, `always`, `sometimes`, `rare`, `self-heals`, `sticks` — they are also the `t()` keys (assumed, cold review)
 - Q: Spanish labels in the window? → A: «bloquea», «debería arreglarse», «menor»; «siempre», «a veces», «rara vez»; «se cura sola», «se queda» (assumed)
+- Q: two boxes, main then window? → A: one: the type change breaks the window's tag and the sample, so a main-only box cannot pass `pnpm check` (assumed, cold review)
 - Q: the stop before code → A: carried into phase 6 by /libretto-attacca; the fresh reader's findings acted on are listed in the request (assumed)
 
 ## Outcomes
@@ -57,13 +59,33 @@ Out: scores (M11), the lens names, anything Libretto's own `/libretto-review` wr
 
 - **M25** (amended) When the person chooses Comentar in «Revisar ▾» on an MR in Mías or Me toca revisar, Atril shall run `claude` exactly as M11 (no tools, no session, stdin as M49 with the diff cut at 120 KB) with a schema of at most 12 findings `{ lens: intent|security|design|reliability|tests, severity: blocks|should-fix|nit, frequency: always|sometimes|rare, healing: self-heals|sticks, file?, line?, text ≤ 400 }`; a reply outside the schema, a fetch failure or a timeout shall show «Claude no ha podido revisar esta MR: {detail}» (M16's details) and store nothing; zero findings is an answer and shows «Libretto no ha encontrado nada que comentar». An URL outside those two lists of the latest listing shall be refused without a request (M17's text). Reviews and scores share one runner, one at a time in the order asked, keyed by kind and URL (M14 per kind). One test holds every clause, one assertion each.
   Proof: src/main/forge/lenses.test.ts the lens review runs claude like the score and keeps drafts
-- **M53** Wherever M27, M28 and M36 write a draft's `{severity}`, Atril shall write its class, `{severity} · {frequency} · {healing}` (`**security · blocks · always · sticks**` in a comment header, «(security, blocks · always · sticks)» to the agent), and the severity alone for a draft that has no frequency or healing.
+- **M53** Where M27, M28 and M36 write a draft's `{class}`, Atril shall write `{severity} · {frequency} · {healing}` (`**security · blocks · always · sticks**` in a comment header, «(security, blocks · always · sticks)» to the agent), and the severity alone for a draft that has no frequency or healing.
   Proof: src/main/forge/lenses.test.ts a draft is written with its whole class
+- **M27** (amended) When the person clicks Publicar on an open draft, Atril shall publish it once — on its line
+  as M36 says, or as the MR's general comment (M21) «**{lens} · {class}** — `{file}:{line}`» ({class} as M53) (the location
+  part dropped when `file` is absent, `:{line}` when `line` is), a blank line, then the text as written, as
+  M37 says — then mark it published. A failure shall keep it open with M6's message. Publishing, sending or
+  discarding a draft that is not open, or of an MR outside the latest listing, shall be refused without a
+  request.
+  Proof: src/main/forge/lenses.test.ts a draft is published once as a general comment
+- **M28** (amended) Main shall offer Mandar al agente for an MR only when exactly one workspace is alive, on the
+  MR's branch, in a repo whose `origin` remote names the MR's host and project; sending shall type, as N3,
+  «Revisión de Libretto ({lens}, {class}) en {location}: {text}» ({class} as M53) (location as M27, «la MR» when
+  absent), mark the draft sent on `sent`, and on `gone` or `ignored` keep it open with N3's message.
+  Proof: src/main/forge/lenses.test.ts a draft goes to the one agent on that branch
+- **M36** (amended) When the person publishes an open draft that has `file` and `line` and the drafts are not stale, Atril
+  shall post it once as a line comment — GitHub `pulls/{n}/comments` with `commit_id` the drafts' head, `path`,
+  `line` and `side: "RIGHT"`; GitLab a discussion with a text position of the MR's `base_sha`, `start_sha`,
+  `head_sha`, `new_path` and `new_line` — whose body is «**{lens} · {class}**» ({class} as M53), a blank line and the text; and
+  mark the draft published; before that post it shall read the MR from the forge (GitHub `pulls/{n}` head,
+  GitLab `merge_requests/{iid}` `diff_refs`), keeping the draft open with M6's message if that read fails. One
+  test holds GitHub and GitLab, a case per clause.
+  Proof: src/main/forge/linecomments.test.ts a draft lands on its line
 - **M54** Atril shall list an MR's drafts by severity (blocks, should-fix, nit), then frequency (always, sometimes, rare), then `sticks` before `self-heals`, a draft with no frequency or healing after those that have them at its severity, and ties in Claude's order.
   Proof: src/main/forge/lenses.test.ts drafts are listed blocks first
 - **M55** When drafts stored before M53 carry `high`, `medium` or `low`, Atril shall read them as `blocks`, `should-fix` and `nit`, with no frequency or healing, and publish, send and discard them as any other.
   Proof: src/main/forge/lenses.test.ts drafts on the old scale still read and publish
-- **M56** The window shall tag each draft «{lens} · {severity} · {frequency} · {healing}» in the person's language — Spanish «bloquea», «debería arreglarse», «menor»; «siempre», «a veces», «rara vez»; «se cura sola», «se queda» — dropping the parts a draft does not have.
+- **M56** The window shall tag each draft «{lens} · {severity} · {frequency} · {healing}» in the person's language — English Libretto's words as they are (`blocks · always · sticks`), Spanish «bloquea», «debería arreglarse», «menor»; «siempre», «a veces», «rara vez»; «se cura sola», «se queda» — dropping the parts a draft does not have.
   Proof: src/renderer/mr/lenses.test.ts a draft's tag reads its whole class
 
 ## Approach
@@ -108,5 +130,4 @@ The old-word mapping on read: without it, a person's existing drafts would show 
 
 ## Checklist
 
-- [ ] the review asks, validates and writes the class, lists blocks first, and reads old drafts · Closes: M25, M53, M54, M55
-- [ ] the window tags each draft with its whole class · waits on box 1 · Closes: M56
+- [ ] the review asks, validates and writes the class, lists blocks first, reads old drafts, and the window and the snapshot sample show it · Closes: M25, M27, M28, M36, M53, M54, M55, M56
