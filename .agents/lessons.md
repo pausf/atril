@@ -1315,3 +1315,14 @@ Class: should-fix · always · sticks
 work-reviewer: box 2 changed `src/preload/activity-i18n.ts` and shipped with no mutation score, its closing line saying Stryker could not run. The cause was in the tests: `i18n.test.ts` scans the source on disk, and under `pnpm mutate` that source is Stryker's instrumented copy, so the scans failed the dry run and the file had never been mutated at all (12 survivors were waiting). Rule: a tool that cannot run on a file is a defect to fix, not a line to write in the closing note.
 Check: src/preload/i18n.test.ts «every hook line reads in english, and only a whole line matches»
 
+
+## 2026-12-22 · lock-atril-worktrees · 6→7
+Class: should-fix · always · sticks
+work-reviewer: both boxes still open, no mutation score recorded. The seam was launched while `pnpm mutate` was still running, so the boxes had nothing to close on yet. Fixed: the run finished (two survivors, then one more, all killed by tests), and both boxes closed with their scores. Rule: close the boxes, with the mutation score observed, before launching the work-reviewer; a review over open boxes reviews a claim nobody made yet.
+Check: none — an ordering of the flow's own steps, which phase 6 owns; no gate can see when a subagent was launched
+
+## 2026-12-22 · lock-atril-worktrees · 6→7
+Class: nit · always · self-heals
+work-reviewer: both boxes landed in one commit, so history does not show box 2 built after box 1. Not fixed: each box carries its own proof, forced red separately, and splitting a green commit buys no evidence.
+Accepted: the frequency is not rare — fixing it is a rewrite of a green commit for a history detail; the next change commits per box again.
+Check: none — accepted, not a rule to enforce

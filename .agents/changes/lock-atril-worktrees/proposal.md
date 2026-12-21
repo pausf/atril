@@ -126,5 +126,7 @@ The re-lock after a refused close: without it, one failed close leaves the folde
 
 ## Checklist
 
-- [ ] lock on open; unlock in close, forget and undo; re-lock on a refused close · Closes: W1416, W1417, W1418, W1419, W133
-- [ ] lock works recorded before the change, once at start, before the first sweep · waits on box 1 · Closes: W1420, W1421
+- [x] lock on open; unlock in close, forget and undo; re-lock on a refused close · Closes: W1416, W1417, W1418, W1419, W133
+  Evidence: pnpm check green; W1416–W1419 tests red first, then green; the unlocks in close and undo removed by hand turn W1417 and W1419 red · Mutation: 100% (77/77, floor 80) workspaces.ts, no survivor (three killed by tests: the review undo, a gone folder, a gone repo)
+- [x] lock works recorded before the change, once at start, before the first sweep · waits on box 1 · Closes: W1420, W1421
+  Evidence: W1420 red with the sweep before the lock pass, W1421 red with review records locked; both green · Mutation: 100% (1/1, floor 80) cleanup.ts, no survivor. Ceiling: W1420's test catches the reversed order, not the two run unchained (the lock pass wins that race in the test)
