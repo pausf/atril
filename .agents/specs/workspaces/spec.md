@@ -6734,10 +6734,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1404** The five payload files `skills/retro/SKILL.md`, `skills/record-work/SKILL.md`,
   `skills/record-work/forge.md`, `skills/build-and-check/SKILL.md` and `skills/write-spec/SKILL.md` shall be
   byte-identical to Libretto's copy when the maintainer's checkout is present.
-  Proof: src/main/libretto-bundle.test.ts the synced skills match libretto
+  Proof: src/main/libretto-bundle.test.ts the bundle is libretto at its recorded commit plus atril's patches
 - **W1405** The bundled `skills/find-work/tracker.md` shall use the example key `WEB-1234`, and the bundled
   `skills/review-work/SKILL.md` shall carry Atril's `## Review findings` section.
-  Proof: src/main/libretto-bundle.test.ts the bundle keeps atril's own two payload files
+  Proof: scripts/libretto-own.test.ts the tracker patch swaps the upstream prefix for WEB
 - **W1406** If W1402 reads a PreToolUse Bash call as blocked, then the hook shall not print W59's `ask` for it, even in
   an automatic work; a call it lets through still gets the `ask` as before.
   Proof: src/main/agent.test.ts a request the guard refuses is not asked about
