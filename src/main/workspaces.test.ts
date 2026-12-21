@@ -177,6 +177,15 @@ describe('workspaces', () => {
     expect(r).toEqual({ error: 'no' })
     expect(existsSync(join(home, 'wt', 'demo', 'feat', 'undone'))).toBe(false)
     expect(git(repo, 'worktree', 'list')).not.toContain('undone')
+
+    // A review runs in the main checkout: its undo has no worktree to unlock or remove.
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (cmd === 'git') calls.push(args)
+      return run(cmd, args, opts)
+    }
+    expect(await openWorktree({ repoId: 'demo', branch: 'feat/rev-undone', agent: 'claude', review: true, argv: SLEEP }, spy, async () => 'no')).toEqual({ error: 'no' })
+    expect(calls.filter((c) => c.includes('worktree'))).toEqual([])
   })
 
   it('the start lock leaves other folders alone', async () => {
@@ -184,7 +193,7 @@ describe('workspaces', () => {
     if (!('workspace' in r)) throw new Error(r.error)
     git(repo, 'worktree', 'unlock', r.workspace.path)
     const records = await readRecords()
-    await writeRecords([...records, { ...records[0]!, id: 'rv', mode: 'review', path: repo }, { ...records[0]!, id: 'ip', mode: 'in-place', path: repo }])
+    await writeRecords([...records, { ...records[0]!, id: 'rv', mode: 'review', path: repo }, { ...records[0]!, id: 'ip', mode: 'in-place', path: repo }, { ...records[0]!, id: 'gone', path: join(home, 'gone') }])
     const stranger = join(tmp(), 'stranger')
     git(repo, 'worktree', 'add', '-q', '-b', 'feat/stranger', stranger)
     const calls: string[][] = []
