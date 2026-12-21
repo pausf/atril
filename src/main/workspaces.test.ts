@@ -196,6 +196,8 @@ describe('workspaces', () => {
     await writeRecords([...records, { ...records[0]!, id: 'rv', mode: 'review', path: repo }, { ...records[0]!, id: 'ip', mode: 'in-place', path: repo }, { ...records[0]!, id: 'gone', path: join(home, 'gone') }])
     const stranger = join(tmp(), 'stranger')
     git(repo, 'worktree', 'add', '-q', '-b', 'feat/stranger', stranger)
+    // A record whose repo is no longer registered names no repo to run git in.
+    await writeRecords([...(await readRecords()), { ...records[0]!, id: 'norepo', repoId: 'gone', path: stranger }])
     const calls: string[][] = []
     const spy: Runner = (cmd, args, opts) => {
       if (cmd === 'git') calls.push(args)
