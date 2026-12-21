@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock, workThatMergedMain } from './test-helpers'
 import { closeQuiet, openWatchers } from './flow/quiet'
-import { flowWorkspace, forgetWorkspace, listWorkspaces, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
+import { flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
 import { qaStatus } from './qa'
 import { run, type Runner } from './run'
 
@@ -149,6 +149,67 @@ describe('workspaces', () => {
     expect(many.error).toBe('feat/dirty tiene 25 cambios sin commitear: no lo cierro para no perderlos.')
     expect(many.detail!.split('\n')).toHaveLength(20)
     expect((await readRecords()).map((w) => w.id)).toEqual([r.workspace.id])
+  })
+
+  it("a new work's folder is locked so a plain remove refuses it", async () => {
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/locked', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in r)) throw new Error(r.error)
+    expect(git(repo, 'worktree', 'list', '--porcelain')).toContain('locked atril')
+    // What Libretto's worktree-cleanup runs after a push: no --force.
+    expect(() => git(repo, 'worktree', 'remove', r.workspace.path)).toThrow()
+    expect(existsSync(r.workspace.path)).toBe(true)
+  })
+
+  it('closing unlocks, and a refused close stays locked', async () => {
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/refused', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in r)) throw new Error(r.error)
+    const refusing = failing((cmd, args) => cmd === 'git' && args.includes('remove'), 'fatal: refused')
+    const out = await removeWorkspace(r.workspace.id, refusing)
+    expect('error' in out).toBe(true)
+    expect(git(repo, 'worktree', 'list', '--porcelain')).toContain('locked atril')
+
+    expect(await removeWorkspace(r.workspace.id)).toEqual({ ok: true })
+    expect(existsSync(r.workspace.path)).toBe(false)
+  })
+
+  it('a failed prepare removes the locked folder', async () => {
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/undone', agent: 'claude', argv: SLEEP }, run, async () => 'no')
+    expect(r).toEqual({ error: 'no' })
+    expect(existsSync(join(home, 'wt', 'demo', 'feat', 'undone'))).toBe(false)
+    expect(git(repo, 'worktree', 'list')).not.toContain('undone')
+
+    // A review runs in the main checkout: its undo has no worktree to unlock or remove.
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (cmd === 'git') calls.push(args)
+      return run(cmd, args, opts)
+    }
+    expect(await openWorktree({ repoId: 'demo', branch: 'feat/rev-undone', agent: 'claude', review: true, argv: SLEEP }, spy, async () => 'no')).toEqual({ error: 'no' })
+    expect(calls.filter((c) => c.includes('worktree'))).toEqual([])
+  })
+
+  it('the start lock leaves other folders alone', async () => {
+    const r = await openWorktree({ repoId: 'demo', branch: 'feat/mine', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in r)) throw new Error(r.error)
+    git(repo, 'worktree', 'unlock', r.workspace.path)
+    const records = await readRecords()
+    await writeRecords([...records, { ...records[0]!, id: 'rv', mode: 'review', path: repo }, { ...records[0]!, id: 'ip', mode: 'in-place', path: repo }, { ...records[0]!, id: 'gone', path: join(home, 'gone') }])
+    const stranger = join(tmp(), 'stranger')
+    git(repo, 'worktree', 'add', '-q', '-b', 'feat/stranger', stranger)
+    // A record whose repo is no longer registered names no repo to run git in.
+    await writeRecords([...(await readRecords()), { ...records[0]!, id: 'norepo', repoId: 'gone', path: stranger }])
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (cmd === 'git') calls.push(args)
+      return run(cmd, args, opts)
+    }
+
+    await lockWorks(spy)
+
+    expect(calls).toEqual([['-C', repo, 'worktree', 'lock', '--reason', 'atril', r.workspace.path]])
+    const list = git(repo, 'worktree', 'list', '--porcelain')
+    expect(list.split('\n\n').find((b) => b.includes(stranger))).not.toContain('locked')
+    expect(list.match(/locked atril/g)).toHaveLength(1)
   })
 
   it('a failing step when opening says which and folds its output', async () => {
@@ -324,7 +385,10 @@ describe('workspaces', () => {
     }
 
     expect(await forgetWorkspace(ws.id, spy)).toEqual({ ok: true })
-    expect(calls.filter((c) => c[0] === 'git')).toEqual([['git', '-C', repo, 'worktree', 'prune']])
+    expect(calls.filter((c) => c[0] === 'git')).toEqual([
+      ['git', '-C', repo, 'worktree', 'unlock', ws.path],
+      ['git', '-C', repo, 'worktree', 'prune']
+    ])
     expect(await readRecords()).toEqual([])
     expect(() => tmuxOut(sock, 'has-session', '-t', ws.session)).toThrow()
     expect(existsSync(join(home, 'auto', ws.session))).toBe(false)
@@ -825,7 +889,7 @@ describe('the base of a new work', () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/holiday', agent: 'claude', argv: SLEEP }, spy)
     if (!('workspace' in r)) throw new Error(r.error)
     expect(calls.some((a) => a.includes('fetch'))).toBe(true)
-    expect(calls.find((a) => a.includes('worktree') && a.includes('add'))).toEqual(['-C', repo, 'worktree', 'add', r.workspace.path, 'feat/holiday'])
+    expect(calls.find((a) => a.includes('worktree') && a.includes('add'))).toEqual(['-C', repo, 'worktree', 'add', '--lock', '--reason', 'atril', r.workspace.path, 'feat/holiday'])
     expect(git(r.workspace.path, 'rev-parse', 'HEAD').trim()).toBe(tip)
     expect(r.workspace.baseRef).toBe('origin/main')
     expect(r.workspace.baseCommit).toBe(ahead)

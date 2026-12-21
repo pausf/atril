@@ -5,7 +5,7 @@ import type { Kept, RemoveResult, WorkspaceView } from '../preload/api'
 import { BUILD_DIRS, readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
 import { agentState } from './status'
-import { defaultRef, listWorkspaces, readRecords, removeWorkspace, writeRecords } from './workspaces'
+import { defaultRef, listWorkspaces, lockWorks, readRecords, removeWorkspace, writeRecords } from './workspaces'
 
 const MAX = 20
 const lines = (out: string): string[] => out.split('\n').filter((l) => l.trim() !== '')
@@ -129,7 +129,8 @@ export function createClosing(d: { before: (id: string) => Promise<void>; after:
     return r
   }
   const sweep = createSweeper(close, d.changed, run)
-  void sweep()
+  // W1420: older works are locked before the first sweep can unlock one.
+  void lockWorks(run).then(() => sweep())
   setInterval(() => void sweep(), 5 * 60_000)
   return { close, sweep, closing }
 }

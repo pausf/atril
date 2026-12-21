@@ -669,6 +669,14 @@ No test file of the two is the `slow` project's floor any more, and the numbers 
 - The Libretto tab shows an accepted review finding as «aceptado».
 - A request the guard refuses for its `## Evidence` floor reads «Bloqueado: la MR no lleva sus evidencias» in the work's activity.
 
+### Atril's worktrees locked (lock-atril-worktrees, 22 dic 2026) (lock-atril-worktrees, 21 dic 2026)
+
+- A folder Atril opens for a work in its own worktree (a new branch, or an MR opened as a worktree) is locked in git, reason `atril`, from the moment it exists. `git worktree remove` without `-f -f` — what Libretto's `worktree-cleanup` runs after a push — refuses it, so another agent's cleanup cannot take a running work's folder.
+- Closing a work («Cerrar trabajo», and the merged-work cleanup that goes through it) unlocks the folder, then removes it as today. If git refuses the removal, the folder is locked again.
+- Forgetting a broken work (W133) unlocks its entry, whether or not the folder is still there, before `git worktree prune`, so its branch opens again; W133 is amended to allow that one git call.
+- When opening fails after the folder was made, the undo still removes it.
+- On start, before the first merged-work sweep, every `worktree` work Atril recorded whose folder still exists is locked; works opened before this change are covered.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1439,6 +1447,16 @@ The landing adds `scripts/libretto-own.mjs` and `scripts/libretto-own.test.ts` t
 
 Out: a resync run automatically (by `pnpm dist`, a timer or a hook); changing Libretto itself; Atril reading `## Evidence` or writing it into MRs (the «Demo» upload, W1130, stays); `lock-atril-worktrees`, its own change.
 
+### Atril's worktrees locked (lock-atril-worktrees, 22 dic 2026) (lock-atril-worktrees, 21 dic 2026)
+
+In: the add, close, forget and undo paths in `src/main/workspaces.ts`; one start-up pass.
+
+Out:
+- worktrees Atril did not make — they are never locked or unlocked by it;
+- in-place and review works: both run in the main checkout, which cannot be locked and Libretto never removes;
+- any UI for the lock;
+- changing Libretto's `worktree-cleanup`: it already refuses locked folders.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2011,6 +2029,12 @@ Texts through `t()`.
 - Plain Node `.mjs`, no new dependency; the bundle script stays the one way the payload changes (W151's precedent: the copy is regenerated).
 - Never a work identifier in the repo (`.githooks/pre-push`); the tracker patch must not name upstream's key.
 - Tests that read `~/gitrepos/libretto-automata` skip when it is absent, as W1404 does; such a test spawns `git`, so it goes in `SLOW`.
+
+### Atril's worktrees locked (lock-atril-worktrees, 22 dic 2026) (lock-atril-worktrees, 21 dic 2026)
+
+- git ≥ 2.35 for `worktree add --lock --reason` (Atril's doctor already requires a working git; this Mac has 2.49).
+- `git worktree remove` on a locked folder needs `-f -f`, which Atril never passes; `git worktree prune` skips locked entries. Both are why every removal path unlocks first.
+- Atril runs git with its default English messages; «already locked» and «not locked» are git's wording.
 
 ## Prior decisions
 
@@ -5146,6 +5170,29 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: how are the own patches made? → A: two pure functions in `scripts/libretto-own.mjs` applied to the staged upstream copy, like `pinModels`; rejected: frozen copies (drift silently, as review-work 1.3 did) and `.patch` files for `git apply` (break on any nearby upstream edit, and their context lines would carry upstream's real key into the repo) (assumed)
 - Q: the stop before code → A: carried by /libretto-attacca; the review-spec findings acted on are listed in the request (assumed)
 
+### Atril's worktrees locked (lock-atril-worktrees, 22 dic 2026) (lock-atril-worktrees, 21 dic 2026)
+
+- 2026-12-22 · Atril locks every worktree it creates, reason `atril`, and only Atril's own close, forget and undo unlock it. Another tool's cleanup cannot remove a running work. (assumed — if wrong: drop `--lock` from the add and the start-up pass; nothing else depends on it)
+- 2026-12-22 · Works recorded before the lock are locked at start, once per launch, never by asking the person to close and reopen them. (assumed — if wrong: remove `lockWorks` from start-up; old works stay unprotected)
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a separate `git worktree lock` after the add | a window where the folder exists unlocked, and one more failure path to undo |
+| teaching Libretto's cleanup to skip Atril's folders | Atril would depend on a convention in another project; git's lock is the native mechanism the cleanup already honours |
+| locking old works when they are next listed | a side effect inside a read, run on every refresh |
+
+#### Decision log, answers as given (2026-12-21)
+- Q: lock at `git worktree add` (`--lock`), or with a second `git worktree lock` after it? → A: `--lock --reason atril` on the add itself: no window where the folder exists unlocked (assumed)
+- Q: lock works opened before this change? → A: yes, once at start, for every recorded worktree or review work whose folder exists; old data is fixed, never left to «close and reopen» (assumed; Pau's «fix, don't sidestep»)
+- Q: a close git refuses after the unlock — leave it unlocked? → A: lock it again, so a failed close never leaves the folder unprotected (assumed)
+- Q: show the lock anywhere in the UI? → A: no; it is git's business, and `git worktree list` already says «locked» (assumed)
+- Q: does «review» mean `mode: 'review'` records? → A: no; those run in the repo's root with no add (W90), so only `worktree` records are locked; an MR opened as its own worktree is one of those (assumed, cold review finding 1)
+- Q: forgetting a work whose folder still exists — unlock it? → A: yes, always: a forgotten folder is the person's again, as before this change, never locked forever with no record (assumed, cold review finding 4)
+- Q: the start-up lock pass and the start-up merged sweep — order? → A: the pass first, then the first sweep, chained in `createClosing` (assumed, cold review)
+- Q: the stop before code → A: carried into phase 6 by /libretto-attacca; the fresh reader's findings acted on are listed under its review below (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5791,7 +5838,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a failing step when opening says which and folds its output
 - **W132** If closing a workspace is refused before anything runs, then Atril shall change nothing and answer — the repo gone: W1185, checked first; the in-place copy on another branch: «Tu copia está en {current}, no en {branch}: vuelve a {branch} antes de cerrar.» with `fix: 'terminal'`; the workspace folder missing: «La carpeta de {branch} ya no existe.» with `fix: 'forget'`; `git status` failing on a folder that exists: «No puedo leer el estado de git de {branch}.» with its stderr as `detail` and `fix: 'terminal'`. If a git step fails after the agent's session was ended (`git switch` back, `git worktree remove`), then it shall keep the record and answer «git no ha podido cerrar {branch}; su agente ya está parado.» with its stderr as `detail` and `fix: 'terminal'`. Stderr never appears in a sentence. Ceiling: one test holds a case per clause.
   Proof: src/main/workspaces.test.ts close refusals say what and how to get past
-- **W133** When forgetting a workspace is asked by id, Atril shall end its tmux session, drop its record and Atril's own files for it by session name (as W60, W65 and W92) — never the work's folder —, run no git command other than `git worktree prune` in the repo for a worktree record, and write no history line; an unknown id answers «Ese trabajo ya no existe».
+- **W133** When forgetting a workspace is asked by id, Atril shall end its tmux session, drop its record and Atril's own files for it by session name (as W60, W65 and W92) — never the work's folder —, run no git command other than `git worktree unlock <folder>` then `git worktree prune` in the repo for a worktree record, and write no history line; an unknown id answers «Ese trabajo ya no existe».
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W134** When the window asks to open Terminal for a repo id or a workspace id, main shall look the folder up in its own records and open Terminal there running `git status`, with the folder single-quoted (a `'` inside becomes `'\''`), so a path with `'`, `"` or `\` reaches `cd` whole; an id it does not know answers an error and opens nothing.
   Proof: src/main/workspaces.test.ts terminal opens only a known folder, quoted
@@ -6879,3 +6926,18 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/libretto-bundle.test.ts the payload's tools stay executable
 - **W1415** Where the maintainer's checkout holds the recorded commit, the string constant `proofMissing` of its `cmd/libretto/guard.go`, read through `guardLine`, shall give «Bloqueado: la MR no lleva sus evidencias».
   Proof: src/main/activity.test.ts the real guard refusals read as their block lines
+
+### Atril's worktrees locked (lock-atril-worktrees, 22 dic 2026) (lock-atril-worktrees, 21 dic 2026)
+
+- **W1416** When Atril opens a work in its own worktree, the folder shall be locked with reason `atril` by the same `git worktree add`, so that `git worktree remove <folder>` exits non-zero and the folder stays.
+  Proof: src/main/workspaces.test.ts a new work's folder is locked so a plain remove refuses it
+- **W1417** When Atril closes a worktree work, it shall unlock the folder before removing it; if git then refuses the removal, Atril shall lock it again with reason `atril`. Ceiling: one test drives both halves through one close, a clean one and one git refuses.
+  Proof: src/main/workspaces.test.ts closing unlocks, and a refused close stays locked
+- **W1418** When Atril forgets a worktree work, it shall run `git worktree unlock <folder>` before `git worktree prune`, so that with the folder gone the branch opens again in a new work.
+  Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
+- **W1419** If opening a worktree work fails after its folder was added, then the undo shall unlock and remove that folder, leaving no folder and no worktree entry.
+  Proof: src/main/workspaces.test.ts a failed prepare removes the locked folder
+- **W1420** When Atril starts, it shall lock, before its first merged-work sweep, every recorded `worktree` work whose folder exists.
+  Proof: src/main/cleanup.test.ts works opened before the lock are locked at start
+- **W1421** When Atril locks works at start, it shall run no git command for an in-place or review record, and shall leave a worktree it has no record of unlocked.
+  Proof: src/main/workspaces.test.ts the start lock leaves other folders alone

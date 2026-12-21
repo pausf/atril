@@ -319,7 +319,8 @@ export async function openWorktree(
       if (refusal) return refusal
       throw err
     }
-    const add = await run('git', ['-C', repo.path, 'worktree', 'add', ...where])
+    // W1416: locked from birth, so another tool's plain `git worktree remove` refuses it.
+    const add = await run('git', ['-C', repo.path, 'worktree', 'add', '--lock', '--reason', 'atril', ...where])
     if (add.code !== 0) {
       // Atril runs git with its default English messages: this is git's own wording for a branch held elsewhere.
       const held = /already (checked out|used by worktree)/.test(add.stderr)
@@ -332,7 +333,11 @@ export async function openWorktree(
   const undo = async (): Promise<void> => {
     if (inPlace) {
       await run('git', ['-C', path, 'switch', '--discard-changes', previousBranch ?? branch])
-    } else if (!review) await run('git', ['-C', repo.path, 'worktree', 'remove', '--force', path])
+    } else if (!review) {
+      // A single --force does not override a lock.
+      await run('git', ['-C', repo.path, 'worktree', 'unlock', path])
+      await run('git', ['-C', repo.path, 'worktree', 'remove', '--force', path])
+    }
     if (madeBranch) await run('git', ['-C', repo.path, 'branch', '-D', branch])
   }
   const prepared = prepare ? await prepare(path) : undefined
@@ -456,9 +461,25 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
     return done()
   }
   // No --force: git itself refuses anything the status check missed.
+  // Older works may not be locked: the unlock's answer is not read.
+  await run('git', ['-C', repo.path, 'worktree', 'unlock', rec.path])
   const rm = await run('git', ['-C', repo.path, 'worktree', 'remove', rec.path])
-  if (rm.code !== 0) return gitFailed(rm, t('git could not close {branch}; its agent is already stopped.', { branch }))
+  if (rm.code !== 0) {
+    // W1417: a refused close leaves the folder as protected as it was.
+    await run('git', ['-C', repo.path, 'worktree', 'lock', '--reason', 'atril', rec.path])
+    return gitFailed(rm, t('git could not close {branch}; its agent is already stopped.', { branch }))
+  }
   return done()
+}
+
+/** W1420, W1421: works opened before W1416 get their lock; a refusal (already locked) is not read. */
+export async function lockWorks(run: Runner = defaultRun): Promise<void> {
+  const repos = await readRepos()
+  for (const rec of await readRecords()) {
+    const repo = repos.find((r) => r.id === rec.repoId)
+    if (rec.mode !== 'worktree' || !repo || !existsSync(rec.path)) continue
+    await run('git', ['-C', repo.path, 'worktree', 'lock', '--reason', 'atril', rec.path])
+  }
 }
 
 /** W133: for a work whose folder or git is broken; the folder itself is never touched. */
@@ -473,7 +494,11 @@ export async function forgetWorkspace(id: string, run: Runner = defaultRun): Pro
   await dropFiles(id)
   const repo = rec.mode === 'worktree' ? (await readRepos()).find((r) => r.id === rec.repoId) : undefined
   // prune only drops entries whose folder is gone, so the branch is free to open again.
-  if (repo) await run('git', ['-C', repo.path, 'worktree', 'prune'])
+  if (repo) {
+    // prune skips locked entries.
+    await run('git', ['-C', repo.path, 'worktree', 'unlock', rec.path])
+    await run('git', ['-C', repo.path, 'worktree', 'prune'])
+  }
   return { ok: true }
 }
 
