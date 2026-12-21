@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoveResult, WorkspaceRecord } from '../preload/api'
 import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
 import { openWorktree, readRecords, removeWorkspace, writeRecords } from './workspaces'
 import { readHistory } from './history'
-import { createSweeper, sweepMerged } from './cleanup'
+import { createClosing, createSweeper, sweepMerged } from './cleanup'
 import { run, type Runner } from './run'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
@@ -74,6 +74,33 @@ async function mergedWork(branch: string, opts: { landed?: boolean; state?: stri
 }
 
 describe('merged cleanup', () => {
+  it('works opened before the lock are locked at start', async () => {
+    const done = await mergedWork('feat/done')
+    const old = await openWorktree({ repoId: 'demo', branch: 'feat/old', agent: 'claude', argv: SLEEP })
+    if (!('workspace' in old)) throw new Error(old.error)
+    // Both as a work opened before W1416 left them.
+    for (const p of [done.path, old.workspace.path]) git(repo, 'worktree', 'unlock', p)
+    const calls: string[][] = []
+    const spy: Runner = (cmd, args, o) => {
+      if (cmd === 'git' && args.includes('worktree')) calls.push(args)
+      return run(cmd, args, o)
+    }
+    const every = vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as never)
+    try {
+      createClosing({ before: async () => undefined, after: () => undefined, changed: () => undefined }, spy)
+      await vi.waitFor(async () => expect(await record(done.id)).toBeUndefined(), { timeout: 20_000 })
+    } finally {
+      every.mockRestore()
+    }
+    expect(existsSync(done.path)).toBe(false)
+    expect(git(repo, 'worktree', 'list', '--porcelain')).toContain('locked atril')
+    // The sweep's close unlocked only once every lock had run.
+    const firstUnlock = calls.findIndex((c) => c.includes('unlock'))
+    const lastLock = calls.findLastIndex((c) => c.includes('lock'))
+    expect(calls.slice(0, 2).every((c) => c.includes('lock'))).toBe(true)
+    expect(lastLock).toBeLessThan(firstUnlock)
+  }, 40_000)
+
   it('a merged clean work is removed, its session closed and its branch kept', async () => {
     const ws = await mergedWork('feat/done')
     const other = await openWorktree({ repoId: 'demo', branch: 'feat/live', agent: 'claude', argv: SLEEP })

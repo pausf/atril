@@ -71,11 +71,11 @@ Out:
 - **W1417** When Atril closes a worktree work, it shall unlock the folder before removing it; if git then refuses the removal, Atril shall lock it again with reason `atril`. Ceiling: one test drives both halves through one close, a clean one and one git refuses.
   Proof: src/main/workspaces.test.ts closing unlocks, and a refused close stays locked
 - **W1418** When Atril forgets a worktree work, it shall run `git worktree unlock <folder>` before `git worktree prune`, so that with the folder gone the branch opens again in a new work.
-  Proof: src/main/workspaces.test.ts forgetting a locked work frees its branch
+  Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W1419** If opening a worktree work fails after its folder was added, then the undo shall unlock and remove that folder, leaving no folder and no worktree entry.
   Proof: src/main/workspaces.test.ts a failed prepare removes the locked folder
 - **W1420** When Atril starts, it shall lock, before its first merged-work sweep, every recorded `worktree` work whose folder exists.
-  Proof: src/main/workspaces.test.ts works opened before the lock are locked at start
+  Proof: src/main/cleanup.test.ts works opened before the lock are locked at start
 - **W1421** When Atril locks works at start, it shall run no git command for an in-place or review record, and shall leave a worktree it has no record of unlocked.
   Proof: src/main/workspaces.test.ts the start lock leaves other folders alone
 - **W133** (amended) When forgetting a workspace is asked by id, Atril shall end its tmux session, drop its record and Atril's own files for it by session name (as W60, W65 and W92) — never the work's folder —, run no git command other than `git worktree unlock <folder>` then `git worktree prune` in the repo for a worktree record, and write no history line; an unknown id answers «Ese trabajo ya no existe».
