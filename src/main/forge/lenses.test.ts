@@ -183,6 +183,11 @@ describe('mr lens drafts', () => {
     expect(schema.properties.findings.items.properties.text.maxLength).toBe(400)
     const instruction = args.at(-1)!
     expect(instruction).toMatch(/English/)
+    // M25 amended: Libretto's three words, each with what it means.
+    expect(instruction).toMatch(/severity blocks \(.+\), should-fix \(.+\) or nit/)
+    expect(instruction).toMatch(/frequency always, sometimes or rare/)
+    expect(instruction).toMatch(/healing self-heals \(.+\) or sticks/)
+    expect(instruction).toMatch(/its severity, frequency and healing, the file/)
     for (const lens of ['intent', 'security', 'design', 'reliability', 'tests']) expect(instruction.toLowerCase(), lens).toContain(lens)
     expect(instruction).toMatch(/size S/)
     // M49: the diff comes last, after the request.
