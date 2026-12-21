@@ -1,11 +1,14 @@
 # lock-atril-worktrees
 
 Tracker: none
-Queued: 2026-12-18
 
 ## The ask, verbatim
 
 > mira las cosas nueva de libretto para meterlo en atril
+
+Started 22 Dec with:
+
+> vale pues sigue hacia delante pero ten en cuenta esto [the BettaTech «Software Factory» notes: critical rules as deterministic code, not Markdown]
 
 ## Reading
 
