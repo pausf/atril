@@ -1,8 +1,10 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { homedir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { branchSize, THRESHOLD } from '../../resources/branchsize.mjs'
-import { stuckAfter, summarise } from '../../resources/summarise.mjs'
+import { guardLine, stuckAfter, summarise } from '../../resources/summarise.mjs'
 import { WARN_AT } from '../renderer/flow/warn'
 import { localiseActivity } from '../preload/activity-i18n'
 import { translate } from '../preload/i18n'
@@ -431,6 +433,25 @@ exit 0
       expect(localiseActivity('Bloqueado: borraría un cambio sin commit', en)).toBe('Blocked: it would delete an uncommitted change')
       expect(localiseActivity('Bloqueado: la MR no lleva vídeo de prueba', es)).toBe('Bloqueado: la MR no lleva vídeo de prueba')
       expect(localiseActivity('Bloqueado: borraría un cambio sin commit', es)).toBe('Bloqueado: borraría un cambio sin commit')
+      expect(localiseActivity('Bloqueado: la MR no lleva sus evidencias', en)).toBe('Blocked: the MR lacks its evidence')
+      expect(localiseActivity('Bloqueado: la MR no lleva sus evidencias', es)).toBe('Bloqueado: la MR no lleva sus evidencias')
+    })
+
+    it('the evidence refusal reads as missing evidence', () => {
+      // W1402: `## Evidence` wins over the `## Demo` the same refusal also names.
+      expect(guardLine('needs an `## Evidence` section… or a `## Demo` section linking a video').text).toBe('Bloqueado: la MR no lleva sus evidencias')
+      expect(guardLine('the description has no `## Demo` section').text).toBe('Bloqueado: la MR no lleva vídeo de prueba')
+      expect(guardLine('would remove .agents/changes/x, never committed').text).toBe('Bloqueado: borraría un cambio sin commit')
+    })
+
+    const recorded = JSON.parse(readFileSync(join(__dirname, '../../resources/libretto/.claude-plugin/plugin.json'), 'utf8')).version as string
+    const libretto = join(homedir(), 'gitrepos/libretto-automata')
+    const guardGo = existsSync(join(libretto, '.git')) ? spawnSync('git', ['show', `${recorded}:cmd/libretto/guard.go`], { cwd: libretto, encoding: 'utf8' }) : undefined
+    it.skipIf(guardGo?.status !== 0)('the real guard refusals read as their block lines', () => {
+      // W1415: the CLI's own text at the commit the bundle records; a renamed constant fails here instead of skipping.
+      const literal = /const proofMissing = ("(?:[^"\\]|\\.)*")/.exec(guardGo!.stdout)?.[1]
+      expect(literal).toBeDefined()
+      expect(guardLine(JSON.parse(literal!) as string).text).toBe('Bloqueado: la MR no lleva sus evidencias')
     })
   })
 })

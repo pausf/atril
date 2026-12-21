@@ -1244,7 +1244,7 @@ Check: none — the seed is the caller's code in a scratch drive script; `launch
 
 ## 2026-12-17 · session-guard · 6→7
 work-reviewer: every cited proof passed; it flagged the W1400 untested line and the lessons still uncommitted (they land in the landing commit) and the «a rerun leaves no diff» ceiling as unverified by it. Rerun by hand: `bundle-libretto.mjs main` rewrote only the two files Atril keeps (restored with `git checkout`), `hooks/hooks.json` unchanged. Rule: a ceiling a reviewer cannot run is rerun by the builder and its output named.
-Check: src/main/libretto-bundle.test.ts «the bundle keeps atril's own two payload files»
+Check: src/main/libretto-bundle.test.ts «the bundle is libretto at its recorded commit plus atril's patches»
 
 ## 2026-12-17 · corrections-as-checks · 6→7
 The work-reviewer slipped past W1309 with `execSync("screencapture …")` and a double-quoted `"tmux"`, and past W1308 with an untracked hook: a scan that matches one spelling is prose with a regex. Fixed: any line naming screencapture needs `-l`, both quote styles count, hooks and tests are read from disk (each mutation seen red). Two lesson links pointed at a test that guards a neighbour of the lesson; now `none` with the reason.
@@ -1308,4 +1308,10 @@ Check: none — a judgment about test coverage; the search and the reasons are h
 
 ## 2026-12-18 · session-guard · merge
 Re-syncing the payload with `node scripts/bundle-libretto.mjs main` while merging overwrote Atril's own `find-work/tracker.md` and `review-work/SKILL.md` with Libretto's, and Libretto's tracker carries a real work identifier into a public repo. The bundle test caught it; both files were restored from the branch. Rule: after a payload sync, run the bundle tests and the identifier scan before staging.
-Check: src/main/libretto-bundle.test.ts «the bundle keeps atril's own two payload files»
+Check: src/main/libretto-bundle.test.ts «the bundle is libretto at its recorded commit plus atril's patches»
+
+## 2026-12-22 · sync-libretto-payload · 6→7
+Class: should-fix · always · sticks
+work-reviewer: box 2 changed `src/preload/activity-i18n.ts` and shipped with no mutation score, its closing line saying Stryker could not run. The cause was in the tests: `i18n.test.ts` scans the source on disk, and under `pnpm mutate` that source is Stryker's instrumented copy, so the scans failed the dry run and the file had never been mutated at all (12 survivors were waiting). Rule: a tool that cannot run on a file is a defect to fix, not a line to write in the closing note.
+Check: src/preload/i18n.test.ts «every hook line reads in english, and only a whole line matches»
+

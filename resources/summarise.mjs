@@ -78,9 +78,12 @@ export function lastText(tail) {
 /** W1402: the commands Libretto's guard can refuse name one of these; any other never asks it. */
 export const GUARD_WORDS = /\b(?:gh|glab|git|rm)\b/
 
-/** W1402: the line for a call `libretto guard` refused, from the reason it printed. */
-export const guardLine = (stderr) =>
-  done('fail', String(stderr).includes('## Demo') ? 'Bloqueado: la MR no lleva vídeo de prueba' : 'Bloqueado: borraría un cambio sin commit')
+/** W1402: the line for a call `libretto guard` refused, from the reason it printed; the evidence floor's refusal also names `## Demo`. */
+export const guardLine = (stderr) => {
+  const why = String(stderr)
+  if (why.includes('## Evidence')) return done('fail', 'Bloqueado: la MR no lleva sus evidencias')
+  return done('fail', why.includes('## Demo') ? 'Bloqueado: la MR no lleva vídeo de prueba' : 'Bloqueado: borraría un cambio sin commit')
+}
 
 const lastSaid = (tail) => flat(lastText(tail))
 

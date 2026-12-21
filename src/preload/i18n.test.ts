@@ -9,11 +9,13 @@ import { ES } from './i18n-es'
 // Atril's own source: tests, the catalog and the test mock are not shown to anyone.
 const files = globSync('src/**/*.{ts,tsx}').filter((f) => !/\.test\.tsx?$|i18n-es\.ts$|mockApi\.ts$|test-helpers\.ts$/.test(f))
 const source = files.map((f) => [f, readFileSync(f, 'utf8')] as const)
+// Under `pnpm mutate` the files on disk are Stryker's instrumented copies: scanning them measures the instrumentation.
+const instrumented = source.some(([, text]) => text.includes('stryMutAct_'))
 const KEY = /\b(?:t|translate)\(\s*(?:\w+,\s*)?(['"])((?:\\.|(?!\1).)*)\1/g
 const unescape = (s: string): string => s.replace(/\\(.)/g, '$1')
 
 describe('i18n catalog', () => {
-  it('every text has its spanish', () => {
+  it.skipIf(instrumented)('every text has its spanish', () => {
     const used = new Set<string>()
     const templated: string[] = []
     for (const [file, text] of source) {
@@ -41,7 +43,7 @@ describe('i18n catalog', () => {
     expect(translate('en', 'Back@@nav')).toBe('Back')
   })
 
-  it('no spanish text skips t', () => {
+  it.skipIf(instrumented)('no spanish text skips t', () => {
     const SPANISH = /[áéíóúñüÁÉÍÓÚÑ¿¡«»]/
     const offenders: string[] = []
     for (const [file, text] of source) {
@@ -58,7 +60,7 @@ describe('i18n catalog', () => {
     expect(offenders).toEqual([])
   })
 
-  it('no bare jsx text or label skips t', () => {
+  it.skipIf(instrumented)('no bare jsx text or label skips t', () => {
     // W1306: what t() never sees — JSX text and label attributes written as plain strings. Names and sample inputs stay.
     const KEEP = new Set(['Atril', 'Jira', 'Claude', 'Libretto', 'Worktree', 'In-place', 'tmux ·', 'https://gitlab.com', '.env', '~/code/my-repo', 'pnpm run dev'])
     const ATTRS = new Set(['placeholder', 'title', 'aria-label', 'alt', 'label'])
@@ -77,6 +79,26 @@ describe('i18n catalog', () => {
       visit(sf)
     }
     expect(bare).toEqual([])
+  })
+
+  it('every hook line reads in english, and only a whole line matches', () => {
+    const en = (k: string, v?: Record<string, string | number>): string => translate('en', k, v)
+    const cases: Array<[string, string]> = [
+      ['Esperando a un subagente', 'Waiting for a subagent'],
+      ['Esperando a una shell en segundo plano', 'Waiting for a background shell'],
+      ['Te pregunta: Claude needs your permission to use Bash', 'Asks you: may it use Bash?'],
+      // The anchors: the tool form only for the whole line, never mid-text or across a newline.
+      ['x Te pregunta: Claude needs your permission to use Bash', 'x Te pregunta: Claude needs your permission to use Bash'],
+      ['Te pregunta: Claude needs your permission to use Bash\nmore', 'Asks you: may it go on?'],
+      ['Te pregunta: Claude needs your permission, please', 'Asks you: may it go on?'],
+      ['Te pregunta: Claude is waiting for your input now', 'Claude needs you'],
+      ['✗ npm test falló', '✗ npm test failed'],
+      ['oops ✗ npm test falló', 'oops ✗ npm test falló'],
+      ['✗ npm test falló later', '✗ npm test falló later'],
+      ['Decidió: seguir', 'Decided: seguir'],
+      ['Leyendo a.ts', 'Reading a.ts']
+    ]
+    expect(cases.map(([es]) => localiseActivity(es, en))).toEqual(cases.map(([, want]) => want))
   })
 
   it('hook prefixes follow the language', () => {

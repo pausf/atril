@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`qa-status-flow` (W1160–W1167): QA state fixes.
+`sync-libretto-payload` (W1404–W1415): payload edits by code.
 
 ## Next
 
@@ -27,9 +27,9 @@ below point at files on Pau's disk, not in the repo.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
-- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto` included.
+- `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto`, exec bits.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
-- «Compactar» on a real Claude Code: `/compact` typed key by key (W913) and the `compact_boundary` line's shape (W910).
+- «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - `idle` (W1162): no real hook before a prompt.
 - A real MR's «Demo» upload (W1130); a real Claude Code blocking via the plugin's `hooks/hooks.json` (W1400).

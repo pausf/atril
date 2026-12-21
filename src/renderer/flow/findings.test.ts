@@ -15,6 +15,7 @@ const SECTION = [
   '- fixed: W1 proof did not fail — now it does',
   '- stopped: the race in watch.ts — two tries failed',
   '- not ours: a product call on the copy — needs Pau',
+  '- accepted: a rare log typo — the next run rewrites it',
   ''
 ].join('\n')
 const docs = (text: string): FlowDocs => ({ change: 'add-x', files: [{ name: 'proposal.md', text, mtimeMs: 1 }] })
@@ -46,6 +47,7 @@ describe('review findings', () => {
       '- fixed:   one   two  ',
       '  - STOPPED: shouted',
       '- not  ours: wide gap',
+      '- Accepted:  rare   one',
       '~~~',
       '- fixed: in a tilde fence',
       '```',
@@ -63,6 +65,7 @@ describe('review findings', () => {
       { state: 'fixed', text: 'one two' },
       { state: 'stopped', text: 'shouted' },
       { state: 'not-ours', text: 'wide gap' },
+      { state: 'accepted', text: 'rare one' },
       { state: 'fixed', text: 'one two' }
     ])
     expect(findingsOf('## Review findings\n  nothing FOUND.  \n')).toEqual([])
@@ -76,7 +79,7 @@ describe('review findings', () => {
     // W1101: one case per clause.
     const api = await boot(`## Decision log\n- Q: Where? → A: here (assumed).\n\n${SECTION}`)
     const sec = await section()
-    const title = within(sec).getByText('3 hallazgos del revisor')
+    const title = within(sec).getByText('4 hallazgos del revisor')
     expect(title.closest('button')).toBeNull()
     const panel = document.querySelector<HTMLElement>('aside.right')!
     // The checklist row and the assumed decisions load on their own: wait for them, don't race them.
@@ -89,7 +92,8 @@ describe('review findings', () => {
     expect(rows.map((r) => [r.querySelector('.ff-state')!.className, r.querySelector('.ff-state')!.textContent])).toEqual([
       ['ff-state ff-fixed', 'arreglado'],
       ['ff-state ff-stopped', 'parado'],
-      ['ff-state ff-notours', 'no era nuestro']
+      ['ff-state ff-notours', 'no era nuestro'],
+      ['ff-state ff-accepted', 'aceptado']
     ])
     const line = within(sec).getByText('W1 proof did not fail — now it does')
     expect(line.getAttribute('title')).toBe('W1 proof did not fail — now it does')
@@ -123,11 +127,11 @@ describe('review findings', () => {
     // W1103: the sentence verbatim, and the example's body parsed.
     const skill = readFileSync(join(__dirname, '../../../resources/libretto/skills/review-work/SKILL.md'), 'utf8').replace(/\s+/g, ' ')
     expect(skill).toContain(
-      "Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:` or `- not ours:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section."
+      "Once the fix pass ends, write the section `## Review findings` at the end of the change's `proposal.md`, replacing any earlier one: one line per finding, in the order they came back, starting `- fixed:`, `- stopped:`, `- not ours:` or `- accepted:`, or the single line `Nothing found.` when the reviewer returned nothing found; a reviewer that did not return twice is one `- stopped:` line; a change with no `proposal.md` gets no section."
     )
     const raw = readFileSync(join(__dirname, '../../../resources/libretto/skills/review-work/SKILL.md'), 'utf8')
     const block = /^```[^\n]*\n(## Review findings\n[\s\S]*?)^```/m.exec(raw)
     expect(block).not.toBeNull()
-    expect(findingsOf(block![1]!)?.map((f) => f.state)).toEqual(['fixed', 'stopped', 'not-ours'])
+    expect(findingsOf(block![1]!)?.map((f) => f.state)).toEqual(['fixed', 'stopped', 'not-ours', 'accepted'])
   })
 })

@@ -145,6 +145,10 @@ The Libretto panel shows each of its sections once, whatever the refreshes, and 
 - With a Demo video in the MR, or with no open MR, nothing is shown.
 - A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`, inside the same safe launch `CLAUDE.md` asks for, and `CLAUDE.md` says how in a few lines.
 
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted with a reason) shows in the Libretto tab as «aceptado», beside «arreglado», «parado» and «no era nuestro».
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -313,6 +317,10 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 - **A new MR can take a minute to show:** the ask on selection reuses W174's listing when it is under 60 s old.
 - **Setext headings** (`Demo` underlined with `===`) and a `## Demo` inside a code fence are not told apart from prose and code: the first does not open a section, the second does.
 
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+In: `src/renderer/flow/findings.ts`, `ReviewFindings.tsx`, the `ff-accepted` style and the Spanish entry. Out: showing the finding's class words (`blocks · always · sticks`).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -437,6 +445,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - No Claude call; nothing sent to an agent. Reading the MR uses the token only in main (S-rules), as `readMr` already does.
 - Texts through `t()` with the English key and the Spanish in `src/preload/i18n-es.ts`; colours only as tokens (the section reuses `Problem`, no new CSS); errors as `Problem`.
 - Tests use mocks for the forge and `mockApi` for the window; none reaches a forge.
+
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+Colours only as tokens; texts through `t()`.
 
 ## Prior decisions
 
@@ -998,6 +1010,10 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 - Q: the recorder? → A: `scripts/cdp-record.mjs` exports `launch()` (the safe launch done once, in code) and `record(page, out, drive)` (Page.startScreencast frames → ffmpeg concat with each frame's real duration → `<out>.mp4` and `<out>.gif`); a drive script imports both (assumed). A CLI wrapper is left out: each drive is its own few lines of Playwright.
 - Q: does the recorder test run ffmpeg? → A: no: the unit tests cover the frame timing, the ffmpeg arguments and the fake shell; the real encode is proven by the dogfood video and its `ffprobe` (assumed). The repo has no CI and the recorder is a dev tool.
 
+### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
+
+Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 amended rather than a new criterion beside it (after the cold read).
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1315,9 +1331,9 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 ### Reviewer findings (reviewer-findings, 14 dic 2026)
 
-- **W1100** Atril shall read the review findings of the current change's `proposal.md` from the section opened by a line `## Review findings` (trailing spaces allowed) and ended by the next line starting `## ` or the end of the text, where no line inside a code fence opened by ``` or ~~~ counts, heading lines included (only the marker that opened a fence closes it): each line of the section that after optional leading spaces starts with `- ` followed by the tag `fixed:`, `stopped:` or `not ours:` (case-insensitive, one or more spaces between `not` and `ours`) shall be a finding with that state and as text the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and any other line shall be ignored; findings keep their order and repeats; when the section holds no finding but a line that, trimmed, reads `Nothing found.` (case-insensitive), the result shall be «nothing found»; with no section, or a section with neither, the result shall be none. One test holds a case per clause (no section, a fenced heading, each tag, case, `not  ours`, a fenced finding, a line after the next `## `, an untagged line, empty text, order and a repeat, `Nothing found.`, a section with neither).
+- **W1100** Atril shall read the review findings of the current change's `proposal.md` from the section opened by a line `## Review findings` (trailing spaces allowed) and ended by the next line starting `## ` or the end of the text, where no line inside a code fence opened by ``` or ~~~ counts, heading lines included (only the marker that opened a fence closes it): each line of the section that after optional leading spaces starts with `- ` followed by the tag `fixed:`, `stopped:`, `not ours:` or `accepted:` (case-insensitive, one or more spaces between `not` and `ours`) shall be a finding with that state and as text the rest of the line with runs of spaces collapsed, trimmed; a finding with empty text and any other line shall be ignored; findings keep their order and repeats; when the section holds no finding but a line that, trimmed, reads `Nothing found.` (case-insensitive), the result shall be «nothing found»; with no section, or a section with neither, the result shall be none. One test holds a case per clause (no section, a fenced heading, each tag, case, `not  ours`, a fenced finding, a line after the next `## `, an untagged line, empty text, order and a repeat, `Nothing found.`, a section with neither).
   Proof: src/renderer/flow/findings.test.ts the review findings section is parsed
-- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado» or «no era nuestro» (class `ff-fixed`, `ff-stopped` or `ff-notours`) and the finding's whole text, wrapping onto as many lines as it needs and never cut with an ellipsis, with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the three labels and classes, `title`, wrapping, no button, absence, a rewrite).
+- **W1101** While the selected work's current change has at least one review finding (W1100), the Libretto tab shall show, under the «Cambio:» line and after the assumed decisions section (W851) when it shows, a section with class `ffindings` whose title, not a button, reads «{n} hallazgos del revisor» («1 hallazgo del revisor»), followed by one row per finding in order holding a state label «arreglado», «parado», «no era nuestro» or «aceptado» (English «fixed», «stopped», «wasn't ours», «accepted»; class `ff-fixed`, `ff-stopped`, `ff-notours` or `ff-accepted`) and the finding's whole text, wrapping onto as many lines as it needs and never cut with an ellipsis, with the whole text in its `title`; the section shall hold no button and no `[aria-expanded]`; when W1100's result is none it shall be absent; when the flow watcher announces a rewrite of the document, the rows shall follow the new text. One test holds a case per clause (title plural and singular, placement after `.fassumed` and after the «Cambio:» line, the four labels and classes, `title`, wrapping, no button, absence, a rewrite).
   Proof: src/renderer/flow/findings.test.ts the panel lists the review findings with their state
 - **W1102** While W1100's result for the current change is «nothing found», the `ffindings` section shall show only «El revisor no encontró nada».
   Proof: src/renderer/flow/findings.test.ts a clean review says the reviewer found nothing

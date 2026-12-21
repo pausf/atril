@@ -37,10 +37,18 @@ pushing a branch and then declining to open the request for it is a state almost
 nobody wants, and the user who wants exactly that says so in the same breath. Asking
 twice about one intent is the ceremony this flow is supposed to spend elsewhere.
 
-When the answer is yes, confirm it landed: **the remote tip matches the local tip.** A
-push that printed no error is not a push that was accepted. Then read the created
-request back from the forge rather than trusting the output of the command that made
-it.
+## The request: `create-pull-request` opens it
+
+When the answer is yes, the request is opened — or the open one updated — by its own skill:
+
+```
+Skill(skill="create-pull-request")
+```
+
+It derives the forge, writes the description with its evidence, refuses to go out without
+the proof videos, pushes in the order that keeps the description current, and reads the
+request back. Nothing about the request is restated here; under `/libretto-attacca` the
+three things above go in its `## What the invocation answered`.
 
 ## Then return to the base branch, current
 
@@ -82,23 +90,29 @@ correction cost a round trip.
 ## Then remove the worktrees the push made safe
 
 Still on the yes path, from the base branch: remove every linked worktree the push made safe,
-so they do not pile up — in Orca's sidebar or on disk. A worktree is safe when all five hold,
+so they do not pile up — in Orca's sidebar or on disk. A worktree is safe when all four hold,
 each one git command:
 
 - it is linked — not the main checkout — and not the one this session runs in
   (`git rev-parse --show-toplevel`)
 - its branch is not the base
-- its branch has work of its own: `git rev-list --count <base>..<branch>` is above zero
-- all of that work was just pushed: `git merge-base --is-ancestor <branch> <remote>/<pushed-branch>`
+- its branch has work of its own — `git rev-list --count <base>..<branch>` is above zero —
+  and all of it was just pushed: `git merge-base --is-ancestor <branch> <remote>/<pushed-branch>`;
+  or the base already holds all of it and `<remote>/<branch>` holds its tip: the request was
+  merged. A branch never pushed under its own name is a fresh one, and stays
 - its tree is clean: `git -C <path> status --porcelain` prints nothing
 
-List them from `git worktree list --porcelain`. Then, for each, resolve the Orca executable
-the way `build-and-check` does — never bare `orca` on Linux — and ask Orca about that one path,
-never scan its list, which is capped: if `<orca> worktree show --worktree path:<path> --json`
-answers `"ok": true`, run `<orca> worktree rm --worktree path:<path>`; otherwise `git worktree remove <path>`.
-One `git worktree prune` after the git removals. The branch stays, for the same reason the
-feature branch does — and an older Orca host may follow its own branch policy, so after an
-Orca removal check `git branch --list <branch>` and report a branch that went.
+Run the tool that ships beside this file, which checks all four and removes what passes:
+
+```
+<skill-base>/worktree-cleanup <base> <remote>/<pushed-branch>
+```
+
+It asks Orca about each path — never bare `orca` on Linux, and never Orca's capped list —
+and removes through `orca worktree rm` when Orca knows it, through `git worktree remove`
+otherwise, then prunes once. It prints `removed <path>`, `left <path>` and
+`branch-gone <branch>` — an older Orca host may follow its own branch policy — and the report
+carries those lines. The branch stays, for the same reason the feature branch does.
 
 A dirty worktree is reported and left. Never `--force`: an uncommitted change in a worktree
 is work that exists nowhere else, and deleting it is not bookkeeping. The current worktree
@@ -194,93 +208,3 @@ not built for a case that has not happened.
 **Attended runs do not ask this.** `/libretto-flow` already stops at phase 8 with the user
 present and watching; the red check ambushes nobody there. The user's call, 2026-08-13 —
 back the day an attended run pays the same round trip.
-
-## No request without a proof video
-
-**A request is neither opened nor updated without a video showing the change works.**
-Before `gh pr create` / `glab mr create`, and before a push to a branch that already has
-an open request — `gh pr view --json number` or `glab mr view` answers without an error on
-the current branch — the videos exist on disk and have been watched. A green report is a
-claim; a video is the thing the reviewer can see happen without re-running anything.
-
-Two kinds, the functional video first:
-
-| Kind | When | What it shows |
-|---|---|---|
-| **functional video** | whenever the change has behaviour a user can see — a UI, a CLI's output, an API answer | the real app doing what the spec's criteria say, recorded with the project's own recipe (`skills/build-and-check/`) |
-| **terminal video** | always, including a change with no runnable surface | the change's `Proof:` commands and the project's gates going green — and, where the project declares a mutation command and the change touches logic, its run on the touched files with the score — chained in one `bash -c '… && …'` so the first red ends it on screen |
-
-A CLI change gets both: the functional video runs the feature's own commands, the terminal
-one the gates. Where the project names a playbook, the terminal video is its `Record:` line
-with `<Gates>` filled from `Gates:` — the order the gates run in — and, for logic, the
-filled `Mutation:` chained after. A change that is only prose — a skill, a doc — gets the terminal one alone.
-
-`libretto proof record --out <name>.mp4 -- <cmd…>` records a terminal run as mp4 + gif,
-and exits non-zero when the recorded command did; `libretto proof host <file…>` uploads
-the files without touching the working tree and prints one markdown line per file. Where
-the binary is absent, record with any tool and attach the files by hand — the rule is the
-video, not the tool.
-
-**The description opens with a `## Demo` section**: the videos first, one line under each
-naming the criterion it shows. Then the rest of the description below.
-
-**`proof host` deletes the files it hosted** once every upload succeeded — the copy that
-matters is on the forge — so record into a temporary directory (`$TMPDIR`), never inside
-the repository; `--keep` keeps them, and a failed upload deletes nothing and names the file.
-
-**Where the guard is installed, this rule is enforced, not only stated.** `libretto guard
-install` adds a Claude Code PreToolUse hook that refuses `gh pr create` / `glab mr create`
-without a `## Demo` section linking a video, an edit that drops it, and a push to a branch
-whose open request lacks it. It is the user's to install; a refusal from it is this rule
-arriving, never a reason to route around it.
-
-**No video, no request.** Say which video is missing and why — no recipe, the app would not
-start, the recorder failed — and stop on the branch. Under `/libretto-attacca` this is the
-same stop as a failing gate: the push consent never covered a request without proof.
-
-## Which forge, and whether there is one
-
-Derive it. Do not assume, and do not ask what the repository can answer:
-
-```
-git remote get-url origin
-```
-
-| The URL contains | The tool |
-|---|---|
-| `github.com` | `gh pr create` |
-| `gitlab` | `glab mr create` |
-
-**When the bump is decided before the request exists, the label rides `gh pr create`** —
-`gh pr create --label release:<bump>`, never a second `gh pr edit` after it. The user named
-the bump, or authorised one in advance: then there is nothing left to ask, and a request
-opened unlabelled fails the label check's `opened` run and mails the user a red check for a
-question already answered. That happened three times in one day. The other side is
-untouched: under `/libretto-attacca` with no bump decided, the request is opened unlabelled
-on purpose and its red check *is* the bump question — see the section on the bump above.
-
-A missing or unauthenticated CLI **stops**, with the install line and nothing else —
-the shape `skills/find-work/` already uses for `jira`:
-
-```
-brew install gh          # then: gh auth login
-brew install glab        # then: glab auth login
-```
-
-`gh auth login` and `glab auth login` are interactive. The user runs them
-themselves — and **no token ever comes through the conversation.** A credential
-pasted to an agent is in the transcript and the logs from that moment on, and
-rotating it is the only remedy.
-
-Do not offer a workaround. A hand-built API call with a token found in the
-environment is how a stop becomes an exposure, and having the other forge's CLI
-installed is not a fallback: `glab` cannot open a request on GitHub.
-
-**Ceiling named:** this is a substring test on one URL. It does not survive a
-self-hosted forge on a neutral domain, or Gitea and Forgejo. When that day comes the
-answer is an explicit setting read from the repository, not a longer list of guesses.
-
-**The description is written, not omitted.** One or three bullets of what the change
-does, the evidence that it works, and what was deliberately left out — the phase 7
-report already contains all three. `gitlab-mr-description` or an equivalent, if
-installed, may shape it.
