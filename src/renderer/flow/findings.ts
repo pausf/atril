@@ -1,4 +1,4 @@
-export type FindingState = 'fixed' | 'stopped' | 'not-ours'
+export type FindingState = 'fixed' | 'stopped' | 'not-ours' | 'accepted'
 export interface Finding {
   state: FindingState
   text: string
@@ -6,7 +6,7 @@ export interface Finding {
 
 const FENCE = /^\s*(```|~~~)/
 const OPEN = /^## Review findings\s*$/
-const LINE = /^\s*- (fixed|stopped|not\s+ours):(.*)$/i
+const LINE = /^\s*- (fixed|stopped|not\s+ours|accepted):(.*)$/i
 
 /** W1100: review-work's `## Review findings` lines; `[]` means «nothing found», `null` no readable section. */
 export function findingsOf(text: string): Finding[] | null {
@@ -31,7 +31,7 @@ export function findingsOf(text: string): Finding[] | null {
     const body = m?.[2]!.replace(/\s+/g, ' ').trim()
     if (!m || !body) continue
     const tag = m[1]!.toLowerCase()
-    found.push({ state: tag === 'fixed' || tag === 'stopped' ? tag : 'not-ours', text: body })
+    found.push({ state: tag === 'fixed' || tag === 'stopped' || tag === 'accepted' ? tag : 'not-ours', text: body })
   }
   // No section at all leaves both empty: null, as for a section that says nothing readable.
   return found.length > 0 || nothing ? found : null

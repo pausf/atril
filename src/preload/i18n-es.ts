@@ -1356,6 +1356,7 @@ export const ES: Record<string, string> = {
   'The reviewer found nothing': 'El revisor no encontró nada',
   'fixed': 'arreglado',
   "wasn't ours": 'no era nuestro',
+  accepted: 'aceptado',
   'Looks right': 'Vale',
   'Correct it': 'Corregir',
   'Claude has not received your correction.': 'Claude no ha recibido tu corrección.',

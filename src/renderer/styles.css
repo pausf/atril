@@ -3081,7 +3081,8 @@ kbd {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.ff-notours {
+.ff-notours,
+.ff-accepted {
   background: var(--chip);
   color: var(--sub);
 }

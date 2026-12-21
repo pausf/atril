@@ -3,7 +3,7 @@ import type { FlowStage } from '../../preload/api'
 import { useT } from '../ui'
 import { findingsOf, type Finding } from './findings'
 
-const CLASS = { fixed: 'ff-fixed', stopped: 'ff-stopped', 'not-ours': 'ff-notours' } as const
+const CLASS = { fixed: 'ff-fixed', stopped: 'ff-stopped', 'not-ours': 'ff-notours', accepted: 'ff-accepted' } as const
 
 /** W1101–W1102: what the cold work-reviewer found, as review-work settled it in the change document. */
 export function ReviewFindings({ workspaceId, flow }: { workspaceId: string; flow: FlowStage | null | undefined }) {
@@ -23,7 +23,7 @@ export function ReviewFindings({ workspaceId, flow }: { workspaceId: string; flo
   }, [workspaceId, flow])
 
   if (!items) return null
-  const label = { fixed: t('fixed'), stopped: t('stopped'), 'not-ours': t("wasn't ours") }
+  const label = { fixed: t('fixed'), stopped: t('stopped'), 'not-ours': t("wasn't ours"), accepted: t('accepted') }
   return (
     <section className="ffindings" aria-label={t('Review findings')}>
       <p className="ff-title">

@@ -4,9 +4,35 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GUARD_COMMAND, GUARD_HOOKS } from '../../scripts/bundle-libretto.mjs'
+import { OWN } from '../../scripts/libretto-own.mjs'
+import { pinModels } from '../../scripts/libretto-models.mjs'
 
 const bundle = join(__dirname, '../../resources/libretto')
 const source = join(homedir(), 'gitrepos/libretto-automata')
+
+const ITEMS = ['skills', 'agents', 'commands', 'LICENSE', 'THIRD-PARTY.md', 'licenses']
+const OURS = ['.claude-plugin/plugin.json', 'hooks/hooks.json']
+const git = (args: string[], cwd = source): string => {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 })
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`)
+  return r.stdout
+}
+const recorded = JSON.parse(readFileSync(join(bundle, '.claude-plugin', 'plugin.json'), 'utf8')).version as string
+const sha = existsSync(join(source, '.git')) && spawnSync('git', ['-C', source, 'cat-file', '-e', `${recorded}^{commit}`]).status === 0 ? recorded : undefined
+const upstream = (at: string): Array<{ path: string; mode: string }> =>
+  git(['ls-tree', '-r', '-z', at, '--', ...ITEMS])
+    .split('\0')
+    .filter(Boolean)
+    .map((l) => ({ path: l.split('\t')[1]!, mode: l.split(' ')[0]! }))
+function expected(at: string, path: string): Buffer {
+  const raw = spawnSync('git', ['show', `${at}:${path}`], { cwd: source, maxBuffer: 1 << 28 }).stdout
+  const own = OWN[path]
+  if (own) return Buffer.from(own(raw.toString('utf8')))
+  const agent = /^agents\/(.+)\.md$/.exec(path)?.[1]
+  return agent ? Buffer.from(pinModels(raw.toString('utf8'), agent)) : raw
+}
+const filesUnder = (dir: string, rel = ''): string[] =>
+  readdirSync(join(dir, rel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(dir, join(rel, e.name)) : [join(rel, e.name)]))
 
 describe('libretto bundle', () => {
   it('bundle carries every licence and its version', () => {
@@ -26,17 +52,24 @@ describe('libretto bundle', () => {
     expect(JSON.parse(readFileSync(join(bundle, 'hooks', 'hooks.json'), 'utf8'))).toEqual(GUARD_HOOKS)
   })
 
-  it("the bundle keeps atril's own two payload files", () => {
-    // Example keys only: the upstream ones are work identifiers the pre-push hook refuses.
-    expect(readFileSync(join(bundle, 'skills/find-work/tracker.md'), 'utf8')).toContain('`WEB-1234`')
-    // The section the panel reads the work-reviewer's findings from.
-    expect(readFileSync(join(bundle, 'skills/review-work/SKILL.md'), 'utf8')).toContain('## Review findings')
+  it.skipIf(!sha)("the bundle is libretto at its recorded commit plus atril's patches", () => {
+    // W1404: rebuilt from the commit plugin.json records, so Libretto landing more never turns this red.
+    const want = new Map(upstream(sha!).map(({ path }) => [path, expected(sha!, path)]))
+    for (const [path, bytes] of want) expect(readFileSync(join(bundle, path)).equals(bytes), path).toBe(true)
+    const extra = filesUnder(bundle).filter((f) => !want.has(f) && !OURS.includes(f) && !f.startsWith('bin/'))
+    expect(extra).toEqual([])
   })
 
-  it('the synced skills match libretto', () => {
-    const files = ['skills/retro/SKILL.md', 'skills/record-work/SKILL.md', 'skills/record-work/forge.md', 'skills/build-and-check/SKILL.md', 'skills/write-spec/SKILL.md']
-    if (!existsSync(join(source, 'skills'))) return
-    for (const f of files) expect(readFileSync(join(bundle, f), 'utf8'), f).toBe(readFileSync(join(source, f), 'utf8'))
+  it.skipIf(!sha)("the payload's tools stay executable", () => {
+    // W1413: the git mode upstream has, in both directions.
+    const ours = new Map(
+      git(['ls-files', '-s', '--', 'resources/libretto'], join(__dirname, '../..'))
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => [l.split('\t')[1]!.slice('resources/libretto/'.length), l.split(' ')[0]!])
+    )
+    const wrong = upstream(sha!).filter(({ path, mode }) => ours.get(path) !== mode)
+    expect(wrong.map((w) => `${w.path} ${w.mode} ${ours.get(w.path)}`)).toEqual([])
   })
 })
 

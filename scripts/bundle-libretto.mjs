@@ -8,6 +8,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pinModels } from './libretto-models.mjs'
+import { OWN } from './libretto-own.mjs'
 
 const SOURCE = join(homedir(), 'gitrepos/libretto-automata')
 const ITEMS = ['skills', 'agents', 'commands', 'LICENSE', 'THIRD-PARTY.md', 'licenses']
@@ -78,6 +79,8 @@ function main(ref) {
       const p = join(agents, f)
       writeFileSync(p, pinModels(readFileSync(p, 'utf8'), f.slice(0, -3)))
     }
+    // W1405, W1412: Atril's own edits, made on upstream at every resync.
+    for (const [rel, patch] of Object.entries(OWN)) writeFileSync(join(stage, rel), patch(readFileSync(join(stage, rel), 'utf8')))
     mkdirSync(OUT, { recursive: true })
     clearPayload(OUT)
     mkdirSync(join(OUT, '.claude-plugin'), { recursive: true })
