@@ -124,9 +124,13 @@ describe('split a task', () => {
     const busy = make({ [READ]: { fields: fields() } }, run)
     const first = busy.api.propose('WEB-1')
     await vi.waitFor(() => expect(run).toHaveBeenCalled())
-    expect(await busy.api.propose('WEB-1')).toEqual({ error: 'Ya está preguntando.', detail: 'busy', fix: 'retry' })
+    expect(await busy.api.propose('WEB-2')).toEqual({ error: 'Ya está preguntando.', detail: 'busy', fix: 'retry' })
+    // The same task again, its dialog closed and opened: the answer on its way, not a second call.
+    const again = busy.api.propose('WEB-1')
     free(says(GOOD))
-    await first
+    expect(await again).toEqual(await first)
+    expect(await first).not.toHaveProperty('error')
+    expect(run).toHaveBeenCalledTimes(1)
     run.mockRejectedValueOnce(new Error('spawn'))
     expect(await busy.api.propose('WEB-1')).toMatchObject({ error: 'Claude ha fallado.', fix: 'retry' })
     run.mockResolvedValueOnce(says(GOOD))

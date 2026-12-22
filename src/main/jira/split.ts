@@ -173,20 +173,18 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
     }
   }
 
-  let asking = false
+  let asking: { key: string; answer: Promise<SplitProposal | SplitError> } | undefined
   const making = new Map<string, Promise<SplitCreated>>()
   return {
     async propose(key: unknown): Promise<SplitProposal | SplitError> {
       if (typeof key !== 'string' || !KEY_RE.test(key)) return { error: BAD_KEY(String(key)) }
-      if (asking) return { error: t('Already asking.'), detail: 'busy', fix: 'retry' }
-      asking = true
-      try {
-        return await ask(key)
-      } catch {
-        return { error: t('Claude failed.'), detail: 'error', fix: 'retry' }
-      } finally {
-        asking = false
-      }
+      // The dialog closed and opened again waits for the answer on its way: one call per task.
+      if (asking) return asking.key === key ? asking.answer : { error: t('Already asking.'), detail: 'busy', fix: 'retry' }
+      const answer = ask(key)
+        .catch((): SplitError => ({ error: t('Claude failed.'), detail: 'error', fix: 'retry' }))
+        .finally(() => (asking = undefined))
+      asking = { key, answer }
+      return answer
     },
     async create(key: unknown, rawCriteria: unknown, rawPieces: unknown): Promise<SplitCreated> {
       if (typeof key !== 'string' || !KEY_RE.test(key)) return { created: [], error: BAD_KEY(String(key)) }

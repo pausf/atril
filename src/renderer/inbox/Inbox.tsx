@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { type Failed, Problem, fixLabel } from '../components/Problem'
 import { useT } from '../ui'
+import { SplitDialog } from './SplitDialog'
 
 const REFRESH_MS = 5 * 60_000
 
@@ -66,6 +67,7 @@ interface InboxProps {
 export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }: InboxProps) {
   const { result, issues, loading, refresh } = inbox
   const t = useT()
+  const [splitting, setSplitting] = useState<JiraIssue | null>(null)
   // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
   // With no token there is nothing to count or refresh; «New task» still works (I26).
@@ -88,7 +90,18 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
         </p>
       )}
       {startError && typeof startError === 'object' && <Problem what={startError.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={startError.retry} detail={startError.detail} />}
-      <Body result={result} issues={issues} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onRetry={() => void refresh()} />
+      <Body result={result} issues={issues} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onSplit={setSplitting} onRetry={() => void refresh()} />
+      {splitting && (
+        <SplitDialog
+          issue={splitting}
+          onClose={() => setSplitting(null)}
+          onStart={() => {
+            setSplitting(null)
+            onStart(splitting, true)
+          }}
+          onCreated={() => void refresh()}
+        />
+      )}
     </section>
   )
 }
@@ -119,9 +132,10 @@ export function JiraSummary({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
 interface TaskActions {
   onStart: (i: JiraIssue, optionClick: boolean) => void
   onOpenWorkspace: (id: string) => void
+  onSplit: (i: JiraIssue) => void
 }
 
-function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: InboxResult | null; issues: JiraIssue[]; onRetry: () => void } & TaskActions) {
+function Body({ result, issues, onStart, onOpenWorkspace, onSplit, onRetry }: { result: InboxResult | null; issues: JiraIssue[]; onRetry: () => void } & TaskActions) {
   const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const t = useT()
   if (!result) return <div className="empty">{t('Loading your Jira tasks…')}</div>
@@ -170,7 +184,7 @@ function Body({ result, issues, onStart, onOpenWorkspace, onRetry }: { result: I
       )}
       {result.groups.map((g) => (
         <FoldSection key={g.id} id={`tasks-${g.id}`} title={g.title} count={g.keys.length} defaultFolded={g.folded} className="tgroup">
-          {g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i).map((i) => <Task key={i.key} i={i} section={g} onStart={onStart} onOpenWorkspace={onOpenWorkspace} />)}
+          {g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i).map((i) => <Task key={i.key} i={i} section={g} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onSplit={onSplit} />)}
         </FoldSection>
       ))}
     </>
@@ -183,7 +197,7 @@ const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').t
 const saysStatus = (section: { id: string; title: string }, status: string): boolean =>
   section.id !== 'todo' && section.id !== 'doing' && plain(status) !== plain(section.title)
 
-function Task({ i, section, onStart, onOpenWorkspace }: { i: JiraIssue; section: { id: string; title: string } } & TaskActions) {
+function Task({ i, section, onStart, onOpenWorkspace, onSplit }: { i: JiraIssue; section: { id: string; title: string } } & TaskActions) {
   const t = useT()
   return (
     <article className="task">
@@ -198,9 +212,16 @@ function Task({ i, section, onStart, onOpenWorkspace }: { i: JiraIssue; section:
           {t('Go to the work ▸')}
         </button>
       ) : (
-        <button className="go" aria-label={t('Start {key}', { key: i.key })} onClick={(e) => onStart(i, e.altKey)}>
-          {t('Start ▸')}
-        </button>
+        <span className="gos">
+          {!i.subtask && (
+            <button className="go q" aria-label={t('Split {key}', { key: i.key })} title={t('Claude Sonnet reads the task and proposes sub-tasks')} onClick={() => onSplit(i)}>
+              {t('Split…')}
+            </button>
+          )}
+          <button className="go" aria-label={t('Start {key}', { key: i.key })} onClick={(e) => onStart(i, e.altKey)}>
+            {t('Start ▸')}
+          </button>
+        </span>
       )}
     </article>
   )

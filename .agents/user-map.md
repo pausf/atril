@@ -31,7 +31,7 @@ Selectors:
 
 Reach: rail click, palette «Tareas», sidebar Jira summary, «Qué me toca» tasks link.
 - Header «Tareas», buttons «Actualizar» (`.refresh`) and «Nueva tarea» (opens the new-task dialog).
-- Jira tasks grouped by status or board column; each row has «Empezar ▸» (Alt-click opens the dialog) or «Ir al trabajo ▸» when it already has a work; «Ver detalle» on errors.
+- Jira tasks grouped by status or board column; each row has «Dividir…» (`getByRole('button', { name: 'Dividir KEY' })`: dialog «Dividir KEY», Claude's sub-tasks to edit and create in Jira; not on a sub-task) and «Empezar ▸» (Alt-click opens the dialog) or «Ir al trabajo ▸» when it already has a work; «Ver detalle» on errors.
 - Not connected: «Conecta Jira» with «Abrir Ajustes».
 - Snapshot `tasks-board` shows a fake board; `tasks-own` / `tasks-refine` open the new-task dialog.
 Selectors:
