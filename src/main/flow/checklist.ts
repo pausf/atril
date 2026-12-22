@@ -1,12 +1,22 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Checklist } from '../../preload/api'
+import type { BoxProof, Checklist } from '../../preload/api'
 
 const BOX = /^\s*[-*]\s+\[( |x|X)\]\s*(.*)$/
 
 export interface BoxItem {
   text: string
   closed: boolean
+  proof?: BoxProof
+}
+
+/** F52: `Evidence: … · Mutation: …`, as the document writes it. */
+function proofOf(raw: string): BoxProof | undefined {
+  const sep = ' · Mutation: '
+  const parts = raw.trim().replace(/\s+/g, ' ').split(sep)
+  const mutation = parts.length > 1 ? parts.pop() : undefined
+  const evidence = parts.join(sep)
+  return evidence ? { evidence, ...(mutation && { mutation }) } : undefined
 }
 
 // Libretto's own rule (find-work, Source 1): fences toggle on any ``` line, and in
@@ -15,7 +25,12 @@ export function listBoxes(text: string, isProposal: boolean): BoxItem[] {
   let fenced = false
   let listed = false
   const items: BoxItem[] = []
+  // The indented lines right below each closed box.
+  const below = new Map<BoxItem, string[]>()
+  let open: string[] | undefined
   for (const line of text.split('\n')) {
+    const own = open
+    open = undefined
     if (/^\s*```/.test(line)) {
       fenced = !fenced
       continue
@@ -27,7 +42,18 @@ export function listBoxes(text: string, isProposal: boolean): BoxItem[] {
     }
     if (isProposal && !listed) continue
     const m = BOX.exec(line)
-    if (m) items.push({ text: (m[2] ?? '').trim(), closed: m[1] !== ' ' })
+    if (m) {
+      const item: BoxItem = { text: m[2]!.trim(), closed: m[1] !== ' ' }
+      items.push(item)
+      if (item.closed) below.set(item, (open = []))
+    } else if (own && /^\s+\S/.test(line)) {
+      own.push(line)
+      open = own
+    }
+  }
+  for (const [item, lines] of below) {
+    const proof = proofOf(/^\s+Evidence:([^]*)/m.exec(lines.join('\n'))?.[1] ?? '')
+    if (proof) item.proof = proof
   }
   return items
 }

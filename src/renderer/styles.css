@@ -3888,11 +3888,21 @@ button.fx-bt {
   font-weight: 600;
   color: var(--text);
 }
+.fx-ev,
 .fx-cl,
 .fx-cn {
   margin: 2px 0 0;
   font-size: 11.5px;
   color: var(--sub);
+}
+.fx-ev {
+  overflow-wrap: anywhere;
+}
+.fx-ev.cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .fx-cl .lnk {
   padding: 0 2px;

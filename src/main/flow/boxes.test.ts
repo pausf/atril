@@ -111,6 +111,19 @@ describe('box ranges', () => {
     expect(renamed[0]!.commit).toBeUndefined()
   }, 60_000)
 
+  it('the proof of a closed box reaches the window', async () => {
+    const r = repo()
+    const file = `.agents/changes/${CHANGE}/proposal.md`
+    r.plan([[true, 'one'], [false, 'two']])
+    const sha = r.commit('box one')
+    expect((await boxRanges(r.path, r.base, CHANGE, run)).boxes[0]).not.toHaveProperty('proof')
+    // Written later: the box keeps the commit that closed it.
+    r.put(file, '# c\n\n## Checklist\n\n- [x] one\n  Evidence: gates green · Mutation: 90% (9/10)\n- [ ] two\n')
+    const { boxes } = await boxRanges(r.path, r.base, CHANGE, run)
+    expect(boxes[0]).toMatchObject({ text: 'one', commit: sha, proof: { evidence: 'gates green', mutation: '90% (9/10)' } })
+    expect(boxes[1]).not.toHaveProperty('proof')
+  })
+
   it('no change folder or no checklist gives no boxes', async () => {
     const r = repo()
     r.put('src/x.txt', 'x\n')

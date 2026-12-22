@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`calmer-window` (W1428–W1433): «Up next» on every screen.
+`show-box-evidence` (F52–F54): what proved each done box.
 
 ## Next
 

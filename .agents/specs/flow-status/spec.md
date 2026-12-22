@@ -149,6 +149,11 @@ The Libretto panel shows each of its sections once, whatever the refreshes, and 
 
 An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted with a reason) shows in the Libretto tab as «aceptado», beside «arreglado», «parado» and «no era nuestro».
 
+### What proved each done box (show-box-evidence, 22 dic 2026)
+
+- With the done boxes unfolded, the person reads what proved each one without opening its code or the document.
+- A change with no such lines looks as it does today.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -321,6 +326,11 @@ The fold row's class is `fx-done`, not the pending row's `fx-fold`.
 
 In: `src/renderer/flow/findings.ts`, `ReviewFindings.tsx`, the `ff-accepted` style and the Spanish entry. Out: showing the finding's class words (`blocks · always · sticks`).
 
+### What proved each done box (show-box-evidence, 22 dic 2026)
+
+**In:** `src/main/flow/checklist.ts`, `src/main/flow/boxes.ts`, `FlowBox` in `src/preload/api.ts`, `src/renderer/flow/Boxes.tsx`, `styles.css`, Spanish texts, the user map.
+**Out (named):** judging or colouring the score; the evidence of finished works in the history; the copied report; a warning for a closed box with no evidence.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -449,6 +459,11 @@ Reuses `useModalKeys` and the `modal`/`dlg edmodal` classes; monospace with the 
 ### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
 
 Colours only as tokens; texts through `t()`.
+
+### What proved each done box (show-box-evidence, 22 dic 2026)
+
+- The text comes from a file an agent wrote: it is drawn as text, never as HTML or Markdown.
+- Counting boxes and matching them across commits (F36) stay as they are: the closing line is not part of a box's text.
 
 ## Prior decisions
 
@@ -1014,6 +1029,23 @@ Colours only as tokens; texts through `t()`.
 
 Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 amended rather than a new criterion beside it (after the cold read).
 
+### What proved each done box (show-box-evidence, 22 dic 2026)
+
+- (2026-12-22, show-box-evidence) The mutation score is shown as the document writes it, never judged by Atril (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Ask main for the evidence when a box is opened | One more request, and it hides what should be one glance away |
+| Render it as Markdown | The text is an agent's; plain text is enough and safe |
+
+#### Decision log, answers as given (2026-12-22)
+- Q: where does it show? → A: in the panel's timeline, under each closed box, once «✓ n casillas hechas» is unfolded (assumed; if wrong, move it inside the box's own fold)
+- Q: how much of it? → A: two lines at most for each of the two paragraphs while the box is folded, all of it when the box is open (assumed)
+- Q: is the mutation score judged? → A: no: it is shown as written, with no colour, because the floor is the project's (assumed)
+- Q: approach? → A: the checklist reader keeps the text beside each box and it travels in `FlowBox` (assumed). Rejected: a second read from the window when a box is opened: one more request for text main already holds
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1382,3 +1414,13 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/proofvideo.test.ts tabs do not ask again and only the newest answer shows
 - **W1133** If `flow.proof` answers `{ error, detail }` or rejects, then the panel shall show in that place a `Problem` with main's text (or «No he podido comprobar si la MR lleva vídeo de prueba.» for a rejection, its message as detail), «El aviso del vídeo que falta no se ve hasta que se pueda leer.», «Volver a comprobar» that asks `flow.proof(id, true)`, and the detail under «Ver detalle»; the next answer replaces it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/flow/proofvideo.test.ts a failed check is a problem that checks again
+
+### What proved each done box (show-box-evidence, 22 dic 2026)
+
+- **F52** When one of the indented lines right below a closed box of the checklist starts with `Evidence:`, main shall send with that box `proof.evidence`: the text after `Evidence:` joined by single spaces with the indented lines that follow it. The lines below a box end at the first blank line, line without indent, box or code fence; and, where that text holds ` · Mutation: `, `proof.evidence` shall be what comes before the last one and `proof.mutation` what comes after. An open box, a closed box with no such line and an `Evidence:` whose joined text is empty shall send no `proof`. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/checklist.test.ts a closed box carries the line that proved it
+  Proof: src/main/flow/boxes.test.ts the proof of a closed box reaches the window
+- **F53** While the done boxes are unfolded (F38), the panel shall show under each closed box with `proof` one paragraph `p.fx-ev` with «Prueba: {evidence}» and, when there is `mutation`, a second `p.fx-ev` with «Mutación: {mutation}», as plain text; the paragraphs shall carry the class `cut`, and the paragraph's whole text, label included, as `title`, only while that box is folded; a box with no `proof` shall show none. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/boxes.test.ts a done box says what proved it
+- **F54** `styles.css` shall limit `.fx-ev.cut` to two lines (`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`) and give `.fx-ev` `overflow-wrap: anywhere`. Ceiling: jsdom has no layout; the drive sees the two lines.
+  Proof: src/renderer/flow/boxes.test.ts a done box says what proved it
