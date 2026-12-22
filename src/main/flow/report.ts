@@ -34,8 +34,8 @@ function sections(text: string): Map<string, string[]> {
 
 /** W1040(b): the criteria of proposal.md and then of each spec-*.md in name order. */
 export function listedCriteria(docs: ReportInput['docs']): string[] {
-  const rank = (name: string): string => (name === 'proposal.md' ? '' : name)
-  return [...docs].sort((a, b) => rank(a.name).localeCompare(rank(b.name))).flatMap((d) => criteria(sections(d.text).get('Verification criteria') ?? []))
+  // proposal.md sorts before every spec-*.md by its name alone.
+  return [...docs].sort((a, b) => a.name.localeCompare(b.name)).flatMap((d) => criteria(sections(d.text).get('Verification criteria') ?? []))
 }
 
 const body = (lines: string[] | undefined): string => (lines ?? []).join('\n').trim()

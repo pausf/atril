@@ -19,6 +19,7 @@ afterEach(cleanup)
 describe('contract to Jira', () => {
   it('the panel publishes the contract on the task', async () => {
     mockApi({
+      jira: { saved: false },
       workspaces: [
         { ...workspace('aaaaaaa1', 'PF-1', false), jiraKey: 'WEB-1' },
         { ...workspace('bbbbbbb2', 'PF-2', false), jiraKey: 'WEB-2' },
@@ -65,6 +66,7 @@ describe('contract to Jira', () => {
     expect(toJira).toHaveBeenCalledTimes(3)
     await answer({ error: 'Este trabajo no tiene tarea de Jira.' })
     expect(alert().queryByRole('button')).toBeNull()
+    expect(alert().queryByText('Ver detalle')).toBeNull()
 
     // A rejected call.
     await user.click(button()!)
@@ -77,15 +79,29 @@ describe('contract to Jira', () => {
     await user.click(button()!)
     await pick('PF-2')
     await panel().findByText('add-y')
+    expect(button('WEB-2')!.disabled).toBe(false)
+    await user.click(button('WEB-2')!)
     await answer({ key: 'WEB-1' })
     expect(panel().queryByText('Publicado')).toBeNull()
-    expect(button('WEB-2')!.disabled).toBe(false)
+    expect(button('WEB-2')!.disabled).toBe(true)
+    await answer({ key: 'WEB-2' })
+    panel().getByText('Publicado')
+
+    // The report beside it: a problem with nothing more to say has nothing to unfold.
+    window.atril.flow.report = async () => ({ error: 'No he podido copiar el informe.' })
+    await user.click(panel().getByRole('button', { name: 'Copiar informe' }))
+    await panel().findByText('No he podido copiar el informe.')
+    expect(panel().queryByText('Ver detalle')).toBeNull()
+    await pick('PF-1')
+    await pick('PF-2')
+    await panel().findByText('add-y')
 
     // Not connected: Settings.
     await user.click(button('WEB-2')!)
     await answer({ error: 'Conecta Jira en Ajustes.', fix: 'settings' })
     await user.click(alert().getByRole('button', { name: 'Abrir Ajustes' }))
     await screen.findByRole('heading', { name: 'Ajustes' })
+    await screen.findByPlaceholderText('https://tuempresa.atlassian.net')
 
     // jsdom lays nothing out: the rule that keeps the change's name readable is read from the styles.
     const css = readFileSync(join(process.cwd(), 'src/renderer/styles.css'), 'utf8')

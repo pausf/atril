@@ -19,7 +19,7 @@ const plain = (s: string): string => s.replace(/\*\*|`/g, '')
 /** F55: the change's criteria and boxes as a Jira document, without what only the repo's readers use; null with no criteria. */
 export function contractDoc(change: string, docs: { name: string; text: string }[], boxes: BoxItem[]) {
   const criteria = listedCriteria(docs).flatMap((line) => {
-    const m = /^- \*\*(\w+)\*\*(.*)$/.exec(line)
+    const m = /^- \*\*(\w+)\*\*(.*)/.exec(line)
     // Jira refuses an empty text node.
     return m ? [[text(m[1]!, true), ...(m[2] ? [text(plain(m[2]))] : [])]] : []
   })
@@ -46,8 +46,8 @@ export function createToJira(o: {
   const { fetchImpl = fetch } = o
   const publish = async (id: string): Promise<ToJiraResult> => {
     const ws = await o.find(id)
-    const key = ws?.jiraKey
-    if (!ws || !key || !KEY_RE.test(key)) return { error: t('This work has no Jira task.') }
+    if (!ws?.jiraKey || !KEY_RE.test(ws.jiraKey)) return { error: t('This work has no Jira task.') }
+    const key = ws.jiraKey
     const docs = await readDocs(ws.path)
     if (!docs) return { error: t('This work has no Libretto change yet.'), fix: 'retry' }
     const source = await checklistSource(join(ws.path, '.agents', 'changes', docs.change))
@@ -57,7 +57,7 @@ export function createToJira(o: {
     if (!creds) return { error: t('Connect Jira in Settings.'), fix: 'settings' }
     try {
       const send = (method: 'POST' | 'PUT', comment = ''): Promise<Response> =>
-        fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${comment}`, new URL(creds.site.trim()).origin), {
+        fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${comment}`, new URL(creds.site).origin), {
           method,
           headers: { Authorization: `Basic ${Buffer.from(`${creds.email}:${creds.token}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
           body: JSON.stringify({ body }),

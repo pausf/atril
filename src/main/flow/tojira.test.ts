@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceRecord } from '../../preload/api'
@@ -15,7 +15,7 @@ const PROPOSAL = `# add-x
 
 - **W1** When the **list** loads, it shall show \`holidays\`
   of Madrid.
-  Proof: src/a.test.ts holidays show
+  Proof: src/a.test.ts holidays show, not - **W9** of old
 
 ## Checklist
 
@@ -42,9 +42,9 @@ const change = (name: string, proposal = PROPOSAL): void => {
 
 /** Answers each request in order; the last answer repeats. */
 function jira(...answers: (Response | Error)[]) {
-  const calls: { method: string; url: string; body: unknown; auth: string }[] = []
+  const calls: { method: string; url: string; body: unknown; headers: unknown }[] = []
   const fetchImpl = vi.fn(async (url: URL | string, init: RequestInit) => {
-    calls.push({ method: init.method!, url: String(url), body: JSON.parse(String(init.body)), auth: (init.headers as Record<string, string>)['Authorization']! })
+    calls.push({ method: init.method!, url: String(url), body: JSON.parse(String(init.body)), headers: init.headers })
     const a = answers.length > 1 ? answers.shift()! : answers[0]!
     if (a instanceof Error) throw a
     return a.clone()
@@ -95,7 +95,8 @@ describe('contract to Jira', () => {
     expect(contractDoc('add-x', docs, [])).toEqual({ type: 'doc', version: 1, content: top })
     expect(contractDoc('add-x', [{ name: 'proposal.md', text: '# add-x' }], boxes)).toBeNull()
     // A criterion that is only its id leaves no empty text behind.
-    expect(JSON.stringify(contractDoc('add-x', [{ name: 'proposal.md', text: '## Verification criteria\n\n- **W1**\n' }], []))).not.toMatch(/"text":"\s*"/)
+    const bare = [{ name: 'proposal.md', text: '## Verification criteria\n\n- **W1**\n' }]
+    expect(contractDoc('add-x', bare, [])?.content[3]).toEqual({ type: 'bulletList', content: [item(text('W1', true))] })
     setLang('en')
     expect(contractDoc('add-x', docs, boxes)?.content[0]).toEqual(head(3, 'Contract of add-x'))
   })
@@ -105,7 +106,10 @@ describe('contract to Jira', () => {
     const first = jira(ok('10'))
     expect(await publisher(first.fetchImpl).publish('aaaaaaa1')).toEqual({ key: 'WEB-1' })
     expect(first.calls).toHaveLength(1)
-    expect(first.calls[0]).toMatchObject({ method: 'POST', url: COMMENT, auth: `Basic ${BASIC}`, body: { body: { type: 'doc', content: expect.arrayContaining([expect.objectContaining({ type: 'bulletList' })]) } } })
+    expect(first.calls[0]).toMatchObject({ method: 'POST', url: COMMENT, headers: { Authorization: `Basic ${BASIC}`, Accept: 'application/json', 'Content-Type': 'application/json' } })
+    const docs = [{ name: 'proposal.md', text: PROPOSAL }]
+    const boxes = [{ text: 'first box', closed: true }, { text: 'second box', closed: false }]
+    expect(first.calls[0]!.body).toEqual({ body: contractDoc('add-x', docs, boxes) })
     expect((await readRecords())[0]!.jiraComments).toEqual({ 'add-x': '10' })
 
     const again = jira(ok('10', 200))
@@ -124,6 +128,19 @@ describe('contract to Jira', () => {
     await publisher(other.fetchImpl).publish('aaaaaaa1')
     expect(other.calls[0]!.method).toBe('POST')
     expect((await readRecords()).map((r) => r.jiraComments)).toEqual([{ old: '5', 'add-x': '12' }, undefined])
+
+    // With no checklist it goes without boxes; an old change's boxes come from tasks.md, under no heading.
+    await writeRecords([work()])
+    const bare = PROPOSAL.slice(0, PROPOSAL.indexOf('## Checklist'))
+    change('add-x', bare)
+    const none = jira(ok('20'))
+    await publisher(none.fetchImpl).publish('aaaaaaa1')
+    expect(none.calls[0]!.body).toEqual({ body: contractDoc('add-x', [{ name: 'proposal.md', text: bare }], []) })
+    writeFileSync(join(path, '.agents', 'changes', 'add-x', 'tasks.md'), '- [x] first box\n- [ ] second box\n')
+    await publisher(none.fetchImpl).publish('aaaaaaa1')
+    expect(none.calls[1]!.body).toEqual({ body: contractDoc('add-x', [{ name: 'proposal.md', text: bare }], boxes) })
+    rmSync(join(path, '.agents', 'changes', 'add-x', 'tasks.md'))
+    change('add-x')
 
     // Pressed again before Jira answers: one comment, the same answer for both.
     await writeRecords([work()])
@@ -167,7 +184,7 @@ describe('contract to Jira', () => {
     ]
     expect(answers[0]).toEqual({ error: 'Jira ha rechazado tu token.', detail: expect.stringContaining('401'), fix: 'settings' })
     expect(answers[1]).toEqual({ error: expect.any(String), detail: expect.stringContaining('503'), fix: 'retry' })
-    expect(answers[2]).toMatchObject({ error: expect.any(String), fix: 'retry' })
+    expect(answers[2]).toEqual({ error: 'No llego a Jira: ¿hay conexión?', detail: expect.any(String), fix: 'retry' })
     expect(answers[3]).toEqual({ error: 'Jira no ha devuelto el comentario.' })
     for (const secret of [CREDS.token, CREDS.email, BASIC]) expect(JSON.stringify(answers)).not.toContain(secret)
     expect((await readRecords()).map((r) => r.jiraComments)).toEqual([{ 'add-x': '10' }])
