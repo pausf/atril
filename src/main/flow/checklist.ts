@@ -10,13 +10,12 @@ export interface BoxItem {
   proof?: BoxProof
 }
 
-const MUTATION = ' · Mutation: '
-
 /** F52: `Evidence: … · Mutation: …`, as the document writes it. */
 function proofOf(raw: string): BoxProof | undefined {
-  const parts = raw.trim().replace(/\s+/g, ' ').split(MUTATION)
+  const sep = ' · Mutation: '
+  const parts = raw.trim().replace(/\s+/g, ' ').split(sep)
   const mutation = parts.length > 1 ? parts.pop() : undefined
-  const evidence = parts.join(MUTATION)
+  const evidence = parts.join(sep)
   return evidence ? { evidence, ...(mutation && { mutation }) } : undefined
 }
 
