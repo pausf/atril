@@ -64,6 +64,7 @@ describe('subagents', () => {
 
     // No current box: under the «Cambio» line.
     await boot(building, noCurrent)
+    await screen.findByRole('list', { name: 'Casillas del checklist' })
     await screen.findByRole('list', { name: 'Subagentes' })
     expect(list().previousElementSibling?.textContent).toContain('Cambio:')
     expect(screen.getByRole('list', { name: 'Casillas del checklist' }).contains(list())).toBe(false)

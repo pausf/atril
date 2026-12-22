@@ -11,6 +11,10 @@ const CREDS = { site: 'https://acme.atlassian.net/', email: 'ana@acme.test', tok
 const BASIC = Buffer.from(`${CREDS.email}:${CREDS.token}`).toString('base64')
 const PROPOSAL = `# add-x
 
+## Outcomes
+
+- [ ] an example, not a box
+
 ## Verification criteria
 
 - **W1** When the **list** loads, it shall show \`holidays\`
