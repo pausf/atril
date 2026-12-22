@@ -9,7 +9,7 @@ interface RawIssue {
   key?: unknown
   fields?: {
     summary?: unknown
-    issuetype?: { name?: unknown }
+    issuetype?: { name?: unknown; subtask?: unknown }
     status?: { id?: unknown; name?: unknown; statusCategory?: { key?: unknown } }
     components?: Array<{ name?: unknown }>
   }
@@ -31,6 +31,7 @@ function parseIssues(body: { issues?: RawIssue[] }): JiraIssue[] {
         key,
         summary: str(f.summary),
         type: str(f.issuetype?.name),
+        ...(f.issuetype?.subtask === true && { subtask: true }),
         status: str(f.status?.name),
         statusId: str(f.status?.id),
         group: groupOf(str(f.status?.name), str(f.status?.statusCategory?.key)),

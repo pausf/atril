@@ -261,6 +261,10 @@ const api: AtrilApi = {
     }
   },
   refine: { ask: (text) => ipcRenderer.invoke('atril:refine:ask', text) },
+  split: {
+    propose: (key) => ipcRenderer.invoke('atril:split:propose', key),
+    create: (key, criteria, pieces) => ipcRenderer.invoke('atril:split:create', key, criteria, pieces)
+  },
   skills: {
     list: (repoId) => ipcRenderer.invoke('atril:skills:list', repoId),
     usage: () => ipcRenderer.invoke('atril:skills:usage'),

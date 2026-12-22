@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -103,6 +103,7 @@ interface Options {
   /** What mr.list answers; missing means no forge connected. */
   mrs?: MrLists
   /** What refine.ask answers; a function answers per call; missing means three questions. */
+  split?: (key: string) => SplitProposal | SplitError | Promise<SplitProposal | SplitError>
   refine?: RefineResult | ((text: string) => Promise<RefineResult>)
   /** What mr.scoreOf answers per URL; missing means never scored. */
   scores?: Record<string, MrScoreState>
@@ -541,6 +542,10 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       fix: vi.fn(async () => ({ ok: true as const }))
     },
     term: { onData: () => off, input: vi.fn(), attach: vi.fn(async () => ({ ok: true })), resize: vi.fn(), detach: vi.fn() },
+    split: {
+      propose: vi.fn(async (key: string): Promise<SplitProposal | SplitError> => (o.split ? o.split(key) : { title: key, criteria: ['Se ve'], pieces: [], why: 'Es pequeña', existing: [], cut: false })),
+      create: vi.fn(async (_key: string, _criteria: string[], pieces: SplitPiece[]): Promise<SplitCreated> => ({ created: pieces.map((_, piece) => ({ key: `WEB-${piece + 100}`, piece })) }))
+    },
     refine: {
       ask: vi.fn(async (text: string): Promise<RefineResult> =>
         typeof o.refine === 'function' ? o.refine(text) : (o.refine ?? { questions: ['¿Para quién es?', '¿Qué pasa si no hay datos?', '¿Hay un diseño?'] })

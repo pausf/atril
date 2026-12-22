@@ -204,6 +204,8 @@ export interface JiraIssue {
   /** Jira's status id: what the picked board's columns list. */
   statusId: string
   project: string
+  /** I39: Jira's own flag; a sub-task is never split. */
+  subtask?: boolean
   components: string[]
   group: 'todo' | 'doing' | 'review'
   /** Set when a workspace record carries this key. */
@@ -1263,6 +1265,33 @@ export interface RadarApi {
 /** W208–W209: Haiku's questions about a request, or why there are none. */
 export type RefineResult = { questions: string[] } | { error: string; detail: string; fix: 'retry' }
 
+/** I35: `criteria` are positions in the proposal's own list. */
+export interface SplitPiece {
+  title: string
+  criteria: number[]
+}
+export interface SplitProposal {
+  title: string
+  criteria: string[]
+  /** Empty: the task is one piece. */
+  pieces: SplitPiece[]
+  why: string
+  /** The sub-tasks the task already has in Jira. */
+  existing: { key: string; title: string }[]
+  /** Claude only read the start of the task. */
+  cut: boolean
+}
+export type SplitError = { error: string; detail?: string; fix?: NetFix }
+/** I38: on an error, `created` holds what was made before it. */
+export type SplitCreated = { created: { key: string; piece: number }[] } & Partial<SplitError>
+
+export interface SplitApi {
+  /** One Claude call per press (I35); nothing is written to Jira. */
+  propose(key: string): Promise<SplitProposal | SplitError>
+  /** I38: creates the approved pieces as sub-tasks of `key`; one that is already there is never made twice. */
+  create(key: string, criteria: string[], pieces: SplitPiece[]): Promise<SplitCreated>
+}
+
 export interface RefineApi {
   /** Only when the person presses «Que Claude me pregunte» (I31); one at a time. */
   ask(text: string): Promise<RefineResult>
@@ -1423,6 +1452,7 @@ export interface AtrilApi {
   history: HistoryApi
   qa: QaApi
   refine: RefineApi
+  split: SplitApi
   skills: SkillsApi
   doctor(): Promise<DoctorReport>
   installTool(tool: string): Promise<{ ok: true } | { error: string }>
