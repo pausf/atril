@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -507,7 +507,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       boxDiff: vi.fn(async () => o.boxDiff ?? ''),
       tests: vi.fn(async (): Promise<NewTests | null> => o.tests ?? { files: [] }),
       proof: vi.fn(async (id: string): Promise<ProofVideo> => o.proofs?.[id] ?? null),
-      report: vi.fn(async (): Promise<{ copied: true } | { error: string; detail?: string }> => ({ copied: true }))
+      report: vi.fn(async (): Promise<{ copied: true } | { error: string; detail?: string }> => ({ copied: true })),
+      toJira: vi.fn(async (): Promise<ToJiraResult> => ({ key: 'WEB-1' }))
     },
     libretto: {
       state: vi.fn(async (id: string): Promise<LibrettoState> => o.libretto?.[id] ?? { none: true }),

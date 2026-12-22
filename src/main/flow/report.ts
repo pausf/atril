@@ -32,6 +32,12 @@ function sections(text: string): Map<string, string[]> {
   return out
 }
 
+/** W1040(b): the criteria of proposal.md and then of each spec-*.md in name order. */
+export function listedCriteria(docs: ReportInput['docs']): string[] {
+  const rank = (name: string): string => (name === 'proposal.md' ? '' : name)
+  return [...docs].sort((a, b) => rank(a.name).localeCompare(rank(b.name))).flatMap((d) => criteria(sections(d.text).get('Verification criteria') ?? []))
+}
+
 const body = (lines: string[] | undefined): string => (lines ?? []).join('\n').trim()
 
 /** W1040: each criterion line, its continuation joined, its `Proof:` lines nested under it. */
@@ -59,8 +65,7 @@ function criteria(lines: string[]): string[] {
 export function reportText({ change, docs, boxes, commits }: ReportInput): string {
   const silent = t('The change document does not say.')
   const proposal = sections(docs.find((d) => d.name === 'proposal.md')?.text ?? '')
-  const specs = docs.filter((d) => d.name !== 'proposal.md').sort((a, b) => a.name.localeCompare(b.name))
-  const listed = [proposal, ...specs.map((d) => sections(d.text))].flatMap((s) => criteria(s.get('Verification criteria') ?? []))
+  const listed = listedCriteria(docs)
   const scope = body(proposal.get('Scope boundaries'))
   const out = scope.indexOf('**Out:**')
   const done = boxes.filter((b) => b.state === 'closed')

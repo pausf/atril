@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { FlowStage } from '../../preload/api'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { FlowStage, ToJiraResult } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { NewTests } from './NewTests'
 import { ProofVideo } from './ProofVideo'
 import { Boxes } from './Boxes'
-import { Problem, rejection } from '../components/Problem'
+import { fixLabel, Problem, rejection } from '../components/Problem'
+import { NavigationContext } from '../settings/navigation'
 import { ReviewFindings } from './ReviewFindings'
 import { Branches, type SubView } from './Branches'
 import { useSubagentView } from './Subagents'
@@ -22,6 +23,8 @@ type TabId = ReturnType<typeof tabsOf>[number]['id']
 
 interface PanelProps {
   workspaceId: string | null
+  /** F58: the selected work's Jira task. */
+  jiraKey?: string
   /** W700: the selected work's subagents were cut (F27). */
   stopped: boolean
   flow: FlowStage | null | undefined
@@ -34,55 +37,56 @@ interface PanelProps {
 }
 
 type ReportAnswer = { copied: true } | { error: string; detail?: string }
-interface ReportState {
+interface Asked<A> {
   busy: boolean
-  answer: ReportAnswer | null
-  copy: () => void
+  answer: A | null
+  ask: () => void
 }
 
-/** W1042: the copy's state lives here, so the palette (W1043) reaches the same button and answer. */
-function useReport(workspaceId: string | null, t: T): ReportState {
+/** W1042, F58: one button's call for the selected work, and its answer. It lives in the panel so the palette (W1043) reaches it. */
+function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A>, rejected: (detail: string) => A): Asked<A> {
   const [busy, setBusy] = useState(false)
-  const [answer, setAnswer] = useState<ReportAnswer | null>(null)
+  const [answer, setAnswer] = useState<A | null>(null)
   // Each ask and each work change takes a new number; an answer for an older one is dropped.
-  const ask = useRef(0)
+  const turn = useRef(0)
   const waiting = useRef(false)
   useEffect(() => {
-    ask.current++
+    turn.current++
     waiting.current = false
     setBusy(false)
     setAnswer(null)
   }, [workspaceId])
-  const copy = (): void => {
+  const ask = (): void => {
     if (!workspaceId || waiting.current) return
-    const n = ++ask.current
+    const n = ++turn.current
     waiting.current = true
     setBusy(true)
     setAnswer(null)
-    const done = (a: ReportAnswer): void => {
-      if (ask.current !== n) return
+    const done = (a: A): void => {
+      if (turn.current !== n) return
       waiting.current = false
       setBusy(false)
       setAnswer(a)
     }
-    window.atril.flow.report(workspaceId).then(done, (err: unknown) => done({ error: t('I could not copy the report.'), detail: rejection(err) }))
+    call(workspaceId).then(done, (err: unknown) => done(rejected(rejection(err))))
   }
-  return { busy, answer, copy }
+  return { busy, answer, ask }
 }
 
-export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
+export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
   const t = useT()
   const TABS = tabsOf(t)
   const [tab, setTab] = useState<TabId>('libretto')
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
   const { view: subs, modal } = useSubagentView(workspaceId, stopped)
-  const report = useReport(workspaceId, t)
+  const report = useAsked<ReportAnswer>(workspaceId, (id) => window.atril.flow.report(id), (detail) => ({ error: t('I could not copy the report.'), detail }))
+  const toJira = useAsked<ToJiraResult>(workspaceId, (id) => window.atril.flow.toJira(id), (detail) => ({ error: t('I could not publish the contract.'), detail, fix: 'retry' }))
   const seenAsk = useRef(reportAsk)
   useEffect(() => {
     if (reportAsk === seenAsk.current) return
     seenAsk.current = reportAsk
     setTab('libretto')
-    report.copy()
+    report.ask()
   }, [reportAsk])
 
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=activity photographs the Actividad tab.
@@ -127,7 +131,7 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
           <ActivityFeed workspaceId={workspaceId} />
         ) : (
           <>
-            <LibrettoFlow flow={flow} workspaceId={workspaceId} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} />
+            <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
             {modal}
           </>
         )}
@@ -136,8 +140,9 @@ export function FlowPanel({ workspaceId, stopped, flow, boxes, onBig, onOpenLibr
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLibretto, report }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null; report: ReportState }) {
+function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
+  const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
   const timeline = workspaceId && flow && BUILDING.includes(flow.stage) && boxes.boxes.length > 0
   const hung = timeline && boxes.boxes.some((b) => b.state === 'current')
@@ -172,15 +177,34 @@ function LibrettoFlow({ flow, workspaceId, stopped, boxes, subs, onBig, onOpenLi
                   {t('Copied')}
                 </span>
               )}
-              <button type="button" className="fmore" disabled={report.busy} onClick={report.copy}>
+              <button type="button" className="fmore" disabled={report.busy} onClick={report.ask}>
                 {t('Copy report')}
               </button>
+              {toJira.answer && 'key' in toJira.answer && (
+                <span role="status" className="report-ok">
+                  {t('Published')}
+                </span>
+              )}
+              {jiraKey && (
+                <button type="button" className="fmore" disabled={toJira.busy} onClick={toJira.ask}>
+                  {t('Publish to {key}', { key: jiraKey })}
+                </button>
+              )}
             </span>
           )}
         </p>
       )}
       {flow?.change && report.answer && 'error' in report.answer && (
-        <Problem what={report.answer.error} cant={t('Your clipboard is as it was.')} fix={t('Try again')} onFix={report.copy} detail={report.answer.detail ?? ''} />
+        <Problem what={report.answer.error} cant={t('Your clipboard is as it was.')} fix={t('Try again')} onFix={report.ask} detail={report.answer.detail ?? ''} />
+      )}
+      {flow?.change && toJira.answer && 'error' in toJira.answer && (
+        <Problem
+          what={toJira.answer.error}
+          cant={t('The contract did not reach Jira.')}
+          fix={fixLabel(t, toJira.answer.fix)}
+          onFix={toJira.answer.fix === 'settings' ? (nav.openJiraSettings ?? nav.openSettings) : toJira.ask}
+          detail={toJira.answer.detail ?? ''}
+        />
       )}
       {workspaceId && flow?.change && <AssumedDecisions key={`assumed:${workspaceId}`} workspaceId={workspaceId} flow={flow} stopped={stopped} />}
       {workspaceId && flow?.change && <ReviewFindings key={`findings:${workspaceId}`} workspaceId={workspaceId} flow={flow} />}

@@ -141,6 +141,8 @@ export interface WorkspaceRecord {
   carried?: Carried
   /** W1201–W1206: why the last sweep kept this merged work's folder. */
   kept?: Kept
+  /** F56: the comment that holds each change's contract on the work's Jira task, by change name. */
+  jiraComments?: Record<string, string>
 }
 
 /** W1201–W1206: the first check that kept a merged work's folder; `detail` is git's words, the files or the state. */
@@ -1124,6 +1126,8 @@ export interface LibrettoApi {
 
 export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' | 'settings' }
 
+export type ToJiraResult = { key: string } | { error: string; detail?: string; fix?: NetFix }
+
 export interface FlowApi {
   /** Also starts watching that workspace (and stops watching any other); null stops all. */
   get(workspaceId: string | null): Promise<FlowStage | null>
@@ -1139,6 +1143,8 @@ export interface FlowApi {
   boxDiff(workspaceId: string, index: number, path: string): Promise<string>
   /** W1041: main builds the work report and writes the clipboard; the window never receives the text. */
   report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
+  /** F56: posts the contract as a comment on the work's Jira task, or updates the one it posted. */
+  toJira(workspaceId: string): Promise<ToJiraResult>
   /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
   tests(workspaceId: string): Promise<NewTests | null>
   /** W1131, W1132: `fresh` lists the forges again («Volver a comprobar»). */
