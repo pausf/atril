@@ -684,6 +684,14 @@ No test file of the two is the `slow` project's floor any more, and the numbers 
 - Each row says its work's step («Build 1/3») and, while it needs you, since when («12 min ago»).
 - The clash line names the file and the branch without being cut, for names of ordinary length.
 
+### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
+
+- On any screen the person sees which agents need them and opens one with a click.
+- Work gains the height of the strip.
+- The small secondary buttons (`.refresh`) look pressable; red in QA means something fails.
+- The shortcuts fit on one line at 1440×900.
+- Skills writes its token count as the window's language does («15.428»).
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1470,6 +1478,11 @@ Out:
 Also, found while building: `pnpm mutate` skips the Spanish catalog (first half of the queued `mutate-skips-data`) and vitest ignores `bocetos/`, whose nested worktrees ran their own tests in our gate; Testing Library waits 5 s instead of 1, since a busy Mac made whole-App tests fail with nothing wrong.
 **Out (named):** sorting rows by urgency (W224 fixes the order on purpose); the cards of «All agents»; the criterion-ids line (W311); the strip «Up next»; a density setting; a limit of works at once.
 
+### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
+
+**In:** `TopBar.tsx`, `App.tsx`, `NextUpStrip.tsx`, `Shortcuts.tsx`, `qa/QaScreen.tsx`, `skills/Skills.tsx` (the token count), `styles.css`, Spanish texts, the tour's and the user map's words for the strip.
+**Out (named):** N1's order; ⌘↩ on other screens; new palettes or tokens; the Settings and MR layouts; a badge on the rail.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2054,6 +2067,11 @@ Texts through `t()`.
 - The row is one `<button>`; the close action stays outside it, in the same `.ws-card` (W702).
 - Colours only as tokens; texts through `t()`.
 - jsdom has no layout: rules are read from `styles.css`, and the fit is measured in the real window.
+
+### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
+
+- The bar drags the window: every control in it needs `-webkit-app-region: no-drag`.
+- «Up next» never wraps (W762); at 900 px it shares the bar with the tools and session chips.
 
 ## Prior decisions
 
@@ -5233,6 +5251,24 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: what does the clash line drop to fit? → A: the folder of the file and the prefix of the branch: «Clashes in date.ts +2 · holiday-calendar»; the whole names stay in the title (assumed; the first try kept the branch whole and the real window still cut it)
 - Q: approach? → A: change the row in place, with the hooks «All agents» already uses (assumed). Rejected: a second, dense list mode with a switch: two layouts to keep, and a setting nobody asked for
 
+### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
+
+- (2026-12-22, calmer-window) «Up next» belongs to the window and not to Work: what waits for the person matters most when they are elsewhere (assumed).
+- (2026-12-22, calmer-window) A zero in QA's summary has no colour (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A badge on the rail | Says that, not who; one more click |
+| The strip as its own row on every screen | Costs 52 px on eight screens; the bar above is empty |
+
+#### Decision log, answers as given (2026-12-22)
+- Q: where does «Up next» live? → A: in the window's top bar, on every screen; its own strip in Work goes (assumed; if wrong, move one element back)
+- Q: does ⌘↩ open the first one on every screen too? → A: no: on MR and Libretto ⌘↩ sends what the person writes. N2 stays, and the hint shows only where the key works (assumed)
+- Q: which buttons? → A: the shared `.refresh` rule and nothing else: Tasks, MR, Libretto and Notices use it, and the `.btn` of QA, Settings and Skills already reads as a button (assumed)
+- Q: approach? → A: `TopBar` takes the strip or the focus bar as children (assumed). Rejected: a badge on the rail's Work icon: it says that someone waits, not who, and it is one more click
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6511,8 +6547,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Qué me toca en una línea (nextup-one-line, 9 dic 2026)
 
-- **W760** «Qué me toca» shall show, in this order: W874's approvals chip when it applies; one chip «{branch} te necesita» per `agent` item of N1 without `stop` whose workspace the window knows, in N1's order, at most 3, then «+{n}» with n the rest of those known agents; then, when N1 holds `task` items, exactly one chip «1 tarea por empezar ›» or «{n} tareas por empezar ›», n being the number of `task` items (this count leaves out tasks with a work, so it may differ from the sidebar's I12/I17 count); then «⌘↩ siguiente». It shall show no chip naming a task. An `agent` item with no known workspace is neither drawn nor counted; when nothing is drawable the strip shall not render. Ceiling: one test holds a case per clause.
+- **W760** «Qué me toca» shall show, in this order: W874's approvals chip when it applies; one chip «{branch} te necesita» per `agent` item of N1 without `stop` whose workspace the window knows, in N1's order, at most 3, then «+{n}» with n the rest of those known agents; then, when N1 holds `task` items, exactly one chip «1 tarea por empezar ›» or «{n} tareas por empezar ›», n being the number of `task` items (this count leaves out tasks with a work, so it may differ from the sidebar's I12/I17 count); then, only on Trabajo and Tareas, where N2 answers it, «⌘↩ siguiente». It shall show no chip naming a task. An `agent` item with no known workspace is neither drawn nor counted; when nothing is drawable the strip shall not render. Ceiling: one test holds a case per clause.
   Proof: src/renderer/nextup.test.ts the strip shows agents first and one chip for the tasks
+  Proof: src/renderer/nextup.test.ts up next is in the top bar on every screen
 - **W761** When the person clicks the tasks chip, Atril shall show Tareas and open no dialog.
   Proof: src/renderer/nextup.test.ts the tasks chip opens tareas
 - **W762** «Qué me toca» shall never wrap: `.nextup` shall have `flex-wrap: nowrap`; an agent chip shall be cut with «…» (`text-overflow: ellipsis`, `min-width: 0`, a `max-width`) and carry its full text as `title`; the title, the tasks chip, «+{n}» and the hint shall not shrink (`flex-shrink: 0`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css` and the chip's `title`, and the real window's single line is seen in the drive.
@@ -6575,7 +6612,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
 - **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
-- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause.
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
   Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
 - **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
@@ -6996,3 +7033,18 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
 - **W1426** `styles.css` shall give `.ws-branch` the whole first line of the row (`grid-column: 1 / -1`) and put its state on the second (`.ws-row > .state`, `grid-row: 2`), and «Work in progress» shall show no introductory sentence (`p.lead`) under its title; W145's damaged-file message stays. Ceiling: that four rows fit at 1440×900 is measured in the real window.
   Proof: src/renderer/rows.test.ts the branch has the first line and the rows start at once
+
+### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
+
+- **W1428** The top bar shall hold «Up next» (W760) on every screen, and the focus bar in its place while focus is on (W77); no other place shall draw either. When the person clicks an agent chip on any screen, the window shall show that work in Trabajo.
+  Proof: src/renderer/nextup.test.ts up next is in the top bar on every screen
+- **W1429** `styles.css` shall give the buttons of `.nextup` and `.focusbar` `-webkit-app-region: no-drag`, and `.bar > .nextup` and `.bar > .focusbar` `flex: 1` and `min-width: 0`, and hide the bar's own spacer after them (`.bar > .nextup ~ .sp`, `.bar > .focusbar ~ .sp`: `display: none`). Ceiling: jsdom has no layout; that they can be clicked inside the dragging bar is macOS's own behaviour.
+  Proof: src/renderer/nextup.test.ts the strip can be pressed and shrinks inside the bar
+- **W1430** `.refresh` shall set `color: var(--text)`, `font-size: 12px` and `padding: 4px 12px`.
+  Proof: src/renderer/screens.test.ts secondary buttons read as buttons
+- **W1431** In QA's summary, the passing count shall carry the class `pass` and the failing count the class `fail` only when they are above zero.
+  Proof: src/renderer/qa-screen.test.ts a zero in the summary has no colour
+- **W1432** `styles.css` shall put a criterion's actions on its first line (`grid-row: 1`) when the row has no thumbnail and no note. Ceiling: jsdom has no layout; the drive sees the single line.
+  Proof: src/renderer/qa-screen.test.ts a criterion with nothing to show is one line
+- **W1433** Skills shall write its context token count with the window language's thousands separator.
+  Proof: src/renderer/skills/skills.test.tsx the token count reads as a number
