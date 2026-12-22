@@ -1470,14 +1470,14 @@ kbd {
 .refresh {
   margin-left: auto;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: none;
   letter-spacing: 0;
-  padding: 2px 10px;
+  padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  color: var(--sub);
+  color: var(--text);
   cursor: pointer;
 }
 .refresh:disabled,
@@ -2491,17 +2491,31 @@ kbd {
 .work[hidden] {
   display: none;
 }
-.nextup {
+.nextup,
+.focusbar {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   overflow: hidden;
   gap: 8px;
-  padding: 10px 22px;
-  border-bottom: 1px solid var(--line);
   font-size: 12.5px;
 }
-.nextup > b {
+/* W1429: in the window's bar, which drags the window. */
+.bar > .nextup,
+.bar > .focusbar {
+  flex: 1;
+  min-width: 0;
+}
+.bar > .nextup ~ .sp,
+.bar > .focusbar ~ .sp {
+  display: none;
+}
+.nextup button,
+.focusbar button {
+  -webkit-app-region: no-drag;
+}
+.nextup > b,
+.focusbar > b {
   font-size: 12px;
   font-weight: 600;
   color: var(--sub);
@@ -2552,23 +2566,12 @@ kbd {
 .body.focus {
   grid-template-columns: 1fr clamp(330px, 26vw, 560px);
 }
-.focusbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 22px;
-  border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
-}
-.focusbar > b {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sub);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin-right: 4px;
+.focusbar > b,
+.focusbar .exit {
+  flex-shrink: 0;
 }
 .focusbar .fpill {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2588,6 +2591,12 @@ kbd {
   background: var(--card);
   color: var(--text);
   cursor: pointer;
+}
+.focusbar .back {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .focusbar .back:hover,
 .focusbar .exit:hover {
@@ -4086,9 +4095,9 @@ button.fx-bt {
   border-radius: 10px;
   padding: 10px 12px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   gap: 4px 10px;
-  align-items: start;
+  align-items: center;
   font-size: 13px;
 }
 .qa-id {
@@ -4096,12 +4105,17 @@ button.fx-bt {
   color: var(--sub);
 }
 .qa-ev {
-  grid-column: 2 / 4;
+  grid-column: 2 / -1;
   display: flex;
   gap: 8px;
   align-items: center;
   font-size: 12px;
   color: var(--sub);
+}
+/* W1432: with no picture and no note, the actions share the criterion's line. */
+.qa-ev:not(:has(.qa-thumb, .qa-note:not(:empty))) {
+  grid-column: 4;
+  grid-row: 1;
 }
 .qa-sp {
   flex: 1;

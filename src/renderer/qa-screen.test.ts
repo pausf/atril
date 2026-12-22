@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -80,6 +82,24 @@ const rowOf = (id: string): HTMLElement => screen.getByText(id, { selector: '.qa
 const settle = async (ms = 0): Promise<void> => void (await act(() => vi.advanceTimersByTimeAsync(ms)))
 
 describe('qa screen', () => {
+  it('a zero in the summary has no colour', async () => {
+    await open({ qaReports: { [A]: report({ entries: [] }) } })
+    await screen.findByText(W1)
+    const tags = (): (string | null)[][] => Array.from(document.querySelectorAll('.qa-sum .qa-tag')).map((e) => [e.textContent, e.className])
+    expect(tags()).toEqual([['0 pasan', 'qa-tag'], ['0 fallan', 'qa-tag'], ['3 sin probar', 'qa-tag']])
+    cleanup()
+    await open()
+    await screen.findByText(W1)
+    expect(tags()).toEqual([['1 pasa', 'qa-tag pass'], ['1 falla', 'qa-tag fail'], ['1 sin probar', 'qa-tag']])
+  })
+
+  it('a criterion with nothing to show is one line', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const at = css.indexOf('\n.qa-ev:not(:has(.qa-thumb, .qa-note:not(:empty))) {')
+    expect(at).toBeGreaterThan(-1)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/grid-column: 4;\s+grid-row: 1;/)
+  })
+
   it('the QA screen reports each criterion', async () => {
     const { api, user } = await open()
 

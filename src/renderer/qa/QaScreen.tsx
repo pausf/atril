@@ -402,9 +402,9 @@ function Summary({ report }: { report: QaReport }) {
   const f = n('fail')
   return (
     <p className="qa-sum">
-      <span className="qa-tag pass">{p === 1 ? t('1 passes') : t('{n} pass', { n: p })}</span>
+      <span className={p > 0 ? 'qa-tag pass' : 'qa-tag'}>{p === 1 ? t('1 passes') : t('{n} pass', { n: p })}</span>
       <i> · </i>
-      <span className="qa-tag fail">{f === 1 ? t('1 fails') : t('{n} fail', { n: f })}</span>
+      <span className={f > 0 ? 'qa-tag fail' : 'qa-tag'}>{f === 1 ? t('1 fails') : t('{n} fail', { n: f })}</span>
       <i> · </i>
       <span className="qa-tag">{t('{n} untested', { n: report.criteria.length - p - f })}</span>
     </p>

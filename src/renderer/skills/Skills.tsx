@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { useT } from '../ui'
+import { useLocale, useT } from '../ui'
 import { PluginAddDialog } from './PluginAddDialog'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
@@ -44,6 +44,7 @@ const matches = (i: SkillItem, q: string): boolean => {
 /** Read-only list of what Claude Code loads for a repo: folders and settings, never Claude (K5–K8). */
 export function Skills() {
   const t = useT()
+  const locale = useLocale()
   // undefined: still loading; null: the repo list failed.
   const [repos, setRepos] = useState<string[] | null | undefined>(undefined)
   const [repo, setRepo] = useState<string | undefined>(undefined)
@@ -400,7 +401,7 @@ export function Skills() {
       <div className="sksum" role="group" aria-label={t('Summary')}>
         {(
           [
-            ['on', t('On@@femPl'), active.length, <small key="s">{t('~{n} context tokens', { n: tokens })}</small>],
+            ['on', t('On@@femPl'), active.length, <small key="s">{t('~{n} context tokens', { n: tokens.toLocaleString(locale) })}</small>],
             ['off', t('Off@@pl'), items.filter(isOff).length, null],
             ['clash', t('Clashes'), items.filter((i) => i.shadowedBy).length, null],
             ...(usage ? ([['idle', t('Unused in 30 days'), idle, <small key="s">{idle === 0 ? t('all in use') : t('candidates to turn off')}</small>]] as const) : [])

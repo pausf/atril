@@ -9,10 +9,12 @@ interface Props {
   onOpen: (item: NextItem) => void
   /** W761: the tasks chip opens Tareas. */
   onTasks: () => void
+  /** N2: ⌘↩ answers only on Trabajo and Tareas. */
+  hint: boolean
 }
 
-/** «Qué me toca» (W760, W874): the approvals, the agents waiting for the person, then one chip counting the tasks to start; one line (W762). */
-export function NextUpStrip({ items, workspaces, onOpen, onTasks }: Props) {
+/** «Qué me toca» (W760, W874): the approvals, the agents waiting for the person, then one chip counting the tasks to start; one line (W762), in the window's top bar (W1428). */
+export function NextUpStrip({ items, workspaces, onOpen, onTasks, hint }: Props) {
   const t = useT()
   // W874: the works at the stop before code, as one chip that opens the oldest.
   const approvals = items.filter((item) => item.kind === 'agent' && item.stop && workspaces.some((w) => w.id === item.id))
@@ -42,7 +44,7 @@ export function NextUpStrip({ items, workspaces, onOpen, onTasks }: Props) {
           {tasks === 1 ? t('1 task to start ›') : t('{n} tasks to start ›', { n: tasks })}
         </button>
       )}
-      <span className="hint-key">{t('⌘↩ next')}</span>
+      {hint && <span className="hint-key">{t('⌘↩ next')}</span>}
     </nav>
   )
 }

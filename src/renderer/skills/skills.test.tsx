@@ -131,6 +131,15 @@ describe('skills screen', () => {
     expect(within(n).queryByRole('group', { name: /^Proyecto/ })).toBeNull()
   })
 
+  it('the token count reads as a number', async () => {
+    const long = { ...ITEMS[0]!, description: 'x'.repeat(40_000), whenToUse: undefined }
+    mockApi({ repos: [repo('shop-web')], skills: { 'shop-web': list([long]) } })
+    render(createElement(App))
+    const n = Math.round((long.name.length + 40_000) / 3.2)
+    expect(tileOf(await open(), 'Activas').textContent).toContain(`~${n.toLocaleString('es-ES')} tokens de contexto`)
+    expect(n.toLocaleString('es-ES')).toContain('.')
+  })
+
   it('search and filter narrow the cards', async () => {
     mockApi({ repos: [repo('shop-web')], skills: { 'shop-web': list(ITEMS) } })
     render(createElement(App))

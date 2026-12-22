@@ -69,7 +69,7 @@ describe('shortcuts line', () => {
     const ws = workspace('c1', 'feat/keys', false)
     const { container, rerender } = render(createElement(Workspace, { ws, flow: null }))
     const line = container.querySelector<HTMLElement>('.kbd-line')!
-    const text = '⌘1…9 ir a un trabajo · ⌘⇧E ampliar el código · ⌘J panel de Libretto · ⌘L barra lateral · ⌘K buscar · ⌘⇧F modo foco'
+    const text = '⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco'
     expect(line.textContent).toBe(text)
     expect(line.title).toBe(text)
     // Under the composer.
