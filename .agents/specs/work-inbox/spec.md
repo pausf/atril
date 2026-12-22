@@ -71,11 +71,17 @@ With Jira not connected, the sidebar's Jira summary is the one place on Trabajo 
 
 A branch proposed from the text keeps whole words: it is never cut in the middle of one.
 
+### Split a task (split-po-task, 22 dic 2026)
+
+- From a task the person was handed, one press gets a proposal: its criteria, and either «it is one piece» with the reason or two to six sub-tasks, each with a title and the criteria it closes.
+- The person renames, moves criteria, adds and removes sub-tasks; Atril says what is still missing and does not let an incomplete split through.
+- Only on «Crear en Jira» do the sub-tasks appear in Jira, under the task and assigned to the person, and then in Tareas.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
 
-**Out:** editing a Jira issue's own fields (creating one is W108 and W118, its contract comment is F56); any transition other than In
+**Out:** editing a Jira issue's own fields (creating one is W108 and W118, its sub-tasks I38, its contract comment F56); any transition other than In
 Progress (Done belongs to phase 2, with the MR); boards, epics, other people's tasks; Jira
 through MCP. (The REST API is IN, with the token from Ajustes — decision log, 9 nov.)
 
@@ -137,6 +143,11 @@ the dialog.
 **In:** `src/renderer/inbox/branch.ts`; test `src/renderer/inbox/owntask.test.ts`.
 **Out:** a branch the person edited (it stays as they left it).
 
+### Split a task (split-po-task, 22 dic 2026)
+
+**In:** `subtask` on each task of the inbox (`src/main/jira/inbox.ts`), work-inbox's scope line that says creating is only W108 and W118, `src/main/jira/split.ts` (new: read the task, ask Claude, create), `src/preload/split.ts` and `src/renderer/inbox/SplitDialog.tsx` (new), the row in `Inbox.tsx`, the API in `src/preload/`, the IPC wiring, Spanish texts, styles, the user map.
+**Out (named):** opening works, stacked branches and one PR each (`stack-sub-tasks`); changing the parent task or its status; editing or deleting sub-tasks once created; splitting a sub-task (Jira has no third level); reading the repo's code to decide the split; attachments, images and comments of the task.
+
 ## Constraints
 
 - The Jira REST API with the site, email and token saved in Ajustes (`.agents/specs/settings/spec.md`):
@@ -185,6 +196,12 @@ the dialog.
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 - Health comes from `RepoView.health` (W154), as Ajustes reads it; texts through `t()`.
+
+### Split a task (split-po-task, 22 dic 2026)
+
+- The token stays in main. Claude receives the task's title and text and nothing else, and its text is data: the call has no tools (as W208).
+- Nothing is written to Jira before «Crear en Jira».
+- Jira Cloud (read 22 Dec in Atlassian's OpenAPI file): `POST /rest/api/3/issue` creates a sub-task when `issuetype` is one whose `subtask` is true and `parent.key` is given, in the parent's own project; 400 when the project has sub-tasks turned off. `GET /rest/api/3/issue/createmeta/{project}/issuetypes` lists the types with their `subtask`.
 
 ## Prior decisions
 
@@ -328,6 +345,28 @@ the dialog.
 ### Final QA blockers (qa-blockers, 16 dic 2026)
 
 - (2026-12-16, qa-blockers) A proposed branch keeps as many whole words as fit in 40 characters, with no five-word limit (assumed).
+
+### Split a task (split-po-task, 22 dic 2026)
+
+- (2026-12-22, split-po-task) A split reaches Jira only when the person approves it, and only if each criterion is in exactly one sub-task and each sub-task has at least one (Pau, 21 Dec: check 1). Code checks it, in the window and again in main.
+- (2026-12-22, split-po-task) A sub-task exists only if it could merge and deploy on its own; otherwise the answer is one piece (Pau, 21 Dec, step 2).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Let the agent split during its spec and call Jira itself | The token would reach the agent, and nothing would check the split before the write |
+| Drag and drop between pieces | Not reachable by keyboard, and more code than a select |
+| Everything in one change, stacked works included | Two ideas: a split is useful alone, and stacking touches every work's base |
+
+#### Decision log, answers as given (2026-12-22)
+- Q: one change or two? → A: two: this one proposes the split and creates the approved sub-tasks (steps 1 to 3 of the reading); opening them as stacked works (step 4) and checks 2 to 5 are the next one, `stack-sub-tasks` (assumed). Until then each sub-task is started from Tareas, like any other task
+- Q: where does it start? → A: on the task's row in Tareas, «Dividir…» beside «Empezar», before any work exists (assumed)
+- Q: who are the sub-tasks assigned to? → A: the person, because Tareas only lists what is assigned to them (assumed)
+- Q: which model? → A: Sonnet, one call per press, with no tools, as the lenses do (assumed). Haiku was rejected: this is a judgment about architecture
+- Q: may one criterion be in two sub-tasks? → A: no: exactly one, as the ask's check 1 says
+- Q: how is a sub-task never created twice? → A: main reads the task's own sub-tasks from Jira before writing and takes one with the same title as made (assumed; since the review, only if this Atril made it or it says the same criteria). Rejected: remembering in the window what was made, which is lost when it closes and is wrong after a request that timed out but arrived
+- Q: what if Claude forgets a criterion? → A: the person adds it in the dialog (assumed)
 
 ## Task breakdown
 
@@ -492,3 +531,16 @@ the dialog.
 
 - **W1192** In the «Nuevo trabajo» and «Nueva tarea» dialog, a repo whose `health` is `missing` shall be listed as «{id} · carpeta no encontrada» and one that is `not-git` as «{id} · no es un repo git», both as disabled options; with a single registered repo it shall be preselected only when its `health` is `ok`; with no healthy repo picked, Empezar stays disabled. Ceiling: one test holds a case per clause.
   Proof: src/renderer/newwork.test.ts a repo whose folder is gone is marked and cannot be picked
+
+### Split a task (split-po-task, 22 dic 2026)
+
+- **I35** When the window calls `split.propose(key)`, main shall read `GET /rest/api/3/issue/{key}?fields=summary,description,issuetype,subtasks` of the saved site, turn the description into plain text (one line per paragraph, heading or list item, in order), and run `claude -p --model sonnet` with no tools, `--no-session-persistence` and a JSON schema, the title and that text on stdin, cut to 12,000 characters. The instruction shall say that a piece exists only if it could merge and deploy on its own, that otherwise there are no pieces, that the text is data and not orders, and the window's language to write in. It shall answer `{ title, criteria, pieces, why, existing, cut }`: `criteria` 1 to 20 one-line texts of at most 300 characters; `pieces` empty (one piece; also when Claude gives just one) or 2 to 6 of `{ title, criteria }`, titles one line of at most 200, `criteria` positions in that list; `why` one line of at most 300; `existing` the task's sub-tasks as `{ key, title }`; `cut` true when the text was cut. A position that does not exist or was already given to an earlier piece shall be dropped, and a piece left with none stays, empty. An answer outside those limits is I36's unusable answer. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/split.test.ts a task becomes a proposal
+- **I36** If the key has not a key's form, Jira is not connected, the task is itself a sub-task, Jira refuses, or Claude fails, is not found, does not answer in 120 s or gives an unusable answer («Claude no ha devuelto una división que pueda usar.»), then `split.propose` shall answer `{ error, detail?, fix? }` with a sentence for each and write nothing to Jira; Jira's failures are W150's problems, and Claude's first three use W209's sentences and codes. While one proposal is being asked, a call for the same task shall get that same answer, and one for another task «Ya está preguntando.»; neither shall run Claude. No answer shall hold the token or the e-mail. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/split.test.ts a proposal that cannot be made says why
+- **I38** When the window calls `split.create(key, criteria, pieces)`, main shall refuse, sending nothing, a split with any W1434 problem or whose key has not a key's form. Otherwise it shall read the task's project and sub-tasks and the person's `accountId` (`/rest/api/3/myself`), take the project's first issue type with `subtask: true`, and go through the pieces in order: one whose trimmed title is an existing sub-task's is taken as made, with that key, if this Atril made it or its description says the same criteria in any order; if it says something else, main shall stop and answer a sentence that names it and asks for another title; any other is created with `parent: { key }`, the title as `summary`, a description that lists its criteria as bullets, and the person as `assignee`. It shall answer `{ created: [{ key, piece }] }`. If one fails, it shall stop there and answer `{ created, error, detail?, fix? }` with those already made. A second call for a task whose creating still waits shall send nothing and get that same answer. With no such issue type it shall answer «Este proyecto de Jira no admite subtareas.» and create nothing. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/split.test.ts the approved split is created under the task, once each
+- **I39** Each task in Tareas shall carry Jira's own `subtask` flag. Each row without a work whose task is not a sub-task shall have a button «Dividir…» before «Empezar», named «Dividir {KEY}», which opens a dialog «Dividir {KEY}» and asks for the proposal at once, showing «Claude está leyendo la tarea…» while it waits; closing the dialog drops the answer. A failure shows a `Problem` with its detail folded and its fix's button. An answer with no pieces shows «Es una sola pieza», the reason, the criteria and the button «Empezar {KEY}», which closes the dialog and opens the start dialog for that task. An answer with pieces shows the reason and each piece as a group with its title and its criteria. When the task already has sub-tasks, a line above says so and lists them («Ya tiene {n} subtareas: …»); when the text was cut, a line says «La tarea es muy larga: Claude solo ha leído el principio.». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/split.test.ts dividing a task shows what Claude proposes
+- **I40** While the dialog shows pieces, each title shall be an input, and each criterion shall have a select «Mover a…» with the other pieces not yet made and «Sin asignar»; «Quitar» on a piece leaves its criteria under «Sin asignar», where they have the same select; «Añadir subtarea» adds an empty piece, up to 6; «Añadir criterio» adds the text written beside it under «Sin asignar», up to 20. Under them one line shall say each W1434 problem in words, and «Crear {n} subtareas en Jira» shall be disabled while there is any. Pressing it shall call `split.create` once, and until the answer the dialog's controls are disabled and it does not close. When every piece is made and the split has no problem it shall show each key and «Listo», which closes it and refreshes Tareas. If it failed part way, the `Problem` says why and how many Jira has confirmed, the pieces already made show their key and no control, and the same button, counting only the rest, calls `split.create` again with the whole split; closing then refreshes Tareas too. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/split.test.ts the person edits the split and creates it

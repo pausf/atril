@@ -692,6 +692,10 @@ No test file of the two is the `slow` project's floor any more, and the numbers 
 - The shortcuts fit on one line at 1440×900.
 - Skills writes its token count as the window's language does («15.428»).
 
+### Split a task (split-po-task, 22 dic 2026)
+
+One rule says when a split is complete, and the window and main both read it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1483,6 +1487,10 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 **In:** `TopBar.tsx`, `App.tsx`, `NextUpStrip.tsx`, `Shortcuts.tsx`, `qa/QaScreen.tsx`, `skills/Skills.tsx` (the token count), `styles.css`, Spanish texts, the tour's and the user map's words for the strip.
 **Out (named):** N1's order; ⌘↩ on other screens; new palettes or tokens; the Settings and MR layouts; a badge on the rail.
 
+### Split a task (split-po-task, 22 dic 2026)
+
+**In:** `src/preload/split.ts`. **Out (named):** everything else of the split, which is work-inbox's.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2072,6 +2080,10 @@ Texts through `t()`.
 
 - The bar drags the window: every control in it needs `-webkit-app-region: no-drag`.
 - «Up next» never wraps (W762); at 900 px it shares the bar with the tools and session chips.
+
+### Split a task (split-po-task, 22 dic 2026)
+
+- Pure: no DOM, no Node, no `t()`; the window puts the words.
 
 ## Prior decisions
 
@@ -5269,6 +5281,10 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: which buttons? → A: the shared `.refresh` rule and nothing else: Tasks, MR, Libretto and Notices use it, and the `.btn` of QA, Settings and Skills already reads as a button (assumed)
 - Q: approach? → A: `TopBar` takes the strip or the focus bar as children (assumed). Rejected: a badge on the rail's Work icon: it says that someone waits, not who, and it is one more click
 
+### Split a task (split-po-task, 22 dic 2026)
+
+- (2026-12-22, split-po-task) The rule lives in `src/preload/`, the one folder both sides may import.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7057,3 +7073,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/qa-screen.test.ts a criterion with nothing to show is one line
 - **W1433** Skills shall write its context token count with the window language's thousands separator.
   Proof: src/renderer/skills/skills.test.tsx the token count reads as a number
+
+### Split a task (split-po-task, 22 dic 2026)
+
+- **W1434** `splitProblems(criteria, pieces)` shall return, in this order: `{ kind: 'loose', at }` with the positions no piece has, `{ kind: 'twice', at }` with the positions more than one piece has, `{ kind: 'empty', at }` with the pieces with no criterion, `{ kind: 'untitled', at }` with the pieces whose trimmed title is empty, `{ kind: 'same', at }` with the pieces whose trimmed title an earlier piece has, and `{ kind: 'few', at: [] }` with fewer than two pieces; each only when it has something, and `[]` for a complete split. Ceiling: one test holds a case per kind.
+  Proof: src/preload/split.test.ts a split is complete only when nothing is loose, repeated, empty or untitled
