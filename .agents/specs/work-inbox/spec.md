@@ -75,7 +75,7 @@ A branch proposed from the text keeps whole words: it is never cut in the middle
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
 
-**Out:** creating, editing or commenting on Jira issues; any transition other than In
+**Out:** editing a Jira issue's own fields (creating one is W108 and W118, its contract comment is F56); any transition other than In
 Progress (Done belongs to phase 2, with the MR); boards, epics, other people's tasks; Jira
 through MCP. (The REST API is IN, with the token from Ajustes — decision log, 9 nov.)
 
