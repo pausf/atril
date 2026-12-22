@@ -110,6 +110,9 @@ None.
 
 ## Checklist
 
-- [ ] «Up next» on every screen, in the top bar · Closes: W1428, W1429, W760
-- [ ] QA's results read at a glance · Closes: W1431, W1432
-- [ ] Secondary buttons, shortcuts and the token count read · Closes: W1430, W822, W1433
+- [x] «Up next» on every screen, in the top bar · Closes: W1428, W1429, W760
+  Evidence: nextup.test.ts red on the old code, then green; real window: the strip shows on the eight screens at 1440 and 960 px, a chip pressed from Settings opens its work, all chips read no-drag · Mutation: App.tsx 7/7, NextUpStrip.tsx 4/4 (floor 80), no survivor
+- [x] QA's results read at a glance · Closes: W1431, W1432
+  Evidence: qa-screen.test.ts red, then green; real window: grey zeros, one line per untested criterion · Mutation: QaScreen.tsx 24/24 (floor 80), no survivor
+- [x] Secondary buttons, shortcuts and the token count read · Closes: W1430, W822, W1433
+  Evidence: screens, workspace and skills tests red, then green; real window: the shortcuts are one line (27 px) at 1440×900 · Mutation: Shortcuts.tsx 15/15, Tour.tsx 6/6 (floor 80), no survivor; Skills.tsx's line makes no mutant
