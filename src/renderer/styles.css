@@ -2496,7 +2496,8 @@ kbd {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
   gap: 8px;
   font-size: 12.5px;
 }

@@ -1341,3 +1341,8 @@ Check: src/main/flow/watch.test.ts «every asked work keeps telling its step unt
 Class: should-fix · sometimes · sticks
 work-reviewer: closing a merged work asked for the other merged ones and closed the selected work's watcher, leaving its panel stale. Same cause and same fix; the list no longer asks for merged works, whose step it does not show.
 Check: src/main/flow/watch.test.ts «every asked work keeps telling its step until it is forgotten»
+
+## 2026-12-22 · calmer-window · 6→7
+Class: should-fix · sometimes · sticks
+Moving a strip into the top bar took its padding away, and `overflow: hidden` then cut the keyboard's focus ring of its buttons: a box that hides its overflow needs 4 px for the ring.
+Check: src/renderer/nextup.test.ts the strip never wraps

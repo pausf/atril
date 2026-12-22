@@ -237,6 +237,8 @@ describe('next up', () => {
 
   it('the strip never wraps', async () => {
     expect(rules('.nextup,\n.focusbar')).toContain('flex-wrap: nowrap')
+    // Room for the keyboard's ring (2px, 2px away) around the buttons.
+    expect(rules('.nextup,\n.focusbar')).toMatch(/overflow: clip;\s+overflow-clip-margin: 4px;/)
     expect(rules('.focusbar .back')).toMatch(/min-width: 0;\s+overflow: hidden;\s+text-overflow: ellipsis;/)
     for (const decl of ['text-overflow: ellipsis', 'min-width: 0', 'max-width:', 'white-space: nowrap', 'overflow: hidden']) expect(rules('.nx')).toContain(decl)
     expect(rules('.nextup > b,\n.nx.count,\n.nextup .more,\n.nextup .hint-key')).toContain('flex-shrink: 0')
