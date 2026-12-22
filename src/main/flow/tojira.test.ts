@@ -125,6 +125,16 @@ describe('contract to Jira', () => {
     expect(other.calls[0]!.method).toBe('POST')
     expect((await readRecords()).map((r) => r.jiraComments)).toEqual([{ old: '5', 'add-x': '12' }, undefined])
 
+    // Pressed again before Jira answers: one comment, the same answer for both.
+    await writeRecords([work()])
+    const twice = jira(ok('14'))
+    const both = publisher(twice.fetchImpl)
+    expect(await Promise.all([both.publish('aaaaaaa1'), both.publish('aaaaaaa1')])).toEqual([{ key: 'WEB-1' }, { key: 'WEB-1' }])
+    expect(twice.calls).toHaveLength(1)
+    await both.publish('aaaaaaa1')
+    expect(twice.calls.map((c) => c.method)).toEqual(['POST', 'PUT'])
+    await writeRecords([work({ jiraComments: { old: '5', 'add-x': '12' } })])
+
     // Jira has it even if the id cannot be kept.
     chmodSync(process.env['ATRIL_HOME']!, 0o500)
     expect(await publisher(jira(ok('13')).fetchImpl).publish('aaaaaaa1')).toEqual({ key: 'WEB-1' })
@@ -135,9 +145,9 @@ describe('contract to Jira', () => {
   it('a contract that cannot be published says why and keeps the record', async () => {
     const quiet = jira(ok('10'))
     const api = publisher(quiet.fetchImpl)
-    expect(await api.publish('aaaaaaa1')).toEqual({ error: 'Este trabajo aún no tiene un cambio de Libretto.' })
+    expect(await api.publish('aaaaaaa1')).toEqual({ error: 'Este trabajo aún no tiene un cambio de Libretto.', fix: 'retry' })
     change('add-x', '# add-x\n')
-    expect(await api.publish('aaaaaaa1')).toEqual({ error: 'El cambio aún no tiene criterios que publicar.' })
+    expect(await api.publish('aaaaaaa1')).toEqual({ error: 'El cambio aún no tiene criterios que publicar.', fix: 'retry' })
     change('add-x')
     expect(await api.publish('zzzzzzz9')).toEqual({ error: 'Este trabajo no tiene tarea de Jira.' })
     for (const jiraKey of [undefined, '../../myself', 'WEB-1/x']) {

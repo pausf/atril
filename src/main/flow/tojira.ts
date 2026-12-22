@@ -44,41 +44,48 @@ export function createToJira(o: {
   fetchImpl?: typeof fetch
 }): { publish(id: string): Promise<ToJiraResult> } {
   const { fetchImpl = fetch } = o
+  const publish = async (id: string): Promise<ToJiraResult> => {
+    const ws = await o.find(id)
+    const key = ws?.jiraKey
+    if (!ws || !key || !KEY_RE.test(key)) return { error: t('This work has no Jira task.') }
+    const docs = await readDocs(ws.path)
+    if (!docs) return { error: t('This work has no Libretto change yet.'), fix: 'retry' }
+    const source = await checklistSource(join(ws.path, '.agents', 'changes', docs.change))
+    const body = contractDoc(docs.change, docs.files, source ? listBoxes(source.text, source.file === 'proposal.md') : [])
+    if (!body) return { error: t('The change has no criteria to publish yet.'), fix: 'retry' }
+    const creds = await o.creds()
+    if (!creds) return { error: t('Connect Jira in Settings.'), fix: 'settings' }
+    try {
+      const send = (method: 'POST' | 'PUT', comment = ''): Promise<Response> =>
+        fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${comment}`, new URL(creds.site.trim()).origin), {
+          method,
+          headers: { Authorization: `Basic ${Buffer.from(`${creds.email}:${creds.token}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body }),
+          signal: AbortSignal.timeout(10_000)
+        })
+      const kept = ws.jiraComments?.[docs.change]
+      let res = kept ? await send('PUT', `/${encodeURIComponent(kept)}`) : await send('POST')
+      // Someone deleted it in Jira.
+      if (kept && res.status === 404) res = await send('POST')
+      if (!res.ok) return netProblem('Jira', { status: res.status })
+      const { id: comment } = (await res.json()) as { id?: unknown }
+      if (typeof comment !== 'string') return { error: t('Jira did not return the comment.') }
+      // Re-read: the list may have changed while Jira answered.
+      const keep = async (): Promise<void> => writeRecords((await readRecords()).map((r) => (r.id === id ? { ...r, jiraComments: { ...r.jiraComments, [docs.change]: comment } } : r)))
+      // Jira has the contract either way; an id that was not kept only means a new comment next time.
+      await keep().catch(() => undefined)
+      return { key }
+    } catch (error) {
+      return netProblem('Jira', { error })
+    }
+  }
+  // A press while another waits, from a panel that was left and opened again, would post a second comment.
+  const waiting = new Map<string, Promise<ToJiraResult>>()
   return {
-    publish: async (id) => {
-      const ws = await o.find(id)
-      const key = ws?.jiraKey
-      if (!ws || !key || !KEY_RE.test(key)) return { error: t('This work has no Jira task.') }
-      const docs = await readDocs(ws.path)
-      if (!docs) return { error: t('This work has no Libretto change yet.') }
-      const source = await checklistSource(join(ws.path, '.agents', 'changes', docs.change))
-      const body = contractDoc(docs.change, docs.files, source ? listBoxes(source.text, source.file === 'proposal.md') : [])
-      if (!body) return { error: t('The change has no criteria to publish yet.') }
-      const creds = await o.creds()
-      if (!creds) return { error: t('Connect Jira in Settings.'), fix: 'settings' }
-      try {
-        const send = (method: 'POST' | 'PUT', comment = ''): Promise<Response> =>
-          fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${comment}`, new URL(creds.site.trim()).origin), {
-            method,
-            headers: { Authorization: `Basic ${Buffer.from(`${creds.email}:${creds.token}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ body }),
-            signal: AbortSignal.timeout(10_000)
-          })
-        const kept = ws.jiraComments?.[docs.change]
-        let res = kept ? await send('PUT', `/${encodeURIComponent(kept)}`) : await send('POST')
-        // Someone deleted it in Jira.
-        if (kept && res.status === 404) res = await send('POST')
-        if (!res.ok) return netProblem('Jira', { status: res.status })
-        const { id: comment } = (await res.json()) as { id?: unknown }
-        if (typeof comment !== 'string') return { error: t('Jira did not return the comment.') }
-        // Re-read: the list may have changed while Jira answered.
-        const keep = async (): Promise<void> => writeRecords((await readRecords()).map((r) => (r.id === id ? { ...r, jiraComments: { ...r.jiraComments, [docs.change]: comment } } : r)))
-        // Jira has the contract either way; an id that was not kept only means a new comment next time.
-        await keep().catch(() => undefined)
-        return { key }
-      } catch (error) {
-        return netProblem('Jira', { error })
-      }
+    publish: (id) => {
+      const now = waiting.get(id) ?? publish(id).finally(() => waiting.delete(id))
+      waiting.set(id, now)
+      return now
     }
   }
 }
