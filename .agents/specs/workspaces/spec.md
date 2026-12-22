@@ -677,6 +677,13 @@ No test file of the two is the `slow` project's floor any more, and the numbers 
 - When opening fails after the folder was made, the undo still removes it.
 - On start, before the first merged-work sweep, every `worktree` work Atril recorded whose folder still exists is locked; works opened before this change are covered.
 
+### Rows readable at a glance (scan-rows, 22 dic 2026)
+
+- With four works in flight at 1440×900, the four rows are whole on screen.
+- The selected row is told apart at a glance, also when it needs you.
+- Each row says its work's step («Build 1/3») and, while it needs you, since when («12 min ago»).
+- The clash line names the file and the branch without being cut, for names of ordinary length.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1457,6 +1464,12 @@ Out:
 - any UI for the lock;
 - changing Libretto's `worktree-cleanup`: it already refuses locked folders.
 
+### Rows readable at a glance (scan-rows, 22 dic 2026)
+
+**In:** `WorkspaceList.tsx`, `Sidebar.tsx`, the compact line of `AgentCard.tsx`, their rules in `styles.css`, `since` on `AgentWait`, the Spanish texts, `.agents/user-map.md`.
+Also, found while building: `pnpm mutate` skips the Spanish catalog (first half of the queued `mutate-skips-data`) and vitest ignores `bocetos/`, whose nested worktrees ran their own tests in our gate; Testing Library waits 5 s instead of 1, since a busy Mac made whole-App tests fail with nothing wrong.
+**Out (named):** sorting rows by urgency (W224 fixes the order on purpose); the cards of «All agents»; the criterion-ids line (W311); the strip «Up next»; a density setting; a limit of works at once.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2035,6 +2048,12 @@ Texts through `t()`.
 - git ≥ 2.35 for `worktree add --lock --reason` (Atril's doctor already requires a working git; this Mac has 2.49).
 - `git worktree remove` on a locked folder needs `-f -f`, which Atril never passes; `git worktree prune` skips locked entries. Both are why every removal path unlocks first.
 - Atril runs git with its default English messages; «already locked» and «not locked» are git's wording.
+
+### Rows readable at a glance (scan-rows, 22 dic 2026)
+
+- The row is one `<button>`; the close action stays outside it, in the same `.ws-card` (W702).
+- Colours only as tokens; texts through `t()`.
+- jsdom has no layout: rules are read from `styles.css`, and the fit is measured in the real window.
 
 ## Prior decisions
 
@@ -5193,6 +5212,27 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: the start-up lock pass and the start-up merged sweep — order? → A: the pass first, then the first sweep, chained in `createClosing` (assumed, cold review)
 - Q: the stop before code → A: carried into phase 6 by /libretto-attacca; the fresh reader's findings acted on are listed under its review below (assumed)
 
+### Rows readable at a glance (scan-rows, 22 dic 2026)
+
+- (2026-12-22, scan-rows) «Close work…» shows only on the selected row and on stopped or merged ones; the button is in every row's markup, hidden by CSS on the rest, so the keyboard reaches it by selecting the row first (assumed).
+- (2026-12-22, scan-rows) The waiting time is the hook's `at`, which the idle reminder keeps (W195), so it counts from the question and not from the reminder.
+- (2026-12-22, scan-rows) The clash line shows only the file's name and the branch without its prefix; two files called `index.ts` read the same, and the title tells them apart. If that confuses, add the parent folder.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A dense mode with a switch | Two layouts and a setting to maintain; the default would still fail |
+| «Close work…» on hover | It covers «Reply ›» or shifts the rows under the pointer |
+| Raising the selected border's specificity | It would drop the amber left border W802 asks for |
+
+#### Decision log, answers as given (2026-12-22)
+- Q: which improvement first? → A: the sidebar rows: they are the goal (3 works at once) and every work passes through them (assumed; if wrong, the next change is another one, nothing is lost)
+- Q: where does the waiting time go? → A: on the step's line, at the right, only while the work needs you; inside the «Asks you something · Reply ›» line it would push «Reply ›» out (assumed)
+- Q: when does «Close work…» show? → A: on the selected row, and always on a stopped or merged one, where closing is the usual next action. On hover it would cover «Reply ›» or move the rows under the pointer (assumed; if wrong, one CSS rule)
+- Q: what does the clash line drop to fit? → A: the folder of the file and the prefix of the branch: «Clashes in date.ts +2 · holiday-calendar»; the whole names stay in the title (assumed; the first try kept the branch whole and the real window still cut it)
+- Q: approach? → A: change the row in place, with the hooks «All agents» already uses (assumed). Rejected: a second, dense list mode with a switch: two layouts to keep, and a setting nobody asked for
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5941,7 +5981,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/radar.test.ts two works on one file collide and nothing else does
 - **W167** While nothing counted (F46) changed in any workspace, asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
   Proof: src/main/radar.test.ts the radar costs nothing while nothing changes
-- **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes with {branch} in {file}» for the first collision with files and its first file, followed by « and {n} more» where n is the total of files across all its collisions minus one, with every «{branch}: {file}» as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
+- **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding row says with whom and where
   Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
 ### Lessons for every agent (lessons-first, 11 nov 2026)
@@ -6431,9 +6471,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/stopped.test.ts a stopped row reads as stopped
 - **W701** While a work is stopped, its «Todos» card (W81) shall show the same «… cortados» text with the class `cut` in place of the running count, and its last activity as «Lo último: {text}» followed by its age; a live card in the same test keeps «{n} subagentes» and the bare text. One test holds a case per clause.
   Proof: src/renderer/stopped.test.ts a stopped card reads as stopped
-- **W702** Each workspace row shall hold its close action as a `<button>` inside the same bordered `.ws-card` element as the row's button, after it, showing «Cerrar trabajo…» while the workspace's `alive` is true and «Cerrar trabajo» while it is false, with the accessible name «Cerrar trabajo {branch}» in both; no button named «Quitar» or «Quitar {branch}» shall remain in a workspace row. One test holds a case per clause.
+- **W702** Each workspace row shall hold in its markup its close action as a `<button>` inside the same bordered `.ws-card` element as the row's button, after it, whose text is «Cerrar trabajo…» while the workspace's `alive` is true and «Cerrar trabajo» while it is false, with the accessible name «Cerrar trabajo {branch}» in both (when it is visible is W1423's); no button named «Quitar» or «Quitar {branch}» shall remain in a workspace row. One test holds a case per clause.
   Proof: src/renderer/closework.test.ts the close action sits inside the card
-
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
 - **W720** While no Jira token is saved, while the status is being read, or if reading it fails, the top bar shall show no session chip; with a token it shall show the account, with its avatar or initials and its «Jira» tag, and open Ajustes on click. (The one «Jira: sin conectar» is the sidebar's, I12.) Ceiling: one test holds both states.
@@ -6871,7 +6910,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Mutation testing (mutation-testing, 17 dic 2026)
 
-- **W1315** When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
+- **W1315** When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`, nor the Spanish catalog `i18n-es.ts`) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
   Proof: scripts/mutate.test.ts only the changed source lines are mutated
 - **W1316** After a run, each mutated file whose score is under 80%, or that has a surviving or uncovered mutant not matched by an allowlist line on file, mutator and replacement, shall fail the command (non-zero) with its score, the floor and, per unjustified mutant, the line to add and where it is.
   Proof: scripts/mutate.test.ts a file under the floor or with an unjustified survivor fails
@@ -6941,3 +6980,19 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/cleanup.test.ts works opened before the lock are locked at start
 - **W1421** When Atril locks works at start, it shall run no git command for an in-place or review record, and shall leave a worktree it has no record of unlocked.
   Proof: src/main/workspaces.test.ts the start lock leaves other folders alone
+
+### Rows readable at a glance (scan-rows, 22 dic 2026)
+
+- **W1422** The selected row's card shall carry a ring (`box-shadow: 0 0 0 1px var(--text)`) that no rule of `.ws-item.asks .ws-card` overrides, over the amber left border of W802.
+  Proof: src/renderer/rows.test.ts the selected row keeps its ring while it needs you
+- **W1423** `styles.css` shall give `.ws-close` `display: none` inside a `.ws-card` whose `.ws-row` is not pressed, unless that `.ws-card` has the class `over`; a work's `.ws-card` shall carry `over` exactly while the work is stopped (W700) or merged. Ceiling: jsdom loads no stylesheet; the test reads the rule and the class, and the drive reads which buttons are visible.
+  Proof: src/renderer/rows.test.ts close shows on the selected row and on works that are over
+- **W1424** While a work is not merged and its flow is known and is not `sin-libretto`, its row shall show under the repo line its step's name and, when it has a checklist, «{closed}/{total}», in one `.ws-stage`; otherwise no `.ws-stage`.
+  Proof: src/renderer/rows.test.ts a row says its step and how far it is
+- **W1425** `waitOf` shall answer `since`, the state file's `at` in seconds, when that is a number, and no `since` otherwise. While a not merged work needs the person, its wait has `since` and not every question of the call is answered, its row shall show in one `.ws-wait` how long ago that was («now», «{n} min ago», «{n} h ago», «{n} d ago»), updated every 30 s.
+  Proof: src/main/status-answers.test.ts a wait says since when
+  Proof: src/renderer/rows.test.ts a row that needs you says since when
+- **W1427** When the window asks main for a work's step, main shall answer it and send every later change of it, whichever other works are asked for or selected after, until that work is closed or forgotten.
+  Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
+- **W1426** `styles.css` shall give `.ws-branch` the whole first line of the row (`grid-column: 1 / -1`) and put its state on the second (`.ws-row > .state`, `grid-row: 2`), and «Work in progress» shall show no introductory sentence (`p.lead`) under its title; W145's damaged-file message stays. Ceiling: that four rows fit at 1440×900 is measured in the real window.
+  Proof: src/renderer/rows.test.ts the branch has the first line and the rows start at once
