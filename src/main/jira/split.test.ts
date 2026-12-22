@@ -178,15 +178,15 @@ describe('split a task', () => {
     expect(posts(other.calls)).toEqual([])
 
     // Already in Jira: taken as made. Types may come under `values`.
-    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se pagan', 'Se venden'), [POST]: { key: 'WEB-9' } })
-    expect(await b.api.create('WEB-1', criteria, [{ title: 'Vender', criteria: [0, 1] }, pieces[1]!])).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
+    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se pagan', 'Caducan', 'Se venden'), [POST]: { key: 'WEB-9' } })
+    expect(await b.api.create('WEB-1', [...criteria, 'Caducan'], [{ title: 'Vender', criteria: [0, 1, 3] }, pieces[1]!])).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
     expect(posts(b.calls).map((f) => f['summary'])).toEqual(['Canjear'])
 
     // Part way: what was made, and why it stopped.
     const c = make({ ...base, [POST]: [{ key: 'WEB-8' }, 400] })
     expect(await c.api.create('WEB-1', criteria, pieces)).toEqual({ created: [{ key: 'WEB-8', piece: 0 }], error: expect.any(String), detail: expect.stringContaining('400'), fix: 'retry' })
     expect(await make({ ...base, [POST]: {} }).api.create('WEB-1', criteria, pieces)).toEqual({ created: [], error: 'Jira no devolvió la clave.' })
-    expect(await make({ ...base, [TYPES]: { issueTypes: [{ id: '1', subtask: false }] } }).api.create('WEB-1', criteria, pieces)).toEqual({ created: [], error: 'Este proyecto de Jira no admite subtareas.' })
+    for (const types of [{ issueTypes: [{ id: '1', subtask: false }] }, {}]) expect(await make({ ...base, [TYPES]: types }).api.create('WEB-1', criteria, pieces)).toEqual({ created: [], error: 'Este proyecto de Jira no admite subtareas.' })
     const down = await make({ ...base, [ME]: new TypeError(CREDS.token) }).api.create('WEB-1', criteria, pieces)
     expect(down).toMatchObject({ created: [], fix: 'retry' })
     expect(JSON.stringify(down)).not.toContain(CREDS.token)

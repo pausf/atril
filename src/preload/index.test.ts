@@ -1,4 +1,4 @@
-import { beforeAll, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import type { AtrilApi } from './api'
 
 const { exposed, invoke } = vi.hoisted(() => ({ exposed: {} as Record<string, unknown>, invoke: vi.fn(async () => undefined) }))
@@ -8,7 +8,11 @@ vi.mock('electron', () => ({
   webUtils: {}
 }))
 
-beforeAll(() => import('./index'))
+// Read again for each test: its channels are built once, when it loads.
+beforeEach(async () => {
+  vi.resetModules()
+  await import('./index')
+})
 const atril = (): AtrilApi => exposed['atril'] as AtrilApi
 
 it('publishing the contract asks main for that work', async () => {

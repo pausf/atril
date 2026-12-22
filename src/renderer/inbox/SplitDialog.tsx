@@ -70,7 +70,7 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
   const create = async (): Promise<void> => {
     setBusy(true)
     // The pressed button is disabled now: without this the keyboard is left outside the dialog.
-    box.current?.focus()
+    box.current!.focus()
     setFailed(null)
     const r: SplitCreated = await window.atril.split
       .create(key, criteria, pieces.map(({ title, criteria: own }) => ({ title, criteria: own })))
