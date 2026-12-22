@@ -79,7 +79,7 @@ export async function watchFlow(o: Options): Promise<FlowWatcher> {
 
 interface Hub {
   /** W1427: answers its stage and watches it until it is forgotten: the rows, «Todos» and the panel ask for different works at once. */
-  ask(id: string | null): Promise<FlowStage | null>
+  select(id: string | null): Promise<FlowStage | null>
   forget(id: string): void
 }
 
@@ -96,7 +96,7 @@ export function createFlowHub(opts: {
   }
   return {
     forget,
-    async ask(id) {
+    async select(id) {
       const ws = id ? await opts.find(id) : undefined
       if (!id || !ws) return null
       if (!open.has(id)) {

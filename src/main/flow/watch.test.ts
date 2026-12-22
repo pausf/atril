@@ -73,7 +73,7 @@ describe('createFlowHub', () => {
     const hub = createFlowHub({ run, find: async (id) => works[id], emit: (id, s) => told[id]!.push(s) })
     try {
       // The rows ask for every work; then the person opens one, and then none.
-      for (const id of ['a', 'b', 'a', null]) await hub.ask(id)
+      for (const id of ['a', 'b', 'a', null]) await hub.select(id)
       for (const id of ['a', 'b']) await untilWatched(works[id]!.dir, () => told[id]!.length, undefined, 700)
       const done = (id: string): FlowStage | undefined => told[id]!.find((s) => s.stage === 'terminado')
       writeFileSync(join(works['b']!.dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n')

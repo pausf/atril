@@ -62,6 +62,7 @@ describe('rows read at a glance', () => {
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), { ...workspace('aaaaaaa4', 'PF-4'), merged: true }, workspace('aaaaaaa5', 'PF-5')],
       flows
     })
+    const get = vi.spyOn(window.atril.flow, 'get')
     render(createElement(App))
     await screen.findByText('PF-3')
     await waitFor(() => expect(text('PF-1', '.ws-stage')).toBe('Construir 1/3'))
@@ -69,6 +70,9 @@ describe('rows read at a glance', () => {
     expect(text('PF-3', '.ws-stage')).toBeUndefined()
     expect(text('PF-4', '.ws-stage')).toBeUndefined()
     expect(text('PF-5', '.ws-stage')).toBeUndefined()
+    // A merged work shows no step, so main is not asked to watch it.
+    expect(get).toHaveBeenCalledWith('aaaaaaa5')
+    expect(get).not.toHaveBeenCalledWith('aaaaaaa4')
   })
 
   it('a row that needs you says since when', async () => {
