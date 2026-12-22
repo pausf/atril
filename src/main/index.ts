@@ -801,7 +801,7 @@ app.whenReady().then(async () => {
     shell.showItemInFolder(abs)
     return true
   })
-  ipcMain.handle('atril:flow:get', (_e, id: string | null) => flow.select(id))
+  ipcMain.handle('atril:flow:get', (_e, id: string | null) => flow.ask(id))
   ipcMain.handle('atril:flow:docs', async (_e, id: string) => {
     const ws = await flowWorkspace(id, run)
     return ws ? readDocs(ws.path) : null

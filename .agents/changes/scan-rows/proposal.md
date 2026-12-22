@@ -36,7 +36,7 @@ A review of the real app with four seeded works (one asking, one wanting permiss
 ## Scope boundaries
 
 **In:** `WorkspaceList.tsx`, `Sidebar.tsx`, the compact line of `AgentCard.tsx`, their rules in `styles.css`, `since` on `AgentWait`, the Spanish texts, `.agents/user-map.md`.
-Also, found while building: `pnpm mutate` skips the Spanish catalog (first half of the queued `mutate-skips-data`) and vitest ignores `bocetos/`, whose nested worktrees ran their own tests in our gate.
+Also, found while building: `pnpm mutate` skips the Spanish catalog (first half of the queued `mutate-skips-data`) and vitest ignores `bocetos/`, whose nested worktrees ran their own tests in our gate; Testing Library waits 5 s instead of 1, since a busy Mac made whole-App tests fail with nothing wrong.
 **Out (named):** sorting rows by urgency (W224 fixes the order on purpose); the cards of «All agents»; the criterion-ids line (W311); the strip «Up next»; a density setting; a limit of works at once.
 
 ## Constraints
@@ -73,6 +73,8 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 - **W168** (amended) A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
   Proof: src/renderer/radar.test.ts a colliding row says with whom and where
   Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
+- **W1427** When the window asks main for a work's step, main shall answer it and send every later change of it, whichever other works are asked for or selected after, until that work is closed or forgotten.
+  Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
 - **W1315** (amended) When `pnpm mutate` runs with no files, it shall mutate only non-test `.ts`/`.tsx` files under `src` (not `*.d.ts`, `mockApi.ts`, `test-helpers.ts`, nor the Spanish catalog `i18n-es.ts`) that still exist, and in them only the lines changed since the merge-base of `HEAD` with `origin/main` (else `main`; with `--base <ref>`, that ref), committed or not; untracked files whole; with `--whole`, the changed files whole; with files named, those files whole.
   Proof: scripts/mutate.test.ts only the changed source lines are mutated
 - **W1426** `styles.css` shall give `.ws-branch` the whole first line of the row (`grid-column: 1 / -1`) and put its state on the second (`.ws-row > .state`, `grid-row: 2`), and «Work in progress» shall show no introductory sentence (`p.lead`) under its title; W145's damaged-file message stays. Ceiling: that four rows fit at 1440×900 is measured in the real window.
@@ -107,7 +109,7 @@ React 19 and one `styles.css`. `useFlows` (`agents.ts`) and `stagesOf` already f
 
 | Risk | What catches it |
 |---|---|
-| `useFlows` asks main for every work from launch, not only in «All agents» | One `flow.get` per work, then pushes; the drive measures that rows paint as before |
+| `useFlows` asks main for every work from launch, not only in «All agents» | One `flow.get` per work, then pushes. Main closed every other watcher on each ask, so rows froze (found by the work review; «All agents» had it already): W1427 |
 | Someone does not find «Close work…» | It shows on the selected row, which is one click away; stopped and merged rows always show it |
 
 ### Validation and rollback
@@ -122,8 +124,8 @@ None.
 
 - [x] The selected row stands out while it needs you, the close action shows only where it is used, and the branch has its line · Closes: W1422, W1423, W702, W1426
   Evidence: rows.test.ts red, then green; real window at 1440×900 with four works: the last row ends at 806 of 855 px, the selected amber row has its ring, one close button visible · Mutation: 97.6% (41/42, floor 80), WorkspaceList.tsx:174 optional chaining, equivalent
-- [x] The row says its step and since when it waits · Closes: W1424, W1425
-  Evidence: rows.test.ts and status-answers.test.ts red, then green; seen «Construir 1/3» and «hace 12 min» in the real window · Mutation: 94.7% (18/19, floor 80), AgentCard.tsx constant effect deps, equivalent
+- [x] The row says its step and since when it waits · Closes: W1424, W1425, W1427
+  Evidence: rows.test.ts and status-answers.test.ts and watch.test.ts red, then green; seen «Construir 1/3» and «hace 12 min» in the real window · Mutation: 94.7% (18/19, floor 80), AgentCard.tsx constant effect deps, equivalent
 - [x] The clash line fits · Closes: W168
   Evidence: radar.test.ts red, then green; no clash line cut in the real window · Mutation: in WorkspaceList.tsx, above
 - [x] The gates measure this repo's logic only · Closes: W1315

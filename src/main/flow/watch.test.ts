@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { FlowStage } from '../../preload/api'
 import { run } from '../run'
 import { cleanTmp, git, tmp, untilWatched } from '../test-helpers'
-import { watchFlow, type FlowWatcher } from './watch'
+import { createFlowHub, watchFlow, type FlowWatcher } from './watch'
 
 let watcher: FlowWatcher | undefined
 afterEach(() => {
@@ -55,5 +55,39 @@ describe('watchFlow', () => {
     const took = await until(() => got, 1500)
     expect(got).toMatchObject({ stage: 'entrada', change: 'c' })
     expect(took).toBeLessThan(1000)
+  })
+})
+
+describe('createFlowHub', () => {
+  it('every asked work keeps telling its step until it is forgotten', async () => {
+    const works = Object.fromEntries(
+      ['a', 'b'].map((id) => {
+        const { path, base } = repo()
+        const dir = join(path, '.agents', 'changes', 'c')
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(join(dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [ ] a\n')
+        return [id, { path, baseCommit: base, dir }]
+      })
+    )
+    const told: Record<string, FlowStage[]> = { a: [], b: [] }
+    const hub = createFlowHub({ run, find: async (id) => works[id], emit: (id, s) => told[id]!.push(s) })
+    try {
+      // The rows ask for every work; then the person opens one, and then none.
+      for (const id of ['a', 'b', 'a', null]) await hub.ask(id)
+      for (const id of ['a', 'b']) await untilWatched(works[id]!.dir, () => told[id]!.length, undefined, 700)
+      const done = (id: string): FlowStage | undefined => told[id]!.find((s) => s.stage === 'terminado')
+      writeFileSync(join(works['b']!.dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n')
+      await until(() => done('b'), 3000)
+      expect(done('b')).toBeDefined()
+
+      hub.forget('a')
+      const before = told['a']!.length
+      writeFileSync(join(works['a']!.dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n')
+      await new Promise((r) => setTimeout(r, 1200))
+      expect(told['a']).toHaveLength(before)
+    } finally {
+      hub.forget('a')
+      hub.forget('b')
+    }
   })
 })

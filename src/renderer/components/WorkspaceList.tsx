@@ -93,7 +93,7 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const subs = useSubagents(workspaces.map((w) => w.id))
   const latest = useLatestActivity()
   const STAGES = stagesOf(t)
-  const flows = useFlows(workspaces.map((w) => w.id))
+  const flows = useFlows(workspaces.filter((w) => !w.merged).map((w) => w.id))
   const [asking, markAsking] = useAsking()
   const radar = useRadar()
   const contexts = useContextReadings(workspaces.map((w) => w.id))
