@@ -1345,4 +1345,4 @@ Check: src/main/flow/watch.test.ts «every asked work keeps telling its step unt
 ## 2026-12-22 · calmer-window · 6→7
 Class: should-fix · sometimes · sticks
 Moving a strip into the top bar took its padding away, and `overflow: hidden` then cut the keyboard's focus ring of its buttons: a box that hides its overflow needs 4 px for the ring.
-Check: src/renderer/nextup.test.ts the strip never wraps
+Check: src/renderer/nextup.test.ts «the strip never wraps»

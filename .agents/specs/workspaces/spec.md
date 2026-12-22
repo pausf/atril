@@ -6915,7 +6915,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/rules.test.ts every lesson names a check that exists
   Proof: src/main/rules.test.ts a lesson with no check or a dead one is refused
 - **W1301** Every `Proof:` line in `.agents/specs/*/spec.md` and `.agents/changes/*/proposal.md` shall cite, per item joined by `;`, a file that exists and a test name that appears verbatim in it; no `it(`/`test(` name in `src` or `scripts` shall be written with an escaped apostrophe (`\'`).
-  Proof: src/main/rules.test.ts every proof names a test that exists; src/main/rules.test.ts no test name escapes an apostrophe
+  Proof: src/main/rules.test.ts every proof names a test that exists
+  Proof: src/main/rules.test.ts no test name escapes an apostrophe
 - **W1302** `.agents/user-map.md` shall name in backticks every screen id of `src/renderer/components/Rail.tsx`, every view name compared as `v === '…'` in a renderer file that calls `snapshotView()`, and every literal `accelerator` of `src/main/menu.ts` (the templated `CmdOrCtrl+${i + 1}` is not a literal); a missing one shall fail naming it.
   Proof: src/renderer/usermap.test.ts the user map names every screen, view and shortcut
 - **W1303** `.githooks/commit-msg` shall refuse (non-zero, saying why) a message whose first line is not `<type>[(scope)][!]: <text>` with type one of feat fix docs style refactor perf test build ci chore revert merge, unless it starts with git's own `Merge `, `Revert "`, `fixup! ` or `squash! `; and any message holding a `Co-Authored-By:` line or `Generated with` followed by `Claude` on the same line, case-insensitive, ignoring lines that start with `#`; it shall accept the rest, and a real `git commit` shall run it.
@@ -6944,7 +6945,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 ### Flaky tests (flaky-tests, 17 dic 2026)
 
 - **W1314** When a menu action of any kind arrives after a render has committed to the DOM and before React has run that render's passive effects, the App shall handle it against that render's state (a ⌘1 with the rows on screen opens the first row); the App shall subscribe to menu actions once for its life.
-  Proof: src/renderer/focus.test.ts a menu action right after a render reads that render; src/renderer/focus.test.ts the app listens to the menu once for its life
+  Proof: src/renderer/focus.test.ts a menu action right after a render reads that render
+  Proof: src/renderer/focus.test.ts the app listens to the menu once for its life
 
 ### Mutation testing (mutation-testing, 17 dic 2026)
 
@@ -6957,9 +6959,11 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1318** `pnpm test` shall not run Stryker; `pnpm mutate` shall be `node scripts/mutate.mjs`; reports, the incremental file and the sandbox shall live under the git-ignored `.mutation/`; `CLAUDE.md` shall name `pnpm mutate` and the allowlist. Ceiling: one test holds a case per clause.
   Proof: scripts/mutate.test.ts the mutation gate stays out of pnpm test and is a written gate
 - **W1319** `userHome()` shall return `HOME` when it is set and not empty, else the system's home; the tests that stub `HOME` shall pass under vitest's threads pool, as Stryker runs them. Ceiling: one test holds a case per clause.
-  Proof: src/main/paths.test.ts the user home is HOME when set, else the system one; scripts/mutate.test.ts the tests that stub HOME pass in threads, as Stryker runs them
+  Proof: src/main/paths.test.ts the user home is HOME when set, else the system one
+  Proof: scripts/mutate.test.ts the tests that stub HOME pass in threads, as Stryker runs them
 - **W1320** `burst` shall run `fn` `wait` ms after the last call of a burst and at least every `maxWait` ms while calls keep coming, counted from the burst's first call; `cancel` shall drop a pending run and start the next burst afresh. Ceiling: one test holds a case per clause.
-  Proof: src/main/burst.test.ts a burst of pokes runs once, after the quiet wait or the max wait; src/main/burst.test.ts cancel drops a pending run and the next poke waits in full
+  Proof: src/main/burst.test.ts a burst of pokes runs once, after the quiet wait or the max wait
+  Proof: src/main/burst.test.ts cancel drops a pending run and the next poke waits in full
 
 ### Fast gates (fast-gates, 17 dic 2026)
 
@@ -6970,7 +6974,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1323** `node scripts/check.mjs` shall start typecheck (both projects), lint and the `unit` and `slow` test projects as separate steps, all at once (with `--fast`, without `slow`), print each step's name, outcome and seconds, and exit 0 only when every step did; otherwise exit 1 naming each failed step and showing its output. Ceiling: one test holds a case per clause.
   Proof: scripts/check.test.ts the checks run side by side and a red one fails the whole
 - **W1324** A test that starts a folder watcher and then writes what it must see shall first write a probe until the watcher reacts (at most 5 s) — a file in that folder, removed afterwards, or the caller's `poke` when the watcher reacts only to a domain change — written every 100 ms or the caller's period when the watcher debounces, then let its burst settle.
-  Proof: src/main/activity.test.ts a burst of activity writes refreshes once; src/main/status.test.ts a burst of hook writes refreshes once; src/main/status-lifecycle.test.ts a pause drops the stuck line from the feed without a hook event; src/main/flow/watch.test.ts file change updates the stage
+  Proof: src/main/activity.test.ts a burst of activity writes refreshes once
+  Proof: src/main/status.test.ts a burst of hook writes refreshes once
+  Proof: src/main/status-lifecycle.test.ts a pause drops the stuck line from the feed without a hook event
+  Proof: src/main/flow/watch.test.ts file change updates the stage
 ### Tests leave no tmux server behind (test-teardown, 17 dic 2026)
 
 - **W1325** When a test file calls `tmuxSock()` while `ATRIL_TEST_RUN` names a folder, the helper shall append the returned name to that folder's registry.
@@ -6982,7 +6989,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1329** When a real vitest run with the `slow` project's setup and teardown ends, a server its test started on a `tmuxSock()` name and never killed shall be dead and the run green; if a registered server no file's sweep knew still answers, then the run shall exit non-zero naming it, and the server shall be dead.
   Proof: test/tmux-leaks.test.ts a real run kills what a file forgot and fails on what escaped it
 - **W1328** When a subagents test starts the watcher, it shall wait until the watcher reports a probe workspace's change (at most 5 s, else fail) before writing what it checks, and the watcher shall be closed even when the test fails. Ceiling: the close is structural (`afterEach`), no failing test shows it; the wait was seen red with a watcher armed 1.5 s late.
-  Proof: src/main/subagents.test.ts the subagent list reaches the window; src/main/subagents.test.ts the description comes from the meta file
+  Proof: src/main/subagents.test.ts the subagent list reaches the window
+  Proof: src/main/subagents.test.ts the description comes from the meta file
 
 ### Faster slow tests (faster-slow-tests, 18 dic 2026)
 
