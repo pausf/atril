@@ -10,12 +10,14 @@ export interface BoxItem {
   proof?: BoxProof
 }
 
+const MUTATION = ' · Mutation: '
+
 /** F52: `Evidence: … · Mutation: …`, as the document writes it. */
 function proofOf(raw: string): BoxProof | undefined {
-  const text = raw.trim().replace(/\s+/g, ' ')
-  const cut = text.lastIndexOf(' · Mutation: ')
-  if (cut >= 0) return { evidence: text.slice(0, cut), mutation: text.slice(cut + ' · Mutation: '.length) }
-  return text ? { evidence: text } : undefined
+  const parts = raw.trim().replace(/\s+/g, ' ').split(MUTATION)
+  const mutation = parts.length > 1 ? parts.pop() : undefined
+  const evidence = parts.join(MUTATION)
+  return evidence ? { evidence, ...(mutation && { mutation }) } : undefined
 }
 
 // Libretto's own rule (find-work, Source 1): fences toggle on any ``` line, and in
@@ -42,7 +44,7 @@ export function listBoxes(text: string, isProposal: boolean): BoxItem[] {
     if (isProposal && !listed) continue
     const m = BOX.exec(line)
     if (m) {
-      const item: BoxItem = { text: (m[2] ?? '').trim(), closed: m[1] !== ' ' }
+      const item: BoxItem = { text: m[2]!.trim(), closed: m[1] !== ' ' }
       items.push(item)
       if (item.closed) below.set(item, (open = []))
     } else if (own && /^\s+\S/.test(line)) {

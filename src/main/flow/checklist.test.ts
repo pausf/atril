@@ -35,7 +35,7 @@ describe('readChecklist', () => {
     expect(proofs('- [x] a box that\n  wraps\n  Evidence:   one\n\ttwo  \n    three')).toEqual([{ evidence: 'one two three' }])
     expect(proofs('- [x] a\n  Evidence:\n  below')).toEqual([{ evidence: 'below' }])
     // The lines below a box end at a blank line, a line without indent, a box or a fence.
-    for (const end of ['', 'plain', '- [ ] b', '  - [ ] b', '```', '  ```']) {
+    for (const end of ['', 'plain text', '- [ ] b', '  - [ ] b', '```', '  ```']) {
       expect(proofs(`- [x] a\n  Evidence: yes\n${end}\n  no`)[0], end).toEqual({ evidence: 'yes' })
       expect(proofs(`- [x] a\n${end}\n  Evidence: no`)[0], end).toBeUndefined()
     }
@@ -46,7 +46,8 @@ describe('readChecklist', () => {
     expect(proofs('- [x] a')).toEqual([undefined])
     expect(proofs('- [x] a\n  Evidence:  ')).toEqual([undefined])
     expect(proofs('- [x] a\n  see Evidence: x\nEvidence: x')).toEqual([undefined])
-    // The box's own text is what it was.
+    // The box's own text is what it was, and one with no proof carries no such field.
+    expect(listBoxes('- [x] a  ', false)).toStrictEqual([{ text: 'a', closed: true }])
     expect(listBoxes('- [x] a\n  Evidence: x', false)).toEqual([{ text: 'a', closed: true, proof: { evidence: 'x' } }])
   })
 
