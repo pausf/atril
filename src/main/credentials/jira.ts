@@ -32,3 +32,9 @@ export const jiraSettings = (store: SecretStore, fetchImpl?: typeof fetch) => ({
 
   delete: (): Promise<void> => store.deleteSecret('jira')
 })
+
+/** The saved Jira, or null when there is none, it cannot be read or a part is missing. */
+export async function readJira(store: Pick<SecretStore, 'readSecret'>): Promise<JiraCreds | null> {
+  const c = await store.readSecret('jira').catch(() => null)
+  return c?.['site'] && c['email'] && c['token'] ? (c as unknown as JiraCreds) : null
+}

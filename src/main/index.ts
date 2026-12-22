@@ -42,7 +42,7 @@ import { basename, dirname, join } from 'node:path'
 import { createSecretStore, openKeychain } from './credentials/store'
 import { installCrashHooks } from './crash/hooks'
 import { createCrash, OFFICIAL_REPO } from './crash/send'
-import { jiraSettings } from './credentials/jira'
+import { jiraSettings, readJira } from './credentials/jira'
 import { searchBoards } from './credentials/boards'
 import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
@@ -52,7 +52,7 @@ import { createToJira } from './flow/tojira'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
-import { createSplitter } from './jira/split'
+import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
 import type { Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, StartIssue, StartRequest } from '../preload/api'
 import { createSkill, readSkillFile, saveSkill } from './skills/edit'
@@ -719,13 +719,8 @@ app.whenReady().then(async () => {
     const base = typeof site === 'string' && /^https:\/\//.test(site) ? new URL(site).origin : 'https://gitlab.com'
     if (f === 'gitlab') return shell.openExternal(`${base}/-/user_settings/personal_access_tokens?name=Atril&scopes=api`)
   })
-  const savedJira = async (): Promise<JiraCreds | null> => {
-    const c = await secretStore.readSecret('jira').catch(() => null)
-    return c?.['site'] && c['email'] && c['token'] ? (c as unknown as JiraCreds) : null
-  }
-  const splitter = createSplitter({ run, creds: savedJira })
-  ipcMain.handle('atril:split:propose', (_e, key: unknown) => splitter.propose(key))
-  ipcMain.handle('atril:split:create', (_e, key: unknown, criteria: unknown, pieces: unknown) => splitter.create(key, criteria, pieces))
+  const savedJira = (): Promise<JiraCreds | null> => readJira(secretStore)
+  serveSplit(ipcMain, createSplitter({ run, creds: savedJira }))
   let lastInbox: InboxResult | null = null
   let lastNext: NextItem[] = []
   // Defined below, once the status watcher exists; every path that changes its inputs calls it.

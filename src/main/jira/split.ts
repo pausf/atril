@@ -1,3 +1,4 @@
+import type { IpcMain } from 'electron'
 import type { SplitCreated, SplitError, SplitPiece, SplitProposal } from '../../preload/api'
 import { SPLIT, splitProblems } from '../../preload/split'
 import type { JiraCreds } from '../credentials/check'
@@ -209,4 +210,10 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
       return now
     }
   }
+}
+
+/** The window's two calls. */
+export function serveSplit(ipc: Pick<IpcMain, 'handle'>, splitter: ReturnType<typeof createSplitter>): void {
+  ipc.handle('atril:split:propose', (_e, key: unknown) => splitter.propose(key))
+  ipc.handle('atril:split:create', (_e, key: unknown, criteria: unknown, pieces: unknown) => splitter.create(key, criteria, pieces))
 }

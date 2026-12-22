@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
 import type { Runner } from '../run'
-import { createSplitter } from './split'
+import { createSplitter, serveSplit } from './split'
 
 const CREDS = { site: 'https://acme.atlassian.net/', email: 'ana@acme.test', token: 'tok-123' }
 const BASIC = Buffer.from(`${CREDS.email}:${CREDS.token}`).toString('base64')
@@ -209,5 +209,15 @@ describe('split a task', () => {
     const [x, y] = await Promise.all([d.api.create('WEB-1', criteria, pieces), d.api.create('WEB-1', criteria, pieces)])
     expect(x).toEqual(y)
     expect(posts(d.calls)).toHaveLength(2)
+  })
+
+  it('the window reaches both calls', () => {
+    const served = new Map<string, (...a: unknown[]) => unknown>()
+    const splitter = { propose: vi.fn(), create: vi.fn() }
+    serveSplit({ handle: (channel, answer) => void served.set(channel, answer as never) }, splitter)
+    served.get('atril:split:propose')!({}, 'WEB-1')
+    expect(splitter.propose.mock.calls).toEqual([['WEB-1']])
+    served.get('atril:split:create')!({}, 'WEB-1', ['a'], [])
+    expect(splitter.create.mock.calls).toEqual([['WEB-1', ['a'], []]])
   })
 })
