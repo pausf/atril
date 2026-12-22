@@ -482,22 +482,17 @@ function Shell() {
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check} />
+        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
+          {focused ? (
+            <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
+          ) : (
+            <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
+          )}
+        </TopBar>
         <div className="shell">
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className="work" hidden={screen !== 'work'}>
-            {focused ? (
-              <FocusBar
-                waiting={waiting}
-                back={workspaces.find((w) => w.id === returnTo)}
-                onJump={jump}
-                onBack={() => void goBack()}
-                onExit={exitFocus}
-              />
-            ) : (
-              <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} />
-            )}
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}`}>
               {!focused && (
                 <Sidebar

@@ -5,12 +5,12 @@ import { useT } from '../ui'
 export function Shortcuts() {
   const t = useT()
   const keys: [string, string][] = [
-    ['⌘1…9', t('go to a work')],
-    ['⌘⇧E', t('enlarge the code')],
-    ['⌘J', t('Libretto panel@@shortcut')],
-    ['⌘L', t('sidebar')],
+    ['⌘1…9', t('works@@shortcut')],
+    ['⌘⇧E', t('code@@shortcut')],
+    ['⌘J', t('panel@@shortcut')],
+    ['⌘L', t('list@@shortcut')],
     ['⌘K', t('search')],
-    ['⌘⇧F', t('focus mode')]
+    ['⌘⇧F', t('focus@@shortcut')]
   ]
   return (
     <p className="kbd-line" title={keys.map(([k, l]) => `${k} ${l}`).join(' · ')}>

@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`scan-rows` (W1422–W1427): rows readable at a glance.
+`calmer-window` (W1428–W1433): «Up next» on every screen.
 
 ## Next
 

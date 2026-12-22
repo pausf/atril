@@ -12,6 +12,13 @@ import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
 const repos: RepoView[] = [{ id: 'web', path: '/w', mode: 'worktree', reason: 'worktree: no signal found', health: 'ok' }]
 const rail = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name })
 
+const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+const rules = (selector: string): string => {
+  const start = css.indexOf(`\n${selector} {`)
+  expect(start, selector).toBeGreaterThan(-1)
+  return css.slice(start, css.indexOf('}', start))
+}
+
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
@@ -199,14 +206,40 @@ describe('next up', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('the strip never wraps', async () => {
-    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
-    const rules = (selector: string): string => {
-      const start = css.indexOf(`\n${selector} {`)
-      expect(start, selector).toBeGreaterThan(-1)
-      return css.slice(start, css.indexOf('}', start))
+  it('up next is in the top bar on every screen', async () => {
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'WEB-1', false), workspace('aaaaaaa2', 'WEB-2', false)], nextup: [{ kind: 'agent', id: 'aaaaaaa2' }], repos })
+    render(createElement(App))
+    const user = userEvent.setup()
+    await screen.findByRole('navigation', { name: 'Qué me toca' })
+    for (const name of [/Trabajo/, /Tareas/, /MR/, /Libretto/, /QA/, /Avisos/, /Skills/, /Ajustes/]) {
+      await user.click(rail(name))
+      const strips = screen.getAllByRole('navigation', { name: 'Qué me toca' })
+      expect(strips).toHaveLength(1)
+      expect(strips[0]!.parentElement!.matches('header.bar')).toBe(true)
+      // The hint shows only where ⌘↩ answers (N2).
+      expect(strips[0]!.textContent!.includes('⌘↩')).toBe(['Trabajo', 'Tareas'].some((s) => name.test(s)))
     }
-    expect(rules('.nextup')).toContain('flex-wrap: nowrap')
+    await user.click(screen.getByRole('button', { name: 'WEB-2 te necesita' }))
+    expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page')
+    expect(await screen.findByRole('heading', { name: 'WEB-2' })).toBeTruthy()
+
+    // Focus mode puts its own bar in the same place.
+    await user.click(screen.getByRole('button', { name: 'Modo foco' }))
+    expect(document.querySelector('header.bar > .focusbar')).not.toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Qué me toca' })).toBeNull()
+  })
+
+  it('the strip can be pressed and shrinks inside the bar', () => {
+    expect(rules('.nextup button,\n.focusbar button')).toContain('-webkit-app-region: no-drag')
+    expect(rules('.bar > .nextup,\n.bar > .focusbar')).toMatch(/flex: 1;\s+min-width: 0;/)
+    expect(rules('.bar > .nextup ~ .sp,\n.bar > .focusbar ~ .sp')).toContain('display: none')
+  })
+
+  it('the strip never wraps', async () => {
+    expect(rules('.nextup,\n.focusbar')).toContain('flex-wrap: nowrap')
+    // Room for the keyboard's ring (2px, 2px away) around the buttons.
+    expect(rules('.nextup,\n.focusbar')).toMatch(/overflow: clip;\s+overflow-clip-margin: 4px;/)
+    expect(rules('.focusbar .back')).toMatch(/min-width: 0;\s+overflow: hidden;\s+text-overflow: ellipsis;/)
     for (const decl of ['text-overflow: ellipsis', 'min-width: 0', 'max-width:', 'white-space: nowrap', 'overflow: hidden']) expect(rules('.nx')).toContain(decl)
     expect(rules('.nextup > b,\n.nx.count,\n.nextup .more,\n.nextup .hint-key')).toContain('flex-shrink: 0')
     expect(rules('.nx.count')).toContain('max-width: none')

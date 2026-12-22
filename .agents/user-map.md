@@ -17,7 +17,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 ## Trabajo (`work`)
 
 Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted (hidden) while on other screens so terminals survive.
-- Top strip «Qué me toca» (agents needing you, tasks to start, «⌘↩ siguiente»); in focus mode it is replaced by the focus bar.
+- «Qué me toca» is in the window's top bar, on every screen (agents needing you, tasks to start; «⌘↩ siguiente» on Trabajo and Tareas); in focus mode the focus bar takes its place.
 - Sidebar (see Sidebar), centre `Workspace` (branch title, view switch, focus button, panel button, read-only terminal, composer «Escribe al agente»), right Libretto panel.
 - First launch with no work: «Primeros pasos» card (steps tick themselves; «Ya lo tengo» dismisses).
 - Stopped agent: «Volver a abrir» / «Seguir con más esfuerzo».

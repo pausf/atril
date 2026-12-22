@@ -23,6 +23,13 @@ const head = () => {
 const actions = (h: HTMLElement) => Array.from(h.querySelectorAll('.screen-actions button')).map((b) => b.textContent)
 
 describe('one screen header', () => {
+  it('secondary buttons read as buttons', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const at = css.indexOf('\n.refresh {')
+    const rule = css.slice(at, css.indexOf('}', at))
+    for (const decl of ['  color: var(--text);', 'font-size: 12px', 'padding: 4px 12px']) expect(rule).toContain(decl)
+  })
+
   it('the shared header puts title, count, actions and description in that order', () => {
     const { container } = render(
       createElement(ScreenHeader, { title: 'Tareas', count: 3, lead: 'Lo tuyo.' }, createElement('button', null, 'Actualizar'), createElement('button', null, 'Nueva tarea'))
