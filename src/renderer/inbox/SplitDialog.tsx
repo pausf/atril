@@ -22,8 +22,8 @@ function words(t: T, { kind, at }: SplitProblem): string[] {
       return each((n) => t("Sub-task {n} repeats another's title", { n }))
     case 'few':
       return [t('At least two sub-tasks are needed')]
-    // A criterion only moves here, so it is never in two.
-    case 'twice':
+    // «twice»: a criterion only moves here, so it is never in two.
+    default:
       return []
   }
 }
@@ -69,6 +69,8 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
 
   const create = async (): Promise<void> => {
     setBusy(true)
+    // The pressed button is disabled now: without this the keyboard is left outside the dialog.
+    box.current?.focus()
     setFailed(null)
     const r: SplitCreated = await window.atril.split
       .create(key, criteria, pieces.map(({ title, criteria: own }) => ({ title, criteria: own })))
@@ -106,9 +108,9 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
       )}
     </li>
   )
-  const list = proposal?.existing.map((s) => `${s.key} ${s.title}`).join(', ') ?? ''
+  const list = (proposal?.existing ?? []).map((s) => `${s.key} ${s.title}`).join(', ')
   const several = !!proposal?.pieces.length
-  const finished = made > 0 && made === pieces.length && problems.length === 0
+  const finished = made === pieces.length && problems.length === 0
   const rest = pieces.length - made
 
   return (
@@ -188,7 +190,7 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
             fix={proposal && failed.fix === 'retry' ? undefined : fixLabel(t, failed.fix)}
             onFix={() => {
               if (failed.fix !== 'settings') return void ask()
-              close()
+              // Tareas goes with the dialog, and asks Jira again when it is back.
               ;(nav.openJiraSettings ?? nav.openSettings)()
             }}
             detail={failed.detail ?? ''}

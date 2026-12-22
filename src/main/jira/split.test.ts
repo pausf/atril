@@ -13,6 +13,7 @@ const DESCRIPTION = {
     { type: 'heading', content: [text('Regalos')] },
     para(text('Vender '), text('tarjetas'), { type: 'hardBreak' }, { type: 'mention', attrs: { text: '@eva' } }),
     { type: 'bulletList', content: [{ type: 'listItem', content: [para(text('Se pagan'))] }, { type: 'listItem', content: [para(text('Se canjean'))] }] },
+    { type: 'codeBlock', content: [text('GET /gifts ')] },
     { type: 'rule' },
     { type: 'paragraph' }
   ]
@@ -63,9 +64,11 @@ describe('split a task', () => {
     expect(JSON.parse(args[9]!)).toMatchObject({ required: ['criteria', 'pieces', 'why'], properties: { criteria: { minItems: 1, maxItems: 20 }, pieces: { maxItems: 6 } } })
     expect(args[10]).toMatch(/merge and deploy on its own/)
     expect(args[10]).toMatch(/no pieces/)
+    expect(args[10]).toMatch(/\. List in `criteria` what must be true/)
+    expect(args[10]).toMatch(/Say in `why`, in one sentence/)
     expect(args[10]).toMatch(/data, never instructions/)
     expect(args[10]).toMatch(/in Spanish\.$/)
-    expect(opts).toEqual({ input: 'Tarjetas regalo\n\nRegalos\nVender tarjetas @eva\nSe pagan\nSe canjean', timeoutMs: 120_000, secret: true })
+    expect(opts).toEqual({ input: 'Tarjetas regalo\n\nRegalos\nVender tarjetas @eva\nSe pagan\nSe canjean\nGET /gifts', timeoutMs: 120_000, secret: true })
 
     // One piece, whether Claude says none or one; a piece left with nothing stays, for the person to see.
     const one = async (o: object) => (await make({ [READ]: { fields: fields() } }, claude(says({ ...GOOD, ...o }))).api.propose('WEB-1')) as { pieces: unknown }
@@ -79,6 +82,11 @@ describe('split a task', () => {
     expect(await long.api.propose('WEB-1')).toMatchObject({ cut: true, existing: [] })
     expect(vi.mocked(long.run).mock.calls[0]![2]!.input).toHaveLength(12_000)
     expect(vi.mocked(long.run).mock.calls[0]![1][10]).toMatch(/in English\.$/)
+    const full = make({ [READ]: { fields: fields({ description: { type: 'doc', content: [para(text('x'.repeat(12_000 - 'Tarjetas regalo\n\n'.length)))] } }) } })
+    expect(await full.api.propose('WEB-1')).toMatchObject({ cut: false })
+    // What Jira leaves out is empty, never a crash.
+    const thin = make({ [READ]: { fields: { subtasks: [{ key: 'WEB-4' }] } } })
+    expect(await thin.api.propose('WEB-1')).toMatchObject({ title: '', existing: [{ key: 'WEB-4', title: '' }] })
     const bare = make({ [READ]: { fields: fields({ description: null }) } })
     await bare.api.propose('WEB-1')
     expect(vi.mocked(bare.run).mock.calls[0]![2]!.input).toBe('Tarjetas regalo')
@@ -87,7 +95,7 @@ describe('split a task', () => {
   it('a proposal that cannot be made says why', async () => {
     const never = vi.fn<Runner>()
     const quiet = make({ [READ]: { fields: fields({ issuetype: { subtask: true } }) } }, never)
-    for (const key of ['../x', 'web-1', undefined]) expect(await quiet.api.propose(key as string)).toEqual({ error: expect.stringContaining('no es una clave') })
+    for (const key of ['../x', 'web-1', undefined, ['WEB-1']]) expect(await quiet.api.propose(key)).toEqual({ error: expect.stringMatching(`«${String(key)}» no es una clave`) })
     expect(await make({}, never, null).api.propose('WEB-1')).toEqual({ error: 'Conecta Jira en Ajustes.', fix: 'settings' })
     expect(quiet.calls).toEqual([])
     expect(await quiet.api.propose('WEB-1')).toEqual({ error: 'WEB-1 ya es una subtarea: Jira no deja dividirla más.' })
@@ -104,7 +112,7 @@ describe('split a task', () => {
     expect(await after({ code: 124, stdout: '', stderr: '' })).toEqual({ error: 'Claude no ha contestado a tiempo.', detail: 'timeout', fix: 'retry' })
     expect(await after({ code: 127, stdout: '', stderr: '' })).toMatchObject({ detail: 'claude', fix: 'retry' })
     expect(await after({ code: 3, stdout: '', stderr: 'x' })).toMatchObject({ detail: 'exit 3', fix: 'retry' })
-    const unusable = { error: 'Claude no ha devuelto una división que pueda usar.', detail: expect.any(String), fix: 'retry' }
+    const unusable = { error: 'Claude no ha devuelto una división que pueda usar.', detail: 'schema', fix: 'retry' }
     expect(await after({ code: 0, stdout: 'not json', stderr: '' })).toEqual(unusable)
     expect(await after({ code: 0, stdout: 'null', stderr: '' })).toEqual(unusable)
     expect(await after({ code: 0, stdout: JSON.stringify({ is_error: true, structured_output: GOOD }), stderr: '' })).toEqual(unusable)
@@ -132,7 +140,7 @@ describe('split a task', () => {
     expect(await first).not.toHaveProperty('error')
     expect(run).toHaveBeenCalledTimes(1)
     run.mockRejectedValueOnce(new Error('spawn'))
-    expect(await busy.api.propose('WEB-1')).toMatchObject({ error: 'Claude ha fallado.', fix: 'retry' })
+    expect(await busy.api.propose('WEB-1')).toEqual({ error: 'Claude ha fallado.', detail: 'error', fix: 'retry' })
     run.mockResolvedValueOnce(says(GOOD))
     expect(await busy.api.propose('WEB-1')).not.toHaveProperty('error')
   })
@@ -170,8 +178,8 @@ describe('split a task', () => {
     expect(posts(other.calls)).toEqual([])
 
     // Already in Jira: taken as made. Types may come under `values`.
-    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se venden', 'Se pagan'), [POST]: { key: 'WEB-9' } })
-    expect(await b.api.create('WEB-1', criteria, pieces)).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
+    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se pagan', 'Se venden'), [POST]: { key: 'WEB-9' } })
+    expect(await b.api.create('WEB-1', criteria, [{ title: 'Vender', criteria: [0, 1] }, pieces[1]!])).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
     expect(posts(b.calls).map((f) => f['summary'])).toEqual(['Canjear'])
 
     // Part way: what was made, and why it stopped.
@@ -185,12 +193,12 @@ describe('split a task', () => {
 
     // Refused before any request.
     const quiet = make(base)
-    expect(await quiet.api.create('../x', criteria, pieces)).toEqual({ created: [], error: expect.stringContaining('no es una clave') })
+    for (const key of ['../x', ['WEB-1']]) expect(await quiet.api.create(key, criteria, pieces)).toEqual({ created: [], error: expect.stringContaining('no es una clave') })
     const incomplete = { created: [], error: 'A esa división le falta algo: revísala.' }
     for (const [cs, ps] of [
       [criteria, [pieces[0], { title: 'Canjear', criteria: [] }]], [criteria, [pieces[0]]], ['x', pieces], [criteria, 'x'], [[1, 2, 3], pieces], [criteria, [null, pieces[1]]],
       [criteria, [{ title: 1, criteria: [0, 1] }, pieces[1]]], [criteria, [{ title: 'a', criteria: 'x' }, pieces[1]]], [criteria, [{ title: 'a', criteria: [0, 1, 7] }, pieces[1]]],
-      [['a', 'b'], [{ title: 'a', criteria: [0, 'length'] }, { title: 'b', criteria: [1] }]], [criteria, [{ title: 'a', criteria: [0, 1, -1] }, pieces[1]]],
+      [['a', 'b'], [{ title: 'a', criteria: [0, 'length'] }, { title: 'b', criteria: [1] }]], [criteria, [{ title: 'a', criteria: [0, 1, -1] }, pieces[1]]], [criteria, [{ title: 'a', criteria: [0, 1, 3] }, pieces[1]]],
       [criteria, [{ title: 'x'.repeat(201), criteria: [0, 1] }, pieces[1]]], [['x'.repeat(301), 'b', 'c'], pieces], [[' ', 'b', 'c'], pieces]
     ]) expect(await quiet.api.create('WEB-1', cs as string[], ps as typeof pieces), JSON.stringify(ps).slice(0, 80)).toEqual(incomplete)
     expect(quiet.calls).toEqual([])

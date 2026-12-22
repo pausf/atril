@@ -21,10 +21,18 @@ const dialog = () => within(screen.getByRole('dialog', { name: 'Dividir WEB-1' }
 const piece = (n: number) => within(dialog().getByRole('group', { name: `Subtarea ${n}` }))
 const loose = () => within(dialog().getByRole('group', { name: 'Sin asignar' }))
 const create = () => dialog().getByRole('button', { name: /^Crear \d+ subtareas? en Jira$/ }) as HTMLButtonElement
+const notes = () => [...screen.getByRole('dialog').querySelectorAll('.note')]
 const options = (s: HTMLElement) => within(s).getAllByRole('option').map((o) => o.textContent)
 
 async function boot(split: (key: string) => Answer | Promise<Answer>) {
-  mockApi({ issues: [issue('WEB-1', 'todo'), { ...issue('WEB-2', 'todo'), subtask: true }, { ...issue('WEB-3', 'todo'), workspaceId: 'aaaaaaa1' }], split })
+  const api = mockApi({ jira: { saved: false }, repos: [{ id: 'web', path: '/w', mode: 'worktree', reason: '', health: 'ok' }], proposal: { repoId: 'web', branch: 'WEB-1', mode: 'worktree', reason: '', command: 'claude' }, issues: [issue('WEB-1', 'todo'), { ...issue('WEB-2', 'todo'), subtask: true }, { ...issue('WEB-3', 'todo'), workspaceId: 'aaaaaaa1' }], split })
+  // A group may name a task that is not in the list.
+  const inbox = api.jira.inbox
+  api.jira.inbox = async (...a) => {
+    const r = await inbox(...a)
+    if ('groups' in r) r.groups[0]!.keys.push('WEB-404')
+    return r
+  }
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(rail(/^Tareas/))
@@ -47,7 +55,9 @@ describe('split a task', () => {
     expect(screen.queryByRole('button', { name: 'Dividir WEB-2' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Dividir WEB-3' })).toBeNull()
 
+    expect(within(row).getByRole('button', { name: 'Dividir WEB-1' }).title).toBe('Claude Sonnet lee la tarea y propone subtareas')
     await open()
+    expect(screen.getByRole('dialog').tabIndex).toBe(-1)
     expect(propose.mock.calls).toEqual([['WEB-1']])
     expect(dialog().getByRole('status').textContent).toBe('Claude está leyendo la tarea…')
     // Closed while it waits: the answer goes nowhere, and opening again asks again.
@@ -65,6 +75,7 @@ describe('split a task', () => {
     expect(propose).toHaveBeenCalledTimes(3)
     expect(dialog().queryByRole('alert')).toBeNull()
     await act(async () => waits.shift()!.no(new Error('boom')))
+    alert().getByText('Claude ha fallado.')
     alert().getByText('boom')
     await user.click(alert().getByRole('button', { name: 'Volver a comprobar' }))
 
@@ -74,7 +85,9 @@ describe('split a task', () => {
     dialog().getByText('Se pueden sacar por separado')
     dialog().getByText('Ya tiene 2 subtareas: WEB-7 Vieja, WEB-8 Otra')
     dialog().getByText('La tarea es muy larga: Claude solo ha leído el principio.')
-    expect((piece(1).getByRole('textbox') as HTMLInputElement).value).toBe('Vender')
+    expect((piece(1).getByRole('textbox', { name: 'Título de la subtarea 1' }) as HTMLInputElement).value).toBe('Vender')
+    expect(piece(1).getByRole('button', { name: 'Quitar la subtarea 1' }).textContent).toBe('Quitar')
+    expect(notes()).toHaveLength(2)
     piece(1).getByText('Se venden')
     piece(1).getByText('Se pagan')
     piece(2).getByText('Se canjean')
@@ -84,6 +97,7 @@ describe('split a task', () => {
     // One piece: the reason, its criteria and the way on.
     await open()
     await answer({ ...PROPOSAL, pieces: [], why: 'Es pequeña' })
+    expect(notes()).toHaveLength(0)
     dialog().getByText('Es una sola pieza')
     dialog().getByText('Es pequeña')
     dialog().getByText('Se canjean')
@@ -92,14 +106,17 @@ describe('split a task', () => {
     expect(dialog().queryByRole('button', { name: /en Jira/ })).toBeNull()
     await user.click(dialog().getByRole('button', { name: 'Empezar WEB-1' }))
     await screen.findByRole('dialog', { name: /Empezar/ })
+    expect(window.atril.jira.start).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog', { name: 'Dividir WEB-1' })).toBeNull()
     await user.keyboard('{Escape}')
 
     // Not connected: Jira's row in Settings.
     await open()
     await answer({ error: 'Conecta Jira en Ajustes.', fix: 'settings' })
+    expect(alert().queryByText('Ver detalle')).toBeNull()
     await user.click(alert().getByRole('button', { name: 'Abrir Ajustes' }))
     await screen.findByRole('heading', { name: 'Ajustes' })
+    await screen.findByLabelText('Dirección')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -120,6 +137,7 @@ describe('split a task', () => {
     expect(options(move(piece(1), 'Se pagan'))).toEqual(['Mover a…', 'Canjear', 'Sin asignar'])
     await user.selectOptions(move(piece(1), 'Se pagan'), 'Sin asignar')
     expect(create().disabled).toBe(true)
+    expect(loose().getAllByText('Sin asignar')[0]!.tagName).toBe('B')
     dialog().getByText('1 criterio sin asignar')
     expect(options(move(loose(), 'Se pagan'))).toEqual(['Mover a…', 'Vender', 'Canjear'])
     await user.selectOptions(move(loose(), 'Se pagan'), 'Canjear')
@@ -130,6 +148,10 @@ describe('split a task', () => {
     const title = (n: number) => piece(n).getByRole('textbox') as HTMLInputElement
     await user.clear(title(2))
     dialog().getByText('La subtarea 2 no tiene título')
+    expect(dialog().queryByRole('group', { name: 'Sin asignar' })).toBeNull()
+    await user.type(title(2), ' ')
+    expect(options(move(piece(1), 'Se venden'))).toEqual(['Mover a…', 'Subtarea 2', 'Sin asignar'])
+    await user.clear(title(2))
     await user.type(title(2), 'Vender')
     dialog().getByText('La subtarea 2 repite el título de otra')
     await user.clear(title(2))
@@ -139,7 +161,11 @@ describe('split a task', () => {
     await user.click(dialog().getByRole('button', { name: 'Añadir subtarea' }))
     dialog().getByText('La subtarea 3 no tiene criterios · La subtarea 3 no tiene título')
     const extra = dialog().getByRole('textbox', { name: 'Falta un criterio' })
-    expect((dialog().getByRole('button', { name: 'Añadir criterio' }) as HTMLButtonElement).disabled).toBe(true)
+    const add = dialog().getByRole('button', { name: 'Añadir criterio' }) as HTMLButtonElement
+    expect((extra as HTMLInputElement).placeholder).toBe('Falta un criterio')
+    await user.type(extra, '  {Enter}')
+    expect(add.disabled).toBe(true)
+    expect(dialog().queryByRole('group', { name: 'Sin asignar' })).toBeNull()
     await user.type(extra, '  Caducan al año {Enter}')
     expect((extra as HTMLInputElement).value).toBe('')
     expect(options(move(loose(), 'Caducan al año'))).toEqual(['Mover a…', 'Vender', 'Canjear', 'Subtarea 3'])
@@ -162,10 +188,13 @@ describe('split a task', () => {
     await user.click(create())
     expect(make.mock.calls).toEqual([['WEB-1', ['Se venden', 'Se pagan', 'Se canjean', 'Caducan al año'], [{ title: 'Canjear', criteria: [2, 1] }, { title: 'Vender', criteria: [0, 3] }]]])
     for (const c of [...dialog().getAllByRole('button'), ...dialog().getAllByRole('textbox'), ...dialog().getAllByRole('combobox')]) expect((c as HTMLButtonElement).disabled).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('dialog'))
     await user.keyboard('{Escape}')
+    dialog()
     const before = inbox.mock.calls.length
     await answer({ created: [{ key: 'WEB-20', piece: 0 }], error: 'Jira está fallando ahora mismo.', detail: 'HTTP 503', fix: 'retry' })
     within(dialog().getByRole('alert')).getByText('Jira ha confirmado 1 de 2 subtareas.')
+    expect(dialog().queryByRole('button', { name: 'Volver a comprobar' })).toBeNull()
     piece(1).getByText('WEB-20')
     expect(piece(1).queryByRole('textbox')).toBeNull()
     expect(piece(1).queryByRole('combobox')).toBeNull()
@@ -195,7 +224,8 @@ describe('split a task', () => {
     await open()
     await waitFor(() => piece(2))
     await user.click(create())
-    await answer({ created: [{ key: 'WEB-30', piece: 0 }], error: 'x' })
+    await answer({ created: [{ key: 'WEB-30', piece: 0 }], error: 'x', fix: 'settings' })
+    dialog().getByRole('button', { name: 'Abrir Ajustes' })
     // Removing the one that failed leaves its criteria to be placed: never «Listo» with something left out.
     await user.click(piece(2).getByRole('button', { name: 'Quitar la subtarea 2' }))
     expect(dialog().queryByRole('button', { name: 'Listo' })).toBeNull()
@@ -204,5 +234,21 @@ describe('split a task', () => {
     expect(options(move(loose(), 'Se canjean'))).toEqual(['Mover a…', 'Subtarea 2'])
     await user.click(dialog().getByRole('button', { name: 'Cerrar' }))
     expect(inbox.mock.calls.length).toBe(before + 2)
+  })
+  it('one sub-task is said in singular, and twenty criteria are the most', async () => {
+    const { user, open } = await boot(() => ({ ...PROPOSAL, existing: [{ key: 'WEB-7', title: 'Vieja' }], criteria: Array.from({ length: 19 }, (_, i) => `c${i}`) }))
+    await open()
+    await waitFor(() => piece(2))
+    dialog().getByText('Ya tiene 1 subtarea: WEB-7 Vieja')
+    const extra = dialog().getByRole('textbox', { name: 'Falta un criterio' }) as HTMLInputElement
+    const add = dialog().getByRole('button', { name: 'Añadir criterio' }) as HTMLButtonElement
+    await user.type(extra, 'el veinte')
+    expect(add.disabled).toBe(false)
+    await user.click(add)
+    await user.type(extra, 'uno de más{Enter}')
+    expect(add.disabled).toBe(true)
+    expect(extra.value).toBe('uno de más')
+    loose().getByText('el veinte')
+    expect(dialog().queryByText('uno de más')).toBeNull()
   })
 })

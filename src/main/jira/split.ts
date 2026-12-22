@@ -46,7 +46,7 @@ interface Node {
 const inline = (n: Node): string => (n.type === 'hardBreak' ? ' ' : (n.text ?? n.attrs?.text ?? (n.content ?? []).map(inline).join('')))
 /** A Jira document as plain lines: one per paragraph, heading or code block, in order. */
 const lines = (n: Node): string[] =>
-  ['paragraph', 'heading', 'codeBlock'].includes(n.type ?? '') ? [inline(n).trim()].filter(Boolean) : (n.content ?? []).flatMap(lines)
+  ['paragraph', 'heading', 'codeBlock'].includes(n.type as string) ? [inline(n).trim()].filter(Boolean) : (n.content ?? []).flatMap(lines)
 
 /** Trimmed and on one line; undefined when it is not a text, says nothing or is too long. */
 function oneLine(v: unknown, max: number): string | undefined {
@@ -101,7 +101,7 @@ interface Fields {
   summary?: string
   description?: Node | null
   issuetype?: { subtask?: boolean }
-  project?: { key?: string }
+  project?: { key: string }
   subtasks?: { key: string; fields?: { summary?: string } }[]
 }
 const subtasksOf = (f: Fields): { key: string; title: string }[] => (f.subtasks ?? []).map((s) => ({ key: s.key, title: (s.fields?.summary ?? '').trim() }))
@@ -153,14 +153,14 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
         call<{ fields: Fields }>(`/rest/api/3/issue/${key}?fields=project,subtasks`),
         call<{ accountId: string }>('/rest/api/3/myself')
       ])
-      const project = fields.project?.key ?? ''
+      const project = fields.project!.key
       type Type = { id: string; subtask?: boolean }
       const meta = await call<{ issueTypes?: Type[]; values?: Type[] }>(`/rest/api/3/issue/createmeta/${encodeURIComponent(project)}/issuetypes`)
-      const type = (meta.issueTypes ?? meta.values ?? []).find((x) => x.subtask)
+      const type = (meta.issueTypes ?? meta.values)?.find((x) => x.subtask)
       if (!type) return { created, error: t('This Jira project does not take sub-tasks.') }
       const there = subtasksOf(fields)
       for (const [piece, p] of pieces.entries()) {
-        const summary = p.title.trim()
+        const summary = p.title
         const own = p.criteria.map((c) => criteria[c]!)
         const made = there.find((s) => s.title === summary)
         // Unknown here: an earlier try whose answer never arrived, or someone else's with that title. Only its text tells.
