@@ -48,6 +48,7 @@ import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
+import { createToJira } from './flow/tojira'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
@@ -818,6 +819,8 @@ app.whenReady().then(async () => {
   })
   const report = createReport({ find: (id) => flowWorkspace(id, run), base: (ws) => workBase(ws, run), run, write: (text) => clipboard.writeText(text) })
   ipcMain.handle('atril:flow:report', (_e, id: unknown) => report.copy(String(id)))
+  const toJira = createToJira({ find: (id) => flowWorkspace(id, run), creds: savedJira })
+  ipcMain.handle('atril:flow:toJira', (_e, id: unknown) => toJira.publish(String(id)))
   ipcMain.handle('atril:flow:tests', (_e, id: unknown) => (typeof id === 'string' ? redGreen.tests(id, run) : null))
   ipcMain.handle('atril:flow:save', async (_e, id: string, change: unknown, name: unknown, text: unknown, mtimeMs: unknown) => {
     const ws = await flowWorkspace(id, run)

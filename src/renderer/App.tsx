@@ -539,6 +539,7 @@ function Shell() {
                 )}
                 <FlowPanel
                   workspaceId={selected}
+                  jiraKey={selectedWs?.jiraKey}
                   stopped={selectedWs !== undefined && isStopped(states, selectedWs)}
                   flow={flow}
                   boxes={boxes}

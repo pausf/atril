@@ -1346,3 +1346,19 @@ Check: src/main/flow/watch.test.ts «every asked work keeps telling its step unt
 Class: should-fix · sometimes · sticks
 Moving a strip into the top bar took its padding away, and `overflow: hidden` then cut the keyboard's focus ring of its buttons: a box that hides its overflow needs 4 px for the ring.
 Check: src/renderer/nextup.test.ts «the strip never wraps»
+
+## 2026-12-22 · spec-to-jira · 6→7
+Class: should-fix · rare · sticks
+A button disabled while it waits is not a guard: the panel forgets it when another work is chosen. An outward write
+that must happen once is guarded in main, where the request lives.
+Check: src/main/flow/tojira.test.ts «publishing posts once and then updates the same comment»
+
+## 2026-12-22 · spec-to-jira · 6→7
+Class: should-fix · always · sticks
+The contract named a stale scope line in another capability and no delta carried it, so nothing would have applied it.
+Check: none — the landing reads the contract's «In» list; no tool can tell a named line from an edited one
+
+## 2026-12-22 · spec-to-jira · 6→7
+Class: nit · rare · sticks
+Two refusals that go away by themselves had no button to look again.
+Check: src/main/flow/tojira.test.ts «a contract that cannot be published says why and keeps the record»

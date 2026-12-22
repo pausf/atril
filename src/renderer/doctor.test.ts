@@ -110,6 +110,8 @@ describe('doctor install', () => {
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.queryByText(/por instalar/)).toBeNull()
+    // The dialog leaves the page before React runs the effect that stops listening.
+    await act(async () => undefined)
     const after = doctor.mock.calls.length
     act(() => {
       fireEvent(window, new Event('focus'))

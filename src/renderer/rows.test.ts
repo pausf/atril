@@ -105,6 +105,8 @@ describe('rows read at a glance', () => {
     mockApi({ waits: { w1: { kind: 'permission', questions: [], next: 0, idle: false, since: 1 } } })
     const { unmount } = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, compact: true }))
     await waitFor(() => expect(document.querySelector('.ws-wait')).not.toBeNull())
+    // The row is on the page before React runs the effect that starts its clock.
+    await act(async () => undefined)
     expect(vi.getTimerCount()).toBe(1)
     unmount()
     expect(vi.getTimerCount()).toBe(0)

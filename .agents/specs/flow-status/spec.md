@@ -154,6 +154,12 @@ An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted wit
 - With the done boxes unfolded, the person reads what proved each one without opening its code or the document.
 - A change with no such lines looks as it does today.
 
+### The contract on the Jira task (spec-to-jira, 22 dic 2026)
+
+- From a work started on a Jira task, one press leaves its contract as a comment on that task; pressing again after an edit updates that same comment.
+- A work with no task has no button.
+- When it cannot be published, the person reads why and has one button that fixes it, where a button can.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -331,6 +337,11 @@ In: `src/renderer/flow/findings.ts`, `ReviewFindings.tsx`, the `ff-accepted` sty
 **In:** `src/main/flow/checklist.ts`, `src/main/flow/boxes.ts`, `FlowBox` in `src/preload/api.ts`, `src/renderer/flow/Boxes.tsx`, `styles.css`, Spanish texts, the user map.
 **Out (named):** judging or colouring the score; the evidence of finished works in the history; the copied report; a warning for a closed box with no evidence.
 
+### The contract on the Jira task (spec-to-jira, 22 dic 2026)
+
+**In:** `src/main/flow/tojira.ts` (new), the criteria reader in `src/main/flow/report.ts`, the work's record and the flow API in `src/preload/`, one IPC handler, `src/renderer/flow/FlowPanel.tsx`, Spanish texts, the user map, and work-inbox's scope line that still says Atril never creates or comments on issues.
+**Out (named):** posting by itself; creating or splitting tasks (`split-po-task`); the task's description or status; reading comments back; a link to the comment; the palette.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -464,6 +475,12 @@ Colours only as tokens; texts through `t()`.
 
 - The text comes from a file an agent wrote: it is drawn as text, never as HTML or Markdown.
 - Counting boxes and matching them across commits (F36) stay as they are: the closing line is not part of a box's text.
+
+### The contract on the Jira task (spec-to-jira, 22 dic 2026)
+
+- The token stays in main; no error or answer carries it.
+- `src/main/index.ts` may not pass 1106 lines (it has 1103).
+- Jira Cloud's API (read 22 Dec in Atlassian's OpenAPI file): `POST /rest/api/3/issue/{key}/comment` answers 201 with the comment's `id`; `PUT …/comment/{id}` answers 200, and 404 when the comment or the task is not there. In its document format a text node may not be empty and a list needs an item.
 
 ## Prior decisions
 
@@ -1046,6 +1063,27 @@ Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 
 - Q: is the mutation score judged? → A: no: it is shown as written, with no colour, because the floor is the project's (assumed)
 - Q: approach? → A: the checklist reader keeps the text beside each box and it travels in `FlowBox` (assumed). Rejected: a second read from the window when a box is opened: one more request for text main already holds
 
+### The contract on the Jira task (spec-to-jira, 22 dic 2026)
+
+- (2026-12-22, spec-to-jira) Atril writes the contract to Jira only when the person presses the button (assumed).
+- (2026-12-22, spec-to-jira) One comment per work and change, found by the id kept in the work's record. Ceiling: a record that is lost, or a second Mac, posts a new one (assumed).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Post on approval, as the first note said | An outward write the person did not press |
+| Write it in the task's description | It would overwrite the product owner's own words |
+| Find the comment by its title | Extra requests, and it could edit another person's |
+
+#### Decision log, answers as given (2026-12-22)
+- Q: does it post by itself when the stop before code is approved? → A: no: the person presses a button. Other people read the task, so what is written there leaves when the person says so (assumed; if wrong, call the same function from the approval)
+- Q: how is the comment found again? → A: its id is kept in the work's record, with the change it is for (assumed). Rejected: looking for it among the task's comments: more requests, and a guess
+- Q: what goes in it? → A: the criteria without their `Proof:` lines, and the checklist: the task's readers do not open the repo's tests (assumed)
+- Q: in which language? → A: the window's, like «Copiar informe»; the criteria go as written (assumed)
+- Q: only after the stop before code is approved? → A: no: from the moment the change has criteria; the button is the approval to publish (assumed)
+- Q: where is the button? → A: on the panel's «Cambio:» line, beside «Copiar informe», naming the task (assumed)
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1424,3 +1462,14 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/renderer/flow/boxes.test.ts a done box says what proved it
 - **F54** `styles.css` shall limit `.fx-ev.cut` to two lines (`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`) and give `.fx-ev` `overflow-wrap: anywhere`. Ceiling: jsdom has no layout; the drive sees the two lines.
   Proof: src/renderer/flow/boxes.test.ts a done box says what proved it
+
+### The contract on the Jira task (spec-to-jira, 22 dic 2026)
+
+- **F55** `contractDoc` shall return a Jira document (`type: 'doc'`, `version: 1`) in the window's language with, in this order: a level 3 heading «Contrato de {change}»; a paragraph «Publicado desde Atril.»; a level 4 heading «Criterios» and a bullet list with one item per criterion W1040(b) lists, in its order, its id in `strong` and then its text, without its `Proof:` lines; and, when the change has a checklist, a level 4 heading «Casillas» and a bullet list with one item per box in order, «✓ {text}» when closed and «☐ {text}» when not, the text without its `Closes:`. Inside a text, `**` and backtick marks shall be dropped. It shall hold no empty text node. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/tojira.test.ts the contract reads as a Jira document
+- **F56** When the window calls `flow.toJira(workspaceId)`, main shall take the work as W1041 does and its newest change folder, and send F55's document as `{ body }` to `POST /rest/api/3/issue/{jiraKey}/comment` of the saved site; on success it shall keep the comment's id under that change's name in the record's `jiraComments`, leaving the other changes' ids, and answer `{ key }`. While the record holds an id for that change, it shall send it to `PUT …/comment/{id}` instead and, only if that answers 404, `POST` a new one and keep its id. A call for a work whose publishing still waits shall send nothing of its own and get that same answer. An id that cannot be saved shall still answer `{ key }`: the contract is in Jira. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/tojira.test.ts publishing posts once and then updates the same comment
+- **F57** If the work is not found (said as one with no task), has no Jira task whose key has a key's form (`KEY_RE`), has no change folder or its change has no criteria, or Jira is not connected, then main shall send nothing and answer `{ error }` with a sentence for each («Este trabajo no tiene tarea de Jira.», «Este trabajo aún no tiene un cambio de Libretto.», «El cambio aún no tiene criterios que publicar.», «Conecta Jira en Ajustes.» with `fix: 'settings'`; the second and third with `fix: 'retry'`). If Jira refuses or cannot be reached, it shall answer W150's problem for Jira (`error`, `detail`, `fix`) and leave the record as it was; if Jira's success carries no `id` as text, it shall answer «Jira no ha devuelto el comentario.» and leave the record as it was. No answer shall hold the token or the e-mail. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/tojira.test.ts a contract that cannot be published says why and keeps the record
+- **F58** While the «Cambio: <name>» line shows for a work with a `jiraKey`, it shall carry a button «Publicar en {KEY}» after «Copiar informe»; with no `jiraKey` it shall not. Pressing it shall call `flow.toJira` once for that work and disable it until the answer; `{ key }` shall show «Publicado» as a `role=status` until the next press or another work; an error shall show, after the line, a `Problem` with it, «El contrato no ha llegado a Jira.», the detail folded, and the button of its `fix`: «Abrir Ajustes» opens Ajustes, `retry` asks again, none for no `fix`; a rejected call shall show «No he podido publicar el contrato.» with the rejection's words as detail and «Volver a comprobar». The answer for a work no longer selected shall be dropped. When the change's name and the buttons do not fit in one line, the buttons go to the next, never cutting the name below 60% of the line. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/tojira.test.ts the panel publishes the contract on the task

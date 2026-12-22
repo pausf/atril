@@ -3446,6 +3446,13 @@ kbd {
   gap: 4px;
   flex-shrink: 0;
 }
+.crow:has(.report-copy) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.crow:has(.report-copy) .cname {
+  flex: 1 0 60%;
+}
 .report-ok {
   color: var(--sub);
   font-size: 12px;
