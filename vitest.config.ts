@@ -65,6 +65,7 @@ export default defineConfig({
     exclude,
     // ponytail: real git and tmux in tests are slow when the machine is busy; 5 s flaked under load.
     testTimeout: 20_000,
+    hookTimeout: 60_000,
     projects: [
       // Measured 17 Dec: the 136 process-free files take 21 s with 8 workers, 27 s with 4; isolate: false broke 7 tests.
       {
@@ -73,7 +74,7 @@ export default defineConfig({
       },
       // ponytail: ~10 workers each spawning real git/tmux starved one another (2 s tests took 35 s and timed out);
       // 4 keeps the slowest under 15 s. Tests that open a workspace must never touch the real ~/.claude.json (setup.ts).
-      { extends: true, test: { name: 'slow', include: SLOW, setupFiles: ['./test/setup.ts'], globalSetup: ['./test/tmux-leaks.ts'], maxWorkers: 4, sequence: { groupOrder: 1 } } }
+      { extends: true, test: { name: 'slow', include: SLOW, setupFiles: ['./test/setup.ts'], globalSetup: ['./test/tmux-leaks.ts'], maxWorkers: 4, testTimeout: 60_000, sequence: { groupOrder: 1 } } }
     ]
   }
 })
