@@ -78,7 +78,7 @@ export async function watchFlow(o: Options): Promise<FlowWatcher> {
 }
 
 interface Hub {
-  /** Starts watching that workspace and closes every other; null closes all. */
+  /** W1427: answers its stage and watches it until it is forgotten: the rows, «Todos» and the panel ask for different works at once. */
   select(id: string | null): Promise<FlowStage | null>
   forget(id: string): void
 }
@@ -88,6 +88,7 @@ export function createFlowHub(opts: {
   find: (id: string) => Promise<{ path: string; baseCommit: string } | undefined>
   emit: (id: string, stage: FlowStage) => void
 }): Hub {
+  // ponytail: two watches per open work, with no cap; F48's «least recently asked» if someone keeps dozens open.
   const open = new Map<string, Promise<FlowWatcher>>()
   const forget = (id: string): void => {
     void open.get(id)?.then((w) => w.close())
@@ -96,7 +97,6 @@ export function createFlowHub(opts: {
   return {
     forget,
     async select(id) {
-      for (const other of [...open.keys()]) if (other !== id) forget(other)
       const ws = id ? await opts.find(id) : undefined
       if (!id || !ws) return null
       if (!open.has(id)) {

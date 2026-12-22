@@ -1331,3 +1331,13 @@ Check: none — accepted, not a rule to enforce
 Class: nit · rare · sticks
 work-reviewer: M54's clause «a draft with no frequency or healing after those that have them at its severity» had no test — every draft in the order test had all three words — and Stryker makes no mutant for the ternary's fallback, so the 100% on the changed lines said nothing about it. Fixed: the order test rewrites one stored draft without its words and reads the list again. Rule: a 100% on changed lines covers the mutants Stryker made, not every branch; read each clause of a criterion against its test.
 Check: src/main/forge/lenses.test.ts «drafts are listed blocks first»
+
+## 2026-12-22 · scan-rows · 6→7
+Class: blocks · always · sticks
+work-reviewer: a row's step froze as soon as a work was selected. The rows reused `flow.get`, which in main watched one work and closed every other; the approach said «one get per work, then pushes» without reading the handler, and the renderer test's mock pushed for everyone. «All agents» had the same bug. Fixed: main watches each asked work until it is forgotten. Rule: before reusing an IPC call for many ids, read what its handler does to the others; a mock proves only the window's half.
+Check: src/main/flow/watch.test.ts «every asked work keeps telling its step until it is forgotten»
+
+## 2026-12-22 · scan-rows · 6→7
+Class: should-fix · sometimes · sticks
+work-reviewer: closing a merged work asked for the other merged ones and closed the selected work's watcher, leaving its panel stale. Same cause and same fix; the list no longer asks for merged works, whose step it does not show.
+Check: src/main/flow/watch.test.ts «every asked work keeps telling its step until it is forgotten»

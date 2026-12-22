@@ -56,8 +56,9 @@ export const SLOW = [
   'test/tmux-leaks.test.ts',
 ]
 
-// The evals' sample repo and hidden acceptance tests are node:test files for a throwaway repo, not ours.
-const exclude = [...configDefaults.exclude, 'evals/sample/**', 'evals/tasks/**', '.mutation/**']
+// The evals' sample repo and hidden acceptance tests are node:test files for a throwaway repo, not ours;
+// bocetos/ is local and can hold whole worktrees of this repo, whose tests are theirs.
+const exclude = [...configDefaults.exclude, 'bocetos/**', 'evals/sample/**', 'evals/tasks/**', '.mutation/**']
 
 export default defineConfig({
   test: {

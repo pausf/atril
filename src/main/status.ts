@@ -202,6 +202,7 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
     next: nextQuestion(session, file),
     ...(kind === 'permission' && typeof p?.tool === 'string' && p.tool && { permission: { tool: p.tool, ...(typeof p.summary === 'string' && p.summary && { summary: p.summary }) } }),
     idle: file.idle === true,
+    ...(typeof file.at === 'number' && { since: file.at }),
     ...(kind === 'turn-end' && reasonOf(file))
   }
 }

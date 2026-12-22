@@ -31,21 +31,21 @@ describe('the collision radar', () => {
       { id: 'aaaaaaa3', branch: 'PF-3', files: ['src/cart.ts'] }
     ]
     radar['aaaaaaa2'] = [{ id: 'aaaaaaa1', branch: 'PF-1', files: ['src/cart.ts', 'src/pay.ts'] }]
-    radar['aaaaaaa3'] = [{ id: 'aaaaaaa1', branch: 'PF-1', files: ['src/cart.ts'] }]
+    radar['aaaaaaa3'] = [{ id: 'aaaaaaa1', branch: 'feat/PF-1', files: ['src/cart.ts'] }]
     act(() => vi.advanceTimersByTime(10_000))
     await waitFor(() => expect(line('PF-1')).not.toBeNull())
     expect(api.radarApi.get).toHaveBeenCalledTimes(2)
 
     const one = line('PF-1')!
-    expect(one.textContent).toBe('Choca con PF-2 en src/cart.ts y 2 más')
+    expect(one.textContent).toBe('Choca en cart.ts +2 · PF-2')
     expect(one.title).toBe('PF-2: src/cart.ts\nPF-2: src/pay.ts\nPF-3: src/cart.ts')
     // Under the repo line, inside the row.
     const meta = row('PF-1').querySelector('.ws-meta')!
     expect(meta.parentElement).toBe(one.parentElement)
     expect(meta.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(line('PF-2')!.textContent).toBe('Choca con PF-1 en src/cart.ts y 1 más')
-    expect(line('PF-3')!.textContent).toBe('Choca con PF-1 en src/cart.ts')
-    expect(line('PF-3')!.title).toBe('PF-1: src/cart.ts')
+    expect(line('PF-2')!.textContent).toBe('Choca en cart.ts +1 · PF-1')
+    expect(line('PF-3')!.textContent).toBe('Choca en cart.ts · PF-1')
+    expect(line('PF-3')!.title).toBe('feat/PF-1: src/cart.ts')
   })
 
   it('a merged work reads Merged with no agent card', async () => {
@@ -89,7 +89,7 @@ describe('the collision radar', () => {
     expect(ids('PF-1')!.title).toBe('PF-2: W217\nPF-2: W218\nPF-2: W219\nPF-3: W217')
     // The file line comes from the first hit with files, above the ids line.
     const files = row('PF-1').querySelector('.ws-radar:not(.ids)')!
-    expect(files.textContent).toBe('Choca con PF-3 en src/cart.ts')
+    expect(files.textContent).toBe('Choca en cart.ts · PF-3')
     expect(files.compareDocumentPosition(ids('PF-1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(ids('PF-2')!.textContent).toBe('Id de criterio W217 también en PF-1')
     expect(row('PF-2').querySelector('.ws-radar:not(.ids)')).toBeNull()

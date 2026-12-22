@@ -806,14 +806,21 @@ kbd {
   text-align: left;
   font: inherit;
   color: var(--text);
+  line-height: 1.35;
   padding: 8px 12px 4px;
   border: 0;
   border-radius: var(--r) var(--r) 0 0;
   background: none;
   cursor: pointer;
 }
+/* W1422: a ring, not only a border: the amber of a row that needs you owns the border. */
 .ws-card:has(> .ws-row[aria-pressed='true']) {
   border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+/* W1423: closing is for the selected work, or one that is over; elsewhere it only cost a line. */
+.ws-card:not(.over):has(> .ws-row[aria-pressed='false']) .ws-close {
+  display: none;
 }
 .ws-foot {
   display: flex;
@@ -837,6 +844,7 @@ kbd {
   border-color: var(--sub);
 }
 .ws-branch {
+  grid-column: 1 / -1;
   font-weight: 600;
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -845,6 +853,26 @@ kbd {
   grid-column: 1;
   font-size: 12px;
   color: var(--sub);
+}
+/* W1426: beside the repo, so a long branch never wraps around it. */
+.ws-row > .state {
+  grid-row: 2;
+}
+/* W1424, W1425: one line for both, whichever is missing. */
+.ws-stage,
+.ws-wait {
+  grid-row: 3;
+  font-size: 12px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.ws-stage {
+  grid-column: 1;
+}
+.ws-wait {
+  grid-column: 2;
+  text-align: right;
+  color: var(--you-text);
 }
 .ws-radar {
   grid-column: 1 / -1;

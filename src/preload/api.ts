@@ -657,6 +657,8 @@ export interface AgentWait {
   next: number
   permission?: { tool: string; summary?: string }
   idle: boolean
+  /** W1425: when the wait began, in seconds; the idle reminder keeps it (W195). */
+  since?: number
   /** W293: why a turn end shows: the same stop again, or the keep-going cap with the box it is on. */
   why?: 'loop' | 'cap'
   box?: string
