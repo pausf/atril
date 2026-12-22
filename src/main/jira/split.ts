@@ -1,6 +1,7 @@
 import type { SplitCreated, SplitError, SplitPiece, SplitProposal } from '../../preload/api'
 import { SPLIT, splitProblems } from '../../preload/split'
 import type { JiraCreds } from '../credentials/check'
+import { bullets, text } from '../flow/tojira'
 import { getLang, t } from '../lang'
 import { netProblem } from '../net-problem'
 import { claudeFailure } from '../refine'
@@ -130,24 +131,28 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
     }
     if (fields.issuetype?.subtask) return { error: t('{key} is already a sub-task: Jira does not split it further.', { key }) }
     const title = fields.summary ?? ''
-    const text = [title, lines(fields.description ?? {}).join('\n')].filter(Boolean).join('\n\n')
+    const task = [title, lines(fields.description ?? {}).join('\n')].filter(Boolean).join('\n\n')
     const args = ['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())]
-    const r = await run('claude', args, { input: text.slice(0, MAX_TEXT), timeoutMs: CLAUDE_MS, secret: true })
+    const r = await run('claude', args, { input: task.slice(0, MAX_TEXT), timeoutMs: CLAUDE_MS, secret: true })
     const failure = claudeFailure(r.code)
     if (failure) return failure
     const answer = readAnswer(r.stdout)
     if (!answer) return { error: t('Claude did not return a split I can use.'), detail: 'schema', fix: 'retry' }
-    return { title, ...answer, existing: subtasksOf(fields), cut: text.length > MAX_TEXT }
+    return { title, ...answer, existing: subtasksOf(fields), cut: task.length > MAX_TEXT }
   }
 
+  /** Sub-tasks this Atril made or recognised: a retry takes them without reading them again. */
+  const mine = new Set<string>()
   async function make(key: string, criteria: string[], pieces: SplitPiece[]): Promise<SplitCreated> {
     const created: SplitCreated['created'] = []
     const creds = await o.creds()
     if (!creds) return { created, ...unconnected() }
     const call = caller(creds)
     try {
-      const { fields } = await call<{ fields: Fields }>(`/rest/api/3/issue/${key}?fields=project,subtasks`)
-      const { accountId } = await call<{ accountId: string }>('/rest/api/3/myself')
+      const [{ fields }, { accountId }] = await Promise.all([
+        call<{ fields: Fields }>(`/rest/api/3/issue/${key}?fields=project,subtasks`),
+        call<{ accountId: string }>('/rest/api/3/myself')
+      ])
       const project = fields.project?.key ?? ''
       type Type = { id: string; subtask?: boolean }
       const meta = await call<{ issueTypes?: Type[]; values?: Type[] }>(`/rest/api/3/issue/createmeta/${encodeURIComponent(project)}/issuetypes`)
@@ -156,15 +161,21 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
       const there = subtasksOf(fields)
       for (const [piece, p] of pieces.entries()) {
         const summary = p.title.trim()
-        // Made by an earlier try whose answer may never have arrived.
+        const own = p.criteria.map((c) => criteria[c]!)
         const made = there.find((s) => s.title === summary)
-        const items = p.criteria.map((c) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: criteria[c] }] }] }))
+        // Unknown here: an earlier try whose answer never arrived, or someone else's with that title. Only its text tells.
+        if (made && !mine.has(made.key)) {
+          const { fields: f } = await call<{ fields: Fields }>(`/rest/api/3/issue/${made.key}?fields=description`)
+          const same = lines(f.description ?? {}).sort().join('\n') === [...own].sort().join('\n')
+          if (!same) return { created, error: t('{key} is already called “{title}” and says something else: change the title of that sub-task.', { key: made.key, title: summary }) }
+        }
         const { key: k } =
           made ??
           (await call<{ key?: unknown }>('/rest/api/3/issue', {
-            fields: { project: { key: project }, parent: { key }, issuetype: { id: type.id }, summary, assignee: { accountId }, description: { type: 'doc', version: 1, content: [{ type: 'bulletList', content: items }] } }
+            fields: { project: { key: project }, parent: { key }, issuetype: { id: type.id }, summary, assignee: { accountId }, description: { type: 'doc', version: 1, content: [bullets(own.map((c) => [text(c)]))] } }
           }))
         if (typeof k !== 'string') return { created, error: t('Jira did not return the key.') }
+        mine.add(k)
         created.push({ key: k, piece })
       }
       return { created }
@@ -190,7 +201,8 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
       if (typeof key !== 'string' || !KEY_RE.test(key)) return { created: [], error: BAD_KEY(String(key)) }
       const criteria = readCriteria(rawCriteria)
       const pieces = readPieces(rawPieces) as SplitPiece[] | undefined
-      if (!criteria || !pieces || splitProblems(criteria, pieces).length || pieces.some((p) => p.criteria.some((c) => !(c in criteria)))) return { created: [], error: t('That split is missing something: check it.') }
+      const known = (c: unknown): boolean => Number.isInteger(c) && (c as number) >= 0 && (c as number) < criteria!.length
+      if (!criteria || !pieces?.every((p) => p.criteria.every(known)) || splitProblems(criteria, pieces).length) return { created: [], error: t('That split is missing something: check it.') }
       // A second press while the first waits would make every sub-task twice.
       const now = making.get(key) ?? make(key, criteria, pieces).finally(() => making.delete(key))
       making.set(key, now)

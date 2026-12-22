@@ -102,8 +102,9 @@ interface Options {
   subagentLogs?: Record<string, SubagentLine[]>
   /** What mr.list answers; missing means no forge connected. */
   mrs?: MrLists
-  /** What refine.ask answers; a function answers per call; missing means three questions. */
+  /** What split.propose answers; missing means one piece. */
   split?: (key: string) => SplitProposal | SplitError | Promise<SplitProposal | SplitError>
+  /** What refine.ask answers; a function answers per call; missing means three questions. */
   refine?: RefineResult | ((text: string) => Promise<RefineResult>)
   /** What mr.scoreOf answers per URL; missing means never scored. */
   scores?: Record<string, MrScoreState>

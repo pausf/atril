@@ -10,10 +10,10 @@ import { splitCloses } from './closes'
 import { readDocs } from './document'
 import { listedCriteria } from './report'
 
-const text = (s: string, strong = false) => ({ type: 'text', text: s, ...(strong && { marks: [{ type: 'strong' }] }) })
+export const text = (s: string, strong = false) => ({ type: 'text', text: s, ...(strong && { marks: [{ type: 'strong' }] }) })
 const heading = (level: number, s: string) => ({ type: 'heading', attrs: { level }, content: [text(s)] })
 const paragraph = (...content: object[]) => ({ type: 'paragraph', content })
-const bullets = (items: object[][]) => ({ type: 'bulletList', content: items.map((i) => ({ type: 'listItem', content: [paragraph(...i)] })) })
+export const bullets = (items: object[][]) => ({ type: 'bulletList', content: items.map((i) => ({ type: 'listItem', content: [paragraph(...i)] })) })
 const plain = (s: string): string => s.replace(/\*\*|`/g, '')
 
 /** F55: the change's criteria and boxes as a Jira document, without what only the repo's readers use; null with no criteria. */

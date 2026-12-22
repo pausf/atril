@@ -106,8 +106,9 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
       )}
     </li>
   )
+  const list = proposal?.existing.map((s) => `${s.key} ${s.title}`).join(', ') ?? ''
   const several = !!proposal?.pieces.length
-  const finished = made > 0 && made === pieces.length
+  const finished = made > 0 && made === pieces.length && problems.length === 0
   const rest = pieces.length - made
 
   return (
@@ -119,7 +120,7 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
           <>
             {proposal.existing.length > 0 && (
               <p className="note">
-                {proposal.existing.length === 1 ? t('It already has 1 sub-task: {list}', { list: listed(proposal) }) : t('It already has {n} sub-tasks: {list}', { n: proposal.existing.length, list: listed(proposal) })}
+                {proposal.existing.length === 1 ? t('It already has 1 sub-task: {list}', { list }) : t('It already has {n} sub-tasks: {list}', { n: proposal.existing.length, list })}
               </p>
             )}
             {proposal.cut && <p className="note">{t('The task is very long: Claude only read the start.')}</p>}
@@ -181,7 +182,8 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
         {failed && (
           <Problem
             what={failed.error}
-            cant={made > 0 ? t('Jira has {n} of {total} sub-tasks.', { n: made, total: pieces.length }) : t('I created nothing in Jira.')}
+            // A request that timed out may have arrived: only what Jira answered is known.
+            cant={proposal ? t('Jira has confirmed {n} of {total} sub-tasks.', { n: made, total: pieces.length }) : t('I created nothing in Jira.')}
             // Once there is a split, its own button below tries again.
             fix={proposal && failed.fix === 'retry' ? undefined : fixLabel(t, failed.fix)}
             onFix={() => {
@@ -220,5 +222,3 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
     </div>
   )
 }
-
-const listed = (p: SplitProposal): string => p.existing.map((s) => `${s.key} ${s.title}`).join(', ')

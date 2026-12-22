@@ -156,8 +156,21 @@ describe('split a task', () => {
     ])
     expect(a.calls.at(-1)!.headers).toEqual({ Authorization: `Basic ${BASIC}`, Accept: 'application/json', 'Content-Type': 'application/json' })
 
+    // Made here before: taken as made without reading it, whatever Jira did to its text.
+    const made = [{ key: 'WEB-8', fields: { summary: 'Vender ' } }]
+    const again = make({ ...base, [PARENT]: [{ fields: fields() }, { fields: fields({ subtasks: made }) }], [POST]: [{ key: 'WEB-8' }, 503, { key: 'WEB-9' }] })
+    await again.api.create('WEB-1', criteria, pieces)
+    expect(await again.api.create('WEB-1', criteria, pieces)).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
+
+    // One with that title that Atril does not know: made only if it says the same, in any order; else the person decides.
+    const TEXT = 'GET /rest/api/3/issue/WEB-8?fields=description'
+    const says8 = (...items: string[]) => ({ fields: { description: { type: 'doc', content: items.map((s) => para(text(s))) } } })
+    const other = make({ ...base, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se venden'), [POST]: { key: 'WEB-9' } })
+    expect(await other.api.create('WEB-1', criteria, pieces)).toEqual({ created: [], error: 'WEB-8 ya se llama «Vender» y dice otra cosa: cambia el título de esa subtarea.' })
+    expect(posts(other.calls)).toEqual([])
+
     // Already in Jira: taken as made. Types may come under `values`.
-    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: [{ key: 'WEB-8', fields: { summary: 'Vender ' } }] }) }, [POST]: { key: 'WEB-9' } })
+    const b = make({ ...base, [TYPES]: { values: [{ id: '5', subtask: true }] }, [PARENT]: { fields: fields({ subtasks: made }) }, [TEXT]: says8('Se venden', 'Se pagan'), [POST]: { key: 'WEB-9' } })
     expect(await b.api.create('WEB-1', criteria, pieces)).toEqual({ created: [{ key: 'WEB-8', piece: 0 }, { key: 'WEB-9', piece: 1 }] })
     expect(posts(b.calls).map((f) => f['summary'])).toEqual(['Canjear'])
 
@@ -177,6 +190,7 @@ describe('split a task', () => {
     for (const [cs, ps] of [
       [criteria, [pieces[0], { title: 'Canjear', criteria: [] }]], [criteria, [pieces[0]]], ['x', pieces], [criteria, 'x'], [[1, 2, 3], pieces], [criteria, [null, pieces[1]]],
       [criteria, [{ title: 1, criteria: [0, 1] }, pieces[1]]], [criteria, [{ title: 'a', criteria: 'x' }, pieces[1]]], [criteria, [{ title: 'a', criteria: [0, 1, 7] }, pieces[1]]],
+      [['a', 'b'], [{ title: 'a', criteria: [0, 'length'] }, { title: 'b', criteria: [1] }]], [criteria, [{ title: 'a', criteria: [0, 1, -1] }, pieces[1]]],
       [criteria, [{ title: 'x'.repeat(201), criteria: [0, 1] }, pieces[1]]], [['x'.repeat(301), 'b', 'c'], pieces], [[' ', 'b', 'c'], pieces]
     ]) expect(await quiet.api.create('WEB-1', cs as string[], ps as typeof pieces), JSON.stringify(ps).slice(0, 80)).toEqual(incomplete)
     expect(quiet.calls).toEqual([])

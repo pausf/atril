@@ -1362,3 +1362,24 @@ Check: none — the landing reads the contract's «In» list; no tool can tell a
 Class: nit · rare · sticks
 Two refusals that go away by themselves had no button to look again.
 Check: src/main/flow/tojira.test.ts «a contract that cannot be published says why and keeps the record»
+
+## 2026-12-22 · split-po-task · 6→7
+Class: blocks · sometimes · sticks
+«Finished» was counted from the rows left, so removing the one that failed finished the job with its content lost. An
+end state asks the same rule that lets the work start, not a count.
+Check: src/renderer/inbox/split.test.ts «the person edits the split and creates it»
+
+## 2026-12-22 · split-po-task · 6→7
+Class: should-fix · rare · sticks
+Taking something of the same name as «already made» drops what is different in it. A match by name is confirmed by content.
+Check: src/main/jira/split.test.ts «the approved split is created under the task, once each»
+
+## 2026-12-22 · split-po-task · 6→7
+Class: should-fix · rare · sticks
+After a write that failed, «nothing was created» is not known: the request may have arrived. Say what was confirmed.
+Check: src/renderer/inbox/split.test.ts «the person edits the split and creates it»
+
+## 2026-12-22 · split-po-task · 6→7
+Class: nit · rare · sticks
+`c in list` accepts «length». A position from outside is checked as an integer within bounds.
+Check: src/main/jira/split.test.ts «the approved split is created under the task, once each»

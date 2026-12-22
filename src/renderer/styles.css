@@ -1480,7 +1480,6 @@ kbd {
   color: var(--text);
   cursor: pointer;
 }
-.refresh:disabled,
 .task .gos {
   display: inline-flex;
   gap: 6px;
@@ -1498,11 +1497,13 @@ kbd {
   margin: 0 0 4px;
   font-size: 14px;
 }
-.split .note,
-.split .why {
+.split .note {
   margin: 0 0 10px;
   font-size: 12.5px;
   color: var(--sub);
+}
+.split .why {
+  margin: 0 0 10px;
 }
 .split ul {
   margin: 0 0 12px;
@@ -1568,6 +1569,7 @@ kbd {
 .sp-h input {
   font-weight: 600;
 }
+.refresh:disabled,
 .task .go:disabled {
   cursor: default;
   opacity: 0.6;
