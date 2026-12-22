@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FlowBox } from '../../preload/api'
+import type { BoxProof, FlowBox } from '../../preload/api'
 import { useT } from '../ui'
 import { Branches, type SubView } from './Branches'
 import { diffLines } from './DiffText'
@@ -70,6 +70,18 @@ function BoxCode({ workspaceId, box, version, onBig }: { workspaceId: string; bo
   )
 }
 
+/** F53: what proved the box, in the document's words; two lines each until the box is opened. */
+function Proof({ proof, open }: { proof: BoxProof; open: boolean }) {
+  const t = useT()
+  const lines = [t('Proof: {text}', { text: proof.evidence })]
+  if (proof.mutation) lines.push(t('Mutation: {text}', { text: proof.mutation }))
+  return lines.map((l) => (
+    <p key={l} className={open ? 'fx-ev' : 'fx-ev cut'} title={open ? undefined : l}>
+      {l}
+    </p>
+  ))
+}
+
 function ClosedBox({ workspaceId, box, onBig }: { workspaceId: string; box: FlowBox; onBig: Big }) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -82,6 +94,7 @@ function ClosedBox({ workspaceId, box, onBig }: { workspaceId: string; box: Flow
         <span className="sr-only"> {t('done')}</span>
         {box.commit && <small className="fx-m"> {box.commit}</small>}
       </button>
+      {box.proof && <Proof proof={box.proof} open={open} />}
       <div id={body} hidden={!open}>
         {open && <BoxCode workspaceId={workspaceId} box={box} version={0} onBig={onBig} />}
       </div>

@@ -150,6 +150,7 @@ async function computeRanges(path: string, base: string, change: string | undefi
       const box: FlowBox = { index, text: splitCloses(item.text).text, state: item.closed ? 'closed' : index === current ? 'current' : 'pending' }
       const commit = p.commits[index]
       if (commit) box.commit = commit
+      if (item.proof) box.proof = item.proof
       if (index === current && p.closes.length > 0) box.closes = p.closes
       const range = p.ranges[index]
       if (range) box.files = await filesOf(range)

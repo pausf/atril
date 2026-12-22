@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -141,6 +143,35 @@ describe('boxes timeline', () => {
     const list = await screen.findByRole('list', { name: 'Casillas del checklist' })
     expect(list.querySelector('.fx-done')).toBeNull()
     expect(within(list).queryByRole('button', { name: /casilla/ })).toBeNull()
+  })
+
+  it('a done box says what proved it', async () => {
+    const [one, two, now] = boxes.boxes
+    const evidence = 'gates green; <b>unit</b> 645/645'
+    const { user } = await boot(building, { total: 3, boxes: [{ ...one!, proof: { evidence, mutation: '91% (11/12, floor 80)' } }, { ...two!, proof: { evidence: 'seen in the app' } }, now!, { ...pending(3, 'later') }] })
+    const list = await screen.findByRole('list', { name: 'Casillas del checklist' })
+    expect(list.querySelector('.fx-ev')).toBeNull()
+    await user.click(within(list).getByRole('button', { name: '✓ 2 casillas hechas' }))
+    const lines = (li: Element) => Array.from(li.querySelectorAll<HTMLElement>('p.fx-ev')).map((p) => [p.textContent, p.title, p.classList.contains('cut')])
+    const rows = Array.from(list.querySelectorAll('li.fx-bx'))
+    expect(lines(rows[0]!)).toEqual([[`Prueba: ${evidence}`, `Prueba: ${evidence}`, true], ['Mutación: 91% (11/12, floor 80)', 'Mutación: 91% (11/12, floor 80)', true]])
+    expect(lines(rows[1]!)).toEqual([['Prueba: seen in the app', 'Prueba: seen in the app', true]])
+    expect(lines(rows[2]!)).toEqual([])
+
+    // Open, it is read whole.
+    await user.click(within(rows[0] as HTMLElement).getByRole('button', { name: /ranges in main/ }))
+    expect(lines(rows[0]!)).toEqual([[`Prueba: ${evidence}`, '', false], ['Mutación: 91% (11/12, floor 80)', '', false]])
+    cleanup()
+
+    // A box with no such line has none.
+    const plain = await boot(building)
+    await plain.user.click(await screen.findByRole('button', { name: '✓ 2 casillas hechas' }))
+    expect(timeline().querySelector('.fx-ev')).toBeNull()
+
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+    const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
+    for (const decl of ['display: -webkit-box', '-webkit-box-orient: vertical', '-webkit-line-clamp: 2', 'overflow: hidden']) expect(rule('.fx-ev.cut')).toContain(decl)
+    expect(rule('.fx-ev')).toContain('overflow-wrap: anywhere')
   })
 
   it('the live diff shows even when it answers slower than the 3 s poll', async () => {

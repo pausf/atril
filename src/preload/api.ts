@@ -999,6 +999,12 @@ export interface FileChange {
   removed: number
 }
 
+/** F52: what proved a closed box, as its closing line in the checklist says. */
+export interface BoxProof {
+  evidence: string
+  mutation?: string
+}
+
 /** F36: one checklist box with the code of its range; pending boxes carry none. */
 export interface FlowBox {
   /** Position in the current checklist, from 0. */
@@ -1010,6 +1016,7 @@ export interface FlowBox {
   files?: FileChange[]
   /** Only on the current box: the criterion ids its `Closes:` names, with the text of each when a document defines it. */
   closes?: { id: string; text?: string }[]
+  proof?: BoxProof
 }
 
 export interface FlowBoxes {

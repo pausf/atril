@@ -421,6 +421,8 @@ export const ES: Record<string, string> = {
   'agent in its terminal': 'agente en su terminal',
   'Libretto flow@@chain': 'flujo Libretto',
   'tells you if it needs you': 'te avisa si te necesita',
+  'Proof: {text}': 'Prueba: {text}',
+  'Mutation: {text}': 'Mutación: {text}',
   '✓ 1 box done': '✓ 1 casilla hecha',
   '✓ {n} boxes done': '✓ {n} casillas hechas',
   'works@@shortcut': 'trabajos',
