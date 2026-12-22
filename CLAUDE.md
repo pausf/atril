@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`lens-classification` (M53–M56): lens drafts on Libretto's scale.
+`scan-rows` (W1422–W1427): rows readable at a glance.
 
 ## Next
 
