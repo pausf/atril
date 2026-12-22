@@ -6912,7 +6912,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 ### Corrections as checks (corrections-as-checks, 17 dic 2026)
 
 - **W1300** Each `## ` block of `.agents/lessons.md` shall hold exactly one line starting `Check: `, whose value is either `none — ` followed by a reason, or one or more items joined by ` · `, each `<repo path>` optionally followed by ` «<name>»`, where the path is a file in the repo and the name appears verbatim in it; only `none — ` with an em dash counts; any other block shall fail the suite with its header and what is wrong (no check, two checks, no reason, a path that is not a file, a name not in the file).
-  Proof: src/main/rules.test.ts every lesson names a check that exists; src/main/rules.test.ts a lesson with no check or a dead one is refused
+  Proof: src/main/rules.test.ts every lesson names a check that exists
+  Proof: src/main/rules.test.ts a lesson with no check or a dead one is refused
 - **W1301** Every `Proof:` line in `.agents/specs/*/spec.md` and `.agents/changes/*/proposal.md` shall cite, per item joined by `;`, a file that exists and a test name that appears verbatim in it; no `it(`/`test(` name in `src` or `scripts` shall be written with an escaped apostrophe (`\'`).
   Proof: src/main/rules.test.ts every proof names a test that exists; src/main/rules.test.ts no test name escapes an apostrophe
 - **W1302** `.agents/user-map.md` shall name in backticks every screen id of `src/renderer/components/Rail.tsx`, every view name compared as `v === '…'` in a renderer file that calls `snapshotView()`, and every literal `accelerator` of `src/main/menu.ts` (the templated `CmdOrCtrl+${i + 1}` is not a literal); a missing one shall fail naming it.
