@@ -51,6 +51,7 @@
   ["src/main/status-answers.test.ts", "answers", "entering done adds one done notice"],
   ["src/main/status-answers.test.ts", "answers", "the same turn end notifies once"],
   ["src/main/status-answers.test.ts", "answers", "a stop behind a background shell shows what it waits for"],
+  ["src/main/status-answers.test.ts", "answers", "a wait says since when"],
   ["src/main/status-answers.test.ts", "answers", "the wait carries why the agent stopped"],
   ["src/main/status-answers.test.ts", "answers", "a done agent waits for its subagents too"],
   ["src/main/status-answers.test.ts", "answers", "a turn end with a subagent still running is working"],

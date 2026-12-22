@@ -2,7 +2,8 @@ import { useT, type T } from '../ui'
 import { StateLabel } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { KeptWhy, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
-import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
+import { isStopped, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
+import { stagesOf } from '../flow/stages'
 import { subagentCount, useSubagents } from '../subagents'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { AgentCard, useAsking } from './AgentCard'
@@ -18,13 +19,15 @@ function RadarLine({ hits = [] }: { hits?: RadarHit[] }) {
   const t = useT()
   const withFile = hits.find((h) => h.files.length > 0)
   const withIds = hits.find((h) => (h.ids ?? []).length > 0)
-  const files = withFile && { branch: withFile.branch, file: withFile.files[0]!, n: hits.reduce((n, h) => n + h.files.length, 0) - 1 }
+  // W168: the last segments fit the row; the whole names are in the title.
+  const last = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
+  const files = withFile && { branch: last(withFile.branch), file: last(withFile.files[0]!), n: hits.reduce((n, h) => n + h.files.length, 0) - 1 }
   const ids = withIds && { branch: withIds.branch, id: withIds.ids![0]!, n: withIds.ids!.length - 1 }
   return (
     <>
       {files && (
         <span className="ws-radar" title={hits.flatMap((h) => h.files.map((f) => `${h.branch}: ${f}`)).join('\n')}>
-          {files.n > 0 ? t('Clashes with {branch} in {file} and {n} more', files) : t('Clashes with {branch} in {file}', files)}
+          {files.n > 0 ? t('Clashes in {file} +{n} · {branch}', files) : t('Clashes in {file} · {branch}', files)}
         </span>
       )}
       {ids && (
@@ -89,6 +92,8 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   const states = useAgentStates()
   const subs = useSubagents(workspaces.map((w) => w.id))
   const latest = useLatestActivity()
+  const STAGES = stagesOf(t)
+  const flows = useFlows(workspaces.map((w) => w.id))
   const [asking, markAsking] = useAsking()
   const radar = useRadar()
   const contexts = useContextReadings(workspaces.map((w) => w.id))
@@ -143,10 +148,12 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
         // W933: a dead pane can leave a working state file behind; only a working agent is going round.
         const stuck = latest[w.id]?.kind === 'stuck' && stateOf(states, w) === 'working'
         const ctx = stopped ? null : contextLevel(contexts[w.id])
+        const flow = flows[w.id]
+        const stage = !w.merged && STAGES.find((s) => s.name === flow?.stage)
         const compactProblem = compacts.refusal(w.id)
         return (
           <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
-            <div className="ws-card">
+            <div className={stopped || w.merged ? 'ws-card over' : 'ws-card'}>
               <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
                 <span className="ws-branch">{w.branch}</span>
                 <span className="ws-meta">
@@ -161,6 +168,12 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
                   )}
                 </span>
                 <StateLabel state={stateOf(states, w)} merged={w.merged} />
+                {stage && (
+                  <span className="ws-stage">
+                    {stage.label}
+                    {flow?.checklist && ` ${t('{closed}/{total}', { closed: flow.checklist.closed, total: flow.checklist.total })}`}
+                  </span>
+                )}
                 <RadarLine hits={radar[w.id]} />
                 {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
                 {ctx && <span className={ctx === 'full' ? 'ws-ctx full' : 'ws-ctx'}>{t('Context {n} %', { n: contexts[w.id]!.percent })}</span>}

@@ -304,6 +304,15 @@ describe('answers', () => {
     expect(await waitingLine(ws.session)).toBeNull()
   }, 30_000)
 
+  it('a wait says since when', async () => {
+    const { waitOf } = await import('./status')
+    const ws = await open(SLEEP)
+    wait(ws.session, { kind: 'turn-end', text: 'Claude dice: x', at: 1234, idle: true })
+    expect(await waitOf(ws.session)).toMatchObject({ since: 1234 })
+    wait(ws.session, { kind: 'turn-end', text: 'Claude dice: x', at: 'soon' })
+    expect(await waitOf(ws.session)).not.toHaveProperty('since')
+  }, 30_000)
+
   it('the wait carries why the agent stopped', async () => {
     const { waitOf } = await import('./status')
     const ws = await open(SLEEP)

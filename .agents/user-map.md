@@ -120,9 +120,9 @@ Selectors:
 Left column of Work (hidden in focus mode).
 - «＋ Nuevo trabajo» (`.new-work`, `[data-tour="new-work"]`) opens the new-work dialog.
 - Jira summary line («Jira: {doing} en curso · {todo} por empezar», «Jira: sin conectar») opens Tareas.
-- Fold «Trabajo en marcha» (`[data-tour="workspaces"]`, `data-section="work"`): one `.ws-item` per work: branch, repo · mode · model, state label, radar clashes, subagent count, «Contexto {n} %», last activity.
+- Fold «Trabajo en marcha» (`[data-tour="workspaces"]`, `data-section="work"`): one `.ws-item` per work: branch, repo · mode · model, state label, step («Construir 1/3»), «hace 12 min» while it needs you, radar clashes («Choca en date.ts +2 · otra-rama»), subagent count, «Contexto {n} %», last activity.
 - Fold «Terminados»: merged works, with their history.
-- Row actions: click `.ws-row` (aria-pressed) selects; «Compactar» (`aria-label` «Compactar el contexto de {branch}») when context is full; «Cerrar trabajo…» / «Cerrar trabajo» (`aria-label` «Cerrar trabajo {branch}»); live work shows inline confirm «¿Cerrar {branch}?…» with «Cerrar» and «Cancelar».
+- Row actions: click `.ws-row` (aria-pressed) selects; the close button is visible only on the selected row and on stopped or merged ones; «Compactar» (`aria-label` «Compactar el contexto de {branch}») when context is full; «Cerrar trabajo…» / «Cerrar trabajo» (`aria-label` «Cerrar trabajo {branch}»); live work shows inline confirm «¿Cerrar {branch}?…» with «Cerrar» and «Cancelar».
 - Agent asking: card with option buttons (`.ask-opt`) in group «Qué espera el agente».
 Selectors: `getByRole('button', { name: '＋ Nuevo trabajo' })`, `getByRole('button', { name: 'Cerrar trabajo feat/x' })`, `.ws-confirm`, `.ws-close`.
 

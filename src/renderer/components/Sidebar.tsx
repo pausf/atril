@@ -29,7 +29,6 @@ export function Sidebar({ workspaces, problem, selected, onSelect, onRemove, onF
       </button>
       <JiraSummary inbox={inbox} onOpen={onOpenTasks} />
       <FoldSection id="work" title={t('Work in progress')} count={live.length} tour="workspaces">
-        <p className="lead">{t('Each workspace, with its agent.')}</p>
         <WorkspaceList workspaces={live} problem={problem} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} />
       </FoldSection>
       <History finished={done.length}>

@@ -5,6 +5,7 @@ import { useT } from '../ui'
 import { ReplyProblem } from './Problem'
 import { ApprovalModal } from './ApprovalModal'
 import { DocModal } from '../flow/DocModal'
+import { ago } from '../flow/ActivityFeed'
 
 interface Props {
   workspaceId: string
@@ -83,6 +84,17 @@ function OtherField({ text, busy, onText, onSend, onClose }: { text: string; bus
   )
 }
 
+/** W1425: how long the row has been waiting; its own clock, so only this text renders again. */
+function Waited({ since }: { since: number }) {
+  const t = useT()
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return <span className="ws-wait">{ago(t, since, now)}</span>
+}
+
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
 export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect, compact }: Props) {
   const t = useT()
@@ -149,9 +161,12 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask">{t('Sent')}</span>
     const what = wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn')
     return (
-      <span className="ws-ask" title={question?.question}>
-        {what} · <u>{t('Reply')} ›</u>
-      </span>
+      <>
+        {wait.since !== undefined && <Waited since={wait.since} />}
+        <span className="ws-ask" title={question?.question}>
+          {what} · <u>{t('Reply')} ›</u>
+        </span>
+      </>
     )
   }
   if (wait.kind === 'question' && !question && wait.questions.length > 0)
