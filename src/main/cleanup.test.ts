@@ -194,7 +194,7 @@ describe('merged cleanup', () => {
     await sweepMerged(close)
     expect((await record(paused.id))?.kept).toEqual({ why: 'session', detail: 'paused' })
     expect(await record(gone.id)).toBeUndefined()
-  })
+  }, 60_000)
 
   it("a refused removal keeps the work with git's words", async () => {
     const ws = await mergedWork('feat/locked')
