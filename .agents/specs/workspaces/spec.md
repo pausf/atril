@@ -696,6 +696,10 @@ No test file of the two is the `slow` project's floor any more, and the numbers 
 
 One rule says when a split is complete, and the window and main both read it.
 
+### Answers in a short window (short-window-card, 23 dic 2026)
+
+- In a 960×700 window, a question with three options and «Other…» shows its four answers without scrolling, and so does a permission with its two.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1491,6 +1495,11 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 
 **In:** `src/preload/split.ts`. **Out (named):** everything else of the split, which is work-inbox's.
 
+### Answers in a short window (short-window-card, 23 dic 2026)
+
+**In:** two rules in `src/renderer/styles.css` W337's sentence about the terminal's floor and W822's about when the line of shortcuts shows.
+**Out (named):** windows 800 px high or more; the «Todos» cards; a card that needs more than 32vh, which still scrolls; the «Libretto» tab (W522).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2084,6 +2093,10 @@ Texts through `t()`.
 ### Split a task (split-po-task, 22 dic 2026)
 
 - Pure: no DOM, no Node, no `t()`; the window puts the words.
+
+### Answers in a short window (short-window-card, 23 dic 2026)
+
+- CSS only: the card is told apart by the `.ask` that `.term-ask` holds, so an empty strip changes nothing.
 
 ## Prior decisions
 
@@ -5285,6 +5298,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - (2026-12-22, split-po-task) The rule lives in `src/preload/`, the one folder both sides may import.
 
+### Answers in a short window (short-window-card, 23 dic 2026)
+
+- (2026-12-23, short-window-card) While a card waits in a short window, the terminal gives way to the answer, not the other way round: its agent is stopped. Amends W337's 180 px floor for that case only.
+
+#### Decision log, answers as given (2026-12-23)
+- Q: who gives way in a short window? → A: the terminal, only while a card shows: its agent is stopped and it is read-only (assumed). Rejected: a higher ceiling for the card, which changes nothing, because what squeezes it is the terminal's floor
+- Q: what else can go? → A: the line of shortcuts under the composer, only then (assumed); they stay in ⌘K and the menu
+- Q: and the «Libretto» tab at the top edge? → A: it stays: W522 put it there so nothing sits over the drawer
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6345,7 +6367,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Card answer lands (card-answer-lands, 27 nov 2026)
 
-- **W337** The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 32vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px`; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it, and an option's description (`.term-ask .ask-desc`) shall sit on its label's line (`flex-basis: auto`). Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
+- **W337** The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 32vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px` except as W1435 says; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it, and an option's description (`.term-ask .ask-desc`) shall sit on its label's line (`flex-basis: auto`). Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
   Proof: src/renderer/quickreplies.test.ts a tall card scrolls inside itself and the terminal keeps its height
 - **W338** Main shall attach and resize an agent's read-only tmux client with at least 10 rows, whatever rows the window asks for; columns pass unchanged.
   Proof: src/main/pty.test.ts the tmux client never goes under ten rows
@@ -6628,7 +6650,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
 - **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
-- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show. Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
+- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show, nor in a short window with a card (W1435). Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
   Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
 - **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
@@ -7078,3 +7100,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1434** `splitProblems(criteria, pieces)` shall return, in this order: `{ kind: 'loose', at }` with the positions no piece has, `{ kind: 'twice', at }` with the positions more than one piece has, `{ kind: 'empty', at }` with the pieces with no criterion, `{ kind: 'untitled', at }` with the pieces whose trimmed title is empty, `{ kind: 'same', at }` with the pieces whose trimmed title an earlier piece has, and `{ kind: 'few', at: [] }` with fewer than two pieces; each only when it has something, and `[]` for a complete split. Ceiling: one test holds a case per kind.
   Proof: src/preload/split.test.ts a split is complete only when nothing is loose, repeated, empty or untitled
+
+### Answers in a short window (short-window-card, 23 dic 2026)
+
+- **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px` and the line of shortcuts (`.kbd-line`) shall be hidden; at 800 px or more, or with no card, neither shall change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
+  Proof: src/renderer/quickreplies.test.ts in a short window the terminal gives way to the card
