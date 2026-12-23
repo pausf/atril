@@ -55,4 +55,15 @@ describe('quick replies', () => {
     // A 3 KB command scrolls in its own box, so «Permitir» and a problem stay in view under it.
     expect(rule('.term-ask .ask-q')).toMatchObject({ 'max-height': '8lh', 'overflow-y': 'auto' })
   })
+
+  it('in a short window the terminal gives way to the card', () => {
+    // W1435: only with a card in the strip; the block holds nothing else, so nothing else changes in a short window.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const block = /@media \(max-height: 799px\) \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+    const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()])
+    expect(rules).toEqual([
+      ['.pane:has(.term-ask .ask) .xterm-host', 'min-height: 96px;'],
+      ['.center:has(.term-ask .ask) .kbd-line', 'display: none;']
+    ])
+  })
 })
