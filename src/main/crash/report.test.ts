@@ -69,12 +69,15 @@ describe('crash report', () => {
     expect(long).not.toContain('m'.repeat(4001))
     expect(long).not.toContain('s'.repeat(4001))
     // Cut before scrubbing, and scrubbing is linear.
-    let t0 = performance.now()
-    scrub('a-'.repeat(8192), HOME)
-    expect(performance.now() - t0).toBeLessThan(50)
-    t0 = performance.now()
-    buildReport(raw('a-'.repeat(1_000_000), 'a-'.repeat(1_000_000)), ctx)
-    expect(performance.now() - t0).toBeLessThan(50)
+    // The best of five: the limit is on the code, not on what else the machine is doing.
+    const best = (run: () => unknown): number =>
+      Math.min(...Array.from({ length: 5 }, () => {
+        const t0 = performance.now()
+        run()
+        return performance.now() - t0
+      }))
+    expect(best(() => scrub('a-'.repeat(8192), HOME))).toBeLessThan(50)
+    expect(best(() => buildReport(raw('a-'.repeat(1_000_000), 'a-'.repeat(1_000_000)), ctx))).toBeLessThan(50)
     // No home path survives anywhere.
     expect(long + buildReport(raw(`x ${HOME}/a`, `at ${HOME}/b`), ctx).markdown).not.toContain('/Users/')
   })
