@@ -25,7 +25,7 @@ In a 960×700 window the card above the terminal shows one of its four answers: 
 
 ## Scope boundaries
 
-**In:** two rules in `src/renderer/styles.css` and W337's sentence about the terminal's floor.
+**In:** two rules in `src/renderer/styles.css` W337's sentence about the terminal's floor and W822's about when the line of shortcuts shows.
 **Out (named):** windows 800 px high or more; the «Todos» cards; a card that needs more than 32vh, which still scrolls; the «Libretto» tab (W522).
 
 ## Constraints
@@ -44,6 +44,8 @@ In a 960×700 window the card above the terminal shows one of its four answers: 
 
 - **W337** (amended) The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 32vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px` except as W1435 says; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it, and an option's description (`.term-ask .ask-desc`) shall sit on its label's line (`flex-basis: auto`). Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
   Proof: src/renderer/quickreplies.test.ts a tall card scrolls inside itself and the terminal keeps its height
+- **W822** (amended) While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show, nor in a short window with a card (W1435). Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
+  Proof: src/renderer/components/workspace.test.tsx the line under the terminal lists only real shortcuts
 - **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px` and the line of shortcuts (`.kbd-line`) shall be hidden; at 800 px or more, or with no card, neither shall change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
   Proof: src/renderer/quickreplies.test.ts in a short window the terminal gives way to the card
 
@@ -62,6 +64,6 @@ Rollback: one revert.
 
 ## Checklist
 
-- [x] The card's answers are in view in a short window · Closes: W337, W1435
-  Evidence: quickreplies test red, then green; measured in the app: at 960×700 the strip went from 98 of 208 px to 208 of 208, the terminal keeps 111 px; at 1440×900 nothing moved
+- [x] The card's answers are in view in a short window · Closes: W337, W822, W1435
+  Evidence: quickreplies test red, then green; measured in the app: at 960×700 the strip went from 98 of 208 px to 208 of 208, the terminal keeps 111 px; the permission's 118 px fit too, with both answers; at 1440×900 nothing moved
   Mutation: not run — the change is CSS only

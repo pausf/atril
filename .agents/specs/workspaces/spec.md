@@ -396,7 +396,7 @@ In Settings → Repos, each healthy repo row has a «Harness» button. Opening i
 
 ### Card answer lands (card-answer-lands, 27 nov 2026)
 
-- A tall question or permission card above the terminal scrolls inside itself; the terminal below keeps at least 180 px.
+- A tall question or permission card above the terminal scrolls inside itself; the terminal below keeps at least 180 px, or 96 px in a window under 800 px high (W1435).
 - Whatever size the window asks for, main never attaches or resizes an agent's tmux client below 10 rows.
 - A card answer reads «Sent» only once the agent's hook state moved on or its pane changed after the keys; until then the card reads «Sending…» with its buttons disabled.
 - If neither happened 4 s after the keys, the card says the answer did not reach the agent and offers «Try again», which sends the same choice again.
