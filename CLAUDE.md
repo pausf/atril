@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`split-po-task` (I35): a task into sub-tasks.
+`short-window-card` (W1435): every answer seen
 
 ## Next
 

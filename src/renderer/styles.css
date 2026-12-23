@@ -6168,3 +6168,12 @@ button.skct[aria-pressed='true'] {
   margin-left: 8px;
   color: var(--sub);
 }
+/* W1435: in a short window the terminal gives way to the card: its agent is stopped, waiting for that answer. */
+@media (max-height: 799px) {
+  .pane:has(.term-ask .ask) .xterm-host {
+    min-height: 96px;
+  }
+  .center:has(.term-ask .ask) .kbd-line {
+    display: none;
+  }
+}

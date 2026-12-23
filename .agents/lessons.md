@@ -1383,3 +1383,14 @@ Check: src/renderer/inbox/split.test.ts «the person edits the split and creates
 Class: nit · rare · sticks
 `c in list` accepts «length». A position from outside is checked as an integer within bounds.
 Check: src/main/jira/split.test.ts «the approved split is created under the task, once each»
+
+## 2026-12-23 · short-window-card · 6→7
+Class: should-fix · sometimes · sticks
+Hiding something under a condition also amends the criterion that says when it shows. Before landing, search the spec for
+each selector and number the change touches, not only the criterion it set out to change.
+Check: none — a sentence elsewhere that stops being true; reviewer judgment
+
+## 2026-12-23 · short-window-card · 6→7
+Class: nit · sometimes · sticks
+An outcome repeated the number its criterion had (180 px), and only the criterion was amended.
+Check: none — a sentence elsewhere that stops being true; reviewer judgment
