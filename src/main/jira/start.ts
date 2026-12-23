@@ -9,7 +9,7 @@ import { t } from '../lang'
 import { netProblem } from '../net-problem'
 
 export const KEY_RE = /^[A-Z][A-Z0-9]+-[0-9]+$/
-const BAD_KEY = (key: string): string => t('“{key}” is not a valid Jira key (for example PF-123)', { key })
+export const BAD_KEY = (key: string): string => t('“{key}” is not a valid Jira key (for example PF-123)', { key })
 
 const memoryKey = ({ key, components }: StartIssue): string => `${key.slice(0, key.lastIndexOf('-'))}|${components[0] ?? ''}`
 

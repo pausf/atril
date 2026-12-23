@@ -57,6 +57,13 @@ describe('inbox', () => {
     expect(headers.get('accept')).toBe('application/json')
   })
 
+  it('says which tasks are sub-tasks', async () => {
+    const [bug, story] = BODY.issues
+    const sub = { ...story!, fields: { ...story!.fields, issuetype: { id: '5', name: 'Sub-task', subtask: true } } }
+    const r = await readInbox(CREDS, (async () => json({ issues: [bug, sub] })) as typeof fetch)
+    expect((r as { issues: { subtask?: boolean }[] }).issues.map((i) => i.subtask)).toEqual([undefined, true])
+  })
+
   it('parses issues from raw json', async () => {
     const r = await readInbox(CREDS, (async () => json(BODY)) as typeof fetch)
 

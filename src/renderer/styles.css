@@ -1480,6 +1480,95 @@ kbd {
   color: var(--text);
   cursor: pointer;
 }
+.task .gos {
+  display: inline-flex;
+  gap: 6px;
+}
+.task .go.q {
+  border-color: transparent;
+  background: none;
+  color: var(--sub);
+}
+.dlg.split {
+  width: 660px;
+  outline: none;
+}
+.split h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.split .note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.split .why {
+  margin: 0 0 10px;
+}
+.split ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.split fieldset {
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.split fieldset.loose {
+  border-style: dashed;
+}
+.split fieldset ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.split fieldset li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+.split fieldset li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.split select {
+  width: 104px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--sub);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sp-h,
+.sp-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-add {
+  margin: 0 0 12px;
+}
+.sp-h input,
+.sp-add input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--faint);
+  border-radius: 9px;
+}
+.sp-h input {
+  font-weight: 600;
+}
 .refresh:disabled,
 .task .go:disabled {
   cursor: default;

@@ -33,6 +33,13 @@ function clean(raw: unknown[]): string[] {
   return out.slice(0, MAX_QUESTIONS)
 }
 
+/** W209, I36: a fixed sentence and a code when `claude -p` did not run well, never its own output. */
+export function claudeFailure(code: number): { error: string; detail: string; fix: 'retry' } | undefined {
+  if (code === 124) return { error: t('Claude did not answer in time.'), detail: 'timeout', fix: 'retry' }
+  if (code === 127) return { error: t('I cannot find Claude Code on this Mac.'), detail: 'claude', fix: 'retry' }
+  return code === 0 ? undefined : { error: t('Claude failed.'), detail: `exit ${code}`, fix: 'retry' }
+}
+
 /** W208–W209: Haiku's questions about a request, on demand, one ask at a time and outside the scores queue. */
 export function createRefiner({ run }: { run: Runner }) {
   let busy = false
@@ -41,10 +48,8 @@ export function createRefiner({ run }: { run: Runner }) {
   async function work(text: string): Promise<RefineResult> {
     const args = ['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())]
     const r = await run('claude', args, { input: text, timeoutMs: CLAUDE_MS, secret: true })
-    // W209: a fixed sentence and a code, never Claude's own output.
-    if (r.code === 124) return fail(t('Claude did not answer in time.'), 'timeout')
-    if (r.code === 127) return fail(t('I cannot find Claude Code on this Mac.'), 'claude')
-    if (r.code !== 0) return fail(t('Claude failed.'), `exit ${r.code}`)
+    const failure = claudeFailure(r.code)
+    if (failure) return failure
     const none = t('Claude did not return any questions.')
     let answer: { is_error?: unknown; structured_output?: { questions?: unknown } }
     try {

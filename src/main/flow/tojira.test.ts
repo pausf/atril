@@ -144,6 +144,11 @@ describe('contract to Jira', () => {
     await publisher(none.fetchImpl).publish('aaaaaaa1')
     expect(none.calls[1]!.body).toEqual({ body: contractDoc('add-x', [{ name: 'proposal.md', text: bare }], boxes) })
     rmSync(join(path, '.agents', 'changes', 'add-x', 'tasks.md'))
+    // A box outside the checklist is not a task.
+    change('add-x', `${PROPOSAL}\n## Notes\n\n- [ ] an example\n`)
+    await publisher(none.fetchImpl).publish('aaaaaaa1')
+    expect(JSON.stringify(none.calls[2]!.body)).not.toContain('an example')
+    expect(JSON.stringify(none.calls[2]!.body)).toContain('second box')
     change('add-x')
 
     // Pressed again before Jira answers: one comment, the same answer for both.
