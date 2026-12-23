@@ -12,11 +12,10 @@ below point at files on Pau's disk, not in the repo.
 
 ## Next
 
-1. Fix the 42 findings from the tour of the app (11 Nov, `bocetos/hallazgos.md`), most severe first.
-2. Goal: improve the idea, don't change it, so one person can run 3 tasks at once without losing focus.
-   Queue: Libretto inside Atril (live code panel, QA screen per platform, questions in a bubble,
-   better MRs); then the ★ ideas in `bocetos/ideas.html`.
-3. At the end: end-to-end QA of Atril (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
+1. Better than Orca and T3 Code, with Libretto as the harness; three tasks at once without losing focus. In order:
+   install and start in 5 minutes (left: publish a `.dmg`); «Por revisar», a finished work on one screen with its proof;
+   Libretto easy for someone new; Codex as the only second agent. Ideas: `bocetos/ideas.html`, `bocetos/hallazgos.md`.
+2. At the end: end-to-end QA of Atril (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
 
 ## Untested with real data
 
@@ -27,6 +26,7 @@ below point at files on Pau's disk, not in the repo.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
+- First steps on an empty Mac: Homebrew's installer, `claude auth login` (W1437–W1439).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto`, exec bits.
 - The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
@@ -40,7 +40,7 @@ below point at files on Pau's disk, not in the repo.
 - **Only the Libretto flow**, per change. The contract is `.agents/changes/<change>/proposal.md` (Decision
   log, EARS criteria with `Proof:`, Approach, Checklist; other capabilities' deltas in `spec-<cap>.md`). A cold
   spec-reviewer before building; the builder writes tests first, red; then a cold work-reviewer, fixes, lessons; then land.
-- **Autonomy:** don't ask; take the recommended option and mark it `(assumed)`. Push only to pausf/atril.
+- **Autonomy:** don't ask; take the recommended option and mark it `(assumed)`. Push only to pausf/atril; that answers record-work's push question.
 - **Specs** in `.agents/specs/<capability>/spec.md`: read them before touching code. Read `.agents/lessons.md` too:
   each lesson ends in a `Check:` line (the test, hook or lint that catches it again, or `none — why`).
 - **Gates:** `pnpm check` (typecheck, lint, all tests, in parallel) before each commit, behind an `if` that refuses a red

@@ -3865,6 +3865,10 @@ kbd {
   color: var(--sub);
   font-size: 12px;
 }
+.setup-error {
+  color: var(--bad-text);
+  font-size: 12px;
+}
 .setup-foot {
   display: flex;
   justify-content: flex-end;
