@@ -3,15 +3,15 @@ import type { MrRef, MrState, Problem } from '../forge/qa-hosting'
 import { t } from '../lang'
 
 const HEADING = /^(#{1,6})[ \t]+(.*)$/
-const BOLD = /^\s*\*\*Demo:?\*\*\s*$/i
-const DEMO = /\bDemo\b/i
+const BOLD = /^\s*\*\*(Demo|Evidence):?\*\*\s*$/i
+const PROOF = /\b(Demo|Evidence)\b/i
 const VIDEO = /\.(gif|mp4|mov|webm)$/i
 const ASSETS = 'https://github.com/user-attachments/assets/'
 
 const isVideo = (target: string): boolean => target.startsWith(ASSETS) || VIDEO.test(target.split(/[?#]/)[0]!)
 
-/** The «Demo» sections' text: a heading's runs to one of its level or higher, a `**Demo**` line's to any heading. */
-function demoSections(description: string): string[] {
+/** The «Evidence» (Libretto v0.49.0 on) and «Demo» sections' text: a heading's runs to one of its level or higher, a bold line's to any heading. */
+function proofSections(description: string): string[] {
   const out: string[] = []
   let open: { level: number; lines: string[] } | null = null
   for (const line of description.split(/\r?\n/)) {
@@ -20,7 +20,7 @@ function demoSections(description: string): string[] {
       out.push(open.lines.join('\n'))
       open = null
     }
-    if (h && DEMO.test(h[2]!)) open = { level: h[1]!.length, lines: [] }
+    if (h && PROOF.test(h[2]!)) open = { level: h[1]!.length, lines: [] }
     else if (BOLD.test(line)) {
       if (open) out.push(open.lines.join('\n'))
       open = { level: 6, lines: [] }
@@ -30,10 +30,10 @@ function demoSections(description: string): string[] {
   return out
 }
 
-/** W1130: a link, image, `src`/`href` or bare URL to a gif/mp4/mov/webm (or a GitHub video upload) under a «Demo» heading. */
-export function hasDemoVideo(description: string | null): boolean {
+/** W1130: a link, image, `src`/`href` or bare URL to a gif/mp4/mov/webm (or a GitHub video upload) under one of those headings. */
+export function hasProofVideo(description: string | null): boolean {
   if (!description) return false
-  return demoSections(description).some((text) => {
+  return proofSections(description).some((text) => {
     const targets = [...text.matchAll(/\]\(([^)\s]+)/g), ...text.matchAll(/(?:src|href)=["']([^"']+)["']/g), ...text.matchAll(/(https?:\/\/[^\s)<>"']+)/g)].map((m) => m[1]!)
     return targets.some(isVideo)
   })
@@ -55,7 +55,7 @@ export function createProofCheck({ mrFor, target, readMr }: Deps) {
         if (!mr || !ref) return null
         const state = await readMr(ref)
         if ('error' in state) return { ...state, detail: state.detail ?? '' }
-        return { url: mr.url, forge: ref.forge as ForgeId, video: hasDemoVideo(state.description) }
+        return { url: mr.url, forge: ref.forge as ForgeId, video: hasProofVideo(state.description) }
       } catch (err) {
         return { error: t('Could not check whether the MR has a proof video.'), detail: err instanceof Error ? err.message : String(err) }
       }

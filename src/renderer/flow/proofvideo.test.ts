@@ -36,11 +36,11 @@ afterEach(() => {
 })
 
 describe('proof video', () => {
-  it('an mr without a demo video says so and opens it', async () => {
+  it('an mr without a proof video says so and checks again', async () => {
     const { api, user, ask } = await boot({ aaaaaaa1: NO_VIDEO, bbbbbbb2: { url: 'https://gitlab.com/acme/shop-web/-/merge_requests/7', forge: 'gitlab', video: false } })
     const alert = await within(panel()).findByRole('alert')
     expect(within(alert).getByText(WHAT)).toBeTruthy()
-    expect(within(alert).getByText('Graba la app haciendo el cambio (o los tests y el lint en verde) y enlaza el gif o el mp4 bajo un título «Demo» en su descripción.')).toBeTruthy()
+    expect(within(alert).getByText('Pídeselo al agente: graba la app haciendo el cambio y los tests en verde, y los enlaza en la descripción de la MR.')).toBeTruthy()
     expect(ask).toHaveBeenCalledWith('aaaaaaa1', false)
     // Between the tabs and the tab's content.
     const tabs = within(panel()).getByRole('tablist')
@@ -48,15 +48,91 @@ describe('proof video', () => {
     expect(tabs.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(alert.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    await user.click(within(alert).getByRole('button', { name: 'Abrir en GitHub ↗' }))
-    expect(api.forgeApi.open).toHaveBeenCalledWith(URL_)
+    expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedírselo al agente', 'Volver a comprobar'])
     await user.click(within(alert).getByRole('button', { name: 'Volver a comprobar' }))
     expect(ask).toHaveBeenLastCalledWith('aaaaaaa1', true)
+    expect(api.statusApi.compose).not.toHaveBeenCalled()
 
-    // A GitLab MR names GitLab; on the Actividad tab too.
+    // A GitLab MR too, and on the Actividad tab.
     await user.click(screen.getByRole('button', { name: /^PF-2/ }))
     await user.click(within(panel()).getByRole('tab', { name: 'Actividad' }))
-    expect(await within(panel()).findByRole('button', { name: 'Abrir en GitLab ↗' })).toBeTruthy()
+    expect(await within(panel()).findByText(WHAT)).toBeTruthy()
+  })
+
+  it('the warning asks the agent for the video', async () => {
+    const { api, user, ask } = await boot({ aaaaaaa1: NO_VIDEO })
+    const compose = api.statusApi.compose as unknown as ReturnType<typeof vi.fn>
+    const button = (name: string): HTMLButtonElement => within(panel()).getByRole('button', { name })
+    await within(panel()).findByText(WHAT)
+    let answer: (r: { ok: true }) => void = () => undefined
+    compose.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    await user.click(button('Pedírselo al agente'))
+    expect(compose.mock.calls).toEqual([['aaaaaaa1', '/libretto:libretto-pr']])
+    expect(button('Pedírselo al agente').disabled).toBe(true)
+    expect(button('Volver a comprobar').disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+    const alert = within(panel()).getByRole('alert')
+    expect(within(alert).getByText(WHAT)).toBeTruthy()
+    expect(within(alert).getByText('Enviado. Cuando el agente termine, vuelve a comprobarlo.')).toBeTruthy()
+    expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual(['Volver a comprobar'])
+
+    // Still none after a new check: it can be asked for again.
+    await user.click(button('Volver a comprobar'))
+    expect(ask).toHaveBeenLastCalledWith('aaaaaaa1', true)
+    compose.mockImplementationOnce(async () => ({ error: 'Ese agente ya no está.' }))
+    await user.click(await within(panel()).findByRole('button', { name: 'Pedírselo al agente' }))
+    expect(await within(panel()).findByText('Ese agente ya no está.')).toBeTruthy()
+    expect(within(panel()).getByText('La MR sigue sin vídeo de prueba.')).toBeTruthy()
+
+    // A rejection says its own words; trying again sends it again.
+    compose.mockImplementationOnce(async () => {
+      throw new Error("Error invoking remote method 'atril:status:compose': Error: gone")
+    })
+    await user.click(button('Volver a intentar'))
+    expect(await within(panel()).findByText('gone')).toBeTruthy()
+    await user.click(button('Volver a intentar'))
+    expect(await within(panel()).findByText('Enviado. Cuando el agente termine, vuelve a comprobarlo.')).toBeTruthy()
+    expect(compose).toHaveBeenCalledTimes(4)
+
+    // The agent is gone: it is reopened, never sent again; then it can be asked.
+    await user.click(button('Volver a comprobar'))
+    compose.mockImplementationOnce(async () => ({ error: 'No se pudo enviar: ese trabajo ya no está', fix: 'reopen' }))
+    await user.click(await within(panel()).findByRole('button', { name: 'Pedírselo al agente' }))
+    await within(panel()).findByText('No se pudo enviar: ese trabajo ya no está')
+    expect(within(panel()).queryByRole('button', { name: 'Volver a intentar' })).toBeNull()
+    await user.click(button('Volver a abrir'))
+    expect(api.ws.reopen).toHaveBeenCalledWith('aaaaaaa1', false)
+    expect(await within(panel()).findByRole('button', { name: 'Pedírselo al agente' })).toBeTruthy()
+    expect(compose).toHaveBeenCalledTimes(5)
+  })
+
+  it('a check still out when the agent is asked does not bring the button back', async () => {
+    const { api, user, ask } = await boot({ aaaaaaa1: NO_VIDEO })
+    const compose = api.statusApi.compose as unknown as ReturnType<typeof vi.fn>
+    await within(panel()).findByText(WHAT)
+    let late: (p: ProofVideo) => void = () => undefined
+    ask.mockImplementationOnce(() => new Promise<ProofVideo>((r) => (late = r)))
+    let answer: (r: { ok: true }) => void = () => undefined
+    compose.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    await user.click(within(panel()).getByRole('button', { name: 'Volver a comprobar' }))
+    await user.click(within(panel()).getByRole('button', { name: 'Pedírselo al agente' }))
+    await act(async () => late(NO_VIDEO))
+    expect(within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Pedírselo al agente' }).disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+    expect(within(panel()).getByText('Enviado. Cuando el agente termine, vuelve a comprobarlo.')).toBeTruthy()
+    expect(compose).toHaveBeenCalledTimes(1)
+
+    // Nor does it pass for a newer check, asked after the agent was.
+    ask.mockImplementationOnce(async () => NO_VIDEO)
+    await user.click(within(panel()).getByRole('button', { name: 'Volver a comprobar' }))
+    await within(panel()).findByRole('button', { name: 'Pedírselo al agente' })
+    ask.mockImplementationOnce(() => new Promise<ProofVideo>((r) => (late = r)))
+    ask.mockImplementationOnce(() => new Promise<ProofVideo>(() => undefined))
+    await user.click(within(panel()).getByRole('button', { name: 'Volver a comprobar' }))
+    await user.click(within(panel()).getByRole('button', { name: 'Pedírselo al agente' }))
+    await user.click(await within(panel()).findByRole('button', { name: 'Volver a comprobar' }))
+    await act(async () => late(NO_VIDEO))
+    expect(within(panel()).getByText('Enviado. Cuando el agente termine, vuelve a comprobarlo.')).toBeTruthy()
   })
 
   it('a video or no mr shows nothing and the tick does not ask', async () => {

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
-import { createProofCheck, hasDemoVideo } from './proof'
+import { createProofCheck, hasProofVideo } from './proof'
 
 const URL_ = 'https://github.com/acme/shop-web/pull/41'
 const REF = { forge: 'github' as const, ref: '/repos/acme/shop-web/pulls/41' }
 
 describe('demo video', () => {
   it('a demo section with a video link is proof', () => {
-    const yes = (d: string): void => expect(hasDemoVideo(d), d).toBe(true)
-    const no = (d: string | null): void => expect(hasDemoVideo(d), String(d)).toBe(false)
+    const yes = (d: string): void => expect(hasProofVideo(d), d).toBe(true)
+    const no = (d: string | null): void => expect(hasProofVideo(d), String(d)).toBe(false)
     // Heading levels, any case, the word with punctuation around it.
     yes('Intro\n\n## Demo\n\n![demo](https://x.test/a/proof.gif)')
     yes('# demo\n[video](https://x.test/p.MP4)')
@@ -31,6 +31,12 @@ describe('demo video', () => {
     no('### Demo\n# Notes\n![d](p.gif)')
     // A second Demo section is searched too.
     yes('## Demo\nnothing yet\n## Other\n## Demo\n![d](p.gif)')
+    // The section's lines stay apart, whatever closes it: a bare URL ends where its line does.
+    yes('## Demo\nhttp://x.test/p.mp4\nthe app\n## Notes')
+    yes('## Demo\nhttps://x.test/p.mp4\nthe app\n**Demo**\nsoon')
+    yes('## Demo\nhttps://x.test/p.mp4\nthe app')
+    // An attribute alone, with no URL a bare match would find.
+    yes('## Demo\n<video src="/uploads/abc/p.mp4"></video>')
     // Not a Demo section, or no video in it.
     no(null)
     no('')
@@ -42,6 +48,22 @@ describe('demo video', () => {
     no('## Demo\n![d](https://x.test/p.png)')
     no('## Demo\nsee proof.mp4 in the folder')
     no('Demo\n====\n![d](p.gif)')
+  })
+
+  it('an evidence section with a video link is proof', () => {
+    const yes = (d: string): void => expect(hasProofVideo(d), d).toBe(true)
+    const no = (d: string): void => expect(hasProofVideo(d), d).toBe(false)
+    // As create-pull-request writes it: a list, the video inside an item.
+    yes('## Evidence\n\n1. **Functional video** (W1): the app.\n   ![f.gif](https://x.test/f.gif?raw=true) · [f.mp4](https://x.test/f.mp4)\n2. Tests green\n\n## Why\n')
+    yes('# 🎬 evidence:\n![d](p.gif)')
+    yes('**Evidence**\n![d](p.gif)')
+    yes('  **evidence:**  \n![d](p.gif)')
+    // Two sections: either one's video counts.
+    yes('## Evidence\n- tests\n## Demo\n![d](p.gif)')
+    no('## Evidence\n- tests\n- lint\n- types\n- ![d](p.png)')
+    no('## Evidence\n- tests\n## Why\n![d](p.gif)')
+    no('## Evidences\n![d](p.gif)')
+    no('**Evidence** of it\n![d](p.gif)')
   })
 })
 
