@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -169,6 +171,25 @@ describe('agents overview', () => {
     await waitFor(() => expect(none.menuApi.setOverview).toHaveBeenLastCalledWith(false))
     expect(again.menuApi.setOverview).toHaveBeenLastCalledWith(true)
   })
+  it('a card fits its content and its branch takes one line', async () => {
+    // W1436: jsdom has no layout, so the rules are read from the sheet.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    const rule = (selector: string): string => new RegExp(`^\\${selector} \\{([^}]*)\\}`, 'm').exec(css)?.[1] ?? ''
+    expect(rule('.ov-grid')).toContain('align-items: start;')
+    for (const d of ['overflow: hidden;', 'text-overflow: ellipsis;', 'white-space: nowrap;']) expect(rule('.ov-branch')).toContain(d)
+    expect(rule('.ov-branch')).not.toContain('overflow-wrap')
+
+    const user = userEvent.setup()
+    mockApi(data(), { tutorialSeen: true, theme: 'auto', folded: {} })
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: 'Todos' }))
+    await waitFor(() => expect(cards()).toHaveLength(8))
+    for (const c of cards()) {
+      const name = c.querySelector('.ov-branch')!
+      expect(name.getAttribute('title')).toBe(name.textContent)
+    }
+  })
+
   it('a card opens its workspace or answers in place', async () => {
     const user = userEvent.setup()
     const base = data()

@@ -688,6 +688,11 @@ kbd {
   background: var(--card);
   color: var(--text);
 }
+.repo-rows .linklike {
+  padding: 4px 2px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
 .new-work {
   width: 100%;
   margin: 0 0 12px;
@@ -3652,6 +3657,7 @@ kbd {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
   align-content: start;
+  align-items: start;
 }
 .ov-card {
   display: flex;
@@ -3690,7 +3696,9 @@ kbd {
   min-width: 0;
   font-weight: 600;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ov-top .state {
   grid-column: auto;
