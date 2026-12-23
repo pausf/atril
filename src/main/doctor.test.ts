@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { doctor, installTool, quoteAppleScript } from './doctor'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Runner } from './run'
+
+// The tool list is read when the module loads: a fresh one per test, or a broken list would pass unseen.
+let doctor: typeof import('./doctor').doctor
+let installTool: typeof import('./doctor').installTool
+let quoteAppleScript: typeof import('./doctor').quoteAppleScript
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ doctor, installTool, quoteAppleScript } = await import('./doctor'))
+})
 
 const INSTALL = {
   git: 'xcode-select --install',
@@ -48,8 +56,9 @@ describe('doctor', () => {
 
   it('without Homebrew the install brings it first', async () => {
     const calls: string[] = []
-    const mac = (missing: string[], brew = 1): Runner => async (cmd) => {
+    const mac = (missing: string[], brew = 1): Runner => async (cmd, _args, opts) => {
       calls.push(cmd)
+      expect(opts?.timeoutMs).toBe(5000)
       if (cmd === 'brew') return { code: brew, stdout: '', stderr: 'spawn brew ENOENT' }
       return missing.includes(cmd) ? { code: 1, stdout: '', stderr: 'ENOENT' } : { code: 0, stdout: 'v 1\n', stderr: '' }
     }
@@ -96,6 +105,21 @@ describe('doctor', () => {
       expect(unknown).toEqual(row)
       expect(unknown).not.toHaveProperty('signedIn')
     }
+  })
+
+  it('a version and a problem are one clean line', async () => {
+    const report = await doctor(async (cmd) => {
+      if (cmd === 'git') return { code: 0, stdout: '\n git version 2\nmore', stderr: '' }
+      if (cmd === 'tmux') return { code: 1, stdout: '', stderr: '\n ENOENT\nmore' }
+      return { code: 3, stdout: '', stderr: '' }
+    })
+    expect(report.map((r) => r.version ?? r.problem)).toEqual([
+      'git version 2',
+      'no responde a -V: ENOENT',
+      '--version falló con código 3',
+      'version falló con código 3',
+      '--version falló con código 3'
+    ])
   })
 
   it('a hung tool is reported after 5 s', async () => {
@@ -153,12 +177,13 @@ describe('install', () => {
     ])
 
     calls.length = 0
-    expect(await installTool('tmux; rm -rf /', ok)).toHaveProperty('error')
+    expect(await installTool('tmux; rm -rf /', ok)).toEqual({ error: 'herramienta desconocida: tmux; rm -rf /' })
     expect(await installTool('', ok)).toHaveProperty('error')
     expect(calls).toEqual([])
 
-    const denied: Runner = async () => ({ code: 1, stdout: '', stderr: 'not allowed\nsecond line' })
+    const denied: Runner = async () => ({ code: 1, stdout: '', stderr: '\nnot allowed\nsecond line' })
     expect(await installTool('git', denied)).toEqual({ error: 'not allowed' })
+    expect(await installTool('git', async () => ({ code: 7, stdout: '', stderr: '' }))).toEqual({ error: 'osascript falló con código 7' })
 
     expect(quoteAppleScript('echo "a\\b"')).toBe('echo \\"a\\\\b\\"')
   })

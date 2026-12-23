@@ -34,7 +34,7 @@ On a Mac with nothing installed, «Primeros pasos» ticks «Herramientas listas�
 
 ## Scope boundaries
 
-**In:** `src/main/doctor.ts`, `src/preload/api.ts` (`ToolReport`), `src/preload/i18n-es.ts`, `src/renderer/App.tsx` (when the doctor runs again), `src/renderer/components/Setup.tsx`, `src/renderer/styles.css`, `README.md` (Requirements), `CLAUDE.md` (Autonomy), `.agents/user-map.md`.
+**In:** `src/main/doctor.ts`, `src/preload/api.ts` (`ToolReport`), `src/preload/i18n-es.ts`, `src/renderer/App.tsx` (when the doctor runs again), `src/renderer/components/Setup.tsx`, `src/renderer/styles.css`, `README.md` (Requirements), `CLAUDE.md` (Autonomy, the untested list, and «Next», with the order the person agreed on 2026-12-23), `.agents/user-map.md`.
 **Out (named):** publishing or notarizing a `.dmg`; choosing the repo's folder without going to Ajustes; a signed-out warning outside «Primeros pasos» (the footer already says it, W20); Codex.
 
 ## Constraints
@@ -107,4 +107,6 @@ Rollback: one revert, nothing stored.
 
 ## Checklist
 
-- [ ] A person with an empty Mac gets the tools and the sign-in from «Primeros pasos» · Closes: W1437, W1438, W1439, W21, W956, W70, W960, W71, W97
+- [x] A person with an empty Mac gets the tools and the sign-in from «Primeros pasos» · Closes: W1437, W1438, W1439, W21, W956, W70, W960, W71, W97
+  Evidence: doctor and setup tests red, then green; driven in the app with failing fakes for tmux, brew and claude: one Terminal asked with Homebrew, tmux and Claude Code; a second for `claude auth login`; both steps ticked on the way back; the email of the answer nowhere in the page. The real installers were not run
+  Mutation: doctor.ts 98.32% (176/179, floor 80); Setup.tsx 98.95% (188/190), one of the two then killed by hand; the rest equivalent, in the allowlist. App.tsx: its one changed expression mutated by hand, 5/5 killed

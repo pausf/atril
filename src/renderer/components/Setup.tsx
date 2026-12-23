@@ -115,7 +115,7 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
               )}
               <span className="setup-name">{s.name}</span>
               {s.optional && <span className="setup-opt">{t('optional')}</span>}
-              {s.note && !s.done && <span className="setup-opt">{s.note}</span>}
+              {s.note && <span className="setup-opt">{s.note}</span>}
               {s.error && <span className="setup-error" role="alert">{s.error}</span>}
               <span className="sp" />
               {s.button && (s.done === false || s.done === undefined) ? (

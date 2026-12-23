@@ -21,7 +21,7 @@ describe('first-run setup', () => {
     const user = userEvent.setup()
     const STEP = 'Inicia sesión en Claude Code'
     const claude = (signedIn?: boolean): ToolReport => ({ tool: 'claude', ok: true, version: '2', install: '', ...(signedIn === undefined ? {} : { signedIn }) })
-    const o = { doctor: [missing('claude')] }
+    const o = { doctor: [missing('tmux'), missing('claude')] }
     mockApi(o)
     const installTool = vi.fn(async (): Promise<{ ok: true } | { error: string }> => ({ error: 'not allowed' }))
     window.atril.installTool = installTool
@@ -33,6 +33,8 @@ describe('first-run setup', () => {
     // No claude yet: the tools come first. Main's error is read on the step and the button stays.
     await waitFor(() => expect(within(step(STEP)).getByText('primero, las herramientas')).toBeTruthy())
     expect(within(step(STEP)).queryByRole('button')).toBeNull()
+    expect(mark(STEP)).toBe('Pendiente')
+    expect(within(step('Herramientas listas')).getByText('tmux, claude')).toBeTruthy()
     await user.click(within(step('Herramientas listas')).getByRole('button', { name: 'Instalar lo que falta' }))
     expect(within(step('Herramientas listas')).getByRole('alert').textContent).toBe('not allowed')
     expect(within(step('Herramientas listas')).getByRole('button', { name: 'Instalar lo que falta' })).toBeTruthy()
@@ -60,6 +62,10 @@ describe('first-run setup', () => {
     back()
     await waitFor(() => expect(mark(STEP)).toBe('Hecho'))
     expect(primary()).toEqual(['Ir a Ajustes'])
+    // Nothing left to wait for: coming back asks nothing again.
+    const again = vi.spyOn(window.atril, 'doctor')
+    back()
+    expect(again).not.toHaveBeenCalled()
 
     // An old claude that cannot say it: no tick, no false alarm.
     cleanup()
@@ -83,6 +89,39 @@ describe('first-run setup', () => {
     expect(step(STEP).textContent).toBe(STEP)
     await user.click(seeTools)
     expect(within(screen.getByRole('dialog', { name: 'Herramientas que faltan' })).getByRole('button', { name: 'Volver a comprobar' })).toBeTruthy()
+  })
+
+  it('what cannot be read is still to do, and an old answer never wins', async () => {
+    const user = userEvent.setup()
+    mockApi({ doctor: [] })
+    window.atril.repos.list = () => Promise.reject(new Error('boom'))
+    window.atril.settings.jira.status = () => Promise.reject(new Error('boom'))
+    render(createElement(App))
+    await waitFor(() => expect(card()).not.toBeNull())
+    for (const n of ['Añade un repo', 'Conecta Jira', 'Conecta GitHub o GitLab']) await waitFor(() => expect(mark(n)).toBe('Pendiente'))
+
+    // Read once per visit to Trabajo: leaving it reads nothing, and a slow first answer does not undo the second.
+    cleanup()
+    mockApi({ doctor: [] })
+    const repo = { id: 'web', path: '/Users/pau/web', mode: 'worktree' as const, reason: '', health: 'ok' as const }
+    const status = vi.fn(async () => ({ saved: false as const }))
+    window.atril.settings.forge.status = status
+    render(createElement(App))
+    await waitFor(() => expect(mark('Añade un repo')).toBe('Pendiente'))
+    await user.click(rail(/Avisos/))
+    status.mockClear()
+    let slow: (r: []) => void = () => {}
+    const first = new Promise<[]>((r) => (slow = r))
+    window.atril.repos.list = () => first
+    await user.click(rail(/Trabajo/))
+    await waitFor(() => expect(status).toHaveBeenCalledTimes(2))
+    await user.click(rail(/Avisos/))
+    expect(status).toHaveBeenCalledTimes(2)
+    window.atril.repos.list = async () => [repo]
+    await user.click(rail(/Trabajo/))
+    await waitFor(() => expect(mark('Añade un repo')).toBe('Hecho'))
+    await act(async () => slow([]))
+    expect(mark('Añade un repo')).toBe('Hecho')
   })
 
   it('a new person sees what is left to start', async () => {
@@ -114,6 +153,13 @@ describe('first-run setup', () => {
     expect(mark('Conecta Jira')).toBe('Pendiente')
     // 6 is only its button, never marked.
     expect(mark('Abre tu primer trabajo')).toBeUndefined()
+
+    // Numbered, ticked and dimmed when done.
+    expect([...card()!.querySelectorAll('.setup-mark')].map((m) => m.textContent)).toEqual(['1', '', '✓', '4', '✓', '6'])
+    expect(step('Añade un repo').className).toBe('done')
+    expect(step('Conecta Jira').className).toBe('')
+    expect(within(step('Conecta Jira')).getByRole('button').className).toBe('btn')
+    expect(within(card()!).getByText('Lo que falta para empezar. Cada paso se marca solo.')).toBeTruthy()
 
     // 4 and 5 are optional, the others not.
     expect(within(step('Conecta Jira')).getByText('opcional')).toBeTruthy()
@@ -168,7 +214,11 @@ describe('first-run setup', () => {
     window.atril.doctor = () => new Promise((r) => (answer = r))
     render(createElement(App))
     await waitFor(() => expect(card()).not.toBeNull())
-    expect(within(step('Herramientas listas')).getByText('Comprobando…')).toBeTruthy()
+    expect(within(step('Herramientas listas')).getByText('Comprobando…').className).toBe('setup-opt')
+    // Nothing is known about the sign-in yet, and nothing stands out while the report is on its way.
+    await waitFor(() => expect(mark('Añade un repo')).toBe('Pendiente'))
+    expect(step('Inicia sesión en Claude Code').textContent).toBe('Inicia sesión en Claude Code')
+    expect(card()!.querySelectorAll('.btn.p')).toHaveLength(0)
     expect(mark('Herramientas listas')).toBeUndefined()
     act(() => answer([]))
     await waitFor(() => expect(mark('Herramientas listas')).toBe('Hecho'))

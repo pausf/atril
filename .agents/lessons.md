@@ -1400,3 +1400,19 @@ Class: nit · rare · sticks
 The criterion promised a measurement at two sizes and the evidence recorded a look at one. The closing line answers each
 thing its criterion says the drive does.
 Check: none — prose against prose; reviewer judgment
+
+## 2026-12-23 · quick-first-run · 5→6
+Class: should-fix · always · sticks
+A criterion that changes a command another criterion quotes amends that one too. Search the spec for the command itself
+(`brew install`), not only for the function that runs it.
+Check: none — a sentence elsewhere that stops being true; reviewer judgment
+
+## 2026-12-23 · quick-first-run · 6→7
+Class: nit · always · sticks
+Rewriting a list in `CLAUDE.md` to make room is part of the change: the scope names it.
+Check: none — prose against prose; reviewer judgment
+
+## 2026-12-23 · quick-first-run · 6→7
+Class: nit · rare · sticks
+«Nothing shows yet» is a clause like the others: assert the step is empty while the answer has not arrived.
+Check: src/renderer/setup.test.ts «a new person sees what is left to start»
