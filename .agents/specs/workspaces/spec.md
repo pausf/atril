@@ -705,6 +705,11 @@ One rule says when a split is complete, and the window and main both read it.
 - In «Todos» no card has an empty block under its content, and each branch name takes one line.
 - In Ajustes → Repos the button that removes a repo is the last and the least prominent of its row.
 
+### First steps in minutes (quick-first-run, 23 dic 2026)
+
+- With nothing installed, one button in «Primeros pasos» installs what an agent needs, in one Terminal window, Homebrew included.
+- A second step says whether Claude Code is signed in, and its button starts the sign-in. Back in Atril, both tick themselves.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1510,6 +1515,11 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 **In:** `src/renderer/components/AgentsOverview.tsx` (the name's `title`), `src/renderer/settings/Repos.tsx` (the order and class of one button), `src/renderer/styles.css`.
 **Out (named):** the order of the cards (W224); asking before removing a repo; the repo's path, which is cut on the left so its folder shows; «＋ Añadir repo…» and «＋ Crear repo…».
 
+### First steps in minutes (quick-first-run, 23 dic 2026)
+
+**In:** `src/main/doctor.ts`, `src/preload/api.ts` (`ToolReport`), `src/preload/i18n-es.ts`, `src/renderer/App.tsx` (when the doctor runs again), `src/renderer/components/Setup.tsx`, `src/renderer/styles.css`, `README.md` (Requirements), `CLAUDE.md` (Autonomy, the untested list, and «Next», with the order the person agreed on 2026-12-23), `.agents/user-map.md`.
+**Out (named):** publishing or notarizing a `.dmg`; choosing the repo's folder without going to Ajustes; a signed-out warning outside «Primeros pasos» (the footer already says it, W20); Codex.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2111,6 +2121,11 @@ Texts through `t()`.
 ### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
 
 - Colours only from the tokens; the quiet link keeps the contrast of `--sub`, already used for text.
+
+### First steps in minutes (quick-first-run, 23 dic 2026)
+
+- The window sends a name, never a command (W70). `claude auth status` answers the person's email and organization: main reads only `loggedIn` and nothing else leaves `doctor()`.
+- The app is arm64 only (W98), so a new Homebrew is at `/opt/homebrew`.
 
 ## Prior decisions
 
@@ -5330,6 +5345,20 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: a branch that does not fit? → A: one line cut with «…», the whole name as its tooltip (assumed)
 - Q: «Quitar el repo»? → A: last in the row and drawn as a quiet link; its words and what it does stay (assumed)
 
+### First steps in minutes (quick-first-run, 23 dic 2026)
+
+- (2026-12-23, quick-first-run) Claude Code's sign-in is asked to `claude auth status`, not to the keychain, and an answer Atril does not understand is «unknown», never «signed out».
+- (2026-12-23, quick-first-run) A tool installed with Homebrew installs Homebrew first where it is missing; tmux is not bundled.
+
+#### Decision log, answers as given (2026-12-23)
+- Q: how does Atril know Claude Code is signed in? → A: `claude auth status --json`, exit 1 and `"loggedIn": false` when signed out; it spends no quota (assumed). Rejected: reading the keychain, which a person signed in with an API key does not use
+- Q: a `claude` too old to know that command? → A: unknown, never «signed out»: the step says it cannot check and does not block (assumed)
+- Q: is being signed out a missing tool? → A: no: it is its own step; the chip and W963's five rows stay (assumed)
+- Q: no Homebrew? → A: the same command first runs Homebrew's official installer, which also brings Apple's command line tools (assumed). Rejected: bundling tmux
+- Q: which button stands out? → A: the next required step's, not always «Nuevo trabajo», which cannot work before the others (assumed; seen in the photos)
+- Q: `CLAUDE.md`? → A: its Autonomy line says that pushing to pausf/atril is already answered, so `record-work` does not ask it again; no criterion, it is a working rule (accepted by the person on 2026-12-23 with the prompt audit)
+- Q: one button for all? → A: yes, in one Terminal; the chip's list keeps one button per tool (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5403,7 +5432,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   name it with its install command — git `xcode-select --install`, tmux `brew install tmux`,
   claude `curl -fsSL https://claude.ai/install.sh | bash`,
   jira `brew install ankitpokhrel/jira-cli/jira-cli`,
-  libretto `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto` — and keep the rest of the app working. The doctor lists the five in that order.
+  libretto `go install github.com/pausf/libretto-automata/cmd/libretto@latest && mkdir -p ~/.local/bin && ln -sf "$(go env GOPATH)/bin/libretto" ~/.local/bin/libretto` (where there is no Homebrew, the `brew` ones as W1437 says) — and keep the rest of the app working. The doctor lists the five in that order.
   Proof: src/main/doctor.test.ts names each missing tool with its install command
 - **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives, and `⌘J` shall open a folded panel (W521) first, by setting `panel-open` whatever the width (the class only has an effect below 1240 px), and then focus its first control — and every state colour shall carry a text label.
   Proof: src/renderer/a11y.test.ts the J shortcut opens a folded Libretto panel before it takes focus
@@ -5675,16 +5704,17 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Install from the doctor (add-doctor-install-terminal, 10 nov 2026)
 
-- **W70** When the window asks `atril:doctor:install(tool)` with a tool in W21's list, main shall run
+- **W70** When the window asks `atril:doctor:install(tool)` with a tool in W21's list, `rg` (W960), `missing` or `claude-login` (W1439), main shall run
   `osascript` with two `-e` scripts — `tell application "Terminal" to activate` and
-  `tell application "Terminal" to do script "<that tool's install command>"`, with `"` and `\` escaped —
-  and answer `{ ok: true }`; if the tool is not in the list it shall run nothing and answer `{ error }`;
+  `tell application "Terminal" to do script "<that name's command>"`, with `"` and `\` escaped —
+  and answer `{ ok: true }`; if the name is not one of these it shall run nothing and answer `{ error }`;
   if `osascript` exits non-zero it shall answer `{ error }` with its first stderr line. One test holds a
   case per clause: a listed tool, a forged name (`tmux; rm -rf /`), a non-zero exit, and the escaping
   through the exported quoting function.
   Proof: src/main/doctor.test.ts opens the terminal with the listed command only
-- **W71** When the person presses «Instalar» on a tool with an install command, Atril shall ask main to install that tool by name and show «Instalando en Terminal…» on it, or the error main answered; while any tool is missing, each time the Atril window regains focus it shall run the doctor again, show the chip only for what is still missing, with the list closed until the person presses the chip again (it closed when the window lost focus, W1159), and put back «Instalar» without state on each tool still missing. One test holds a case for the running text, the error, and the recheck counted before and after a `focus` event.
+- **W71** When the person presses «Instalar» on a tool with an install command, Atril shall ask main to install that tool by name and show «Instalando en Terminal…» on it, or the error main answered; while any tool is missing or claude's row says `signedIn: false`, each time the Atril window regains focus it shall run the doctor again, show the chip only for what is still missing, with the list closed until the person presses the chip again (it closed when the window lost focus, W1159), and put back «Instalar» without state on each tool still missing. One test holds a case for the running text, the error, and the recheck counted before and after a `focus` event.
   Proof: src/renderer/doctor.test.ts install runs in the terminal and rechecks on focus
+  Proof: src/renderer/setup.test.ts signing in ticks its step on the way back
 ### Grafito palette (adopt-grafito, 10 nov 2026)
 
 - **W72** Where the palette is Grafito, every colour token in both themes other than `--ed-*`,
@@ -5812,13 +5842,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### First steps (first-run-setup, 10 nov 2026)
 
 - **W97** While Trabajo has no workspace record (stopped ones included), the history (W96) is empty, `setupDismissed` is not set and the
-  tutorial is not open, it shall show «Primeros pasos» with five steps — 1 git, tmux and claude without a doctor
-  problem («Comprobando…» until the report arrives; its button opens W32's list), 2 at least one repo, 3 a saved
-  Jira token («opcional»), 4 a saved GitHub or GitLab token («opcional»), 5 «Nuevo trabajo» (a button, never
-  marked) — each of 1–4 marked done from the live state, with a button where it is done while undone; «Ya lo
-  tengo» shall set `setupDismissed`, kept across restarts. One test holds a case per clause.
+  tutorial is not open, it shall show «Primeros pasos» with six steps — 1 «Herramientas listas»: git, tmux and claude without a doctor
+  problem («Comprobando…» until the report arrives; while undone it names the missing ones and its button «Instalar lo que falta» asks for `missing`, then shows «Instalando en Terminal…» until the next report, or main's error; when the doctor itself failed its button is «Ver qué falta», which opens W32's list), 2 «Inicia sesión en Claude Code»: claude's `signedIn` (while claude is missing, «primero, las herramientas» and no button; unknown, «no puedo comprobarlo» and no button; no mark, text or button while the report has not arrived or the doctor failed; signed out, «Iniciar sesión» asks for `claude-login`, then shows «Sigue en Terminal…» until the next report, or main's error), 3 at least one repo, 4 a saved
+  Jira token («opcional»), 5 a saved GitHub or GitLab token («opcional»), 6 «Nuevo trabajo» (a button, never
+  marked) — each of 1–5 marked done from the live state, with a button where it is done while undone; the first undone step that is not optional has the only primary button; «Ya lo
+  tengo» shall set `setupDismissed`, kept across restarts. Ceiling: two tests hold a case per clause.
   Proof: src/renderer/setup.test.ts a new person sees what is left to start
-
+  Proof: src/renderer/setup.test.ts signing in ticks its step on the way back
 ### Packaging (package-and-sign, 10 nov 2026)
 
 - **W98** The repository shall hold an `electron-builder.config.cjs` asking for `dmg` and `zip` for `arm64` with
@@ -6633,7 +6663,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W955** When the person presses «Mostrar en Finder» beside a file in the result (W1187), the window shall ask main to reveal `(repoId, file)`, main taking the path from the repo registry and answering `false` for an unknown id; main shall reveal only a path that is relative, has no `..` segment and, with links resolved, is an existing file inside the repo, and answer `false` for anything else without revealing.
   Proof: src/main/speccheck.test.ts only a real file inside the repo is revealed
   Proof: src/renderer/libretto.test.ts a file in the spec check is revealed from main
-- **W956** If `--trace` or `--ears` exits 2 with «ripgrep» in its stderr, then the window shall show a Problem «No puedo comprobar las specs: falta ripgrep.» that says «spec-drift lo necesita para leer el repo.» and offers «Instalar ripgrep», which asks main to open Terminal with `brew install ripgrep`, and «Volver a comprobar», which checks again.
+- **W956** If `--trace` or `--ears` exits 2 with «ripgrep» in its stderr, then the window shall show a Problem «No puedo comprobar las specs: falta ripgrep.» that says «spec-drift lo necesita para leer el repo.» and offers «Instalar ripgrep», which asks main to open Terminal with `brew install ripgrep` (W1437 applies), and «Volver a comprobar», which checks again.
   Proof: src/main/speccheck.test.ts a missing ripgrep is its own problem
   Proof: src/renderer/libretto.test.ts a missing ripgrep offers to install it
 - **W957** If the bundled script is missing, a check hits its timeout (code 124; this wins over W956's ripgrep, which wins over the rest), a check exits with any other failure, or `--trace` prints neither its summary line nor «no specs found», then main shall answer an error naming what happened («No encuentro spec-drift, el comprobador de specs de Libretto.», «spec-drift no ha contestado en 60 s.» or «spec-drift ha fallado.»), «Las specs siguen sin comprobar.», stderr (or stdout) trimmed as `detail` and `fix: 'retry'`; the window shall show it as a Problem with «Volver a intentar» and the detail folded. Ceiling: one test holds a case per cause.
@@ -6645,7 +6675,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/libretto.test.ts the spec check waits while it runs
 - **W962** When the person picks another repo, the window shall drop the previous result and show no answer of a check still running for the old repo. Ceiling: one test holds both cases.
   Proof: src/renderer/libretto.test.ts the spec check forgets on another repo
-- **W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep`, any other name outside the doctor's five and `rg` still being refused.
+- **W960** When the window asks to install `rg`, `installTool` shall open Terminal with `brew install ripgrep` (W1437 applies), any name outside W70's list still being refused.
   Proof: src/main/doctor.test.ts rg installs from Terminal
 - **W963** The doctor's tool list shall stay git, tmux, claude, jira and libretto.
   Proof: src/main/doctor.test.ts rg is not a doctor row
@@ -7133,3 +7163,12 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1436** Each «Todos» card shall be as tall as its content (`.ov-grid` with `align-items: start`), and its branch shall take one line, cut with an ellipsis when it does not fit, with the whole name as its `title`. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures the cards at 1440×900 and 960×700.
   Proof: src/renderer/overview.test.ts a card fits its content and its branch takes one line
+
+### First steps in minutes (quick-first-run, 23 dic 2026)
+
+- **W1437** If a tool with a `brew install …` command is missing and `brew --version` fails with a code other than 124, then its install command, in the doctor's report and in what `installTool` opens, shall be `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" && /opt/homebrew/bin/brew install …`; while no such tool is missing, the doctor shall not run `brew`. Ceiling: one test holds a case per clause.
+  Proof: src/main/doctor.test.ts without Homebrew the install brings it first
+- **W1438** When `claude` answers its version, the doctor shall run `claude auth status --json` with a 5 s limit and put on claude's row `signedIn: true` or `false` from the answer's boolean `loggedIn`, whatever the exit code, and no `signedIn` when the output is not JSON or carries no boolean `loggedIn`; the row shall stay `ok` and carry nothing else of the answer. Ceiling: one test holds a case per clause.
+  Proof: src/main/doctor.test.ts claude's row says whether it is signed in and nothing else
+- **W1439** When the window asks to install `missing`, `installTool` shall run the doctor and open one Terminal with the commands of the tools failing among tmux, claude and git, in that order, joined with ` && `, without git's when Homebrew is being installed (its installer brings git); if none of the three fails it shall open nothing and answer `{ ok: true }`. When asked for `claude-login` it shall open `PATH="$HOME/.local/bin:$PATH" claude auth login`. Ceiling: one test holds a case per clause.
+  Proof: src/main/doctor.test.ts one Terminal installs everything an agent needs
