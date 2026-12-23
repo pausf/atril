@@ -83,7 +83,9 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
                 onClick={() => onOpen(w.id)}
               >
                 <span className="ov-top">
-                  <span className="ov-branch">{w.branch}</span>
+                  <span className="ov-branch" title={w.branch}>
+                    {w.branch}
+                  </span>
                   <StateLabel state={state} merged={w.merged} />
                 </span>
                 <span className="ov-meta">{w.repoId}</span>

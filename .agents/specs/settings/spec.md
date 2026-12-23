@@ -92,6 +92,10 @@ In Ajustes → Repos each healthy repo row has a «Carried files» button. It op
 
 - Ajustes has a **Diagnóstico** card, last in the right column, with «Copiar diagnóstico»; pressing it shows «Copiado».
 
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+- In Ajustes → Repos the button that removes a repo is the last and the least prominent of its row.
+
 ## Scope boundaries
 
 **In:** storing, checking, replacing and deleting the Jira token, through a store and a card
@@ -644,7 +648,7 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
   Proof: src/main/credentials/forge.test.ts a forge check failure names the cause and folds the code
 ### Broken repos (repo-gone, 11 nov 2026)
 
-- **S35** Each repo row shall offer «Quitar el repo»; a refusal shows under the row as a problem with «Cerrar aviso».
+- **S35** Each repo row shall offer «Quitar el repo» as the last of its buttons, drawn as a quiet link (`linklike`) and not as a pill; a refusal shows under the row as a problem with «Cerrar aviso».
   Proof: src/renderer/settings/repos.test.ts any repo can be removed and a refusal can be dismissed
 - **S36** A repo with health `missing` or `not-git` shall show «Carpeta no encontrada» or «No es un repo de git» instead of its mode select, and «Buscar la carpeta…».
   Proof: src/renderer/settings/repos.test.ts a broken repo can be found again

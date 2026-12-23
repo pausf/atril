@@ -239,9 +239,6 @@ export function Repos() {
                 <option value="in-place">In-place</option>
               </select>
             )}
-            <button type="button" className="pill" onClick={() => void window.atril.repos.remove(repo.id).then((r) => settleRow(repo.id, r))}>
-              {t('Remove the repo')}
-            </button>
             {repo.health === 'ok' && (
               <button type="button" className="pill" aria-expanded={harness.has(repo.id)} aria-label={t('Harness of {id}', { id: repo.id })} onClick={() => flip(repo.id)}>
                 {t('Harness')}
@@ -252,6 +249,9 @@ export function Repos() {
                 {t('Carried files')}
               </button>
             )}
+            <button type="button" className="linklike" onClick={() => void window.atril.repos.remove(repo.id).then((r) => settleRow(repo.id, r))}>
+              {t('Remove the repo')}
+            </button>
             {refusal?.id === repo.id && (
               <Problem what={refusal.error} cant={t('{id} stays as it was.', { id: repo.id })} detail="" onClose={() => setRefusal(null)} />
             )}

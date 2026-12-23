@@ -700,6 +700,11 @@ One rule says when a split is complete, and the window and main both read it.
 
 - In a 960×700 window, a question with three options and «Other…» shows its four answers without scrolling, and so does a permission with its two.
 
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+- In «Todos» no card has an empty block under its content, and each branch name takes one line.
+- In Ajustes → Repos the button that removes a repo is the last and the least prominent of its row.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1500,6 +1505,11 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 **In:** two rules in `src/renderer/styles.css` W337's sentence about the terminal's floor and W822's about when the line of shortcuts shows.
 **Out (named):** windows 800 px high or more; the «Todos» cards; a card that needs more than 32vh, which still scrolls; the «Libretto» tab (W522).
 
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+**In:** `src/renderer/components/AgentsOverview.tsx` (the name's `title`), `src/renderer/settings/Repos.tsx` (the order and class of one button), `src/renderer/styles.css`.
+**Out (named):** the order of the cards (W224); asking before removing a repo; the repo's path, which is cut on the left so its folder shows; «＋ Añadir repo…» and «＋ Crear repo…».
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2097,6 +2107,10 @@ Texts through `t()`.
 ### Answers in a short window (short-window-card, 23 dic 2026)
 
 - CSS only: the card is told apart by the `.ask` that `.term-ask` holds, so an empty strip changes nothing.
+
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+- Colours only from the tokens; the quiet link keeps the contrast of `--sub`, already used for text.
 
 ## Prior decisions
 
@@ -5307,6 +5321,15 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: what else can go? → A: the line of shortcuts under the composer, only then (assumed); they stay in ⌘K and the menu
 - Q: and the «Libretto» tab at the top edge? → A: it stays: W522 put it there so nothing sits over the drawer
 
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+- (2026-12-23, tidy-all-and-repos) A «Todos» card is as tall as its content; packing them in columns was rejected because it breaks the sidebar's order (W224).
+
+#### Decision log, answers as given (2026-12-23)
+- Q: how tall is a card? → A: as tall as what it holds; cards of one line share their top edge (assumed). Rejected: packing cards in columns, which breaks W224's order when read by lines
+- Q: a branch that does not fit? → A: one line cut with «…», the whole name as its tooltip (assumed)
+- Q: «Quitar el repo»? → A: last in the row and drawn as a quiet link; its words and what it does stay (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7105,3 +7128,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px` and the line of shortcuts (`.kbd-line`) shall be hidden; at 800 px or more, or with no card, neither shall change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
   Proof: src/renderer/quickreplies.test.ts in a short window the terminal gives way to the card
+
+### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
+
+- **W1436** Each «Todos» card shall be as tall as its content (`.ov-grid` with `align-items: start`), and its branch shall take one line, cut with an ellipsis when it does not fit, with the whole name as its `title`. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures the cards at 1440×900 and 960×700.
+  Proof: src/renderer/overview.test.ts a card fits its content and its branch takes one line

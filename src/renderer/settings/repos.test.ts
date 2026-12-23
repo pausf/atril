@@ -52,6 +52,11 @@ describe('repos card', () => {
     const { user, card } = await openCard()
     const row = (id: string) => within(card).getByText(id).closest('li') as HTMLElement
 
+    // S35: the last button of its row, and not a pill like the others.
+    const last = within(row('cms')).getAllByRole('button').at(-1)!
+    expect(last.textContent).toBe('Quitar el repo')
+    expect(last.className).toBe('linklike')
+
     await user.click(within(row('cms')).getByRole('button', { name: 'Quitar el repo' }))
     expect(api.reposApi.remove).toHaveBeenCalledWith('cms')
     const alert = await within(row('cms')).findByRole('alert')
