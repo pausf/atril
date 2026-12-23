@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`short-window-card` (W1435): every answer seen
+`tidy-all-and-repos` (W1436): cards fit
 
 ## Next
 

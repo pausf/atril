@@ -1394,3 +1394,9 @@ Check: none — a sentence elsewhere that stops being true; reviewer judgment
 Class: nit · sometimes · sticks
 An outcome repeated the number its criterion had (180 px), and only the criterion was amended.
 Check: none — a sentence elsewhere that stops being true; reviewer judgment
+
+## 2026-12-23 · tidy-all-and-repos · 6→7
+Class: nit · rare · sticks
+The criterion promised a measurement at two sizes and the evidence recorded a look at one. The closing line answers each
+thing its criterion says the drive does.
+Check: none — prose against prose; reviewer judgment
