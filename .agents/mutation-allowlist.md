@@ -13,3 +13,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/inbox/SplitDialog.tsx | ArrayDeclaration | ["Stryker was here"] — lists never drawn before the proposal arrives, the effect's constant deps, the `created` of a rejected call (looked up by `piece`) and the words of «twice», which cannot happen here; equivalent mutants
 - src/renderer/inbox/SplitDialog.tsx | ConditionalExpression | // «twice»: a criterion only moves here, so it is never in two. default: — the default without its body returns undefined for «twice», which cannot happen here; an equivalent mutant
 - src/main/credentials/jira.ts | ArrowFunction | () => undefined — a store that cannot be read gives undefined instead of null, and the next line answers null for both; an equivalent mutant
+- src/main/doctor.ts | BlockStatement | {} — the catch of `JSON.parse` in `signedIn`: without its `return undefined` the function still answers undefined; an equivalent mutant
+- src/main/doctor.ts | StringLiteral | "" — the separator of `versionArgs.join(' ')`: every tool has one version argument, so nothing is joined; an equivalent mutant
+- src/renderer/components/Setup.tsx | ArrayDeclaration | ["Stryker was here"] — the rows of a report that has not arrived: a string has no `tool`, so the filter drops it, the same as `[]`; an equivalent mutant

@@ -68,7 +68,7 @@ function Shell() {
   }
   const [report, setReport] = useState<DoctorReport | null>(null)
   const problems = useMemo(() => (report ?? []).filter((r) => !r.ok), [report])
-  const missing = problems.length > 0
+  const pending = problems.length > 0 || !!report?.some((r) => r.signedIn === false)
 
   const check = (): void => {
     window.atril
@@ -79,12 +79,12 @@ function Shell() {
       )
   }
   useEffect(check, [])
-  // A tool installed in another window shows up as soon as the person comes back (W71).
+  // A tool installed, or a sign-in done, in another window shows up as soon as the person comes back (W71).
   useEffect(() => {
-    if (!missing) return
+    if (!pending) return
     window.addEventListener('focus', check)
     return () => window.removeEventListener('focus', check)
-  }, [missing])
+  }, [pending])
 
   const [workspaces, setWorkspaces] = useState<WorkspaceView[]>([])
   // W145: a damaged workspaces.json; the list keeps what it last showed, so open terminals stay.

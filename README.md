@@ -20,8 +20,7 @@ Tokens (Jira, GitHub, GitLab) are stored and used only in the Electron main proc
 
 - macOS
 - [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io)
-- `git` and `tmux`
-- [Claude Code](https://claude.com/claude-code), signed in, with the Libretto plugin installed
+- `git`, `tmux` and [Claude Code](https://claude.com/claude-code), signed in. Whatever is missing, Atril's «First steps» installs it for you in Terminal. Libretto comes with Atril
 - Optional: a Jira account, a GitHub or GitLab token, Xcode (iOS) or the Android SDK (Android)
 
 ## Install from source

@@ -3,14 +3,25 @@ import type { DoctorReport, ForgeId } from '../../preload/api'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 
-/** Step 1's tools, plus a doctor that could not check; jira's CLI belongs to step 3, which is optional (W97). */
-const CORE = ['git', 'tmux', 'claude', 'doctor']
+/** Step 1's tools; jira's CLI belongs to step 4, which is optional (W97). */
+const CORE = ['git', 'tmux', 'claude']
 const FORGES: ForgeId[] = ['github', 'gitlab']
 
 interface Live {
   repos: boolean
   jira: boolean
   forge: boolean
+}
+
+interface Step {
+  name: string
+  /** null while unknown; undefined for a step that is never marked. */
+  done?: boolean | null
+  optional?: boolean
+  note?: string
+  error?: string
+  button?: string
+  onClick?(): void
 }
 
 /** W97: what a new person still has to do, read again each time Trabajo comes back on screen. */
@@ -26,6 +37,13 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
   // The way M35 goes to «Ajustes → Repos».
   const { openSettings: onSettings } = useContext(NavigationContext)
   const [live, setLive] = useState<Live | null>(null)
+  /** By the name asked to main: 'running' or its error; each new report starts them again. */
+  const [asked, setAsked] = useState<Record<string, string>>({})
+  useEffect(() => setAsked({}), [report])
+  const ask = (name: string): void => {
+    setAsked((s) => ({ ...s, [name]: 'running' }))
+    void window.atril.installTool(name).then((r) => 'error' in r && setAsked((s) => ({ ...s, [name]: r.error })))
+  }
 
   useEffect(() => {
     if (!active) return
@@ -41,15 +59,42 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
     }
   }, [active])
 
-  const tools = report && !report.some((r) => !r.ok && CORE.includes(r.tool))
+  const unchecked = report?.some((r) => r.tool === 'doctor')
+  const missing = (report ?? []).filter((r) => !r.ok && CORE.includes(r.tool)).map((r) => r.tool)
+  const claude = report?.find((r) => r.tool === 'claude')
   const toSettings = t('Go to Settings')
-  const steps: { name: string; done?: boolean | null; optional?: boolean; note?: string; button: string; onClick(): void }[] = [
-    { name: t('Tools ready'), done: report ? tools : null, note: report ? undefined : t('Checking…'), button: t('See what is missing'), onClick: onTools },
+  /** A step done in Terminal: its button, or what is happening once pressed. */
+  const inTerminal = (name: string, button: string, running: string, note?: string): Pick<Step, 'button' | 'onClick' | 'note' | 'error'> => {
+    const state = asked[name]
+    if (state === 'running') return { note: running }
+    return { button, onClick: () => ask(name), note, error: state }
+  }
+  const steps: Step[] = [
+    {
+      name: t('Tools ready'),
+      done: report ? !unchecked && missing.length === 0 : null,
+      ...(!report
+        ? { note: t('Checking…') }
+        : unchecked
+          ? { button: t('See what is missing'), onClick: onTools }
+          : inTerminal('missing', t('Install what is missing'), t('Installing in Terminal…'), missing.join(', ')))
+    },
+    {
+      name: t('Sign in to Claude Code'),
+      done: claude && !claude.ok ? false : (claude?.signedIn ?? null),
+      ...(claude && !claude.ok
+        ? { note: t('the tools first') }
+        : claude && claude.signedIn === undefined
+          ? { note: t('I cannot check it') }
+          : inTerminal('claude-login', t('Sign in'), t('Continue in Terminal…')))
+    },
     { name: t('Add a repo'), done: live?.repos ?? null, button: toSettings, onClick: onSettings },
     { name: t('Connect Jira'), done: live?.jira ?? null, optional: true, button: toSettings, onClick: onSettings },
     { name: t('Connect GitHub or GitLab'), done: live?.forge ?? null, optional: true, button: toSettings, onClick: onSettings },
     { name: t('Open your first workspace'), button: t('New work'), onClick: onNewWork }
   ]
+  // An unknown step (null) does not hold the person back; while anything is still being read, nothing stands out.
+  const next = report && live ? steps.find((s) => !s.optional && !s.done && s.done !== null) : undefined
 
   return (
     <main className="col center">
@@ -71,9 +116,10 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
               <span className="setup-name">{s.name}</span>
               {s.optional && <span className="setup-opt">{t('optional')}</span>}
               {s.note && <span className="setup-opt">{s.note}</span>}
+              {s.error && <span className="setup-error" role="alert">{s.error}</span>}
               <span className="sp" />
-              {s.done === false || s.done === undefined ? (
-                <button className={s.done === undefined ? 'btn p' : 'btn'} onClick={s.onClick}>
+              {s.button && (s.done === false || s.done === undefined) ? (
+                <button className={s === next ? 'btn p' : 'btn'} onClick={s.onClick}>
                   {s.button}
                 </button>
               ) : null}

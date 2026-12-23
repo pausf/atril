@@ -6,6 +6,8 @@ export interface ToolReport {
   problem?: string
   /** W659: a doctor that could not check: the rejection, folded. */
   detail?: string
+  /** W1438: on claude's row only; missing when that claude cannot say. */
+  signedIn?: boolean
   install: string
 }
 
