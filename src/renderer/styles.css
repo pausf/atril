@@ -6078,7 +6078,8 @@ button.fx-bt {
 .sw[aria-checked='true']::after {
   transform: translateX(12px);
 }
-.sw:disabled {
+.sw:disabled,
+.sw[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }

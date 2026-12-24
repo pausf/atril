@@ -182,14 +182,14 @@ export function SkillDetail({
       }
     )
   const copy = (): void =>
-    guard(
-      () =>
-        void act(
-          t('I could not make the copy.'),
-          () => window.atril.skills.copy({ origin: item.origin, kind: item.kind, name: item.name, ...(item.plugin !== undefined && { plugin: item.plugin }), repoId }),
-          (r) => onCopied(r, repoId)
-        )
-    )
+    guard(() => {
+      leaveEdit()
+      void act(
+        t('I could not make the copy.'),
+        () => window.atril.skills.copy({ path: item.path, repoId }),
+        (r) => onCopied(r, repoId)
+      )
+    })
   const closeBtn = useRef<HTMLButtonElement>(null)
   useEffect(() => closeBtn.current?.focus(), [item])
   useEffect(() => {

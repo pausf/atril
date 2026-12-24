@@ -1,12 +1,18 @@
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SkillItem } from '../../preload/api'
 import { claudeDir } from '../paths'
 import { createSkill, readSkillFile, saveSkill } from './edit'
 import { listSkills } from './read'
 import { revealFile, setMany, setSkill } from './write'
+
+vi.mock('node:fs/promises', async (real) => {
+  const all = await real<typeof import('node:fs/promises')>()
+  return { ...all, rename: vi.fn(all.rename) }
+})
 
 const made: string[] = []
 const tmp = (): string => {
@@ -516,6 +522,13 @@ describe('skills edit', () => {
     await expect(many([{ origin: 'project', name: 'probar', state: 'on' }, off])).rejects.toThrow('.claude/settings.json')
     same()
     rmSync(shared)
+    // The second file cannot be replaced: the first goes back to what it said, and no half-written file stays.
+    const { rename: real } = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+    vi.mocked(rename).mockImplementation(async (a, b) => (b === team ? Promise.reject(new Error('fijo')) : real(a, b)))
+    await expect(many([off, { origin: 'project', name: 'probar', state: 'on' }])).rejects.toThrow('fijo')
+    vi.mocked(rename).mockImplementation(real)
+    same()
+    expect([...readdirSync(claude), ...readdirSync(dirname(team))].filter((f) => f.endsWith('.tmp'))).toEqual([])
     writeFileSync(team, '[]')
     before[1] = '[]'
     await expect(many([off, { origin: 'project', name: 'probar', state: 'on' }])).rejects.toThrow('settings.local.json')

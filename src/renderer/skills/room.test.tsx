@@ -39,12 +39,15 @@ describe('skills room', () => {
     answer({ catalog: { installed: [{ pluginId: 'ya@acme', scope: 'user' }], available: [...available, { pluginId: 'ya@acme', name: 'ya', marketplace: 'acme' }] } })
     await waitFor(() => expect(tab('Por instalar 1')).toBeTruthy())
     expect(selected()).toBe('Instaladas 1')
+    const panel = (): string | null | undefined => document.getElementById(within(s).getAllByRole('tab').find((x) => x.getAttribute('aria-selected') === 'true')!.getAttribute('aria-controls')!)?.getAttribute('aria-label')
+    expect(panel()).toBe('Instaladas')
 
     // The arrows move between them, with the focus.
     tab(/Instaladas/).focus()
     await user.keyboard('{ArrowRight}')
     expect(selected()).toBe('Por instalar 1')
     expect(document.activeElement).toBe(tab(/Por instalar/))
+    expect(panel()).toBe('Por instalar')
     expect(within(s).queryByRole('group', { name: 'Resumen' })).toBeNull()
     await user.keyboard('{ArrowLeft}')
     expect(selected()).toBe('Instaladas 1')
@@ -130,7 +133,10 @@ describe('skills room', () => {
     await user.click(within(dlg).getByRole('checkbox'))
     await user.click(within(dlg).getByRole('button', { name: 'Cambiar' }))
     expect(set).toHaveBeenLastCalledWith({ origin: 'personal', name: 'uno', repoId: 'shop-web', state: 'off' })
-    expect(sw('dos').disabled).toBe(true)
+    // Held without `disabled`, which would throw the focus away.
+    expect(sw('dos').getAttribute('aria-disabled')).toBe('true')
+    await user.click(sw('dos'))
+    expect(set).toHaveBeenCalledTimes(1)
     done({ items: items.map((i) => (i.name === 'uno' ? { ...i, state: 'off' as const } : i)), warnings: [] })
     // It says so without opening anything.
     expect((await within(s).findByText(/^Hecho\. Las sesiones nuevas/)).getAttribute('role')).toBe('status')
@@ -139,7 +145,7 @@ describe('skills room', () => {
     await user.click(sw('dos'))
     expect(set).toHaveBeenLastCalledWith({ origin: 'project', name: 'dos', repoId: 'shop-web', state: 'on' })
     done({ items, warnings: [] })
-    await waitFor(() => expect(sw('dos').disabled).toBe(false))
+    await waitFor(() => expect(sw('dos').getAttribute('aria-disabled')).toBeNull())
 
     // What it said stays behind when the tab changes.
     expect(within(s).getByText(/^Hecho/)).toBeTruthy()
@@ -274,13 +280,21 @@ describe('skills room', () => {
     expect(detail('release:changelog').textContent).toContain('Se actualiza con el plugin, así que no se edita.')
     copy.mockRejectedValueOnce(new Error('pasa de 50 MB'))
     await user.click(screen.getByRole('button', { name: 'Hacer mi copia' }))
-    expect(copy).toHaveBeenLastCalledWith({ origin: 'plugin', kind: 'skill', name: 'changelog', plugin: 'release@acme', repoId: 'shop-web' })
+    expect(copy).toHaveBeenLastCalledWith({ path: items[2]!.path, repoId: 'shop-web' })
     expect((await screen.findByText('No he podido hacer la copia.')).closest('[role="alert"]')!.textContent).toContain('pasa de 50 MB')
 
     await open('uno')
     expect(detail('uno').textContent).not.toContain('Se actualiza con')
+    // Text dropped to make a copy stays dropped when the copy fails: no editor is left that would not ask.
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.type(await screen.findByRole('textbox', { name: 'Texto de uno' }), 'x')
+    copy.mockRejectedValueOnce(new Error('pasa de 50 MB'))
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
-    expect(copy).toHaveBeenLastCalledWith({ origin: 'personal', kind: 'skill', name: 'uno', repoId: 'shop-web' })
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }))
+    await screen.findByText('No he podido hacer la copia.')
+    expect(screen.queryByRole('textbox', { name: 'Texto de uno' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    expect(copy).toHaveBeenLastCalledWith({ path: items[0]!.path, repoId: 'shop-web' })
     expect(await screen.findByRole('textbox', { name: 'Texto de uno-copia' })).toBeTruthy()
     expect(read).toHaveBeenLastCalledWith({ path: mine.path, repoId: 'shop-web' })
     expect(within(s).getByRole('button', { name: '/uno-copia' })).toBeTruthy()
@@ -347,7 +361,12 @@ describe('skills room', () => {
     await within(s).findByText('3 apagadas.')
     expect(top()).toBeNull()
     expect(document.activeElement).toBe(within(s).getByRole('searchbox'))
+    let back: (l: SkillsList) => void = () => undefined
+    setMany.mockImplementationOnce(() => new Promise<SkillsList>((ok) => (back = ok)))
     await user.click(within(s).getByRole('button', { name: 'Deshacer' }))
+    // Nothing else writes while it comes back.
+    expect(within(s).getByRole('switch', { name: '/usada activa' }).getAttribute('aria-disabled')).toBe('true')
+    back({ items, warnings: [] })
     expect(setMany).toHaveBeenLastCalledWith('shop-web', [
       { origin: 'personal', name: 'dos', state: 'name-only' },
       { origin: 'project', name: 'tres', state: 'on' },

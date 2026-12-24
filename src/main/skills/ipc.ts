@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { IpcMain, Shell } from 'electron'
-import type { PluginRequest, SkillCopy, SkillCreate, SkillFileRef, SkillRef, SkillSave, SkillSet, SkillTo } from '../../preload/api'
+import type { PluginRequest, SkillCreate, SkillFileRef, SkillRef, SkillSave, SkillSet, SkillTo } from '../../preload/api'
 import { librettoDir } from '../agent'
 import type { Runner } from '../run'
 import { createSkill, readSkillFile, saveSkill } from './edit'
@@ -28,7 +28,7 @@ export function registerSkills({ ipcMain, shell, run, repos }: { ipcMain: IpcMai
   ipcMain.handle('atril:skills:create', (_e, req: unknown) => createSkill(req as SkillCreate, repos, libretto))
   ipcMain.handle('atril:skills:trash', (_e, ref: unknown) => bin.trash(ref as SkillFileRef))
   ipcMain.handle('atril:skills:untrash', (_e, undo: unknown) => bin.untrash(undo as string))
-  ipcMain.handle('atril:skills:copy', (_e, req: unknown) => bin.copy(req as SkillCopy))
+  ipcMain.handle('atril:skills:copy', (_e, ref: unknown) => bin.copy(ref as SkillFileRef))
   ipcMain.handle('atril:skills:catalog', (_e, repoId: unknown) => plugins.catalog(id(repoId)))
   ipcMain.handle('atril:skills:plugin', (_e, req: unknown) => plugins.action(req as PluginRequest))
   ipcMain.handle('atril:skills:marketplace', (_e, req: unknown) => plugins.marketplace(req as { source: string; repoId?: string }))

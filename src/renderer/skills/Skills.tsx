@@ -284,12 +284,15 @@ export function Skills() {
     if (!said?.undo) return
     const { undo, repo: forRepo } = said
     setSaid(null)
+    setBusy(true)
     search.current?.focus()
     try {
       const d = await undo()
       if (forRepo === (repoNow.current || undefined)) setData(d)
     } catch (e) {
       setUndoFail(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
     }
   }
   const saidGone = useCallback(() => setSaid(null), [])
@@ -582,7 +585,7 @@ export function Skills() {
       )}
       {view === 'have' && !narrowed && spare.length > 0 && <Idle items={spare} busy={busy} onOff={() => askOff(spare)} onOpen={show} />}
       {view === 'have' && data && (
-          <div ref={list} onKeyDown={onArrows}>
+          <div ref={list} role="tabpanel" id="sk-have" aria-label={t('Installed@@skills')} onKeyDown={onArrows}>
             {fold('atril', of('atril'), {
               label: t('Libretto'),
               controls: <span className="where">{t('read-only')}</span>,

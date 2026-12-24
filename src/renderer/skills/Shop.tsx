@@ -78,7 +78,7 @@ export function Shop({ catalog, failure, q, repo, busy, onRetry, install, addMar
     </li>
   )
   return (
-    <div className="skshop">
+    <div className="skshop" role="tabpanel" id="sk-shop" aria-label={t('To install@@skills')}>
       {failure && <PluginProblem what={t('I could not read the marketplaces.')} failure={failure} fix={t('Try again')} onFix={onRetry} />}
       {!failure && !catalog && <p className="empty">{t('Reading the marketplaces…')}</p>}
       {!failure && catalog && found.length === 0 && <p className="empty" role="status">{needle ? t('Nothing is called “{q}”.', { q: q.trim() }) : t('You already have them all.')}</p>}

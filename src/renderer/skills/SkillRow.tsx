@@ -60,8 +60,9 @@ export function SkillRow({
           aria-checked={item.state !== 'off'}
           aria-label={t('{name} on', { name })}
           title={item.lockedBy && t('Fixed by {file}', { file: item.lockedBy })}
-          disabled={busy || item.lockedBy !== undefined}
-          onClick={onSwitch}
+          disabled={item.lockedBy !== undefined}
+          aria-disabled={busy || undefined}
+          onClick={() => !busy && onSwitch()}
         />
       )}
     </li>

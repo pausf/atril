@@ -1,4 +1,4 @@
-import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { SkillRef, SkillSet, SkillsList, SkillState, SkillTo } from '../../preload/api'
 import { t } from '../lang'
@@ -74,15 +74,23 @@ async function write(targets: Target[], repoId: string | undefined, repos: () =>
     if (lock) throw new Error(t('{file} fixes it.', { file: lock }))
     f.obj[tg.section] = { ...(f.obj[tg.section] as object | undefined), [tg.key]: tg.value }
   }
-  const ready: { tmp: string; file: string }[] = []
-  for (const [path, { text, obj }] of files) {
-    // A settings file kept as a symlink (dotfiles) is written through, so the link survives the rename.
-    const file = text === null ? path : await realpath(path)
-    await mkdir(dirname(file), { recursive: true })
-    await writeFile(`${file}.tmp`, JSON.stringify(obj, null, 2) + '\n')
-    ready.push({ tmp: `${file}.tmp`, file })
+  const ready: { tmp: string; file: string; text: string | null }[] = []
+  let done = 0
+  try {
+    for (const [path, { text, obj }] of files) {
+      // A settings file kept as a symlink (dotfiles) is written through, so the link survives the rename.
+      const file = text === null ? path : await realpath(path)
+      await mkdir(dirname(file), { recursive: true })
+      ready.push({ tmp: `${file}.tmp`, file, text })
+      await writeFile(`${file}.tmp`, JSON.stringify(obj, null, 2) + '\n')
+    }
+    for (; done < ready.length; done++) await rename(ready[done]!.tmp, ready[done]!.file)
+  } catch (e) {
+    // All or none: what was already replaced says again what it said.
+    for (const { file, text } of ready.slice(0, done)) await (text === null ? rm(file, { force: true }) : writeFile(file, text))
+    for (const { tmp } of ready.slice(done)) await rm(tmp, { force: true })
+    throw e
   }
-  for (const { tmp, file } of ready) await rename(tmp, file)
   return listSkills(repoId, repos, libretto)
 }
 

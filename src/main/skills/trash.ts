@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { copyFile, cp, lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { copyFile, cp, lstat, mkdir, readdir, readFile, readlink, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import type { SkillCopied, SkillCopy, SkillFileRef, SkillItem, SkillsList, SkillTrashed } from '../../preload/api'
+import type { SkillCopied, SkillFileRef, SkillItem, SkillsList, SkillTrashed } from '../../preload/api'
 import { t } from '../lang'
 import { atrilHome, claudeDir } from '../paths'
 import { locate } from './edit'
@@ -33,9 +34,20 @@ async function walk(root: string, follow: boolean): Promise<Entry[]> {
   return out
 }
 
+/** Beside the folder Claude Code reads, never in it: what a quit leaves half made is not a skill. */
+const aside = (path: string): string => join(dirname(dirname(path)), `.${randomUUID()}`)
+/** Moves `temp` to `path`, never over something that got there first. */
+async function place(temp: string, path: string): Promise<void> {
+  const s = await lstat(temp)
+  if (s.isDirectory()) return rename(temp, path)
+  if (s.isSymbolicLink()) await symlink(await readlink(temp), path)
+  else await copyFile(temp, path, constants.COPYFILE_EXCL)
+  await rm(temp)
+}
+
 /** K50: the header's `name:` becomes `name`; every other byte stays. */
 const renamed = (text: string, name: string): string =>
-  text.replace(/^---[ \t]*\r?\n[\s\S]*?\n---/, (head) => head.replace(/^name:[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*/m, `name: ${name}`))
+  text.replace(/^[^\S\r\n]*---[^\S\r\n]*\r?\n[\s\S]*?\n[^\S\r\n]*---/, (head) => head.replace(/^name:[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*/m, `name: ${name}`))
 
 /** K48/K50: deleting to the Mac's Trash with a copy to come back from, and copies of any item. */
 export function createBin({ trash, repos, libretto }: { trash: (path: string) => Promise<void>; repos: () => Promise<RepoList>; libretto: string }) {
@@ -89,11 +101,11 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
         if (!last || last.undo !== undo) throw new Error(t('It can no longer be undone.'))
         const { path, repoId } = last
         if (await there(path)) throw new Error(t('There is already something in its place: {path}.', { path }))
-        const temp = join(dirname(path), `.${undo}`)
+        const temp = aside(path)
         try {
           await mkdir(dirname(path), { recursive: true })
           await cp(join(kept(), undo), temp, { recursive: true, verbatimSymlinks: true })
-          await rename(temp, path)
+          await place(temp, path)
         } catch (e) {
           await rm(temp, { recursive: true, force: true })
           throw e
@@ -102,11 +114,11 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
         return listSkills(repoId, repos, libretto)
       }),
 
-    copy: (req: SkillCopy): Promise<SkillCopied> =>
+    copy: (ref: SkillFileRef): Promise<SkillCopied> =>
       inTurn(async () => {
-        const repoId = typeof req?.repoId === 'string' ? req.repoId : undefined
+        const repoId = typeof ref?.repoId === 'string' ? ref.repoId : undefined
         const { items } = await listSkills(repoId, repos, libretto)
-        const item = items.find((i) => i.origin === req?.origin && i.kind === req.kind && i.name === req.name && i.plugin === req.plugin)
+        const item = items.find((i) => i.path === ref?.path)
         if (!item) throw new Error(t('That skill is not in your list: I leave it alone.'))
         if (item.broken) throw new Error(t('Its header is not understood: fix it before making a copy.'))
         const from = rootOf(item)
@@ -117,7 +129,7 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
         let name = base
         for (let n = 2; (await there(join(claudeDir(), 'skills', name))) || (await there(join(claudeDir(), 'commands', `${name}.md`))); n++) name = `${base}-${n}`
         const to = item.kind === 'skill' ? join(claudeDir(), 'skills', name) : join(claudeDir(), 'commands', `${name}.md`)
-        const temp = join(dirname(to), `.${randomUUID()}`)
+        const temp = aside(to)
         try {
           await mkdir(dirname(to), { recursive: true })
           for (const e of all) await (e.dir ? mkdir(join(temp, e.rel)) : copyFile(join(from, e.rel), join(temp, e.rel)))
@@ -129,7 +141,7 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
             await rm(head)
             await writeFile(head, mine)
           }
-          await rename(temp, to)
+          await place(temp, to)
         } catch (e) {
           await rm(temp, { recursive: true, force: true })
           throw e

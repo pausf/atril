@@ -194,7 +194,7 @@ describe('plugins', () => {
       'basura' as never
     ]
     for (const n of ['hooks', 'bin', 'monitors']) entries.push({ name: n, source: `./p/${n}` })
-    for (const n of ['mcp', 'lsp']) entries.push({ name: n, source: `./p/${n}` })
+    for (const n of ['mcp', 'lsp', 'ajustes', 'hondo']) entries.push({ name: n, source: `./p/${n}` })
     put('.claude-plugin/marketplace.json', { name: 'mk', plugins: entries })
     for (const f of ['skills/uno/SKILL.md', 'skills/dos/SKILL.md', 'skills/sin/LEEME.md', 'skills/suelto.md', 'commands/ir.md', 'commands/nota.txt']) put(`p/solo/${f}`)
     put('p/solo/.claude-plugin/plugin.json', { name: 'solo', $schema: 'x', keywords: [], outputStyles: './estilos' })
@@ -209,6 +209,8 @@ describe('plugins', () => {
     symlinkSync(real, join(root, 'p/enlace'))
     for (const n of ['hooks', 'bin', 'monitors']) put(`p/${n}/${n}/x`)
     for (const n of ['mcp', 'lsp']) put(`p/${n}/.${n}.json`)
+    put('p/ajustes/settings.json', '{}')
+    put('p/hondo/commands/git/subir.md', '---\nhooks:\n---\n')
 
     const names = entries.flatMap((e) => (typeof e === 'object' ? [e['name'] as string] : []))
     const reply = { installed: [{ pluginId: 'ya@mk', scope: 'user' }], available: [...names, 'nadie'].map((n) => ({ pluginId: `${n}@mk` })) }
@@ -227,7 +229,8 @@ describe('plugins', () => {
     expect(got['declarado']).toEqual({ brings: says(3, 1, 2, false), by: 'Luis', page: undefined })
     expect(got['suyo']!.brings).toEqual(says(0, 1, 0, false))
     // What runs: a folder, a file, a key that is not known, or a skill with hooks of its own.
-    for (const n of ['hooks', 'bin', 'monitors', 'mcp', 'lsp', 'raro-dentro']) expect([n, got[n]!.brings]).toEqual([n, says(0, 0, 0, true)])
+    for (const n of ['hooks', 'bin', 'monitors', 'mcp', 'lsp', 'ajustes', 'raro-dentro']) expect([n, got[n]!.brings]).toEqual([n, says(0, 0, 0, true)])
+    expect(got['hondo']!.brings).toEqual(says(0, 1, 0, true))
     expect(got['raro']!.brings).toEqual(says(2, 1, 0, true))
     expect(got['tapado']!.brings).toEqual(says(1, 0, 0, true))
     // Unknown rather than guessed.

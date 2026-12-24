@@ -2,7 +2,9 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import type { IpcMain, Shell } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerSkills } from './ipc'
 import { createBin } from './trash'
 
 const MB = 1024 * 1024
@@ -81,8 +83,11 @@ describe('skills trash', () => {
     // A launch forgets what was kept.
     await b.trash({ path })
     expect(deleted()).toHaveLength(1)
-    await bin().empty()
-    expect(deleted()).toEqual([])
+    const channels = new Map<string, unknown>()
+    const shell = { trashItem: toss } as unknown as Shell
+    registerSkills({ ipcMain: { handle: (c: string, f: unknown) => channels.set(c, f) } as unknown as IpcMain, shell, run: vi.fn(), repos: async () => [] })
+    await vi.waitFor(() => expect(deleted()).toEqual([]))
+    expect(channels.has('atril:skills:trash')).toBe(true)
   })
 
   it('a link, a big folder and an occupied path', async () => {
@@ -111,6 +116,15 @@ describe('skills trash', () => {
     expect(existsSync(join(claude, 'skills/gorda'))).toBe(false)
     expect(deleted()).toEqual([])
 
+    // The same with 5000 things in it, itself included.
+    const many = put(claude, 'skills/muchas/SKILL.md', 'x')
+    for (let i = 0; i < 4998; i++) writeFileSync(join(dirname(many), `f${i}`), '')
+    const full = await b.trash({ path: many })
+    expect(full.undo).toBeTruthy()
+    await b.untrash(full.undo!)
+    writeFileSync(join(dirname(many), 'una-mas'), '')
+    expect(await b.trash({ path: many })).not.toHaveProperty('undo')
+
     // Nor when it cannot be copied.
     const p2 = put(claude, 'skills/tres/SKILL.md', 'x')
     writeFileSync(join(home, 'archivo'), '')
@@ -138,7 +152,7 @@ describe('skills trash', () => {
     put(libretto, 'skills/Revisar  ÑU/ref/b.md', 'B')
     const outside = put(tmp(), 'c.md', 'C')
     symlinkSync(outside, join(libretto, 'skills/Revisar  ÑU/ref/c.md'))
-    const req = { origin: 'atril' as const, kind: 'skill' as const, name: 'Otro Nombre', plugin: 'libretto' }
+    const req = { path: join(libretto, 'skills/Revisar  ÑU/SKILL.md') }
     const r = await b.copy(req)
     const at = join(claude, 'skills/revisar-u-copia')
     expect(r.path).toBe(join(at, 'SKILL.md'))
@@ -154,15 +168,21 @@ describe('skills trash', () => {
 
     // A command copies its file; with no name in its header nothing changes.
     put(repo, '.claude/commands/probar.md', '---\ndescription: d\n---\nname: x')
-    const c = await b.copy({ origin: 'project', kind: 'command', name: 'probar', repoId: 'shop-web' })
+    const c = await b.copy({ path: join(repo, '.claude/commands/probar.md'), repoId: 'shop-web' })
     expect(c.path).toBe(join(claude, 'commands/probar-copia.md'))
     expect(readFileSync(c.path, 'utf8')).toBe('---\ndescription: d\n---\nname: x')
     // A name over several lines goes whole; nothing usable in the folder's name is «skill», and a long one is cut.
     put(claude, 'skills/123/SKILL.md', '---\nname: >\n  largo\n  largo\ndescription: d\n---\nz')
-    const n = await b.copy({ origin: 'personal', kind: 'skill', name: 'largo largo' })
+    const n = await b.copy({ path: join(claude, 'skills/123/SKILL.md') })
     expect(readFileSync(n.path, 'utf8')).toBe('---\nname: skill-copia\ndescription: d\n---\nz')
     put(claude, `skills/${'a'.repeat(90)}/SKILL.md`, 'z')
-    expect((await b.copy({ origin: 'personal', kind: 'skill', name: 'a'.repeat(90) })).path).toBe(join(claude, `skills/${'a'.repeat(50)}-copia/SKILL.md`))
+    expect((await b.copy({ path: join(claude, `skills/${'a'.repeat(90)}/SKILL.md`) })).path).toBe(join(claude, `skills/${'a'.repeat(50)}-copia/SKILL.md`))
+
+    // Two with the same name: the one asked for. A mark before the header does not hide its name.
+    put(claude, 'skills/uno/SKILL.md', '---\nname: uno\n---\nprimera')
+    put(claude, 'skills/uno-v2/SKILL.md', '\uFEFF---\nname: uno\n---\nsegunda')
+    const v2 = await b.copy({ path: join(claude, 'skills/uno-v2/SKILL.md') })
+    expect(readFileSync(v2.path, 'utf8')).toBe('\uFEFF---\nname: uno-v2-copia\n---\nsegunda')
 
     // Refused, with nothing written.
     put(claude, 'skills/rota/SKILL.md', '---\nname: rota\n')
@@ -171,7 +191,7 @@ describe('skills trash', () => {
     truncateSync(put(claude, 'skills/gorda/a.bin', ''), 50 * MB)
     put(claude, 'skills/gorda/SKILL.md', 'x')
     const before = names()
-    const own = (name: string) => b.copy({ origin: 'personal', kind: 'skill', name })
+    const own = (name: string) => b.copy({ path: join(claude, `skills/${name}/SKILL.md`) })
     await expect(own('nadie')).rejects.toThrow('no está en tu lista')
     await expect(b.copy(null as never)).rejects.toThrow()
     await expect(own('rota')).rejects.toThrow('no se entiende')

@@ -731,6 +731,8 @@ describe('skills editor', () => {
     await stay()
     await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
     await stay()
+    await user.click(within(s).getByRole('tab', { name: /Por instalar/ }))
+    await stay()
     expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).value).toBe('shop-web')
     // Only «Descartar cambios» leaves, and the text is gone for good.
     await user.click(within(d()).getByRole('button', { name: 'Descartar' }))

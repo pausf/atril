@@ -1510,13 +1510,6 @@ export interface SkillSave extends SkillFileRef {
 /** K48: `undo` only when there is a copy to come back from. */
 export type SkillTrashed = { list: SkillsList; undo?: string }
 /** K50: any listed item; the copy is always personal. */
-export interface SkillCopy {
-  origin: SkillOrigin
-  kind: SkillItem['kind']
-  name: string
-  plugin?: string
-  repoId?: string
-}
 export type SkillCopied = { list: SkillsList; path: string }
 export type SkillSaved = { list: SkillsList } | { conflict: true; disk: string } | { brokenHeader: true }
 /** K21 */
@@ -1584,7 +1577,7 @@ export interface SkillsApi {
   trash(ref: SkillFileRef): Promise<SkillTrashed>
   untrash(undo: string): Promise<SkillsList>
   /** K50: a personal copy of any listed item, and where its file is. */
-  copy(req: SkillCopy): Promise<SkillCopied>
+  copy(ref: SkillFileRef): Promise<SkillCopied>
   /** K26: the whole file of a listed personal or project item, header included. */
   read(ref: SkillFileRef): Promise<string>
   /** K19/K20: saves the file unless it changed underneath; a conflict or a broken header is an answer, not a throw. */

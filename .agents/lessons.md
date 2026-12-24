@@ -1690,3 +1690,43 @@ Check: src/renderer/projects.test.ts «a close asked from outside opens on its o
 Class: blocks · always · sticks
 The rule for the screens' one column also caught the panels and dialogs that float over the window: a 440 px detail measured 890, and the dark behind a question left the sides lit. A rule for every child of a screen names what is not in its flow.
 Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
+
+## 2026-12-24 · skills-room · 6→7
+Class: should-fix · rare · self-heals
+After agreeing to drop unsaved text to make a copy, a copy that failed left the editor open with the text and the question already spent. What the person agrees to lose is dropped then, not when the next step works.
+Check: src/renderer/skills/room.test.tsx «a piece that is not yours gives you a copy»
+
+## 2026-12-24 · skills-room · 6→7
+Class: should-fix · rare · sticks
+Two skills can share a name in their header, and «Duplicar» asked for one by name: it could copy the other. A request names what is on disk by its path, matched against the list.
+Check: src/main/skills/trash.test.ts «a copy is one's own and keeps the rest»
+
+## 2026-12-24 · skills-room · 6→7
+Class: should-fix · rare · sticks
+The parser trims the header's first line, so a byte order mark passes; the rename wanted it bare and left the old name. A second reader of the same header accepts what the first one accepts.
+Check: src/main/skills/trash.test.ts «a copy is one's own and keeps the rest»
+
+## 2026-12-24 · skills-room · 6→7
+Class: should-fix · rare · sticks
+The cap of 5000 files was in the code and not in the contract: a limit that changes what the person gets is a promise too.
+Check: src/main/skills/trash.test.ts «a link, a big folder and an occupied path»
+
+## 2026-12-24 · skills-room · 6→7
+Class: should-fix · rare · self-heals
+The way back of a write is a write: «Deshacer» ran with the switches live, and two writes share one temporary file. And a control held with `disabled` throws the keyboard's focus away: `aria-disabled`.
+Check: src/renderer/skills/room.test.tsx «what nobody uses goes off at once and comes back»
+
+## 2026-12-24 · skills-room · 6→7
+Class: nit · rare · sticks
+Two files written «all or none» were only checked together: the second rename failing left the first changed. What was replaced goes back.
+Check: src/main/skills/skills.test.ts «many change in one write or none does»
+
+## 2026-12-24 · skills-room · 6→7
+Class: nit · rare · sticks
+The half-made folder sat inside the one Claude Code reads: a quit there left a skill nobody made. Temporaries go beside it, and a file is put in place without replacing.
+Check: src/main/skills/trash.test.ts «a skill goes to the trash and comes back»
+
+## 2026-12-24 · skills-room · 6→7
+Class: nit · always · sticks
+A tab needs its panel, a clause its line in the cited test, and what runs on launch a test of the launch.
+Check: src/renderer/skills/room.test.tsx «two views share one search»

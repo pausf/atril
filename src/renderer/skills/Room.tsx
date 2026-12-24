@@ -70,7 +70,7 @@ export function Tabs({ view, have, shop, onView }: { view: View; have: number; s
           ['shop', t('To install@@skills'), shop]
         ] as const
       ).map(([v, label, n]) => (
-        <button key={v} type="button" role="tab" aria-selected={view === v} tabIndex={view === v ? 0 : -1} onKeyDown={onKey} onClick={() => view !== v && onView(v)}>
+        <button key={v} type="button" role="tab" aria-selected={view === v} aria-controls={view === v ? `sk-${v}` : undefined} tabIndex={view === v ? 0 : -1} onKeyDown={onKey} onClick={() => view !== v && onView(v)}>
           {label}
           {n !== null && ` ${n}`}
         </button>

@@ -11,7 +11,7 @@ const PIECES = ['skills', 'commands', 'agents'] as const
 type Piece = (typeof PIECES)[number]
 /** What says how a plugin is, not what it does. Any other key counts as something that runs. */
 const CARD = new Set<string>([...PIECES, 'outputStyles', '$schema', 'name', 'displayName', 'description', 'version', 'author', 'homepage', 'repository', 'license', 'keywords', 'category', 'tags', 'source', 'strict'])
-const RUNS = ['hooks', 'bin', 'monitors', '.mcp.json', '.lsp.json']
+const RUNS = ['hooks', 'bin', 'monitors', '.mcp.json', '.lsp.json', 'settings.json']
 
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const there = (path: string): Promise<boolean> => lstat(path).then(() => true, () => false)
@@ -31,7 +31,8 @@ async function inside(root: string, rel: string): Promise<string> {
 /** The files a path stands for: itself, or what its folder holds for that piece. */
 async function filesIn(path: string, piece: Piece): Promise<string[]> {
   if (!(await stat(path)).isDirectory()) return [path]
-  const names = await readdir(path)
+  // Commands and agents can sit in folders of their own.
+  const names = await readdir(path, { recursive: piece !== 'skills' })
   if (piece !== 'skills') return names.filter((n) => n.endsWith('.md')).map((n) => join(path, n))
   if (names.includes('SKILL.md')) return [join(path, 'SKILL.md')]
   const all = names.map((n) => join(path, n, 'SKILL.md'))
