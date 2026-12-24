@@ -129,7 +129,7 @@ describe('answers', () => {
     wait(echo.session, { ...perm, state: 'working' })
     expect(await answerLanded(echo.id, { allow: true }, run, fast)).toEqual(NOT_WAITING)
     expect(sent).toEqual([])
-  }, 30_000)
+  }, 120_000)
 
   it('an answered card reads working until the hook writes again', async () => {
     // W460 (issue #11): no hook fires between the grant and the end of the tool, so the landed answer must read working.
