@@ -1651,3 +1651,33 @@ Check: src/renderer/chat/team.test.ts «each row says what it does now, and then
 Class: should-fix · rare · sticks
 The proof that a late answer is ignored unmounted the component, so it passed without the guard: make the old answer land after a newer one, in the same place.
 Check: src/renderer/chat/team.test.ts «the team is asked only while somebody looks»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: blocks · always · sticks
+A level moved from the refused list to the allowed one, and a test in another folder still listed it as refused. The narrow run did not reach it: when a closed list changes, search every test that names its values.
+Check: src/main/jira/start.test.ts «an unknown effort is refused before anything runs»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: blocks · sometimes · sticks
+A message sent while the agent's process was about to be replaced was typed into the old one, or into one still drawing its prompt, and was lost. Everything Atril types now goes through one function that knows of the change.
+Check: src/main/tune.test.ts «words sent around a change reach the agent»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+The state shown was used to decide whether to restart: a merged work reads «done» whatever its agent does, so a permission could be cut. A decision about the process reads the hook's own state.
+Check: src/main/tune.test.ts «what is not a wait is never cut»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+A paused agent with a command in the background, a choice made while the process was being replaced, and a dead pane were three ways to cut, lose or freeze a change.
+Check: src/main/tune.test.ts «what is not a wait is never cut»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+The card compared with the work as it was on closing, not on opening: only looking could arm a spent «Permanent» again. And Escape did nothing after a press on its text, nor did the focus leaving close it.
+Check: src/renderer/effort.test.ts «every way out asks once, and looking asks nothing»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · always · sticks
+The notice of a spent share, the head of a stuck stop and the reopening at the top level had no test: the code was right and nothing would have said otherwise.
+Check: src/main/notify.test.ts «every type is titled by what it is about»

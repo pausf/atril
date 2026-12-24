@@ -60,7 +60,7 @@ describe('tune', () => {
   }, 30_000)
 
   it('a waiting agent goes on in its pane with its conversation and the new flags', async () => {
-    const { tuneWorkspace } = await import('./tune')
+    const { tuneWorkspace, booted } = await import('./tune')
     const { createStatus } = await import('./status')
     const { listWorkspaces } = await import('./workspaces')
     const { run, started } = await watched()
@@ -89,6 +89,7 @@ describe('tune', () => {
     await choose({ model: 'opus', effort: 'high' })
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high' })
     await choose({ model: 'opus', effort: 'max' })
+    await booted(a.id)
     await status.refresh()
     await choose({ model: 'opus', effort: 'low', permanent: 20 })
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'max', permanent: 20 })
@@ -96,6 +97,7 @@ describe('tune', () => {
     // Back to Claude Code's own, and a work with no conversation yet.
     rmSync(join(home, 'transcripts', a.session))
     await choose({ model: 'default', effort: 'default' })
+    await booted(a.id)
     await status.refresh()
     expect(flags(a.id)).toEqual({})
     expect(started[2]!.join(' ')).not.toMatch(/--(model|effort|resume)/)
@@ -146,6 +148,117 @@ describe('tune', () => {
     expect(started).toHaveLength(1)
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'low' })
   }, 30_000)
+
+  it('words sent around a change reach the agent', async () => {
+    const { tuneWorkspace, booted } = await import('./tune')
+    const { createStatus, composeAgent, answerAgent } = await import('./status')
+    const { run: base } = await import('./run')
+    const started: string[][] = []
+    const a = await open(SLEEP)
+    const order: string[] = []
+    const run: Runner = async (cmd, args, opts) => {
+      if (args.includes('paste-buffer')) order.push('paste')
+      if (args.includes('respawn-pane')) {
+        order.push('start')
+        // A process that draws its prompt a moment later.
+        started.push(args.slice(args.indexOf('claude')))
+        return base('tmux', ['-L', process.env['ATRIL_TMUX_SOCKET']!, 'respawn-pane', '-k', '-t', a.paneId, 'sh', '-c', 'sleep 1; echo ready; sleep 300'], opts)
+      }
+      return base(cmd, args, opts)
+    }
+    const status = createStatus({ run, onChange: () => undefined, notify: () => undefined })
+    const choose = (effort: Tune['effort']): Promise<unknown> => tuneWorkspace(a.id, { model: 'opus', effort }, week(10), run)
+    // It waits: the words start the new process with them, and a dash is no flag.
+    setHook(a.session, 'done')
+    await choose('low')
+    expect(await composeAgent(a.id, '-v no es una opción', run)).toEqual({ ok: true })
+    expect(order).toEqual(['start'])
+    expect(started.at(-1)!.at(-1)).toBe(' -v no es una opción')
+    // The next ones wait for its prompt.
+    expect(await composeAgent(a.id, 'otra cosa', run)).toEqual({ ok: true })
+    expect(order).toEqual(['start', 'paste'])
+    const { execFileSync } = await import('node:child_process')
+    expect(execFileSync('tmux', ['-L', process.env['ATRIL_TMUX_SOCKET']!, 'capture-pane', '-p', '-t', a.paneId], { encoding: 'utf8' })).toMatch(/ready[\s\S]*otra cosa/)
+    // «Sigue» from the card, the same.
+    wait(a.session, { kind: 'turn-end', text: 'Claude dice: listo' })
+    await choose('high')
+    const { vi } = await import('vitest')
+    const real = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => real + 60_000)
+    expect(await answerAgent(a.id, { continue: true }, run)).toEqual({ ok: true })
+    expect(order.at(-1)).toBe('start')
+    expect(started.at(-1)!.at(-1)).toMatch(/^Sigue/)
+    // Typed before the choice arrived, or while it worked: the change waits for that turn.
+    setHook(a.session, 'working')
+    await composeAgent(a.id, 'y después esto', run)
+    await choose('medium')
+    writeFileSync(join(home, 'state', `${a.session}.json`), JSON.stringify({ state: 'done', at: (real + 60_000) / 1000 }))
+    const n = order.length
+    clock.mockImplementation(() => real + 64_000)
+    await status.refresh()
+    expect(order).toHaveLength(n)
+    clock.mockImplementation(() => real + 66_000)
+    await status.refresh()
+    expect(order).toHaveLength(n + 1)
+    await booted(a.id)
+    // Its own `/compact`, two minutes.
+    await composeAgent(a.id, '/compact lo de las pruebas', run)
+    await choose('max')
+    clock.mockImplementation(() => real + 180_000)
+    await status.refresh()
+    expect(order).toHaveLength(n + 2)
+    clock.mockImplementation(() => real + 190_000)
+    await status.refresh()
+    expect(order).toHaveLength(n + 3)
+    clock.mockRestore()
+  }, 60_000)
+
+  it('what is not a wait is never cut', async () => {
+    const { tuneWorkspace, retune } = await import('./tune')
+    const { createStatus } = await import('./status')
+    const { run, started } = await watched()
+    const { writeRecords } = await import('./workspaces')
+    const a = await open(SLEEP)
+    const status = createStatus({ run, onChange: () => undefined, notify: () => undefined })
+    const choose = (effort: Tune['effort']): Promise<unknown> => tuneWorkspace(a.id, { model: 'opus', effort }, week(10), run)
+    // Merged reads as done whatever its agent does.
+    await writeRecords(records().map((r) => ({ ...r, merged: true as const })))
+    wait(a.session, { kind: 'permission' })
+    await choose('low')
+    await status.refresh()
+    expect(started).toEqual([])
+    // Paused over a shell of its own.
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    writeFileSync(join(home, 'paused', a.session), '1')
+    writeFileSync(join(home, 'state', `${a.session}.json`), JSON.stringify({ state: 'working', waiting: 'shell', at: 1 }))
+    await status.refresh()
+    expect(started).toEqual([])
+    // A choice made while the process is being replaced marks it again.
+    rmSync(join(home, 'paused', a.session))
+    setHook(a.session, 'done')
+    let late: Promise<unknown> | undefined
+    const during: Runner = (cmd, args, opts) => {
+      if (args.includes('respawn-pane')) late = choose('high')
+      return run(cmd, args, opts)
+    }
+    expect(await retune(a.id, during)).toBe(true)
+    await late
+    expect(started.at(-1)!.join(' ')).toContain('--effort low')
+    expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high', tuning: true })
+    // A dead pane in a live session is a stopped work: it only keeps the choice.
+    const { execFileSync } = await import('node:child_process')
+    const tmux = (...args: string[]): string => execFileSync('tmux', ['-L', process.env['ATRIL_TMUX_SOCKET']!, ...args], { encoding: 'utf8' })
+    tmux('set', '-g', 'remain-on-exit', 'on')
+    tmux('respawn-pane', '-k', '-t', a.paneId, 'true')
+    for (let i = 0; i < 50 && tmux('display', '-p', '-t', a.paneId, '#{pane_dead}').trim() !== '1'; i++) await new Promise((ok) => setTimeout(ok, 50))
+    await new Promise((ok) => setTimeout(ok, 1100))
+    const n = started.length
+    await status.refresh()
+    expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high' })
+    await choose('max')
+    expect(flags(a.id)).toEqual({ model: 'opus', effort: 'max' })
+    expect(started).toHaveLength(n)
+  }, 60_000)
 
   it('the share of the week ends the permanent mark once', async () => {
     const { tuneWorkspace, spentShares } = await import('./tune')

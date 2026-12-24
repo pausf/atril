@@ -41,7 +41,8 @@ describe('reopening a stopped work', () => {
         workspace('aaaaaaa3', 'PF-3', true),
         workspace('aaaaaaa4', 'PF-4', false),
         workspace('aaaaaaa5', 'PF-5', false),
-        workspace('aaaaaaa6', 'PF-6', true)
+        workspace('aaaaaaa6', 'PF-6', true),
+        { ...workspace('aaaaaaa7', 'PF-7', false), effort: 'max' }
       ],
       states: { aaaaaaa3: 'stopped', aaaaaaa6: 'working' },
       reopen: {
@@ -84,6 +85,8 @@ describe('reopening a stopped work', () => {
     // «Seguir con más esfuerzo» asks main for one level up; at the top it is not offered.
     await pick(user, 'PF-2')
     expect(within(center()).getByRole('button', { name: 'Volver a abrir' })).toBeTruthy()
+    expect(within(center()).queryByRole('button', { name: 'Seguir con más esfuerzo' })).toBeNull()
+    await pick(user, 'PF-7')
     expect(within(center()).queryByRole('button', { name: 'Seguir con más esfuerzo' })).toBeNull()
     await pick(user, 'PF-5')
     // The refusal from PF-5 comes later; first the effort button on a work below xhigh.

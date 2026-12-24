@@ -8,7 +8,7 @@ import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { orProblem } from './state'
 import { readSubagents } from './subagents'
-import { respawn, sessionName } from './tmux'
+import { paneDead, paneText, respawn, sessionName } from './tmux'
 import { newest } from './transcript'
 import { patchUi } from './ui'
 import { listWorkspaces, readRecords, readRecordsOrNone, without, writeRecords } from './workspaces'
@@ -52,13 +52,14 @@ export async function tuneWorkspace(id: string, raw: unknown, usage: UsageResult
   if (ws.mode === 'review') return { error: t('A review session keeps the model it started with.') }
 
   const effort = permanent === undefined ? asked : 'max'
+  const live = ws.alive && !(await paneDead(ws.paneId, run))
   const moved = (ws.model ?? 'default') !== model || (ws.effort ?? 'default') !== effort
   await change(id, (rec) => ({
     ...without(rec, 'model', 'effort', 'permanent', 'tuning'),
     ...(model !== 'default' && { model }),
     ...(effort !== 'default' && { effort }),
     ...(permanent !== undefined && { permanent }),
-    ...(ws.alive && (moved || rec.tuning) && { tuning: true as const })
+    ...(live && (moved || rec.tuning) && { tuning: true as const })
   }))
   if (permanent === undefined) await rm(permanentFile(ws.session), { force: true })
   else {
@@ -70,21 +71,55 @@ export async function tuneWorkspace(id: string, raw: unknown, usage: UsageResult
   return { ok: true }
 }
 
+/** Works whose new process is starting: what is typed before it draws its prompt may be lost. */
+const starting = new Map<string, Promise<void>>()
+export const booted = async (id: string): Promise<void> => starting.get(id)
+
+/** Until the pane says the same twice, or ten seconds. */
+async function drawn(paneId: string, run: Runner): Promise<void> {
+  let last = ''
+  for (let i = 0; i < 25; i++) {
+    await new Promise((done) => setTimeout(done, 400))
+    const text = (await paneText(paneId, run).catch(() => '')).trim()
+    if (text && text === last) return
+    last = text
+  }
+}
+
+export const dropTuning = (id: string): Promise<void> => change(id, (r) => without(r, 'tuning'))
+
 /**
  * W1531: the same pane, a new process with the record's flags and its own conversation, by name: `--continue` would take
  * the folder's last one, which may be the QA agent's. The session is never killed, for the QA pane lives in it.
  * False while a subagent runs: the new process would cut it.
  */
 export async function retune(id: string, run: Runner, prompt?: string): Promise<boolean> {
-  const rec = (await readRecords()).find((r) => r.id === id)
-  if (!rec || (await readSubagents(rec.session))?.some((e) => e.endedAt === undefined)) return false
+  if (starting.has(id)) return false
+  // Before the first await: whoever is about to type finds it.
+  let ready = (): void => undefined
+  starting.set(id, new Promise((done) => (ready = done)))
+  const pane = await replace(id, run, prompt).catch(() => null)
+  void (pane === null ? Promise.resolve() : drawn(pane, run)).finally(() => {
+    starting.delete(id)
+    ready()
+  })
+  return pane !== null
+}
+
+/** The pane that got the new process, or null. */
+async function replace(id: string, run: Runner, prompt?: string): Promise<string | null> {
+  const before = (await readRecords()).find((r) => r.id === id)
+  if (!before?.tuning || (await readSubagents(before.session))?.some((e) => e.endedAt === undefined)) return null
   const talk = await newest(id)
   const resume = talk && 'file' in talk ? basename(talk.file, '.jsonl') : undefined
   // Whatever tmux answers: a pane it could not start reads as a stopped work, and reopening takes the new flags.
-  await change(id, (r) => without(r, 'tuning'))
-  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons: await hasLessons(rec.path) }), run).catch(() => undefined)
+  const lessons = await hasLessons(before.path)
+  // The flags are read as the mark goes: a choice made later marks it again.
+  let rec: WorkspaceRecord = before
+  await change(id, (r) => ((rec = r), without(r, 'tuning')))
+  await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons }), run).catch(() => undefined)
   if (prompt !== undefined) await writeFile(join(atrilHome(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'working', at: Math.floor(Date.now() / 1000), blocks: 0 }) + '\n')
-  return true
+  return rec.paneId
 }
 
 /** W1533: after each reading of the quota, the works whose share is spent; their mark is gone when this answers. */

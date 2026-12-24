@@ -130,6 +130,13 @@ describe('automatic', () => {
     expect(notify).toHaveBeenCalledTimes(2)
     // 30 s working: the count restarts and the next end of turn goes on by itself.
     await work(30_000)
+    // W1532: one that goes round is left to the person, and spends none of the three.
+    wait(a.session, { at: at++, kind: 'turn-end', text: 'Claude dice: listo', why: 'stuck' })
+    await status.refresh()
+    expect(pastes()).toBe(3)
+    expect(status.states()[a.id]).toBe('needs-you')
+    notify.mockClear()
+    await work(1000)
     await turn()
     expect(pastes()).toBe(4)
     expect(status.states()[a.id]).toBe('working')

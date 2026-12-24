@@ -86,7 +86,8 @@ describe('notify', () => {
       [mr('gone'), 'Ya no está abierta', 'Festivos por provincia'],
       [mr('following'), 'MR nueva en lo que sigues', 'Festivos por provincia'],
       [mr('opened'), 'Has abierto una MR', 'Festivos por provincia'],
-      [aviso('quota', { title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(2026, 10, 12, 14, 0).toISOString() } }), 'Cuota de Claude al 80 %', '5 h al 82 % · se reinicia a las 14:00']
+      [aviso('quota', { title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(2026, 10, 12, 14, 0).toISOString() } }), 'Cuota de Claude al 80 %', '5 h al 82 % · se reinicia a las 14:00'],
+      [aviso('quota', { title: '', workspaceId: 'w1', vars: { work: 'WEB-1', share: 20 } }), 'WEB-1 ha gastado su parte de la semana', 'Ha usado el 20 % que le diste: sigue sin «Permanente».']
     ]
     // W177: a stuck agent's notice has no reply field.
     expect(present(aviso('stuck', { ...work, detail: 'Atascado en pnpm test' })).hasReply).toBeFalsy()

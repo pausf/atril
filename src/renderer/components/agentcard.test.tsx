@@ -349,6 +349,12 @@ describe('agent card', () => {
     expect(screen.getByText('Va por: Apply the coupon')).toBeTruthy()
     expect(buttons()).toEqual(['Sigue'])
     cleanup()
+    // Permanent, going round.
+    wait = { ...base, why: 'stuck', box: 'Apply the coupon', said: 'Sigo.' }
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByText('Da vueltas sin avanzar: puede estar atascado')
+    expect(screen.getByText('Va por: Apply the coupon')).toBeTruthy()
+    cleanup()
     // Otherwise its own last sentence, quoted.
     wait = { ...base, said: 'Espero la suite.' }
     render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
