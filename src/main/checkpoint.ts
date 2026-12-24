@@ -30,7 +30,7 @@ export function serveBack(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
     })
   const back = async (ws: WorkspaceView, to: string, seen?: string): Promise<BackResult> => {
     const r = await whileAtRest(ws, run, async () => {
-      const r = await goBack(ws.path, run, to, seen).catch(() => ({ why: 'failed' as const }))
+      const r = await goBack(ws.path, run, to, seen).catch((e: unknown) => ({ why: 'failed' as const, detail: String(e) }))
       const moved = seen !== undefined && ('files' in r ? r.files.length > 0 : r.why === 'half')
       if (moved) {
         await mkdir(join(atrilHome(), 'moved'), { recursive: true })
@@ -40,7 +40,7 @@ export function serveBack(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
     })
     if (r === 'moving') return { error: t('The files are already being moved: wait a moment.') }
     if (r === 'busy') return { error: t('The agent is working on these files: go back when it stops.') }
-    return 'files' in r ? r : { error: refusal(r.why, 'file' in r ? r.file : '') }
+    return 'files' in r ? r : { error: refusal(r.why, 'file' in r ? r.file : ''), ...('detail' in r && { detail: r.detail }) }
   }
   on<BackList>('list', () => NOTHING, async (ws) => {
     if (!(await atRest(ws, run))) return NOTHING

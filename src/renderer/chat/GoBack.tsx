@@ -37,6 +37,19 @@ export function useBack(id: string, state: AgentState | undefined): [BackList, (
   return [list, ask]
 }
 
+/** W1541: git's own words, for whoever wants them. */
+function Detail({ of }: { of: string | undefined }) {
+  const t = useT()
+  return (
+    of && (
+      <details>
+        <summary>{t('Show detail')}</summary>
+        <code>{of}</code>
+      </details>
+    )
+  )
+}
+
 /** W1539–W1541: what would change, and then the change. */
 export function GoBack({ id, to, onMoved }: { id: string; to: number; onMoved: () => void }) {
   const t = useT()
@@ -53,7 +66,7 @@ export function GoBack({ id, to, onMoved }: { id: string; to: number; onMoved: (
   const ask = (act: Promise<BackResult>, then: (r: BackResult) => void): void => {
     setBusy(true)
     void act
-      .catch((): BackResult => ({ error: t('Git could not move the files, and none has changed.') }))
+      .catch((e: unknown): BackResult => ({ error: t('Git could not move the files, and none has changed.'), detail: String(e) }))
       .then(then)
       .finally(() => setBusy(false))
   }
@@ -92,7 +105,10 @@ export function GoBack({ id, to, onMoved }: { id: string; to: number; onMoved: (
       }}
     >
       {'error' in seen ? (
-        <p role="alert">{seen.error}</p>
+        <>
+          <p role="alert">{seen.error}</p>
+          <Detail of={seen.detail} />
+        </>
       ) : files.length === 0 ? (
         <p>{t('The files are already like this.')}</p>
       ) : (
@@ -122,25 +138,28 @@ export function GoBack({ id, to, onMoved }: { id: string; to: number; onMoved: (
 /** W1540: what a move left behind, until the next message or until the person settles for it. */
 export function Moved({ id, undo, onMoved, onGone }: { id: string; undo: string; onMoved: () => void; /** It goes away under whoever pressed it. */ onGone: () => void }) {
   const t = useT()
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ error: string; detail?: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const act = async (what: () => Promise<string | null>): Promise<void> => {
+  const act = async (what: () => Promise<{ error: string; detail?: string } | null>): Promise<void> => {
     if (busy) return
     setBusy(true)
-    const why = await what().catch(() => t('Git could not move the files, and none has changed.'))
+    const why = await what().catch((e: unknown) => ({ error: t('Git could not move the files, and none has changed.'), detail: String(e) }))
     setBusy(false)
     setError(why)
     if (why === null) onGone()
     onMoved()
   }
-  const back = async (): Promise<string | null> => {
+  const back = async (): Promise<{ error: string; detail?: string } | null> => {
     const seen = await window.atril.back.look(id, undo)
     const r = 'error' in seen ? seen : await window.atril.back.go(id, undo, seen.seen)
-    return 'error' in r ? r.error : null
+    return 'error' in r ? r : null
   }
   return (
     <div className="ch-moved" role="status">
-      <span>{error ?? t('The files are as they were in an earlier message.')}</span>
+      <span>
+        {error?.error ?? t('The files are as they were in an earlier message.')}
+        <Detail of={error?.detail} />
+      </span>
       <button type="button" className="btn" aria-disabled={busy} onClick={() => void act(back)}>
         {t('Undo')}
       </button>

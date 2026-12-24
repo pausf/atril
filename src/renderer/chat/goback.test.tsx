@@ -145,6 +145,7 @@ it('a refusal is said where it was asked', async () => {
   answers.go = { error: 'Algún fichero ha cambiado.' }
   await user.click(within(panel()).getByRole('button', { name: 'Volver' }))
   expect(within(panel()).getByRole('alert').textContent).toBe('Algún fichero ha cambiado.')
+  expect(panel().querySelector('details')).toBeNull()
   expect(spies.go).toHaveBeenCalledTimes(1)
   // Main gone silent is a refusal as well, and a second press while it answers is not a second move.
   let fail: () => void = () => undefined
@@ -157,12 +158,13 @@ it('a refusal is said where it was asked', async () => {
   expect(spies.look).toHaveBeenCalledTimes(looks + 1)
   await act(async () => fail())
   expect(within(panel()).getByRole('alert').textContent).toBe('Git no ha podido mover los ficheros y ninguno ha cambiado.')
+  expect([panel().querySelector('details')!.open, panel().querySelector('details code')!.textContent]).toEqual([false, 'Error: gone'])
   await user.click(within(panel()).getByRole('button', { name: 'Cancelar' }))
 
   // Undoing, refused: said in its line, which stays.
-  answers.look = { error: 'El agente está trabajando.' }
+  answers.look = { error: 'El agente está trabajando.', detail: 'fatal: x' }
   await user.click(screen.getByRole('button', { name: 'Deshacer' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('El agente está trabajando.'))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('El agente está trabajando.Ver detallefatal: x'))
   answers.look = { files: [file('a')], seen: 'now' }
   await user.click(screen.getByRole('button', { name: 'Deshacer' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('Algún fichero ha cambiado.'))

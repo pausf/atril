@@ -208,11 +208,12 @@ export async function goBack(path, run, name, seen) {
     try {
       // It looks at every file before it moves any, and fails whole when one is not as in the snapshot.
       await shot.git('read-tree', '-m', '-u', shot.tree, tree)
-    } catch {
+    } catch (e) {
+      const detail = e.message
       // What was kept is dropped only once it is known that every file is still as it was.
-      if (await touched(path, run, shot.tree, tree, files).catch(() => true)) return { why: 'half' }
+      if (await touched(path, run, shot.tree, tree, files).catch(() => true)) return { why: 'half', detail }
       if (keeps) await git('update-ref', '-d', REFS + mine)
-      return { why: 'failed' }
+      return { why: 'failed', detail }
     }
     // What was staged is no longer what is in the folder: the agent's next commit must not carry it.
     // The files are already in place: another git holding the index for a moment does not make this a failure.

@@ -1073,7 +1073,7 @@ export interface BackFile {
   how: 'changed' | 'gone' | 'back'
 }
 /** `seen` stands for the files of now: `go` takes it back, and refuses if they are others by then. */
-export type BackResult = { files: BackFile[]; seen: string } | { error: string }
+export type BackResult = { files: BackFile[]; seen: string } | { error: string; detail?: string }
 /** W1538: when each of the person's messages left its files kept, and what the last move left to undo. */
 export interface BackList {
   at: number[]

@@ -7050,6 +7050,14 @@ button.skct[aria-pressed='true'] {
 .ch-moved span {
   flex: 1 1 220px;
 }
+:is(.ch-back, .ch-moved) details {
+  margin-top: 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+:is(.ch-back, .ch-moved) details code {
+  overflow-wrap: anywhere;
+}
 .ch-did {
   border: 1px solid var(--line);
   border-radius: 10px;

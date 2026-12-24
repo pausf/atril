@@ -285,7 +285,7 @@ describe('checkpoints', () => {
       if (args.includes('read-tree')) put(ws, 'mine.txt', 'just now, and longer\n')
       return run(cmd, args, opts)
     }
-    expect(await goBack(ws.path, racing, '1000', seen.seen)).toEqual({ why: 'failed' })
+    expect(await goBack(ws.path, racing, '1000', seen.seen)).toEqual({ why: 'failed', detail: expect.any(String) })
     expect(refs(ws)).toEqual(['1000'])
     expect([read(ws, 'mine.txt'), read(ws, 'a.txt'), read(ws, 'gone.txt')]).toEqual(['just now, and longer\n', 'agent\n', null])
     expect(git(ws.path, 'diff', '--cached', '--name-only')).toBe('new/file.txt\n')
@@ -365,7 +365,7 @@ describe('checkpoints', () => {
     await checkpoint(ws.path, run, 1000)
     put(ws, 'f.bin', 'mine\n')
     const back = await api()
-    const HALF = { error: 'Git se ha parado a medias y solo han vuelto algunos ficheros. «Deshacer» los deja todos como estaban.' }
+    const HALF = { detail: expect.stringContaining('f.bin'), error: 'Git se ha parado a medias y solo han vuelto algunos ficheros. «Deshacer» los deja todos como estaban.' }
     expect(await back.move(ws.id, '1000')).toEqual(HALF)
     const { undo } = await back.list(ws.id)
     expect(git(ws.path, 'show', `refs/worktree/atril/${undo}:f.bin`)).toBe('mine\n')
@@ -381,7 +381,7 @@ describe('checkpoints', () => {
       broken ||= args.includes('read-tree')
       return broken ? { code: 1, stdout: '', stderr: 'No space left on device' } : run(cmd, args, opts)
     }
-    expect(await goBack(ws.path, failing, '1000', 'seen' in seen ? seen.seen : '')).toEqual({ why: 'half' })
+    expect(await goBack(ws.path, failing, '1000', 'seen' in seen ? seen.seen : '')).toEqual({ why: 'half', detail: expect.stringMatching(/no space/i) })
     expect((await back.list(ws.id)).undo).not.toBeNull()
   }, 60_000)
 
@@ -435,7 +435,7 @@ describe('checkpoints', () => {
       put(ws, 'gone.txt', 'gone\n')
       return { code: 1, stdout: '', stderr: 'no space' }
     }
-    expect(await goBack(ws.path, cut, '1000', seen.seen)).toEqual({ why: 'half' })
+    expect(await goBack(ws.path, cut, '1000', seen.seen)).toEqual({ why: 'half', detail: expect.stringMatching(/no space/i) })
     const { undo } = await checkpoints(ws.path, run)
     expect(undo).toHaveLength(1)
     const again = await goBack(ws.path, run, undo[0]!)
