@@ -1511,5 +1511,7 @@ export const ES: Record<string, string> = {
   '1 more step': '1 paso más',
   '{n} more steps': '{n} pasos más',
   'Summarises the conversation so it goes on with room to spare': 'Resume la conversación para que siga con sitio de sobra',
-  'when its turn ends': 'cuando acabe su turno'
+  'when its turn ends': 'cuando acabe su turno',
+  'You@@speaker': 'Tú',
+  'The agent': 'El agente'
 }

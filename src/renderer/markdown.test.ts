@@ -67,5 +67,22 @@ describe('markdown', () => {
       html(mark.repeat(5000))
       expect(performance.now() - t0, mark).toBeLessThan(4000)
     }
+    // Long runs of spaces, blank lines or marks inside one line or list: these took up to 90 s.
+    const gap = ' '.repeat(40_000)
+    for (const text of [`# a${gap}x`, `a|b\n${gap}x-`, `a|b\n-${gap}x|-`, `\`\`\`${gap}\``, `# ${'#'.repeat(40_000)}x`, `- a${'\n'.repeat(40_000)}b`, `- -${gap}x`]) {
+      const t0 = performance.now()
+      html(text)
+      expect(performance.now() - t0, text.slice(0, 6)).toBeLessThan(4000)
+    }
+  })
+
+  it('headings, fences and links end where they should', () => {
+    expect(html('# Uno #')).toContain('<h2>Uno</h2>')
+    expect(html('# C#')).toContain('<h2>C#</h2>')
+    expect(html('# #')).toContain('<h2></h2>')
+    expect(html('```ts title=x\na\n```')).toContain('ts')
+    expect(html('```ts title=x\na\n```')).not.toContain('title=x')
+    expect(html('- a\n\n\n- b\n\nc').match(/<li>/g)).toHaveLength(2)
+    expect(html('[w](https://en.wikipedia.org/wiki/A_(b)) fin')).toMatch(/title="https:\/\/en\.wikipedia\.org\/wiki\/A_\(b\)"[^>]*>w<\/button> fin/)
   })
 })

@@ -86,11 +86,11 @@ Out: images, video, web pages and attachments (`chat-media`); the QA card (`qa-l
   Proof: src/main/chat.test.ts only what was said and done becomes messages
 - **W1464** Where a person's text holds a `<command-name>` tag and starts with `<command-name>` or `<command-message>`, main shall, as the exception to W1463's tags, give it as `person` with the command and its arguments as they were typed.
   Proof: src/main/chat.test.ts a command reads as it was typed
-- **W1465** When the window asks for what is before a page, main shall answer the page that ends right before it, with no message repeated nor lost between pages and each tool's error known even when its result is in the later page; a `did` longer than 4 MB of file may be split at that point.
+- **W1465** When the window asks for what is before a page, main shall answer the page that ends right before it, with no message repeated nor lost between pages and each tool's error known even when its result is in the later page; a `did` longer than 4 MB of file may be split at that point; a cursor of another file shall answer an empty page with nothing before it.
   Proof: src/main/chat.test.ts older pages join without gaps
 - **W1466** While a window follows a work, main shall send it the messages that its transcript gained, within 1 second of the write, reading only the new bytes, a growing `did` sent again under its id; following another work, or none, shall stop the previous one; and if the most recently written transcript is another file, or the same path is a new file or a shorter one, then main shall send that file's last page (W1462) in place of the conversation.
   Proof: src/main/chat.test.ts new lines arrive by themselves
-- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one closed line that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen».
+- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one closed line that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
   Proof: src/renderer/chat.test.ts the centre shows the conversation
 - **W1468** While the end of the conversation is on screen, a new message shall keep the end on screen; while the person has scrolled up, the view shall not move and a button «New messages» shall appear, which goes to the end.
   Proof: src/renderer/chat.test.ts reading further up is not interrupted
@@ -104,7 +104,7 @@ Out: images, video, web pages and attachments (`chat-media`); the QA card (`qa-l
   Proof: src/renderer/markdown.test.ts agent text is formatted and never becomes HTML
 - **W1473** If the conversation is empty, then the chat shall say «Nothing said yet»; if the transcript named is missing or cannot be opened, or has complete lines and none of them is a JSON object with a text `type`, then the chat shall say that it cannot read it and that the agent is not affected, and offer «Open the terminal» and «Try again», with the detail folded.
   Proof: src/renderer/chat.test.ts an empty or unreadable conversation says so
-- **W1474** When the person sends from the composer, their text shall show at once at the end of the chat as «Sending…» and give way to the first new `person` message with the same text, spaces at the ends apart; if the send fails it shall go, the text staying in the box (W204), and after 10 seconds with no such message it shall lose «Sending…» and stay as sent.
+- **W1474** When the person sends from the composer, their text shall show at once at the end of the chat as «Sending…» and give way to the first new `person` message with the same text, spaces at the ends apart; if the send fails it shall go, the text staying in the box (W204), and after 10 seconds with no such message it shall lose «Sending…» and stay as sent, all of it the same after changing work or view; only a message said after it was sent can be it, and it shall go when everything on screen is newer and there are earlier messages to ask for.
   Proof: src/renderer/chat.test.ts what I send shows at once
 - **W1475** While a work that is not stopped is selected, the centre shall show under the message box «Context {n} %» with its bar when there is a reading (W912), in W914's «full» colour from 90 %, and a «Compact» button that does what W913 says, disabled while the agent is working with «when its turn ends» beside it and while main answers, a refusal showing there as W915 says.
   Proof: src/renderer/chat.test.ts compacting is always at hand
@@ -169,3 +169,10 @@ Reading backwards by blocks: `readTail` of `cost.ts` is simpler and gives one fi
 - [ ] new messages by themselves, and what I send · waits on box 1 · Closes: W1466, W1468, W1471, W1474, W1475
 - [ ] earlier messages · waits on box 1 · Closes: W1465, W1469
 - [ ] formatted text and its links · waits on box 1 · Closes: W1472, W52
+
+## Review findings
+
+One cold reviewer, 2026-12-24: every cited proof passed but W23's, whose test did not exist; 1 blocks, 4 should-fix and 3
+nits, all fixed, each with a test: a line of spaces that froze the window for 90 seconds; a listener added on every change
+of work; a sent message mistaken for an older equal one after changing view; messages with no speaker and no announcement
+for a screen reader; links with brackets; the focus after closing the code; a page of another transcript joined to this one.

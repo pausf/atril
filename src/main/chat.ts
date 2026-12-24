@@ -199,7 +199,9 @@ async function readPage(file: string, raw?: string): Promise<Read> {
   const fh = await open(file, 'r')
   try {
     const { size, ino } = await fh.stat()
-    const cursor = raw === undefined ? null : cursorOf(raw, ino, size)
+    const cursor = raw ? cursorOf(raw, ino, size) : null
+    // What was before a place in another file is not in this one; following it brings the new page.
+    if (raw && !cursor) return { page: EMPTY, entries: [], next: size, ino }
     const end = cursor?.at ?? size
     const failed = new Set(cursor?.failed)
     let entries: Entry[] = []
@@ -338,12 +340,19 @@ export function webAddress(url: unknown): string | null {
 
 export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (url: string) => Promise<void>): void {
   const stops = new Map<number, () => void>()
+  const watched = new Set<number>()
   const stop = (window: number): void => {
     stops.get(window)?.()
     stops.delete(window)
   }
   ipc.on('atril:chat:follow', ({ sender }: IpcMainEvent, id: unknown) => {
-    if (!stops.has(sender.id)) sender.once('destroyed', () => stop(sender.id))
+    if (!watched.has(sender.id)) {
+      watched.add(sender.id)
+      sender.once('destroyed', () => {
+        stop(sender.id)
+        watched.delete(sender.id)
+      })
+    }
     stop(sender.id)
     if (typeof id === 'string') stops.set(sender.id, followChat(id, (news) => sender.isDestroyed() || sender.send('atril:chat:news', id, news)))
   })

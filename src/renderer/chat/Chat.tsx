@@ -8,6 +8,8 @@ import { Markdown } from './Markdown'
 export interface Sent {
   key: number
   text: string
+  /** When it was sent. */
+  at: number
 }
 const LATE_MS = 10_000
 const NEAR = 48
@@ -37,7 +39,7 @@ const Message = memo(function Message({ m }: { m: ChatMessage }) {
   if (m.kind === 'agent') return <Markdown text={m.text} />
   if (m.kind === 'person')
     return (
-      <div className="ch-me">
+      <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
         {m.text}
       </div>
@@ -68,7 +70,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
   const [before, setBefore] = useState<string | null>(null)
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [unread, setUnread] = useState(false)
-  const [late, setLate] = useState<ReadonlySet<number>>(new Set())
+  const [heard, setHeard] = useState('')
   const [again, setAgain] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
@@ -81,6 +83,8 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       if (wid !== id) return
       if ('messages' in news) {
         if (!atEnd.current) setUnread(true)
+        const last = news.messages.findLast((m) => m.kind === 'agent')
+        if (last?.kind === 'agent') setHeard(last.text)
         return setMessages((was) => {
           const next = [...(was ?? [])]
           for (const m of news.messages) {
@@ -94,6 +98,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       atEnd.current = true
       asking.current = false
       setUnread(false)
+      setHeard('')
       if ('unreadable' in news.page) return setUnreadable(news.page.unreadable)
       setUnreadable(null)
       setMessages(news.page.messages)
@@ -150,23 +155,31 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
     return () => ro.disconnect()
   }, [])
 
-  // W1474: each sent text gives way to the first message with it that was not there before.
-  /** Per sent text, the messages that cannot be it: there already, or another one's. */
-  const known = useRef(new Map<number, Set<string>>())
+  // W1474: each sent text gives way to the first message with it said since; the clock is the same Mac's.
+  /** Messages that already stood for a sent text. */
+  const taken = useRef(new Set<string>())
+  const shown = useRef(0)
   useEffect(() => {
     for (const s of sent) {
-      let was = known.current.get(s.key)
-      if (!was) {
-        known.current.set(s.key, (was = new Set((messages ?? []).map((m) => m.id))))
-        toEnd()
-        setTimeout(() => setLate((l) => new Set(l).add(s.key)), LATE_MS)
+      if (s.key > shown.current) {
+        shown.current = s.key
+        if (Date.now() - s.at < 1000) toEnd()
       }
-      const landed = messages?.find((m) => m.kind === 'person' && !was.has(m.id) && same(m.text, s.text))
-      if (!landed) continue
-      for (const seen of known.current.values()) seen.add(landed.id)
-      onLanded(s.key)
+      const since = (m: ChatMessage): boolean => Date.parse(m.at) >= s.at
+      const landed = messages?.find((m) => m.kind === 'person' && since(m) && !taken.current.has(m.id) && same(m.text, s.text))
+      if (landed) taken.current.add(landed.id)
+      // Everything on screen is newer: its message is further up, in an earlier page.
+      if (landed || (before !== null && messages?.[0] && since(messages[0]))) onLanded(s.key)
     }
-  }, [sent, messages, onLanded, toEnd])
+  }, [sent, messages, before, onLanded, toEnd])
+
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const left = sent.map((s) => s.at + LATE_MS - Date.now()).filter((ms) => ms > 0)
+    if (left.length === 0) return
+    const timer = setTimeout(() => tick((n) => n + 1), Math.min(...left))
+    return () => clearTimeout(timer)
+  })
 
   const onScroll = (): void => {
     const el = box.current
@@ -178,6 +191,9 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
 
   return (
     <section className="chat" aria-label={t('Conversation')}>
+      <p className="sr-only" aria-live="polite">
+        {heard}
+      </p>
       <div className="ch-box" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label={t('Messages')}>
         <div className="ch-in">
           {unreadable !== null ? (
@@ -200,9 +216,9 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
               {messages?.map((m) => <Message key={m.id} m={m} />)}
               {sent.map((s) => (
-                <div key={`s${s.key}`} className="ch-me">
+                <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}
-                  {!late.has(s.key) && <small>{t('Sending…')}</small>}
+                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
                 </div>
               ))}
               {doing !== null && (

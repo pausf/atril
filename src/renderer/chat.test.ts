@@ -21,7 +21,8 @@ afterEach(() => {
 })
 
 const at = '2026-12-24T10:00:00.000Z'
-const person = (id: string, text: string): ChatMessage => ({ id, at, kind: 'person', text })
+const person = (id: string, text: string, when = at): ChatMessage => ({ id, at: when, kind: 'person', text })
+const now = (): string => new Date().toISOString()
 const agent = (id: string, text: string): ChatMessage => ({ id, at, kind: 'agent', text })
 const step = (name: string, arg = '', failed = false) => ({ name, arg, failed })
 const page = (messages: ChatMessage[], cursor = ''): ChatPage => ({ messages, more: cursor !== '', cursor })
@@ -69,6 +70,8 @@ describe('chat', () => {
     await waitFor(() => expect(texts()).toEqual(['arregla **esto**', 'Ya voy', '2 archivos leídos · 1 comando · 1 paso más1 ha fallado', 'Aquí se resumió la conversación', '¿Cuál?La primera']))
     const did = talk().querySelector('details')!
     expect(did.open).toBe(false)
+    // Who says it is not told by the side it is on alone.
+    expect(within(talk()).getAllByRole('article').map((e) => e.getAttribute('aria-label'))).toEqual(['Tú', 'El agente', 'Tú'])
     await user.click(did.querySelector('summary')!)
     expect([did.open, [...did.querySelectorAll('li')].map((l) => l.textContent)]).toEqual([true, ['Read a.ts', 'Read b.ts', 'Bash npm testha fallado', 'Odd ']])
     // A stopped work keeps its conversation, under the way back.
@@ -187,7 +190,7 @@ describe('chat', () => {
     await act(async () => answer({ ok: true }))
     act(() => api.pushChat('aaaaaaa1', { messages: [agent('2', 'sigue')] }))
     expect(texts()).toEqual(['sigue', 'sigue', 'sigueEnviando…'])
-    act(() => api.pushChat('aaaaaaa1', { messages: [person('3', ' sigue\n')] }))
+    act(() => api.pushChat('aaaaaaa1', { messages: [person('3', ' sigue\n', now())] }))
     expect(texts()).toEqual(['sigue', 'sigue', ' sigue\n'])
     // A failed one goes, and its text stays in the box.
     await send('no llega')
@@ -203,6 +206,39 @@ describe('chat', () => {
     expect(texts().at(-1)).toBe('tardeEnviando…')
     act(() => vi.advanceTimersByTime(2000))
     expect(texts().at(-1)).toBe('tarde')
+  })
+
+  it('what I sent survives changing work and view', async () => {
+    const old = page([person('1', 'sigue')], 'c1')
+    const { api, user, pick } = await open({ aaaaaaa1: old, aaaaaaa2: page([]) }, { chatPages: { c1: page([person('0', 'sigue')]) } })
+    await waitFor(() => expect(texts()).toEqual(['sigue']))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await user.type(composer(), 'sigue')
+    await user.click(within(center()).getByRole('button', { name: 'Enviar' }))
+    act(() => vi.advanceTimersByTime(11_000))
+    await user.click(view('Terminal'))
+    await user.click(view('Chat'))
+    // The same words said before are still not it, here nor in an older page, and it is not «Sending…» again.
+    await waitFor(() => expect(texts()).toEqual(['sigue', 'sigue']))
+    await user.click(screen.getByRole('button', { name: 'Ver mensajes anteriores' }))
+    await waitFor(() => expect(texts()).toEqual(['sigue', 'sigue', 'sigue']))
+    // Long gone up: all there is on screen came after it.
+    act(() => api.pushChat('aaaaaaa1', { page: page([agent('7', 'antes')], 'c1') }))
+    expect(texts()).toEqual(['antes', 'sigue'])
+    act(() => api.pushChat('aaaaaaa1', { page: page([{ id: '8', at: now(), kind: 'agent', text: 'mucho después' }], 'c1') }))
+    await waitFor(() => expect(texts()).toEqual(['mucho después']))
+    await pick('PF-2')
+  })
+
+  it('a screen reader hears each new answer once', async () => {
+    const { api } = await open({ aaaaaaa1: page([agent('1', 'hola')]) })
+    const heard = (): string | null => talk().querySelector('[aria-live="polite"]')!.textContent
+    await waitFor(() => expect(texts()).toEqual(['hola']))
+    expect(heard()).toBe('')
+    act(() => api.pushChat('aaaaaaa1', { messages: [agent('2', 'ya **está**'), person('3', 'vale')] }))
+    expect(heard()).toBe('ya **está**')
+    act(() => api.pushChat('aaaaaaa1', { page: page([agent('4', 'otra')]) }))
+    expect(heard()).toBe('')
   })
 
   it('compacting is always at hand', async () => {

@@ -21,7 +21,7 @@ function Link({ url, children }: { url: string; children: ReactNode }) {
 // Code · image · link · bold · italics · struck · bare address · escaped mark.
 // Every open part is bounded and none can match the same text two ways, so loose marks cost no more than plain text.
 const INLINE =
-  /(?<!`)(`{1,20})(?!`)([\s\S]{0,4000}?[^`])\1(?!`)|!\[([^\]\n]{0,500})\]\(([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)|\[([^\]\n]{1,300})\]\(([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)|(\*\*|(?<!\w)__)(?=\S)([\s\S]{0,1000}?\S)\7(?![\w*])|(?<![\w*])\*(?![\s*])([^*\n]{0,1000}[^*\s])\*(?![\w*])|(?<!\w)_(?![\s_])([^_\n]{0,1000}[^_\s])_(?!\w)|~~(?=\S)([^~\n]{1,500})~~|(https?:\/\/[^\s<>()[\]`*]{0,2000}[^\s<>()[\]`*.,;:!?'"])|\\([\\`*_{}[\]()#+\-.!|~>])/g
+  /(?<!`)(`{1,20})(?!`)([\s\S]{0,4000}?[^`])\1(?!`)|!\[([^\]\n]{0,500})\]\(((?:[^()\s]|\([^()\s]{0,500}\)){1,2000})(?:\s[^)\n]{0,500})?\)|\[([^\]\n]{1,300})\]\(((?:[^()\s]|\([^()\s]{0,500}\)){1,2000})(?:\s[^)\n]{0,500})?\)|(\*\*|(?<!\w)__)(?=\S)([\s\S]{0,1000}?\S)\7(?![\w*])|(?<![\w*])\*(?![\s*])([^*\n]{0,1000}[^*\s])\*(?![\w*])|(?<!\w)_(?![\s_])([^_\n]{0,1000}[^_\s])_(?!\w)|~~(?=\S)([^~\n]{1,500})~~|(https?:\/\/[^\s<>()[\]`*]{0,2000}[^\s<>()[\]`*.,;:!?'"])|\\([\\`*_{}[\]()#+\-.!|~>])/g
 
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = []
@@ -63,14 +63,21 @@ function Code({ lang, text }: { lang: string; text: string }) {
   )
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/
-const HEAD = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/
+// A transcript is text from anywhere: no pattern here may match the same spaces two ways, or one line freezes the window.
+const FENCE = /^ {0,3}(`{3,}|~{3,})([^`]*)$/
+const HEAD = /^ {0,3}(#{1,6})\s+(\S.*)$/
 const RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/
 const QUOTE = /^ {0,3}> ?(.*)$/
 const ITEM = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/
-const TABLE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 const cells = (line: string): string[] => line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'))
-const isTable = (lines: string[], i: number): boolean => lines[i]!.includes('|') && lines[i + 1] !== undefined && lines[i + 1]!.includes('-') && TABLE.test(lines[i + 1]!) && cells(lines[i]!).length === cells(lines[i + 1]!).length
+const isTable = (lines: string[], i: number): boolean => lines[i]!.includes('|') && lines[i + 1] !== undefined && lines[i + 1]!.includes('-') && cells(lines[i + 1]!).every((c) => /^:?-+:?$/.test(c)) && cells(lines[i]!).length === cells(lines[i + 1]!).length
+/** A heading may close with its own marks: «## Title ##». */
+const untailed = (text: string): string => {
+  const all = text.trimEnd()
+  let end = all.length
+  while (all[end - 1] === '#') end--
+  return end === all.length || !/\s/.test(all[end - 1] ?? ' ') ? all : all.slice(0, end).trimEnd()
+}
 const starts = (lines: string[], i: number): boolean => [FENCE, HEAD, RULE, QUOTE, ITEM].some((r) => r.test(lines[i]!)) || isTable(lines, i)
 
 /** Quotes and lists inside one another; deeper ones show as the text they are. */
@@ -90,11 +97,11 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
       const mark = fence[1]!
       for (i++; i < lines.length && !(lines[i]!.trim().startsWith(mark) && !lines[i]!.trim().replaceAll(mark[0]!, '')); i++) body.push(lines[i]!)
       i++
-      out.push(<Code key={key} lang={fence[2]!} text={body.join('\n')} />)
+      out.push(<Code key={key} lang={fence[2]!.trim().split(/\s/)[0]!} text={body.join('\n')} />)
     } else if (head) {
       // The work's own title is the page's h1.
       const H = `h${Math.min(6, head[1]!.length + 1)}` as 'h2'
-      out.push(<H key={key}>{inline(head[2]!)}</H>)
+      out.push(<H key={key}>{inline(untailed(head[2]!))}</H>)
       i++
     } else if (RULE.test(line)) {
       out.push(<hr key={key} />)
@@ -114,8 +121,13 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
           if (/\d/.test(m[2]!) !== ordered) break
           items.push([m[3]!])
         } else if (/^\s+\S/.test(l) && l.search(/\S/) > indent!.length) items.at(-1)!.push(l.slice(Math.min(l.search(/\S/), indent!.length + mark!.length + 1)))
-        else if (!l.trim() && lines.slice(i + 1).find((x) => x.trim())?.match(/^\s+\S|^ *([-*+]|\d{1,9}[.)])\s/)) items.at(-1)!.push('')
-        else break
+        else if (!l.trim()) {
+          let next = i + 1
+          while (next < lines.length && !lines[next]!.trim()) next++
+          if (!/^\s+\S|^ *([-*+]|\d{1,9}[.)])\s/.test(lines[next] ?? '')) break
+          items.at(-1)!.push('')
+          i = next - 1
+        } else break
       }
       const li = items.map((it, n) => <li key={n}>{blocks(it, depth + 1)}</li>)
       out.push(ordered ? <ol key={key} start={parseInt(mark!, 10)}>{li}</ol> : <ul key={key}>{li}</ul>)
@@ -148,5 +160,10 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
 
 /** W1472: what agents write, as React elements: no text ever becomes HTML. */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
-  return <div className="md">{blocks(text.replaceAll('\r\n', '\n').split('\n'))}</div>
+  const t = useT()
+  return (
+    <div className="md" role="article" aria-label={t('The agent')}>
+      {blocks(text.replaceAll('\r\n', '\n').split('\n'))}
+    </div>
+  )
 })

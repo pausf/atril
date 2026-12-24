@@ -117,7 +117,7 @@ export function Workspace({
   const wasBig = useRef(false)
   // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back.
   useEffect(() => {
-    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus()
+    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
     wasBig.current = Boolean(big)
   }, [big])
   const states = useAgentStates()
@@ -131,7 +131,7 @@ export function Workspace({
   const id = ws?.id ?? ''
   const onSending = (text: string): (() => void) => {
     const key = ++serial.current
-    setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text }] }))
+    setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
     return () => onLanded(key)
   }
   // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.

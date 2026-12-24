@@ -160,9 +160,10 @@ describe('chat', () => {
     const last = ok(await chatPage('w1'))
     expect((await read(last.cursor)).slice(0, 1)).toEqual(['did Bash(x)!'])
 
-    // A cursor that is not this file's gives the last page.
-    for (const bad of ['', 'x', '{}', 'null', JSON.stringify({ ino: 1, at: 5, failed: [] }), JSON.stringify({ ...JSON.parse(last.cursor), at: -1 }), JSON.stringify({ ...JSON.parse(last.cursor), at: 1e9 })]) {
-      expect((await read(bad)).at(-1)).toBe('agent end')
+    // An empty one asks for the last page; one of another file has nothing before it here (W1466 brings the new page).
+    expect((await read('')).at(-1)).toBe('agent end')
+    for (const bad of ['x', '{}', 'null', JSON.stringify({ ino: 1, at: 5, failed: [] }), JSON.stringify({ ...JSON.parse(last.cursor), at: -1 }), JSON.stringify({ ...JSON.parse(last.cursor), at: 1e9 })]) {
+      expect([await read(bad), ok(await chatPage('w1', bad)).more]).toEqual([[], false])
     }
   })
 
@@ -255,6 +256,8 @@ describe('chat', () => {
     call('follow', { sender }, null)
     call('follow', { sender }, 'w1')
     await vi.waitFor(() => expect(sent).toEqual(['w2', 'w1']))
+    // One listener for the window's life, however many times it changes work.
+    expect(sender.once).toHaveBeenCalledTimes(1)
     gone()
     expect(await call('page', {}, 'w1', '')).toMatchObject({ messages: { length: 1 } })
   })
