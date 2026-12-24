@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuickAnswer } from '../../preload/api'
@@ -41,6 +41,7 @@ describe('composer', () => {
     // Empty or blank: nothing to send.
     expect((screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
     await user.type(box(), '   ')
+    expect((screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
     await user.keyboard('{Meta>}{Enter}{/Meta}')
     expect(compose).not.toHaveBeenCalled()
 
@@ -73,6 +74,10 @@ describe('composer', () => {
     compose.mockClear()
     render(createElement(Composer, { workspaceId: 'w2', stopped: true }))
     expect(box().disabled).toBe(true)
+    // A text left from before it stopped is not sent either.
+    fireEvent.change(box(), { target: { value: 'hola' } })
+    const send = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
+    expect([box().value, send.disabled, send.className, send.title]).toEqual(['hola', true, 'send', 'Enviar ⌘↩'])
     box().form!.requestSubmit()
     expect(compose).not.toHaveBeenCalled()
     cleanup()
