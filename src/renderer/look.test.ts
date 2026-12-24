@@ -6,6 +6,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { Rail } from './components/Rail'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} }))
@@ -37,6 +38,10 @@ describe('the new look', () => {
       expect(b.querySelector('svg')).toBeTruthy()
       expect(b.querySelector('.sr-only')?.textContent).toBe(name)
     }
+    // With something to count, the name that says it is on the icon too.
+    cleanup()
+    render(createElement(Rail, { screen: 'work', onChange: () => undefined, reviews: 3 }))
+    expect(within(rail()).getByRole('button', { name: 'MR: 3 por revisar' }).title).toBe('MR: 3 por revisar')
     expect(css).toMatch(/\.rail \{\s*width: 52px;/)
   })
 

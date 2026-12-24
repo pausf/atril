@@ -27,3 +27,34 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/ui.ts | StringLiteral | "" — `auto` in THEMES and `original` in PALETTES: an unknown value already falls back to that same word; an equivalent mutant
 - src/renderer/components/Projects.tsx | ArrowFunction | () => undefined — the cleanup of a listener whose only act is a state change, which React ignores once unmounted; an equivalent mutant
 - src/renderer/components/Projects.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/main/chat.ts | BlockStatement | {} — every `catch` that answers null answers undefined without it, which its caller reads the same, and a `finally` that closes the file only holds a handle until it is collected; nothing to see from outside
+- src/main/chat.ts | ArrayDeclaration | ["Stryker was here"] — a value that is no list: a text among the blocks is read as one with no type, and the entries beside an empty page are never read; an equivalent mutant
+- src/main/chat.ts | ConditionalExpression | true — a tool result with no id marks as failed a step nobody has, an entry with no parts adds no message, and dropping old entries at a null cut drops none; an equivalent mutant
+- src/main/chat.ts | ObjectLiteral | {} — the kind «cut» is what is left when a part is of no other kind; an equivalent mutant
+- src/main/chat.ts | StringLiteral | "" — the same: a part of no other kind is a cut; an equivalent mutant
+- src/main/chat.ts | ConditionalExpression | false — a line that is no attachment has no queued prompt, and news of an empty text have nothing to send: both checks only save the work; an equivalent mutant
+- src/main/chat.ts | EqualityOperator | whole.length >= HELD — a line of 4 MB to the byte, held or skipped: the limit is a guess for memory, not a promise
+- src/main/chat.ts | EqualityOperator | end - block[0]!.from < HELD — the same limit, one byte apart
+- src/main/chat.ts | EqualityOperator | one.to - one.from >= HELD — the same limit, one byte apart
+- src/main/chat.ts | ArithmeticOperator | last.from + Buffer.byteLength(last.text) - 1 — following starts two bytes earlier, inside the last line, whose tail is no JSON and is skipped; an equivalent mutant
+- src/main/chat.ts | StringLiteral | "Stryker was here!" — a list of transcripts that names a file which does not exist, or the last reason told before there was one: both are what a missing file already is; an equivalent mutant
+- src/main/chat.ts | CallExpression | ; — a stopper left in the map stops again a clock already stopped; an equivalent mutant
+- src/main/jsonl.ts | ArithmeticOperator | size + from — a buffer longer than needed ends in zeros, after the last line break; an equivalent mutant
+- src/main/jsonl.ts | BlockStatement | {} — the file closed when its handle is collected instead of at once; nothing to see from outside
+- src/renderer/chat/Chat.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one, or the messages there were before any page, which the page replaces; an equivalent mutant
+- src/renderer/chat/Chat.tsx | StringLiteral | "Stryker was here!" — what the reader is told before anything is said: the first answer replaces it and no test reader speaks it
+- src/renderer/chat/Chat.tsx | BooleanLiteral | true — the first page puts the box at its end, which clears both before they are looked at; an equivalent mutant
+- src/renderer/chat/Chat.tsx | BooleanLiteral | false — the first page puts the box at its end whatever this says; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ConditionalExpression | true — the box is mounted whenever this runs: the check is for the types; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ConditionalExpression | false — the box is mounted whenever this runs: the check is for the types; an equivalent mutant
+- src/renderer/chat/Chat.tsx | OptionalChaining | messages[0] — only read once a page has come, and a page sets the list; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArithmeticOperator | n - 1 — a number that only has to be another one for the effect to run again; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | ConditionalExpression | true — past the last line there is `undefined`, which starts with no «>»; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | EqualityOperator | i <= lines.length — the same line past the end; an equivalent mutant
+- src/renderer/components/Compact.tsx | ArrowFunction | () => undefined — this refusal always offers «Reopen», never the retry its shared component also takes; never called
+- src/renderer/components/Workspace.tsx | OptionalChaining | panes.current.querySelector — the panes are mounted whenever a work is; the check is for the types; an equivalent mutant
+- src/renderer/components/Workspace.tsx | ConditionalExpression | true — giving the focus to a pane that already shows, and the group of an empty switcher: nothing to see; an equivalent mutant
+- src/renderer/components/Workspace.tsx | LogicalOperator | wasBig.current || !big — the same: the focus to the pane that already has it
+- src/renderer/components/Workspace.tsx | ObjectLiteral | {} — what was sent before anything was sent: replaced whole on the first one, for its work; an equivalent mutant
+- src/renderer/components/Workspace.tsx | StringLiteral | "Stryker was here!" — the name of no work, which no work has; an equivalent mutant
+- src/renderer/components/Workspace.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, or what was sent to no work; an equivalent mutant
