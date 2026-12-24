@@ -28,6 +28,11 @@ the night, or for a morning of meetings. It is a third tab of «Automatizaciones
 - Q: does it need the automatic mode? → A: no, it uses the one chosen in the dialog; without it Libretto stops at the contract, and the dialog says so (assumed)
 - Q: which approach (the fork)? → A: main holds the line and looks at it every 30 s and after each change. Lost: the window driving it, which a reload would stop; one prompt with all the tasks for one agent, which mixes branches and contexts (assumed)
 
+- Q: a branch that two tasks want? → A: refused when it is left in line; one that already exists in the repo is used as it is, as «Nueva tarea» does (assumed; from the cold reader)
+- Q: a task that leaves a server running? → A: after 30 minutes with only its own shell alive it no longer holds the line (assumed; same)
+- Q: what becomes of those opened? → A: they stay in the file, the newest 50, and count for «is one working» after a stop or a restart; one that did not open keeps its text and its reason and can go back in line (assumed; same)
+- Q: which kind of notice? → A: that of the automations, with their same mute; it opens the tab (assumed; same)
+
 ## Outcomes
 
 I write four tasks during the day and leave them in line. At night I press «Empezar la fila». In the morning each has its
@@ -58,17 +63,18 @@ hour; merging or pushing (what Libretto does in each task is its own, and it nev
 
 ## Verification criteria
 
-- **AU11** When a task is left in line, main shall keep it in `line.json` with an id, its text of 1 to 2000 characters, its project, its branch, model, effort and mode, 50 waiting at most, and refuse anything else saying what is wrong; a task that waits shall be able to go up, go down and be removed. A file it cannot parse shall be set aside with another name and never written over. Ceiling: one test holds a case per clause.
+- **AU11** When a task is left in line, main shall keep it in `line.json` with an id, its text of 1 to 2000 characters, its project, its branch, model, effort and mode, 50 waiting at most and no two of a project with the same branch, and refuse anything else saying what is wrong; a task that waits shall be able to go up, go down and be removed. A file it cannot parse shall be set aside with another name and never written over. Those that had their turn shall stay in it, the newest 50. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts a task in line is kept only when it is whole
-- **AU12** While the line is on, main shall open the first task that waits, in a worktree of its own, as «Nueva tarea» does, and open the next only when no work the line opened is working. A work with no sign yet of its agent shall count as working for 5 minutes. A task that could not be opened shall say why and the line shall go on. Ceiling: one test holds a case per clause.
+- **AU12** While the line is on, main shall open the first task that waits, always in a worktree, otherwise as «Nueva tarea» does, and open the next only when no work the line opened is working. A work with no sign yet of its agent shall count as working for 5 minutes; one that has only its own shell alive, for 30. A task that could not be opened shall have had its turn, keep its text and say why, and the line shall go on. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts the next begins when the one before stops working
-- **AU13** The line shall be off when Atril opens, whatever the file says, and only the person's press shall turn it on; pressing stop shall start nothing more and leave the open works as they are.
+  Proof: src/main/automations-start.test.ts a work of the line that only waits for its own shell lets the next one go
+- **AU13** The line shall be off when Atril opens, whatever the file says, and only the person's press shall turn it on; pressing stop shall start nothing more and leave the open works as they are. Ceiling: one test holds both.
   Proof: src/main/line.test.ts only a press starts the line
-- **AU14** When the week's use is at the limit of the automations or beyond, or the 5 hours' at 90 % or beyond, the line shall turn off and say which; while either is unknown it shall wait and say so. Ceiling: one test holds a case per clause.
+- **AU14** When it is about to open a task and the week's use is at the limit of the automations or beyond, or the 5 hours' at 90 % or beyond, the line shall turn off and say which; where either is unknown it shall wait and say so. Ceiling: one test holds a case per clause.
   Proof: src/main/line.test.ts the line stops at the limit
-- **AU15** When the line turns itself off (nothing left to open and none working, or a limit), main shall leave one notice with how many it opened and how many still wait.
+- **AU15** When the line turns itself off (nothing left to open and none working, or a limit), main shall leave one notice of the automations' type with how many it opened since the press, how many it could not and how many still wait, which opens the tab.
   Proof: src/main/line.test.ts the end of the line is told once
-- **AU16** «Nueva tarea» shall offer «Dejar en fila» beside «Empezar» under the same conditions but with a text, close when it is kept, and say why when it is not, with the text still there. «Automatizaciones» shall have the tab «En fila», with what waits in order, what was opened with its state and the way to its work, the switch, and why it stopped. Ceiling: one test holds a case per clause.
+- **AU16** The new-task dialog, also as «Nuevo trabajo», shall offer «Dejar en fila» beside «Empezar» under the same conditions but with a text, close when it is kept, and say why when it is not, with the text still there. «Automatizaciones» shall have the tab «En fila», with what waits in order, what was opened with its state and the way to its work, those that did not open with why and a way back in line, the switch, the limit of the week, and why it stopped. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/line.test.tsx a task is left in line and the line started
 
 ## Approach

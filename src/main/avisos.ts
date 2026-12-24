@@ -211,7 +211,7 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
     /** W183. */
     onQuota: (vars: Aviso['vars'], workspaceId?: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
     /** V26. */
-    onAuto: (r: AutomationRun): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
+    onAuto: (r: Pick<AutomationRun, 'id' | 'name' | 'lines' | 'repoId'>): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */

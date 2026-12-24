@@ -708,7 +708,7 @@ function Shell() {
             <Automations
               repos={repos ?? []}
               shown={autoRun}
-              works={workspaces.map((w) => w.id)}
+              works={new Map(workspaces.map((w) => [w.id, stateOf(states, w)]))}
               onOpenWorkspace={openWorkspace}
               onTask={(repoId, text) => {
                 setNewIn(repoId)

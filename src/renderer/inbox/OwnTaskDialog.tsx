@@ -109,6 +109,23 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
     }
   }
 
+  /** AU16: the same task, for its turn. */
+  const leave = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    setProblem(null)
+    setFailed(null)
+    try {
+      const r = await window.atril.automations.line.add({ text: composed, repoId, branch: branch.trim(), model, effort, ...(auto && { auto }) })
+      if ('error' in r) setError(r.error)
+      else onClose()
+    } catch (e) {
+      setFailed({ what: t("I couldn't leave it in line."), detail: rejection(e), retry: () => void leave() })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const openTerminal = async (): Promise<void> => {
     const r = await window.atril.workspaces.terminal({ repoId })
     if ('error' in r) setError(r.error)
@@ -236,6 +253,9 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         <div className="btns">
           <button type="button" className="btn" onClick={onClose}>
             {t('Cancel')}
+          </button>
+          <button type="button" className="btn" disabled={!ready || blank} title={t('It starts when you start the line, in Automations')} onClick={() => void leave()}>
+            {t('Leave in line')}
           </button>
           <button type="button" className="btn p" disabled={!ready} onClick={() => void submit()}>
             {busy ? t('Starting…') : t('Start')}

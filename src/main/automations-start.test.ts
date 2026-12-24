@@ -2,13 +2,15 @@ import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AutomationResult, AutomationRun, Automations, UsageResult } from '../preload/api'
-import { branchOf, promptOf, startAutomations } from './automations-start'
+import { branchOf, lineState, promptOf, startAutomations } from './automations-start'
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
+import { dropPanes } from './tmux'
 
 let home: string
 beforeEach(() => {
   home = tmp()
+  dropPanes()
   process.env['ATRIL_HOME'] = home
 })
 afterEach(() => {
@@ -41,7 +43,7 @@ it('each automation reaches its check or its work', async () => {
     return { code: args.includes('check-ref-format') || args.includes('log') ? 0 : 1, stdout: '', stderr: '' }
   }
   const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
-  const told: AutomationRun[] = []
+  const told: Pick<AutomationRun, 'name'>[] = []
   let usage: UsageResult = { error: 'x' } as unknown as UsageResult
   const mr = (project: string, title: string) => ({ forge: 'github', url: `https://github.com/${project}/pull/1`, title, project, author: 'a', ci: 'fail', updatedAt: new Date().toISOString() })
   const autos = startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, {
@@ -82,6 +84,14 @@ it('each automation reaches its check or its work', async () => {
   expect(new Set(branches).size).toBe(3)
   expect(told.map((r) => r.name)).toEqual(['Salud', 'Atascados', 'Diaria', 'Diaria'])
 
+  // The line opens what was left in it, by its own branch, and counts it against the same week.
+  const line = (name: string, ...a: unknown[]): Promise<unknown> => handlers[`atril:line:${name}`]!({}, ...a)
+  await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/line' })
+  expect(line('turn', true)).toBe(true)
+  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: false, tasks: [{ branch: 'feat/line', at: expect.any(Number), error: expect.any(String) }] }))
+  expect(calls.filter((c) => c.includes('check-ref-format')).at(-1)!.at(-1)).toBe('feat/line')
+  expect(told.pop()!.name).toBe('La fila ha terminado')
+
   // An event of its repo, and of no other; the rest of what a listing says is not one.
   const url = 'https://github.com/acme/shop/pull/1'
   autos.found([{ kind: 'comment', project: 'acme/shop', url }, { kind: 'ci', project: 'acme/api', url: 'https://github.com/acme/api/pull/1' }, { kind: 'ci', url }, { kind: 'ci', project: 'acme/shop', url }])
@@ -92,4 +102,19 @@ it('each automation reaches its check or its work', async () => {
   await vi.waitFor(async () => expect((await get()).runs[0]!.state).not.toBe('running'))
   expect(await go(0)).toMatchObject({ state: 'failed', lines: ['Su proyecto ya no está en Atril.'] })
   expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).runs).toHaveLength(7)
+})
+
+it('a work of the line that only waits for its own shell lets the next one go', async () => {
+  const work = { id: 'w1', repoId: 'shop', branch: 'feat/x', mode: 'worktree', path: home, baseCommit: 'abc', agent: 'claude', session: 'atril-w1', paneId: '%1' }
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [work] }))
+  mkdirSync(join(home, 'state'))
+  const run: Runner = async (_cmd, args) => ({ code: 0, stdout: args.includes('-a') ? 'atril-w1 %1 0\n' : '', stderr: '' })
+  expect([await lineState('other', run), await lineState('w1', run)]).toEqual([null, 'silent'])
+  const file = join(home, 'state/atril-w1.json')
+  const after = async (state: object, min: number): Promise<unknown> => {
+    writeFileSync(file, JSON.stringify(state))
+    utimesSync(file, Date.now() / 1000 - min * 60, Date.now() / 1000 - min * 60)
+    return lineState('w1', run)
+  }
+  expect([await after({ state: 'working', waiting: 'shell' }, 29), await after({ state: 'working', waiting: 'shell' }, 31), await after({ state: 'working' }, 31), await after({ state: 'needs-you' }, 31)]).toEqual(['working', 'shell', 'working', 'needs-you'])
 })

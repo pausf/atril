@@ -1,12 +1,13 @@
 import type { IpcMain } from 'electron'
-import { stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Automation, AutomationRun, Aviso, ForgeId, MrLists, UsageResult } from '../preload/api'
+import type { AgentState, Automation, AutomationRun, Aviso, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
 import { remoteNaming, reposNaming } from './forge/openmr'
 import { t } from './lang'
 import { readRepos } from './repos'
+import { createLine, serveLine } from './line'
 import type { Runner } from './run'
 import { agentState, stateDir } from './status'
 import { readUi } from './ui'
@@ -31,12 +32,29 @@ async function forgeOf(path: string, run: Runner): Promise<ForgeId | null> {
   return url ? (/(^|[/@.])github\.com[:/]/.test(url) ? 'github' : 'gitlab') : null
 }
 
+/** AU12: a server an agent left running must not hold the line all night. */
+const SHELL_MS = 30 * 60_000
+
+/** What the line asks of a work it opened. */
+export async function lineState(id: string, run: Runner): Promise<AgentState | 'silent' | 'shell' | null> {
+  const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
+  if (!ws) return null
+  const state = await agentState(ws, run)
+  if (state !== 'working') return state
+  const file = join(stateDir(), `${ws.session}.json`)
+  const written = await stat(file).catch(() => null)
+  // Without a file nobody has spoken yet, and `agentState` takes it as working.
+  if (!written) return 'silent'
+  const { waiting } = await readFile(file, 'utf8').then(JSON.parse).catch(() => ({})) as { waiting?: string }
+  return waiting === 'shell' && Date.now() - written.mtimeMs > SHELL_MS ? 'shell' : state
+}
+
 interface Deps {
   run: Runner
   /** The latest listing, or a new one. */
   lists: () => Promise<MrLists | null>
   usage: () => UsageResult
-  tell: (run: AutomationRun) => void
+  tell: (run: Pick<AutomationRun, 'id' | 'name' | 'lines' | 'repoId'>) => void
   changed: () => void
 }
 
@@ -77,8 +95,23 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     changed
   })
   serveAutomations(ipc, autos)
+  const line = createLine({
+    repos: async () => (await readRepos()).map((r) => r.id),
+    open: async ({ text, repoId, branch, model, effort, auto }) => {
+      const r = await openWorktree({ repoId, branch, agent: 'claude', worktree: true, task: text, ...(model && { model }), ...(effort && { effort }), ...(auto && { auto }) }, run)
+      return 'error' in r ? { error: r.error } : { id: r.workspace.id }
+    },
+    stateOf: (id) => lineState(id, run),
+    usage,
+    limit: async () => (await autos.get()).limit,
+    tell,
+    changed
+  })
+  serveLine(ipc, line)
   return {
     ...autos,
+    start: (): void => (autos.start(), line.start()),
+    stop: (): void => (autos.stop(), line.stop()),
     /** AU3: what a listing found out, muted or not. */
     found: (items: Pick<Aviso, 'kind' | 'project' | 'url'>[]): void => {
       for (const { kind, project, url } of items)

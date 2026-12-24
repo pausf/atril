@@ -2656,6 +2656,19 @@ button.auto-last:hover {
   text-align: center;
   color: var(--sub);
 }
+.line-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 14px;
+}
+.line-top p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
 .auto-limit {
   margin: 14px 0 0;
   font-size: 12.5px;

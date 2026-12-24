@@ -151,7 +151,7 @@ it('a run leads to its task', async () => {
   tab('Automatizaciones').focus()
   await user.keyboard('{ArrowDown}{ArrowRight}')
   expect([document.activeElement, tab('Ejecuciones').getAttribute('aria-selected')]).toEqual([tab('Ejecuciones'), 'true'])
-  await user.keyboard('{ArrowLeft}{ArrowLeft}')
+  await user.keyboard('{ArrowLeft}{ArrowRight}')
   expect(tab('Ejecuciones').getAttribute('aria-selected')).toBe('true')
 
   const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.auto-list.runs > li')]

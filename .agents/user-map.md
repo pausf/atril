@@ -11,7 +11,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
-- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
+- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found; the tab «En fila» (`#auto-tab-line`) holds the tasks left with «Dejar en fila» in the new-task dialog, with «Empezar la fila» / «Parar la fila».
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
 
