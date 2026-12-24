@@ -2497,6 +2497,10 @@ kbd {
 .asks-card:focus {
   outline: none;
 }
+/* Its long lines are cut, never the width of the dialog. */
+.f.stack:has(> .asks) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .dlg .asks-card {
   position: static;
   width: auto;
