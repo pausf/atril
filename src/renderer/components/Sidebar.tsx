@@ -1,4 +1,4 @@
-import type { RemoveResult, RepoView, StateProblem, WorkspaceView } from '../../preload/api'
+import type { RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { useFolded, useT } from '../ui'
 import { JiraSummary, type InboxState } from '../inbox/Inbox'
 import { History } from './History'
@@ -19,10 +19,11 @@ interface Props {
   onOpenTasks: () => void
   /** With the project it was asked from, if any. */
   onNewTask: (repoId?: string) => void
+  onTalk: (repoId: string) => Promise<WorkRefusal | undefined>
   onOpenProject: () => void
 }
 
-export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemove, onForget, inbox, onOpenTasks, onNewTask, onOpenProject }: Props) {
+export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemove, onForget, inbox, onOpenTasks, onNewTask, onTalk, onOpenProject }: Props) {
   const t = useT()
   // W560, W561: a merged work is finished, so it leaves its project for «Finished» without being closed.
   const done = workspaces.filter((w) => w.merged)
@@ -41,7 +42,7 @@ export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemo
             detail={problem.detail}
           />
         )}
-        <Projects repos={repos} workspaces={workspaces} damaged={problem !== null} onNewTask={onNewTask} {...list} />
+        <Projects repos={repos} workspaces={workspaces} damaged={problem !== null} onNewTask={onNewTask} onTalk={onTalk} {...list} />
         <History finished={done.length}>{done.length > 0 && <WorkspaceList workspaces={done} {...list} onAsked={() => finishedFolded && toggleFinished()} />}</History>
       </div>
       <div className="side-foot">

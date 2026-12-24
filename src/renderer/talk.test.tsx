@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { RepoView, WorkspaceResult, WorkspaceView } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  cleanup()
+})
+
+const repo = (id: string, health: RepoView['health'] = 'ok'): RepoView => ({ id, path: `/r/${id}`, health }) as RepoView
+
+it('a project is talked with and a task comes out', async () => {
+  const user = userEvent.setup()
+  const review: WorkspaceView = { ...workspace('aaaaaaa1', 'feat/theirs'), repoId: 'shop', mode: 'review', title: 'Their MR' }
+  const talk: WorkspaceView = { ...workspace('aaaaaaa2', 'main'), repoId: 'shop', mode: 'review', talk: true, title: 'Conversación' }
+  mockApi({ chat: {}, workspaces: [review], repos: [repo('shop'), repo('gone', 'missing')] })
+  render(<App />)
+  const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Hablar con shop' })
+  expect(button.nextElementSibling!.getAttribute('aria-label')).toBe('Nueva tarea en shop')
+  expect(screen.queryByRole('button', { name: 'Hablar con gone' })).toBeNull()
+  const box = (): HTMLElement => document.querySelector<HTMLElement>('[data-project="shop"]')!
+
+  // Not yet: Claude has to be told once that the folder is trusted.
+  let answer: (r: WorkspaceResult) => void = () => undefined
+  vi.mocked(window.atril.open.talk).mockImplementation(() => new Promise((ok) => (answer = ok)))
+  await user.click(button)
+  expect(button.disabled).toBe(true)
+  await user.click(button)
+  expect(window.atril.open.talk).toHaveBeenCalledTimes(1)
+  answer({ error: 'Claude no conoce la carpeta', fix: 'trust' })
+  const alert = await within(box()).findByRole('alert')
+  expect([alert.querySelector('b')!.textContent, button.disabled]).toEqual(['Claude no conoce la carpeta', false])
+  await user.click(within(alert).getByRole('button', { name: 'Abrir Claude en Terminal' }))
+  expect(window.atril.open.claude).toHaveBeenCalledWith('shop')
+  await waitFor(() => expect(within(box()).queryByRole('alert')).toBeNull())
+
+  // A call that is rejected says so, and can be closed.
+  vi.mocked(window.atril.open.talk).mockRejectedValueOnce(new Error('no answer'))
+  await user.click(button)
+  const failed = await within(box()).findByRole('alert')
+  expect(failed.textContent).toContain('No he podido abrir la conversación de shop.')
+  expect(failed.querySelector('code')!.textContent).toBe('no answer')
+  await user.click(within(failed).getByRole('button', { name: 'Cerrar aviso' }))
+  expect(within(box()).queryByRole('alert')).toBeNull()
+
+  // Open: selected, and ready to write in.
+  vi.mocked(window.atril.open.talk).mockResolvedValue({ workspace: talk })
+  window.atril.workspaces.list = vi.fn(async () => [review, talk])
+  await user.click(button)
+  expect(window.atril.open.talk).toHaveBeenLastCalledWith('shop')
+  await waitFor(() => expect(document.activeElement!.id).toBe('composer-aaaaaaa2'))
+  const head = (): string => document.querySelector('.whead .m')!.textContent!
+  expect([document.querySelector('.whead h1')!.textContent, head()]).toEqual(['Conversación', 'shop'])
+  expect(await screen.findByText(/Aquí Claude solo puede leer/)).toBeTruthy()
+  expect(document.querySelector('.eff')).toBeNull()
+
+  // What was said goes with the new task, in the same project.
+  vi.mocked(window.atril.open.request).mockResolvedValue('Pagar con tarjeta')
+  await user.click(screen.getByRole('button', { name: 'Convertir en tarea' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(window.atril.open.request).toHaveBeenCalledWith('aaaaaaa2')
+  expect(within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: /^¿Qué hay que hacer\?/ }).value).toBe('Pagar con tarjeta')
+  expect(within(dialog).getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).toBe('shop')
+  await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+  // A review of an MR keeps its own word, and is no place for tasks.
+  await user.click(screen.getByText('Their MR', { selector: '.ws-branch' }))
+  expect(head()).toBe('shop · Revisión')
+  expect(screen.queryByRole('button', { name: 'Convertir en tarea' })).toBeNull()
+  expect(await screen.findByText('Aún no se ha dicho nada')).toBeTruthy()
+})

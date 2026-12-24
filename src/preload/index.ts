@@ -207,7 +207,10 @@ const api: AtrilApi = {
     places: () => ipcRenderer.invoke('atril:open:places'),
     repos: (forge) => ipcRenderer.invoke('atril:open:repos', forge),
     address: (text) => ipcRenderer.invoke('atril:open:address', text),
-    clone: (address, folder) => ipcRenderer.invoke('atril:open:clone', address, folder)
+    clone: (address, folder) => ipcRenderer.invoke('atril:open:clone', address, folder),
+    talk: (repoId) => ipcRenderer.invoke('atril:open:talk', repoId),
+    claude: (repoId) => ipcRenderer.invoke('atril:open:claude', repoId),
+    request: (workspaceId) => ipcRenderer.invoke('atril:open:request', workspaceId)
   },
   automations: {
     get: () => ipcRenderer.invoke('atril:auto:get'),

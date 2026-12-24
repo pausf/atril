@@ -1265,6 +1265,13 @@ kbd {
   color: var(--sub);
   cursor: pointer;
 }
+.proj-new:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.proj > .problem {
+  margin: 4px 0 8px;
+}
 .proj-works {
   margin-left: 13px;
   padding-left: 5px;
@@ -1773,6 +1780,9 @@ kbd {
   align-items: center;
   gap: 8px;
   margin-top: 4px;
+}
+.composer-tools .btn {
+  white-space: nowrap;
 }
 .composer-tools > .ctx-line {
   flex: 1;

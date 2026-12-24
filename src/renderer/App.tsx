@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
+import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { CodeLinks, useCode } from './code/useCode'
+import { composerId } from './components/AgentCard'
 import { addToMessage } from './components/Composer'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
@@ -372,6 +373,15 @@ function Shell() {
     setAll(false)
     setScreen('work')
   }
+  /** W1559: the project's conversation, ready to write in. */
+  const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
+    const r = await window.atril.open.talk(repoId)
+    if ('error' in r) return r
+    await listWorkspaces()
+    flushSync(() => openWorkspace(r.workspace.id))
+    document.getElementById(composerId(r.workspace.id))?.focus()
+    return undefined
+  }
   /** Choosing a workspace shows it: from «Todos» that means «Uno». */
   const pick = (id: string): void => {
     setSelected(id)
@@ -618,6 +628,7 @@ function Shell() {
                   onForget={(id) => remove(id, true)}
                   repos={repos}
                   onNewTask={newWork}
+                  onTalk={talk}
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
@@ -640,6 +651,10 @@ function Shell() {
                     ws={workspaces.find((w) => w.id === selected)}
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
                     onSub={showSub}
+                    onTask={(repoId, text) => {
+                      setOwnSeed(text ? { text, fixed: ['', '', '', ''], asked: [] } : undefined)
+                      newWork(repoId)
+                    }}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
                     away={

@@ -11,6 +11,7 @@ import { netProblem } from './net-problem'
 import { userHome } from './paths'
 import { gitBroken, readRepos } from './repos'
 import type { Runner } from './run'
+import { serveTalk } from './talk'
 
 const MAX = 100
 
@@ -152,6 +153,7 @@ async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnsw
 }
 
 export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, picked }: { run: Runner; store: SecretStore; picked: (folder: string) => boolean }): void {
+  serveTalk(ipc, run)
   let going: { a: Address; dest: string; answer: Promise<CloneAnswer> }[] = []
   const offered = new Set<string>()
   const offer = async (): Promise<string> => {

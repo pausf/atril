@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, lstat, mkdir, realpath, rename, rm as unlink, writeFile } from 'node:fs/promises'
-import { dirname, join, sep } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import type { Agent, Aviso, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
 import { boxDiff, boxRanges } from './flow/boxes'
 import { quietly } from './flow/quiet'
@@ -9,6 +9,7 @@ import { agentArgv, hasLessons, EFFORTS } from './agent'
 import { detectMode, effectiveMode, gitBroken, readRepos, repoHealth } from './repos'
 import { readState, StateError, stateBlock, stateProblem, statePath } from './state'
 import { run as defaultRun, type Runner, type RunResult } from './run'
+import { newest } from './transcript'
 import { trustFolder } from './trust'
 import { hasPane, hasSession, killSession, newSession, paneDead, sessionListed, sessionName } from './tmux'
 import { checkpoints } from '../../resources/checkpoint.mjs'
@@ -37,6 +38,8 @@ export interface OpenInput {
   remote?: string
   /** W90: a review session in the repo's own folder; Atril runs no git that changes anything. */
   review?: boolean
+  /** W1556: with `review`, a conversation with the project that can only read. */
+  talk?: true
   /** W129: a worktree this once, even for an in-place repo; the repo keeps its mode. */
   worktree?: boolean
   /** Tests swap the agent for a harmless long-running command; the prompt is still appended. */
@@ -399,7 +402,7 @@ export async function openWorktree(
     await mkdir(join(home(), 'auto'), { recursive: true })
     await writeFile(autoMarker(id), '')
   }
-  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path) })
+  const argv = input.argv ? [...input.argv, ...(prompt ? [prompt] : [])] : agentArgv({ model: input.model, effort: input.effort, prompt, lessons: await hasLessons(path), talk: input.talk })
   if (!prompt) await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
@@ -419,6 +422,7 @@ export async function openWorktree(
     branch,
     ...(title && { title }),
     mode: review ? 'review' : inPlace ? 'in-place' : 'worktree',
+    ...(input.talk && { talk: input.talk }),
     path,
     baseCommit: head,
     ...(base && { baseRef: base.ref }),
@@ -582,11 +586,13 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
   const effort = opts.more === true ? oneUp(rec.effort) : rec.effort
   if (effort === undefined && opts.more === true) return { error: t('It is already at the highest effort.') }
   if (live) await killSession(id, run)
-  const resume = existsSync(join(home(), 'transcripts', sessionName(id))) ? (true as const) : undefined
+  // W141: in the person's own folder the last conversation may be another work's, or one of theirs.
+  const said = rec.mode === 'worktree' ? null : await newest(id)
+  const resume = said ? ('file' in said ? basename(said.file, '.jsonl') : undefined) : rec.mode === 'worktree' && existsSync(join(home(), 'transcripts', sessionName(id))) ? (true as const) : undefined
   await startIdle(id).catch(() => undefined)
   let paneId: string
   try {
-    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path) }), run)
+    paneId = await newSession(id, rec.path, agentArgv({ model: rec.model, effort, resume, lessons: await hasLessons(rec.path), talk: rec.talk }), run)
   } catch (err) {
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))

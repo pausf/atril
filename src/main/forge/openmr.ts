@@ -71,7 +71,7 @@ export function createOpenMr({ latest, run }: Deps) {
   /** A record of the button's own kind on the MR's branch in that repo, live or not. */
   async function existing(found: Exclude<Found, { kind: 'none' }>): Promise<string | undefined> {
     const review = found.kind === 'review'
-    return (await readRecords()).find((r) => r.repoId === found.repo.id && r.branch === found.mr.branch && (r.mode === 'review') === review)?.id
+    return (await readRecords()).find((r) => r.repoId === found.repo.id && r.branch === found.mr.branch && !r.talk && (r.mode === 'review') === review)?.id
   }
 
   return {

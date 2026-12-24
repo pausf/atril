@@ -31,7 +31,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true; mode?: 'review' | 'in-place' }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -59,6 +59,11 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
   }
   // A work started with a first message has no state file until its first hook (W1162).
   if (seed?.noState) rmSync(join(home, 'state', `${session}.json`), { force: true })
+  if (seed?.mode) {
+    const list = join(home, 'workspaces.json')
+    const all = JSON.parse(readFileSync(list, 'utf8')) as { workspaces: { session: string }[] }
+    writeFileSync(list, JSON.stringify({ workspaces: all.workspaces.map((w) => (w.session === session ? { ...w, mode: seed.mode } : w)) }))
+  }
   if (seed?.paused) {
     mkdirSync(join(home, 'paused'), { recursive: true })
     writeFileSync(join(home, 'paused', session), '1')
@@ -67,7 +72,7 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     mkdirSync(join(home, 'permanent'), { recursive: true })
     writeFileSync(join(home, 'permanent', session), '{}')
   }
-  if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState) {
+  if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState && !seed.mode) {
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }

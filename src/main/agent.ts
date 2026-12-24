@@ -49,7 +49,11 @@ export async function hasLessons(folder: string): Promise<boolean> {
   return (await lstat(join(folder, '.agents', 'lessons.md')).catch(() => null))?.isFile() === true
 }
 
-export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: string; mcpConfig?: string; hooks?: false; /** `true`: the folder's last conversation; a name: that one (W1531). */ resume?: true | string; lessons?: boolean } = {}): string[] => [
+/** W1556: only tools that read, and no MCP server, whose tools could write anywhere. One element: a list would take the prompt too. */
+const READS = ['--tools', 'Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion', '--strict-mcp-config']
+export const TALK_NOTE = 'Esta conversación es sobre el proyecto y no tiene tarea: solo puedes leer. Si hay que cambiar algo, explica qué y dónde; la persona lo convertirá en una tarea desde Atril.' // i18n-ignore: a prompt to the model, never shown
+
+export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: string; mcpConfig?: string; hooks?: false; /** `true`: the folder's last conversation; a name: that one (W1531). */ resume?: true | string; lessons?: boolean; talk?: boolean } = {}): string[] => [
   'claude',
   ...(opts.hooks === false ? [] : ['--settings', hooksFile()]),
   '--plugin-dir',
@@ -58,7 +62,9 @@ export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: strin
   ...(opts.resume === true ? ['--continue'] : opts.resume ? ['--resume', opts.resume] : []),
   ...(opts.model && opts.model !== 'default' ? ['--model', opts.model] : []),
   ...(opts.effort && EFFORTS.includes(opts.effort) ? ['--effort', opts.effort] : []),
-  ...(opts.lessons === true ? ['--append-system-prompt', LESSONS_NOTE] : []),
+  // Said twice, the flag keeps only the last one.
+  ...(opts.lessons === true || opts.talk === true ? ['--append-system-prompt', [opts.talk === true && TALK_NOTE, opts.lessons === true && LESSONS_NOTE].filter(Boolean).join(' ')] : []),
+  ...(opts.talk === true ? READS : []),
   ...(opts.mcpConfig ? ['--mcp-config', opts.mcpConfig, '--strict-mcp-config'] : []),
   ...(opts.prompt ? [opts.prompt] : [])
 ]

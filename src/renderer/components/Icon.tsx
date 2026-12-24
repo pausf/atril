@@ -2,6 +2,7 @@
 const PATHS = {
   bookmark: '<path d="M7 4.5h10v15l-5-3.5-5 3.5z"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  chat: '<path d="M5.5 5h13a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H11l-4.500 3.500v-3.500h-1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   enlarge: '<path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/>',
   shrink: '<path d="M13.5 5v5.5H19M10.5 19v-5.5H5M13.5 10.5l6-6M10.5 13.5l-6 6"/>',
