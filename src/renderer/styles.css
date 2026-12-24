@@ -6357,6 +6357,19 @@ button.fx-bt {
   flex-basis: 100%;
   margin: 0;
 }
+.skd-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.sk-said {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .skd-act {
   display: flex;
   gap: 8px;

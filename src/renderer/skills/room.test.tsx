@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SkillItem, SkillsList } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
+import { Said } from './Room'
 
 const PHASES = ['find-work', 'write-spec', 'write-plan', 'write-tasks', 'build-and-check', 'review-work', 'present-work', 'record-work']
 const item = (name: string, origin: SkillItem['origin'], o: Partial<SkillItem> = {}): SkillItem => ({ name, kind: 'skill', origin, path: `/x/${origin}/${name}`, body: '', state: 'on', ...(origin === 'atril' && { plugin: 'libretto' }), ...o })
@@ -153,5 +154,135 @@ describe('skills room', () => {
     expect(document.activeElement).toBe(within(s).getByRole('button', { name: '/uno' }))
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(within(s).getByRole('button', { name: '/dos' }))
+  })
+
+  it('a skill is deleted after asking and can come back', async () => {
+    const items = [item('uno', 'personal'), item('dos', 'project'), item('changelog', 'plugin', { plugin: 'release@acme' })]
+    const without = (n: string) => ({ items: items.filter((i) => i.name !== n), warnings: [] })
+    const trash = vi.fn(async (): Promise<{ list: SkillsList; undo?: string }> => ({ list: without('uno'), undo: 'u1' }))
+    const untrash = vi.fn(async (): Promise<SkillsList> => ({ items, warnings: [] }))
+    const { user, s } = await room(items, { trash, untrash, read: vi.fn(async () => 'texto') })
+    const open = (n: string) => user.click(within(s).getByRole('button', { name: `/${n}` }))
+    const press = (name: string) => user.click(screen.getByRole('button', { name }))
+    const detail = (n: string) => screen.queryByRole('complementary', { name: `/${n}` })
+
+    await user.click(within(within(s).getByRole('group', { name: 'release@acme' })).getByRole('button', { expanded: false }))
+    await open('release:changelog')
+    expect(screen.queryByRole('button', { name: 'Borrar' })).toBeNull()
+
+    // Asked in place; «Cancelar» and Escape leave the detail open.
+    await open('dos')
+    await press('Borrar')
+    expect(detail('dos')!.textContent).toContain('¿Borrar /dos?')
+    expect(detail('dos')!.textContent).toContain('Va a la papelera del Mac, por si cambias de idea.')
+    expect(detail('dos')!.textContent).toContain('Está en el repo: tu equipo también la tiene.')
+    await press('Cancelar')
+    expect(detail('dos')!.textContent).not.toContain('¿Borrar')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Borrar' }))
+    await press('Borrar')
+    await user.keyboard('{Escape}')
+    expect(detail('dos')!.textContent).not.toContain('¿Borrar')
+    expect(trash).not.toHaveBeenCalled()
+
+    // Unsaved text goes with it, without the question about losing it.
+    await open('uno')
+    await press('Editar')
+    await user.type(await screen.findByRole('textbox', { name: 'Texto de uno' }), 'x')
+    await press('Borrar')
+    expect(detail('uno')!.textContent).not.toContain('tu equipo')
+    await user.click(within(detail('uno')!).getAllByRole('button', { name: 'Borrar' }).at(-1)!)
+    expect(trash).toHaveBeenLastCalledWith({ path: '/x/personal/uno', repoId: 'shop-web' })
+    const said = await within(s).findByText('/uno está en la papelera.')
+    expect(said.closest('[role="status"]')).toBeTruthy()
+    expect(detail('uno')).toBeNull()
+    expect(document.activeElement).toBe(within(s).getByRole('searchbox'))
+    expect(within(s).queryByRole('button', { name: '/uno' })).toBeNull()
+
+    await press('Deshacer')
+    expect(untrash).toHaveBeenLastCalledWith('u1')
+    expect(await within(s).findByRole('button', { name: '/uno' })).toBeTruthy()
+    expect(within(s).queryByText('/uno está en la papelera.')).toBeNull()
+    expect(document.activeElement).toBe(within(s).getByRole('searchbox'))
+    await open('uno')
+    await press('Editar')
+    expect((await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Texto de uno' })).value).toBe('texto')
+
+    // No copy, no «Deshacer»; a refusal says why and deletes nothing.
+    const remove = async (): Promise<void> => {
+      await press('Borrar')
+      await user.click(within(detail('uno')!).getAllByRole('button', { name: 'Borrar' }).at(-1)!)
+    }
+    trash.mockRejectedValueOnce(new Error('sin permiso'))
+    await remove()
+    expect((await screen.findByText('No he podido borrarla.')).closest('[role="alert"]')!.textContent).toContain('sin permiso')
+    expect(detail('uno')).toBeTruthy()
+    trash.mockResolvedValueOnce({ list: without('uno') })
+    await remove()
+    await within(s).findByText('/uno está en la papelera.')
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull()
+
+    // What cannot come back says so.
+    cleanup()
+    const two = await room(items, { trash, untrash: vi.fn(async () => Promise.reject(new Error('Ya hay algo en su sitio'))) })
+    await two.user.click(within(two.s).getByRole('button', { name: '/uno' }))
+    await two.user.click(screen.getByRole('button', { name: 'Borrar' }))
+    await two.user.click(screen.getAllByRole('button', { name: 'Borrar' }).at(-1)!)
+    await two.user.click(await screen.findByRole('button', { name: 'Deshacer' }))
+    expect((await screen.findByText('No he podido deshacerlo.')).closest('[role="alert"]')!.textContent).toContain('Ya hay algo en su sitio')
+  })
+
+  it('what it says with a way back stays ten seconds, and longer while it is looked at', () => {
+    vi.useFakeTimers()
+    try {
+      const gone = vi.fn()
+      render(createElement(Said, { text: 'Hecho.', onUndo: () => undefined, onGone: gone }))
+      const box = screen.getByRole('status')
+      const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+      wait(9_000)
+      fireEvent.mouseEnter(box)
+      wait(60_000)
+      expect(gone).not.toHaveBeenCalled()
+      fireEvent.focus(screen.getByRole('button', { name: 'Deshacer' }))
+      fireEvent.mouseLeave(box)
+      wait(60_000)
+      expect(gone).not.toHaveBeenCalled()
+      fireEvent.blur(screen.getByRole('button', { name: 'Deshacer' }))
+      wait(9_999)
+      expect(gone).not.toHaveBeenCalled()
+      wait(1)
+      expect(gone).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a piece that is not yours gives you a copy', async () => {
+    const items = [item('uno', 'personal'), item('rota', 'personal', { broken: true }), item('changelog', 'plugin', { plugin: 'release@acme' }), ...libretto]
+    const mine = item('uno-copia', 'personal')
+    const copy = vi.fn(async () => ({ list: { items: [...items, mine], warnings: [] }, path: mine.path }))
+    const read = vi.fn(async () => 'texto')
+    const { user, s } = await room(items, { copy, read })
+    const open = (n: string) => user.click(within(s).getByRole('button', { name: `/${n}` }))
+    const detail = (n: string) => screen.getByRole('complementary', { name: `/${n}` })
+
+    await open('rota')
+    expect(within(detail('rota')).queryByRole('button', { name: 'Duplicar' })).toBeNull()
+    await user.click(within(s).getByRole('button', { name: 'Acordar' }))
+    expect(detail('libretto:write-spec').textContent).toContain('Se actualiza con Libretto, así que no se edita. ¿Quieres cambiarla? Haz tu copia.')
+    await user.click(within(within(s).getByRole('group', { name: 'release@acme' })).getByRole('button', { expanded: false }))
+    await open('release:changelog')
+    expect(detail('release:changelog').textContent).toContain('Se actualiza con el plugin, así que no se edita.')
+    copy.mockRejectedValueOnce(new Error('pasa de 50 MB'))
+    await user.click(screen.getByRole('button', { name: 'Hacer mi copia' }))
+    expect(copy).toHaveBeenLastCalledWith({ origin: 'plugin', kind: 'skill', name: 'changelog', plugin: 'release@acme', repoId: 'shop-web' })
+    expect((await screen.findByText('No he podido hacer la copia.')).closest('[role="alert"]')!.textContent).toContain('pasa de 50 MB')
+
+    await open('uno')
+    expect(detail('uno').textContent).not.toContain('Se actualiza con')
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    expect(copy).toHaveBeenLastCalledWith({ origin: 'personal', kind: 'skill', name: 'uno', repoId: 'shop-web' })
+    expect(await screen.findByRole('textbox', { name: 'Texto de uno-copia' })).toBeTruthy()
+    expect(read).toHaveBeenLastCalledWith({ path: mine.path, repoId: 'shop-web' })
+    expect(within(s).getByRole('button', { name: '/uno-copia' })).toBeTruthy()
   })
 })

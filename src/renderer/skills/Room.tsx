@@ -1,4 +1,4 @@
-import { type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { SkillItem } from '../../preload/api'
 import { useT, type T } from '../ui'
 
@@ -74,6 +74,31 @@ export function Tabs({ view, have, shop, onView }: { view: View; have: number; s
           {n !== null && ` ${n}`}
         </button>
       ))}
+    </div>
+  )
+}
+
+const SAID_MS = 10_000
+
+/** K49: what was just done, with its way back; it waits while the pointer or the focus is on it. */
+export function Said({ text, onUndo, onGone }: { text: string; onUndo?: () => void; onGone: () => void }) {
+  const t = useT()
+  const [over, setOver] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const held = over || focus
+  useEffect(() => {
+    if (held) return
+    const timer = setTimeout(onGone, SAID_MS)
+    return () => clearTimeout(timer)
+  }, [held, onGone])
+  return (
+    <div className="notice sk-said" role="status" onMouseEnter={() => setOver(true)} onMouseLeave={() => setOver(false)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
+      <span>{text}</span>
+      {onUndo && (
+        <button type="button" className="btn" onClick={onUndo}>
+          {t('Undo')}
+        </button>
+      )}
     </div>
   )
 }

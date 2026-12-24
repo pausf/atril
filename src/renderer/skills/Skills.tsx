@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillUse } from '../../preload/api'
+import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillCopied, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillTrashed, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
-import { Phases, Tabs, type View } from './Room'
+import { Phases, Said, Tabs, type View } from './Room'
 import { missingPlugins, Shop } from './Shop'
 import { fullName, SkillRow } from './SkillRow'
 import { dropDraft, SkillDetail } from './SkillDetail'
@@ -70,6 +70,9 @@ export function Skills() {
   const [pluginBusy, setPluginBusy] = useState(false)
   const [pluginNote, setPluginNote] = useState<string | null>(null)
   const [pluginFail, setPluginFail] = useState<(PluginFailure & { req?: PluginRequest }) | null>(null)
+  // K49: what was just done and its way back; any other message takes its place.
+  const [said, setSaid] = useState<{ text: string; undo?: () => Promise<SkillsList>; repo?: string } | null>(null)
+  const [undoFail, setUndoFail] = useState<string | null>(null)
   const [paths, setPaths] = useState<Record<string, string>>({})
   // K33: what the CLI says is installed and what it offers; null until it answers.
   const [catalog, setCatalog] = useState<PluginCatalog | null>(null)
@@ -169,6 +172,7 @@ export function Skills() {
     setBusy(true)
     setFail(null)
     setNote(null)
+    setSaid(null)
     try {
       const d = await window.atril.skills.set(req)
       setData(d)
@@ -193,6 +197,7 @@ export function Skills() {
     setPluginBusy(true)
     setPluginFail(null)
     setPluginNote(null)
+    setSaid(null)
     try {
       const r = await work()
       if (forRepo !== repoNow.current) return undefined
@@ -263,6 +268,39 @@ export function Skills() {
     if (forRepo !== repoNow.current) return
     setData(d)
     setOpen((prev) => (prev && d.items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === prev.path)) || prev)
+  }
+  const say = (text: string, undo?: () => Promise<SkillsList>): void => {
+    setNote(null)
+    setPluginNote(null)
+    setUndoFail(null)
+    setSaid({ text, undo, repo: repoId })
+  }
+  const onTrashed = (r: SkillTrashed, forRepo: string | undefined): void => {
+    const undo = r.undo
+    if (open) say(t('{name} is in the Trash.', { name: fullName(open) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
+    if (forRepo === repoNow.current) setData(r.list)
+    setOpen(null)
+    search.current?.focus()
+  }
+  const undoSaid = async (): Promise<void> => {
+    if (!said?.undo) return
+    const { undo, repo: forRepo } = said
+    setSaid(null)
+    search.current?.focus()
+    try {
+      const d = await undo()
+      if (forRepo === (repoNow.current || undefined)) setData(d)
+    } catch (e) {
+      setUndoFail(e instanceof Error ? e.message : String(e))
+    }
+  }
+  const saidGone = useCallback(() => setSaid(null), [])
+  const onCopied = (r: SkillCopied, forRepo: string | undefined): void => {
+    if (forRepo !== repoNow.current) return
+    setData(r.list)
+    setNote(null)
+    setAutoEdit(true)
+    setOpen(r.list.items.find((i) => i.path === r.path) ?? null)
   }
   const close = (): void => {
     setNote(null)
@@ -431,6 +469,8 @@ export function Skills() {
           {note}
         </p>
       )}
+      {said && <Said key={said.text} text={said.text} onUndo={said.undo && (() => void undoSaid())} onGone={saidGone} />}
+      {undoFail !== null && <Problem what={t('I could not undo it.')} detail={undoFail} onClose={() => setUndoFail(null)} />}
       {pluginNote && (
         <p className="notice" role="status">
           {pluginNote}
@@ -581,6 +621,8 @@ export function Skills() {
           onDirty={onDirty}
           onSaving={setSaving}
           onSaved={onSaved}
+          onTrashed={onTrashed}
+          onCopied={onCopied}
         />
       )}
       {creating && (
