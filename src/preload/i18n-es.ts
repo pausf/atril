@@ -1424,6 +1424,7 @@ export const ES: Record<string, string> = {
   'The header is not understood: Claude Code may ignore this skill.': 'La cabecera no se entiende: Claude Code puede ignorar esta skill.',
   'Save anyway': 'Guardar igual',
   'Keep editing': 'Seguir editando',
+  'I could not save {name} in {folder}.': 'No he podido guardar {name} en {folder}.',
   'I could not save the skill.': 'No he podido guardar la skill.',
   'The text is still here, unsaved.': 'El texto sigue aquí, sin guardar.',
   'You have unsaved changes. Discard them?': 'Tienes cambios sin guardar. ¿Descartarlos?',
