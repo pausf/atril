@@ -13,6 +13,7 @@ const PROPOSAL = `# add-x
 ## Decision log
 
 - Q: where? → A: the list (assumed)
+- [ ] a box that is not in the checklist
 
 ## Verification criteria
 
@@ -55,8 +56,12 @@ describe('what a work promised and proved', () => {
   it('a change in progress gives its parts with their proof', async () => {
     const w = work()
     expect(await readReview(w.path, w.base, run)).toBeNull()
-    w.put(`${DIR}/proposal.md`, '# add-x\n\n## Verification criteria\n\n- **W1** x shall y.\n')
+    w.put(`${DIR}/proposal.md`, '# add-x\n\n## Verification criteria\n\n- **W1** x shall y.\n- [ ] a stray box\n')
     // No checklist yet: nothing to review.
+    expect(await readReview(w.path, w.base, run)).toBeNull()
+    // A folder with only a spec, whatever it holds, is no change to review.
+    w.drop(DIR)
+    w.put(`${DIR}/spec-avisos.md`, '## Checklist\n\n- [x] not here\n')
     expect(await readReview(w.path, w.base, run)).toBeNull()
     w.put(`${DIR}/proposal.md`, PROPOSAL)
     w.put(`${DIR}/spec-avisos.md`, SPEC)
@@ -106,9 +111,12 @@ describe('what a work promised and proved', () => {
     w.commit('feat: x')
     w.drop('.agents/changes/early')
     w.commit('docs: land early')
+    w.put('.agents/changes/aaa/spec-other.md', '## Checklist\n\n- [x] not a proposal\n')
+    w.commit('chore: a loose spec of another change')
     w.put(`${DIR}/proposal.md`, PROPOSAL)
     w.commit('feat: the rest')
     w.drop(DIR)
+    w.drop('.agents/changes/aaa')
     w.put('.agents/specs/x/spec.md', 'consolidated')
     w.commit('docs: land add-x')
     // A queued idea taken out of the queue later is no landing.
@@ -163,6 +171,7 @@ describe('what a work promised and proved', () => {
   it('an unknown work or a failed read has no review', async () => {
     const w = work()
     w.put(`${DIR}/proposal.md`, PROPOSAL)
+    w.put(`${DIR}/spec-avisos.md`, SPEC)
     w.commit('feat: x')
     const of = (o: Partial<Parameters<typeof createReport>[0]>) => createReport({ find: async (id) => (id === 'w1' ? { path: w.path, baseCommit: w.base } : undefined), base: async () => w.base, run, write: () => undefined, ...o })
     expect(await of({}).review('w1')).toMatchObject({ change: 'add-x' })
@@ -175,6 +184,6 @@ describe('what a work promised and proved', () => {
     w.commit('docs: land')
     expect(await of({}).review('w1')).toMatchObject({ landed: true })
     expect(await of({ run: failing('log') }).review('w1')).toBeNull()
-    expect(await of({ run: async (c, a, o) => (a.some((x) => x.includes('^:')) ? { code: 128, stdout: '', stderr: '' } : run(c, a, o)) }).review('w1')).toBeNull()
+    expect(await of({ run: async (c, a, o) => (a.some((x) => /\^:.*spec-/.test(x)) ? { code: 128, stdout: '', stderr: '' } : run(c, a, o)) }).review('w1')).toBeNull()
   })
 })

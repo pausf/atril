@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { FlowStage, ReviewCriterion, ReviewPoint, WorkReview, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates } from '../agents'
 import { assumedOf } from '../flow/assumed'
@@ -32,7 +32,7 @@ function Point({ point }: { point: ReviewPoint }) {
   const t = useT()
   const { proof, closed } = point
   return (
-    <li className={proof ? 'ok' : 'bare'}>
+    <li className={proof ? undefined : 'bare'}>
       <details>
         <summary>
           <span className="review-text">{point.text}</span>
@@ -125,29 +125,26 @@ function SendBack({ workspaceId, start, onClose, onSent }: { workspaceId: string
 
 /** W1444–W1449: what a finished work promised, part by part, with what proved each one, to accept or send back. */
 export function ReviewCard({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | null | undefined }) {
-  const t = useT()
   const state = stateOf(useAgentStates(), ws)
-  const waiting = state === 'needs-you'
-  const shown = !ws.merged && (state === 'done' || waiting)
+  // Another state unmounts it, so an open box or a «Sent» never outlives the turn it belongs to.
+  return !ws.merged && (state === 'done' || state === 'needs-you') ? <Review id={ws.id} waiting={state === 'needs-you'} flow={flow} /> : null
+}
+
+function Review({ id, waiting, flow }: { id: string; waiting: boolean; flow: FlowStage | null | undefined }) {
+  const t = useT()
   const [review, setReview] = useState<WorkReview | null>(null)
   const [accepted, setAccepted] = useState<string>()
   const [open, setOpen] = useState(false)
   const [back, setBack] = useState(false)
   const [sent, setSent] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!shown) {
-      setReview(null)
-      setOpen(false)
-      setBack(false)
-      setSent(false)
-      return
-    }
     let live = true
-    void Promise.all([window.atril.flow.review(ws.id), window.atril.ui.get()]).then(
+    void Promise.all([window.atril.flow.review(id), window.atril.ui.get()]).then(
       ([r, ui]) => {
         if (!live) return
-        setAccepted((had) => had ?? ui.reviewed?.[ws.id])
+        setAccepted((had) => had ?? ui.reviewed?.[id])
         setReview(r)
       },
       () => undefined
@@ -155,22 +152,26 @@ export function ReviewCard({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | 
     return () => {
       live = false
     }
-  }, [ws.id, shown, state, flow])
+  }, [id, waiting, flow])
 
-  if (!shown || !review || review.head === accepted) return null
+  if (!review || review.head === accepted) return null
   const { points, loose, dirty, head } = review
   // A question or a permission halfway through the build is not finished work.
   if (waiting && points.some((p) => !p.closed)) return null
   const accept = (): void => {
     setAccepted(head)
-    void window.atril.ui.set({ reviewed: { [ws.id]: head } }).catch(() => undefined)
+    void window.atril.ui.set({ reviewed: { [id]: head } }).catch(() => undefined)
+  }
+  const closeBack = (): void => {
+    setBack(false)
+    opener.current?.focus()
   }
   return (
     <section className={waiting ? 'review waiting' : 'review'} aria-label={t('To review@@work')}>
       <div className="review-head">
         <b>{t('To review@@work')}</b>
         <span className="m">{t('{n} of {m} parts with proof', { n: points.filter((p) => p.proof).length, m: points.length })}</span>
-        {dirty > 0 && <span className="m">{dirty === 1 ? t('1 uncommitted file') : t('{n} uncommitted files', { n: dirty })}</span>}
+        {dirty > 0 && (!waiting || open) && <span className="m">{dirty === 1 ? t('1 uncommitted file') : t('{n} uncommitted files', { n: dirty })}</span>}
         <span className="sp" />
         {sent && <span role="status">{t('Sent to the agent')}</span>}
         {waiting ? (
@@ -179,7 +180,7 @@ export function ReviewCard({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | 
           </button>
         ) : (
           <>
-            <button type="button" className="btn" disabled={back} onClick={() => setBack(true)}>
+            <button type="button" className="btn" ref={opener} aria-expanded={back} onClick={() => setBack(!back)}>
               {t('Send back…')}
             </button>
             <button type="button" className="btn p" onClick={accept}>
@@ -190,11 +191,11 @@ export function ReviewCard({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | 
       </div>
       {back && !waiting && (
         <SendBack
-          workspaceId={ws.id}
+          workspaceId={id}
           start={missing(points)}
-          onClose={() => setBack(false)}
+          onClose={closeBack}
           onSent={() => {
-            setBack(false)
+            closeBack()
             setSent(true)
           }}
         />

@@ -18,24 +18,17 @@ function crashLast(v: unknown): CrashLast | undefined {
   return undefined
 }
 
+/** The entries of a stored map that pass; anything that is not a map has none. */
+const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record<string, V> => Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, V] => ok(e[1], e[0])))
+const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
+const COMMIT = /^[0-9a-f]{40,64}$/
+
 function clean(raw: unknown): UiState {
-  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
-  const folded: Record<string, boolean> = {}
-  if (typeof r['folded'] === 'object' && r['folded'] !== null) {
-    for (const [k, v] of Object.entries(r['folded'])) if (typeof v === 'boolean') folded[k] = v
-  }
-  const big: Record<string, number> = {}
-  if (typeof r['bigDismissed'] === 'object' && r['bigDismissed'] !== null) {
-    for (const [k, v] of Object.entries(r['bigDismissed'])) if (Number.isInteger(v) && (v as number) > 0) big[k] = v as number
-  }
-  const ok: Record<string, true> = {}
-  if (typeof r['assumedOk'] === 'object' && r['assumedOk'] !== null) {
-    for (const [k, v] of Object.entries(r['assumedOk'])) if (k !== '' && v === true) ok[k] = true
-  }
-  const reviewed: Record<string, string> = {}
-  if (typeof r['reviewed'] === 'object' && r['reviewed'] !== null) {
-    for (const [k, v] of Object.entries(r['reviewed'])) if (typeof v === 'string' && /^[0-9a-f]{40,64}$/.test(v)) reviewed[k] = v
-  }
+  const r = (raw ?? {}) as Record<string, unknown>
+  const folded = entries(r['folded'], (v): v is boolean => typeof v === 'boolean')
+  const big = orNone(entries(r['bigDismissed'], (v): v is number => Number.isInteger(v) && (v as number) > 0))
+  const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
+  const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const last = crashLast(r['crashLast'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
@@ -45,10 +38,10 @@ function clean(raw: unknown): UiState {
     palette: PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
-    ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] !== '' ? { librettoRepo: r['librettoRepo'] } : {}),
-    ...(Object.keys(big).length > 0 ? { bigDismissed: big } : {}),
-    ...(Object.keys(ok).length > 0 ? { assumedOk: ok } : {}),
-    ...(Object.keys(reviewed).length > 0 ? { reviewed } : {}),
+    ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] && { librettoRepo: r['librettoRepo'] }),
+    ...(big && { bigDismissed: big }),
+    ...(ok && { assumedOk: ok }),
+    ...(reviewed && { reviewed }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {})
   }
@@ -56,7 +49,7 @@ function clean(raw: unknown): UiState {
 
 export async function readUi(): Promise<UiState> {
   try {
-    return clean(JSON.parse(await readFile(file(), 'utf8')))
+    return clean(JSON.parse(String(await readFile(file()))))
   } catch {
     return { ...DEFAULT_UI, folded: {} }
   }
@@ -69,15 +62,15 @@ let queue: Promise<unknown> = Promise.resolve()
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
-    const p = clean({ ...current, ...(typeof patch === 'object' && patch !== null ? patch : {}) })
-    const incoming = (patch as { folded?: unknown } | null)?.folded
-    p.folded = { ...current.folded, ...clean({ folded: incoming }).folded }
-    const big = { ...current.bigDismissed, ...clean({ bigDismissed: (patch as { bigDismissed?: unknown } | null)?.bigDismissed }).bigDismissed }
-    if (Object.keys(big).length > 0) p.bigDismissed = big
-    const ok = { ...current.assumedOk, ...clean({ assumedOk: (patch as { assumedOk?: unknown } | null)?.assumedOk }).assumedOk }
-    if (Object.keys(ok).length > 0) p.assumedOk = ok
-    const reviewed = { ...current.reviewed, ...clean({ reviewed: (patch as { reviewed?: unknown } | null)?.reviewed }).reviewed }
-    if (Object.keys(reviewed).length > 0) p.reviewed = reviewed
+    const own = clean(patch)
+    const p = clean({
+      ...current,
+      ...(patch as object | null),
+      folded: { ...current.folded, ...own.folded },
+      bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
+      assumedOk: { ...current.assumedOk, ...own.assumedOk },
+      reviewed: { ...current.reviewed, ...own.reviewed }
+    })
     await mkdir(atrilHome(), { recursive: true })
     const tmp = `${file()}.tmp`
     await writeFile(tmp, JSON.stringify(p, null, 2))

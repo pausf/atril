@@ -1450,3 +1450,33 @@ Class: should-fix · sometimes · sticks
 A new block above the terminal is measured at 640 px high with every other block that can show beside it: rules read from the CSS were green while the
 composer sat 60 px outside the window.
 Check: src/renderer/review.test.ts «the card leaves the terminal its room»
+
+## 2026-12-24 · to-review · 6→7
+Class: should-fix · sometimes · sticks
+Room kept for the terminal counts everything drawn inside its pane (the question strip too), measured with a question on screen.
+Check: src/renderer/review.test.ts «the card leaves the terminal its room»
+
+## 2026-12-24 · to-review · 6→7
+Class: nit · sometimes · sticks
+A folded block's test uses data that would show if it were not folded: with zero uncommitted files the leak was invisible.
+Check: src/renderer/review.test.ts «a waiting work keeps it folded and other states have no card»
+
+## 2026-12-24 · to-review · 6→7
+Class: nit · sometimes · sticks
+A box that opens from a button gives the focus back to it on every way out.
+Check: src/renderer/review.test.ts «sending it back tells the agent what is missing»
+
+## 2026-12-24 · to-review · 6→7
+Class: nit · rare · self-heals
+`run` never rejects: a `stdout` used without looking at `code` turns a failure into missing data.
+Check: src/main/flow/review.test.ts «an unknown work or a failed read has no review»
+
+## 2026-12-24 · to-review · 6→7
+Class: nit · rare · sticks
+Each clause of a criterion gets its assertion, the CSS ones too: a two-line cut and a re-read had none.
+Check: src/renderer/review.test.ts «a change of the flow reads the work again»
+
+## 2026-12-24 · to-review · 6→6
+Class: should-fix · rare · self-heals
+`git status` in a work's folder takes `index.lock` for a moment, and the agent's `git add` fails if it lands then: read with `--no-optional-locks`.
+Check: none — a race; seen once as a flake of review.test.ts

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { criterionText, splitCloses } from './closes'
 
 describe('Closes segment', () => {
@@ -47,5 +47,69 @@ describe('criterion block', () => {
     const long = criterionText(`- **W9** ${'word '.repeat(200)}`, 'W9')!
     expect(long).toHaveLength(400)
     expect(long.endsWith('…')).toBe(true)
+  })
+})
+
+describe('odd shapes of a change document', () => {
+  it('ids, blocks and sections hold with odd spacing', async () => {
+    // ID and the regexes of the module are built at import: a fresh import runs them inside this test.
+    vi.resetModules()
+    const m = await import('./closes')
+    expect(m.splitCloses('a · Closes: AW640,  F1, 1W2, W640x, ab1').ids).toEqual(['AW640', 'F1'])
+    expect(m.splitCloses('a · Closes:W1')).toEqual({ text: 'a', ids: ['W1'] })
+    const md = [
+      'see - **W1** in the middle of a line',
+      '  *  **W1** (amended W2) (amended) one - **W9** and # two',
+      '\tthree, whose Proof: word stays',
+      'flush # four - **W8** end',
+      '    Proof: x.test.ts',
+      ' \t',
+      'after',
+      '- **W2** stops at a heading',
+      '# heading',
+      'after',
+      '- **W3** stops at a sibling',
+      '  -  **W4** sibling',
+      '- **W5**   (amended W1 later) five',
+      '- **W6** says (amended) inside'
+    ].join('\n')
+    expect(m.criterionText(md, 'W1')).toBe('(amended) one - **W9** and # two three, whose Proof: word stays flush # four - **W8** end')
+    expect(m.criterionText(md, 'W2')).toBe('stops at a heading')
+    expect(m.criterionText(md, 'W3')).toBe('stops at a sibling')
+    expect(m.criterionText(md, 'W5')).toBe('five')
+    expect(m.criterionText(md, 'W6')).toBe('says (amended) inside')
+    expect(m.criterionText('- **w7** x', 'w7')).toBeUndefined()
+    expect(m.criterionText(`- **W1** ${'x'.repeat(400)}`, 'W1')).toBe('x'.repeat(400))
+    expect(m.criterionText(`- **W1** ${'x'.repeat(401)}`, 'W1')).toBe(`${'x'.repeat(399)}…`)
+  })
+
+  it('the listed criteria skip what is no criterion', async () => {
+    vi.resetModules()
+    const m = await import('./closes')
+    const text = [
+      'a ## Verification criteria in a line',
+      '##   Verification criteria  ',
+      'Proof: of nothing',
+      'loose words',
+      '- **AB12** one  ',
+      '   two ```not a fence``` ',
+      '     Proof: a.test.ts  ',
+      '  ```',
+      '- **W9** fenced',
+      '  ```',
+      'after the fence',
+      '- **W2** two',
+      ' ',
+      'after a blank',
+      'a ## Other in a line',
+      '- **W3** three',
+      '',
+      'x ``` y',
+      'z```',
+      '## Next',
+      '- **W4** in another section'
+    ].join('\n')
+    expect(m.listedCriteria([{ name: 'proposal.md', text }])).toEqual(['- **AB12** one two ```not a fence```', '  - Proof: a.test.ts', '- **W2** two', '- **W3** three'])
+    expect(m.listedCriteria([{ name: 'proposal.md', text: '# nothing' }])).toEqual([])
   })
 })

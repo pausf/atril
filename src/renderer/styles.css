@@ -6166,6 +6166,16 @@ button.skct[aria-pressed='true'] {
 .away:has(~ .review) {
   max-height: 15vh;
 }
+/* A waiting work also shows its question above the terminal (.term-ask, 64 px at least). */
+.review.waiting {
+  max-height: 25vh;
+}
+.review.waiting ~ .panes {
+  min-height: 286px;
+}
+.away:has(~ .review.waiting) {
+  display: none;
+}
 @media (max-height: 760px) {
   .away:has(~ .review),
   .review.waiting {

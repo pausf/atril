@@ -2,6 +2,7 @@ import type { FlowBox, WorkReview } from '../../preload/api'
 import { t } from '../lang'
 import type { Runner } from '../run'
 import { boxRanges } from './boxes'
+import { listedCriteria, sections } from './closes'
 import { readDocs } from './document'
 import { readReview } from './review'
 
@@ -19,49 +20,7 @@ export interface ReportInput {
 
 export type ReportAnswer = { copied: true } | { error: string; detail?: string }
 
-/** The body of each `## ` section, cut outside ``` fences, by heading. */
-function sections(text: string): Map<string, string[]> {
-  const out = new Map<string, string[]>()
-  let current: string[] | null = null
-  let fenced = false
-  for (const line of text.split('\n')) {
-    if (/^\s*```/.test(line)) fenced = !fenced
-    const h = !fenced && /^##\s+(.*?)\s*$/.exec(line)
-    if (h) out.set(h[1]!, (current = []))
-    else current?.push(line)
-  }
-  return out
-}
-
-/** W1040(b): the criteria of proposal.md and then of each spec-*.md in name order. */
-export function listedCriteria(docs: ReportInput['docs']): string[] {
-  // proposal.md sorts before every spec-*.md by its name alone.
-  return [...docs].sort((a, b) => a.name.localeCompare(b.name)).flatMap((d) => criteria(sections(d.text).get('Verification criteria') ?? []))
-}
-
 const body = (lines: string[] | undefined): string => (lines ?? []).join('\n').trim()
-
-/** W1040: each criterion line, its continuation joined, its `Proof:` lines nested under it. */
-function criteria(lines: string[]): string[] {
-  const out: string[] = []
-  let fenced = false
-  let open = false
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      fenced = !fenced
-      open = false
-      continue
-    }
-    if (fenced) continue
-    if (/^- \*\*[A-Z]+\d+\*\*/.test(line)) {
-      out.push(line.trim())
-      open = true
-    } else if (!open || line.trim() === '' || line.startsWith('#')) open = false
-    else if (line.trim().startsWith('Proof:')) out.push(`  - ${line.trim()}`)
-    else out[out.length - 1] += ` ${line.trim()}`
-  }
-  return out
-}
 
 export function reportText({ change, docs, boxes, commits }: ReportInput): string {
   const silent = t('The change document does not say.')
