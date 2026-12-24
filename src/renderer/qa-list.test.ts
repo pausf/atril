@@ -51,7 +51,7 @@ async function start(o: Parameters<typeof mockApi>[0] = {}) {
 async function list(o?: Parameters<typeof mockApi>[0]) {
   const r = await start(o)
   await r.user.click(await screen.findByRole('button', { name: 'QA' }))
-  await screen.findByText(/^\d+ de \d+ pasan ·|Todavía no/)
+  await screen.findByText(/^\d+ de \d+ pasan ·|Todavía no se/)
   return r
 }
 const runs = (): string[] => screen.getAllByRole('region').filter((r) => r.querySelector('.qrun')).map((r) => r.getAttribute('aria-label')!)
@@ -95,26 +95,27 @@ describe('every QA run', () => {
     expect(runs()).toEqual(['Ficha', 'CSV', 'Login', 'Vieja'])
     expect(document.querySelector('.qrun-sum')!.textContent).toBe('4 de 7 pasan · 4 tareas')
     expect(within(region('CSV')).getByText('orders-api')).toBeTruthy()
-    // With criteria and no run, by name; with neither, nowhere.
+    // The rest by name, and no second list of works above.
     const never = region('Sin probar nunca')
-    expect(within(never).getByText('Guía')).toBeTruthy()
-    expect(within(never).queryByText('Sin nada')).toBeNull()
+    expect(within(never).getAllByRole('listitem').map((l) => l.firstChild!.textContent)).toEqual(['Guía', 'Sin nada'])
+    expect(screen.queryByRole('group', { name: 'Trabajos' })).toBeNull()
     await user.click(inside(never, 'Ver su QA: Guía'))
     expect(screen.getByRole('button', { name: /^feat\/pf-4/ }).getAttribute('aria-pressed')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Todas las pruebas' }))
-    await user.click(inside(await screen.findByRole('region', { name: 'CSV' }), 'Ver su QA'))
+    await user.click(inside(await screen.findByRole('region', { name: 'CSV' }), 'Ver su QA: CSV'))
     expect(screen.getByRole('button', { name: /^feat\/pf-3/ }).getAttribute('aria-pressed')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Todas las pruebas' }))
     await user.click(inside(await screen.findByRole('region', { name: 'CSV' }), 'Abrir el chat'))
     expect(await screen.findByRole('region', { name: 'Conversación' })).toBeTruthy()
 
     cleanup()
-    await list({ qaReports: { [W(1)]: reports()[W(1)]! } })
+    await list({ workspaces: [works[0]!] })
     expect(document.querySelector('.qrun-sum')!.textContent).toBe('1 de 1 pasan · 1 tarea')
     expect(screen.queryByRole('region', { name: 'Sin probar nunca' })).toBeNull()
     cleanup()
     await list({ qaReports: {} })
     expect(screen.getByText('Todavía no se ha probado nada')).toBeTruthy()
+    expect(within(region('Sin probar nunca')).getAllByRole('listitem')).toHaveLength(6)
   })
 
   it('the list is filtered', async () => {
@@ -159,7 +160,6 @@ describe('every QA run', () => {
     expect(order()).toEqual(['antes', 'luego', 'QA', 'después'])
     await user.click(screen.getByRole('button', { name: 'Ver todas las pruebas' }))
     await screen.findByRole('region', { name: 'CSV' })
-    expect(screen.getByRole('button', { name: 'Todas las pruebas' }).getAttribute('aria-pressed')).toBe('true')
 
     const early = { [W(2)]: { ...reports()[W(2)]!, at: min(60) } }
     cleanup()
@@ -208,6 +208,7 @@ describe('every QA run', () => {
     expect(within(region('Ficha')).queryByRole('button', { name: 'Que lo arregle' })).toBeNull()
     vi.mocked(api.qaApi.retest).mockResolvedValue({ error: 'Falta Node' })
     await user.click(inside(region('Ficha'), 'Volver a probar'))
+    await settle()
     const alert = within(region('Ficha')).getByRole('alert')
     expect(alert.textContent).toContain('Falta Node')
     await user.click(inside(alert, 'Ver su QA'))

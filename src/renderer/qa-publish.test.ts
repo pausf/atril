@@ -43,7 +43,7 @@ async function open(qaPublish: (id: string, token?: string) => Promise<QaPublish
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: 'QA' }))
-  await user.click(await within(await screen.findByRole('group', { name: 'Trabajos' })).findByRole('button', { name: /^feat\/pf-1/ }))
+  await user.click(await screen.findByRole('button', { name: 'Ver su QA: feat/pf-1' }))
   return { api, user }
 }
 

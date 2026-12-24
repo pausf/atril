@@ -76,7 +76,7 @@ async function open(o: Parameters<typeof mockApi>[0] = {}) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: 'QA' }))
-  await user.click(await within(await screen.findByRole('group', { name: 'Trabajos' })).findByRole('button', { name: /^feat\/pf-1/ }))
+  await user.click(await screen.findByRole('button', { name: 'Ver su QA: feat/pf-1' }))
   return { api, user }
 }
 const rowOf = (id: string): HTMLElement => screen.getByText(id, { selector: '.qa-id' }).closest('li') as HTMLElement
@@ -356,7 +356,7 @@ describe('qa screen', () => {
     // It outlives a visit to another screen.
     await user.click(screen.getByRole('button', { name: 'Trabajo' }))
     await user.click(screen.getByRole('button', { name: 'QA' }))
-    await user.click(await within(await screen.findByRole('group', { name: 'Trabajos' })).findByRole('button', { name: /^feat\/pf-1/ }))
+    await user.click(await screen.findByRole('button', { name: 'Ver su QA: feat/pf-1' }))
     expect(await within(rowOf('W3')).findByText('Probando…')).toBeTruthy()
 
     // The report brings an entry written after the request: it ends, repeated status or not.

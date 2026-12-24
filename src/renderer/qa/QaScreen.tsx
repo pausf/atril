@@ -217,9 +217,9 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     <section className="tasks-screen qa-screen" data-tour="qa">
       <ScreenHeader title={t('QA')} lead={t('Test live what each work builds, in a browser or an emulator.')} />
       {list.length === 0 && <div className="empty">{t('Open a work to test it.')}</div>}
-      {list.length > 0 && (
+      {id !== null && (
         <div className="qa-cards" role="group" aria-label={t('Works')}>
-          <button type="button" className="qa-card" aria-pressed={id === null} onClick={() => setPicked(null)}>
+          <button type="button" className="qa-card" aria-pressed={false} onClick={() => setPicked(null)}>
             <b>{t('All the tests')}</b>
           </button>
           {list.map((w) => (

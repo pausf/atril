@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { QaReport, WorkspaceView } from '../../preload/api'
+import type { WorkspaceView } from '../../preload/api'
 import { nameOf } from '../projects'
 import { useT } from '../ui'
 import { QaRun, testedOf, type Status } from './QaRun'
@@ -16,7 +16,7 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
   const read = works.flatMap((w) => (reports[w.id] ? [{ w, r: reports[w.id]!, rows: testedOf(reports[w.id]!) }] : []))
   // W1511: a run is a report that says something of a criterion.
   const runs = read.filter((x) => x.r.entries.length > 0)
-  const never = read.filter((x) => x.r.entries.length === 0 && x.rows.length > 0)
+  const never = works.filter((w) => !runs.some((x) => x.w === w))
   const fails = (x: { rows: { status: Status }[] }): number => (x.rows.some((y) => y.status === 'fail') ? 1 : 0)
   runs.sort((a, b) => fails(b) - fails(a) || b.r.at - a.r.at)
   const count = (s: Status): number => runs.flatMap((x) => x.rows).filter((x) => x.status === s).length
@@ -25,7 +25,6 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
   const shown = runs.filter((x) => (status ? x.rows.some((y) => y.status === status) : !filter || !('repo' in filter) || x.w.repoId === filter.repo))
   const repos = [...new Set(runs.map((x) => x.w.repoId))]
   if (works.some((w) => !(w.id in reports))) return null
-  if (runs.length === 0 && never.length === 0) return <div className="empty">{t('Nothing tested yet')}</div>
   const chip = (label: string, to: Filter, on: boolean) => (
     <button key={label} type="button" className="chip" aria-pressed={on} onClick={() => setFilter(to)}>
       {label}
@@ -34,6 +33,7 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
   const names: Record<Status, string> = { fail: t('Failing@@filter'), untested: t('Untested'), pass: t('Passing@@filter') }
   return (
     <div className="qrun-all">
+      {runs.length === 0 && <div className="empty">{t('Nothing tested yet')}</div>}
       {runs.length > 0 && (
         <>
           <p className="qrun-sum">{[t('{p} of {n} pass', { p: count('pass'), n: total }), runs.length === 1 ? t('1 task') : t('{n} tasks', { n: runs.length })].join(' · ')}</p>
@@ -56,7 +56,7 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
             <button type="button" className="btn" onClick={() => onChat(w.id)}>
               {t('Open the chat')}
             </button>
-            <button type="button" className="btn" onClick={() => onWork(w.id)}>
+            <button type="button" className="btn" aria-label={t('See the QA of {work}', { work: nameOf(w) })} onClick={() => onWork(w.id)}>
               {t('See its QA')}
             </button>
           </QaRun>
@@ -67,7 +67,7 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
   )
 }
 
-function Never({ list, onWork }: { list: { w: WorkspaceView; r: QaReport }[]; onWork: (id: string) => void }) {
+function Never({ list, onWork }: { list: WorkspaceView[]; onWork: (id: string) => void }) {
   const t = useT()
   return (
     <section aria-label={t('Never tested')}>
@@ -75,11 +75,11 @@ function Never({ list, onWork }: { list: { w: WorkspaceView; r: QaReport }[]; on
         <h2>{t('Never tested')}</h2>
       </header>
       <ul className="qrun-never">
-        {list.map(({ w }) => (
+        {list.map((w) => (
           <li key={w.id}>
             <span>{nameOf(w)}</span>
             <small>{w.repoId}</small>
-            <button type="button" className="btn" aria-label={`${t('See its QA')}: ${nameOf(w)}`} onClick={() => onWork(w.id)}>
+            <button type="button" className="btn" aria-label={t('See the QA of {work}', { work: nameOf(w) })} onClick={() => onWork(w.id)}>
               {t('See its QA')}
             </button>
           </li>

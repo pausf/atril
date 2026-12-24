@@ -860,6 +860,7 @@ export const ES: Record<string, string> = {
   'No tests like that': 'Ninguna prueba así',
   'Open the chat': 'Abrir el chat',
   'See its QA': 'Ver su QA',
+  'See the QA of {work}': 'Ver su QA: {work}',
   'Never tested': 'Sin probar nunca',
   'Untested': 'Sin probar',
   'Mark as bug': 'Marcar como bug',
