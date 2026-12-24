@@ -77,7 +77,8 @@ describe('the collision radar', () => {
       radar: {
         aaaaaaa1: [
           { id: 'aaaaaaa2', branch: 'PF-2', files: [], ids: ['W217', 'W218', 'W219'] },
-          { id: 'aaaaaaa3', branch: 'PF-3', files: ['src/cart.ts'], ids: ['W217'] }
+          { id: 'aaaaaaa3', branch: 'PF-3', files: ['src/cart.ts'], ids: ['W217'] },
+          { id: 'aaaaaaa4', branch: 'PF-4', files: [] }
         ],
         aaaaaaa2: [{ id: 'aaaaaaa1', branch: 'PF-1', files: [], ids: ['W217'] }],
         aaaaaaa3: [{ id: 'aaaaaaa1', branch: 'PF-1', files: ['src/cart.ts'], ids: [] }]

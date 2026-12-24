@@ -188,6 +188,23 @@ describe('workspaces', () => {
     expect(calls.filter((c) => c.includes('worktree'))).toEqual([])
   })
 
+  it('several works at once make their folders one after another', async () => {
+    let now = 0
+    let most = 0
+    const slow: Runner = async (cmd, args, opts) => {
+      if (!args.includes('add') || !args.includes('worktree')) return run(cmd, args, opts)
+      most = Math.max(most, ++now)
+      await new Promise((ok) => setTimeout(ok, 50))
+      // The second one fails: the third still gets its turn.
+      const r = args.includes('feat/two') ? { code: 128, stdout: '', stderr: 'fatal: no' } : await run(cmd, args, opts)
+      now--
+      return r
+    }
+    const made = await Promise.all(['feat/one', 'feat/two', 'feat/three'].map((branch) => openWorktree({ repoId: 'demo', branch, agent: 'claude', argv: SLEEP }, slow)))
+    expect(made.map((r) => 'workspace' in r)).toEqual([true, false, true])
+    expect(most).toBe(1)
+  })
+
   it('the start lock leaves other folders alone', async () => {
     const r = await openWorktree({ repoId: 'demo', branch: 'feat/mine', agent: 'claude', argv: SLEEP })
     if (!('workspace' in r)) throw new Error(r.error)

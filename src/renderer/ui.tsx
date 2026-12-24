@@ -81,7 +81,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }, [palette])
 
   const patch = useCallback((p: Partial<UiState>): void => {
-    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, ...(p.reviewed && { reviewed: { ...u.reviewed, ...p.reviewed } }) } : u))
+    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed } } : u))
     void window.atril.ui.set(p).catch(() => undefined)
   }, [])
 
