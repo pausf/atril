@@ -135,3 +135,12 @@ None.
 - [ ] main tells what each subagent was asked, did, said and used · Closes: W1522
 - [ ] the card in the conversation · waits on box 1 · Closes: W1523, W1524, W1525
 - [ ] the tab in place of the modal, opened from the card and the branches · waits on box 2 · Closes: W1526, W1527, F28
+
+## Review findings
+
+- fixed: coming back to the tab took the focus and undid the choice; the panel keeps both and the focus is asked once.
+- fixed: the card went on asking in «Todos» and behind the large code.
+- fixed: running, finished and cut were told only by a colour and an icon; a screen reader hears them now.
+- fixed: the proof of a late answer passed without its guard; it now answers out of order.
+- fixed: numbered lists and «+» kept their mark in a row's one line.
+- fixed: the focus was lost when the tab went away; it goes to the «Libretto» tab.

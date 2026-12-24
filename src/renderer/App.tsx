@@ -587,7 +587,7 @@ function Shell() {
                   <CodeLinks.Provider value={codeLinks}>
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
-                    qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' }}
+                    qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
                     onSub={showSub}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
@@ -616,7 +616,7 @@ function Shell() {
                   onBig={(index, file) => setBig({ index, file })}
                   reportAsk={reportAsk}
                   subAsk={subAsk}
-                  shown={screen === 'work' && (wide ? !panelFolded : panelOpen)}
+                  shown={screen === 'work' && !all && (wide ? !panelFolded : panelOpen)}
                   code={{
                     files: codeFiles,
                     working: selectedWs !== undefined && stateOf(states, selectedWs) === 'working',

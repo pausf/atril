@@ -1549,6 +1549,8 @@ export const ES: Record<string, string> = {
   'Show earlier messages': 'Ver mensajes anteriores',
   'Nothing said yet': 'Aún no se ha dicho nada',
   'New messages': 'Mensajes nuevos',
+  'finished@@subagent': 'ha terminado',
+  'working@@subagent': 'trabajando',
   'failed@@step': 'ha fallado',
   '1 failed': '1 ha fallado',
   '{n} failed': '{n} han fallado',

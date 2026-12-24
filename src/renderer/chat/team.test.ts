@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, SubagentEntry, TeamMember, UiState } from '../../preload/api'
 import { App } from '../App'
+import { plain } from './Team'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', async () => {
@@ -117,6 +118,10 @@ describe('the subagents', () => {
       ['mute', 'Ha terminado', '5 s']
     ])
     expect(card()!.querySelectorAll('.tm-run').length).toBe(2)
+    // The colour and the tick, in words for a screen reader.
+    const heard = (): string[] => [...card()!.querySelectorAll('.tm-name .sr-only')].map((e) => e.textContent ?? '')
+    expect(heard()).toEqual([', trabajando', ', trabajando', ', ha terminado', ', ha terminado'])
+    expect(['1. Uno', '2) Dos', '+ Tres', '* Cuatro', '> Cinco', '\n## **Seis**', '10 siete', ''].map(plain)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', '10 siete', undefined])
     await settle(1000)
     expect(rows()[0]![3]).toBe('1 min 21 s41,2 mil')
     await open({ stopped: true })
@@ -162,14 +167,35 @@ describe('the subagents', () => {
     await settle(6000)
     expect(still.asked).not.toHaveBeenCalled()
 
-    // An answer that comes once the person is on another work says nothing.
+    // In «Todos» and behind the large code nobody looks either.
+    const hid = await open({ entries: [E[0]!] })
+    await hid.user.click(tab()!)
+    await hid.user.click(screen.getByRole('button', { name: 'Todos' }))
+    hid.asked.mockClear()
+    await settle(6000)
+    expect(hid.asked).not.toHaveBeenCalled()
+    await hid.user.click(screen.getByRole('button', { name: 'Uno' }))
+    let seen = false
+    Element.prototype.checkVisibility = () => seen
+    await settle(100)
+    hid.asked.mockClear()
+    await settle(6000)
+    expect(hid.asked).not.toHaveBeenCalled()
+    seen = true
+    await settle(2000)
+    expect(hid.asked).toHaveBeenCalledTimes(2)
+    Reflect.deleteProperty(Element.prototype, 'checkVisibility')
+
+    // An answer older than the one on screen says nothing.
     const late = await open({ entries: [E[0]!] })
     let answer: (all: TeamMember[]) => void = () => undefined
     late.asked.mockReturnValue(new Promise((r) => (answer = r)))
     await settle(2000)
-    await late.user.click(screen.getByText('PF-2', { selector: '.ws-branch' }))
+    late.asked.mockResolvedValue([member('a1', { steps: [step('Read', 'nuevo.ts')] })])
+    act(() => late.api.pushSubagents('aaaaaaa1', E.slice(0, 2)))
+    await settle()
     await act(async () => answer(TEAM))
-    expect(card()).toBeNull()
+    expect(rows()[0]![2]).toBe('Read nuevo.ts')
     // One that fails leaves what there was.
     const bad = await open({ entries: [E[0]!] })
     bad.asked.mockRejectedValue(new Error('gone'))
@@ -185,8 +211,8 @@ describe('the subagents', () => {
     expect(picked()).toEqual(['Plan'])
     expect(lines()).toEqual(['Aún no ha hecho nada', 'Detalles', 'Tipo', 'Plan', 'Tiempo', expect.stringMatching(/^1 min 1\d s$/)])
     const pick = within(screen.getByRole('group', { name: 'Elegir un subagente' }))
-    expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['EBuscar la cookie', 'PPlan', 'Probar Safari', 'mute'])
-    await user.click(pick.getByRole('button', { name: 'Buscar la cookie' }))
+    expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['EBuscar la cookie, trabajando', 'PPlan, trabajando', 'Probar Safari, ha terminado', 'mute, ha terminado'])
+    await user.click(pick.getByRole('button', { name: /^Buscar la cookie/ }))
     expect(lines()).toEqual(['Le ha pedido', 'Busca dónde se usa', 'Lo que hace', 'Bash pnpm test ha fallado', 'Grep cookie', 'Detalles', 'Tipo', 'Explore', 'Modelo', 'claude-haiku-5-5', 'Tiempo', expect.stringMatching(/^1 min 2\d s$/), 'Tokens', '41,2 mil'])
     expect([...panel().querySelectorAll('.tm-steps li')].map((l) => l.className)).toEqual(['bad', 'now'])
     expect(panel().textContent).not.toMatch(/[$≈]/)
@@ -196,7 +222,7 @@ describe('the subagents', () => {
     expect(picked()).toEqual(['Buscar la cookie'])
     expect(lines().slice(2, 7)).toEqual(['Lo que ha hecho', 'Bash pnpm test ha fallado', 'Grep cookie', 'Le ha contestado', 'Miro'])
     expect(panel().querySelector('.tm-steps .now')).toBeNull()
-    await user.click(pick.getByRole('button', { name: 'mute' }))
+    await user.click(pick.getByRole('button', { name: /^mute/ }))
     expect(lines()[0]).toBe('Sin registro de este subagente')
     act(() => api.pushSubagents('aaaaaaa1', E.slice(0, 3).map(ended)))
     expect(picked()).toEqual(['Probar Safari'])
@@ -204,8 +230,10 @@ describe('the subagents', () => {
 
     // Four tabs in a narrow panel stay on one line.
     expect(readFileSync(join(__dirname, '../styles.css'), 'utf8')).toMatch(/\.tabs \[role='tab'\] \{[^}]*white-space: nowrap/)
+    within(panel()).getAllByRole('button')[0]!.focus()
     act(() => api.pushSubagents('aaaaaaa1', []))
     expect(tab()).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Libretto' }))
     expect(screen.getByRole('tab', { name: 'Libretto' }).getAttribute('aria-selected')).toBe('true')
     // New ones do not take the person back there, and another tab is left alone.
     act(() => api.pushSubagents('aaaaaaa1', E))
@@ -216,7 +244,7 @@ describe('the subagents', () => {
 
     const cut = await open({ stopped: true })
     await cut.user.click(tab()!)
-    await cut.user.click(within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Buscar la cookie' }))
+    await cut.user.click(within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Buscar la cookie, cortado' }))
     expect(lines()).toContain('Lo que ha hecho')
     expect(lines()).not.toContain('Le ha contestado')
     expect(lines()).toContain('cortado')
@@ -247,5 +275,12 @@ describe('the subagents', () => {
     await user.click(within(screen.getByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^Probar Safari/ }))
     expect(picked()).toEqual(['Probar Safari'])
     expect(document.activeElement?.getAttribute('title')).toBe('Probar Safari')
+
+    // Back on the tab by the keyboard: the choice stays and the focus is the tab's.
+    await user.click(within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: /^mute/ }))
+    await user.click(screen.getByRole('tab', { name: /Código/ }))
+    await user.keyboard('{ArrowRight}')
+    expect(picked()).toEqual(['mute'])
+    expect(document.activeElement).toBe(tab())
   })
 })

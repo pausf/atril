@@ -1631,3 +1631,23 @@ Class: nit · rare · sticks
 
 A popover that listens to Escape on the whole document also closes when Escape was for what is on top of it. The listener goes on the popover.
 Check: src/renderer/footer.test.ts «the card tells what the tokens went on»
+
+## 2026-12-24 · see-subagents · 6→7
+Class: should-fix · sometimes · sticks
+A request kept in a parent's state («choose this one and focus it») is applied again each time the child mounts: hand it over once and clear it.
+Check: src/renderer/chat/team.test.ts «a row and a branch open the same place»
+
+## 2026-12-24 · see-subagents · 6→7
+Class: should-fix · sometimes · sticks
+«Shown» was asked to the screen alone; «Todos», the large box and the large code hide the same place. What polls asks whether its own box is visible.
+Check: src/renderer/chat/team.test.ts «the team is asked only while somebody looks»
+
+## 2026-12-24 · see-subagents · 6→7
+Class: should-fix · always · sticks
+A state told by a colour and an `aria-hidden` icon does not exist for a screen reader: say it in words beside the name.
+Check: src/renderer/chat/team.test.ts «each row says what it does now, and then what it answered»
+
+## 2026-12-24 · see-subagents · 6→7
+Class: should-fix · rare · sticks
+The proof that a late answer is ignored unmounted the component, so it passed without the guard: make the old answer land after a newer one, in the same place.
+Check: src/renderer/chat/team.test.ts «the team is asked only while somebody looks»

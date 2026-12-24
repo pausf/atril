@@ -112,7 +112,12 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
   const [chosen, setTab] = useState<TabId>('libretto')
   const tab = chosen === 'subs' && !subs ? 'libretto' : chosen
   useEffect(() => {
-    if (!subs) setTab((was) => (was === 'subs' ? 'libretto' : was))
+    if (subs) return
+    if (chosen === 'subs') {
+      setTab('libretto')
+      // The one that had the focus is gone: it goes to the tab that took its place.
+      if (document.activeElement === document.body) tabs.current['libretto']?.focus()
+    }
   }, [subs])
   // W1497: kept only while its tab and its work are.
   const [picked, setPicked] = useState<(Pick & { of: string | null }) | null>(null)
@@ -142,10 +147,12 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     tabs.current[next]?.focus()
   }, [code.ask])
 
-  const [sub, setSub] = useState(NO_SUB)
+  const [sub, setSub] = useState('')
+  const [subFocus, setSubFocus] = useState<string | null>(null)
   const openSub = (id: string): void => {
     go('subs')
-    setSub((was) => ({ n: was.n + 1, id }))
+    setSub(id)
+    setSubFocus(id)
   }
   const seenSub = useRef(subAsk.n)
   useEffect(() => {
@@ -199,7 +206,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
         ) : tab === 'code' ? (
           workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} onSay={code.onSay} />
         ) : tab === 'subs' && subs ? (
-          <TeamTab key={workspaceId} view={subs} on={shown} ask={sub} />
+          <TeamTab key={workspaceId} view={subs} on={shown} chosen={sub} onChoose={setSub} ask={subFocus} onAsked={() => setSubFocus(null)} />
         ) : (
           <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onSub={openSub} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
         )}

@@ -172,7 +172,7 @@ describe('subagents', () => {
     await user.click(within(list).getByRole('button', { name: /^Plan/ }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('tab', { name: 'Subagentes' }).getAttribute('aria-selected')).toBe('true')
-    const picked = within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Plan' })
+    const picked = within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Plan, ha terminado' })
     expect(picked.getAttribute('aria-pressed')).toBe('true')
     expect(document.activeElement).toBe(picked)
   })
