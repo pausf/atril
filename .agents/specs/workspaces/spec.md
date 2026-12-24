@@ -7190,6 +7190,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/workspaces.test.ts a new work's folder is locked so a plain remove refuses it
 - **W1417** When Atril closes a worktree work, it shall unlock the folder before removing it; if git then refuses the removal, Atril shall lock it again with reason `atril`. Ceiling: one test drives both halves through one close, a clean one and one git refuses.
   Proof: src/main/workspaces.test.ts closing unlocks, and a refused close stays locked
+- **W1536** When several works are opened at once in one repo, main shall run their `git worktree add` one after another, a failed one not holding the next: git fails when it reads the half-written data of another.
+  Proof: src/main/workspaces.test.ts several works at once make their folders one after another
 - **W1418** When Atril forgets a worktree work, it shall run `git worktree unlock <folder>` before `git worktree prune`, so that with the folder gone the branch opens again in a new work.
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W1419** If opening a worktree work fails after its folder was added, then the undo shall unlock and remove that folder, leaving no folder and no worktree entry.
