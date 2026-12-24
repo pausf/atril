@@ -548,8 +548,10 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       }
       const stops: WorkspaceView[] = []
       const minutes = await idleMinutes()
-      for (const ws of list) {
-        const next = await automatic(ws, await agentState(ws, run))
+      // All asked at once, from one reading of tmux: two that stopped together are told together.
+      const states = await Promise.all(list.map((ws) => agentState(ws, run)))
+      for (const [i, ws] of list.entries()) {
+        const next = await automatic(ws, states[i]!)
         // In Automático, `working` over a wait is its «Sigue» on the way.
         if (ws.tuning && (!ws.alive || (await paneListedDead(ws.paneId, run)))) await dropTuning(ws.id)
         else if (ws.tuning && !(ws.auto === true && next === 'working')) await takesTune(ws, run)
