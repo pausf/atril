@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
@@ -114,6 +114,8 @@ function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
 export interface ChatQa extends Pending {
   onAll: () => void
   onWork: (id: string) => void
+  /** W1515: the conversation stays mounted behind the other screens, and asks nothing from there. */
+  shown: boolean
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
@@ -242,11 +244,15 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
   }, [messages, sent, doing, openDid, ended, arriving])
 
+  /** The person just folded or unfolded something: what they look at stays, even when that leaves the end behind. */
+  const unfolded = useRef(false)
   // A card opening above, or a smaller window, must not leave the last message under the edge.
   useEffect(() => {
     const el = box.current
     if (!el || !window.ResizeObserver) return
     const ro = new ResizeObserver(() => {
+      if (unfolded.current) atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
+      unfolded.current = false
       if (atEnd.current) el.scrollTop = el.scrollHeight
     })
     ro.observe(el)
@@ -275,7 +281,7 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
   }, [sent, messages, before, onLanded, toEnd, settle])
 
   // W1513: the run goes where it happened: after the last message said before its time.
-  const report = useReports(qa ? [id] : [], qa ?? NO_QA)[id]
+  const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
   const tested = qa && report && report.entries.length > 0 ? report : null
   let runAt: number | null = null
   if (tested && messages) {
@@ -290,6 +296,15 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
       </button>
     </QaRun>
   )
+
+  // One flat list, so a run that changes place moves instead of starting again; the move itself drops the focus.
+  const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
+  if (runAt !== null) rows.splice(runAt + 1, 0, run)
+  const focused = document.activeElement
+  const held = focused instanceof HTMLElement && focused.closest('.ch-in .qrun') ? focused : null
+  useLayoutEffect(() => {
+    if (held?.isConnected && document.activeElement === document.body) held.focus({ preventScroll: true })
+  })
 
   const [, tick] = useState(0)
   useEffect(() => {
@@ -315,7 +330,7 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
       <p className="sr-only" aria-live="polite">
         <span key={heard.n}>{heard.text}</span>
       </p>
-      <div className="ch-box" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label={t('Messages')}>
+      <div className="ch-box" ref={box} onScroll={onScroll} onClick={(e) => (unfolded.current = (e.target as Element).closest('summary') !== null)} tabIndex={0} role="group" aria-label={t('Messages')}>
         <div className="ch-in">
           {unreadable !== null ? (
             <Problem
@@ -335,13 +350,7 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {runAt === -1 && run}
-              {messages?.map((m, i) => (
-                <Fragment key={m.id}>
-                  <Message of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />
-                  {runAt === i && run}
-                </Fragment>
-              ))}
+              {rows}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}

@@ -90,7 +90,8 @@ describe('every QA run', () => {
   })
 
   it('every run is in one list', async () => {
-    const { user } = await list({ chat: {} })
+    // The terminal was the last thing seen: «Abrir el chat» opens the conversation all the same.
+    const { user } = await list()
     // What fails first though it is older, then the newest.
     expect(runs()).toEqual(['Ficha', 'CSV', 'Login', 'Vieja'])
     expect(document.querySelector('.qrun-sum')!.textContent).toBe('4 de 7 pasan · 4 tareas')
@@ -119,7 +120,7 @@ describe('every QA run', () => {
   })
 
   it('the list is filtered', async () => {
-    const { user } = await list()
+    const { api, user } = await list()
     const chips = within(screen.getByRole('group', { name: 'Filtrar las pruebas' }))
     expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas 7', 'Fallan 1', 'Sin probar 2', 'Pasan 4', 'shop-web', 'orders-api'])
     const press = async (name: string): Promise<[string[], number]> => {
@@ -132,7 +133,12 @@ describe('every QA run', () => {
     // What it counts is the run's, not what is left on screen.
     expect(region('Ficha').querySelector('.qrun-h')!.textContent).toContain('1 de 4 pasan')
     expect(screen.queryByRole('region', { name: 'Sin probar nunca' })).toBeNull()
+    await settle()
+    vi.mocked(api.qaApi.status).mockClear()
     expect(await press('Sin probar 2')).toEqual([['Ficha'], 2])
+    // No row with a capture on screen: none is asked for.
+    await settle()
+    expect(api.qaApi.status).not.toHaveBeenCalled()
     expect(await press('Pasan 4')).toEqual([['Ficha', 'CSV', 'Login', 'Vieja'], 4])
     expect(await press('orders-api')).toEqual([['CSV', 'Vieja'], 2])
     expect(await press('Todas 7')).toEqual([['Ficha', 'CSV', 'Login', 'Vieja'], 7])
@@ -180,6 +186,10 @@ describe('every QA run', () => {
     vi.mocked(api.qaApi.bug).mockImplementation(() => new Promise((r) => (answer = r)))
     await user.click(inside(run(), 'Que lo arregle'))
     await user.click(inside(run(), 'Que lo arregle'))
+    // Nor from the same run on another screen, while the first is on its way.
+    await user.click(screen.getByRole('button', { name: 'Ver todas las pruebas' }))
+    await user.click(inside(await screen.findByRole('region', { name: 'Ficha' }), 'Que lo arregle'))
+    await user.click(inside(region('Ficha'), 'Abrir el chat'))
     expect(vi.mocked(api.qaApi.bug).mock.calls).toEqual([[W(2), { to: 'agent', title: 'QA ha visto que esto falla. Arréglalo:', body: 'W3: Se compra desde el móvil\nEl aviso tapa el botón\n1. Pulsa Añadir\n2. Mira la cesta\n3. Sigue' }]])
     await act(async () => answer({ error: 'El agente está cerrado' }))
     expect(within(run()).getByRole('alert').textContent).toContain('El agente está cerrado')
@@ -190,17 +200,29 @@ describe('every QA run', () => {
     // The same in the list, until a newer run comes.
     await user.click(screen.getByRole('button', { name: 'Ver todas las pruebas' }))
     const listed = await screen.findByRole('region', { name: 'Ficha' })
-    expect(within(listed).getByText('Enviado al agente')).toBeTruthy()
+    expect(within(listed).getByRole('status').textContent).toBe('Enviado al agente')
+    await user.click(inside(listed, 'Enviado al agente'))
+    expect(api.qaApi.bug).toHaveBeenCalledTimes(2)
     vi.mocked(api.qaApi.report).mockImplementation(async (id) => (id === W(2) ? { ...reports()[W(2)]!, at: min(1) } : null))
     await settle(3000)
     expect(inside(region('Ficha'), 'Que lo arregle')).toBeTruthy()
 
     // Tested again: it says so until the report is newer than the press.
+    let launched = (): void => undefined
+    vi.mocked(api.qaApi.retest).mockImplementation(() => new Promise((r) => (launched = () => r({ ok: true }))))
     await user.click(inside(region('Ficha'), 'Volver a probar'))
+    await user.click(inside(region('Ficha'), 'Volver a probar'))
+    await user.click(screen.getByRole('button', { name: 'Fallan 1' }))
+    await user.click(inside(region('Ficha'), 'Volver a probar'))
+    await user.click(screen.getByRole('button', { name: 'Todas 4' }))
+    await user.click(inside(region('Ficha'), 'Volver a probar'))
+    expect(document.activeElement).toBe(inside(region('Ficha'), 'Volver a probar'))
+    await act(async () => launched())
+    await user.click(inside(region('Ficha'), 'Probando…'))
     await settle()
     expect(vi.mocked(api.qaApi.retest).mock.calls).toEqual([[W(2), null]])
     expect(region('Ficha').querySelector('.qrun-h b')!.textContent).toBe('Probando…')
-    expect(inside(region('Ficha'), 'Probando…')).toHaveProperty('disabled', true)
+    expect(inside(region('Ficha'), 'Probando…')).toHaveProperty('ariaDisabled', 'true')
     vi.mocked(api.qaApi.report).mockImplementation(async (id) => (id === W(2) ? { ...reports()[W(2)]!, entries: ['W2', 'W3', 'W4', 'W5'].map((c) => pass(c)), at: Date.now() } : null))
     await settle(3000)
     await settle(3000)
@@ -239,6 +261,66 @@ describe('every QA run', () => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: false })
     await settle(3000)
     expect(ask).toHaveBeenCalledTimes(12)
+  })
+
+  it('a run that changes place in the conversation stays as it was', async () => {
+    const { api, user } = await chat({ chat: talk() })
+    const run = document.querySelector('.qrun')
+    await user.click(screen.getByText('La foto se ve'))
+    row('La foto se ve').open = true
+    const button = inside(run as HTMLElement, 'Volver a probar')
+    button.focus()
+    vi.mocked(api.qaApi.report).mockResolvedValue({ ...reports()[W(2)]!, at: min(1) })
+    await settle(3000)
+    expect(order()).toEqual(['antes', 'luego', 'después', 'QA'])
+    expect(document.querySelector('.qrun')).toBe(run)
+    expect(row('La foto se ve').open).toBe(true)
+    expect(document.activeElement).toBe(button)
+
+    // Behind another screen the conversation asks nothing.
+    await user.click(screen.getByRole('button', { name: 'Avisos' }))
+    vi.mocked(api.qaApi.report).mockClear()
+    await settle(9000)
+    expect(api.qaApi.report).not.toHaveBeenCalled()
+  })
+
+  it('what the person unfolds at the end stays in sight', async () => {
+    let grown = (): void => undefined
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { grown = cb } observe(): void {} disconnect(): void {} })
+    const { user } = await chat({ chat: talk() })
+    const box = document.querySelector<HTMLElement>('.ch-box')!
+    Object.defineProperties(box, { scrollHeight: { configurable: true, value: 1000 }, clientHeight: { configurable: true, value: 300 } })
+    box.scrollTop = 700
+    grown()
+    expect(box.scrollTop).toBe(1000)
+    box.scrollTop = 700
+    await user.click(screen.getByText('La foto se ve'))
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 1400 })
+    grown()
+    expect(box.scrollTop).toBe(700)
+    grown()
+    expect(box.scrollTop).toBe(700)
+    vi.unstubAllGlobals()
+  })
+
+  it('a work whose first report cannot be read does not hold the list back', async () => {
+    const { api, user } = await start()
+    vi.mocked(api.qaApi.report).mockImplementation(async (id) => {
+      if (id === W(1)) throw new Error('no')
+      return reports()[id] ?? null
+    })
+    await user.click(await screen.findByRole('button', { name: 'QA' }))
+    expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
+  })
+
+  it('a QA notice opens its work', async () => {
+    const { user } = await start({ avisos: [{ id: 'q', kind: 'qa', title: 'Ficha', at: NOW, read: false, workspaceId: W(2) }] })
+    await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
+    await user.click(within(await screen.findByRole('list', { name: 'Avisos' })).getByRole('button'))
+    expect(screen.getByRole('button', { name: /^feat\/pf-2/ }).getAttribute('aria-pressed')).toBe('true')
+    // From the rail, all of them.
+    await user.click(screen.getByRole('button', { name: 'QA' }))
+    expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
   })
 
   it('a first run shows in the conversation that is open', async () => {

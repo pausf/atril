@@ -111,3 +111,16 @@ None.
 - [ ] every run in one list, with its steps and captures · Closes: W113, W1510, W1511
 - [ ] the list is filtered · waits on box 1 · Closes: W1512
 - [ ] the run in the conversation, fixed and tested again from there · waits on box 1 · Closes: W1513, W1514, W1515
+
+## Review findings
+
+- fixed: the conversation's poll went on behind the other screens; it stops there and a test covers it.
+- fixed: the same run on another screen or filter could be sent twice; what is on its way is kept per work, not per card.
+- fixed: a run that changed place started again; the messages and the run are one keyed list, and the focus comes back.
+- fixed: a run that appeared or grew moved what the person was reading; the browser's own scroll anchoring holds it, and what is unfolded at the end stays in sight.
+- fixed: one work whose first report failed held the whole list back.
+- fixed: the buttons that were disabled on pressing dropped the focus; they are `aria-disabled`.
+- fixed: «Abrir el chat» could land on the terminal.
+- fixed: captures were asked for with no row that shows them.
+- fixed: no test opened a QA notice.
+- fixed: «Que lo arregle» with a permission or a question on screen would have answered it with its Enter; main refuses it and says why.

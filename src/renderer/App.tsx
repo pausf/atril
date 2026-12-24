@@ -582,7 +582,7 @@ function Shell() {
                   <CodeLinks.Provider value={codeLinks}>
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
-                    qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa }}
+                    qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' }}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
                     away={
@@ -631,7 +631,7 @@ function Shell() {
           {screen === 'tasks' && <Inbox inbox={inbox} onStart={(i, alt) => void beginStart(i, alt)} startError={startError} onOpenWorkspace={openWorkspace} onNewTask={() => setDialog('task')} />}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={openWorkspace} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (

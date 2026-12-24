@@ -2043,7 +2043,7 @@ kbd {
   padding: 4px 11px;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--sub);
 }
 .btn.p {
@@ -2051,6 +2051,7 @@ kbd {
   color: var(--on-text);
   border-color: var(--text);
 }
+.btn[aria-disabled='true'],
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -6579,8 +6580,6 @@ button.skct[aria-pressed='true'] {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* An older page is put back in place by hand. */
-  overflow-anchor: none;
 }
 .ch-box:focus-visible,
 .md-code pre:focus-visible,

@@ -368,6 +368,18 @@ describe('a bug', () => {
       expect(out).toContain('dos [201~ tres cuatro')
       expect(out).not.toMatch(/\^C|\^D/)
 
+      // With a permission or a question on screen the Enter would answer it: nothing is pasted.
+      const hook = join(home, 'state', `${ws.session}.json`)
+      mkdirSync(join(home, 'state'), { recursive: true })
+      const before = capture()
+      for (const kind of ['permission', 'question']) {
+        writeFileSync(hook, JSON.stringify({ state: 'needs-you', at: 1, kind }))
+        expect(await bug(ws.id, { to: 'agent', title: 'Otra', body: 'más' }, { run, creds: null, board: null })).toEqual({ error: 'El agente espera tu respuesta: contéstale antes.' })
+      }
+      expect(capture()).toBe(before)
+      writeFileSync(hook, JSON.stringify({ state: 'needs-you', at: 1, kind: 'turn-end' }))
+      expect(await bug(ws.id, { to: 'agent', title: 'Otra', body: 'más' }, { run, creds: null, board: null })).toEqual({ ok: true })
+
       // A stopped workspace: nothing to paste into.
       tmuxOut(sock, 'kill-session', '-t', `=${ws.session}`)
       const gone = await bug(ws.id, { to: 'agent', ...hostile }, { run, creds: null, board: null })

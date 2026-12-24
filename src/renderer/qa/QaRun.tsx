@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { QaCriterion, QaEntry, QaReport } from '../../preload/api'
 import { Large } from '../chat/Shots'
 import { ago } from '../flow/ActivityFeed'
@@ -19,8 +19,23 @@ export const testedOf = (r: QaReport): Tested[] =>
     return { c, entry, status: entry?.status ?? 'untested' }
   })
 
-/** The run each work's agent was already asked to fix, by the run's time: it outlives the screen. */
-const sentFor = new Map<string, number>()
+/** Per work, for every card of it on any screen: what is being sent, what failed, and the run its agent was asked to fix. */
+interface Asked {
+  busy?: boolean
+  error?: string | null
+  sentFor?: number
+}
+const asked = new Map<string, Asked>()
+const NOTHING: Asked = {}
+const cards = new Set<() => void>()
+const onAsked = (cb: () => void): (() => void) => {
+  cards.add(cb)
+  return () => void cards.delete(cb)
+}
+const setAsked = (id: string, a: Asked): void => {
+  asked.set(id, { ...asked.get(id), ...a })
+  cards.forEach((cb) => cb())
+}
 
 const MARK = { pass: '✓', fail: '✕', untested: '–' } as const
 
@@ -73,14 +88,13 @@ function Row({ it: { c, entry, status }, shots, onOpen }: { it: Tested; shots: M
 export function QaRun({ id, report, only, onWork, pending, setPending, children }: { id: string; report: QaReport; /** That work's own QA, where a launch that fails has its fix. */ onWork: (id: string) => void; /** W1512: the rows shown; all when absent. */ only?: Status | undefined; children?: ReactNode } & Pending) {
   const t = useT()
   const [shots, setShots] = useState(new Map<string, string>())
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [, setSent] = useState(0)
+  const { busy = false, error, sentFor } = useSyncExternalStore(onAsked, () => asked.get(id) ?? NOTHING)
   const all = testedOf(report)
   const failing = all.filter((x) => x.status === 'fail')
+  const rows = all.filter((x) => !only || x.status === only)
   const hasShots = (x: Tested): boolean => x.entry?.steps.some((s) => s.shot) === true
   const [wanted, setWanted] = useState(false)
-  const want = wanted || failing.some(hasShots)
+  const want = wanted || rows.some((x) => x.status === 'fail' && hasShots(x))
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -94,24 +108,20 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
   }, [want, id, report.at])
 
   const testing = isWaiting(pending, id)
+  const fixing = failing.length > 0 && sentFor === report.at
   const act = async (send: () => Promise<object>, done: () => void): Promise<void> => {
-    if (busy) return
-    setBusy(true)
-    setError(null)
+    if (asked.get(id)?.busy) return
+    setAsked(id, { busy: true, error: null })
     const r = await send().catch((e: unknown) => ({ error: String(e) }))
     if (!('error' in r)) done()
-    else if (mounted.current) setError(String(r.error))
-    if (mounted.current) setBusy(false)
+    setAsked(id, { busy: false, error: 'error' in r ? String(r.error) : null })
   }
   const fix = (): Promise<void> => {
     const body = failing.map(({ c, entry }) => [`${c.id}: ${c.text}`, entry!.note, ...entry!.steps.map((s, i) => `${i + 1}. ${s.text}`)].filter(Boolean).join('\n')).join('\n\n')
     const title = t('QA found this failing. Fix it:')
     return act(
       () => window.atril.qa.bug(id, { to: 'agent', title, body }),
-      () => {
-        sentFor.set(id, report.at)
-        setSent((n) => n + 1)
-      }
+      () => setAsked(id, { sentFor: report.at })
     )
   }
   const retest = (): Promise<void> => {
@@ -132,7 +142,7 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
           <i key={x.c.id} className={x.status} />
         ))}
       </div>
-      {all.filter((x) => !only || x.status === only).map((x) => (
+      {rows.map((x) => (
         <Row key={x.c.id} it={x} shots={shots} onOpen={() => hasShots(x) && setWanted(true)} />
       ))}
       {error && (
@@ -144,15 +154,16 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
         </p>
       )}
       <div className="qrun-f">
-        {failing.length > 0 &&
-          (sentFor.get(id) === report.at ? (
-            <span role="status">{t('Sent to the agent')}</span>
-          ) : (
-            <button type="button" className="btn p" disabled={busy} onClick={() => void fix()}>
-              {t('Have it fixed')}
-            </button>
-          ))}
-        <button type="button" className="btn" disabled={busy || testing} onClick={() => void retest()}>
+        <span className="sr-only" role="status">
+          {fixing ? t('Sent to the agent') : ''}
+        </span>
+        {/* Never `disabled`: that would drop the focus of who just pressed it. */}
+        {failing.length > 0 && (
+          <button type="button" className={fixing ? 'btn' : 'btn p'} aria-disabled={busy || fixing} onClick={() => fixing || void fix()}>
+            {fixing ? t('Sent to the agent') : t('Have it fixed')}
+          </button>
+        )}
+        <button type="button" className="btn" aria-disabled={busy || testing} onClick={() => testing || void retest()}>
           {testing ? t('Testing…') : t('Test again')}
         </button>
         {children}

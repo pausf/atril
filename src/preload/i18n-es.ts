@@ -100,6 +100,7 @@ export const ES: Record<string, string> = {
   'Deny': 'Denegar',
   'Finished: {text}': 'Ha terminado: {text}',
   'Recommended': 'Recomendada',
+  'The agent is waiting for your answer: answer it first.': 'El agente espera tu respuesta: contéstale antes.',
   'Answer in writing below': 'Contesta por escrito abajo',
   'It has been waiting for you a while': 'Lleva un rato esperándote',
   'System': 'Sistema',
