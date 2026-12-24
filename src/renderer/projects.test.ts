@@ -18,6 +18,20 @@ afterEach(() => {
   cleanup()
 })
 
+it('the tasks show while the settings are still being read', async () => {
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/plain')], states: { aaaaaaa1: 'working' } })
+  vi.mocked(api.ui.get).mockReturnValue(new Promise(() => undefined))
+  render(createElement(App))
+  expect(await screen.findByText('feat/plain', { selector: '.ws-branch' })).toBeTruthy()
+  expect(document.querySelector('.ws-row .mark svg')!.getAttribute('class')).toContain('spin')
+  await userEvent.click(document.querySelector('.ws-row')!)
+  const label = (): string | null => document.querySelector('.whead .state svg')!.getAttribute('class')
+  expect(label()).toBe('icon spin')
+  act(() => api.pushState('aaaaaaa1', 'needs-you'))
+  expect(label()).toBe('icon')
+  expect(document.querySelector('.projects .empty')).toBeNull()
+})
+
 const titled = (id: string, branch: string, title: string) => ({ ...workspace(id, branch), title })
 
 it('a work is named by its title everywhere', async () => {
@@ -192,6 +206,7 @@ it('a long list can be filtered', async () => {
   expect(field.className).toBe('proj-filter')
   await user.type(field, '  orders ')
   expect(visible()).toEqual(['Export ORDERS'])
+  expect(document.querySelector('.projects .empty')).toBeNull()
   // The heading keeps its whole number, and pressing it does not fold behind the filter's back.
   expect(heading('api').querySelector('.n')!.textContent).toBe('4')
   vi.mocked(api.ui.set).mockClear()
@@ -276,7 +291,7 @@ it('a project makes its own tasks', async () => {
   mockApi({ repos: [repo('shop'), repo('api'), repo('lost', 'missing'), repo('plain', 'not-git')], workspaces: [inRepo('aaaaaaa1', 'g1', 'gone')] })
   render(createElement(App))
   const add = await screen.findByRole('button', { name: 'Nueva tarea en api' })
-  expect([add.title, add.className]).toEqual(['Nueva tarea en api', 'proj-new'])
+  expect([add.title, add.getAttribute('aria-label'), add.className]).toEqual(['Nueva tarea en api', 'Nueva tarea en api', 'proj-new'])
   await user.click(add)
   const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
   await waitFor(() => expect(within(dialog).getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).toBe('api'))

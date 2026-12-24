@@ -87,7 +87,7 @@ describe('start', () => {
     expect(argv.slice(argv.indexOf('--model'), argv.indexOf('--model') + 2)).toEqual(['--model', 'sonnet'])
     expect(argv.at(-1)).toBe('/libretto:libretto-flow PF-1')
 
-    expect(r.workspace).toMatchObject({ jiraKey: 'PF-1', model: 'sonnet', branch: 'PF-1', alive: true })
+    expect(r.workspace).toMatchObject({ jiraKey: 'PF-1', agent: 'claude', model: 'sonnet', branch: 'PF-1', alive: true })
     expect(jira.calls).toEqual([
       { method: 'GET', path: '/rest/api/3/issue/PF-1/transitions' },
       { method: 'POST', path: '/rest/api/3/issue/PF-1/transitions', body: JSON.stringify({ transition: { id: '21' } }) }

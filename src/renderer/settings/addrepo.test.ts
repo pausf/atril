@@ -36,9 +36,11 @@ describe('adding a repo', () => {
     const { add, onAdded, onProblem, pick } = mount()
     const damaged = { error: 'dañado', detail: '', fix: 'reveal' as const, file: 'repos' as const }
 
+    expect(document.querySelector('.bad')).toBeNull()
+    expect(path().getAttribute('spellcheck')).toBe('false')
     add.mockResolvedValueOnce({ error: 'not-a-git-repo', path: '/x' })
     await pick()
-    expect(await screen.findByText(NOT_GIT)).toBeTruthy()
+    expect((await screen.findByText(NOT_GIT)).className).toBe('bad')
     // Closing the picker is no failure.
     await pick()
     expect(screen.queryByRole('alert')).toBeNull()

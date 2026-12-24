@@ -6,7 +6,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/paths.ts | ArrowFunction | () => undefined — the arrow is built once at import (Stryker marks it static), so no test run can switch it on; swapped by hand, paths.test.ts «the user home is HOME when set, else the system one» fails
 - src/renderer/App.tsx | ArrayDeclaration | ["Stryker was here"] — the menu subscription's deps: any constant array subscribes once, the same as `[]`; an equivalent mutant
 - src/renderer/components/AgentCard.tsx | ArrayDeclaration | ["Stryker was here"] — the waiting clock's deps: any constant array starts one interval, the same as `[]`; an equivalent mutant
-- src/renderer/components/WorkspaceList.tsx | OptionalChaining | flow.checklist — reached only with a `stage`, which is found through `flow.stage`, so `flow` is always there; an equivalent mutant TypeScript cannot see
+- src/renderer/components/WorkspaceList.tsx | OptionalChaining | flows[w.id].checklist — reached only with a `stage`, which is found through `flow.stage`, so `flow` is always there; an equivalent mutant TypeScript cannot see
 - src/main/flow/checklist.ts | ArrayDeclaration | ["Stryker was here"] — a line that is not indented and does not say `Evidence:` is never matched, so a box with that first line has the same proof; an equivalent mutant
 - src/main/flow/closes.ts | ArrayDeclaration | ["Stryker was here"] — the lines of a document with no criteria section: a line that opens no criterion adds nothing, the same as `[]`; an equivalent mutant
 - src/main/jira/split.ts | BlockStatement | {} — the catch of `JSON.parse`: without its `return` the answer stays undefined and the next check returns the same undefined; an equivalent mutant
