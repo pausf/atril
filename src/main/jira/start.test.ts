@@ -114,7 +114,7 @@ describe('start', () => {
   it('an unknown effort is refused before anything runs', async () => {
     const spy = agentSpy(run)
     const jira = fakeJira()
-    for (const effort of ['max', 'turbo', '--dangerously-skip-permissions']) {
+    for (const effort of ['ultracode', 'turbo', '--dangerously-skip-permissions']) {
       const bad = { ...req, effort: effort as Effort }
       expect(await start(bad, { run: spy.run, creds: CREDS, fetchImpl: jira.fetch })).toEqual({ error: `«${effort}» no es un esfuerzo disponible` })
       expect(await proposeStart(issue, { repoId: 'demo', effort: effort as Effort })).toEqual({ error: `«${effort}» no es un esfuerzo disponible` })

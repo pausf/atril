@@ -7913,6 +7913,9 @@ button.skct[aria-pressed='true'] {
   margin: 0 0 8px;
   color: var(--sub);
 }
+.eff-card:focus {
+  outline: none;
+}
 .eff-pick {
   display: flex;
   flex: 1;

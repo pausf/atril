@@ -48,6 +48,8 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   const t = useT()
   const [draft, setDraft] = useState<Choice | null>(null)
   const [refused, setRefused] = useState<{ tune: Tune; what: string; detail: string } | null>(null)
+  /** What it opened with: the work may change under an open card. */
+  const from = useRef('')
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const now = choiceOf(ws)
@@ -65,9 +67,12 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   }
   const close = (): void => {
     setDraft(null)
-    if (!draft) return
+    if (!draft || from.current === '') return
     const tune = tuneOf(draft)
-    if (JSON.stringify(tune) !== JSON.stringify(tuneOf(now))) ask(tune)
+    const was = from.current
+    // Once per opening, whichever way out comes first.
+    from.current = ''
+    if (JSON.stringify(tune) !== was) ask(tune)
   }
   // The listener reads the draft of the moment it is pressed.
   const closing = useRef(close)
@@ -82,10 +87,16 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
+  // Another work picked from the keyboard takes the card away.
+  useEffect(() => () => closing.current(), [])
+
   return (
     <div
       className="eff"
       ref={root}
+      onBlur={(e) => {
+        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close()
+      }}
       onKeyDown={(e) => {
         if (!open || (e.key !== 'Escape' && !(e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT'))) return
         // Enter in one of its fields would send the message; Escape would also leave the focus mode.
@@ -104,7 +115,10 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
         aria-label={[t('Model and effort: {model}, {level}', { model, level }), ws.tuning && t('from its next turn')].filter(Boolean).join(', ')}
         title={t('Model and effort')}
         onClick={() => {
-          if (!open) return setDraft(now)
+          if (!open) {
+            from.current = JSON.stringify(tuneOf(now))
+            return setDraft(now)
+          }
           close()
           button.current?.focus()
         }}
@@ -139,7 +153,7 @@ function EffortCard({ names, draft, onDraft }: { names: readonly [string, string
   const [name, what, spends] = own ? names[stop]! : [t('Default@@effort'), t('The one your Claude Code has. Move the bar to choose another.'), '']
   const to = (n: number): void => onDraft({ ...draft, stop: n })
   return (
-    <div className={['eff-card', own && 'set', stop >= 4 && own && 'most', stop === PERMANENT && own && 'forever'].filter(Boolean).join(' ')} role="dialog" aria-label={t('Model and effort')} style={{ '--x': at, '--beat': `${2.6 - stop * 0.36}s` } as CSSProperties}>
+    <div className={['eff-card', own && 'set', stop >= 4 && own && 'most', stop === PERMANENT && own && 'forever'].filter(Boolean).join(' ')} role="dialog" tabIndex={-1} aria-label={t('Model and effort')} style={{ '--x': at, '--beat': `${2.6 - stop * 0.36}s` } as CSSProperties}>
       <Pick label={t('Model')} name="eff-model" value={draft.model} options={MODELS.map((m) => [m, modelName(t, m)])} onPick={(model) => onDraft({ ...draft, model })} />
       <div className="eff-head">
         <b>{name}</b>

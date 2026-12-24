@@ -168,6 +168,39 @@ describe('the effort', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No he podido cambiar el modelo y el esfuerzo.')
   })
 
+  it('every way out asks once, and looking asks nothing', async () => {
+    const works = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')].map((w) => ({ ...w, effort: 'max' as const, permanent: 20 }))
+    mockApi({ workspaces: works, states: { aaaaaaa1: 'done', aaaaaaa2: 'done' } })
+    const user = userEvent.setup()
+    render(createElement(App))
+    const pick = async (name: string): Promise<void> => user.click(await screen.findByText(name, { selector: '.ws-branch' }))
+    await pick('PF-1')
+    const asked = vi.mocked(window.atril.workspaces.tune)
+    // Only looked at, while main took the mark away.
+    await user.click(chip())
+    delete (works[0] as Partial<WorkspaceView>).permanent
+    await act(async () => void (await window.atril.workspaces.list()))
+    await user.keyboard('{Escape}')
+    expect(asked).not.toHaveBeenCalled()
+    // Escape after pressing on its text, where nothing takes the focus.
+    await user.click(chip())
+    await user.click(card()!.querySelector('p')!)
+    await user.keyboard('{Escape}')
+    expect(card()).toBeNull()
+    // The focus leaves by Tab.
+    await user.click(chip())
+    move(0)
+    act(() => screen.getByRole('textbox', { name: 'Escribe al agente' }).focus())
+    expect(card()).toBeNull()
+    expect(asked).toHaveBeenCalledTimes(1)
+    // Another work takes its place without a press.
+    await user.click(chip())
+    move(3)
+    fireEvent.click(screen.getByText('PF-2', { selector: '.ws-branch' }))
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2))
+    expect(asked.mock.calls.map((c) => [c[0], c[1].effort])).toEqual([['aaaaaaa1', 'low'], ['aaaaaaa1', 'xhigh']])
+  })
+
   it('the list is read again while main has something to drop', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const reads = async (more: Partial<WorkspaceView>, ms: number): Promise<number> => {
