@@ -172,6 +172,20 @@ describe('finished work to review', () => {
     expect(card()).toBeNull()
   })
 
+  it('accepting a second work leaves the first accepted', async () => {
+    const landed = { stage: 'aterrizado' as const, change: 'x', others: [] }
+    const { user } = await boot({ states: { [A]: 'done', [B]: 'done' }, reviews: { [A]: review(), [B]: review() }, flows: { [A]: landed, [B]: landed } })
+    const accept = async (): Promise<void> => user.click(within(await shown()).getByRole('button', { name: 'Aceptar' }))
+    await waitFor(() => expect(document.querySelectorAll('.ws-row .mark.unseen')).toHaveLength(2))
+    await accept()
+    await pick(user, 'PF-2')
+    await accept()
+    expect(document.querySelectorAll('.ws-row .mark.unseen')).toHaveLength(0)
+    await pick(user, 'PF-1')
+    await settle()
+    expect(card()).toBeNull()
+  })
+
   it('sending it back tells the agent what is missing', async () => {
     const { user, api } = await boot()
     const c = await shown()

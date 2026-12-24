@@ -1651,3 +1651,16 @@ Check: src/renderer/chat/team.test.ts «each row says what it does now, and then
 Class: should-fix · rare · sticks
 The proof that a late answer is ignored unmounted the component, so it passed without the guard: make the old answer land after a newer one, in the same place.
 Check: src/renderer/chat/team.test.ts «the team is asked only while somebody looks»
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · new-look · 5→6
+Class: blocks · always · sticks
+The rule for the screens' one column also caught the panels and dialogs that float over the window: a 440 px detail measured 890, and the dark behind a question left the sides lit. A rule for every child of a screen names what is not in its flow.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · rare · sticks
+A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
+Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
