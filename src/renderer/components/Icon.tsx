@@ -2,6 +2,8 @@
 const PATHS = {
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  enlarge: '<path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/>',
+  shrink: '<path d="M13.5 5v5.5H19M10.5 19v-5.5H5M13.5 10.5l6-6M10.5 13.5l-6 6"/>',
   send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   folder: '<path d="M3.5 8V7a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',

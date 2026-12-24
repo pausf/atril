@@ -1,4 +1,5 @@
-import { cloneElement, Fragment, isValidElement, memo, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, Fragment, isValidElement, memo, useContext, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { CodeLinks, named } from '../code/useCode'
 import { useT } from '../ui'
 
 /** W1472: only a web address is a link; main checks it again. */
@@ -31,7 +32,7 @@ function inline(text: string): ReactNode[] {
     at = m.index + m[0].length
     const key = m.index
     const [all, , code, alt, src, label, href, , bold, em, em2, struck, bare, mark] = m
-    if (code !== undefined) out.push(<code key={key}>{code.trim() || code}</code>)
+    if (code !== undefined) out.push(<Named key={key} name={code.trim()}>{code.trim() || code}</Named>)
     else if (src !== undefined) out.push(isWeb(src) ? <Link key={key} url={src}>{alt || src}</Link> : all)
     else if (href !== undefined) out.push(isWeb(href) ? <Link key={key} url={href}>{inline(label!)}</Link> : all)
     else if (bold !== undefined) out.push(<strong key={key}>{inline(bold)}</strong>)
@@ -42,6 +43,19 @@ function inline(text: string): ReactNode[] {
   }
   if (at < text.length) out.push(text.slice(at))
   return out
+}
+
+/** W1499: inline code; a button when it names one of the files the work has changed. */
+function Named({ name, children }: { name: string; children?: ReactNode }) {
+  const t = useT()
+  const { files, open } = useContext(CodeLinks)
+  const to = named(files, name)
+  if (!to) return <code>{children}</code>
+  return (
+    <button type="button" className="code-name" title={t('See its code')} onClick={() => open(to.file, to.line)}>
+      <code>{children}</code>
+    </button>
+  )
 }
 
 function Code({ lang, text }: { lang: string; text: string }) {

@@ -5,6 +5,7 @@ import { createActivity } from './activity'
 import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
+import { serveCode } from './code'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { launchQa, qaStatus, stopQa } from './qa'
@@ -55,7 +56,7 @@ import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
 import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
-import type { Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, StartIssue, StartRequest } from '../preload/api'
+import type { Agent, AgentState, Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
 import { createSkill, readSkillFile, saveSkill } from './skills/edit'
 import { createPlugins } from './skills/plugins'
 import { listSkills } from './skills/read'
@@ -74,14 +75,13 @@ import { createMrPoll } from './mrpoll'
 import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
 import { createClosing } from './cleanup'
-import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, codeOf, panelBoxDiff, panelBoxes, workBase } from './workspaces'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
 import { createNotifier, parseNcprefs } from './notify'
 import { patchUi, readUi } from './ui'
 import { atrilHome, userHome } from './paths'
-import type { Agent, AgentState, QuickAnswer, QuickChoice } from '../preload/api'
 
 // Dev-only evidence hooks (screenshots for review). A packaged app ignores them all, so no
 // environment variable can swap real data for fake data in front of the person.
@@ -625,9 +625,7 @@ app.whenReady().then(async () => {
   // W208: beside the queue, not in it; its own one-at-a-time.
   const refiner = createRefiner({ run })
   ipcMain.handle('atril:refine:ask', (_e, text: unknown) => refiner.ask(text))
-  ipcMain.handle('atril:skills:list', (_e, repoId: unknown) =>
-    listSkills(typeof repoId === 'string' ? repoId : undefined, readRepos, librettoDir())
-  )
+  ipcMain.handle('atril:skills:list', (_e, repoId: unknown) => listSkills(typeof repoId === 'string' ? repoId : undefined, readRepos, librettoDir()))
   const skillUsage = createSkillUsage()
   ipcMain.handle('atril:skills:usage', () => skillUsage.read())
   ipcMain.handle('atril:skills:set', (_e, req: unknown) => setSkill(req as SkillSet, readRepos, librettoDir()))
@@ -1052,6 +1050,7 @@ app.whenReady().then(async () => {
   app.on('before-quit', () => away.stampNow())
   void activity.start()
   const subagents = createSubagents({ emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries)) })
+  serveCode(ipcMain, codeOf, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
   const fakeSubs = SNAPSHOT && /^(subagents|subagent-log)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))

@@ -106,6 +106,12 @@ export const workBase = (rec: Based, run: Runner = defaultRun): Promise<string> 
       })
     : Promise.resolve(rec.baseCommit)
 
+/** W1493: where a work's code is, and what it is compared with. */
+export async function codeOf(id: string): Promise<{ path: string; base: string } | null> {
+  const ws = await flowWorkspace(id)
+  return ws ? { path: ws.path, base: await workBase(ws) } : null
+}
+
 /** W312: the panel measures from the same base as the hook (W46). */
 export const panelBoxes = async (ws: Based, change: string | undefined, run: Runner = defaultRun): Promise<FlowBoxes> =>
   boxRanges(ws.path, await workBase(ws, run), change, run)
