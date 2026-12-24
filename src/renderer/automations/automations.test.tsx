@@ -119,6 +119,8 @@ it('an automation is made from a template and turned on', async () => {
   await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
   const again = within(screen.getByRole('dialog', { name: 'Editar automatización' }))
   await user.click(again.getByRole('button', { name: 'Borrar…' }))
+  // The keyboard stays inside: Escape still closes it.
+  expect(document.activeElement).toBe(again.getByRole('button', { name: 'No, dejarla' }))
   await user.click(again.getByRole('button', { name: 'No, dejarla' }))
   expect(a.remove).not.toHaveBeenCalled()
   await user.click(again.getByRole('button', { name: 'Borrar…' }))

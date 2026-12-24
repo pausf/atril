@@ -80,7 +80,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
             )}
             <label>
               {t('When')}
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <select id="auto-when" value={kind} onChange={(e) => setKind(e.target.value)}>
                 <option value="hour">{t('Every hour')}</option>
                 <option value="weekdays">{t('Monday to Friday')}</option>
                 {DAYS.map((d) => (
@@ -108,9 +108,9 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
           <p>{from.kind === 'ask' ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you. It starts turned off.') : t('Free: Atril does it by itself, without Claude.')}</p>
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {asking ? (
-            <div className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>
+            <div key="asking" className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>
               <span>{t('Delete it? What it found stays.')}</span>
-              <button type="button" className="btn" onClick={() => setAsking(false)}>
+              <button autoFocus type="button" className="btn" onClick={() => setAsking(false)}>
                 {t('No, keep it')}
               </button>
               <button type="button" className="btn p" disabled={busy} onClick={() => void go(() => window.atril.automations.remove(from.id!))}>
