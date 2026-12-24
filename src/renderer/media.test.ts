@@ -89,12 +89,31 @@ describe('pictures in the conversation', () => {
 
   it('the hidden captures show when asked for', async () => {
     const refs = Array.from({ length: 6 }, (_, i) => `1:0:${i}`)
-    const { user } = await open([{ id: '2', at, kind: 'did', steps: [], shots: refs }], { shots: Object.fromEntries(refs.map((r, i) => [r, src(i)])) })
+    const { user, api } = await open([{ id: '2', at, kind: 'did', steps: [], shots: refs }], { shots: Object.fromEntries(refs.map((r, i) => [r, src(i)])) })
     await near()
     await user.click(screen.getByRole('button', { name: '2 más' }))
     await near()
     expect(names()).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Captura ${n} de 6`))
     expect(document.activeElement).toBe(thumbs()[0])
+    // Drawn again, but not asked for again.
+    expect(api.chat.shot).toHaveBeenCalledTimes(6)
+  })
+
+  it('the large view goes through the captures not drawn yet', async () => {
+    const refs = Array.from({ length: 6 }, (_, i) => `1:0:${i}`)
+    const did = (shots: string[]): ChatMessage => ({ id: '2', at, kind: 'did', steps: [], shots })
+    const { user, api } = await open([did(refs)], { shots: Object.fromEntries([...refs, '1:0:6'].map((r, i) => [r, src(i)])) })
+    await near([thumbs()[1]!])
+    await user.click(thumbs()[1]!)
+    const shown = (): (string | null | undefined)[] => [screen.getByRole('dialog').getAttribute('aria-label'), screen.getByRole('dialog').querySelector('img')?.getAttribute('src')]
+    expect(shown()).toEqual(['Captura 3 de 6', src(2)])
+    await user.keyboard('{ArrowLeft}')
+    expect(shown()).toEqual(['Captura 2 de 6', src(1)])
+    // The stretch grows under the dialog and takes its capture out of the newest four.
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [did([...refs, '1:0:6'])] }))
+    expect(shown()[0]).toBe('Captura 2 de 7')
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(document.querySelector('.shots .shot'))
   })
 
   it('a capture opens large and gives the focus back', async () => {
@@ -157,6 +176,10 @@ describe('pictures in the conversation', () => {
     expect(mediaNames('```\n`en-bloque.png`\n```\ny `fuera.webp`')).toEqual(['fuera.webp'])
     expect(mediaNames('```\n`sin-cerrar.png`')).toEqual([])
     expect(mediaNames('`/abs/a b.webm` ` x.jpeg `')).toEqual(['/abs/a b.webm', 'x.jpeg'])
-    expect(mediaNames(Array.from({ length: 30 }, (_, i) => `\`${i}.png\``).join(' '))).toHaveLength(20)
+    expect(mediaNames(Array.from({ length: 30 }, (_, i) => `\`${i}.png\``).join(' '))).toHaveLength(8)
+    // What cannot be drawn leaves, and so does the room for it.
+    await user.keyboard('{Escape}')
+    act(() => document.querySelectorAll('.shots img, .shots video').forEach((el) => fireEvent.error(el)))
+    expect(document.querySelectorAll('.shots img, .shots video')).toHaveLength(0)
   })
 })

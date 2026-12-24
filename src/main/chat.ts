@@ -15,7 +15,7 @@ const MAX_ARG = 200
 const MAX_ORPHANS = 500
 
 type Part =
-  | { kind: 'person'; text: string; asked?: string; queued?: true; shots?: number[] }
+  | { kind: 'person'; text: string; asked?: string; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
   | { kind: 'agent'; text: string }
   | { kind: 'use'; tool: string; name: string; arg: string }
   | { kind: 'failed'; tool: string }
@@ -50,7 +50,7 @@ function sent(blocks: Obj[], pictures: Picture[]): Person[] {
   const text = blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
   const shots = pictures.flatMap((p, n) => (p.tool === undefined ? [n] : []))
   const said = person(text)
-  return shots.length ? [{ ...(said[0] ?? { kind: 'person', text: '' }), shots }] : said
+  return shots.length ? [{ ...(said[0] ?? { kind: 'person', text: '' }), shots, print: pictures.map((p) => p.data.length + p.data.slice(-64)).join() }] : said
 }
 
 function userParts(line: Obj): Part[] {
@@ -99,6 +99,14 @@ interface Results {
 }
 const NOTHING: Results = { failed: [], shots: {} }
 
+const said = (p: Person): string => p.text + (p.print ?? '')
+/** By their place in the file, whatever page each result came in. */
+const inOrder = (a: string, b: string): number => {
+  const [, from = 0, n = 0] = a.split(':').map(Number)
+  const [, from2 = 0, n2 = 0] = b.split(':').map(Number)
+  return from - from2 || n - n2
+}
+
 function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orphans: Results } {
   const placed: Placed[] = []
   const steps = new Map<string, { step: ChatStep; of: ChatMessage & { kind: 'did' } }>()
@@ -121,10 +129,10 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
         if (last?.message === did) last.to = e.from
         else add(did)
       } else if (p.kind === 'person') {
-        if (last && queued === p.text && !p.queued) last.to = e.from
+        if (last && queued === said(p) && !p.queued) last.to = e.from
         else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }), ...(p.shots && { shots: p.shots.map(ref) }) })
       } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
-      queued = p.kind === 'person' && p.queued ? p.text : null
+      queued = p.kind === 'person' && p.queued ? said(p) : null
     })
   }
   for (const id of bad) {
@@ -133,7 +141,7 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
   }
   for (const [id, refs] of shots) {
     const it = steps.get(id)
-    if (it) it.of.shots = [...(it.of.shots ?? []), ...refs]
+    if (it) it.of.shots = [...(it.of.shots ?? []), ...refs].sort(inOrder)
   }
   const left = [...shots].filter(([id]) => !steps.has(id))
   return { placed, orphans: { failed: [...bad].filter((id) => !steps.has(id)).slice(0, MAX_ORPHANS), shots: Object.fromEntries(left.slice(0, MAX_ORPHANS)) } }
@@ -192,6 +200,7 @@ function entriesOf(block: { text: string; from: number }[], ino: number): { entr
   const entries: Entry[] = []
   let known = false
   for (const { text, from } of block) {
+    if (text.length > LONGEST) continue
     let line: Obj
     try {
       line = obj(JSON.parse(text))

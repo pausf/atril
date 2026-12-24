@@ -7145,6 +7145,9 @@ button.skct[aria-pressed='true'] {
   gap: 8px;
   margin-top: 8px;
 }
+.shots[hidden] {
+  display: none;
+}
 .ch-in > .shots {
   margin-top: -4px;
 }
@@ -7213,6 +7216,10 @@ button.skct[aria-pressed='true'] {
 .shot-big [aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
+}
+.shot-wait {
+  width: min(640px, 80vw);
+  height: 50vh;
 }
 .shot-big:focus {
   outline: none;

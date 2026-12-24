@@ -78,6 +78,17 @@ describe('pictures of a conversation', () => {
     expect(sent.map((m) => ('text' in m ? m.text : ''))).toEqual(['voy', 'y esta', ''])
     expect(await seen([...shots(sent[1]!)!, ...shots(sent[2]!)!])).toEqual(['data:image/png;base64,SUlJ', 'data:image/png;base64,SkpK'])
 
+    // Two different pictures with no words, one after the other, are two.
+    write(queued([image('QUFB')]), user([image('QkJC')]))
+    expect(await messages()).toHaveLength(2)
+
+    // Two tools whose results are in different pages keep the order of the file.
+    const long = 'x'.repeat(5 * 1024 * 1024)
+    write(agent(use('a'), use('b')), gave('a', image('QUFB')), user('uno'), L({ type: 'progress', data: long }), user('dos'), gave('b', image('QkJC')), ...Array.from({ length: 59 }, (_, i) => agent({ type: 'text', text: `t${i}` })))
+    let first = ok(await chatPage('w1'))
+    while (first.more) first = ok(await chatPage('w1', first.cursor))
+    expect(await seen(shots(first.messages[0]!))).toEqual(['data:image/png;base64,QUFB', 'data:image/png;base64,QkJC'])
+
     // The tool in one page and its picture in the next: the older page tells it.
     write(agent(use('old')), user('uno'), gave('old', image('SEhI')), ...Array.from({ length: 60 }, (_, i) => agent({ type: 'text', text: `t${i}` })))
     const last = ok(await chatPage('w1'))

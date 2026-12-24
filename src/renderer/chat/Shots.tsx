@@ -7,7 +7,7 @@ import { useT } from '../ui'
 
 const NEWEST = 4
 /** What one message may ask for: a list of a thousand names is not a gallery. */
-const MAX_NAMES = 20
+const MAX_NAMES = 8
 const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i
 
 /** W1509: the files of a picture or a video a message names, in inline code or as a Markdown image. */
@@ -32,26 +32,23 @@ function useNear<T extends HTMLElement>(near: () => void) {
   return el
 }
 
-function Thumb({ workspaceId, of, src, name, onAnswer, onOpen }: { workspaceId: string; of: string; src: string | undefined; name: string; onAnswer: (of: string, src: string | null) => void; onOpen: () => void }) {
-  const ask = useCallback((): void => {
-    window.atril.chat.shot(workspaceId, of).then((s) => onAnswer(of, s), () => onAnswer(of, null))
-  }, [workspaceId, of, onAnswer])
-  const el = useNear<HTMLButtonElement>(ask)
+function Thumb({ of, src, name, onNear, onBroken, onOpen }: { of: string; src: string | undefined; name: string; onNear: (of: string) => void; onBroken: (of: string) => void; onOpen: () => void }) {
+  const el = useNear<HTMLButtonElement>(useCallback(() => onNear(of), [of, onNear]))
   return (
     <button type="button" className="shot" ref={el} aria-label={name} title={name} aria-disabled={src === undefined} onClick={() => src !== undefined && onOpen()}>
-      {src !== undefined && <img src={src} alt="" onError={() => onAnswer(of, null)} />}
+      {src !== undefined && <img src={src} alt="" onError={() => onBroken(of)} />}
     </button>
   )
 }
 
 /** W1508: one capture, large, over everything. A button at its end keeps the focus: `disabled` would drop it, and Escape with it. */
-function Large({ srcs, at, onMove, onClose }: { srcs: string[]; at: number; onMove: (at: number) => void; onClose: () => void }) {
+function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined)[]; at: number; onMove: (at: number) => void; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)
   const name = t('Capture {n} of {total}', { n: at + 1, total: srcs.length })
   const go = (step: number): void => {
-    if (srcs[at + step] !== undefined) onMove(at + step)
+    if (at + step >= 0 && at + step < srcs.length) onMove(at + step)
   }
   return createPortal(
     <div className="modal shot-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -84,7 +81,7 @@ function Large({ srcs, at, onMove, onClose }: { srcs: string[]; at: number; onMo
             <Icon name="close" size={16} />
           </button>
         </header>
-        <img src={srcs[at]} alt={name} />
+        {srcs[at] === undefined ? <div className="shot-wait" /> : <img src={srcs[at]} alt={name} />}
       </div>
     </div>,
     document.body
@@ -99,6 +96,26 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
   const [open, setOpen] = useState<string | null>(null)
   const strip = useRef<HTMLDivElement>(null)
   const answer = useCallback((of: string, src: string | null): void => setGot((was) => ({ ...was, [of]: src })), [])
+  const broken = useCallback((of: string): void => answer(of, null), [answer])
+  const asked = useRef(new Set<string>())
+  const ask = useCallback(
+    (of: string): void => {
+      if (asked.current.has(of)) return
+      asked.current.add(of)
+      window.atril.chat.shot(workspaceId, of).then((s) => answer(of, s), () => answer(of, null))
+    },
+    [workspaceId, answer]
+  )
+  // The large view goes through all of them, also the ones not drawn yet.
+  useEffect(() => {
+    if (open !== null) ask(open)
+  }, [open, ask])
+  // A stretch that grew may have taken away the capture the dialog gives the focus back to.
+  const was = useRef(open)
+  useEffect(() => {
+    if (was.current !== null && open === null && document.activeElement === document.body) strip.current?.querySelector<HTMLElement>('.shot')?.focus()
+    was.current = open
+  }, [open])
   // «N more» goes away under whoever pressed it: they go on at the first one it hid.
   useLayoutEffect(() => {
     if (all) strip.current?.querySelector('button')?.focus()
@@ -106,7 +123,6 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
   const good = refs.filter((r) => got[r] !== null)
   if (good.length === 0) return null
   const hidden = all ? 0 : Math.max(0, good.length - NEWEST)
-  const large = good.filter((r) => got[r] !== undefined)
   return (
     <div className="shots" ref={strip}>
       {hidden > 0 && (
@@ -115,9 +131,9 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
         </button>
       )}
       {good.slice(hidden).map((r) => (
-        <Thumb key={r} workspaceId={workspaceId} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onAnswer={answer} onOpen={() => setOpen(r)} />
+        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => setOpen(r)} />
       ))}
-      {open !== null && large.includes(open) && <Large srcs={large.map((r) => got[r]!)} at={large.indexOf(open)} onMove={(i) => setOpen(large[i]!)} onClose={() => setOpen(null)} />}
+      {open !== null && good.includes(open) && <Large srcs={good.map((r) => got[r] ?? undefined)} at={good.indexOf(open)} onMove={(i) => setOpen(good[i]!)} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -132,12 +148,13 @@ function Files({ workspaceId, names }: { workspaceId: string; names: string[] })
   const t = useT()
   const [got, setGot] = useState<Record<string, WorkMedia | null>>({})
   const [open, setOpen] = useState<number | null>(null)
+  const put = useCallback((name: string, m: WorkMedia | null): void => setGot((was) => ({ ...was, [name]: m })), [])
+  // One after another: each may be 25 MB.
   const ask = useCallback((): void => {
-    for (const name of names) {
-      const show = (m: WorkMedia | null): void => setGot((was) => ({ ...was, [name]: m }))
-      window.atril.chat.media(workspaceId, name).then(show, () => show(null))
-    }
-  }, [workspaceId, names])
+    void (async () => {
+      for (const name of names) put(name, await window.atril.chat.media(workspaceId, name).catch(() => null))
+    })()
+  }, [workspaceId, names, put])
   const el = useNear<HTMLDivElement>(ask)
   const shown = names.flatMap((name) => (got[name] ? [{ name, ...got[name] }] : []))
   const pictures = shown.flatMap((m) => ('src' in m && m.kind === 'image' ? [m] : []))
@@ -145,14 +162,14 @@ function Files({ workspaceId, names }: { workspaceId: string; names: string[] })
     <div className="shots" ref={el} hidden={shown.length === 0 && Object.keys(got).length === names.length}>
       {shown.map((m) => {
         if ('big' in m) return <p key={m.name}>{t('{name} is over 25 MB: open it from its folder.', { name: m.name })}</p>
-        if (m.kind === 'video') return <video key={m.name} src={m.src} controls preload="metadata" aria-label={m.name} />
+        if (m.kind === 'video') return <video key={m.name} src={m.src} controls preload="metadata" aria-label={m.name} onError={() => put(m.name, null)} />
         return (
           <button type="button" className="shot" key={m.name} aria-label={m.name} title={m.name} onClick={() => setOpen(pictures.findIndex((p) => p.name === m.name))}>
-            <img src={m.src} alt="" />
+            <img src={m.src} alt="" onError={() => put(m.name, null)} />
           </button>
         )
       })}
-      {open !== null && <Large srcs={pictures.map((m) => m.src)} at={open} onMove={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && pictures[open] && <Large srcs={pictures.map((m) => m.src)} at={open} onMove={setOpen} onClose={() => setOpen(null)} />}
     </div>
   )
 }

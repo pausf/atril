@@ -57,9 +57,10 @@ Out: a live browser; before and after side by side; attaching images to a messag
 - **W1507** The conversation shall show a message's `shots` under it as buttons named «Capture {n} of {total}», the newest four and, when there are more, one «{n} more» that shows them all; each picture shall be asked for when it nears the screen and once, keep its room while it comes, and be left out when main answers null, with the others numbered and counted without it. Under a folded stretch of tools they shall stay in sight. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts the captures show under what they belong to
   Proof: src/renderer/media.test.ts the hidden captures show when asked for
-- **W1508** When the person presses a capture, a dialog shall show it large with its number, going to the others of its message with the arrows, and closing with Escape, the button or a press outside; the focus shall go back to the capture. Ceiling: one test holds a case per clause.
+- **W1508** When the person presses a capture, a dialog shall show it large with the number it has in its message, going with the arrows to all the others of it, also those not shown yet, and closing with Escape, the button or a press outside; the focus shall go back to the capture, or to the first one shown when that one is no longer. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a capture opens large and gives the focus back
-- **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, for the first 20 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
+- **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, one after another, for the first 8 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a file the agent names is shown under its message
 
 ## Approach
@@ -108,3 +109,12 @@ None.
 - [ ] main tells a message's pictures and gives one of them, or a file of the work · Closes: W1463, W1504, W1505, W1506
 - [ ] the captures show under their message and open large · waits on box 1 · Closes: W1507, W1508
 - [ ] the files a message names show under it · waits on box 2 · Closes: W1509
+
+## Review findings
+
+One cold work reviewer, 2026-12-24: every proof passed; 4 to fix and 4 nits, all fixed. The large view counted only the
+captures already drawn («3 of 6» opened «1 of 4»); a stretch that grew took the focus away with its capture; «N more»
+asked again for what it had; results of two pages came out of order; a line over 16 MB showed live and not on reopening;
+two pictures with no words sent one after the other were taken for one; a message whose files do not exist kept a gap;
+twenty files of 25 MB were asked for at once. A video named while it is still being written shows what there was, and is
+not asked for again until the conversation is reopened: accepted, the agent names it when it is done.
