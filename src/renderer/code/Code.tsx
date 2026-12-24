@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { CodeChange, MrPageLine, WorkFile } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useT, useWide } from '../ui'
@@ -100,6 +100,12 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
     box.current?.querySelector(`[data-line="${target.line}"]`)?.scrollIntoView({ block: 'center' })
   }, [whole, shown, target])
 
+  // The button that unfolds goes away under whoever pressed it: they go on at the first line it hid.
+  const unfold = useRef<number | undefined>(undefined)
+  useLayoutEffect(() => {
+    box.current?.querySelector<HTMLElement>(`[data-ask="${unfold.current}"]`)?.focus()
+  }, [opened])
+
   const lines = shown?.file?.lines
   const parts = useMemo((): Part[] => (whole ? (lines ?? []) : folded(lines ?? [])), [whole, lines])
 
@@ -130,6 +136,10 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
   const edit = (): void => {
     setRefused(null)
     void window.atril.code.edit(workspaceId, now.path).then((ok) => !ok && setRefused(now.path))
+  }
+  const unfoldAt = (id: string, line?: number): void => {
+    unfold.current = line
+    setOpened((was) => [...was, id])
   }
   let first = true
   const row = (l: MrPageLine) => {
@@ -189,7 +199,7 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
             const id = `${now.path}:${p.hidden[0]!.old}`
             if (opened.includes(id)) return p.hidden.map(row)
             return (
-              <button type="button" className="code-fold" key={id} onClick={() => setOpened((was) => [...was, id])}>
+              <button type="button" className="code-fold" key={id} onClick={() => unfoldAt(id, p.hidden[0]!.new)}>
                 {t('{n} lines the same', { n: p.hidden.length })}
               </button>
             )

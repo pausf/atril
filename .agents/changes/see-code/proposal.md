@@ -49,7 +49,7 @@ Out: editing; choosing the editor; comparing two commits; colouring by language;
 
 - **W1493** When the window asks a work's code, main shall answer the files that differ from the work's base (W303) as F18 lists them, without those under `.agents/`, each that is not deleted with when it was last written; for a work it does not know, no files. Ceiling: one test holds a case per clause.
   Proof: src/main/code.test.ts a work's changed files and when each was written
-- **W1494** When the window asks one file of a work, main shall answer its lines with both numbers and their kind, the whole file with its changes in place: `context` for all of them when it has none, `added` when git does not track it yet, `removed` for a deleted file that the base had; `binary` for a binary one and `cut` when the file, or the file with its changes, is over 1 MB, both without lines. No program that git's configuration names shall run for it. Ceiling: one test holds a case per clause.
+- **W1494** When the window asks one file of a work, main shall answer its lines with both numbers and their kind, the whole file with its changes in place: `context` for all of them when it has none, `added` when git does not track it yet, `removed` for a deleted file that the base had; `binary` for a binary one and `cut` when the file, or the file with its changes, is over 1 MB, both without lines. Neither the name of the file nor the person's settings for diffs shall change the answer, and no diff program of theirs shall run; git's own filters do, as in any `git status`. Ceiling: one test holds a case per clause.
   Proof: src/main/code.test.ts one file is read whole with its changes
 - **W1501** If a path the window asks for is a folder, is ignored by git, lies outside the work's folder, is a link or goes through one, or is neither there nor a file the base had, then main shall answer null and read nothing of it. Ceiling: one test holds a case per clause.
   Proof: src/main/code.test.ts a path git does not list is never read
@@ -61,7 +61,7 @@ Out: editing; choosing the editor; comparing two commits; colouring by language;
   Proof: src/renderer/code.test.ts the code follows the agent until the person chooses
 - **W1498** From 1240 px up, while the «Code» tab is chosen, the panel's column shall take `minmax(420px, 46%)`; pressing «See it large» shall hide the centre and give the panel its room, and «Back to the chat», another tab or another work shall bring it back; below 1240 px, where the drawer already covers the chat, there shall be no «See it large». Ceiling: jsdom has no layout; the test reads the rules and the classes, and the room is measured in the real app.
   Proof: src/renderer/code.test.ts the code can be seen large and gives the chat back
-- **W1499** When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, the window shall open the «Code» tab on that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, shall be text and not a button. Ceiling: one test holds a case per clause.
+- **W1499** When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, the window shall open the «Code» tab on that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, or that is inside a link, shall be text and not a button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts a name in the conversation opens its code
 - **W1502** When the person presses ⌘E with a work selected, the window shall show the «Code» tab, or go back to «Libretto» when «Code» is in sight. Every way into the tab shall unfold the panel (W1460) or open the drawer (W522). Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts the code is one key away
@@ -125,3 +125,10 @@ One cold spec reviewer, 2026-12-24, ten findings, all answered in the text above
 behind a linked folder through; a deleted file was both shown and refused; three triggers with three actions had no
 mapping; ways into a folded panel; two width criteria not amended; what is polled and when; what 1 MB measures; who owns
 the new component; a listed file that cannot be read; which names count as a path.
+
+One cold work reviewer, 2026-12-24: every proof passed and still 3 findings that block, 3 to fix and 1 nit, all fixed:
+files with accents or spaces in their name could not be shown; nor any with `diff.noprefix`; the promise that no program of
+git's configuration runs, which filters and fsmonitor break, now says what is true; a file with only its permissions
+changed showed empty; a button inside a link; a proof that passed with the late answer let through; the focus lost on
+unfolding. The drive found four more: «See it large» gave no room, the header's tools cut at half width, the context line
+in two rows, the head of the code in another grey.

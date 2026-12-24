@@ -1,5 +1,5 @@
 import { cloneElement, Fragment, isValidElement, memo, useContext, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import { CodeLinks, named } from '../code/useCode'
+import { CodeLinks, named, NO_LINKS } from '../code/useCode'
 import { useT } from '../ui'
 
 /** W1472: only a web address is a link; main checks it again. */
@@ -14,7 +14,7 @@ const isWeb = (url: string): boolean => {
 function Link({ url, children }: { url: string; children: ReactNode }) {
   return (
     <button type="button" className="md-a" role="link" title={url} onClick={() => void window.atril.chat.open(url)}>
-      {children}
+      <CodeLinks.Provider value={NO_LINKS}>{children}</CodeLinks.Provider>
     </button>
   )
 }

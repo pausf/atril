@@ -33,7 +33,12 @@ export function useCode(id: string | null): CodeChange[] | null {
 }
 
 /** W1499: how the conversation reaches the code. */
-export const CodeLinks = createContext<{ files: CodeChange[] | null; open: (file: string, line?: number) => void }>({ files: null, open: () => undefined })
+interface Links {
+  files: CodeChange[] | null
+  open: (file: string, line?: number) => void
+}
+export const NO_LINKS: Links = { files: null, open: () => undefined }
+export const CodeLinks = createContext(NO_LINKS)
 
 /** The one changed file a text names, by its path or the end of it, and the line when it says one. */
 export function named(files: CodeChange[] | null, text: string): { file: string; line?: number } | null {

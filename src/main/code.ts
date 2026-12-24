@@ -8,8 +8,8 @@ import { parseDiff } from './forge/page'
 import type { Runner } from './run'
 
 const MAX = 1024 * 1024
-/** Whatever the repo or the person configured, reading code never runs a command of theirs. */
-const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '--unified=1000000']
+/** Whatever the person's git is told to do with a diff, this one is plain text of one shape. */
+const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', '--unified=1000000']
 
 export interface CodeOf {
   path: string
@@ -43,26 +43,22 @@ export async function workFile({ path, base }: CodeOf, file: string, run: Runner
   const at = await placed(path, file, run)
   if (at === null) return null
   if (at !== 'gone' && (await lstat(at)).size > MAX) return { path: file, lines: [], cut: true }
-  const git = (args: string[]) => run('git', ['--literal-pathspecs', '-C', path, ...args])
-  const diff = (await git([...DIFF, base, '--', file])).stdout
-  if (diff) return shaped(file, diff)
-  if (at === 'gone') return null
+  const git = async (...args: string[]): Promise<string> => (await run('git', ['--literal-pathspecs', '-C', path, ...args])).stdout
+  // A deleted folder's name would give the diff of every file in it.
+  if (at === 'gone' && !/^\d+ blob /.test(await git('ls-tree', '-z', base, '--', file))) return null
+  const diff = await git(...DIFF, base, '--', file)
+  if (/^Binary files /m.test(diff.split('\n@@ ')[0]!)) return { path: file, lines: [], binary: true }
+  // Only one file was asked for, so its name in the diff, which git writes in more than one way, does not matter.
+  const now = parseDiff(diff, MAX)[0]
+  if (now?.cut) return { path: file, lines: [], cut: true }
+  if (now?.lines.length || at === 'gone') return { path: file, lines: now?.lines ?? [] }
   const bytes = await readFile(at)
   if (bytes.subarray(0, 8000).includes(0)) return { path: file, lines: [], binary: true }
   const rows = bytes.toString('utf8').split('\n')
   if (rows.at(-1) === '') rows.pop()
   // git says nothing of a file it does not track yet: all of it is new.
-  const tracked = (await git(['ls-files', '-z', '--cached', '--', file])).stdout !== ''
+  const tracked = (await git('ls-files', '-z', '--cached', '--', file)) !== ''
   return { path: file, lines: rows.map((text, i) => (tracked ? { kind: 'context', old: i + 1, new: i + 1, text } : { kind: 'added', new: i + 1, text })) }
-}
-
-/** Null for a diff of something else: a deleted folder's name gives one per file in it. */
-function shaped(path: string, diff: string): WorkFile | null {
-  const files = parseDiff(diff, MAX)
-  const f = files[0]
-  if (!f || files.length > 1 || f.path !== path) return null
-  if (f.cut) return { path, lines: [], cut: true }
-  return { path, lines: f.lines, ...(/^Binary files /m.test(diff) && !f.lines.length && { binary: true as const }) }
 }
 
 /** W1495: `open -t` is the Mac's text editor: it never runs what it opens. */

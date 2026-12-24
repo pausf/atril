@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, utimesSync, writ
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CodeChange, WorkFile } from '../preload/api'
-import { editFile, serveCode, workFile } from './code'
+import { editFile, serveCode, workCode, workFile } from './code'
 import { run, type Runner } from './run'
 import { cleanTmp, git, tmp } from './test-helpers'
 
@@ -109,11 +109,29 @@ describe('the code of a work', () => {
     put(work.path, 'spy.sh', '#!/bin/sh\ntouch ran\n')
     chmodSync(join(work.path, 'spy.sh'), 0o755)
     git(work.path, 'config', 'diff.external', join(work.path, 'spy.sh'))
+    git(work.path, 'config', 'diff.noprefix', 'true')
     git(work.path, 'config', 'diff.spy.textconv', join(work.path, 'spy.sh'))
     put(work.path, '.gitattributes', '*.txt diff=spy\n')
     put(work.path, 'same.txt', 'otro\n')
     expect((await workFile(work, 'same.txt', run))?.lines).toHaveLength(3)
     expect(await workFile(work, 'ran', run)).toBeNull()
+
+    // Names git writes in its own way, and the same file with other permissions.
+    const odd = ['diseño.ts', 'mi archivo.ts', 'con "comillas".ts', 'dise\u006e\u0303o.ts']
+    for (const name of odd) put(work.path, name, 'antes\n')
+    put(work.path, 'run.sh', 'igual\n')
+    put(work.path, 'empty', '')
+    git(work.path, 'add', '.')
+    git(work.path, 'commit', '-q', '-m', 'names')
+    const named = { ...work, base: git(work.path, 'rev-parse', 'HEAD').trim() }
+    for (const name of odd) put(work.path, name, 'ahora\n')
+    for (const f of await workCode(named, run)) expect((await workFile(named, f.path, run))?.lines.map((l) => l.kind), f.path).toEqual(['removed', 'added'])
+    chmodSync(join(work.path, 'run.sh'), 0o755)
+    expect(await workFile(named, 'run.sh', run)).toEqual({ path: 'run.sh', lines: [{ kind: 'context', old: 1, new: 1, text: 'igual' }] })
+    expect(await workFile(named, 'empty', run)).toEqual({ path: 'empty', lines: [] })
+    // A text that says it is binary is a text.
+    put(work.path, 'run.sh', 'igual\nBinary files a and b differ\n')
+    expect((await workFile(named, 'run.sh', run))?.lines).toHaveLength(2)
   })
 
   it('a path git does not list is never read', async () => {

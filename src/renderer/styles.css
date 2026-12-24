@@ -6906,12 +6906,24 @@ button.skct[aria-pressed='true'] {
   align-items: center;
   gap: 8px;
 }
+.ctx-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-row > .ctx-bar {
+  flex: 0 1 72px;
+  min-width: 20px;
+}
+.ctx-row > .ctx-bar + span,
+.ctx-row > .btn {
+  flex: none;
+}
 .ctx-row .btn {
   font-size: 12px;
   padding: 2px 10px;
 }
 .ctx-bar {
-  width: 72px;
   height: 6px;
   border-radius: 3px;
   background: var(--faint);
@@ -6942,10 +6954,10 @@ button.skct[aria-pressed='true'] {
 
 /* W1496: what the work has changed, beside its conversation. */
 @media (min-width: 1240px) {
-  .body:not(.no-panel):has(#panel-code) {
+  .body:not(.no-panel):has([id='panel-code']) {
     grid-template-columns: 288px 1fr minmax(420px, 46%);
   }
-  .body.focus:not(.no-panel):has(#panel-code) {
+  .body.focus:not(.no-panel):has([id='panel-code']) {
     grid-template-columns: 1fr minmax(420px, 46%);
   }
   .body:not(.no-panel, .all):has(.code.large) {
@@ -6957,9 +6969,17 @@ button.skct[aria-pressed='true'] {
   .body:not(.no-panel):has(.code.large) .center {
     display: none;
   }
+  /* With half the room, the work's tools take a second line instead of being cut. */
+  .body:not(.no-panel):has([id='panel-code']) .whead {
+    flex-wrap: wrap;
+  }
+  .body:not(.no-panel):has([id='panel-code']) .whead .state {
+    max-width: 16px;
+    overflow: hidden;
+  }
 }
 @media (max-width: 1239px) {
-  .body.panel-open:has(#panel-code) .col.right {
+  .body.panel-open:has([id='panel-code']) .col.right {
     width: min(100vw - 48px, 100%);
   }
 }
@@ -6968,12 +6988,13 @@ button.skct[aria-pressed='true'] {
 }
 .code-head {
   position: sticky;
-  top: -22px;
+  /* The panel's own padding, or the lines show over the head. */
+  top: -10px;
   z-index: 1;
   display: grid;
   gap: 8px;
   padding: 8px 0;
-  background: var(--bg);
+  background: var(--rail);
 }
 .code-head p {
   margin: 0;
@@ -7016,6 +7037,8 @@ button.skct[aria-pressed='true'] {
   background: var(--ok-text);
 }
 .code-path {
+  padding: 0;
+  background: none;
   color: var(--sub);
   font: 12px ui-monospace, Menlo, monospace;
   overflow-wrap: anywhere;

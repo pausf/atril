@@ -70,6 +70,7 @@ describe('the code of a work', () => {
     await user.click(press('9 líneas sin cambios'))
     expect(rows()).toHaveLength(19)
     expect(rows()[0]).toBe('1 igual 1')
+    expect(document.activeElement).toBe(press('Pedir algo sobre la línea 1'))
     // Three lines or fewer are not worth a button.
     const kinds = (n: number): (string | number)[] => folded([...same(n), { kind: 'added', new: n + 1, text: '' }]).map((p) => ('hidden' in p ? p.hidden.length : p.kind))
     expect(kinds(6)).toEqual([...Array(6).fill('context'), 'added'])
@@ -147,6 +148,7 @@ describe('the code of a work', () => {
     await screen.findByText('sameSite: "lax"')
     await act(async () => late(codeFiles['gone.ts']!))
     expect(screen.queryByText('adiós')).toBeNull()
+    expect(screen.getByText('sameSite: "lax"')).toBeTruthy()
     changed['aaaaaaa1'] = [files[0]!, change('docs/README.md', 50, 3)]
     await later()
     expect(chosen()).toEqual(['auth/session.ts'])
@@ -186,9 +188,12 @@ describe('the code of a work', () => {
     await open()
     await pick('PF-2')
     await waitFor(() => expect(large()).toBe(false))
-    expect(css).toMatch(/@media \(min-width: 1240px\) \{\s+\.body:not\(\.no-panel\):has\(#panel-code\) \{\s+grid-template-columns: 288px 1fr minmax\(420px, 46%\);/)
+    expect(css).toMatch(/@media \(min-width: 1240px\) \{\s+\.body:not\(\.no-panel\):has\(\[id='panel-code'\]\) \{\s+grid-template-columns: 288px 1fr minmax\(420px, 46%\);/)
     expect(css).toMatch(/\.body:not\(\.no-panel\):has\(\.code\.large\) \.center \{\s+display: none;/)
-    expect(css).toMatch(/@media \(max-width: 1239px\) \{\s+\.body\.panel-open:has\(#panel-code\) \.col\.right \{\s+width: min\(100vw - 48px, 100%\);/)
+    // As a class the tab weighs what «large» does, so the later rule wins; as an id it never would.
+    expect(css).not.toContain('#panel-code')
+    expect(css.indexOf('has(.code.large)')).toBeGreaterThan(css.lastIndexOf("minmax(420px, 46%)"))
+    expect(css).toMatch(/@media \(max-width: 1239px\) \{\s+\.body\.panel-open:has\(\[id='panel-code'\]\) \.col\.right \{\s+width: min\(100vw - 48px, 100%\);/)
 
     // The drawer already covers the chat.
     cleanup()
@@ -203,7 +208,7 @@ describe('the code of a work', () => {
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this.getAttribute('data-line'))
     }
-    const { user, changed } = await boot({ said: 'He tocado `session.ts:2`, **`docs/README.md`** y `otro.ts`.' })
+    const { user, changed } = await boot({ said: 'He tocado `session.ts:2`, **`docs/README.md`** y `otro.ts`. Más en [`session.ts`](https://example.com).' })
     await user.click(await screen.findByRole('button', { name: 'session.ts:2' }))
     expect(tab().getAttribute('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(tab())
@@ -218,6 +223,9 @@ describe('the code of a work', () => {
     expect(path()).toBe('docs/README.md')
     expect(screen.queryByRole('button', { name: 'otro.ts' })).toBeNull()
     expect(screen.getByText('otro.ts').tagName).toBe('CODE')
+    // Inside a link it stays the link's: one button is not put in another.
+    expect(document.querySelector('.md-a .code-name')).toBeNull()
+    expect(document.querySelector('.md-a code')?.textContent).toBe('session.ts')
 
     const two = [...files, change('README.md', 1), change('a:7', 1)]
     expect(named(two, 'auth/session.ts')).toEqual({ file: 'auth/session.ts' })
