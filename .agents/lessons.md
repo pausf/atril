@@ -1510,3 +1510,8 @@ Check: src/main/title.test.ts «a work keeps the first line of what was asked»
 Class: should-fix · always · sticks
 The mark of a finished work was called `review`, the class of the «To review» card, and the card's box was drawn inside its row. No test sees a style; the real app did, with a finished work in the list.
 Check: src/renderer/projects.test.ts «a row's mark wears no other part's style»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+«To review» was painted with a colour token nobody had defined, so it inherited the text's colour. The browser says nothing about an unknown token.
+Check: src/renderer/projects.test.ts «every colour the styles use is defined»

@@ -314,3 +314,10 @@ it("a row's mark wears no other part's style", () => {
   expect(['off', 'you', 'unseen', 'run', 'none', 'full'].filter((c) => bare.has(c))).toEqual([])
   expect(bare.has('review')).toBe(true)
 })
+
+it('every colour the styles use is defined', () => {
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  // A fallback (`var(--x, …)`) says the name may be missing.
+  expect([...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].filter((v) => !defined.has(v))).toEqual([])
+})
