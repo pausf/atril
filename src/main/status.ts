@@ -514,8 +514,10 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       }
       const stops: WorkspaceView[] = []
       const minutes = await idleMinutes()
-      for (const ws of list) {
-        const next = await automatic(ws, await agentState(ws, run))
+      // All asked at once, from one reading of tmux: two that stopped together are told together.
+      const states = await Promise.all(list.map((ws) => agentState(ws, run)))
+      for (const [i, ws] of list.entries()) {
+        const next = await automatic(ws, states[i]!)
         const prev = known.get(ws.id)
         const going = next === 'working' ? stuckOf(ws.session, await hookFile(ws.session)) : null
         if (going && streaks.get(ws.id) !== going.streak) {
