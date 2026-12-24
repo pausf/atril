@@ -286,7 +286,7 @@ export type InboxResult =
   | { error: 'failed'; message: string; detail: string; fix: NetFix }
 
 /** The last list read, with its projects as they are now. */
-export type PlaceResult = { list: InboxResult } | { error: string } | StateProblem
+export type PlaceResult = { list: InboxResult } | { error: string; detail?: string } | StateProblem
 
 export interface JiraApi {
   inbox(): Promise<InboxResult>
