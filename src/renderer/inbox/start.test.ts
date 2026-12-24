@@ -41,6 +41,20 @@ describe('start dialog', () => {
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ key: 'PF-1', model: 'sonnet', effort: 'medium' }))
   })
 
+  it('a copy with changes offers a worktree this time', async () => {
+    const { start } = mount('Bug')
+    start.mockResolvedValueOnce({ error: 'Tu copia tiene cambios.', fix: 'worktree' })
+    const user = userEvent.setup()
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
+    await user.type(screen.getByLabelText('Rama'), ' ')
+    await user.click(screen.getByRole('button', { name: 'Empezar' }))
+    const asked = { key: 'PF-1', summary: 'Añadir filtro de laboratorios', components: [], group: 'todo', repoId: 'shop-web', branch: 'PF-1', model: 'default' }
+    expect(start.mock.calls).toStrictEqual([[asked]])
+    await user.click(await screen.findByRole('button', { name: 'Usar un worktree esta vez' }))
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+    expect(start.mock.calls[1]).toStrictEqual([{ ...asked, worktree: true }])
+  })
+
   it('a story with a plain summary suggests nothing', async () => {
     const { proposeStart } = mount('Story')
     await waitFor(() => expect(proposeStart).toHaveBeenCalled())

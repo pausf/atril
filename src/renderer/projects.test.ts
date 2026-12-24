@@ -18,6 +18,20 @@ afterEach(() => {
   cleanup()
 })
 
+it('the tasks show while the settings are still being read', async () => {
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'feat/plain')], states: { aaaaaaa1: 'working' } })
+  vi.mocked(api.ui.get).mockReturnValue(new Promise(() => undefined))
+  render(createElement(App))
+  expect(await screen.findByText('feat/plain', { selector: '.ws-branch' })).toBeTruthy()
+  expect(document.querySelector('.ws-row .mark svg')!.getAttribute('class')).toContain('spin')
+  await userEvent.click(document.querySelector('.ws-row')!)
+  const label = (): string | null => document.querySelector('.whead .state svg')!.getAttribute('class')
+  expect(label()).toBe('icon spin')
+  act(() => api.pushState('aaaaaaa1', 'needs-you'))
+  expect(label()).toBe('icon')
+  expect(document.querySelector('.projects .empty')).toBeNull()
+})
+
 const titled = (id: string, branch: string, title: string) => ({ ...workspace(id, branch), title })
 
 it('a work is named by its title everywhere', async () => {
@@ -104,7 +118,7 @@ it('a folded project shows its most urgent work', async () => {
   for (const id of ['shop', 'api', 'web', 'quiet']) await user.click(heading(id))
   expect(heading('shop').getAttribute('aria-expanded')).toBe('false')
   expect(group('shop').querySelector('.proj-works')!.hasAttribute('hidden')).toBe(true)
-  await waitFor(() => expect(mark(heading('api'))).toEqual(['review', 'Por revisar']))
+  await waitFor(() => expect(mark(heading('api'))).toEqual(['unseen', 'Por revisar']))
   expect(mark(heading('shop'))).toEqual(['you', 'te necesita'])
   expect(mark(heading('web'))).toEqual(['run', 'trabajando'])
   expect(mark(heading('quiet'))).toBeNull()
@@ -115,8 +129,8 @@ it('a row has one mark with its words', async () => {
   const cases: [string, AgentState, FlowStage | undefined, string, string][] = [
     ['aaaaaaa1', 'working', building, 'run', 'trabajando'],
     ['aaaaaaa2', 'needs-you', landed, 'you', 'te necesita'],
-    ['aaaaaaa3', 'done', landed, 'review', 'Por revisar'],
-    ['aaaaaaa4', 'working', landed, 'review', 'Por revisar'],
+    ['aaaaaaa3', 'done', landed, 'unseen', 'Por revisar'],
+    ['aaaaaaa4', 'working', landed, 'unseen', 'Por revisar'],
     ['aaaaaaa5', 'stopped', landed, 'off', 'parado'],
     ['aaaaaaa6', 'paused', building, 'off', 'en pausa'],
     ['aaaaaaa7', 'done', building, 'none', 'terminado']
@@ -129,11 +143,12 @@ it('a row has one mark with its words', async () => {
     ui: { reviewed: { aaaaaaa8: 'abc' } }
   })
   render(createElement(App))
-  await waitFor(() => expect(mark(row('aaaaaaa3'))).toEqual(['review', 'Por revisar']))
+  await waitFor(() => expect(mark(row('aaaaaaa3'))).toEqual(['unseen', 'Por revisar']))
   for (const [id, , , cls, words] of cases) {
     expect([id, mark(row(id))]).toEqual([id, [cls, words]])
     expect(row(id).querySelectorAll('.mark')).toHaveLength(1)
     expect(row(id).querySelector('.mark')!.textContent).toBe(words)
+    expect(row(id).querySelectorAll('.mark svg.spin')).toHaveLength(cls === 'run' ? 1 : 0)
   }
   expect(mark(row('aaaaaaa8'))![0]).toBe('none')
 })
@@ -142,25 +157,30 @@ it('a row says one fact, the most useful first', async () => {
   const stuck = { at: 1, kind: 'stuck' as const, text: 'Atascado en pnpm test' }
   mockApi({
     repos: [repo('web')],
-    workspaces: ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4', 'aaaaaaa5', 'aaaaaaa6', 'aaaaaaa7'].map((id) => ({ ...workspace(id, id), model: 'opus' as const, auto: true })),
-    states: { aaaaaaa1: 'stopped', aaaaaaa2: 'needs-you', aaaaaaa3: 'working', aaaaaaa4: 'done', aaaaaaa5: 'done', aaaaaaa6: 'working', aaaaaaa7: 'done' },
-    waits: { aaaaaaa2: { kind: 'permission', questions: [], next: 0, idle: false } },
+    workspaces: ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4', 'aaaaaaa5', 'aaaaaaa6', 'aaaaaaa7', 'aaaaaaa8', 'aaaaaaa9'].map((id) => ({ ...workspace(id, id), model: 'opus' as const, auto: true })),
+    states: { aaaaaaa1: 'stopped', aaaaaaa2: 'needs-you', aaaaaaa3: 'working', aaaaaaa4: 'done', aaaaaaa5: 'done', aaaaaaa6: 'working', aaaaaaa7: 'done', aaaaaaa8: 'paused', aaaaaaa9: 'needs-you' },
+    waits: { aaaaaaa2: { kind: 'permission', questions: [], next: 0, idle: false }, aaaaaaa9: { kind: 'question', questions: [], next: 0, idle: false } },
     activity: { aaaaaaa1: [stuck], aaaaaaa3: [stuck], aaaaaaa6: [{ at: 1, kind: 'read' as const, text: 'Lee a.ts' }] },
     contexts: { aaaaaaa1: { percent: 95, window: 200_000 }, aaaaaaa2: { percent: 95, window: 200_000 }, aaaaaaa3: { percent: 95, window: 200_000 }, aaaaaaa4: { percent: 95, window: 200_000 }, aaaaaaa5: { percent: 89, window: 200_000 } },
-    flows: { aaaaaaa1: building, aaaaaaa2: building, aaaaaaa3: building, aaaaaaa4: landed, aaaaaaa5: landed, aaaaaaa6: building }
+    flows: { aaaaaaa1: building, aaaaaaa2: building, aaaaaaa3: building, aaaaaaa4: landed, aaaaaaa5: landed, aaaaaaa6: { ...building, checklist: { file: 'proposal.md', closed: 2, total: 4 } }, aaaaaaa8: building }
   })
   render(createElement(App))
-  await waitFor(() => expect(fact('aaaaaaa6')).toBe('Construir · 1 de 4 partes'))
+  await waitFor(() => expect(fact('aaaaaaa6')).toBe('Construir · 2 de 4 partes'))
   await waitFor(() => expect(fact('aaaaaaa1')).toBe('parado'))
   await waitFor(() => expect(fact('aaaaaaa2')).toBe('Te pide permiso'))
   await waitFor(() => expect(fact('aaaaaaa3')).toBe('Atascado en pnpm test'))
   await waitFor(() => expect(fact('aaaaaaa4')).toBe('Contexto 95 %'))
   await waitFor(() => expect(fact('aaaaaaa5')).toBe('Por revisar'))
   await waitFor(() => expect(fact('aaaaaaa7')).toBe('terminado'))
+  await waitFor(() => expect(fact('aaaaaaa8')).toBe('en pausa'))
+  await waitFor(() => expect(fact('aaaaaaa9')).toBe('Te pregunta algo'))
+  expect(row('aaaaaaa9').querySelector('.ws-ask')!.getAttribute('title')).toBe('Te pregunta algo')
+  expect(['aaaaaaa4', 'aaaaaaa5', 'aaaaaaa7', 'aaaaaaa8'].map((id) => row(id).querySelector('.ws-fact')!.className)).toEqual(['ws-fact full', 'ws-fact unseen', 'ws-fact', 'ws-fact'])
+  expect(['aaaaaaa1', 'aaaaaaa6'].map((id) => row(id).className)).toEqual(['ws-item live over', 'ws-item live'])
   for (const id of ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4']) expect(row(id).querySelectorAll('.ws-fact, .ws-ask, .stuck-text')).toHaveLength(1)
 
   const bar = (id: string): string | undefined => row(id).querySelector<HTMLElement>('.ws-bar > i')?.style.width
-  expect([bar('aaaaaaa6'), bar('aaaaaaa1'), bar('aaaaaaa5'), bar('aaaaaaa7')]).toEqual(['25%', undefined, undefined, undefined])
+  expect([bar('aaaaaaa6'), bar('aaaaaaa1'), bar('aaaaaaa5'), bar('aaaaaaa7')]).toEqual(['50%', undefined, undefined, undefined])
   // Repo, model, automatic mode and the last action are told elsewhere.
   expect(row('aaaaaaa6').textContent).not.toMatch(/opus|Auto|Lee a\.ts|web/)
 })
@@ -182,8 +202,11 @@ it('a long list can be filtered', async () => {
   render(createElement(App))
   const field = await screen.findByRole('searchbox', { name: 'Filtrar tareas' })
   const visible = (): (string | null)[] => Array.from(document.querySelectorAll('[data-project]')).flatMap((g) => (g.querySelector('.proj-works')!.hasAttribute('hidden') ? [] : names(g)))
-  await user.type(field, 'orders')
+  expect(field.getAttribute('placeholder')).toBe('Filtrar tareas')
+  expect(field.className).toBe('proj-filter')
+  await user.type(field, '  orders ')
   expect(visible()).toEqual(['Export ORDERS'])
+  expect(document.querySelector('.projects .empty')).toBeNull()
   // The heading keeps its whole number, and pressing it does not fold behind the filter's back.
   expect(heading('api').querySelector('.n')!.textContent).toBe('4')
   vi.mocked(api.ui.set).mockClear()
@@ -249,18 +272,40 @@ it('a close asked from outside opens on its own work', async () => {
   const leave = screen.queryByRole('button', { name: 'Salir del foco' })
   if (leave) await user.click(leave)
   await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa5']))
+
+  // A finished work waits in «Finished», folded unless somebody opened it.
+  cleanup()
+  mockApi({ repos: [repo('shop')], workspaces: [{ ...inRepo('aaaaaaa9', 'old', 'shop'), merged: true, alive: true }] })
+  window.atril.notify.onOpen = (f) => {
+    opened.add(f)
+    return () => void opened.delete(f)
+  }
+  render(createElement(App))
+  expect((await screen.findByRole('button', { name: /Terminados/ })).getAttribute('aria-expanded')).toBe('false')
+  notice('aaaaaaa9')
+  await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa9']))
 })
 
 it('a project makes its own tasks', async () => {
   const user = userEvent.setup()
   mockApi({ repos: [repo('shop'), repo('api'), repo('lost', 'missing'), repo('plain', 'not-git')], workspaces: [inRepo('aaaaaaa1', 'g1', 'gone')] })
   render(createElement(App))
-  await user.click(await screen.findByRole('button', { name: 'Nueva tarea en api' }))
+  const add = await screen.findByRole('button', { name: 'Nueva tarea en api' })
+  expect([add.title, add.getAttribute('aria-label'), add.className]).toEqual(['Nueva tarea en api', 'Nueva tarea en api', 'proj-new'])
+  await user.click(add)
   const dialog = await screen.findByRole('dialog', { name: 'Nueva tarea' })
   await waitFor(() => expect(within(dialog).getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).toBe('api'))
   await user.keyboard('{Escape}')
   // The foot's button keeps no memory of it.
   await user.click(screen.getByRole('button', { name: 'Nueva tarea' }))
+  await waitFor(() => expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).disabled).toBe(false))
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).not.toBe('api')
+  await user.keyboard('{Escape}')
+  // Nor does the one in Tareas.
+  await user.click(screen.getByRole('button', { name: 'Nueva tarea en api' }))
+  await user.keyboard('{Escape}')
+  await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Tareas/ }))
+  await user.click(within(document.querySelector<HTMLElement>('.tasks-screen')!).getByRole('button', { name: /Nueva tarea/ }))
   await waitFor(() => expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).disabled).toBe(false))
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).not.toBe('api')
   await user.keyboard('{Escape}')
@@ -305,4 +350,55 @@ it('a folder opens as a project from the sidebar', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(heading('fresh').getAttribute('aria-expanded')).toBe('true')
   expect(document.activeElement).toBe(heading('fresh'))
+})
+
+it('a damaged list of repos says so when opening a project', async () => {
+  const user = userEvent.setup()
+  const damaged = { error: 'No puedo leer repos.json: está dañado.', detail: 'Unexpected end of JSON input', fix: 'reveal' as const, file: 'repos' as const, path: '/r/x' }
+  mockApi({ repos: [], addPath: async () => damaged })
+  const reveal = (window.atril.revealState = vi.fn(async () => undefined) as never) as ReturnType<typeof vi.fn>
+  render(createElement(App))
+  // Nothing to filter yet: only how to begin.
+  expect(await screen.findByText('Abre un proyecto y sus tareas colgarán de él aquí.')).toBeTruthy()
+  expect(screen.queryByText('Nada con ese nombre')).toBeNull()
+
+  await user.click(await screen.findByRole('button', { name: 'Abrir proyecto' }))
+  const box = await screen.findByRole('dialog', { name: 'Abrir proyecto' })
+  expect([box.tabIndex, box.className]).toEqual([-1, 'dlg'])
+  expect(within(box).getByText('La carpeta de un repo de git. Sus tareas colgarán de él en la barra.')).toBeTruthy()
+  await user.type(within(box).getByLabelText('Ruta de un repo de git'), '/r/x')
+  await user.click(within(box).getByRole('button', { name: 'Añadir esta ruta' }))
+  const alert = await within(box).findByRole('alert')
+  expect(alert.textContent).toContain(damaged.error)
+  expect(alert.textContent).toContain('Atril no toca el archivo')
+  await user.click(within(alert).getByRole('button', { name: 'Mostrar en Finder' }))
+  expect(reveal).toHaveBeenCalledWith('repos')
+  await user.click(within(box).getByRole('button', { name: 'Cancelar' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('a project that is not listed yet closes the dialog all the same', async () => {
+  const user = userEvent.setup()
+  mockApi({ repos: [repo('shop')], addPath: async (text) => ({ repo: repo('ghost'), path: text }) })
+  render(createElement(App))
+  await user.click(await screen.findByRole('button', { name: 'Abrir proyecto' }))
+  await user.type(await screen.findByLabelText('Ruta de un repo de git'), '/r/ghost')
+  await user.click(screen.getByRole('button', { name: 'Añadir esta ruta' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(group('ghost')).toBeNull()
+})
+
+it("a row's mark wears no other part's style", () => {
+  // «review» was also the class of the «Por revisar» card, and its box was drawn inside the row.
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const bare = new Set([...css.matchAll(/(?:^|[},])\s*\.([\w-]+)\s*(?=[{,])/g)].map((m) => m[1]))
+  expect(['off', 'you', 'unseen', 'run', 'none', 'full'].filter((c) => bare.has(c))).toEqual([])
+  expect(bare.has('review')).toBe(true)
+})
+
+it('every colour the styles use is defined', () => {
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  // A fallback (`var(--x, …)`) says the name may be missing.
+  expect([...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].filter((v) => !defined.has(v))).toEqual([])
 })

@@ -10,7 +10,7 @@ import { closeAsks, WorkspaceList } from './WorkspaceList'
 
 /** W1459: fewer works than this fit without a filter. */
 const FILTER_FROM = 8
-const URGENT: WorkMark[] = ['you', 'review', 'run']
+const URGENT: WorkMark[] = ['you', 'unseen', 'run']
 
 export const headingId = (id: string): string => `project-${id}`
 
@@ -103,7 +103,7 @@ function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask,
             {id.slice(0, 2)}
           </span>
           <b title={repo?.path}>{id}</b>
-          {folded && urgent && <Mark mark={urgent} words={urgent === 'review' ? t('To review@@work') : stateWords(t, urgent === 'you' ? 'needs-you' : 'working')} />}
+          {folded && urgent && <Mark mark={urgent} words={urgent === 'unseen' ? t('To review@@work') : stateWords(t, urgent === 'you' ? 'needs-you' : 'working')} />}
           {count > 0 && <span className="n">{count}</span>}
         </button>
         {problem ? (

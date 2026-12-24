@@ -1530,3 +1530,18 @@ Check: src/renderer/chat.test.ts «a screen reader hears each new answer once»
 Class: should-fix · always · sticks
 Two siblings shared a React key, and a stopped work showed its bar twice and lost its error.
 Check: src/renderer/chat.test.ts «the centre shows the conversation»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+The mark of a finished work was called `review`, the class of the «To review» card, and the card's box was drawn inside its row. No test sees a style; the real app did, with a finished work in the list.
+Check: src/renderer/projects.test.ts «a row's mark wears no other part's style»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+«To review» was painted with a colour token nobody had defined, so it inherited the text's colour. The browser says nothing about an unknown token.
+Check: src/renderer/projects.test.ts «every colour the styles use is defined»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»

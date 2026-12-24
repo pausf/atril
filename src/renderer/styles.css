@@ -46,6 +46,7 @@
   --ask-bg: #fff8ec;
   --bad: #ff3b30;
   --ok: #34c759;
+  --ok-text: #1d7a35;
   --bad-text: #c4281c;
   --bad-bg: #ffefee;
   --ok-bg: #f2fbf4;
@@ -118,6 +119,7 @@
   --ask-bg: #3b342b;
   --bad: #ff453a;
   --ok: #30d158;
+  --ok-text: #5fdc7e;
   --bad-text: #ff8f86;
   --bad-bg: #3d1f1d;
   --ok-bg: #16301f;
@@ -171,6 +173,7 @@
   --ask-bg: #f2f5f8;
   --bad: #9f4d48;
   --ok: #4c7f57;
+  --ok-text: #3d6b47;
   --bad-text: #984742;
   --bad-bg: #feebe9;
   --ok-bg: #ebf8ec;
@@ -212,6 +215,7 @@
   --ask-bg: #1c2026;
   --bad: #c06a64;
   --ok: #79ad84;
+  --ok-text: #9acaa4;
   --bad-text: #e59b94;
   --bad-bg: #381e1c;
   --ok-bg: #17261a;
@@ -835,7 +839,7 @@ kbd {
 }
 .mark.you::before,
 .mark.off::before,
-.mark.review::before {
+.mark.unseen::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -845,7 +849,7 @@ kbd {
 .mark.off::before {
   background: var(--faint);
 }
-.mark.review::before {
+.mark.unseen::before {
   box-sizing: border-box;
   width: 10px;
   height: 10px;
@@ -863,7 +867,7 @@ kbd {
 .ws-fact.full {
   color: var(--you-text);
 }
-.ws-fact.review {
+.ws-fact.unseen {
   color: var(--ok-text);
 }
 .ws-wait {
@@ -1072,7 +1076,7 @@ kbd {
 }
 .proj-none {
   margin: 0;
-  padding: 4px 8px 6px;
+  padding: 4px 8px 6px 29px;
   font-size: 12.5px;
   color: var(--sub);
 }

@@ -3,7 +3,6 @@
 Tracker: none
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
-Queued: 2026-12-24
 
 ## The ask
 
@@ -110,11 +109,16 @@ Out: images, video, web pages and attachments (`chat-media`); the QA card (`qa-l
   Proof: src/renderer/chat.test.ts compacting is always at hand
 - **W1476** While the window is under 760 px high and the chat shows, the centre shall hide the line of shortcuts, the repo and model over the title and the line of shared criterion ids, so that at 900x600 the conversation has at least 200 px; the header's tools shall go under the title when they leave it less than 340 px. Ceiling: jsdom has no layout; the test reads the rules and the heights are measured in the real app.
   Proof: src/renderer/chat.test.ts a short window gives its room to the conversation
-- **W52** (amended: adds the last clause) — text of W52 as it stands, and: Main shall also open, only on the press of a link of the conversation (W1472), an address whose parsed protocol is `http:` or `https:`.
+- **W52** (amended) Main shall open in the browser only a link it returned from a create or that is
+  in its latest MR listing — a link from an earlier listing no longer counts — and clone only into
+  the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472), an address whose parsed protocol is `http:` or `https:`.
+  Proof: src/main/forge/guards.test.ts only links and folders main handed out are accepted
   Proof: src/main/chat.test.ts a link of the conversation opens only over http
-- **W77** (amended: «that workspace's terminal» becomes «that workspace's chat or terminal, as chosen (W1470),»).
+- **W77** (amended) When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
+  Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
   Proof: src/renderer/chat.test.ts focus mode keeps the chat
-- **W23** (amended: the tour's terminal step points at the centre, chat or terminal, and names both).
+- **W23** (amended) When Atril launches for the first time, it shall run the tutorial over the 26 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; the `workspaces` step shall highlight the list of projects and tell the project, its tasks, the mark and the fact, and the `terminal` step the centre, naming the chat and the terminal; a step that is not optional and has no element (start-mode and palette always, mr-tools while no MR is listed) shows centred, and the optional steps whose target is missing are skipped (W540). One test holds a case per clause.
+  Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
   Proof: src/renderer/tutorial.test.ts the centre step names the chat and the terminal
 
 ## Approach
