@@ -4,6 +4,7 @@ import { fixLabel as netFixLabel, Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
+import { QaAll } from './QaAll'
 import { QaBug } from './QaBug'
 import { QaHow } from './QaHow'
 import { fixLabel, platformLabel, targetLabel } from './kinds'
@@ -14,11 +15,14 @@ import { settled, TESTING_MS, type QaPending } from './pending'
 const POLL_MS = 3000
 
 /** W113: the QA screen; it asks main only while it is shown. «Probando…» lives in the App (`pending`), so it survives a visit elsewhere. */
-export function QaScreen({ workspaces, selected, pending, setPending, openSettings }: { workspaces: WorkspaceView[]; selected: string | null; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void }) {
+export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. */ start: { id: string } | null; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void }) {
   const t = useT()
   const list = workspaces.filter((w) => w.mode !== 'review')
-  const [picked, setPicked] = useState<string | null>(null)
-  const id = [picked, selected].find((c) => c !== null && list.some((w) => w.id === c)) ?? list[0]?.id ?? null
+  const [picked, setPicked] = useState<string | null>(start?.id ?? null)
+  useEffect(() => {
+    if (start) setPicked(start.id)
+  }, [start])
+  const id = list.some((w) => w.id === picked) ? picked : null
   const [reports, setReports] = useState<Record<string, QaReport | null>>({})
   const [statuses, setStatuses] = useState<Record<string, QaStatus | null>>({})
   const [busy, setBusy] = useState(false)
@@ -215,6 +219,9 @@ export function QaScreen({ workspaces, selected, pending, setPending, openSettin
       {list.length === 0 && <div className="empty">{t('Open a work to test it.')}</div>}
       {list.length > 0 && (
         <div className="qa-cards" role="group" aria-label={t('Works')}>
+          <button type="button" className="qa-card" aria-pressed={id === null} onClick={() => setPicked(null)}>
+            <b>{t('All the tests')}</b>
+          </button>
           {list.map((w) => (
             <button key={w.id} type="button" className={`qa-card${reports[w.id] && !reports[w.id]!.target ? ' off' : ''}`} aria-pressed={w.id === id} onClick={() => setPicked(w.id)}>
               <b>{w.jiraKey ?? w.branch}</b> <span>{w.id in reports ? platformLabel(t, reports[w.id]?.target?.platform) : ''}</span>
@@ -222,6 +229,7 @@ export function QaScreen({ workspaces, selected, pending, setPending, openSettin
           ))}
         </div>
       )}
+      {id === null && list.length > 0 && <QaAll works={list} onChat={onChat} onWork={setPicked} pending={pending} setPending={setPending} />}
       {ws && report && (
         <>
           {report.targets.length > 1 && (

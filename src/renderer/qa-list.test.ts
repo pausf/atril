@@ -1,0 +1,250 @@
+// @vitest-environment jsdom
+import { createElement } from 'react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessage, QaEntry, QaReport } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
+
+const NOW = Date.parse('2026-12-24T12:00:00.000Z')
+const min = (n: number): number => NOW - n * 60_000
+const png = (n: string): string => `data:image/png;base64,${n}`
+const pass = (id: string, more: Partial<QaEntry> = {}): QaEntry => ({ id, status: 'pass', note: '', steps: [{ text: 'Abre la ficha', ms: 1200 }, { text: 'Mira la foto', ms: 2900 }], ...more })
+const fail = (id: string): QaEntry => ({ id, status: 'fail', note: 'El aviso tapa el botón', steps: [{ text: 'Pulsa Añadir', shot: 'a.png', shotAt: 1 }, { text: 'Mira la cesta', shot: 'b.png', shotAt: 1 }, { text: 'Sigue', shot: 'perdida.png', shotAt: 1 }] })
+const report = (texts: Record<string, string>, entries: QaEntry[], at: number): QaReport => ({ change: 'c', criteria: Object.entries(texts).map(([id, text]) => ({ id, text })), entries, at, target: null, targets: [], note: null, branch: 'b', head: 'h' })
+const W = (n: number): string => `aaaaaaa${n}`
+const work = (n: number, title: string, repoId = 'shop-web') => ({ ...workspace(W(n), `feat/pf-${n}`), title, repoId })
+const works = [work(1, 'Login'), work(2, 'Ficha'), work(3, 'CSV', 'orders-api'), work(4, 'Guía'), work(5, 'Sin nada'), work(6, 'Vieja', 'orders-api')]
+const shots = { target: null, live: false, shots: [{ name: 'b.png', at: 1, src: png('b') }, { name: 'a.png', at: 1, src: png('a') }] }
+let day = 0
+/** Each test has its own times: what was sent to an agent is remembered by the run's. */
+const reports = (): Record<string, QaReport> => ({
+  [W(1)]: report({ W1: 'Entra con Google' }, [pass('W1')], min(30) - day),
+  [W(2)]: report({ W2: 'La foto se ve', W3: 'Se compra desde el móvil', W4: 'La talla agotada no se pulsa', W5: 'Otra' }, [pass('W2'), fail('W3'), { id: 'W4', status: 'untested', note: 'No hay tallas agotadas', steps: [] }], min(40) - day),
+  [W(3)]: report({ W6: 'Exporta' }, [pass('W6')], min(2) - day),
+  [W(4)]: report({ W7: 'Se lee' }, [], 0),
+  [W(5)]: report({}, [], 0),
+  [W(6)]: report({ W8: 'Vieja' }, [pass('W8', { steps: [{ text: 'x' }] })], min(90) - day)
+})
+
+beforeEach(() => {
+  day += 1
+  mockSystemTheme(false)
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'hidden')
+})
+const settle = async (ms = 0): Promise<void> => void (await act(() => vi.advanceTimersByTimeAsync(ms)))
+
+async function start(o: Parameters<typeof mockApi>[0] = {}) {
+  const api = mockApi({ workspaces: works, qaReports: reports(), qa: { [W(2)]: shots }, qaBug: { ok: true }, ...o })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+  render(createElement(App))
+  return { api, user }
+}
+async function list(o?: Parameters<typeof mockApi>[0]) {
+  const r = await start(o)
+  await r.user.click(await screen.findByRole('button', { name: 'QA' }))
+  await screen.findByText(/^\d+ de \d+ pasan ·|Todavía no/)
+  return r
+}
+const runs = (): string[] => screen.getAllByRole('region').filter((r) => r.querySelector('.qrun')).map((r) => r.getAttribute('aria-label')!)
+const region = (name: string): HTMLElement => screen.getByRole('region', { name })
+const row = (text: string): HTMLDetailsElement => screen.getByText(text).closest('details')!
+const inside = (el: HTMLElement, name: string | RegExp): HTMLElement => within(el).getByRole('button', { name })
+
+describe('every QA run', () => {
+  it('a run shows what was tested and how', async () => {
+    const { api, user } = await list()
+    const run = region('Ficha')
+    expect(run.querySelector('.qrun-h')!.textContent).toBe('1 de 4 pasanhace 40 min')
+    expect([...run.querySelectorAll('summary')].map((s) => [within(s).getByRole('img').getAttribute('aria-label'), s.children[1]!.textContent, s.children[2]!.textContent])).toEqual([
+      ['Pasa', 'La foto se ve', '4 s'],
+      ['Falla', 'Se compra desde el móvil', ''],
+      ['Sin probar', 'La talla agotada no se pulsa', 'Sin probar'],
+      ['Sin probar', 'Otra', 'Sin probar']
+    ])
+    expect([...run.querySelectorAll('details')].map((d) => d.open)).toEqual([false, true, false, false])
+    const failing = row('Se compra desde el móvil')
+    expect([...failing.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Pulsa Añadir', 'Mira la cesta', 'Sigue'])
+    expect(within(failing).getByText('El aviso tapa el botón')).toBeTruthy()
+    expect(within(row('La talla agotada no se pulsa')).getByText('No hay tallas agotadas')).toBeTruthy()
+    expect(within(row('Otra')).getByText('QA no ha llegado a probarlo')).toBeTruthy()
+
+    // Its captures, in the order of the steps; only a work with one on screen is asked for them.
+    await settle()
+    expect(vi.mocked(api.qaApi.status).mock.calls).toEqual([[W(2)]])
+    expect([...failing.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([png('a'), png('b')])
+    await user.click(inside(failing, 'Captura 2 de 2'))
+    expect(screen.getByRole('dialog').querySelector('img')!.getAttribute('src')).toBe(png('b'))
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Captura 1 de 2')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('every run is in one list', async () => {
+    const { user } = await list({ chat: {} })
+    // What fails first though it is older, then the newest.
+    expect(runs()).toEqual(['Ficha', 'CSV', 'Login', 'Vieja'])
+    expect(document.querySelector('.qrun-sum')!.textContent).toBe('4 de 7 pasan · 4 tareas')
+    expect(within(region('CSV')).getByText('orders-api')).toBeTruthy()
+    // With criteria and no run, by name; with neither, nowhere.
+    const never = region('Sin probar nunca')
+    expect(within(never).getByText('Guía')).toBeTruthy()
+    expect(within(never).queryByText('Sin nada')).toBeNull()
+    await user.click(inside(never, 'Ver su QA: Guía'))
+    expect(screen.getByRole('button', { name: /^feat\/pf-4/ }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Todas las pruebas' }))
+    await user.click(inside(await screen.findByRole('region', { name: 'CSV' }), 'Ver su QA'))
+    expect(screen.getByRole('button', { name: /^feat\/pf-3/ }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Todas las pruebas' }))
+    await user.click(inside(await screen.findByRole('region', { name: 'CSV' }), 'Abrir el chat'))
+    expect(await screen.findByRole('region', { name: 'Conversación' })).toBeTruthy()
+
+    cleanup()
+    await list({ qaReports: { [W(1)]: reports()[W(1)]! } })
+    expect(document.querySelector('.qrun-sum')!.textContent).toBe('1 de 1 pasan · 1 tarea')
+    expect(screen.queryByRole('region', { name: 'Sin probar nunca' })).toBeNull()
+    cleanup()
+    await list({ qaReports: {} })
+    expect(screen.getByText('Todavía no se ha probado nada')).toBeTruthy()
+  })
+
+  it('the list is filtered', async () => {
+    const { user } = await list()
+    const chips = within(screen.getByRole('group', { name: 'Filtrar las pruebas' }))
+    expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas 7', 'Fallan 1', 'Sin probar 2', 'Pasan 4', 'shop-web', 'orders-api'])
+    const press = async (name: string): Promise<[string[], number]> => {
+      await user.click(chips.getByRole('button', { name }))
+      expect(chips.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual([name])
+      return [runs(), document.querySelectorAll('.qrun-row').length]
+    }
+    expect(await press('Fallan 1')).toEqual([['Ficha'], 1])
+    expect(row('Se compra desde el móvil').open).toBe(true)
+    // What it counts is the run's, not what is left on screen.
+    expect(region('Ficha').querySelector('.qrun-h')!.textContent).toContain('1 de 4 pasan')
+    expect(screen.queryByRole('region', { name: 'Sin probar nunca' })).toBeNull()
+    expect(await press('Sin probar 2')).toEqual([['Ficha'], 2])
+    expect(await press('Pasan 4')).toEqual([['Ficha', 'CSV', 'Login', 'Vieja'], 4])
+    expect(await press('orders-api')).toEqual([['CSV', 'Vieja'], 2])
+    expect(await press('Todas 7')).toEqual([['Ficha', 'CSV', 'Login', 'Vieja'], 7])
+
+    cleanup()
+    const one = await list({ qaReports: { [W(1)]: reports()[W(1)]! } })
+    expect(screen.queryByRole('button', { name: 'shop-web' })).toBeNull()
+    await one.user.click(screen.getByRole('button', { name: 'Fallan 0' }))
+    expect(screen.getByText('Ninguna prueba así')).toBeTruthy()
+  })
+
+  const said = (id: string, n: number): ChatMessage => ({ id, at: new Date(min(n) - day).toISOString(), kind: 'agent', text: id })
+  const talk = (more = false) => ({ [W(2)]: { messages: [said('antes', 50), said('luego', 40), said('después', 10)], more, cursor: more ? 'c' : '' } })
+  const order = (): string[] => [...document.querySelectorAll('.ch-in > .md, .ch-in > .qrun')].map((e) => (e.matches('.qrun') ? 'QA' : e.textContent!))
+  async function chat(o: Parameters<typeof mockApi>[0]) {
+    const r = await start({ states: { [W(2)]: 'idle' }, ...o })
+    await r.user.click(await screen.findByText('Ficha', { selector: '.ws-branch' }))
+    await screen.findByText('después')
+    await settle()
+    return r
+  }
+
+  it('the run is in the conversation where it happened', async () => {
+    const { user } = await chat({ chat: talk() })
+    expect(order()).toEqual(['antes', 'luego', 'QA', 'después'])
+    await user.click(screen.getByRole('button', { name: 'Ver todas las pruebas' }))
+    await screen.findByRole('region', { name: 'CSV' })
+    expect(screen.getByRole('button', { name: 'Todas las pruebas' }).getAttribute('aria-pressed')).toBe('true')
+
+    const early = { [W(2)]: { ...reports()[W(2)]!, at: min(60) } }
+    cleanup()
+    await chat({ chat: talk(), qaReports: early })
+    expect(order()).toEqual(['QA', 'antes', 'luego', 'después'])
+    cleanup()
+    await chat({ chat: talk(true), qaReports: early })
+    expect(order()).toEqual(['antes', 'luego', 'después'])
+    cleanup()
+    await chat({ chat: talk(), qaReports: { [W(2)]: { ...early[W(2)]!, entries: [] } } })
+    expect(order()).toEqual(['antes', 'luego', 'después'])
+  })
+
+  it('a failing run can be fixed and tested again', async () => {
+    const { api, user } = await chat({ chat: talk() })
+    const run = (): HTMLElement => document.querySelector<HTMLElement>('.qrun')!
+    let answer: (r: { ok: true } | { error: string }) => void = () => undefined
+    vi.mocked(api.qaApi.bug).mockImplementation(() => new Promise((r) => (answer = r)))
+    await user.click(inside(run(), 'Que lo arregle'))
+    await user.click(inside(run(), 'Que lo arregle'))
+    expect(vi.mocked(api.qaApi.bug).mock.calls).toEqual([[W(2), { to: 'agent', title: 'QA ha visto que esto falla. Arréglalo:', body: 'W3: Se compra desde el móvil\nEl aviso tapa el botón\n1. Pulsa Añadir\n2. Mira la cesta\n3. Sigue' }]])
+    await act(async () => answer({ error: 'El agente está cerrado' }))
+    expect(within(run()).getByRole('alert').textContent).toContain('El agente está cerrado')
+    await user.click(inside(run(), 'Que lo arregle'))
+    expect(within(run()).queryByRole('alert')).toBeNull()
+    await act(async () => answer({ ok: true }))
+    expect(within(run()).getByRole('status').textContent).toBe('Enviado al agente')
+    // The same in the list, until a newer run comes.
+    await user.click(screen.getByRole('button', { name: 'Ver todas las pruebas' }))
+    const listed = await screen.findByRole('region', { name: 'Ficha' })
+    expect(within(listed).getByText('Enviado al agente')).toBeTruthy()
+    vi.mocked(api.qaApi.report).mockImplementation(async (id) => (id === W(2) ? { ...reports()[W(2)]!, at: min(1) } : null))
+    await settle(3000)
+    expect(inside(region('Ficha'), 'Que lo arregle')).toBeTruthy()
+
+    // Tested again: it says so until the report is newer than the press.
+    await user.click(inside(region('Ficha'), 'Volver a probar'))
+    await settle()
+    expect(vi.mocked(api.qaApi.retest).mock.calls).toEqual([[W(2), null]])
+    expect(region('Ficha').querySelector('.qrun-h b')!.textContent).toBe('Probando…')
+    expect(inside(region('Ficha'), 'Probando…')).toHaveProperty('disabled', true)
+    vi.mocked(api.qaApi.report).mockImplementation(async (id) => (id === W(2) ? { ...reports()[W(2)]!, entries: ['W2', 'W3', 'W4', 'W5'].map((c) => pass(c)), at: Date.now() } : null))
+    await settle(3000)
+    await settle(3000)
+    expect(region('Ficha').querySelector('.qrun-h b')!.textContent).toBe('4 de 4 pasan')
+    expect(within(region('Ficha')).queryByRole('button', { name: 'Que lo arregle' })).toBeNull()
+    vi.mocked(api.qaApi.retest).mockResolvedValue({ error: 'Falta Node' })
+    await user.click(inside(region('Ficha'), 'Volver a probar'))
+    const alert = within(region('Ficha')).getByRole('alert')
+    expect(alert.textContent).toContain('Falta Node')
+    await user.click(inside(alert, 'Ver su QA'))
+    expect(screen.getByRole('button', { name: /^feat\/pf-2/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('the runs keep up', async () => {
+    const { api } = await list()
+    const ask = vi.mocked(api.qaApi.report)
+    let free = (): void => undefined
+    ask.mockClear()
+    ask.mockImplementation(async (id) => {
+      if (id === W(1)) throw new Error('no')
+      if (id === W(3)) await new Promise<void>((r) => (free = r))
+      return id === W(2) ? { ...reports()[W(2)]!, entries: [pass('W2')] } : (reports()[id] ?? null)
+    })
+    await settle(3000)
+    expect(ask).toHaveBeenCalledTimes(6)
+    expect(region('Ficha').querySelector('.qrun-h')!.textContent).toContain('1 de 4 pasan')
+    expect(runs()).toContain('Login')
+    // The next ask waits for the slow one, and for the window to be seen.
+    await settle(9000)
+    expect(ask).toHaveBeenCalledTimes(6)
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    await act(async () => free())
+    await settle(9000)
+    expect(ask).toHaveBeenCalledTimes(6)
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    await settle(3000)
+    expect(ask).toHaveBeenCalledTimes(12)
+  })
+
+  it('a first run shows in the conversation that is open', async () => {
+    const { api } = await chat({ chat: talk(), qaReports: {} })
+    expect(order()).toEqual(['antes', 'luego', 'después'])
+    vi.mocked(api.qaApi.report).mockResolvedValue({ ...reports()[W(2)]!, at: Date.now() })
+    await settle(3000)
+    expect(order()).toEqual(['antes', 'luego', 'después', 'QA'])
+  })
+})

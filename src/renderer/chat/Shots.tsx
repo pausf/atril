@@ -42,7 +42,7 @@ function Thumb({ of, src, name, onNear, onBroken, onOpen }: { of: string; src: s
 }
 
 /** W1508: one capture, large, over everything. A button at its end keeps the focus: `disabled` would drop it, and Escape with it. */
-function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined)[]; at: number; onMove: (at: number) => void; onClose: () => void }) {
+export function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined)[]; at: number; onMove: (at: number) => void; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)

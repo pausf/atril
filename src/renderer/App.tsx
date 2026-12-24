@@ -217,6 +217,8 @@ function Shell() {
   /** The palette's starting query; null while it is closed. */
   const [palette, setPalette] = useState<string | null>(null)
   const quickBusy = useRef(false)
+  /** W113: the work whose QA a notice asked for. */
+  const [qaStart, setQaStart] = useState<{ id: string } | null>(null)
   const [qaPending, setQaPending] = useState<Record<string, QaPending>>({})
 
   useEffect(() => {
@@ -355,7 +357,14 @@ function Shell() {
 
   const go = (s: Screen): void => {
     setOpenUrl(null)
+    setQaStart(null)
     setScreen(s)
+  }
+
+  /** One work's QA, or all the tests. */
+  const showQa = (id: string | null): void => {
+    setQaStart(id === null ? null : { id })
+    setScreen('qa')
   }
 
   // V6: only what the latest listing (or the workspace list) still holds can be opened.
@@ -367,8 +376,7 @@ function Shell() {
     if (to.kind !== 'mr') {
       if (!workspaces.some((w) => w.id === to.id)) return t('That workspace is gone')
       if (to.kind === 'qa') {
-        setSelected(to.id)
-        setScreen('qa')
+        showQa(to.id)
         return null
       }
       openWorkspace(to.id)
@@ -574,6 +582,7 @@ function Shell() {
                   <CodeLinks.Provider value={codeLinks}>
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
+                    qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa }}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
                     away={
@@ -622,7 +631,7 @@ function Shell() {
           {screen === 'tasks' && <Inbox inbox={inbox} onStart={(i, alt) => void beginStart(i, alt)} startError={startError} onOpenWorkspace={openWorkspace} onNewTask={() => setDialog('task')} />}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} selected={selected} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={openWorkspace} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (

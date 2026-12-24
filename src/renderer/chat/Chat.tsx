@@ -1,9 +1,11 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { Markdown, pace } from './Markdown'
+import { QaRun } from '../qa/QaRun'
+import { useReports, type Pending } from '../qa/useReports'
 import { Named, Shots } from './Shots'
 
 /** W1474: what the composer just sent, until the transcript has it. */
@@ -109,7 +111,13 @@ function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
 }
 
 /** W1467: a work's conversation, followed while it is on screen. */
-export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: string; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
+export interface ChatQa extends Pending {
+  onAll: () => void
+  onWork: (id: string) => void
+}
+const NO_QA: Pending = { pending: {}, setPending: () => undefined }
+
+export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -266,6 +274,23 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
     }
   }, [sent, messages, before, onLanded, toEnd, settle])
 
+  // W1513: the run goes where it happened: after the last message said before its time.
+  const report = useReports(qa ? [id] : [], qa ?? NO_QA)[id]
+  const tested = qa && report && report.entries.length > 0 ? report : null
+  let runAt: number | null = null
+  if (tested && messages) {
+    const i = messages.findLastIndex((m) => Date.parse(m.at) <= tested.at)
+    if (i >= 0 || before === null) runAt = i
+  }
+  const run = qa && tested && (
+    <QaRun key="run" id={id} report={tested} {...qa}>
+      <span className="qa-sp" />
+      <button type="button" className="btn" onClick={qa.onAll}>
+        {t('See all the tests')}
+      </button>
+    </QaRun>
+  )
+
   const [, tick] = useState(0)
   useEffect(() => {
     const left = sent.map((s) => s.at + LATE_MS - Date.now()).filter((ms) => ms > 0)
@@ -310,7 +335,13 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {messages?.map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)}
+              {runAt === -1 && run}
+              {messages?.map((m, i) => (
+                <Fragment key={m.id}>
+                  <Message of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />
+                  {runAt === i && run}
+                </Fragment>
+              ))}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}
