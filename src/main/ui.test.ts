@@ -45,6 +45,16 @@ describe('ui store', () => {
     await patchUi({ theme: 'dark' })
     expect((await readUi()).assumedOk).toEqual({ 'add-x\nQ one': true, 'add-y\nQ two': true })
   })
+  it('reviewed commits merge per work', async () => {
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(64)]
+    await patchUi({ reviewed: { aaaaaaa1: a } })
+    await patchUi({ reviewed: { aaaaaaa2: b, short: 'a'.repeat(39), long: 'a'.repeat(65), upper: 'A'.repeat(40), num: 7 } })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).reviewed).toEqual({ aaaaaaa1: a, aaaaaaa2: b })
+    await patchUi({ reviewed: { aaaaaaa1: 'c'.repeat(40) } })
+    await patchUi({ reviewed: 'x' })
+    expect((await readUi()).reviewed).toEqual({ aaaaaaa1: 'c'.repeat(40), aaaaaaa2: b })
+  })
   it('keeps the palette and reads an unknown one as the original', async () => {
     await patchUi({ palette: 'grafito' })
     expect((await readUi()).palette).toBe('grafito')

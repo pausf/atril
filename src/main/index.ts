@@ -818,6 +818,7 @@ app.whenReady().then(async () => {
   })
   const report = createReport({ find: (id) => flowWorkspace(id, run), base: (ws) => workBase(ws, run), run, write: (text) => clipboard.writeText(text) })
   ipcMain.handle('atril:flow:report', (_e, id: unknown) => report.copy(String(id)))
+  ipcMain.handle('atril:flow:review', (_e, id: unknown) => report.review(String(id)))
   const toJira = createToJira({ find: (id) => flowWorkspace(id, run), creds: savedJira })
   ipcMain.handle('atril:flow:toJira', (_e, id: unknown) => toJira.publish(String(id)))
   ipcMain.handle('atril:flow:tests', (_e, id: unknown) => (typeof id === 'string' ? redGreen.tests(id, run) : null))

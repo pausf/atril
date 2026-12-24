@@ -1042,6 +1042,34 @@ export type NewTests = { files: NewTest[] } | { error: string; detail: string }
 /** W1131: the work's open MR and whether its description has a «Demo» video; null without one. */
 export type ProofVideo = { url: string; forge: ForgeId; video: boolean } | { error: string; detail: string; fix?: NetFix | 'recheck' } | null
 
+/** W1441: a criterion of the change, with its `Proof:` lines. */
+export interface ReviewCriterion {
+  id: string
+  text: string
+  tests: string[]
+}
+/** W1441: a box of the checklist seen as a part of what was promised. */
+export interface ReviewPoint {
+  text: string
+  closed: boolean
+  proof?: BoxProof
+  criteria: ReviewCriterion[]
+}
+export interface WorkReview {
+  change: string
+  /** The change folder is gone: it was read from the commit that deleted it (W1442). */
+  landed: boolean
+  /** The full commit id «Aceptar» remembers. */
+  head: string
+  /** Paths not committed. */
+  dirty: number
+  points: ReviewPoint[]
+  /** Criteria no box names. */
+  loose: ReviewCriterion[]
+  /** The text of proposal.md. */
+  doc: string
+}
+
 export interface FlowDocs {
   change: string
   files: FlowDoc[]
@@ -1147,6 +1175,8 @@ export interface FlowApi {
   boxDiff(workspaceId: string, index: number, path: string): Promise<string>
   /** W1041: main builds the work report and writes the clipboard; the window never receives the text. */
   report(workspaceId: string): Promise<{ copied: true } | { error: string; detail?: string }>
+  /** W1443: what the work promised and proved; null when there is nothing to review. */
+  review(workspaceId: string): Promise<WorkReview | null>
   /** F56: posts the contract as a comment on the work's Jira task, or updates the one it posted. */
   toJira(workspaceId: string): Promise<ToJiraResult>
   /** W1124: new test files and whether the agent's runs showed them red, then green; null outside the flow. */
@@ -1216,6 +1246,8 @@ export interface UiState {
   bigDismissed?: Record<string, number>
   /** W852/W854: `<change>\n<question>` of each «(assumed)» decision the person reviewed; merges key by key. */
   assumedOk?: Record<string, true>
+  /** W1447: per work, the commit the person accepted on «Por revisar»; merges key by key. */
+  reviewed?: Record<string, string>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */

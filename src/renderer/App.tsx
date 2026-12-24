@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
+import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
 import { Ajustes, type Reveal } from './settings/Ajustes'
 import { Inbox, useInbox } from './inbox/Inbox'
@@ -527,6 +528,7 @@ function Shell() {
                     away={
                       away && selectedWs && away.id === selectedWs.id ? <AwayCard ws={selectedWs} summary={away.summary} onDone={() => setAway(null)} /> : null
                     }
+                    review={selectedWs && <ReviewCard key={`review:${selectedWs.id}`} ws={selectedWs} flow={flow} />}
                     big={bigBox && selected ? <BigCode key={bigBox.index} workspaceId={selected} box={bigBox} tick={boxes.tick} start={big?.file} onClose={() => setBig(null)} /> : null}
                     switcher={
                       <>

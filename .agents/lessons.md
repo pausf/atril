@@ -1438,3 +1438,15 @@ Class: nit · rare · sticks
 A test that asserts something is NOT called after a state change lets React's effects run first (`await act(async () => undefined)`): the screen
 changes before the effect that unsubscribes, and under load the difference shows.
 Check: src/renderer/setup.test.ts «signing in ticks its step on the way back»
+
+## 2026-12-24 · to-review · 6→6
+Class: should-fix · always · sticks
+Two siblings with the same React `key` (the work's id) leave an orphan copy on screen when one of them goes. A keyed element passed as a prop
+lands among the siblings of the place that shows it: prefix its key.
+Check: src/renderer/review.test.ts «a waiting work keeps it folded and other states have no card»
+
+## 2026-12-24 · to-review · 6→6
+Class: should-fix · sometimes · sticks
+A new block above the terminal is measured at 640 px high with every other block that can show beside it: rules read from the CSS were green while the
+composer sat 60 px outside the window.
+Check: src/renderer/review.test.ts «the card leaves the terminal its room»

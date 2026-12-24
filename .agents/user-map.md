@@ -129,6 +129,7 @@ Selectors: `getByRole('button', { name: '＋ Nuevo trabajo' })`, `getByRole('but
 ## Work view
 
 - Centre: branch title, switcher (Uno / Todos, focus button, panel button), terminal pane (`[data-tour="terminal"]`, xterm, read-only), composer below.
+- «Por revisar» (`.review`, above the terminal): on a finished work, one row per part (`.review-points > li`) with its proof, unfolding to its criteria; «Aceptar», «Devolver…» (text box «Qué falta»). On a waiting work with every part closed it is folded: «Ver las partes».
 - Libretto panel (`aside#flow-panel`, `.col.right`): `h2` + tablist «Panel derecho» with tabs `#tab-libretto` («Libretto») and `#tab-activity` («Actividad»); steps group «Pasos de Libretto» (`[data-tour="stages"]`: Entrada, Spec, Plan, Construir, Revisar, Aterrizar; Spec and Plan open the document modal); checklist `[data-tour="flow-checklist"]` («Casillas»); subagents list `[data-tour="flow-subagents"]`; «Copiar informe»; «Publicar en {KEY}» (works with a Jira task: the contract as one comment on it); «Ver en Libretto»; big-branch warning with «Separar en MRs encadenadas» / «Dejarla así». Under each done box, once «✓ {n} casillas hechas» is open: `.fx-ev` «Prueba: …» and «Mutación: …».
 - Activity tab: list «Actividad del agente, lo más reciente primero» (`.feed`).
 - Focus mode (`CmdOrCtrl+Shift+F`, snapshot `focus`): sidebar hidden, bar with «Modo foco», jump button `.nx.agent`, `.back` «Volver a {branch}», `.exit` «Salir del foco».

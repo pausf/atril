@@ -1,8 +1,9 @@
-import type { FlowBox } from '../../preload/api'
+import type { FlowBox, WorkReview } from '../../preload/api'
 import { t } from '../lang'
 import type { Runner } from '../run'
 import { boxRanges } from './boxes'
 import { readDocs } from './document'
+import { readReview } from './review'
 
 export interface Commit {
   sha: string
@@ -109,9 +110,18 @@ export function createReport(o: {
   base: (ws: { path: string; baseCommit: string; baseRef?: string }) => Promise<string>
   run: Runner
   write: (text: string) => void
-}): { copy(id: string): Promise<ReportAnswer> } {
+}): { copy(id: string): Promise<ReportAnswer>; review(id: string): Promise<WorkReview | null> } {
   const fail = (detail: string): ReportAnswer => ({ error: t('I could not copy the report.'), detail })
   return {
+    /** W1443: nothing to review and nothing readable look the same: no card. */
+    review: async (id) => {
+      try {
+        const ws = await o.find(id)
+        return ws ? await readReview(ws.path, await o.base(ws), o.run) : null
+      } catch {
+        return null
+      }
+    },
     copy: async (id) => {
       try {
         const ws = await o.find(id)

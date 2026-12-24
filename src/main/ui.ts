@@ -32,6 +32,10 @@ function clean(raw: unknown): UiState {
   if (typeof r['assumedOk'] === 'object' && r['assumedOk'] !== null) {
     for (const [k, v] of Object.entries(r['assumedOk'])) if (k !== '' && v === true) ok[k] = true
   }
+  const reviewed: Record<string, string> = {}
+  if (typeof r['reviewed'] === 'object' && r['reviewed'] !== null) {
+    for (const [k, v] of Object.entries(r['reviewed'])) if (typeof v === 'string' && /^[0-9a-f]{40,64}$/.test(v)) reviewed[k] = v
+  }
   const last = crashLast(r['crashLast'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
@@ -44,6 +48,7 @@ function clean(raw: unknown): UiState {
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] !== '' ? { librettoRepo: r['librettoRepo'] } : {}),
     ...(Object.keys(big).length > 0 ? { bigDismissed: big } : {}),
     ...(Object.keys(ok).length > 0 ? { assumedOk: ok } : {}),
+    ...(Object.keys(reviewed).length > 0 ? { reviewed } : {}),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {})
   }
@@ -60,7 +65,7 @@ export async function readUi(): Promise<UiState> {
 // Patches are serialised: two quick fold clicks must not overwrite each other.
 let queue: Promise<unknown> = Promise.resolve()
 
-/** `folded`, `bigDismissed` and `assumedOk` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
+/** `folded`, `bigDismissed`, `assumedOk` and `reviewed` merge key by key; every other field replaces. Unknown or invalid fields are dropped. */
 export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
@@ -71,6 +76,8 @@ export function patchUi(patch: unknown): Promise<UiState> {
     if (Object.keys(big).length > 0) p.bigDismissed = big
     const ok = { ...current.assumedOk, ...clean({ assumedOk: (patch as { assumedOk?: unknown } | null)?.assumedOk }).assumedOk }
     if (Object.keys(ok).length > 0) p.assumedOk = ok
+    const reviewed = { ...current.reviewed, ...clean({ reviewed: (patch as { reviewed?: unknown } | null)?.reviewed }).reviewed }
+    if (Object.keys(reviewed).length > 0) p.reviewed = reviewed
     await mkdir(atrilHome(), { recursive: true })
     const tmp = `${file()}.tmp`
     await writeFile(tmp, JSON.stringify(p, null, 2))

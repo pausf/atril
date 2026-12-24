@@ -1403,7 +1403,8 @@ kbd {
   gap: 8px;
   align-items: flex-end;
 }
-.composer textarea {
+.composer textarea,
+.review-back textarea {
   flex: 1;
   min-width: 0;
   resize: vertical;
@@ -1415,7 +1416,8 @@ kbd {
   border-radius: 8px;
   padding: 6px 8px;
 }
-.composer textarea:focus-visible {
+.composer textarea:focus-visible,
+.review-back textarea:focus-visible {
   outline: 2px solid var(--you);
   outline-offset: -1px;
 }
@@ -6142,6 +6144,98 @@ button.skct[aria-pressed='true'] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* W1444: what a finished work promised and proved. */
+.review {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r);
+  background: var(--card);
+  font-size: 12.5px;
+  max-height: 45vh;
+  overflow-y: auto;
+  flex-shrink: 1;
+  min-height: 64px;
+}
+/* W1449: the terminal's 180 px (W337) and its header come first; two cards share what is left. */
+.review ~ .panes {
+  min-height: 216px;
+}
+.away:has(~ .review) {
+  max-height: 15vh;
+}
+@media (max-height: 760px) {
+  .away:has(~ .review),
+  .review.waiting {
+    display: none;
+  }
+}
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.review-head b {
+  font-size: 13.5px;
+}
+.review-head .sp {
+  flex: 1;
+}
+.review ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.review summary {
+  cursor: pointer;
+}
+.review-points > li {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.review-text {
+  font-weight: 600;
+}
+.review-proof {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.review details[open] .review-proof {
+  -webkit-line-clamp: none;
+}
+.review-points > .bare .review-proof {
+  color: var(--bad-text);
+}
+.review-points p {
+  margin: 4px 0 0;
+  color: var(--sub);
+}
+.review-criteria li {
+  margin-bottom: 4px;
+}
+.review-criteria code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.review-more {
+  margin-top: 6px;
+}
+.review-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.review-back textarea:not(:disabled) {
+  flex: 1 1 100%;
 }
 .away-now {
   display: flex;
