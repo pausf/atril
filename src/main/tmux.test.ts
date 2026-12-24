@@ -101,9 +101,11 @@ describe('tmux', () => {
       await tmux.newSession('lb', cwd, ['sh', '-c', 'command -v libretto > agent.txt; exec sleep 300'])
       await tmux.splitCommand('lb', cwd, ['sh', '-c', 'command -v libretto > split.txt; exec sleep 300'])
       const read = async (f: string): Promise<string> => {
-        const until = Date.now() + 3000
-        while (!existsSync(join(cwd, f)) && Date.now() < until) await new Promise((ok) => setTimeout(ok, 50))
-        return readFileSync(join(cwd, f), 'utf8').trim()
+        const until = Date.now() + 10_000
+        const said = (): string => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8').trim() : '')
+        // The shell makes the file before it writes in it.
+        while (said() === '' && Date.now() < until) await new Promise((ok) => setTimeout(ok, 50))
+        return said()
       }
       expect(await read('agent.txt')).toBe(join(bundled, 'libretto'))
       expect(await read('split.txt')).toBe(join(bundled, 'libretto'))

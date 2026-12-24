@@ -1565,3 +1565,8 @@ Check: src/renderer/screens.test.ts «every screen shares one width and left edg
 Class: blocks · sometimes · sticks
 Nine amended criteria were written as notes («X becomes Y»); landing replaces the whole criterion, so each would have erased the text it meant to correct.
 Check: scripts/land.test.ts «a criterion that mentions the word is new, a marked one replaces»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
