@@ -28,20 +28,11 @@ export function SpendCard({ works, onOpen }: { works: WorkspaceView[]; onOpen: (
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      button.current?.focus()
-    }
     const onDown = (e: MouseEvent): void => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onDown)
-    }
+    return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
   if (!spend) return null
@@ -80,12 +71,20 @@ export function SpendCard({ works, onOpen }: { works: WorkspaceView[]; onOpen: (
     </li>
   )
   return (
-    <span className="spend" ref={root}>
+    <span
+      className="spend"
+      ref={root}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return
+        setOpen(false)
+        button.current?.focus()
+      }}
+    >
       <button ref={button} type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => (setSpan('today'), setOpen(!open))}>
         {t('Today {n} tokens', { n: short(total(spend.today)) })}
       </button>
       {open && (
-        <div className="spend-card" role="dialog" aria-label={t('What the tokens went on')}>
+        <div className="spend-card" role="dialog" tabIndex={-1} aria-label={t('What the tokens went on')}>
           <div className="seg" role="group" aria-label={t('Period')}>
             <button type="button" aria-pressed={span === 'today'} onClick={() => setSpan('today')}>
               {t('Today@@spend')}

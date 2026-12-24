@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCost, dayOf } from './cost'
-import { spendOf } from './spend'
+import { serveSpend, spendOf } from './spend'
 import { cleanTmp, tmp } from './test-helpers'
 
 interface U { input?: number; output?: number; write?: number; read?: number }
@@ -80,6 +80,15 @@ describe('spending', () => {
     expect(week).toMatchObject({ reread: 350, fresh: 160, written: 1040, unpriced: true })
     expect(week.usd).toBeCloseTo(1.0004 + 0.02 + 0.00001, 9)
     expect(week.works).toEqual([{ id: 'aaaaaaa1', name: 'feat/aaaaaaa1', tokens: 1100 }, { name: 'add-x', tokens: 300 }, { name: 'feat/plain', tokens: 60 }, { id: 'aaaaaaa2', name: 'Export orders', tokens: 50 }, { name: 'add-x', tokens: 40 }])
+
+    // What the window asks, at the clock of now.
+    const told = new Map<string, (e: unknown, id?: unknown) => unknown>()
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+    serveSpend({ handle: (name: string, fn: never) => void told.set(name, fn) } as never, createCost({ emit: () => {} }))
+    expect(await told.get('atril:cost:spend')!(null)).toEqual({ today, week })
+    expect(await told.get('atril:cost:get')!(null, 'aaaaaaa2')).toMatchObject({ tokens: 50 })
+    expect(await told.get('atril:cost:context')!(null, 'nobody')).toBeNull()
+    vi.useRealTimers()
 
     writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [] }))
     writeFileSync(join(home, 'history.jsonl'), '')

@@ -119,3 +119,14 @@ None.
 ## Checklist
 
 - [ ] the strip says what is left and its card what the tokens went on · Closes: W1516, W1517, W1518, W1519, W1520, W1521, W1153
+
+## Review findings
+
+One cold reviewer, 2026-12-24: every cited proof passed; 1 should-fix and 3 nits.
+
+- A turn cut short leaves a message with no tokens and no model, and the card then said that a model was missing from the
+  money. Fixed: nothing used costs nothing.
+- Escape said to the palette also closed the card. Fixed: only the card's own Escape closes it.
+- Neither the refill text hidden at little width nor the window's question had a test. Both have one now.
+- Found, not fixed: a conversation of a closed work resumed by hand inside another work counts twice in the 7 days, because the
+  history keeps the sums and not the messages. ponytail: keep the transcript's path in the history line if it is ever seen.

@@ -622,6 +622,9 @@ a:focus-visible,
   font-size: 13px;
   color: var(--text);
 }
+.spend-card:focus {
+  outline: none;
+}
 .spend-card .seg {
   align-self: flex-start;
 }

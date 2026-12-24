@@ -71,6 +71,9 @@ describe('footer', () => {
     expect(await said(74, 75)).toEqual([['26', 'quota', 'Queda 26 %'], ['25', 'quota low', 'Solo queda 25 %']])
     expect(await said(89, 90)).toEqual([['11', 'quota low', 'Solo queda 11 %'], ['10', 'quota bad', '¡Queda 10 %!']])
     expect(await said(104, 0)).toEqual([['0', 'quota bad', '¡Queda 0 %!'], ['100', 'quota', 'Queda 100 %']])
+    // With little width the refill stays in the title alone.
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    expect(css).toMatch(/@media \(max-width: 1100px\) \{\s*\.quota small \{\s*display: none;/)
     expect((await strip(1, 1, [null, at(25, 9)])).map((x) => x[4])).toEqual([undefined, 'se recarga mañana 09:00'])
   })
 
@@ -116,6 +119,18 @@ describe('footer', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(button)
     await user.click(document.body)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Escape said to something else, such as the palette on top, is not for the card.
+    await user.click(button)
+    await user.click(within(screen.getByRole('dialog')).getByText('Por tarea'))
+    const other = document.body.appendChild(document.createElement('input'))
+    act(() => other.focus())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeNull()
+    other.remove()
+    await user.click(within(screen.getByRole('dialog')).getByText('Por tarea'))
+    await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
 
     // Read on opening and every minute; nothing used says so.

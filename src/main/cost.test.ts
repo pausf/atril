@@ -98,6 +98,12 @@ describe('cost', () => {
     writeFileSync(join(home, 'transcripts', 's2'), lone)
     expect(await costs.forSession('s2')).toMatchObject({ tokens: 10, usd: null, unpriced: ['claude-next-9'] })
 
+    // A turn cut short leaves a line of no model and no tokens: nothing is missing from the money.
+    const cut = join(dir, 'cut.jsonl')
+    writeFileSync(cut, line('c1', 'claude-opus-5-6', { input: 1_000_000 }) + line('c2', '<synthetic>', {}))
+    writeFileSync(join(home, 'transcripts', 'cut'), cut)
+    expect(await costs.forSession('cut')).toMatchObject({ tokens: 1_000_000, usd: 4, unpriced: [] })
+
     // The two newest, at their own price and cache read.
     for (const [model, usd] of [['claude-opus-5-6', 24.2], ['claude-sonnet-5-6', 12.1]] as const) {
       const file = join(dir, `${model}.jsonl`)

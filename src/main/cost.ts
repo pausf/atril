@@ -61,6 +61,8 @@ function take(work: Work, text: string): void {
 
 /** At API prices; null when the model has none. */
 function usdOf(model: string, u: Usage): number | null {
+  // A turn cut short leaves a `<synthetic>` message with nothing in it.
+  if (u.input + u.output + u.cacheWrite + u.cacheRead === 0) return 0
   const base = priceOf(model)
   if (!base) return null
   const p = base.long && u.input + u.cacheWrite + u.cacheRead > LONG_PROMPT ? base.long : base
