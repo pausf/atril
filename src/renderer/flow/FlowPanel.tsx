@@ -143,7 +143,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
 
   return (
     <aside className="col right" id="flow-panel" data-tour="flow">
-      <h2 className="sr-only">{TABS.find((x) => x.id === tab)?.title}</h2>
+      <h2 className="sr-only">{TABS.find((x) => x.id === tab)!.title}</h2>
       <div className="tabs" role="tablist" aria-label={t('Right panel')} onKeyDown={onTabKey}>
         {TABS.map((x) => (
           <button
