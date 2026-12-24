@@ -1508,5 +1508,7 @@ export const ES: Record<string, string> = {
   'when its turn ends': 'cuando acabe su turno',
   'You@@speaker': 'Tú',
   'The agent': 'El agente',
-  'step {n} of {total}': 'paso {n} de {total}'
+  'step {n} of {total}': 'paso {n} de {total}',
+  'Skip animation': 'Saltar animación',
+  'It has finished': 'Ha terminado'
 }
