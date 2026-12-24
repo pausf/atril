@@ -1,6 +1,6 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { RunResult, Runner } from '../run'
 import { createPlugins } from './plugins'
@@ -167,5 +167,83 @@ describe('plugins', () => {
     expect(calls).toHaveLength(n)
     const fail = setup(() => ({ code: 1, stdout: '', stderr: 'no Terminal\nmore' }))
     expect(await fail.plugins.terminal(req)).toEqual({ error: 'no Terminal' })
+  })
+
+  it('what a plugin brings is read only from this Mac', async () => {
+    const root = tmp()
+    const put = (rel: string, text: string | object = '', base = root): void => {
+      mkdirSync(dirname(join(base, rel)), { recursive: true })
+      writeFileSync(join(base, rel), typeof text === 'string' ? text : JSON.stringify(text))
+    }
+    const card = { description: 'd', version: '1', category: 'x', strict: false }
+    const entries: Record<string, unknown>[] = [
+      { ...card, name: 'solo', source: './p/solo', author: { name: 'Ana' }, homepage: 'https://acme.dev/solo' },
+      { name: 'declarado', source: './p/declarado', skills: ['./otras', './otras/uno', './skills/uno'], commands: './mas/ir.md', agents: ['./gente'], author: 'Luis', homepage: 'http://acme.dev' },
+      { name: 'suyo', source: './p/suyo' },
+      { name: 'tapado', source: './p/tapado' },
+      { name: 'raro', source: './p/solo', loQueSea: 1 },
+      { name: 'raro-dentro', source: './p/raro-dentro' },
+      { name: 'fuera', source: '../fuera' },
+      { name: 'enlace', source: './p/enlace' },
+      { name: 'remoto', source: { source: 'github', repo: 'a/b' }, homepage: 'https://acme.dev/remoto' },
+      { name: 'no-esta', source: './p/no-esta' },
+      { name: 'sale', source: './p/solo', skills: ['../../../fuera'] },
+      { name: 'mapa', source: './p/solo', commands: { ir: { content: 'x' } } },
+      { name: 'roto', source: './p/roto' },
+      { name: 'ya', source: './p/solo' },
+      'basura' as never
+    ]
+    for (const n of ['hooks', 'bin', 'monitors']) entries.push({ name: n, source: `./p/${n}` })
+    for (const n of ['mcp', 'lsp']) entries.push({ name: n, source: `./p/${n}` })
+    put('.claude-plugin/marketplace.json', { name: 'mk', plugins: entries })
+    for (const f of ['skills/uno/SKILL.md', 'skills/dos/SKILL.md', 'skills/sin/LEEME.md', 'skills/suelto.md', 'commands/ir.md', 'commands/nota.txt']) put(`p/solo/${f}`)
+    put('p/solo/.claude-plugin/plugin.json', { name: 'solo', $schema: 'x', keywords: [], outputStyles: './estilos' })
+    for (const f of ['skills/uno/SKILL.md', 'otras/uno/SKILL.md', 'otras/dos/SKILL.md', 'mas/ir.md', 'gente/ana.md', 'gente/leo.md']) put(`p/declarado/${f}`)
+    put('p/suyo/.claude-plugin/plugin.json', { commands: ['./extra/'] })
+    put('p/suyo/extra/a.md')
+    put('p/tapado/skills/a/SKILL.md', '---\nname: a\nhooks:\n  Stop: []\n---\n')
+    put('p/raro-dentro/.claude-plugin/plugin.json', { mcpServers: {} })
+    put('p/roto/.claude-plugin/plugin.json', '{')
+    const real = tmp()
+    put('skills/a/SKILL.md', '', real)
+    symlinkSync(real, join(root, 'p/enlace'))
+    for (const n of ['hooks', 'bin', 'monitors']) put(`p/${n}/${n}/x`)
+    for (const n of ['mcp', 'lsp']) put(`p/${n}/.${n}.json`)
+
+    const names = entries.flatMap((e) => (typeof e === 'object' ? [e['name'] as string] : []))
+    const reply = { installed: [{ pluginId: 'ya@mk', scope: 'user' }], available: [...names, 'nadie'].map((n) => ({ pluginId: `${n}@mk` })) }
+    const { plugins } = setup(() => ok(reply))
+    const known = (json: unknown): void => put('plugins/known_marketplaces.json', json as object, process.env['ATRIL_CLAUDE_DIR'])
+    const read = async () => {
+      const r = await plugins.catalog()
+      if (!('catalog' in r)) throw new Error(r.error)
+      return Object.fromEntries(r.catalog.available.map(({ name, brings, by, page }) => [name, { brings, by, page }]))
+    }
+    const says = (skills: number, commands: number, agents: number, runs: boolean) => ({ skills, commands, agents, runs })
+    known({ mk: { installLocation: root }, otra: null, vacia: { installLocation: join(root, 'nada') } })
+    const got = await read()
+    expect(got['solo']).toEqual({ brings: says(2, 1, 0, false), by: 'Ana', page: 'https://acme.dev/solo' })
+    // Each file once, whatever declares it; `http:` is not a page.
+    expect(got['declarado']).toEqual({ brings: says(3, 1, 2, false), by: 'Luis', page: undefined })
+    expect(got['suyo']!.brings).toEqual(says(0, 1, 0, false))
+    // What runs: a folder, a file, a key that is not known, or a skill with hooks of its own.
+    for (const n of ['hooks', 'bin', 'monitors', 'mcp', 'lsp', 'raro-dentro']) expect([n, got[n]!.brings]).toEqual([n, says(0, 0, 0, true)])
+    expect(got['raro']!.brings).toEqual(says(2, 1, 0, true))
+    expect(got['tapado']!.brings).toEqual(says(1, 0, 0, true))
+    // Unknown rather than guessed.
+    for (const n of ['fuera', 'enlace', 'no-esta', 'sale', 'mapa', 'roto', 'remoto', 'nadie', 'ya']) expect([n, got[n]!.brings]).toEqual([n, undefined])
+    expect(got['remoto']!.page).toBe('https://acme.dev/remoto')
+
+    // Nothing unreadable fails the catalog.
+    for (const bad of ['{', '[]', '{"mk":{"installLocation":7}}']) {
+      known(bad)
+      expect((await read())['solo']).toEqual({ brings: undefined, by: undefined, page: undefined })
+    }
+    known({ mk: { installLocation: root } })
+    put('.claude-plugin/marketplace.json', '{"plugins":{}}')
+    expect((await read())['solo']!.brings).toBeUndefined()
+    // A marketplace with its own root for sources: the folder is not guessed.
+    put('.claude-plugin/marketplace.json', { metadata: { pluginRoot: './otra' }, plugins: entries })
+    expect((await read())['solo']!.brings).toBeUndefined()
   })
 })

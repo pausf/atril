@@ -857,7 +857,7 @@ describe('skills editor', () => {
     expect(window.atril.skills.catalog).toHaveBeenCalledWith('shop-web')
 
     // Not-installed plugins as cards, each with name, marketplace, description and «Instalar».
-    expect(within(s).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['releaseacmeEscribe el changelogInstalar', 'lintotrosPasa el linterInstalar'])
+    expect(within(s).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['releaseacmeEscribe el changelogHasta instalarlo no puedo ver qué trae.Instalar', 'lintotrosPasa el linterHasta instalarlo no puedo ver qué trae.Instalar'])
 
     // The screen's search filters by name or description.
     const search = within(s).getByRole('searchbox')

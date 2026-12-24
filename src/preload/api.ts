@@ -1529,7 +1529,17 @@ export interface SkillCreate {
 /** K27: what `claude plugin list --available --json` says, reduced to the fields Atril reads. */
 export interface PluginCatalog {
   installed: { pluginId: string; scope: string; projectPath?: string }[]
-  available: { pluginId: string; name: string; marketplace: string; description?: string; version?: string }[]
+  available: {
+    pluginId: string
+    name: string
+    marketplace: string
+    description?: string
+    version?: string
+    /** K53: only when this Mac already holds the plugin's folder; `runs`: it can start programs. */
+    brings?: { skills: number; commands: number; agents: number; runs: boolean }
+    by?: string
+    page?: string
+  }[]
 }
 /** K28/K31 */
 export interface PluginRequest {

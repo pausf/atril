@@ -90,16 +90,13 @@ Selectors:
 ## Skills (`skills`)
 
 Reach: rail click, palette «Skills».
-- Header with «Nueva skill», «Actualizar»; search «Buscar por nombre o descripción…», filter group «Filtro» (Todas / Activas / Apagadas), order group «Orden» (Recientes / Nombre), «Repo del proyecto» select.
-- Summary counters group «Resumen» (tokens, Choques, Sin usar en 30 días).
-- Groups «Personal», «Proyecto ({repo})», «Plugins» (switch «Activo», «Añadir plugin»).
-- Click a skill row: detail aside (state radiogroup «Estado», «Editar», «Guardar», usage bars «Uso · últimos 14 días»).
-- Snapshot views `skills-estado`, `skills-editor`, `skills-plugins`, `skills-uso`.
-Selectors:
+
+- Two tabs, «Instaladas {n}» and «Por instalar {n}» (`getByRole('tab', …)`, ← →), one search for both, the repo picker.
+- «Instaladas»: kinds «Todo / Skills / Comandos», order, the four tiles, «Hay {n} que no usas.» (`getByRole('region', { name: 'Lo que no usas' })`: «Apagarlas», «Ver cuáles»), Libretto's eight phases as buttons, then the groups.
+- A row: `.skr` opens the detail; its switch is `getByRole('switch', { name: '/{name} activa' })`.
+- The detail (`.skd`): state, use, «Editar», «Duplicar» / «Hacer mi copia», «Borrar» (asks in place; then «Deshacer» for ten seconds).
+- «Por instalar»: one card per plugin with what it brings, «Instalar» and its scopes, «Ver su página»; «Añadir marketplace» at the end.
 - `getByRole('region', { name: 'Skills' })` (`.skills`), `.skg`, `.skr`, `.skd`
-- `getByRole('searchbox', { name: 'Buscar por nombre o descripción…' })`
-- `getByRole('group', { name: 'Resumen' })`, `getByRole('radiogroup', { name: 'Estado' })`
-- `getByRole('switch', { name: 'Activo' })`, `getByRole('button', { name: 'Añadir plugin' })`
 
 ## Ajustes (`settings`)
 
@@ -164,7 +161,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
 | Subagent log (`SubagentModal`) | Click a subagent (snapshot `subagent-log`) | log «Registro de {name}» |
 | QA: Cómo lo probó, Marcar como bug, Qué irá a la MR, captura grande | «Ver cómo», «Marcar como bug», «Publicar en la MR», thumbnail | «Pasar al agente del trabajo», «Crear en Jira», «Enviar {n} imágenes», «Cerrar» |
-| Skills: Nueva skill, Añadir plugin, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», «Añadir plugin», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Instalar», «Añadir», «Descartar», «Seguir editando» |
+| Skills: Nueva skill, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Cambiar», «Descartar», «Seguir editando» |
 | ¿Enviar los fallos a GitHub? (`Fallos`) | Ajustes «Fallos» switch (snapshot `ajustes-fallos`) | «Activar», «Cancelar» |
 | Herramientas que faltan (popover) | Red top-bar chip (`[data-tour="doctor"]`, snapshot `doctor`) | «Copiar», «Instalar», «Volver a comprobar» |
 
@@ -189,7 +186,7 @@ Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next
 
 Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
 - `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `skills` Skills; `settings` Ajustes.
-- `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` «Añadir plugin» dialog; `skills-uso` a skill's usage.
+- `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` the «Por instalar» tab; `skills-uso` a skill's usage.
 - `mr-score`, `mr-thread`, `mr-lens` MR screen with the first «Mías» row open (score, threads, Libretto drafts).
 - `tasks-board` Tareas with a fake board.
 - `settings-board` Ajustes with the Jira card and a picked board; `create-repo` Ajustes with «Crear repo» open; `ajustes-fallos` Ajustes with the failures consent dialog; `ajustes-harness` Ajustes with every healthy repo's Harness card open.

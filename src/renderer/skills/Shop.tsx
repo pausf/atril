@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PluginCatalog, PluginFailure } from '../../preload/api'
-import { useT } from '../ui'
+import { useT, type T } from '../ui'
 import { PluginProblem } from './PluginProblem'
 
 type Available = PluginCatalog['available'][number]
@@ -11,6 +11,16 @@ export const missingPlugins = (c: PluginCatalog): Available[] => {
   const have = new Set(c.installed.map((i) => i.pluginId))
   return c.available.filter((p) => !have.has(p.pluginId))
 }
+
+/** K32: «2 skills · 1 comando», what there is none of left out. */
+const pieces = (t: T, b: NonNullable<Available['brings']>): string =>
+  [
+    b.skills && (b.skills === 1 ? t('1 skill') : t('{n} skills', { n: b.skills })),
+    b.commands && (b.commands === 1 ? t('1 command') : t('{n} commands', { n: b.commands })),
+    b.agents && (b.agents === 1 ? t('1 agent') : t('{n} agents', { n: b.agents }))
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 /** K32: what is not installed, as cards; the scope is asked per install. */
 export function Shop({ catalog, failure, q, repo, busy, onRetry, install, addMarketplace }: {
@@ -34,8 +44,14 @@ export function Shop({ catalog, failure, q, repo, busy, onRetry, install, addMar
   const card = (p: Available) => (
     <li key={p.pluginId} className="skcard">
       <b>{p.name}</b>
-      <small>{p.marketplace}</small>
+      <small>{p.by ? `${p.by} · ${p.marketplace}` : p.marketplace}</small>
       {p.description && <p title={p.description}>{p.description}</p>}
+      <div className="skcard-b">
+        {p.brings && pieces(t, p.brings) && <span>{pieces(t, p.brings)}</span>}
+        <span className={p.brings?.runs ? 'runs' : undefined}>
+          {!p.brings ? t('Until you install it I cannot see what it brings.') : p.brings.runs ? t('It can run programs on your Mac') : t('Only instructions: it runs nothing on its own')}
+        </span>
+      </div>
       {picked === p.pluginId ? (
         <span className="skcard-scope">
           <button type="button" className="btn" autoFocus disabled={busy} onClick={() => install(p.pluginId, 'user')}>
@@ -48,9 +64,16 @@ export function Shop({ catalog, failure, q, repo, busy, onRetry, install, addMar
           )}
         </span>
       ) : (
-        <button type="button" className="btn" disabled={busy} aria-label={t('Install {name}', { name: p.name })} onClick={() => setPicked(p.pluginId)}>
-          {t('Install')}
-        </button>
+        <span className="skcard-do">
+          <button type="button" className="btn" disabled={busy} aria-label={t('Install {name}', { name: p.name })} onClick={() => setPicked(p.pluginId)}>
+            {t('Install')}
+          </button>
+          {p.page && (
+            <button type="button" className="skcard-page" aria-label={t('See the page of {name}', { name: p.name })} onClick={() => void window.atril.chat.open(p.page!)}>
+              {t('See its page')}
+            </button>
+          )}
+        </span>
       )}
     </li>
   )

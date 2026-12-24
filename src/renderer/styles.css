@@ -6161,9 +6161,37 @@ button.fx-bt {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
-.skcard > .btn,
+.skcard-b {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.skcard-b .runs {
+  color: var(--text);
+  font-weight: 600;
+}
+.skcard-do,
 .skcard-scope {
   margin-top: auto;
+}
+.skcard-do {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.skcard-page {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--sub);
+  font-size: 12px;
+  cursor: pointer;
+}
+.skcard-page:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 .skcard-scope {
   display: flex;

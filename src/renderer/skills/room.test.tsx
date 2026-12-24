@@ -373,4 +373,29 @@ describe('skills room', () => {
     const mute = await room([item('uno', 'personal', at)], { usage: vi.fn(async () => ({ error: 'x' })) })
     expect(within(mute.s).queryByRole('region', { name: 'Lo que no usas' })).toBeNull()
   })
+
+  it('a plugin says what it brings before installing', async () => {
+    const at = { marketplace: 'acme' }
+    const available = [
+      { ...at, pluginId: 'uno@acme', name: 'uno', by: 'Ana', page: 'https://acme.dev/uno', brings: { skills: 2, commands: 1, agents: 0, runs: false } },
+      { ...at, pluginId: 'dos@acme', name: 'dos', brings: { skills: 1, commands: 2, agents: 3, runs: true } },
+      { ...at, pluginId: 'tres@acme', name: 'tres', brings: { skills: 0, commands: 0, agents: 1, runs: true } },
+      { ...at, pluginId: 'cuatro@acme', name: 'cuatro' }
+    ]
+    const { user, s } = await room([item('uno', 'personal')], { catalog: vi.fn(async () => ({ catalog: { installed: [], available } })) })
+    await user.click(await within(s).findByRole('tab', { name: 'Por instalar 4' }))
+    const [uno, dos, tres, cuatro] = within(s).getAllByRole('listitem') as [HTMLElement, HTMLElement, HTMLElement, HTMLElement]
+    expect(uno.textContent).toContain('Ana · acme')
+    expect(uno.textContent).toContain('2 skills · 1 comando')
+    expect(uno.textContent).toContain('Solo son instrucciones: no ejecuta nada por su cuenta')
+    expect(dos.textContent).toContain('1 skill · 2 comandos · 3 agentes')
+    expect(dos.textContent).toContain('Puede ejecutar programas en tu Mac')
+    expect(dos.textContent).not.toContain(' · acme')
+    expect(tres.textContent).toContain('1 agente')
+    expect(tres.textContent).not.toMatch(/0|skill|comando/)
+    expect(cuatro.textContent).toContain('Hasta instalarlo no puedo ver qué trae.')
+    expect(within(s).getAllByRole('button', { name: /^Ver la página de/ })).toHaveLength(1)
+    await user.click(within(uno).getByRole('button', { name: 'Ver la página de uno' }))
+    expect(window.atril.chat.open).toHaveBeenLastCalledWith('https://acme.dev/uno')
+  })
 })
