@@ -1730,3 +1730,7 @@ Check: src/main/skills/trash.test.ts «a skill goes to the trash and comes back�
 Class: nit · always · sticks
 A tab needs its panel, a clause its line in the cited test, and what runs on launch a test of the launch.
 Check: src/renderer/skills/room.test.tsx «two views share one search»
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · rare · sticks
+A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
+Check: src/main/workspaces.test.ts «several works at once make their folders one after another»

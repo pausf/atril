@@ -172,6 +172,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | `CmdOrCtrl+Shift+P` | Pausar / Reanudar (Work menu) | pauses a working selected work or resumes a paused one |
 | `CmdOrCtrl+Return` | Siguiente | goes to the next work/task waiting for you (Work and Tasks screens) |
 | `CmdOrCtrl+Shift+F` | Modo foco | toggles focus mode |
+| `CmdOrCtrl+E` | Código del trabajo | opens the panel on «Código», with the files the work changed |
 | `CmdOrCtrl+Shift+E` | Ampliar código | enlarges the code of the current box |
 | `CmdOrCtrl+Shift+A` | Todos los agentes | toggles the all-agents overview |
 | `CmdOrCtrl+Alt+Left` | Atrás | leaves focus mode back to the previous work |
