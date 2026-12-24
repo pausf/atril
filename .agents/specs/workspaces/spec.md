@@ -740,6 +740,11 @@ One rule says when a split is complete, and the window and main both read it.
 - The steps of Libretto are on top of the panel, whose button is in the header at any width.
 - From 1240 px the projects stay in place on every screen, and choosing a work there opens it.
 
+### A livelier conversation (chat-alive, 25 dic 2026)
+
+- What the agent says while the person watches arrives with life; what was already said is still.
+- Nobody waits for an effect: it is short, it can be skipped, and with «reduce motion» there is none.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1574,6 +1579,11 @@ Out: images, video, web pages and attachments (`chat-media`); the QA card (`qa-l
 In: frame, headers, message box, steps, buttons and the place of the projects, in the four themes.
 Out: new themes, the effort bar, the spend strip, the QA list, the skills room and any new data: each has its own change.
 
+### A livelier conversation (chat-alive, 25 dic 2026)
+
+In: the messages of the chat (W1467) that arrive as news while it is on screen, and the «working» line under them.
+Out: sound; the lines of a change; tests turning green; the terminal; the typing pace of the model (the transcript brings whole messages).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2203,6 +2213,11 @@ Texts through `t()`.
 ### The new look (new-look, 24 dic 2026)
 
 Colours only as the existing tokens. The terminals stay mounted while another screen shows. No criterion about what a control does changes, only where it sits.
+
+### A livelier conversation (chat-alive, 25 dic 2026)
+
+- Effects only in `styles.css`, on opacity, filter and transform; no library, no timers per word.
+- Colours only as tokens. The text keeps its place in the layout from the first frame: nothing moves under the reader.
 
 ## Prior decisions
 
@@ -5535,6 +5550,25 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: the line of shortcuts under the message box? → A: gone; every key is still in the «Trabajo» menu and in the tooltips (assumed)
 - Q: the projects on the other screens? → A: beside them from 1240 px; below, the screen takes all the width (assumed)
 
+### A livelier conversation (chat-alive, 25 dic 2026)
+
+- The transcript brings whole messages, so word by word is how they are drawn, never how they are written.
+- Only news moves: a page (W1463, W1465) is drawn still, whatever its age.
+- «Reduce motion» is the setting; Atril adds none.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a timer that adds words to the state | one render of the whole message per word; long answers stutter |
+| a mask sweeping over the block | cheap, but it reads as a curtain, not as somebody speaking |
+| an animation library | a dependency for five keyframes |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: which of the effects drawn in the sketch? → A: the ring of light, the text word by word, the steps coming in one by one, and the check at the end; the lines of a change and the tests turning green need data the conversation does not carry, and come with `see-code` and `qa-list` (assumed; if wrong, those two grow sooner)
+- Q: how long may an effect hold the text back? → A: 2 seconds for a whole message, however long (assumed)
+- Q: a switch in Settings? → A: no, the Mac's «reduce motion» is that switch (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7392,7 +7426,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/chat.test.ts older pages join without gaps
 - **W1466** While a window follows a work, main shall send it the messages that its transcript gained, within 1 second of the write, reading only the new bytes, a growing `did` sent again under its id; following another work, or none, shall stop the previous one; and if the most recently written transcript is another file, or the same path is a new file or a shorter one, then main shall send that file's last page (W1462) in place of the conversation.
   Proof: src/main/chat.test.ts new lines arrive by themselves
-- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one closed line that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
+- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one line, closed except as W1489 says, that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
   Proof: src/renderer/chat.test.ts the centre shows the conversation
 - **W1468** While the end of the conversation is on screen, a new message shall keep the end on screen; while the person has scrolled up, the view shall not move and a button «New messages» shall appear, which goes to the end.
   Proof: src/renderer/chat.test.ts reading further up is not interrupted
@@ -7427,3 +7461,17 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
+
+### A livelier conversation (chat-alive, 25 dic 2026)
+
+- **W1486** When an agent's message (W1472) arrives as news and the chat is at its end, the chat shall draw its text word by word, each word starting `min(40 ms, 1600 ms / words)` after the one before and taking 400 ms, so that all of it is there within 2 s, and then draw it as plain text with no element per word left. A message of more than 600 words shall arrive the same way by top-level blocks. A message in a page, one said before, one that arrives while the person reads further up, a code block and a table shall be drawn whole at once. Ceiling: one test holds a case per clause; jsdom has no layout, so that the height does not move is measured in the real app.
+  Proof: src/renderer/alive.test.ts what the agent says arrives word by word
+- **W1487** While a message is arriving, the chat shall show «Skip animation» on the working line; pressing it, sending a message, or another conversation in its place shall leave every message whole at once, the focus going to the messages if the button had it. While the Mac asks to reduce motion, no message shall arrive word by word and no element of the chat shall have an animation. Ceiling: one test holds a case per clause; the style rule is read from `styles.css`.
+  Proof: src/renderer/alive.test.ts an effect never holds anyone back
+- **W1488** When agent messages arrive as news, a hidden polite live region shall hold the text of all of them, as written, once, wherever the person is reading; a page shall announce nothing.
+  Proof: src/renderer/alive.test.ts a screen reader gets each message once and whole
+- **W1489** While the agent works, the working line shall show a ring of light, with class `talks` while a message is arriving. While the last message is a `did` that came or grew as news and the agent works, it shall be open, each new step coming in on its own; when another message follows it or the agent stops working, it shall fold into its line, at once if the end is on screen and otherwise when it is again. A long one shall keep its newest step in sight. What the person opened or closed shall stay so. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/alive.test.ts the steps come in one by one and fold
+- **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a line with a check that draws itself and «It has finished», until the state changes or another work is chosen; a state not told yet shall count as none.
+  Proof: src/renderer/alive.test.ts the end of a turn is seen
+  Proof: src/renderer/chat.test.ts the app tells the conversation how its agent is
