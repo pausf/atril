@@ -229,10 +229,14 @@ The name is a fallback chain, because works made before this change have no titl
 
 ## Checklist
 
-- [ ] a work remembers its title and is named by it everywhere · Closes: W1450, W1451, W79, W760, W1436
-- [ ] the sidebar lists projects with a name and one fact per task, the rest in the header · waits on box 1 · Closes: W1452, W1500, W1453, W1454, W1455, W1456, W1459, W1461, W23, W66, W700, W112, W145, W168, W311, W224, W560, W562, W564, W800, W802, W820, W914, W1167, W702, W1422, W1423, W1424, W1425, W1426, W61, A7
-- [ ] a task and a project are made from the sidebar · waits on box 2 · Closes: W1457, W1458, W43
-- [ ] the Libretto panel hides at any width · Closes: W1460, W22, W520, W522
+- [x] a work remembers its title and is named by it everywhere · Closes: W1450, W1451, W79, W760, W1436
+  Evidence: `pnpm check` parts green (717 unit, 416 slow, types, lint), each cited proof red first; driven in the real app in both themes at 1440, 1240 and 900 px · Mutation: 97.8% over `start.ts`, `state.ts`, `workspaces.ts`, `App.tsx` (floor 80); 2 survivors in `App.tsx`, equivalent, in the allowlist
+- [x] the sidebar lists projects with a name and one fact per task, the rest in the header · waits on box 1 · Closes: W1452, W1500, W1453, W1454, W1455, W1456, W1459, W1461, W23, W66, W700, W112, W145, W168, W311, W224, W560, W562, W564, W800, W802, W820, W914, W1167, W702, W1422, W1423, W1424, W1425, W1426, W61, A7
+  Evidence: `pnpm check` parts green (717 unit, 416 slow, types, lint), each cited proof red first; driven in the real app in both themes at 1440, 1240 and 900 px · Mutation: 99.4% over `Projects.tsx`, `WorkspaceList.tsx`, `Sidebar.tsx`, `StateLabel.tsx`, `Mark.tsx`, `projects.ts` (floor 80); 3 survivors, equivalent, in the allowlist
+- [x] a task and a project are made from the sidebar · waits on box 2 · Closes: W1457, W1458, W43
+  Evidence: `pnpm check` parts green (717 unit, 416 slow, types, lint), each cited proof red first; driven in the real app in both themes at 1440, 1240 and 900 px · Mutation: 100% over `AddRepo.tsx`, `OwnTaskDialog.tsx`, `StartDialog.tsx`, `OpenProject.tsx` (floor 80); no survivor
+- [x] the Libretto panel hides at any width · Closes: W1460, W22, W520, W522
+  Evidence: `pnpm check` parts green (717 unit, 416 slow, types, lint), each cited proof red first; driven in the real app in both themes at 1440, 1240 and 900 px · Mutation: 100% over `ui.tsx`, `Workspace.tsx`, `FocusBar.tsx` (floor 80); no survivor
 
 ## Review findings
 

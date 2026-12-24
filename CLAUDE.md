@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`to-review` (W1441–W1449): «Por revisar»
+`project-sidebar` (W1450–W1461, W1500): projects with tasks
 
 ## Next
 
