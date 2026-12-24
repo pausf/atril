@@ -7,7 +7,7 @@ import { getLang, t } from '../lang'
 import { netProblem } from '../net-problem'
 import { claudeFailure } from '../refine'
 import type { Runner } from '../run'
-import { BAD_KEY, KEY_RE } from './start'
+import { BAD_KEY, KEY_RE } from './place'
 
 const CLAUDE_MS = 120_000
 const MAX_TEXT = 12_000

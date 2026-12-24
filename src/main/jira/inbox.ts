@@ -42,7 +42,7 @@ function parseIssues(body: { issues?: RawIssue[] }): JiraIssue[] {
   })
 }
 
-type Linkable = { branch?: string; jiraKey?: string }
+type Linkable = { branch?: string; jiraKey?: string; repoId?: string }
 
 /** I9: the record whose jiraKey is the key, else the first whose branch's last segment is the key, the key plus I10's letter, or `KEY-…`. */
 export function linkedWork<R extends Linkable>(key: string, records: R[]): R | undefined {
@@ -57,7 +57,7 @@ export function linkedWork<R extends Linkable>(key: string, records: R[]): R | u
 function linkWorkspaces(issues: JiraIssue[], records: Array<{ id: string } & Linkable>): JiraIssue[] {
   return issues.map((i) => {
     const ws = linkedWork(i.key, records)
-    return ws ? { ...i, workspaceId: ws.id } : i
+    return ws ? { ...i, workspaceId: ws.id, repoId: ws.repoId } : i
   })
 }
 
@@ -66,7 +66,7 @@ const failed = (p: NetProblem): InboxResult => ({ error: 'failed', message: p.er
 export async function readInbox(
   creds: JiraCreds | null,
   fetchImpl: typeof fetch = fetch,
-  records: Array<{ id: string; branch?: string; jiraKey?: string }> = [],
+  records: Array<{ id: string } & Linkable> = [],
   board?: JiraBoard | null
 ): Promise<InboxResult> {
   if (!creds) return { error: 'unconfigured' }

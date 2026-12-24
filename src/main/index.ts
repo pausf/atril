@@ -55,10 +55,11 @@ import { createReport } from './flow/report'
 import { createToJira } from './flow/tojira'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
 import { readInbox } from './jira/inbox'
-import { inboxGroups } from './jira/board'
+import { fakeInbox } from './jira/fake'
+import { servePlaces } from './jira/place'
 import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
-import type { Agent, AgentState, Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
+import type { Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
 import { registerSkills } from './skills/ipc'
 import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
@@ -300,30 +301,6 @@ function fakePage(): MrPage {
     ].join('\n')
   )
   return { files: promise, reviewers: [{ name: 'marta', state: 'changes' }, { name: 'jordi', state: 'approved' }, { name: 'laia', state: 'pending' }], contract: 'festivos-provincia' }
-}
-
-function fakeIssues(): JiraIssue[] {
-  const groups = ['todo', 'doing', 'review'] as const
-  const status = { todo: 'Por empezar', doing: 'En curso', review: 'Code Review' } // i18n-ignore
-  return Array.from({ length: 24 }, (_, i) => {
-    const group = groups[i < 10 ? 0 : i < 18 ? 1 : 2]
-    return {
-      key: `APP-${4800 + i}`,
-      summary: i % 3 === 0 ? 'Filtro de laboratorios en el listado de categoría con paginación y orden por precio' : 'Corregir el cálculo del envío', // i18n-ignore
-      type: i % 4 === 1 ? 'Bug' : 'Story',
-      status: status[group],
-      statusId: String(i),
-      project: 'APP',
-      components: [],
-      group
-    }
-  })
-}
-
-// ponytail: dev-only fake board for ATRIL_SNAPSHOT_VIEW=tasks-board; status ids are the fake issue indexes.
-function fakeBoardGroups(): InboxGroup[] {
-  const cols: Array<[string, number, number]> = [['Backlog', 0, 4], ['To Do', 4, 10], ['In Progress', 10, 18], ['Code Review', 18, 21], ['Testing', 21, 23], ['Ready to Deploy', 23, 24]] // i18n-ignore
-  return cols.map(([title, from, to], n) => ({ id: `col-${n}`, title, folded: false, keys: Array.from({ length: to - from }, (_, k) => `APP-${4800 + from + k}`) }))
 }
 
 function createWindow(): void {
@@ -706,24 +683,19 @@ app.whenReady().then(async () => {
   let lastNext: NextItem[] = []
   // Defined below, once the status watcher exists; every path that changes its inputs calls it.
   let pushNext = async (): Promise<void> => {}
-  ipcMain.handle('atril:jira:inbox', async () => {
-    const result = await readInboxResult()
-    lastInbox = result
-    void pushNext()
-    return result
-  })
   const readInboxResult = async (): Promise<InboxResult> => {
     // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=tasks|tasks-board|tour|tourN (N = step)|palette photographs a believable list without Jira.
     const view = process.env['ATRIL_SNAPSHOT_VIEW'] ?? ''
     if (SNAPSHOT && /^(tasks|tour|palette)/.test(view)) {
-      const issues = fakeIssues()
-      return view === 'tasks-board'
-        ? { issues, groups: fakeBoardGroups() }
-        : { issues, ...(await inboxGroups({ site: '', email: '', token: '' }, null, issues)) }
+      return fakeInbox(view === 'tasks-board', await listWorkspacesOrNone(run))
     }
     const creds = await savedJira()
     return readInbox(creds, fetch, await listWorkspacesOrNone(run), (await secretStore.hasSecret('jira')).board)
   }
+  servePlaces(ipcMain, readInboxResult, (list) => {
+    lastInbox = list
+    void pushNext()
+  })
   ipcMain.handle('atril:jira:proposeStart', (_e, issue: StartIssue, repoId?: string, model?: Model, auto?: unknown, effort?: Effort) =>
     proposeStart(issue, { repoId, model, auto: auto === true, effort }, run)
   )

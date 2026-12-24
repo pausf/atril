@@ -1992,18 +1992,76 @@ kbd {
   border-radius: 6px;
   padding: 1px 6px;
 }
-/* One line per task: key, type, summary, status, action. */
+/* A task: its key and what it asks above, what it is and where it goes below, what to do with it on the right. */
 .task {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 3px 12px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 5px 10px 5px 12px;
+  padding: 8px 10px 8px 14px;
   margin-bottom: 4px;
   font-size: 13px;
+}
+.task .about {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.task > .go,
+.task > .gos {
+  grid-area: 1 / 3 / 3;
+}
+.task-proj {
+  field-sizing: content;
+  max-width: 100%;
+  padding: 1px 2px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  cursor: pointer;
+}
+.task-proj:hover {
+  color: var(--text);
+}
+.task-proj.ask {
+  padding: 1px 8px;
+  border: 1px dashed var(--sub);
+  border-radius: 99px;
+  color: var(--text);
+}
+.task-told {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.task-only {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.task-only button {
+  padding: 3px 12px;
+  border: 1px solid var(--faint);
+  border-radius: 99px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.task-only button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--card);
 }
 .task .k {
   font-weight: 600;

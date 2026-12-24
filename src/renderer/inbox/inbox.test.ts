@@ -14,12 +14,14 @@ const issue = (key: string, group: 'todo' | 'doing' | 'review') => ({
   key, summary: key, type: 'Story', status: '', statusId: '', project: 'PF', components: [], group
 })
 
+const ROW = { repos: [], works: [], states: {}, onOpenProject: () => {} }
+
 afterEach(cleanup)
 
 describe('jira summary', () => {
   it('sidebar shows a jira summary that opens tareas', async () => {
     const issues = [issue('PF-1', 'doing'), issue('PF-2', 'todo'), issue('PF-3', 'todo'), issue('PF-4', 'review')]
-    const inbox: InboxState = { result: { issues, groups: [] }, issues, loading: false, refresh: async () => {} }
+    const inbox: InboxState = { result: { issues, groups: [] }, issues, loading: false, show: () => {}, refresh: async () => {} }
     const onOpen = vi.fn()
     render(createElement(JiraSummary, { inbox, onOpen }))
 
@@ -33,13 +35,13 @@ describe('jira summary', () => {
 
   it('inbox without a jira token links to ajustes', async () => {
     mockApi()
-    const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, refresh: async () => {} }
+    const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, show: () => {}, refresh: async () => {} }
     const openJiraSettings = vi.fn()
     render(
       createElement(
         NavigationContext.Provider,
         { value: { openSettings: vi.fn(), openJiraSettings } },
-        createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })
+        createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW })
       )
     )
     // W726: what connecting gives, that «Nueva tarea» works without it, and one button.
@@ -55,9 +57,9 @@ describe('jira summary', () => {
 
   it('a context without openJiraSettings falls back to ajustes', async () => {
     mockApi()
-    const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, refresh: async () => {} }
+    const inbox: InboxState = { result: { error: 'unconfigured' }, issues: [], loading: false, show: () => {}, refresh: async () => {} }
     const openSettings = vi.fn()
-    render(createElement(NavigationContext.Provider, { value: { openSettings } }, createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })))
+    render(createElement(NavigationContext.Provider, { value: { openSettings } }, createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW })))
     await userEvent.setup().click(screen.getByRole('button', { name: 'Conecta Jira' }))
     expect(openSettings).toHaveBeenCalledTimes(1)
   })
@@ -66,7 +68,7 @@ describe('jira summary', () => {
     mockApi()
     const show = (result: InboxState['result']) => {
       cleanup()
-      render(createElement(Inbox, { inbox: { result, issues: [], loading: false, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} }))
+      render(createElement(Inbox, { inbox: { result, issues: [], loading: false, show: () => {}, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW }))
     }
     show({ error: 'unconfigured' })
     expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
@@ -106,7 +108,7 @@ describe('jira summary', () => {
         createElement(
           NavigationContext.Provider,
           { value: { openSettings } },
-          createElement(Inbox, { inbox: { result, issues: [], loading: false, refresh }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })
+          createElement(Inbox, { inbox: { result, issues: [], loading: false, show: () => {}, refresh }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW })
         )
       )
 
@@ -137,7 +139,7 @@ describe('jira summary', () => {
     const issues = [issue('PF-1', 'todo')]
     const groups = [{ id: 'todo', title: 'Por empezar', folded: false, keys: ['PF-1'] }]
     const notice = { text: 'No puedo leer el tablero: Jira no encuentra esa dirección.', detail: 'HTTP 404' }
-    render(createElement(Inbox, { inbox: { result: { issues, groups, notice }, issues, loading: false, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} }))
+    render(createElement(Inbox, { inbox: { result: { issues, groups, notice }, issues, loading: false, show: () => {}, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW }))
     const status = screen.getByRole('status')
     expect(status.textContent).toContain('No puedo leer el tablero: Jira no encuentra esa dirección.')
     expect(status.querySelector('details:not([open]) code')?.textContent).toBe('HTTP 404')
@@ -151,13 +153,13 @@ describe('jira summary', () => {
       { id: 'doing', title: 'En curso', folded: false, keys: ['PF-2'] }
     ]
     const notice = { text: 'Elige tu tablero para ver sus columnas.', settings: true }
-    const inbox: InboxState = { result: { issues, groups, notice }, issues, loading: false, refresh: async () => {} }
+    const inbox: InboxState = { result: { issues, groups, notice }, issues, loading: false, show: () => {}, refresh: async () => {} }
     const openSettings = vi.fn()
     render(
       createElement(
         NavigationContext.Provider,
         { value: { openSettings } },
-        createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} })
+        createElement(Inbox, { inbox, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW })
       )
     )
 
@@ -180,7 +182,7 @@ describe('jira summary', () => {
     ]
     const onOpenWorkspace = vi.fn()
     const onStart = vi.fn()
-    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, refresh: async () => {} }, onStart, onOpenWorkspace, onNewTask: () => {} }))
+    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, show: () => {}, refresh: async () => {} }, onStart, onOpenWorkspace, onNewTask: () => {}, ...ROW }))
     const user = userEvent.setup()
     for (const n of [1, 3, 5]) {
       const row = screen.getByText(`PF-${n}`, { selector: '.k' }).closest('article')!
@@ -215,7 +217,7 @@ describe('jira summary', () => {
       { id: 'col-2', title: 'en revision', folded: false, keys: ['PF-5'] },
       { id: 'outside', title: 'Fuera del tablero', folded: false, keys: ['PF-6'] }
     ]
-    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {} }))
+    render(createElement(Inbox, { inbox: { result: { issues, groups }, issues, loading: false, show: () => {}, refresh: async () => {} }, onStart: () => {}, onOpenWorkspace: () => {}, onNewTask: () => {}, ...ROW }))
     const tags = (key: string): string[] =>
       Array.from(screen.getByText(key, { selector: '.k' }).closest('article')!.querySelectorAll('.tag')).map((t) => t.textContent ?? '')
     expect(tags('PF-1')).toEqual(['Bug'])
@@ -235,7 +237,7 @@ describe('jira summary', () => {
       { id: 'col-3', title: 'Code Review', folded: false, keys: ['PF-4'] },
       { id: 'outside', title: 'Fuera del tablero', folded: true, keys: ['PF-5', 'PF-6'] }
     ]
-    const inbox: InboxState = { result: { issues, groups }, issues, loading: false, refresh: async () => {} }
+    const inbox: InboxState = { result: { issues, groups }, issues, loading: false, show: () => {}, refresh: async () => {} }
     render(createElement(JiraSummary, { inbox, onOpen: () => {} }))
     expect(screen.getByRole('button').textContent).toContain('Jira: 3 en curso · 1 por empezar')
   })

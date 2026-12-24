@@ -1,12 +1,13 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import type { InboxResult, JiraIssue } from '../../preload/api'
+import type { InboxResult, JiraIssue, StateProblem } from '../../preload/api'
 import { NavigationContext } from '../settings/navigation'
 import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { type Failed, Problem, fixLabel } from '../components/Problem'
+import { type Failed, Problem, fixLabel, rejection } from '../components/Problem'
 import { useT } from '../ui'
 import { SplitDialog } from './SplitDialog'
+import { originOf, TaskRow, type TaskProps } from './TaskRow'
 
 const REFRESH_MS = 5 * 60_000
 
@@ -15,6 +16,8 @@ export interface InboxState {
   issues: JiraIssue[]
   loading: boolean
   refresh: () => Promise<void>
+  /** I42: the same list with its projects changed. */
+  show: (list: InboxResult) => void
 }
 
 // One reader for the whole app: the sidebar summary and the Tareas screen share it.
@@ -49,25 +52,46 @@ export function useInbox(): InboxState {
     return () => clearInterval(timer)
   }, [refresh])
 
-  return { result, issues: result && 'issues' in result ? result.issues : [], loading, refresh }
+  return { result, issues: result && 'issues' in result ? result.issues : [], loading, refresh, show: setResult }
 }
 
-interface InboxProps {
+interface InboxProps extends TaskProps {
   inbox: InboxState
-  /** Empezar: the app decides between one click and the dialog (I20, I21). */
-  onStart: (issue: JiraIssue, optionClick: boolean) => void
   /** Why a one-click Start did not finish. */
   /** A plain refusal from main, or a rejected start (W655) with its retry. */
   startError?: string | Failed | null
-  onOpenWorkspace: (id: string) => void
   /** «Nueva tarea»: works with or without Jira (I26). */
   onNewTask: () => void
+  /** «Open another project…»: what follows gets the id of the one opened. */
+  onOpenProject: (then: (repoId: string) => void) => void
 }
 
-export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }: InboxProps) {
+type Told = { text: string } | { problem: { error: string; detail?: string } | StateProblem; again?: () => void }
+
+export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: InboxProps) {
   const { result, issues, loading, refresh } = inbox
   const t = useT()
   const [splitting, setSplitting] = useState<JiraIssue | null>(null)
+  const [told, setTold] = useState<Told | null>(null)
+  const [only, setOnly] = useState<string | null>(null)
+
+  const place = async (i: JiraIssue, repo: string): Promise<void> => {
+    setTold(null)
+    try {
+      const r = await window.atril.jira.place(i, repo)
+      if ('error' in r) return setTold({ problem: r })
+      inbox.show(r.list)
+      const placed = new Set(issues.filter((x) => x.repoId).map((x) => x.key))
+      const n = 'issues' in r.list ? r.list.issues.filter((x) => x.repoId && x.key !== i.key && !placed.has(x.key)).length : 0
+      setTold({
+        text: i.repoId
+          ? t('Only {key} moves to {repo}.', { key: i.key, repo })
+          : [t('The tasks of {origin} will go to {repo}.', { origin: originOf(i), repo }), ...(n ? [n === 1 ? t('I have placed 1 more too.') : t('I have placed {n} more too.', { n })] : [])].join(' ')
+      })
+    } catch (e) {
+      setTold({ problem: { error: t("Atril couldn't keep the project of {key}.", { key: i.key }), detail: rejection(e) }, again: () => void place(i, repo) })
+    }
+  }
   // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
   // With no token there is nothing to count or refresh; «New task» still works (I26).
@@ -90,14 +114,38 @@ export function Inbox({ inbox, onStart, startError, onOpenWorkspace, onNewTask }
         </p>
       )}
       {startError && typeof startError === 'object' && <Problem what={startError.what} cant={t("I haven't created the work.")} fix={t('Try again')} onFix={startError.retry} detail={startError.detail} />}
-      <Body result={result} issues={issues} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onSplit={setSplitting} onRetry={() => void refresh()} />
+      {told && 'text' in told && (
+        <p className="notice task-told" role="status">
+          {told.text}
+        </p>
+      )}
+      {told && 'problem' in told && (
+        <Problem
+          what={told.problem.error}
+          detail={told.problem.detail ?? ''}
+          fix={'fix' in told.problem ? fixLabel(t, told.problem.fix) : told.again && t('Try again')}
+          onFix={() => ('file' in told.problem ? void window.atril.revealState(told.problem.file) : told.again?.())}
+          onClose={() => setTold(null)}
+        />
+      )}
+      <Body
+        {...row}
+        result={result}
+        issues={issues}
+        only={only}
+        setOnly={setOnly}
+        onSplit={setSplitting}
+        onPlace={(i, repo) => void place(i, repo)}
+        onOther={(i) => onOpenProject((repo) => void place(i, repo))}
+        onRetry={() => void refresh()}
+      />
       {splitting && (
         <SplitDialog
           issue={splitting}
           onClose={() => setSplitting(null)}
           onStart={() => {
             setSplitting(null)
-            onStart(splitting, true)
+            row.onStart(splitting, true)
           }}
           onCreated={() => void refresh()}
         />
@@ -129,13 +177,11 @@ export function JiraSummary({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
   )
 }
 
-interface TaskActions {
-  onStart: (i: JiraIssue, optionClick: boolean) => void
-  onOpenWorkspace: (id: string) => void
-  onSplit: (i: JiraIssue) => void
-}
+type RowProps = Omit<Parameters<typeof TaskRow>[0], 'i' | 'section'>
 
-function Body({ result, issues, onStart, onOpenWorkspace, onSplit, onRetry }: { result: InboxResult | null; issues: JiraIssue[]; onRetry: () => void } & TaskActions) {
+const NONE = ''
+
+function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: InboxResult | null; issues: JiraIssue[]; only: string | null; setOnly: (repoId: string | null) => void; onRetry: () => void } & RowProps) {
   const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const t = useT()
   if (!result) return <div className="empty">{t('Loading your Jira tasks…')}</div>
@@ -160,7 +206,11 @@ function Body({ result, issues, onStart, onOpenWorkspace, onSplit, onRetry }: { 
     )
   }
   if (issues.length === 0) return <div className="empty">{t('You have no open tasks.')}</div>
-  const byKey = new Map(issues.map((i) => [i.key, i]))
+  const goes = [...new Set(issues.map((i) => i.repoId ?? NONE))].sort()
+  // I45: the last one left it, or was given a project.
+  const picked = only !== null && goes.includes(only) ? only : null
+  const byKey = new Map(issues.filter((i) => picked === null || (i.repoId ?? NONE) === picked).map((i) => [i.key, i]))
+  const none = issues.filter((i) => !i.repoId).length
   return (
     <>
       {result.notice && (
@@ -182,47 +232,25 @@ function Body({ result, issues, onStart, onOpenWorkspace, onSplit, onRetry }: { 
           )}
         </p>
       )}
-      {result.groups.map((g) => (
-        <FoldSection key={g.id} id={`tasks-${g.id}`} title={g.title} count={g.keys.length} defaultFolded={g.folded} className="tgroup">
-          {g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i).map((i) => <Task key={i.key} i={i} section={g} onStart={onStart} onOpenWorkspace={onOpenWorkspace} onSplit={onSplit} />)}
-        </FoldSection>
-      ))}
-    </>
-  )
-}
-
-const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
-
-/** W765: the status pill only where the section's title does not already say it. */
-const saysStatus = (section: { id: string; title: string }, status: string): boolean =>
-  section.id !== 'todo' && section.id !== 'doing' && plain(status) !== plain(section.title)
-
-function Task({ i, section, onStart, onOpenWorkspace, onSplit }: { i: JiraIssue; section: { id: string; title: string } } & TaskActions) {
-  const t = useT()
-  return (
-    <article className="task">
-      <span className="k">{i.key}</span>
-      <span className={`tag${/bug/i.test(i.type) ? ' bug' : ''}`}>{i.type}</span>
-      <span className="s" title={i.summary}>
-        {i.summary}
-      </span>
-      {saysStatus(section, i.status) && <span className="tag">{i.status}</span>}
-      {i.workspaceId ? (
-        <button className="go" aria-label={t('Go to the work for {key}', { key: i.key })} onClick={() => onOpenWorkspace(i.workspaceId!)}>
-          {t('Go to the work ▸')}
-        </button>
-      ) : (
-        <span className="gos">
-          {!i.subtask && (
-            <button className="go q" aria-label={t('Split {key}', { key: i.key })} title={t('Claude Sonnet reads the task and proposes sub-tasks')} onClick={() => onSplit(i)}>
-              {t('Split…')}
+      {goes.length > 1 && (
+        <div className="task-only" role="group" aria-label={t('Filter by project')}>
+          {[null, ...goes.filter((g) => g !== NONE), ...(none ? [NONE] : [])].map((g) => (
+            <button key={g ?? 'all'} type="button" aria-pressed={picked === g} onClick={() => setOnly(g)}>
+              {g === null ? t('All@@tasks') : g === NONE ? t('No project {n}', { n: none }) : g}
             </button>
-          )}
-          <button className="go" aria-label={t('Start {key}', { key: i.key })} onClick={(e) => onStart(i, e.altKey)}>
-            {t('Start ▸')}
-          </button>
-        </span>
+          ))}
+        </div>
       )}
-    </article>
+      {result.groups
+        .map((g) => ({ g, rows: g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i) }))
+        .filter(({ rows }) => picked === null || rows.length > 0)
+        .map(({ g, rows }) => (
+          <FoldSection key={g.id} id={`tasks-${g.id}`} title={g.title} count={rows.length} defaultFolded={g.folded} className="tgroup">
+            {rows.map((i) => (
+              <TaskRow key={i.key} i={i} section={g} {...row} />
+            ))}
+          </FoldSection>
+        ))}
+    </>
   )
 }

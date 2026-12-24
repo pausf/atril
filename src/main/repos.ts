@@ -29,7 +29,7 @@ const segments = (entry: string): string[] => entry.split('/').filter(Boolean)
 
 interface State {
   repos: Repo[]
-  /** "<PROJECT>|<first component or ''>" → repo id */
+  /** "<PROJECT>|<first component or ''>", or one task's key → repo id (I42) */
   jiraRepos: Record<string, string>
 }
 
@@ -54,9 +54,7 @@ export const readRepos = async (): Promise<Repo[]> => (await readState()).repos
 // Rewriting the repo list must never drop the Jira memory that lives in the same file.
 const writeRepos = async (repos: Repo[]): Promise<void> => writeState({ ...(await readState()), repos })
 
-export async function rememberedRepo(key: string): Promise<string | undefined> {
-  return (await readState()).jiraRepos[key]
-}
+export const rememberedRepos = async (): Promise<Record<string, string>> => (await readState()).jiraRepos
 
 export async function rememberRepo(key: string, repoId: string): Promise<void> {
   const state = await readState()
