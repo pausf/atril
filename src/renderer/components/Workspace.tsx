@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Shortcuts } from './Shortcuts'
 import type { Carried, CarryFail, FlowStage, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { Steps } from '../flow/Steps'
 import { fullName, nameOf } from '../projects'
-import { useT } from '../ui'
+import { Chat, type Sent } from '../chat/Chat'
+import { useFolded, useT } from '../ui'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
 import { RadarLine } from './RadarLine'
@@ -12,9 +13,11 @@ import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
 import { AgentCard } from './AgentCard'
+import { ContextLine } from './Compact'
 import { Composer } from './Composer'
 import { StuckLine } from './StuckLine'
 
+const NONE: Sent[] = []
 const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
 
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
@@ -114,12 +117,23 @@ export function Workspace({
   const wasBig = useRef(false)
   // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back.
   useEffect(() => {
-    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus()
+    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
     wasBig.current = Boolean(big)
   }, [big])
   const states = useAgentStates()
   const latest = useLatestActivity()
   const radar = useRadar()
+  // W1470: kept with the other folds: the terminal is folded away until the person asks for it.
+  const [chat, toggleChat] = useFolded('terminal', true)
+  const [sent, setSent] = useState<{ of: string; items: Sent[] }>({ of: '', items: [] })
+  const serial = useRef(0)
+  const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
+  const id = ws?.id ?? ''
+  const onSending = (text: string): (() => void) => {
+    const key = ++serial.current
+    setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
+    return () => onLanded(key)
+  }
   // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
   const [fresh, setFresh] = useState<string | null>(null)
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
@@ -138,17 +152,33 @@ export function Workspace({
           {ws?.carried && <CarriedLines carried={ws.carried} />}
         </div>
         <span className="sp" />
-        {switcher && <span className="wtools">{switcher}</span>}
+        {(ws || switcher) && (
+          <span className="wtools">
+            {ws && (
+              <div className="seg" role="group" aria-label={t('See the work as')}>
+                <button type="button" aria-pressed={chat} onClick={() => chat || toggleChat()}>
+                  {t('Chat')}
+                </button>
+                <button type="button" aria-pressed={!chat} onClick={() => chat && toggleChat()}>
+                  {t('Terminal@@view')}
+                </button>
+              </div>
+            )}
+            {switcher}
+          </span>
+        )}
       </div>
       {away}
       {!big && review}
       {big}
       <div className="panes" hidden={Boolean(big)} ref={panes}>
-        <div className="pane" data-tour="terminal">
-          <div className="ph">
-            <b>{t('terminal')}</b>
-            {ws && <span>tmux · {ws.session}</span>}
-          </div>
+        <div className={ws && chat ? 'pane talk' : 'pane'} data-tour="terminal">
+          {!(ws && chat) && (
+            <div className="ph">
+              <b>{t('terminal')}</b>
+              {ws && <span>tmux · {ws.session}</span>}
+            </div>
+          )}
           {stopped && (
             <Stopped
               key={ws.id}
@@ -165,7 +195,10 @@ export function Workspace({
               <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} focusComposer />
             </div>
           )}
-          {ws?.alive ? (
+          {ws && chat ? (
+            // Its own key: with the bar's, a stopped work got two bars.
+            <Chat key={`chat ${ws.id}`} id={ws.id} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
+          ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
           ) : (
@@ -177,7 +210,8 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} />}
+      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} />}
+      {ws && !big && !stopped && <ContextLine key={`c${ws.id}`} ws={ws} state={stateOf(states, ws)} />}
       {ws && !big && <Shortcuts />}
     </main>
   )

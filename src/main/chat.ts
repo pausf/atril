@@ -1,0 +1,366 @@
+import { open, readFile, stat, type FileHandle } from 'node:fs/promises'
+import type { IpcMain, IpcMainEvent } from 'electron'
+import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
+import { transcriptsFile } from './cost'
+import { readNew } from './jsonl'
+import { toolArg } from './subagent-log'
+import { sessionName } from './tmux'
+
+const PAGE = 60
+const BLOCK = 256 * 1024
+/** The longest line, and the longest `did`, read whole. */
+const HELD = 4 * 1024 * 1024
+const MAX_ARG = 200
+const MAX_FAILED = 500
+
+type Part =
+  | { kind: 'person'; text: string; asked?: string; queued?: true }
+  | { kind: 'agent'; text: string }
+  | { kind: 'use'; tool: string; name: string; arg: string }
+  | { kind: 'failed'; tool: string }
+  | { kind: 'cut' }
+/** What one line of the transcript gives; `from` is its byte offset. */
+interface Entry {
+  from: number
+  id: string
+  at: string
+  parts: Part[]
+}
+type Obj = Record<string, unknown>
+
+const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {})
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
+
+/** Lines Claude Code writes as the person's that nobody typed. */
+const NOT_SAID = /^\s*(\[Request interrupted by user|<(task-notification|local-command|bash-|command-))/
+const tag = (text: string, name: string): string => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]!.trim() ?? ''
+
+function person(text: string): Part[] {
+  if (/^\s*<command-(name|message)>/.test(text)) {
+    const command = tag(text, 'command-name')
+    if (command) return [{ kind: 'person', text: `${command} ${tag(text, 'command-args')}`.trim() }]
+  }
+  return text.trim() === '' || NOT_SAID.test(text) ? [] : [{ kind: 'person', text }]
+}
+
+const byPerson = (origin: unknown): boolean => origin === undefined || origin === null || obj(origin)['kind'] === 'human'
+
+function userParts(line: Obj): Part[] {
+  const content = obj(line['message'])['content']
+  if (typeof content === 'string') return byPerson(line['origin']) ? person(content) : []
+  const blocks = list(content)
+  const failed = blocks.flatMap((b): Part[] => (b['type'] === 'tool_result' && b['is_error'] === true && typeof b['tool_use_id'] === 'string' ? [{ kind: 'failed', tool: b['tool_use_id'] }] : []))
+  const answers = Object.entries(obj(obj(line['toolUseResult'])['answers'])).flatMap(([asked, a]): Part[] => (typeof a === 'string' && a.trim() ? [{ kind: 'person', text: a, asked }] : []))
+  const text = blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
+  return [...failed, ...answers, ...(byPerson(line['origin']) ? person(text) : [])]
+}
+
+function agentParts(line: Obj): Part[] {
+  return list(obj(line['message'])['content']).flatMap((b): Part[] => {
+    if (b['type'] === 'text' && typeof b['text'] === 'string' && b['text'].trim()) return [{ kind: 'agent', text: b['text'] }]
+    if (b['type'] !== 'tool_use' || typeof b['name'] !== 'string' || typeof b['id'] !== 'string' || b['name'] === 'AskUserQuestion') return []
+    return [{ kind: 'use', tool: b['id'], name: b['name'], arg: toolArg(b['input'], MAX_ARG) ?? '' }]
+  })
+}
+
+/** W1463: the format is internal and undocumented, so each field is checked by type and the rest gives nothing. */
+function partsOf(line: Obj): Part[] {
+  if (line['isMeta'] === true || line['isCompactSummary'] === true || line['isSidechain'] === true) return []
+  if (line['type'] === 'user') return userParts(line)
+  if (line['type'] === 'assistant') return agentParts(line)
+  if (line['type'] === 'system') return line['subtype'] === 'compact_boundary' ? [{ kind: 'cut' }] : []
+  if (line['type'] !== 'attachment') return []
+  // What was sent while the agent was busy is written here, and only sometimes as a `user` line too.
+  const a = obj(line['attachment'])
+  if (a['type'] !== 'queued_command' || a['isMeta'] === true || obj(a['origin'])['kind'] !== 'human' || typeof a['prompt'] !== 'string') return []
+  return person(a['prompt']).map((p) => ({ ...p, queued: true }) as Part)
+}
+
+interface Placed {
+  message: ChatMessage
+  from: number
+  to: number
+}
+
+function messagesOf(entries: Entry[], failed: Set<string>): { placed: Placed[]; orphans: string[] } {
+  const placed: Placed[] = []
+  const steps = new Map<string, ChatStep>()
+  const bad = new Set(failed)
+  let queued: string | null = null
+  for (const e of entries) {
+    e.parts.forEach((p, i) => {
+      if (p.kind === 'failed') return void bad.add(p.tool)
+      const last = placed.at(-1)
+      const echo = queued
+      queued = null
+      const base = { id: `${e.id}:${i}`, at: e.at }
+      const add = (message: ChatMessage): void => void placed.push({ message, from: e.from, to: e.from })
+      if (p.kind === 'use') {
+        const step = { name: p.name, arg: p.arg, failed: false }
+        steps.set(p.tool, step)
+        if (last?.message.kind === 'did') {
+          last.message.steps.push(step)
+          last.to = e.from
+        } else add({ ...base, kind: 'did', steps: [step] })
+      } else if (p.kind === 'person') {
+        if (p.queued) queued = p.text
+        if (last && echo === p.text && !p.queued) last.to = e.from
+        else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }) })
+      } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
+    })
+  }
+  for (const id of bad) {
+    const step = steps.get(id)
+    if (step) step.failed = true
+  }
+  return { placed, orphans: [...bad].filter((id) => !steps.has(id)) }
+}
+
+interface Cursor {
+  ino: number
+  at: number
+  /** Failed results already read whose tool is older. */
+  failed: string[]
+}
+
+function cursorOf(raw: string, ino: number, size: number): Cursor | null {
+  try {
+    const c = obj(JSON.parse(raw))
+    const at = c['at'] as number
+    if (c['ino'] !== ino || !Number.isInteger(at) || at < 0 || at > size) return null
+    return { ino, at, failed: Array.isArray(c['failed']) ? c['failed'].filter((f) => typeof f === 'string') : [] }
+  } catch {
+    return null
+  }
+}
+
+/** Reads whole lines backwards from `end`; what follows the last line break before it is dropped first. `each` stops it by answering true. */
+async function backwards(fh: FileHandle, end: number, each: (lines: { text: string; from: number }[]) => boolean): Promise<void> {
+  let pos = end
+  let tail: Buffer = Buffer.alloc(0)
+  let skip = true
+  while (pos > 0) {
+    const from = Math.max(0, pos - BLOCK)
+    const block = Buffer.alloc(pos - from)
+    await fh.read(block, 0, block.length, from)
+    pos = from
+    const whole: Buffer = skip ? block.subarray(0, block.lastIndexOf(10) + 1) : Buffer.concat([block, tail])
+    if (skip && whole.length === 0) continue
+    skip = false
+    // The last byte ends the last line; a line starts after any other break.
+    const first = from === 0 ? 0 : whole.indexOf(10) + 1
+    if (first === whole.length) {
+      skip = whole.length > HELD
+      tail = skip ? Buffer.alloc(0) : whole
+      continue
+    }
+    tail = whole.subarray(0, first)
+    const lines: { text: string; from: number }[] = []
+    for (let at = first; at < whole.length; ) {
+      const next = whole.indexOf(10, at) + 1
+      lines.push({ text: whole.subarray(at, next - 1).toString('utf8'), from: from + at })
+      at = next
+    }
+    if (each(lines)) return
+  }
+}
+
+/** The lines that say something, as entries, and whether any line was a transcript's. */
+function entriesOf(block: { text: string; from: number }[]): { entries: Entry[]; known: boolean } {
+  const entries: Entry[] = []
+  let known = false
+  for (const { text, from } of block) {
+    let line: Obj
+    try {
+      line = obj(JSON.parse(text))
+    } catch {
+      continue
+    }
+    if (typeof line['type'] === 'string') known = true
+    const parts = partsOf(line)
+    if (parts.length) entries.push({ from, id: typeof line['uuid'] === 'string' ? line['uuid'] : `@${from}`, at: typeof line['timestamp'] === 'string' ? line['timestamp'] : '', parts })
+  }
+  return { entries, known }
+}
+
+/** Where message `i`, or the first one after it that shares no line with the one before, starts. */
+function boundary(placed: Placed[], i: number): number | null {
+  while (i < placed.length && placed[i - 1]!.to >= placed[i]!.from) i++
+  return placed[i]?.from ?? null
+}
+
+interface Read {
+  page: ChatPage
+  /** What the page was made of, and where the next line will start: a follower goes on from here. */
+  entries: Entry[]
+  next: number
+  ino: number
+}
+
+async function readPage(file: string, raw?: string): Promise<Read> {
+  const fh = await open(file, 'r')
+  try {
+    const { size, ino } = await fh.stat()
+    const cursor = raw ? cursorOf(raw, ino, size) : null
+    // What was before a place in another file is not in this one; following it brings the new page.
+    if (raw && !cursor) return { page: EMPTY, entries: [], next: size, ino }
+    const end = cursor?.at ?? size
+    const failed = new Set(cursor?.failed)
+    let entries: Entry[] = []
+    let start: number | null = null
+    let next: number | null = null
+    let known = false
+    await backwards(fh, end, (block) => {
+      const last = block.at(-1)!
+      next ??= last.from + Buffer.byteLength(last.text) + 1
+      const older = entriesOf(block)
+      known ||= older.known
+      entries = [...older.entries, ...entries]
+      const { placed } = messagesOf(entries, failed)
+      const [one] = placed
+      if (!one || (placed.length <= PAGE && end - block[0]!.from <= HELD)) return false
+      // The oldest message may go on further back: it is left for the older page, unless it is all there is.
+      start = boundary(placed, Math.max(1, placed.length - PAGE)) ?? (one.to - one.from > HELD ? one.from : null)
+      return start !== null
+    })
+    const from: number = start ?? 0
+    entries = entries.filter((e) => e.from >= from)
+    const { placed, orphans } = messagesOf(entries, failed)
+    const page: ChatPage =
+      next !== null && !known && !cursor
+        ? { unreadable: 'no known line' }
+        : { messages: placed.map((p) => p.message), more: from > 0, cursor: JSON.stringify({ ino, at: from, failed: orphans.slice(0, MAX_FAILED) } satisfies Cursor) }
+    return { page, entries, next: next ?? 0, ino }
+  } finally {
+    await fh.close()
+  }
+}
+
+/** W1462: a session gone back to is not listed again, so the newest is the one written last, not the last line. */
+async function newest(id: string): Promise<{ file: string; ino: number } | { missing: string } | null> {
+  const raw = await readFile(transcriptsFile(sessionName(id)), 'utf8').catch(() => '')
+  let best: { file: string; ino: number; at: number } | null = null
+  let missing: string | null = null
+  for (const file of raw.split('\n').filter((p) => p.endsWith('.jsonl'))) {
+    try {
+      const { mtimeMs: at, ino } = await stat(file)
+      if (!best || at >= best.at) best = { file, ino, at }
+    } catch (e) {
+      missing = String(e)
+    }
+  }
+  return best ?? (missing === null ? null : { missing })
+}
+
+const EMPTY: ChatPage = { messages: [], more: false, cursor: '' }
+
+/** W1462, W1465: the last page of a work's conversation, or the one before `cursor`. */
+export async function chatPage(id: string, cursor?: string): Promise<ChatPage> {
+  const it = await newest(id)
+  if (!it) return EMPTY
+  if ('missing' in it) return { unreadable: it.missing }
+  return readPage(it.file, cursor).then(
+    (r) => r.page,
+    (e: unknown) => ({ unreadable: String(e) })
+  )
+}
+
+const POLL_MS = 1000
+/** Followed messages kept to compare with: only the end of a conversation changes. */
+const KEPT = 300
+
+/** W1466: the last page, then what the transcript gains; answers how to stop. */
+export function followChat(id: string, emit: (news: ChatNews) => void, every = POLL_MS): () => void {
+  let stopped = false
+  let timer: NodeJS.Timeout | undefined
+  let on: { ino: number; next: number; entries: Entry[]; sent: Map<string, string> } | null = null
+  /** The last page sent with nothing to follow, so it is not sent again every second. */
+  let idle = ''
+  const send = (news: ChatNews): void => {
+    if (!stopped) emit(news)
+  }
+  const rest = (page: ChatPage): void => {
+    on = null
+    const text = JSON.stringify(page)
+    if (text !== idle) send({ page })
+    idle = text
+  }
+  const mark = (m: ChatMessage): string => JSON.stringify(m)
+
+  async function tick(): Promise<void> {
+    const it = await newest(id)
+    if (!it) return rest(EMPTY)
+    if ('missing' in it) return rest({ unreadable: it.missing })
+    const more = on && on.ino === it.ino ? await readNew(it.file, on.next) : null
+    if (!on || !more) {
+      const { page, entries, next, ino } = await readPage(it.file)
+      if ('unreadable' in page) return rest(page)
+      on = { ino, next, entries, sent: new Map(page.messages.map((m) => [m.id, mark(m)])) }
+      idle = ''
+      return send({ page })
+    }
+    if (more.text === '') return
+    let from = on.next
+    const lines = more.text.split('\n').map((text) => {
+      const line = { text, from }
+      from += Buffer.byteLength(text) + 1
+      return line
+    })
+    on.next = more.next
+    on.entries.push(...entriesOf(lines).entries)
+    const { placed } = messagesOf(on.entries, new Set())
+    const news = placed.map((p) => p.message).filter((m) => on!.sent.get(m.id) !== mark(m))
+    for (const m of news) on.sent.set(m.id, mark(m))
+    if (placed.length > KEPT * 2) {
+      const cut = boundary(placed, KEPT)
+      if (cut !== null) on.entries = on.entries.filter((e) => e.from >= cut)
+    }
+    if (news.length) send({ messages: news })
+  }
+  const loop = (): void =>
+    void tick()
+      .catch((e: unknown) => rest({ unreadable: String(e) }))
+      .finally(() => {
+        if (!stopped) timer = setTimeout(loop, every)
+      })
+  loop()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
+}
+
+/** W52: a link of the conversation is untrusted text; only a web address leaves the app. */
+export function webAddress(url: unknown): string | null {
+  try {
+    const u = new URL(String(url))
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
+  } catch {
+    return null
+  }
+}
+
+export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (url: string) => Promise<void>): void {
+  const stops = new Map<number, () => void>()
+  const watched = new Set<number>()
+  const stop = (window: number): void => {
+    stops.get(window)?.()
+    stops.delete(window)
+  }
+  ipc.on('atril:chat:follow', ({ sender }: IpcMainEvent, id: unknown) => {
+    if (!watched.has(sender.id)) {
+      watched.add(sender.id)
+      sender.once('destroyed', () => {
+        stop(sender.id)
+        watched.delete(sender.id)
+      })
+    }
+    stop(sender.id)
+    if (typeof id === 'string') stops.set(sender.id, followChat(id, (news) => sender.isDestroyed() || sender.send('atril:chat:news', id, news)))
+  })
+  ipc.handle('atril:chat:page', (_e, id: unknown, cursor: unknown) => chatPage(String(id), String(cursor)))
+  ipc.handle('atril:chat:open', async (_e, url: unknown) => {
+    const web = webAddress(url)
+    if (web) await openExternal(web)
+  })
+}

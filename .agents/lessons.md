@@ -1506,6 +1506,31 @@ Class: nit · rare · sticks
 A cut by code unit split an emoji, and the approach promised a check of the stored title that was not written.
 Check: src/main/title.test.ts «a work keeps the first line of what was asked»
 
+## 2026-12-24 · agent-chat · 6→7
+Class: should-fix · rare · sticks
+A pattern over text from outside matched the same spaces two ways: one odd line froze the window for 90 seconds. The test for loose marks did not try long gaps.
+Check: src/renderer/markdown.test.ts «a long text of loose marks is drawn at once»
+
+## 2026-12-24 · agent-chat · 6→7
+Class: should-fix · always · sticks
+A listener was added again each time the window changed work, because the mark that it was there was cleared with the follow.
+Check: src/main/chat.test.ts «a window follows one work at a time»
+
+## 2026-12-24 · agent-chat · 6→7
+Class: should-fix · sometimes · sticks
+What a sent message had to ignore was kept in a component that is mounted again on every change of view, so an older equal message stood for it.
+Check: src/renderer/chat.test.ts «what I sent survives changing work and view»
+
+## 2026-12-24 · agent-chat · 6→7
+Class: should-fix · always · sticks
+Who says what was told only by the side of the screen.
+Check: src/renderer/chat.test.ts «a screen reader hears each new answer once»
+
+## 2026-12-24 · agent-chat · 5→6
+Class: should-fix · always · sticks
+Two siblings shared a React key, and a stopped work showed its bar twice and lost its error.
+Check: src/renderer/chat.test.ts «the centre shows the conversation»
+
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · always · sticks
 The mark of a finished work was called `review`, the class of the «To review» card, and the card's box was drawn inside its row. No test sees a style; the real app did, with a finished work in the list.

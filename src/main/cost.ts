@@ -1,6 +1,7 @@
 import { open, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ContextReading, WorkCost } from '../preload/api'
+import { readNew } from './jsonl'
 import { atrilHome } from './paths'
 import { LONG_PROMPT, priceOf } from './prices'
 import { readRecordsOrNone } from './workspaces'
@@ -28,21 +29,6 @@ interface Work {
 }
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
-
-/** The complete lines after `from`, or null when the file shrank (rewritten: start over). */
-async function readNew(file: string, from: number): Promise<{ text: string; next: number } | null> {
-  const fh = await open(file, 'r')
-  try {
-    const { size } = await fh.stat()
-    if (size < from) return null
-    const buf = Buffer.alloc(size - from)
-    await fh.read(buf, 0, buf.length, from)
-    const end = buf.lastIndexOf(10) + 1
-    return { text: buf.subarray(0, end).toString('utf8'), next: from + end }
-  } finally {
-    await fh.close()
-  }
-}
 
 function take(work: Work, text: string): void {
   for (const line of text.split('\n')) {

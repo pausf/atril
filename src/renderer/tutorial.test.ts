@@ -245,6 +245,12 @@ describe('tutorial', () => {
     expect(document.querySelector('.rail [aria-current="page"]')?.textContent).toContain('Skills')
   })
 
+  it('the centre step names the chat and the terminal', () => {
+    const step = STEPS.find((x) => x.target === 'terminal')!
+    expect(step.title).toBe('La conversación con tu agente')
+    expect(JSON.stringify(step.text)).toMatch(/«Terminal»/)
+  })
+
   it('the quota step says why when the quota cannot be read', async () => {
     // W1153: with the footer's error the step says the quota cannot be read now; with the bars, its own text.
     const user = userEvent.setup()

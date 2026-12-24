@@ -1230,6 +1230,34 @@ export type MenuAction =
 export type Theme = 'light' | 'dark' | 'auto'
 export type Palette = 'original' | 'grafito'
 
+/** W1463: one tool the agent used. */
+export interface ChatStep {
+  name: string
+  arg: string
+  failed: boolean
+}
+/** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
+export type ChatMessage = { id: string; at: string } & (
+  | { kind: 'person'; text: string; asked?: string }
+  | { kind: 'agent'; text: string }
+  | { kind: 'did'; steps: ChatStep[] }
+  | { kind: 'cut' }
+)
+/** `cursor` is given back as is to ask for what is before. */
+export type ChatPage = { messages: ChatMessage[]; more: boolean; cursor: string } | { unreadable: string }
+/** W1466: a whole last page in place of what there was, or messages to add, or to replace by id. */
+export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
+
+export interface ChatApi {
+  /** Follows one work, or none: its last page comes first through `onNews`. */
+  follow(workspaceId: string | null): void
+  /** The page before `cursor`. */
+  page(workspaceId: string, cursor: string): Promise<ChatPage>
+  /** Opens an http(s) address in the person's browser; anything else does nothing. */
+  open(url: string): Promise<void>
+  onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
+}
+
 /** What the app remembers about itself in ~/.atril/ui.json. */
 export interface UiState {
   tutorialSeen: boolean
@@ -1485,6 +1513,7 @@ export interface AtrilApi {
   activity: ActivityApi
   away: AwayApi
   subagents: SubagentsApi
+  chat: ChatApi
   cost: CostApi
   radar: RadarApi
   history: HistoryApi
