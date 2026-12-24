@@ -10,9 +10,9 @@ function Left({ name, of }: { name: string; of: UsageWindow }) {
   const n = Math.min(100, Math.max(0, 100 - of.pct))
   const refills = when ? t('refills {when}', { when }) : undefined
   return (
-    <span className={`left${n <= 10 ? ' bad' : n <= 25 ? ' low' : ''}`} title={refills}>
+    <span className={`quota${n <= 10 ? ' bad' : n <= 25 ? ' low' : ''}`} title={refills}>
       <span>{name}</span>
-      <span className="left-bar" role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={n}>
+      <span className="quota-bar" role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={n}>
         <i style={{ width: `${n}%` }} />
       </span>
       <b>{n <= 10 ? t('{n} % left!', { n }) : n <= 25 ? t('Only {n} % left', { n }) : t('{n} % left', { n })}</b>

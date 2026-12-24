@@ -1613,3 +1613,9 @@ Class: should-fix · always · sticks
 
 A screen kept mounted behind another goes on asking. A poll takes «on screen» as an argument, and a test counts its calls from another screen.
 Check: src/renderer/qa-list.test.ts «a run that changes place in the conversation stays as it was»
+
+## 2026-12-24 · see-spend · 6
+Class: should-fix · always · sticks
+
+A new block took the class `left`, which is the sidebar's column: its rules went both ways, a line in the strip and squeezed buttons in the sidebar, and every test passed. Before naming a class, search it in `styles.css`; look at the whole window in the photo, not only at what is new.
+Check: src/renderer/footer.test.ts «nothing in the strip takes a name of the columns»

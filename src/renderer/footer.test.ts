@@ -59,18 +59,18 @@ describe('footer', () => {
       mount({ fiveHour: { pct: five, resetsAt: resets[0] }, sevenDay: { pct: week, resetsAt: resets[1] } })
       await screen.findByRole('meter', { name: 'Ahora' })
       return screen.getAllByRole('meter').map((m) => {
-        const el = m.closest('.left')!
+        const el = m.closest('.quota')!
         return [m.getAttribute('aria-label'), m.getAttribute('aria-valuenow'), el.className, el.querySelector('b')!.textContent, el.querySelector('small')?.textContent, el.getAttribute('title')]
       })
     }
     expect(await strip(62, 29)).toEqual([
-      ['Ahora', '38', 'left', 'Queda 38 %', 'se recarga hoy 17:20', 'se recarga hoy 17:20'],
-      ['Semana', '71', 'left', 'Queda 71 %', 'se recarga el lunes 09:00', 'se recarga el lunes 09:00']
+      ['Ahora', '38', 'quota', 'Queda 38 %', 'se recarga hoy 17:20', 'se recarga hoy 17:20'],
+      ['Semana', '71', 'quota', 'Queda 71 %', 'se recarga el lunes 09:00', 'se recarga el lunes 09:00']
     ])
     const said = async (five: number, week: number) => (await strip(five, week)).map((x) => [x[1], x[2], x[3]])
-    expect(await said(74, 75)).toEqual([['26', 'left', 'Queda 26 %'], ['25', 'left low', 'Solo queda 25 %']])
-    expect(await said(89, 90)).toEqual([['11', 'left low', 'Solo queda 11 %'], ['10', 'left bad', '¡Queda 10 %!']])
-    expect(await said(104, 0)).toEqual([['0', 'left bad', '¡Queda 0 %!'], ['100', 'left', 'Queda 100 %']])
+    expect(await said(74, 75)).toEqual([['26', 'quota', 'Queda 26 %'], ['25', 'quota low', 'Solo queda 25 %']])
+    expect(await said(89, 90)).toEqual([['11', 'quota low', 'Solo queda 11 %'], ['10', 'quota bad', '¡Queda 10 %!']])
+    expect(await said(104, 0)).toEqual([['0', 'quota bad', '¡Queda 0 %!'], ['100', 'quota', 'Queda 100 %']])
     expect((await strip(1, 1, [null, at(25, 9)])).map((x) => x[4])).toEqual([undefined, 'se recarga mañana 09:00'])
   })
 
@@ -148,6 +148,13 @@ describe('footer', () => {
     await user.click(card.getByRole('button', { name: 'Login' }))
     expect(onOpen.mock.calls).toEqual([['aaaaaaa1']])
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('nothing in the strip takes a name of the columns', async () => {
+    // `.left`, `.right`, `.center` and `.col` are the window's columns: their rules would reach here, and ours there.
+    mount({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } })
+    await screen.findByRole('meter', { name: 'Ahora' })
+    expect(document.querySelector('footer :is(.left, .right, .center, .col)')).toBeNull()
   })
 
   it('the detail link reads like the rest of the line', () => {
