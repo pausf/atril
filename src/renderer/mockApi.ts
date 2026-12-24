@@ -242,7 +242,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } })
       return withLang()
     })
   }
@@ -643,7 +643,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
 
 /** jsdom has no matchMedia: this one reports `dark` and fires `change` like the system does. */
 /** `wide`: what a width query answers; false is the drawer's side of 1240 px. */
-export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boolean): void } {
+export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boolean): void; setWide(v: boolean): void } {
   let isDark = dark
   const listeners = new Set<(e: MediaQueryListEvent) => void>()
   window.matchMedia = ((q: string) => ({
@@ -661,6 +661,10 @@ export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boole
     setDark(v) {
       isDark = v
       listeners.forEach((cb) => cb({ matches: v } as MediaQueryListEvent))
+    },
+    setWide(v) {
+      wide = v
+      listeners.forEach((cb) => cb({ matches: isDark } as MediaQueryListEvent))
     }
   }
 }

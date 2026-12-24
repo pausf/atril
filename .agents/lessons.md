@@ -1681,3 +1681,12 @@ Check: src/renderer/effort.test.ts «every way out asks once, and looking asks n
 Class: should-fix · always · sticks
 The notice of a spent share, the head of a stuck stop and the reopening at the top level had no test: the code was right and nothing would have said otherwise.
 Check: src/main/notify.test.ts «every type is titled by what it is about»
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · new-look · 5→6
+Class: blocks · always · sticks
+The rule for the screens' one column also caught the panels and dialogs that float over the window: a 440 px detail measured 890, and the dark behind a question left the sides lit. A rule for every child of a screen names what is not in its flow.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
