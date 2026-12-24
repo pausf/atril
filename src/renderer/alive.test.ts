@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentState, ChatMessage, ChatNews } from '../preload/api'
 import { Chat, type Sent } from './chat/Chat'
@@ -30,7 +30,7 @@ const did = (id: string, n: number): ChatMessage => ({ id, at, kind: 'did', step
 type Props = { doing?: string | null; state?: AgentState; sent?: Sent[] }
 function chat(first: ChatMessage[], props: Props = {}) {
   const el = (p: Props) => createElement(Chat, { id: 'w1', doing: 'Leyendo', sent: [], onLanded: () => undefined, onTerminal: () => undefined, ...p })
-  const { container, rerender } = render(el(props))
+  const { container, rerender, unmount } = render(el(props))
   push({ page: { messages: first, more: false, cursor: '' } })
   const q = (s: string): Element[] => [...container.querySelectorAll(s)]
   /** Puts the reader `up` px over the end. */
@@ -40,9 +40,19 @@ function chat(first: ChatMessage[], props: Props = {}) {
     box.scrollTop = 800 - up
     act(() => void box.dispatchEvent(new Event('scroll', { bubbles: true })))
   }
-  return { q, read, set: (p: Props) => rerender(el(p)), words: () => q('.md .w').map((e) => e.textContent), skip: () => screen.queryByRole('button', { name: 'Saltar animación' }) }
+  return { q, read, unmount, set: (p: Props) => rerender(el(p)), words: () => q('.md .w').map((e) => e.textContent), skip: () => screen.queryByRole('button', { name: 'Saltar animación' }) }
 }
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
+/** From here on, how many ends of two-word messages are still to come. */
+const ending = (): (() => number) => {
+  const set = vi.spyOn(globalThis, 'setTimeout')
+  const clear = vi.spyOn(globalThis, 'clearTimeout')
+  return () => {
+    const made = set.mock.results.filter((_, i) => set.mock.calls[i]![1] === pace('uno dos').ms).map((r) => r.value as unknown)
+    expect(made).toHaveLength(1)
+    return made.filter((id) => !clear.mock.calls.some(([x]) => x === id)).length
+  }
+}
 const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
 
 describe('a livelier conversation', () => {
@@ -65,12 +75,22 @@ describe('a livelier conversation', () => {
     // Plain text again, the same.
     expect(words()).toEqual([])
     expect(q('.md')[1]!.querySelector('p')?.textContent).toBe('ya está hecho a b')
-    // The same message said again does not arrive twice.
-    push({ messages: [agent('b', 'otra vez')] })
+    // The same message said again does not arrive twice, whether it came as news or in the page.
+    push({ messages: [agent('b', 'otra vez'), agent('a', 'lo de antes, y más')] })
+    expect(words()).toEqual([])
+    // Two at once: each until its own end.
+    push({ messages: [agent('b1', 'uno dos')] })
+    pass(100)
+    push({ messages: [agent('b2', 'x '.repeat(30))] })
+    expect(words()).toHaveLength(32)
+    pass(450)
+    expect(words()).toHaveLength(30)
+    pass(5000)
     expect(words()).toEqual([])
 
     // The pace: 40 ms at most, all of it within 2 s, and by blocks past 600 words.
     expect(pace('uno dos tres')).toEqual({ words: true, gap: 40, ms: 520 })
+    expect(pace('uno  dos\n\ntres')).toEqual(pace('uno dos tres'))
     expect(pace('x '.repeat(399) + 'x')).toEqual({ words: true, gap: 4, ms: 2000 })
     expect(pace('x '.repeat(599) + 'x').words).toBe(true)
     const long = `${'x '.repeat(400)}\n\n${'y '.repeat(400)}`
@@ -97,10 +117,14 @@ describe('a livelier conversation', () => {
   it('an effect never holds anyone back', () => {
     const { q, words, skip, set } = chat([])
     expect(skip()).toBeNull()
+    const left = ending()
     push({ messages: [agent('a', 'uno dos')] })
+    const focus = vi.spyOn(q('.ch-box')[0] as HTMLElement, 'focus')
     act(() => skip()!.focus())
     act(() => skip()!.click())
-    expect([words(), skip()]).toEqual([[], null])
+    expect([words(), skip(), left()]).toEqual([[], null, 0])
+    // Without moving what is being read.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]])
     // The button goes, the keyboard stays in the conversation; when nobody was on it, nothing moves.
     expect(document.activeElement).toBe(q('.ch-box')[0])
     push({ messages: [agent('a2', 'uno dos')] })
@@ -132,6 +156,15 @@ describe('a livelier conversation', () => {
     const end = css.indexOf('\n}\n', start)
     expect(css.slice(start, end)).toContain('@media (prefers-reduced-motion: no-preference)')
     expect((css.slice(0, start) + css.slice(end)).match(/animation[^;]*\bch-/)).toBeNull()
+  })
+
+  it('leaving in the middle leaves nothing behind', () => {
+    const { skip, unmount } = chat([])
+    const left = ending()
+    push({ messages: [agent('a', 'uno dos')] })
+    act(() => skip()!.focus())
+    expect(unmount).not.toThrow()
+    expect(left()).toBe(0)
   })
 
   it('a screen reader gets each message once and whole', () => {
@@ -173,6 +206,14 @@ describe('a livelier conversation', () => {
     expect(open()).toEqual([false, true])
     read(0)
     expect(open()).toEqual([false, false])
+    // Or by the button of what is new.
+    set({ doing: 'Leyendo' })
+    read(600)
+    set({ doing: null })
+    push({ messages: [did('n', 2)] })
+    expect(open()).toEqual([false, true])
+    act(() => screen.getByRole('button', { name: 'Mensajes nuevos' }).click())
+    expect(open()).toEqual([false, false])
     // A long one shows its newest step.
     const list = q('.ch-did ul')[1]!
     Object.defineProperty(list, 'scrollHeight', { value: 700, configurable: true })
@@ -187,6 +228,13 @@ describe('a livelier conversation', () => {
     act(() => (q('summary')[1] as HTMLElement).click())
     push({ messages: [did('n', 41)] })
     expect(open()).toEqual([false, false])
+    set({ doing: null })
+    set({ doing: 'Leyendo' })
+    expect(open()).toEqual([false, false])
+    // The browser's own toggle would undo it.
+    let stopped = false
+    act(() => void (stopped = !fireEvent.click(q('summary')[1]!)))
+    expect([stopped, open()]).toEqual([true, [false, true]])
   })
 
   it('the end of a turn is seen', () => {
@@ -201,5 +249,12 @@ describe('a livelier conversation', () => {
     expect(end()).toEqual(['Ha terminado'])
     set({ state: 'needs-you' })
     expect(end()).toEqual([])
+    // Stopping to ask is not ending.
+    set({ state: 'working' })
+    set({ state: 'needs-you' })
+    expect(end()).toEqual([])
+    // Nor is being opened once done.
+    cleanup()
+    expect(chat([agent('a', 'hola')], { state: 'done', doing: null }).q('.ch-end')).toEqual([])
   })
 })
