@@ -2253,8 +2253,8 @@ kbd {
   overflow: auto;
   padding: 0 0 28px;
 }
-/* Its content is one column under a header that goes from side to side. */
-.tasks-screen:not(.ajustes) > :not(.screen-head) {
+/* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
+.tasks-screen:not(.ajustes) > :not(.screen-head, .modal, .skd, .skw-back) {
   width: calc(100% - 48px);
   max-width: 960px;
   margin-inline: auto;
@@ -3929,6 +3929,7 @@ kbd {
 }
 .ov-grid {
   display: grid;
+  padding: 16px 20px 20px;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
   align-content: start;

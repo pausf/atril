@@ -1,5 +1,5 @@
 import type { RemoveResult, RepoView, StateProblem, WorkspaceView } from '../../preload/api'
-import { useT } from '../ui'
+import { useFolded, useT } from '../ui'
 import { JiraSummary, type InboxState } from '../inbox/Inbox'
 import { History } from './History'
 import { Icon } from './Icon'
@@ -26,6 +26,7 @@ export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemo
   const t = useT()
   // W560, W561: a merged work is finished, so it leaves its project for «Finished» without being closed.
   const done = workspaces.filter((w) => w.merged)
+  const [finishedFolded, toggleFinished] = useFolded('history', true)
   const list = { selected, onSelect, onRemove, onForget }
   return (
     <aside className="col left">
@@ -41,7 +42,7 @@ export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemo
           />
         )}
         <Projects repos={repos} workspaces={workspaces} damaged={problem !== null} onNewTask={onNewTask} {...list} />
-        <History finished={done.length}>{done.length > 0 && <WorkspaceList workspaces={done} {...list} />}</History>
+        <History finished={done.length}>{done.length > 0 && <WorkspaceList workspaces={done} {...list} onAsked={() => finishedFolded && toggleFinished()} />}</History>
       </div>
       <div className="side-foot">
         <button type="button" className="btn" onClick={onOpenProject}>
