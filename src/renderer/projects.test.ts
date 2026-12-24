@@ -257,6 +257,18 @@ it('a close asked from outside opens on its own work', async () => {
   const leave = screen.queryByRole('button', { name: 'Salir del foco' })
   if (leave) await user.click(leave)
   await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa5']))
+
+  // A finished work waits in «Finished», folded unless somebody opened it.
+  cleanup()
+  mockApi({ repos: [repo('shop')], workspaces: [{ ...inRepo('aaaaaaa9', 'old', 'shop'), merged: true, alive: true }] })
+  window.atril.notify.onOpen = (f) => {
+    opened.add(f)
+    return () => void opened.delete(f)
+  }
+  render(createElement(App))
+  expect((await screen.findByRole('button', { name: /Terminados/ })).getAttribute('aria-expanded')).toBe('false')
+  notice('aaaaaaa9')
+  await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa9']))
 })
 
 it('a project makes its own tasks', async () => {

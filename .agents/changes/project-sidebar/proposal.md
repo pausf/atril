@@ -93,6 +93,8 @@ colours, project groups, an icon rail; resizing the sidebar; the look of «Todos
   Proof: src/renderer/projects.test.ts a long list can be filtered
 - **W1460** When the panel button is pressed at 1240 px or more, or in focus mode at that width, the Libretto panel shall leave the grid and the tab order and the centre take its room, or come back, remembered as any folded section (W28, id `panel`). Ceiling: one test holds a case per clause; the room is measured in the real window.
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
+- **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; asked while the sidebar is away, it shall show when it is back.
+  Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
 - **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
   Proof: src/renderer/projects.test.ts the close button never moves a row
 - **W22** (amended) The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives; `⌘J` shall first show the panel when it is not on screen, by setting `panel-open` below 1240 px and unfolding it from there up, and then focus its first control; it shall never hide it — and every state colour shall carry a text label.
@@ -228,7 +230,7 @@ The name is a fallback chain, because works made before this change have no titl
 ## Checklist
 
 - [ ] a work remembers its title and is named by it everywhere · Closes: W1450, W1451, W79, W760, W1436
-- [ ] the sidebar lists projects with a name and one fact per task, the rest in the header · waits on box 1 · Closes: W1452, W1453, W1454, W1455, W1456, W1459, W1461, W23, W66, W700, W112, W145, W168, W311, W224, W560, W562, W564, W800, W802, W820, W914, W1167, W702, W1422, W1423, W1424, W1425, W1426, W61, A7
+- [ ] the sidebar lists projects with a name and one fact per task, the rest in the header · waits on box 1 · Closes: W1452, W1500, W1453, W1454, W1455, W1456, W1459, W1461, W23, W66, W700, W112, W145, W168, W311, W224, W560, W562, W564, W800, W802, W820, W914, W1167, W702, W1422, W1423, W1424, W1425, W1426, W61, A7
 - [ ] a task and a project are made from the sidebar · waits on box 2 · Closes: W1457, W1458, W43
 - [ ] the Libretto panel hides at any width · Closes: W1460, W22, W520, W522
 
@@ -238,3 +240,6 @@ One cold reviewer, 2026-12-24: every cited proof passed; 4 should-fix and 4 nits
 on the reviewed code: «Compact» squeezing its row; a close asked from a Mac notice lost, or opened inside a folded or
 filtered project; «Copy report» leaving the panel hidden; folding behind a filter; the filtered count; a stored title that
 is not text; a cut emoji.
+
+Found by the mutation run, not by the reviewer: the close asked for a merged work opened inside «Finished», folded by
+default, so the button in Avisos seemed to do nothing. Fixed with W1500.

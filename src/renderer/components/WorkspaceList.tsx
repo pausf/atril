@@ -37,7 +37,7 @@ interface Props {
   onRemove: (id: string) => Promise<RemoveResult>
   onForget: (id: string) => Promise<RemoveResult>
   /** A close was asked from outside: whatever hides this list opens. */
-  onAsked?: () => void
+  onAsked: () => void
 }
 
 // W187: «Cerrar su trabajo» from the Mac opens this list's own confirmation (W136).
@@ -62,7 +62,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
     const take = (id: string | null): void => {
       if (!id || !workspaces.some((w) => w.id === id)) return
       pendingClose = null
-      onAsked?.()
+      onAsked()
       setConfirming(id)
     }
     take(pendingClose)

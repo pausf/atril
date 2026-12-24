@@ -1515,3 +1515,8 @@ Check: src/renderer/projects.test.ts «a row's mark wears no other part's style�
 Class: should-fix · always · sticks
 «To review» was painted with a colour token nobody had defined, so it inherited the text's colour. The browser says nothing about an unknown token.
 Check: src/renderer/projects.test.ts «every colour the styles use is defined»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»

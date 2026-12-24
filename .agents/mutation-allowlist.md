@@ -25,3 +25,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/flow/closes.ts | Regex | /^\s*[-*]\s/ — a second space is taken by the replace after it; an equivalent mutant
 - src/main/flow/closes.ts | Regex | /\s*[-*]\s+\*\*[^*]+\*\*/ — runs only on the line `start` found, whose first match is its own prefix; an equivalent mutant
 - src/main/ui.ts | StringLiteral | "" — `auto` in THEMES and `original` in PALETTES: an unknown value already falls back to that same word; an equivalent mutant
+- src/renderer/components/Projects.tsx | ArrowFunction | () => undefined — the cleanup of a listener whose only act is a state change, which React ignores once unmounted; an equivalent mutant
+- src/renderer/components/Projects.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
