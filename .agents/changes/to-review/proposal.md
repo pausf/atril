@@ -126,7 +126,7 @@ None.
 ## Checklist
 
 - [x] a finished work shows each part and its proof, from the folder or from git · Closes: W1441, W1442, W1443, W1444, W1445, W1446, W1449, W895
-  Evidence: review.test.ts (main and window) red then green; driven in the app with a landed work: parts, proof and findings read back from git; at 640 px high the terminal keeps 180 px and the composer stays inside · Mutation: review.ts 99.10% (110/111), ReviewCard.tsx 99.07% (212/214), floor 80, survivors killed after
+  Evidence: review.test.ts (main and window) red then green; driven in the app with a landed work: parts, proof and findings read back from git; at 640 px high the terminal keeps 180 px and the composer stays inside · Mutation: review.ts 99.10% (110/111), ReviewCard.tsx 99.07% (212/214), closes.ts 96.91% (188/194), floor 80, survivors killed after
 - [x] accept it or send it back · Closes: W1447, W1448
   Evidence: review.test.ts and ui.test.ts red then green; driven in the app: the words reach the agent's terminal, accepting takes the card away · Mutation: ui.ts 90.00% (135/150, floor 80), survivors killed after or in the allowlist
 
