@@ -99,6 +99,10 @@ describe('one screen header', () => {
     expect(column).toMatch(/max-width: 960px/)
     expect(column).toMatch(/margin-inline: auto/)
     expect(bodies(/^\.screen-head$/).join(';')).toMatch(/min-height: 48px/)
+    // M43: an opened MR has the whole width.
+    expect(bodies(/^\.tasks-screen\.mr-screen\.open > :not\(\.screen-head\)$/).join(';')).toMatch(/max-width: none/)
+    // A long description takes a second line before it is cut.
+    expect(bodies(/^\.screen-head \.lead$/).join(';')).toMatch(/-webkit-line-clamp: 2/)
     // Any compound selector naming a screen counts (`.tasks-screen.skills` too); M43's opened MR page is exempt.
     const others = bodies(/^(\.[\w-]+)*\.(ajustes|lbw|skills|libretto|qa-screen|avisos|mr-screen)(\.(?!open\b)[\w-]+)*$/)
     expect(others.length).toBeGreaterThan(0)

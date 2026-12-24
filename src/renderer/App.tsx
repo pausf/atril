@@ -593,7 +593,7 @@ function Shell() {
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes reveal={reveal} jiraOpen={jiraOpen}>
+            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos}>
               <Language />
               <Notifications />
             </Ajustes>

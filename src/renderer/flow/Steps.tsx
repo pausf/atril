@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { FlowStage, StageName, WorkspaceView } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useT } from '../ui'
@@ -8,7 +9,7 @@ import type { Part } from './highlight'
 // F13: a stage opens its document once the flow has reached it.
 const DOC_OF: Partial<Record<StageName, Part>> = { spec: 'spec', plan: 'plan' }
 
-/** F29: the six steps above the work, each named; Spec and Plan open their documents. */
+/** F29: the six steps on top of the panel, the current one named; Spec and Plan open their documents. */
 export function Steps({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | null }) {
   const t = useT()
   const [doc, setDoc] = useState<Part | null>(null)
@@ -64,7 +65,8 @@ export function Steps({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | null 
           </div>
         )}
       </div>
-      {doc && <DocModal workspaceId={ws.id} auto={ws.auto === true} part={doc} onClose={() => setDoc(null)} />}
+      {/* Out of the panel: a window made narrow hides the panel, never an edit under way. */}
+      {doc && createPortal(<DocModal workspaceId={ws.id} auto={ws.auto === true} part={doc} onClose={() => setDoc(null)} />, document.body)}
     </>
   )
 }

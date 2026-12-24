@@ -46,7 +46,8 @@ describe('libretto panel', () => {
     // Spec and Plan are buttons as F13 makes them, and open the document; the others are not.
     expect(Array.from(group.querySelectorAll('button')).map(text)).toEqual(['Spec', 'Plan'])
     await user.click(within(group).getByRole('button', { name: 'Plan' }))
-    expect(await screen.findByRole('dialog', { name: /Plan/ })).toBeTruthy()
+    // Outside the panel, which a narrow window hides with all it holds.
+    expect((await screen.findByRole('dialog', { name: /Plan/ })).closest('.col.right')).toBeNull()
     await user.keyboard('{Escape}')
 
     cleanup()

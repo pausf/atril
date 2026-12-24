@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { FlowStage, ToJiraResult } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
@@ -107,7 +108,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
 
   return (
     <aside className="col right" id="flow-panel" data-tour="flow">
-      <h2 className="sr-only" tabIndex={-1}>{TABS.find((x) => x.id === tab)?.title}</h2>
+      <h2 className="sr-only">{TABS.find((x) => x.id === tab)?.title}</h2>
       <div className="tabs" role="tablist" aria-label={t('Right panel')} onKeyDown={onTabKey}>
         {TABS.map((x) => (
           <button
@@ -135,7 +136,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
         ) : (
           <>
             <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
-            {modal}
+            {modal && createPortal(modal, document.body)}
           </>
         )}
       </div>

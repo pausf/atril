@@ -11,7 +11,7 @@ export function ScreenHeader({ title, count, lead, children }: { title: string; 
         </h1>
         {children && <div className="screen-actions">{children}</div>}
       </div>
-      {lead && <p className="lead">{lead}</p>}
+      {lead && <p className="lead" title={typeof lead === 'string' ? lead : undefined}>{lead}</p>}
     </header>
   )
 }
