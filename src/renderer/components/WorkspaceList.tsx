@@ -37,7 +37,7 @@ interface Props {
   onRemove: (id: string) => Promise<RemoveResult>
   onForget: (id: string) => Promise<RemoveResult>
   /** A close was asked from outside: whatever hides this list opens. */
-  onAsked?: () => void
+  onAsked: () => void
 }
 
 // W187: «Cerrar su trabajo» from the Mac opens this list's own confirmation (W136).
@@ -62,7 +62,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
     const take = (id: string | null): void => {
       if (!id || !workspaces.some((w) => w.id === id)) return
       pendingClose = null
-      onAsked?.()
+      onAsked()
       setConfirming(id)
     }
     take(pendingClose)
@@ -110,7 +110,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
         const stage = STAGES.find((s) => s.name === flows[w.id]?.stage)
         const checklist = stage && flows[w.id]?.checklist
         const over = state === 'stopped' || state === 'paused'
-        const asks = state === 'needs-you' && asking.has(w.id)
+        const asks = asking.has(w.id)
         // W933: a dead pane can leave a working state file behind; only a working agent is going round.
         const stuck = latest[w.id]?.kind === 'stuck' && state === 'working'
         const full = !w.merged && !stopped && contextLevel(contexts[w.id]) === 'full' ? t('Context {n} %', { n: contexts[w.id]!.percent }) : null
@@ -151,7 +151,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                 )}
                 {state === 'needs-you' && <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />}
                 {!w.merged && !asks && !stuck && (
-                  <span className={fact === full ? 'ws-fact full' : mark === 'unseen' && !over ? 'ws-fact unseen' : 'ws-fact'} title={fact}>
+                  <span className={fact === full ? 'ws-fact full' : mark === 'unseen' ? 'ws-fact unseen' : 'ws-fact'} title={fact}>
                     {fact}
                   </span>
                 )}
