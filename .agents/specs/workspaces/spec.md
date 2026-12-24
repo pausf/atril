@@ -4273,7 +4273,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: Last action in the past? → A: the latest activity line is prefixed «Lo último: {text}» in the row and the card; the text itself is the hook's and is not rewritten (assumed: turning «Editando» into «Editó» would need a second table of every activity verb). If wrong: a past-tense table in `activity-i18n.ts`.
 - Q: Where does the close action go? → A: a small bordered button at the bottom right inside the row's card: the row button and a footer share one bordered `.ws-card` (a button cannot hold a button) (assumed). Rejected: a «⋯» menu (one more click and a popup to build, for one item). If wrong: the menu.
 - Q: Its name? → A: «Cerrar trabajo…» while the agent is alive (a confirmation follows, W136) and «Cerrar trabajo» while it is stopped (it closes on the first click, so no ellipsis); accessible name «Cerrar trabajo {branch}» in both (assumed). The confirmation and the refusals (W135, W136) stay as they are.
-- Q: Tests whose fixtures used a stopped work to prove live behaviour (`subagents.test.ts` W66 seeded `alive: false` and no state file, which reads «parado»)? → A: the fixture gains `states: working` (jsdom cannot mount xterm for `alive: true`); the assertion is unchanged, and the stopped case is a new test beside it (assumed: W66 now promises the blue count only for a work that is not stopped). The same `states: working` seed went into `activity.test.ts` «feed and row show the latest activity» and `settings/language.test.ts` «claude and jira text stay as written», whose rows are live works; no assertion changed.
+- Q: Tests whose fixtures used a stopped work to prove live behaviour (`subagents.test.ts` W66 seeded `alive: false` and no state file, which reads «parado»)? → A: the fixture gains `states: working` (jsdom cannot mount xterm for `alive: true`); the assertion is unchanged, and the stopped case is a new test beside it (assumed: W66 now promises the blue count only for a work that is not stopped). The same `states: working` seed went into `activity.test.ts` «the feed shows the latest activity and the row does not» and `settings/language.test.ts` «claude and jira text stay as written», whose rows are live works; no assertion changed.
 - Q: The panel's subagent criteria F27/F28 live in flow-status with F ids; the change was given W700+? → A: F27 and F28 are amended in `spec-flow-status.md` (an amendment keeps its id); every new criterion is a W id (assumed).
 - Q: (spec-reviewer) The close label follows `alive` and W700 follows `stateOf`: which wins? → A: each keeps its own test on purpose (assumed): the label says «…» exactly when W136 will ask, which is decided by `alive` (whether there is a session to kill); W700 is about what the row reads. A row whose tmux session survives a dead pane can show cut subagents and «Cerrar trabajo…»: accepted, the confirmation is still true there.
 - Q: (spec-reviewer) A merged work whose session died: `stateOf` answers `done`, so it would keep the blue count? → A: it counts as stopped too: W700's test is `stateOf === 'stopped'` or (`merged` and not `alive`), one helper `isStopped` in `agents.ts` used by the row, the card and the panel (assumed).
@@ -5565,7 +5565,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   update live, and every workspace row shall show its latest line.
   (One proof holds both: the test pushes two lines for two workspaces and asserts the feed
   order and each row's latest line on the same render.)
-  Proof: src/renderer/activity.test.ts feed and row show the latest activity
+  Proof: src/renderer/activity.test.ts the feed shows the latest activity and the row does not
 
 ### Next up (add-next-up, 9 nov 2026)
 
@@ -5604,7 +5604,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W43** While Trabajo is shown, the sidebar shall show «＋ Nuevo trabajo», which opens the
   «Nuevo trabajo» dialog, and shall not show a Repos section.
-  Proof: src/renderer/sidebar.test.ts sidebar offers new work and no repos
+  Proof: src/renderer/sidebar.test.ts sidebar offers a new task
 
 ### Flow documents (add-flow-documents, 9 nov 2026)
 
@@ -5721,7 +5721,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/subagents.test.ts the subagent list reaches the window
 - **W66** A workspace row shall show «{n} subagentes» («1 subagente») while n > 0 of its entries have
   no `endedAt` and the work is not stopped (W700 while it is), and nothing otherwise.
-  Proof: src/renderer/subagents.test.ts the row counts running subagents
+  Proof: src/renderer/subagents.test.ts the card counts running subagents and the row does not
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
 - **W67** Main shall send each entry to the window without `transcript`, with `description` taken from
@@ -6154,8 +6154,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W167** While nothing counted (F46) changed in any workspace, asking the radar again within 30 s of the last computation shall run no process; after that, each workspace computes again at most once per 30 s.
   Proof: src/main/radar.test.ts the radar costs nothing while nothing changes
 - **W168** A workspace row whose collisions share files shall show, under its repo line and in the secondary grey, «Clashes in {file} · {branch}» for the first collision with files, with the last «/» segment of its first file and of its branch, or «Clashes in {file} +{n} · {branch}» where n is the total of files across all its collisions minus one, with every «{branch}: {file}», both whole, as the line's title; a row without shared files shows no such line. The window asks the radar every 10 s.
-  Proof: src/renderer/radar.test.ts a colliding row says with whom and where
-  Proof: src/renderer/radar.test.ts a row without collisions shows nothing new
+  Proof: src/renderer/radar.test.ts a colliding work says with whom and where
+  Proof: src/renderer/radar.test.ts a work without collisions shows nothing new
 ### Lessons for every agent (lessons-first, 11 nov 2026)
 
 - **W169** `agentArgv({ lessons: true })` shall add `--append-system-prompt` with «Este repo guarda en .agents/lessons.md los errores que ya se pagaron aquí. Léelo antes de empezar y no los repitas.» before the prompt, and nothing without it.
@@ -6448,7 +6448,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W310** Each radar hit shall carry `ids`: the ids both works own, where a work owns an id defined by a line starting `- **<capital letters><digits>**` that does not carry the amended marker, in one of its `.agents/changes/*/*.md`, and that no such line anywhere under `.agents/` defines in the work's base commit (W303); sorted by `localeCompare` with `numeric: true`; files are read with `lstat`, links are not followed and files over 1 MB are skipped.
   Proof: src/main/radar.test.ts two works defining the same new criterion ids clash on those ids
 - **W311** When a row's hits share ids, the row shall show, under the file line, «Criterion id {id} also in {branch}» for the first hit with ids and its first id, or «Criterion ids {id} and {n} more also in {branch}» where n is that hit's ids minus one, the id before the branch so a cut line keeps it, with every «{branch}: {id}» of every hit as the line's title.
-  Proof: src/renderer/radar.test.ts a row with shared criterion ids says which and with whom
+  Proof: src/renderer/radar.test.ts a work with shared criterion ids says which and with whom
 
 ### A merged work is finished (finished-means-finished, 27 nov 2026)
 
@@ -6571,13 +6571,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 ### A merged work moves to Finished (#20) (merged-moves-to-finished, 8 dic 2026)
 
 - **W560** While a work's record is `merged`, «Trabajo en marcha» shall hold no row for it and the count in its section title shall be the number of works that are not merged, folded or not.
-  Proof: src/renderer/sidebar.test.ts a merged work leaves Work in progress and its count
+  Proof: src/renderer/sidebar.test.ts a merged work leaves its project and its count
 - **W561** While a work's record is `merged`, the «Terminados» section (W96) shall show it as a row with its branch, its repo line, its state label and its «Cerrar trabajo» button (W702).
   Proof: src/renderer/sidebar.test.ts a merged work is a row in Finished
 - **W563** When the person clicks a merged work's row in «Terminados», the window shall select that work; when they press its «Cerrar trabajo», the work shall be closed as W136 says and its row shall leave the section (its history line is W95's).
   Proof: src/renderer/sidebar.test.ts a merged work in Finished opens and is removed
 - **W564** While every work's record is `merged`, «Trabajo en marcha» shall show its empty text and the window shall not show «Primeros pasos» (W97).
-  Proof: src/renderer/sidebar.test.ts with every work merged Work in progress is empty and no first steps show
+  Proof: src/renderer/sidebar.test.ts with every work merged the projects are empty and no first steps show
 - **W562** When the person presses ⌘1 to ⌘9, the window shall select the n-th work that is not merged, in the order of «Trabajo en marcha».
   Proof: src/renderer/focus.test.ts a digit shortcut skips merged works
 
@@ -6745,7 +6745,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
 - **W820** A workspace row's second line shall read its repo, then « · Revisión» for a review session, then « · {model}» when the record holds a model other than `default` (`opus`, `sonnet`, `haiku`), then « · Auto» when the work is automatic; it shall never show the agent's name. A record with no model or `default` shows no model. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/sidebar.test.ts a row names its model, never the agent
+  Proof: src/renderer/sidebar.test.ts a finished row names its model, never the agent
 - **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
 - **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show, nor in a short window with a card (W1435). Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
@@ -6794,7 +6794,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W913** When the person presses «Compactar» (`status.compact(id)`), main shall type `/compact` and Enter into that workspace's own pane (`sendText`) only if the agent state the row reads (`hookState`, where an answered wait (W460) and a turn end behind a running subagent (W199) read `working`) is `done`, `idle` (W1162), or `needs-you` with a turn-end wait; otherwise it shall type nothing and answer «Ese agente no está esperando en su prompt: compacta cuando acabe su turno.» with no `fix`. A damaged or unreadable `workspaces.json` answers its state Problem's sentence with no `fix`, typing nothing, as pausing does; a session or pane that is gone, or keys the pane refuses, answer W660's refusal. Ceiling: one test holds a case per state (working, question, permission, paused, behind a subagent, turn end, done, idle, gone); the answered wait is W460's state and is proved by W460's tests.
   Proof: src/main/compact.test.ts compact types /compact only at the prompt
 - **W914** A sidebar row whose work is not stopped (W700) and whose reading is 70–89 % shall show «Contexto {n} %» (`.ws-ctx`, colour `--sub`) and no «Compactar»; from 90 % it shall show the same text with class `full` (colour `--you-text`) and a «Compactar» button in its footer, before «Cerrar trabajo», named «Compactar el contexto de {branch}»; below 70 %, with no reading, or for a stopped work, neither. Ceiling: one test holds a case per clause; the colours are read from `styles.css`.
-  Proof: src/renderer/context.test.ts the row shows the context only from 70 %
+  Proof: src/renderer/context.test.ts the row shows the context only when it is nearly full
 - **W915** While «Compactar» waits for main's answer it shall read «Compactando…» and be disabled; a refusal shall show under the row as a Problem with main's text, «Su contexto sigue como estaba.», no fix button (the fix is waiting for the turn to end, which no button does), and «Cerrar aviso», which closes it; W660's `reopen` refusal shows main's text, «Su contexto sigue como estaba.» and «Volver a abrir» (W661, the composer's `ReplyProblem`); pressing «Compactar» again clears the last refusal before asking main. The compact refusal has its own place under the row, independent of the close refusal (W135). Ceiling: one test holds a case per clause.
   Proof: src/renderer/context.test.ts compact sends once and shows a refusal
 
@@ -7166,7 +7166,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 ### Rows readable at a glance (scan-rows, 22 dic 2026)
 
 - **W1422** The selected row's card shall carry a ring (`box-shadow: 0 0 0 1px var(--text)`) that no rule of `.ws-item.asks .ws-card` overrides, over the amber left border of W802.
-  Proof: src/renderer/rows.test.ts the selected row keeps its ring while it needs you
+  Proof: src/renderer/rows.test.ts the selected row keeps its look while it needs you
 - **W1423** `styles.css` shall give `.ws-close` `display: none` inside a `.ws-card` whose `.ws-row` is not pressed, unless that `.ws-card` has the class `over`; a work's `.ws-card` shall carry `over` exactly while the work is stopped (W700) or merged. Ceiling: jsdom loads no stylesheet; the test reads the rule and the class, and the drive reads which buttons are visible.
   Proof: src/renderer/rows.test.ts close shows on the selected row and on works that are over
 - **W1424** While a work is not merged and its flow is known and is not `sin-libretto`, its row shall show under the repo line its step's name and, when it has a checklist, «{closed}/{total}», in one `.ws-stage`; otherwise no `.ws-stage`.
@@ -7177,7 +7177,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1427** When the window asks main for a work's step, main shall answer it and send every later change of it, whichever other works are asked for or selected after, until that work is closed or forgotten.
   Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
 - **W1426** `styles.css` shall give `.ws-branch` the whole first line of the row (`grid-column: 1 / -1`) and put its state on the second (`.ws-row > .state`, `grid-row: 2`), and «Work in progress» shall show no introductory sentence (`p.lead`) under its title; W145's damaged-file message stays. Ceiling: that four rows fit at 1440×900 is measured in the real window.
-  Proof: src/renderer/rows.test.ts the branch has the first line and the rows start at once
+  Proof: src/renderer/rows.test.ts the projects start at once and the foot stays
 
 ### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
 

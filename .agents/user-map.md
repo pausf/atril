@@ -1,6 +1,6 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens, the active screen, and a footer with the Claude quota. The Work screen is a sidebar (workspaces) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens, the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
@@ -118,13 +118,13 @@ Selectors:
 ## Sidebar
 
 Left column of Work (hidden in focus mode).
-- «＋ Nuevo trabajo» (`.new-work`, `[data-tour="new-work"]`) opens the new-work dialog.
+- Foot, always on screen (`.side-foot`): «Abrir proyecto» (dialog «Abrir proyecto»: path or folder picker) and «Nueva tarea» (`[data-tour="new-work"]`).
 - Jira summary line («Jira: {doing} en curso · {todo} por empezar», «Jira: sin conectar») opens Tareas.
-- Fold «Trabajo en marcha» (`[data-tour="workspaces"]`, `data-section="work"`): one `.ws-item` per work: branch, repo · mode · model, state label, step («Construir 1/3»), «hace 12 min» while it needs you, radar clashes («Choca en date.ts +2 · otra-rama»), subagent count, «Contexto {n} %», last activity.
+- Projects (`.projects`, `[data-tour="workspaces"]`): one `.proj[data-project=<repo id>]` per repo of repos.json, then those only a work names. Heading `.proj-name` (`#project-<repo id>`, aria-expanded) folds it; «+» `.proj-new` (`aria-label` «Nueva tarea en <repo>») opens the new-task dialog with that repo; a project with a problem says it instead («Carpeta no encontrada»). «Filtrar tareas» (searchbox) from 8 live works. Inside, one `.ws-item.live[data-work]` per work: `.mark` (`you`, `run`, `review`, `off`, `none`), `.ws-branch` (the task's title, else its branch), «hace 12 min», one fact (`.ws-ask`, `.stuck-line` or `.ws-fact`) and a bar while it works. Repo, model, Auto and radar clashes are in the work header.
 - Fold «Terminados»: merged works, with their history.
-- Row actions: click `.ws-row` (aria-pressed) selects; the close button is visible only on the selected row and on stopped or merged ones; «Compactar» (`aria-label` «Compactar el contexto de {branch}») when context is full; «Cerrar trabajo…» / «Cerrar trabajo» (`aria-label` «Cerrar trabajo {branch}»); live work shows inline confirm «¿Cerrar {branch}?…» with «Cerrar» and «Cancelar».
+- Row actions: click `.ws-row` (aria-pressed) selects; the close button is an icon, visible on hover, focus, the selected row and stopped or merged ones, its place always kept; «Compactar» (`aria-label` «Compactar el contexto de {branch}») when context is full; «Cerrar trabajo…» / «Cerrar trabajo» (`aria-label` «Cerrar trabajo {branch}»); live work shows inline confirm «¿Cerrar {branch}?…» with «Cerrar» and «Cancelar».
 - Agent asking: card with option buttons (`.ask-opt`) in group «Qué espera el agente».
-Selectors: `getByRole('button', { name: '＋ Nuevo trabajo' })`, `getByRole('button', { name: 'Cerrar trabajo feat/x' })`, `.ws-confirm`, `.ws-close`.
+Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', { name: 'Cerrar trabajo feat/x' })`, `.ws-confirm`, `.ws-close`.
 
 ## Work view
 
@@ -153,7 +153,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 
 | Dialog | How it opens | Buttons / notes |
 |---|---|---|
-| Nuevo trabajo / Nueva tarea (`OwnTaskDialog`, `aria-labelledby="own-title"`) | Sidebar «＋ Nuevo trabajo», «Nueva tarea», palette | text «¿Qué hay que hacer?» (optional for work), repo, branch, model, mode (radiogroup «Modo»: Manual / Automático), `code` «Comando que se ejecutará», «Cancelar», «Empezar» |
+| Nueva tarea (`OwnTaskDialog`, `aria-labelledby="own-title"`) | Sidebar «Nueva tarea» and a project's «+», Tareas, palette | text «¿Qué hay que hacer?» (optional for work), repo, branch, model, mode (radiogroup «Modo»: Manual / Automático), `code` «Comando que se ejecutará», «Cancelar», «Empezar» |
 | Empezar (`StartDialog`, `start-title`) | Task «Empezar ▸» when the repo is unknown or with Alt-click | Repo, Rama, Dónde, Modelo, Esfuerzo, «Cancelar», «Empezar», «Ir al trabajo» |
 | Buscar (palette) | `CmdOrCtrl+K` | see Command palette |
 | Tour | Help → Tutorial | see Tour |
@@ -180,7 +180,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | `CmdOrCtrl+Alt+Left` | Atrás | leaves focus mode back to the previous work |
 | `CmdOrCtrl+K` | Buscar… | opens the command palette |
 | `CmdOrCtrl+L` | Ir a la barra lateral | moves keyboard focus to the sidebar |
-| `CmdOrCtrl+J` | Ir al panel de Libretto | opens the panel and focuses it |
+| `CmdOrCtrl+J` | Ir al panel de Libretto | shows the panel if it is hidden and focuses it; the panel button hides it at any width |
 | `CmdOrCtrl+<n>` (n = 1…9) | Trabajo {n} | selects the n-th work (disabled past the work count) |
 
 Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next / previous MR.

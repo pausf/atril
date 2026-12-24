@@ -93,13 +93,15 @@ describe('closing a work', () => {
   })
 
   it('the close action sits inside the card', async () => {
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', true), workspace('aaaaaaa2', 'PF-2', false)] })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', true), workspace('aaaaaaa2', 'PF-2', false), { ...workspace('aaaaaaa3', 'PF-3'), merged: true }, { ...workspace('aaaaaaa4', 'PF-4', false), merged: true }] })
     render(createElement(App))
     await screen.findByText('PF-2')
-    for (const [branch, label] of [['PF-1', 'Cerrar trabajo…'], ['PF-2', 'Cerrar trabajo']] as const) {
+    await userEvent.click(screen.getByRole('button', { name: /^Terminados/ }))
+    for (const [branch, label] of [['PF-1', ''], ['PF-2', ''], ['PF-3', 'Cerrar trabajo…'], ['PF-4', 'Cerrar trabajo']] as const) {
       const button = screen.getByRole('button', { name: `Cerrar trabajo ${branch}` })
       expect(button.tagName).toBe('BUTTON')
       expect(button.textContent).toBe(label)
+      expect(button.querySelector('svg') === null).toBe(label !== '')
       // One bordered card holds the row's button and, after it, the close.
       const cardEl = button.closest('.ws-card')!
       const rowButton = cardEl.querySelector('.ws-row')!

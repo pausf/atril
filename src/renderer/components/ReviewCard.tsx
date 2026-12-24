@@ -4,7 +4,7 @@ import { stateOf, useAgentStates } from '../agents'
 import { assumedOf } from '../flow/assumed'
 import { findingsOf } from '../flow/findings'
 import { CLASS, findingLabels } from '../flow/ReviewFindings'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { rejection, ReplyProblem } from './Problem'
 
 /** W1448: words for Claude, not the person, so Spanish whatever the window's language. */
@@ -132,6 +132,7 @@ export function ReviewCard({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | 
 
 function Review({ id, waiting, flow }: { id: string; waiting: boolean; flow: FlowStage | null | undefined }) {
   const t = useT()
+  const ui = useUi()
   const [review, setReview] = useState<WorkReview | null>(null)
   const [accepted, setAccepted] = useState<string>()
   const [open, setOpen] = useState(false)
@@ -142,9 +143,9 @@ function Review({ id, waiting, flow }: { id: string; waiting: boolean; flow: Flo
   useEffect(() => {
     let live = true
     void Promise.all([window.atril.flow.review(id), window.atril.ui.get()]).then(
-      ([r, ui]) => {
+      ([r, saved]) => {
         if (!live) return
-        setAccepted((had) => had ?? ui.reviewed?.[id])
+        setAccepted((had) => had ?? saved.reviewed?.[id])
         setReview(r)
       },
       () => undefined
@@ -160,7 +161,7 @@ function Review({ id, waiting, flow }: { id: string; waiting: boolean; flow: Flo
   if (waiting && points.some((p) => !p.closed)) return null
   const accept = (): void => {
     setAccepted(head)
-    void window.atril.ui.set({ reviewed: { [id]: head } }).catch(() => undefined)
+    ui.accept(id, head)
   }
   const closeBack = (): void => {
     setBack(false)

@@ -146,23 +146,20 @@ describe('agent card', () => {
     const line = (branch: string): HTMLElement | null => item(branch).querySelector('.ws-row .ws-ask')
     await waitFor(() => expect(line('PF-6')).not.toBeNull())
 
-    // One line per kind, inside the row's button, the question only as its title.
-    expect(line('PF-2')!.textContent).toBe('Te pregunta algo · Responder ›')
+    // One line per kind, inside the row's button, the question itself as the row's fact.
+    expect(line('PF-2')!.textContent).toBe('¿Cómo seguimos?')
     expect(line('PF-2')!.title).toBe('¿Cómo seguimos?')
-    expect(line('PF-3')!.textContent).toBe('Te pide permiso · Responder ›')
-    expect(line('PF-4')!.textContent).toBe('Ha terminado su turno · Responder ›')
+    expect(line('PF-3')!.textContent).toBe('Te pide permiso')
+    expect(line('PF-4')!.textContent).toBe('Ha terminado su turno')
     expect(line('PF-5')!.textContent).toBe('Enviado')
-    expect(line('PF-6')!.textContent).toBe('Te pregunta algo · Responder ›')
+    expect(line('PF-6')!.textContent).toBe('¿Cuáles?')
     expect(line('PF-1')).toBeNull()
-    // In place of the activity line, with the row marked as asking; a working row keeps its line.
-    await waitFor(() => expect(item('PF-2').classList.contains('asks')).toBe(true))
-    expect(item('PF-2').querySelector('.ws-act')).toBeNull()
-    expect(item('PF-1').classList.contains('asks')).toBe(false)
-    expect(item('PF-1').querySelector('.ws-act')?.textContent).toBe('Leyendo a.ts')
+    // In place of the row's fact.
+    await waitFor(() => expect(item('PF-2').querySelector('.ws-fact')).toBeNull())
+    expect(item('PF-1').querySelector('.ws-fact')?.textContent).toBe('trabajando')
     // No card in the sidebar: no question, option, Other, field or answer button.
     const list = document.querySelector<HTMLElement>('.ws-list')!
     expect(list.querySelector('.ask, .ask-q, .ask-opt, .ask-other, input')).toBeNull()
-    expect(list.textContent).not.toContain('¿Cómo seguimos?')
     expect(list.textContent).not.toContain('Corto')
     expect(list.textContent).not.toContain('Otra…')
     expect(within(item('PF-2')).getAllByRole('button').map((b) => b.className)).toEqual(['ws-row', 'ws-close'])
@@ -201,12 +198,7 @@ describe('agent card', () => {
           Object.fromEntries([...m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]))
         )
       )
-    expect(rule('.ws-ask')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'grid-column': '1 / -1', color: 'var(--you-text)' })
-    expect(rule('.ws-ask u')['text-decoration-style']).toBe('dotted')
-    const asks = rule('.ws-item.asks .ws-card')
-    expect(asks['border-left']).toBe('3px solid var(--you)')
-    expect(asks['border-color']).toContain('var(--you)')
-    expect(asks['border-radius']).toBeUndefined()
+    expect(rule('.ws-ask')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', color: 'var(--you-text)' })
   })
 
   it('a question in prose shows without buttons', async () => {

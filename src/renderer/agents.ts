@@ -57,6 +57,3 @@ export function useFlows(ids: string[]): Record<string, FlowStage | null> {
   }, [key])
   return map
 }
-
-/** W224: the sidebar's order, «Trabajo en marcha» then «Terminados»; nothing the agents do moves a card. */
-export const overviewOrder = (workspaces: WorkspaceView[]): WorkspaceView[] => [...workspaces.filter((w) => !w.merged), ...workspaces.filter((w) => w.merged)]

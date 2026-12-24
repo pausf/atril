@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, StateProblem, WorkspaceView } from '../preload/api'
+import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel } from './flow/FlowPanel'
 import { BigCode } from './flow/BigCode'
@@ -29,7 +29,10 @@ import { FocusBar } from './components/FocusBar'
 import { AgentsOverview } from './components/AgentsOverview'
 import { ViewSwitch } from './components/ViewSwitch'
 import { FocusButton } from './components/FocusButton'
+import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
+import { headingId } from './components/Projects'
+import { inOrder } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
 import { Language } from './settings/Language'
@@ -38,7 +41,7 @@ import { focusRegion } from './focus'
 import { Tour } from './tour/Tour'
 import { Palette } from './palette/Palette'
 import { paletteItems } from './palette/items'
-import { UiProvider, useT, useUi } from './ui'
+import { UiProvider, useT, useFolded, useUi, useWide } from './ui'
 import { requestFix } from './mr/FixCi'
 import { askClose } from './components/WorkspaceList'
 import { isStopped, useAgentStates } from './agents'
@@ -52,7 +55,7 @@ export function App() {
 }
 
 function Shell() {
-  const { ui, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
+  const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
   const states = useAgentStates()
   const [reveal, setReveal] = useState<Reveal>()
   const t = useT()
@@ -100,6 +103,8 @@ function Shell() {
     setWorkspaces(r)
     return r
   }
+  const [repos, setRepos] = useState<RepoView[] | null>(null)
+  const listRepos = (): Promise<void> => window.atril.repos.list().then((r) => setRepos(Array.isArray(r) ? r : null), () => undefined)
   /** False until listed: the setup card must not flash before the real list arrives. */
   const [listed, setListed] = useState(false)
   const [worked, setWorked] = useState<boolean | null>(null)
@@ -111,6 +116,10 @@ function Shell() {
   const [jiraOpen, setJiraOpen] = useState(false)
   useEffect(() => {
     if (screen !== 'settings') setJiraOpen(false)
+  }, [screen])
+  // Settings adds, moves and removes repos: the sidebar catches up on the way out.
+  useEffect(() => {
+    if (screen === 'work') void listRepos()
   }, [screen])
   // W77: never stored, focus is for the moment. It only holds on Trabajo with a workspace selected:
   // elsewhere the pill is not on screen, so main must notify as usual (W78).
@@ -154,6 +163,8 @@ function Shell() {
   const [big, setBig] = useState<{ index: number; file?: string } | null>(null)
   // W522: below 1240 px the Libretto panel is a drawer; opening a box's code closes it so the code is not covered.
   const [panelOpen, setPanelOpen] = useState(false)
+  const wide = useWide()
+  const [panelFolded, togglePanel] = useFolded('panel', false)
   const [reportAsk, setReportAsk] = useState(0)
   useEffect(() => {
     if (big) setPanelOpen(false)
@@ -172,6 +183,13 @@ function Shell() {
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
+  /** W1457: the project a new task was asked from. */
+  const [newIn, setNewIn] = useState<string | undefined>(undefined)
+  const newWork = (repoId?: string): void => {
+    setNewIn(repoId)
+    setDialog('work')
+  }
+  const [openingProject, setOpeningProject] = useState(false)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
   const [startError, setStartError] = useState<string | Failed | null>(null)
   /** The palette's starting query; null while it is closed. */
@@ -364,7 +382,7 @@ function Shell() {
     if (a.kind === 'back') return void goBack()
     if (a.kind === 'select') {
       // W562: the digits count the rows of «Work in progress», where a merged work is not.
-      const ws = workspaces.filter((w) => !w.merged)[a.index]
+      const ws = inOrder(repos ?? [], workspaces).filter((w) => !w.merged)[a.index]
       if (ws) pick(ws.id)
       return
     }
@@ -389,8 +407,12 @@ function Shell() {
     }
     if (a.kind === 'tutorial') setTourOpen(true)
     else {
-      // ponytail: flushSync, not an effect: a folded panel takes no focus until its drawer class is on the DOM.
-      if (a.target === 'flow') flushSync(() => setPanelOpen(true))
+      // ponytail: flushSync, not an effect: a folded panel takes no focus until it is on screen.
+      if (a.target === 'flow')
+        flushSync(() => {
+          if (!wide) setPanelOpen(true)
+          else if (panelFolded) togglePanel()
+        })
       focusRegion(a.target)
     }
   })
@@ -449,7 +471,7 @@ function Shell() {
         setScreen('tasks')
         void beginStart(issue, false)
       },
-      newWork: () => setDialog('work'),
+      newWork: () => newWork(),
       newTask: () => setDialog('task'),
       refreshMrs: () => void mrs.refresh(),
       markAllRead: () => avisos.markRead('all'),
@@ -494,7 +516,7 @@ function Shell() {
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className="work" hidden={screen !== 'work'}>
-            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}`}>
+            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
               {!focused && (
                 <Sidebar
                   workspaces={workspaces}
@@ -503,12 +525,14 @@ function Shell() {
                   onSelect={pick}
                   onRemove={remove}
                   onForget={(id) => remove(id, true)}
-                  onNewWork={() => setDialog('work')}
+                  repos={repos}
+                  onNewTask={newWork}
+                  onOpenProject={() => setOpeningProject(true)}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
                 />
               )}
-              {all && <AgentsOverview workspaces={workspaces} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
+              {all && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
               {/* Hidden, not unmounted, in «Todos»: the terminal must survive. */}
               <div className="uno" hidden={all}>
                 {setup ? (
@@ -516,7 +540,7 @@ function Shell() {
                     report={report}
                     active={screen === 'work'}
                     onTools={() => setOpenDoctor((n) => n + 1)}
-                    onNewWork={() => setDialog('work')}
+                    onNewWork={() => newWork()}
                     onDismiss={dismissSetup}
                   />
                 ) : (
@@ -534,7 +558,7 @@ function Shell() {
                       <>
                         <ViewSwitch all={all} onChange={showAll} />
                         <FocusButton on={focused} disabled={selected === null} onClick={toggleFocus} />
-                        <PanelButton open={panelOpen} onClick={() => setPanelOpen((o) => !o)} />
+                        <PanelButton open={wide ? !panelFolded : panelOpen} onClick={wide ? togglePanel : () => setPanelOpen((o) => !o)} />
                       </>
                     }
                   />
@@ -587,6 +611,7 @@ function Shell() {
       {dialog && (
         <OwnTaskDialog
           textOptional={dialog === 'work'}
+          repo={dialog === 'work' ? newIn : undefined}
           seed={ownSeed}
           onClose={() => setDialog(null)}
           onOpenSettings={() => {
@@ -597,6 +622,20 @@ function Shell() {
             await started(ws)
             setDialog(null)
             openWorkspace(ws.id)
+          }}
+        />
+      )}
+      {openingProject && (
+        <OpenProject
+          onClose={() => setOpeningProject(false)}
+          onOpened={(id) => {
+            void listRepos().then(() => {
+              flushSync(() => {
+                setFolded(`project:${id}`, false)
+                setOpeningProject(false)
+              })
+              document.getElementById(headingId(id))?.focus()
+            })
           }}
         />
       )}

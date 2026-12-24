@@ -25,6 +25,7 @@ export async function startOrAsk(issue: JiraIssue, optionClick: boolean): Promis
   if ('error' in p || !p.repoId || !p.branch || p.note) return { kind: 'dialog' }
   const r = await window.atril.jira.start({
     key: issue.key,
+    summary: issue.summary,
     components: issue.components,
     group: issue.group,
     repoId: p.repoId,

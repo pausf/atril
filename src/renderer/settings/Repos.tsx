@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AddRepo } from './AddRepo'
 import { CreateRepoDialog } from './CreateRepo'
-import type { AddRepoResult, Listed, Mode, PathProblem, RepoResult, RepoView, StateProblem } from '../../preload/api'
+import type { Listed, Mode, RepoResult, RepoView, StateProblem } from '../../preload/api'
 import { type Failed, fixLabel, Problem, rejection } from '../components/Problem'
 import { HarnessCard } from '../harness/HarnessCard'
 import { useT } from '../ui'
-
-const ID_RE = /^[a-z0-9-]+$/
 
 /** W488–W489: the saved list ticked, the suggestions unticked; every change sends the whole list to main. */
 function CarryPanel({ repo, onSaved, onDamaged }: { repo: RepoView; onSaved: (r: Listed<RepoView>) => void; onDamaged: (p: StateProblem) => void }) {
@@ -72,24 +71,12 @@ function CarryPanel({ repo, onSaved, onDamaged }: { repo: RepoView; onSaved: (r:
 }
 type Choice = Mode | 'auto'
 
-interface Pending {
-  path: string
-  id: string
-  note: string
-}
-
 export function Repos() {
   const t = useT()
   const [repos, setRepos] = useState<RepoView[]>([])
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [error, setError] = useState<string | null>(null)
   // W657: a rejected call, with its `cant` and the same call again.
   const [failed, setFailed] = useState<(Failed & { cant: string }) | null>(null)
   const [creating, setCreating] = useState(false)
-  // W444–W446: the typed path, the refusal of its last add, and a ticket that dates every send and every edit.
-  const [text, setText] = useState('')
-  const [pathProblem, setPathProblem] = useState<PathProblem | null>(null)
-  const ticket = useRef(0)
   // W286: each row owns its card; the ids whose card is open.
   const [harness, setHarness] = useState<ReadonlySet<string>>(new Set())
   const [carrying, setCarrying] = useState<ReadonlySet<string>>(new Set())
@@ -133,60 +120,6 @@ export function Repos() {
       .catch((e: unknown) => setFailed({ what: t("I couldn't read your repos."), cant: t("I can't show you or change your repos."), detail: rejection(e), retry: list }))
   }
   useEffect(list, [])
-  const addFailed = (e: unknown, retry: () => void): void =>
-    setFailed({ what: t("I couldn't add the repo."), cant: t('Your list of repos stays as it was.'), detail: rejection(e), retry })
-
-  const settle = async (r: AddRepoResult, path: string): Promise<void> => {
-    if ('repo' in r) {
-      setPending(null)
-      setError(null)
-      setText('')
-      show(await window.atril.repos.list())
-    } else if ('fix' in r) {
-      setPending(null)
-      setProblem(r)
-    } else if (r.error === 'id-taken') {
-      setPending({ path, id: r.suggested, note: t('There is already a repo with that name. Pick another id.') })
-    } else if (r.error === 'invalid-id') {
-      setError(t('Could not derive a valid id: use only a-z, 0-9 and hyphens.'))
-    } else {
-      setPending(null)
-      setError(t('That folder is not a git repository.'))
-    }
-  }
-
-  const add = async (): Promise<void> => {
-    setPathProblem(null)
-    setFailed(null)
-    try {
-      const r = await window.atril.repos.add()
-      if (r) await settle(r, r.path)
-    } catch (e) {
-      addFailed(e, () => void add())
-    }
-  }
-
-  // W444–W446: the window sends the text as typed; main decides what it is. An answer for text edited since is dropped.
-  const addTyped = async (): Promise<void> => {
-    const mine = ++ticket.current
-    setError(null)
-    setPathProblem(null)
-    setFailed(null)
-    try {
-      const r = await window.atril.repos.addPath(text)
-      if (mine !== ticket.current) return
-      if ('what' in r) return setPathProblem(r)
-      await settle(r, r.path)
-    } catch (e) {
-      if (mine === ticket.current) addFailed(e, () => void addTyped())
-    }
-  }
-
-  const confirmId = async (): Promise<void> => {
-    if (!pending || !ID_RE.test(pending.id)) return
-    await settle(await window.atril.repos.addWithId(pending.path, pending.id), pending.path)
-  }
-
   const choose = async (repo: RepoView, value: Choice): Promise<void> => {
     show(await window.atril.repos.setOverride(repo.id, value === 'auto' ? null : value))
   }
@@ -198,8 +131,6 @@ export function Repos() {
     setRefusal(null)
     show(await window.atril.repos.list())
   }
-
-  const idValid = pending ? ID_RE.test(pending.id) : true
 
   return (
     <section className="scard" aria-labelledby="repos-h" data-tour="repos">
@@ -260,74 +191,14 @@ export function Repos() {
           </li>
         ))}
       </ul>
-      {pending && (
-        <form
-          className="idask"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void confirmId()
-          }}
-        >
-          <label htmlFor="repo-id">{pending.note}</label>
-          <div className="idrow">
-            <input
-              id="repo-id"
-              value={pending.id}
-              aria-invalid={!idValid}
-              onChange={(e) => setPending({ ...pending, id: e.target.value })}
-            />
-            <button type="submit" className="pill" disabled={!idValid}>
-              {t('Use this id')}
-            </button>
-          </div>
-          {!idValid && <div className="bad">{t('Only lowercase letters, numbers and hyphens.')}</div>}
-        </form>
-      )}
-      {error && <div className="bad">{error}</div>}
       {failed && <Problem what={failed.what} cant={failed.cant} fix={t('Try again')} onFix={failed.retry} detail={failed.detail} />}
       {!problem && (
-        <>
-          <form
-            className="idask"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void addTyped()
-            }}
-          >
-            <label htmlFor="repo-path">{t('Path of a git repo')}</label>
-            <div className="idrow">
-              <input
-                id="repo-path"
-                placeholder="~/code/my-repo"
-                spellCheck={false}
-                value={text}
-                onChange={(e) => {
-                  ticket.current++
-                  setText(e.target.value)
-                  setPathProblem(null)
-                }}
-              />
-              <button type="submit" className="pill" disabled={text.trim() === ''}>
-                {t('Add this path')}
-              </button>
-            </div>
-          </form>
-          {pathProblem && (
-            <Problem
-              what={pathProblem.what}
-              cant={t('Nothing was added.')}
-              fix={pathProblem.fix === 'pick' ? t('Choose a folder…') : fixLabel(t, 'git')}
-              onFix={() => (pathProblem.fix === 'pick' ? void add() : void window.atril.installTool('git'))}
-              detail={pathProblem.detail}
-            />
-          )}
-          <button type="button" className="pill add" onClick={() => void add()}>
-            {t('＋ Add repo…')}
-          </button>{' '}
+        <AddRepo onAdded={() => void window.atril.repos.list().then(show)} onProblem={setProblem}>
+          {' '}
           <button type="button" className="pill add" onClick={() => setCreating(true)}>
             {t('＋ Create repo…')}
           </button>
-        </>
+        </AddRepo>
       )}
       {creating && (
         <CreateRepoDialog

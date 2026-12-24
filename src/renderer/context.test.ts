@@ -34,35 +34,43 @@ const rule = (selector: string): string => {
 }
 
 describe('context meter', () => {
-  it('the row shows the context only from 70 %', async () => {
+  it('the row shows the context only when it is nearly full', async () => {
     const api = mockApi(data())
     render(createElement(App))
     await screen.findByText('PF-5')
-    await waitFor(() => expect(row('PF-1').querySelector('.ws-ctx')?.textContent).toBe('Contexto 78 %'))
-    expect(row('PF-1').querySelector('.ws-ctx')?.classList.contains('full')).toBe(false)
-    expect(within(row('PF-1')).queryByRole('button', { name: /Compactar/ })).toBeNull()
-
-    expect(row('PF-2').querySelector('.ws-ctx.full')?.textContent).toBe('Contexto 92 %')
-    const button = within(row('PF-2')).getByRole('button', { name: 'Compactar el contexto de PF-2' })
+    const compact = (branch: string): HTMLElement | null => within(row(branch)).queryByRole('button', { name: `Compactar el contexto de ${branch}` })
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-fact.full')?.textContent).toBe('Contexto 92 %'))
+    const button = compact('PF-2')!
     expect(button.textContent).toBe('Compactar')
-    // In the footer, before «Cerrar trabajo».
-    expect(Array.from(button.closest('.ws-foot')!.querySelectorAll('button')).map((b) => b.className)).toEqual(['ws-compact', 'ws-close'])
+    expect(button.title).toBe('Contexto 92 %')
+    expect(button.closest('.ws-card')).not.toBeNull()
+    expect(button.closest('.ws-row')).toBeNull()
 
-    // Below 70, a stopped work, no reading.
-    expect(row('PF-3').querySelector('.ws-ctx')).toBeNull()
-    expect(row('PF-4').querySelector('.ws-ctx')).toBeNull()
-    expect(within(row('PF-4')).queryByRole('button', { name: /Compactar/ })).toBeNull()
-    expect(row('PF-5').querySelector('.ws-ctx')).toBeNull()
+    // 78 %, 69 %, a stopped work at 95 % and no reading.
+    for (const branch of ['PF-1', 'PF-3', 'PF-4', 'PF-5']) {
+      expect(row(branch).textContent).not.toContain('Contexto')
+      expect(compact(branch)).toBeNull()
+    }
 
-    // A push moves the row.
-    act(() => api.pushContext('aaaaaaa5', { percent: 71, window: 1_000_000 }))
-    await waitFor(() => expect(row('PF-5').querySelector('.ws-ctx')?.textContent).toBe('Contexto 71 %'))
-    act(() => api.pushContext('aaaaaaa2', null))
-    await waitFor(() => expect(row('PF-2').querySelector('.ws-ctx')).toBeNull())
-    expect(within(row('PF-2')).queryByRole('button', { name: /Compactar/ })).toBeNull()
+    // A push moves the row, and 90 is enough.
+    act(() => api.pushContext('aaaaaaa5', { percent: 90, window: 1_000_000 }))
+    await waitFor(() => expect(row('PF-5').querySelector('.ws-fact')?.textContent).toBe('Contexto 90 %'))
+    act(() => api.pushContext('aaaaaaa2', { percent: 89, window: 200_000 }))
+    await waitFor(() => expect(compact('PF-2')).toBeNull())
+    expect(rule('.ws-fact.full')).toContain('color: var(--you-text)')
+  })
 
-    expect(rule('.ws-ctx')).toContain('color: var(--sub)')
-    expect(rule('.ws-ctx.full')).toContain('color: var(--you-text)')
+  it('a full context keeps its button while the row says something else', async () => {
+    mockApi({
+      ...data(),
+      states: { aaaaaaa1: 'working', aaaaaaa2: 'needs-you' },
+      waits: { aaaaaaa2: { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash' }, idle: false } }
+    })
+    render(createElement(App))
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-ask')?.textContent).toBe('Te pide permiso'))
+    const button = await within(row('PF-2')).findByRole('button', { name: 'Compactar el contexto de PF-2' })
+    expect(button.title).toBe('Contexto 92 %')
+    expect(row('PF-2').querySelector('.ws-fact')).toBeNull()
   })
 
   it('compact sends once and shows a refusal', async () => {

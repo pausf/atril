@@ -62,7 +62,7 @@ export async function start(req: StartRequest, deps: Deps): Promise<StartResult>
   if (badEffort) return { error: badEffort }
 
   const opened = await openWorktree(
-    { repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, auto: req.auto, prompt: flowPrompt(req.key, req.auto), ...(req.worktree === true && { worktree: true }) },
+    { repoId: req.repoId, branch: req.branch, agent: 'claude', model: req.model, effort: req.effort, jiraKey: req.key, title: req.summary, auto: req.auto, prompt: flowPrompt(req.key, req.auto), ...(req.worktree === true && { worktree: true }) },
     run
   )
   if ('error' in opened) return opened

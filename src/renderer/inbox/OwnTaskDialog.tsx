@@ -20,6 +20,8 @@ interface Props {
   seed?: OwnSeed
   /** «Nuevo trabajo» from Trabajo: without text the agent is plain Claude (I27). */
   textOptional?: boolean
+  /** W1457: the project it was asked from. */
+  repo?: string
   onClose: () => void
   onOpenSettings: () => void
   onStarted: (ws: WorkspaceView) => Promise<void>
@@ -28,12 +30,12 @@ interface Props {
 const MAX_TEXT = 2000
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled)'
 
-export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSettings, onStarted }: Props) {
+export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, onOpenSettings, onStarted }: Props) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const [text, setText] = useState(seed?.text ?? '')
-  const [repoId, setRepoId] = useState('')
+  const [repoId, setRepoId] = useState(repo)
   const [edited, setEdited] = useState<string | null>(null)
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
@@ -77,7 +79,7 @@ export function OwnTaskDialog({ seed, textOptional = false, onClose, onOpenSetti
   const composed = withAnswers(text, pairs)
   // I33: main refuses past 2000; the dialog says so before Empezar.
   const tooLong = !blank && composed.length > MAX_TEXT
-  const title = textOptional ? t('New work') : t('New task')
+  const title = t('New task')
   const ready = (textOptional || !blank) && repoId !== '' && branch.trim() !== '' && !busy && !tooLong
 
   const submit = async (worktree = false): Promise<void> => {

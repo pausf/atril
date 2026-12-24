@@ -80,7 +80,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
     setProblem(null)
     setFailed(null)
     try {
-      const r = await window.atril.jira.start({ key: issue.key, components: issue.components, group: issue.group, repoId, branch: branch.trim(), model, ...(effort !== 'default' && { effort }), ...(auto && { auto: true }), ...(worktree && { worktree: true }) })
+      const r = await window.atril.jira.start({ key: issue.key, summary: issue.summary, components: issue.components, group: issue.group, repoId, branch: branch.trim(), model, ...(effort !== 'default' && { effort }), ...(auto && { auto: true }), ...(worktree && { worktree: true }) })
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
       if (r.transitionError) setWarning({ ws: r.workspace, text: r.transitionError })

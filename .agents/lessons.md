@@ -40,7 +40,7 @@ Check: none — an answered reviewer question, no code change
 
 ## 2026-11-09 · add-agent-activity · 6→7
 A7's proof claimed "pushes two lines" but only seeded the mock before render, so a broken live update passed. Fixed: the mock now fans out activity events; the test pushes a line after render and asserts feed and row update (seen red with the subscription unhooked).
-Check: src/renderer/activity.test.ts «feed and row show the latest activity»
+Check: src/renderer/activity.test.ts «the feed shows the latest activity and the row does not»
 
 ## 2026-11-09 · add-agent-activity · 6→7
 A .gitignore hunk rode on this branch outside the contract — it came from the separate "make it private" request. Logged in the decision log; lesson: commit a side request on its own branch or say so in the change that carries it.

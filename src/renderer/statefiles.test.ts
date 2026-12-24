@@ -23,7 +23,7 @@ const REPOS: StateProblem = {
   fix: 'reveal',
   file: 'repos'
 }
-const EMPTY = 'Aquí verás cada trabajo con su estado. Crea uno con «＋ Nuevo trabajo», arriba.'
+const EMPTY = 'Abre un proyecto y sus tareas colgarán de él aquí.'
 const rail = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name })
 
 describe('damaged state files', () => {
@@ -44,13 +44,22 @@ describe('damaged state files', () => {
     cleanup()
 
     // An undamaged empty list keeps its empty text; a damaged repos.json alone leaves the list as it is.
-    mockApi({ reposProblem: REPOS })
+    mockApi({ repos: [] })
     render(createElement(App))
     expect(await screen.findByText(EMPTY)).toBeTruthy()
+    cleanup()
+    // A project cannot be called empty while the list of works is unread.
+    const repos = [{ id: 'web', path: '/w', mode: 'worktree' as const, reason: '', health: 'ok' as const }]
+    mockApi({ wsProblem: WS, repos })
+    render(createElement(App))
+    expect(await screen.findByRole('button', { name: /^web/ })).toBeTruthy()
+    expect(screen.queryByText('Sin tareas')).toBeNull()
     cleanup()
     mockApi({ reposProblem: REPOS, workspaces: [workspace('aaaaaaa1', 'PF-1', false)] })
     render(createElement(App))
     expect(await screen.findByText('PF-1')).toBeTruthy()
+    expect(document.querySelector('[data-project="web"]')).toBeTruthy()
+    expect(screen.queryByText('No está en tus repos')).toBeNull()
     cleanup()
 
     // W147: a row's refusal with fix 'reveal' offers Finder too.

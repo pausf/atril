@@ -32,4 +32,15 @@ To settle in the contract, with the reading taken so far (assumed):
 - It notifies when something changes (a pod starts failing, or recovers), not on every round.
 - Bots run while Atril is open; each round leaves its result, and what matters goes to Avisos and the Mac.
 
+Added on 2026-12-24:
+
+> en los vatares del bot posibilidades de crear la imagend el bot
+
+> eso bots sirven como automatizaciones de vigilar pods, datadog si ven cosas raras etc
+
+- The face is picked, assembled from parts, drawn by Claude from a description (only on press) or uploaded (PNG, JPG, WebP; kept on this Mac). A drawn SVG is shown as an image, never put in the page as markup.
+- «Datadog» joins the templates: monitors, errors and latency, through its API with a read-only key kept where the other tokens live, only in main.
+- Each bot has a rule in plain words («Avisa si…») and what it does then: notify, or notify and leave a task ready to start. Neither calls Claude.
+- The bots live in a section of the sidebar, under the projects.
+
 Seen elsewhere: OpenAI's Dots and Meta's Muse work with the app closed, report when something changes and ask before acting; Lens's agents read a plain-language list of what to check on a timer.

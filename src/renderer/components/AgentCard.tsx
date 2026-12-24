@@ -159,12 +159,12 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   // Every question of the call answered: the agent takes it from here.
   if (compact) {
     if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask">{t('Sent')}</span>
-    const what = wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn')
+    const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn'))
     return (
       <>
         {wait.since !== undefined && <Waited since={wait.since} />}
-        <span className="ws-ask" title={question?.question}>
-          {what} · <u>{t('Reply')} ›</u>
+        <span className="ws-ask" title={what}>
+          {what}
         </span>
       </>
     )

@@ -1,4 +1,5 @@
 import type { WorkspaceView } from '../../preload/api'
+import { fullName, nameOf } from '../projects'
 import { useT } from '../ui'
 
 interface Props {
@@ -20,15 +21,15 @@ export function FocusBar({ waiting, back, onJump, onBack, onExit }: Props) {
       <b>{t('Focus mode')}</b>
       {first && (
         <span className="fpill">
-          <button type="button" className="nx agent" onClick={() => onJump(first.id)}>
-            {t('{branch} needs you', { branch: first.branch })}
+          <button type="button" className="nx agent" title={fullName(first)} onClick={() => onJump(first.id)}>
+            {t('{branch} needs you', { branch: nameOf(first) })}
           </button>
           {waiting.length > 1 && <span className="more">+{waiting.length - 1}</span>}
         </span>
       )}
       {back && (
-        <button type="button" className="back" onClick={onBack}>
-          {t('Back to {branch}', { branch: back.branch })}
+        <button type="button" className="back" title={fullName(back)} onClick={onBack}>
+          {t('Back to {branch}', { branch: nameOf(back) })}
         </button>
       )}
       <button type="button" className="exit" onClick={onExit}>

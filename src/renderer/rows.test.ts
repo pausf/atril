@@ -31,21 +31,19 @@ const item = (branch: string): HTMLElement =>
 const text = (branch: string, cls: string): string | undefined => item(branch).querySelector(`.ws-row ${cls}`)?.textContent ?? undefined
 
 describe('rows read at a glance', () => {
-  it('the selected row keeps its ring while it needs you', () => {
-    expect(block(".ws-card:has(> .ws-row[aria-pressed='true'])")).toContain('box-shadow: 0 0 0 1px var(--text)')
-    expect(block('.ws-item.asks .ws-card')).toContain('border-left: 3px solid var(--you)')
-    expect(block('.ws-item.asks .ws-card')).not.toContain('box-shadow')
+  it('the selected row keeps its look while it needs you', () => {
+    expect(css).not.toContain('.ws-item.asks')
+    expect(block(".ws-item.live > .ws-card:has(> .ws-row[aria-pressed='true'])")).toContain('inset 2px 0 0 var(--ring)')
   })
 
   it('close shows on the selected row and on works that are over', async () => {
-    expect(block(".ws-card:not(.over):has(> .ws-row[aria-pressed='false']) .ws-close")).toContain('display: none')
     mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), { ...workspace('aaaaaaa3', 'PF-3'), merged: true }],
       states: { aaaaaaa1: 'working', aaaaaaa2: 'stopped', aaaaaaa3: 'working' }
     })
     render(createElement(App))
     await screen.findByText('PF-2')
-    const over = (branch: string): boolean => item(branch).querySelector('.ws-card')!.classList.contains('over')
+    const over = (branch: string): boolean => item(branch).classList.contains('over')
     await waitFor(() => expect(over('PF-2')).toBe(true))
     expect(over('PF-1')).toBe(false)
     expect(over('PF-3')).toBe(true)
@@ -60,16 +58,20 @@ describe('rows read at a glance', () => {
     }
     mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), { ...workspace('aaaaaaa4', 'PF-4'), merged: true }, workspace('aaaaaaa5', 'PF-5')],
+      states: { aaaaaaa3: 'working', aaaaaaa5: 'working' },
       flows
     })
     const get = vi.spyOn(window.atril.flow, 'get')
     render(createElement(App))
     await screen.findByText('PF-3')
-    await waitFor(() => expect(text('PF-1', '.ws-stage')).toBe('Construir 1/3'))
-    expect(text('PF-2', '.ws-stage')).toBe('Spec')
-    expect(text('PF-3', '.ws-stage')).toBeUndefined()
-    expect(text('PF-4', '.ws-stage')).toBeUndefined()
-    expect(text('PF-5', '.ws-stage')).toBeUndefined()
+    await waitFor(() => expect(text('PF-1', '.ws-fact')).toBe('Construir · 1 de 3 partes'))
+    expect(text('PF-2', '.ws-fact')).toBe('Spec')
+    // No step to tell: its state, and no bar.
+    for (const branch of ['PF-3', 'PF-5']) {
+      expect(text(branch, '.ws-fact')).toBe('trabajando')
+      expect(item(branch).querySelector('.ws-bar')).toBeNull()
+    }
+    expect(text('PF-4', '.ws-fact')).toBeUndefined()
     // A merged work shows no step, so main is not asked to watch it.
     expect(get).toHaveBeenCalledWith('aaaaaaa5')
     expect(get).not.toHaveBeenCalledWith('aaaaaaa4')
@@ -94,7 +96,7 @@ describe('rows read at a glance', () => {
     await screen.findByText('PF-4')
     await waitFor(() => expect(text('PF-1', '.ws-wait')).toBe('hace 12 min'))
     await waitFor(() => expect(text('PF-3', '.ws-ask')).toBe('Enviado'))
-    expect(text('PF-2', '.ws-ask')).toContain('Te pide permiso')
+    expect(text('PF-2', '.ws-ask')).toBe('Te pide permiso')
     for (const branch of ['PF-2', 'PF-3', 'PF-4']) expect(text(branch, '.ws-wait')).toBeUndefined()
     act(() => void vi.advanceTimersByTime(60_000))
     expect(text('PF-1', '.ws-wait')).toBe('hace 13 min')
@@ -112,13 +114,19 @@ describe('rows read at a glance', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('the branch has the first line and the rows start at once', async () => {
-    expect(block('.ws-branch')).toContain('grid-column: 1 / -1')
-    expect(block('.ws-row > .state')).toContain('grid-row: 2')
+  it('the projects start at once and the foot stays', async () => {
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')] })
     render(createElement(App))
     await screen.findByText('PF-1')
-    expect(document.querySelector('[data-section="work"] .lead')).toBeNull()
+    const side = document.querySelector('.col.left')!
+    expect(side.querySelector('.lead, [data-section="work"]')).toBeNull()
+    expect(screen.queryByText('Trabajo en marcha')).toBeNull()
+    const foot = side.querySelector('.side-foot')!
+    expect(Array.from(foot.querySelectorAll('button')).map((b) => b.textContent!.trim())).toEqual(['Abrir proyecto', 'Nueva tarea'])
+    // Beside the part that scrolls, not in it.
+    expect(foot.parentElement).toBe(side)
+    expect(block('.side-scroll')).toContain('overflow: auto')
+    expect(block('.col.left')).toContain('overflow: hidden')
     await userEvent.click(item('PF-1').querySelector('.ws-row')!)
     expect(item('PF-1').querySelector('.ws-row')!.getAttribute('aria-pressed')).toBe('true')
   })

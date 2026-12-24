@@ -144,8 +144,8 @@ describe('the work screen layout (responsive-work-layout)', () => {
   })
 
   it('the panel button folds and opens the Libretto panel', async () => {
-    // W522: shown only below 1240 px, aria-expanded and aria-controls naming the aside, panel-open toggles, a box's code closes it.
-    expect(decl('.panel-toggle').display).toBe('none')
+    // W522: shown at any width, aria-expanded and aria-controls naming the aside, panel-open toggles, a box's code closes it.
+    expect(decl('.panel-toggle').display).toBeUndefined()
     expect(decl('.panel-toggle', NARROW).display).not.toBe('none')
     // A tab on the top edge of .body, above a drawer that starts under it; the header's own controls are not lifted over the drawer.
     expect(decl('.panel-toggle', NARROW)).toMatchObject({ position: 'absolute', top: '0', height: '22px' })

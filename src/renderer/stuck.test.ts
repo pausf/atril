@@ -29,10 +29,10 @@ describe('an agent going round', () => {
 
     await waitFor(() => expect(rowOf('PF-1').querySelector('.stuck-line')?.textContent).toContain('Atascado en pnpm test'))
     const row = rowOf('PF-1')
-    // The row shows the stuck line instead of its activity subtitle; the other row has neither.
-    expect(row.querySelector('.ws-act')).toBeNull()
+    // The row shows the stuck line as its one fact.
+    expect(row.querySelector('.ws-fact')).toBeNull()
     expect(rowOf('PF-2').querySelector('.stuck-line')).toBeNull()
-    expect(rowOf('PF-2').querySelector('.ws-act')?.textContent).toContain('Ejecutando pnpm test')
+    expect(rowOf('PF-2').querySelector('.ws-fact')?.textContent).toBe('trabajando')
 
     // Pressing «Pausar» pauses that work and does not open it.
     const heading = document.querySelector('.whead h1')?.textContent

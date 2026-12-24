@@ -1,4 +1,5 @@
 import type { NextItem, WorkspaceView } from '../../preload/api'
+import { fullName, nameOf } from '../projects'
 import { useT } from '../ui'
 
 const MAX_AGENTS = 3
@@ -21,7 +22,7 @@ export function NextUpStrip({ items, workspaces, onOpen, onTasks, hint }: Props)
   const agents = items.flatMap((item) => {
     if (item.kind !== 'agent' || item.stop) return []
     const ws = workspaces.find((w) => w.id === item.id)
-    return ws ? [{ item, id: ws.id, label: t('{branch} needs you', { branch: ws.branch }) }] : []
+    return ws ? [{ item, id: ws.id, full: t('{branch} needs you', { branch: fullName(ws) }), label: t('{branch} needs you', { branch: nameOf(ws) }) }] : []
   })
   const tasks = items.filter((i) => i.kind === 'task').length
   if (approvals.length === 0 && agents.length === 0 && tasks === 0) return null
@@ -34,7 +35,7 @@ export function NextUpStrip({ items, workspaces, onOpen, onTasks, hint }: Props)
         </button>
       )}
       {agents.slice(0, MAX_AGENTS).map((a) => (
-        <button key={a.id} type="button" className="nx agent" title={a.label} onClick={() => onOpen(a.item)}>
+        <button key={a.id} type="button" className="nx agent" title={a.full} onClick={() => onOpen(a.item)}>
           {a.label}
         </button>
       ))}

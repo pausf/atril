@@ -61,7 +61,7 @@ describe('command palette', () => {
     // With another dialog open, ⌘K does nothing.
     act(() => api.menu({ kind: 'palette' }))
     await user.type(box(), 'nuevo trabajo{Enter}')
-    expect(await screen.findByRole('dialog', { name: 'Nuevo trabajo' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
     act(() => api.menu({ kind: 'palette' }))
     expect(screen.queryByRole('dialog', { name: 'Buscar' })).toBeNull()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)

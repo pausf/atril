@@ -596,12 +596,13 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
 }
 
 /** jsdom has no matchMedia: this one reports `dark` and fires `change` like the system does. */
-export function mockSystemTheme(dark: boolean): { setDark(v: boolean): void } {
+/** `wide`: what a width query answers; false is the drawer's side of 1240 px. */
+export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boolean): void } {
   let isDark = dark
   const listeners = new Set<(e: MediaQueryListEvent) => void>()
   window.matchMedia = ((q: string) => ({
     get matches() {
-      return isDark
+      return q.includes('width') ? wide : isDark
     },
     media: q,
     addEventListener: (_: string, cb: (e: MediaQueryListEvent) => void) => listeners.add(cb),

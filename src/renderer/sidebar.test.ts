@@ -27,7 +27,7 @@ describe('foldable sections', () => {
     const { unmount } = render(createElement(App))
     await screen.findByText('PF-2')
 
-    const work = section(/^Trabajo en marcha\s*2$/)
+    const work = section(/^web\s*2$/)
     expect(work.tagName).toBe('BUTTON')
     expect(work.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: /^PF-2(?!\d)/ })).toBeTruthy()
@@ -36,7 +36,7 @@ describe('foldable sections', () => {
     expect(work.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('button', { name: /^PF-2(?!\d)/ })).toBeNull()
     expect(work.textContent).toContain('2')
-    expect(api.ui.set).toHaveBeenLastCalledWith({ folded: { work: true } })
+    expect(api.ui.set).toHaveBeenLastCalledWith({ folded: { 'project:web': true } })
 
     // Tareas groups: review starts folded with its count; the others start open.
     await user.click(screen.getByRole('button', { name: 'Tareas' }))
@@ -55,37 +55,38 @@ describe('foldable sections', () => {
     unmount()
     mockApi(data, stored)
     render(createElement(App))
-    await screen.findByText('Trabajo en marcha')
-    expect(section(/^Trabajo en marcha\s*2$/).getAttribute('aria-expanded')).toBe('false')
+    await screen.findByText('PF-2')
+    expect(section(/^web/).getAttribute('aria-expanded')).toBe('false')
     await user.click(screen.getByRole('button', { name: 'Tareas' }))
     expect(section(/^Por empezar\s*2$/).getAttribute('aria-expanded')).toBe('false')
     expect(section(/^En revisión y despliegue\s*1$/).getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('sidebar offers new work and no repos', async () => {
+  it('sidebar offers a new task', async () => {
     const user = userEvent.setup()
     mockApi(data)
     render(createElement(App))
     await screen.findByText('PF-2')
-    expect(screen.queryByRole('button', { name: /^Repos/ })).toBeNull()
-    await user.click(screen.getByRole('button', { name: '＋ Nuevo trabajo' }))
-    expect(await screen.findByRole('dialog', { name: 'Nuevo trabajo' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Nueva tarea' }))
+    expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
   })
 })
 
 describe('merged works', () => {
   const merged = { ...workspace('aaaaaaa1', 'PF-1'), merged: true as const }
   const mixed = { workspaces: [merged, workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3')], repos }
-  const inSection = (name: 'work' | 'history'): HTMLElement => document.querySelector(`[data-section="${name}"]`)!
+  const inSection = (name: 'work' | 'history'): HTMLElement => document.querySelector(name === 'work' ? '.projects' : '[data-section="history"]')!
 
-  it('a merged work leaves Work in progress and its count', async () => {
+  it('a merged work leaves its project and its count', async () => {
     mockApi(mixed)
     render(createElement(App))
     await screen.findByText('PF-3')
-    const work = section(/^Trabajo en marcha\s*2$/)
+    const work = section(/^web\s*2$/)
     expect(work.getAttribute('aria-expanded')).toBe('true')
     expect(inSection('work').textContent).not.toContain('PF-1')
     expect(inSection('work').textContent).toContain('PF-2')
+    await userEvent.click(work)
+    expect(work.textContent).toMatch(/2$/)
   })
 
   it('a merged work is a row in Finished', async () => {
@@ -116,25 +117,25 @@ describe('merged works', () => {
     await waitFor(() => expect(inSection('history')).toBeNull())
   })
 
-  it('with every work merged Work in progress is empty and no first steps show', async () => {
+  it('with every work merged the projects are empty and no first steps show', async () => {
     mockApi({ workspaces: [merged, { ...workspace('aaaaaaa2', 'PF-2'), merged: true as const }], repos })
     render(createElement(App))
     await screen.findByRole('button', { name: /^Terminados\s*2$/ })
-    expect(section(/^Trabajo en marcha\s*0$/)).toBeTruthy()
-    expect(inSection('work').textContent).toContain('Aquí verás cada trabajo con su estado')
+    expect(section(/^web$/)).toBeTruthy()
+    expect(inSection('work').textContent).toContain('Sin tareas')
     expect(screen.queryByText('Primeros pasos')).toBeNull()
   })
 })
 
 describe('row and Jira', () => {
-  it('a row names its model, never the agent', async () => {
+  it('a finished row names its model, never the agent', async () => {
     mockApi({
       workspaces: [
-        { ...workspace('aaaaaaa1', 'PF-1'), model: 'opus' },
-        { ...workspace('aaaaaaa2', 'PF-2'), model: 'default' },
+        { ...workspace('aaaaaaa1', 'PF-1'), model: 'opus' as const },
+        { ...workspace('aaaaaaa2', 'PF-2'), model: 'default' as const },
         workspace('aaaaaaa3', 'PF-3'),
-        { ...workspace('aaaaaaa4', 'PF-4'), mode: 'review', model: 'sonnet', auto: true }
-      ],
+        { ...workspace('aaaaaaa4', 'PF-4'), mode: 'review' as const, model: 'sonnet' as const, auto: true }
+      ].map((w) => ({ ...w, merged: true as const })),
       repos
     })
     render(createElement(App))

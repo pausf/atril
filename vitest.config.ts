@@ -43,6 +43,7 @@ export const SLOW = [
   'src/main/reply.test.ts',
   'src/main/repos.test.ts',
   'src/main/rules.test.ts',
+  'src/main/title.test.ts',
   'src/main/run.test.ts',
   'src/main/speccheck.test.ts',
   'src/main/state.test.ts',

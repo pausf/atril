@@ -23,6 +23,8 @@ export interface OpenInput {
   model?: Model
   effort?: Effort
   jiraKey?: string
+  /** W1450: a Jira issue's summary, as the window sent it; an own task is named by its text. */
+  title?: unknown
   /** First message the agent receives (Start passes the Libretto flow command). */
   prompt?: string
   /** W58: only `true` counts (the value crosses IPC); starts attacca instead of flow. */
@@ -38,6 +40,14 @@ export interface OpenInput {
   worktree?: boolean
   /** Tests swap the agent for a harmless long-running command; the prompt is still appended. */
   argv?: string[]
+}
+
+const TITLE_MAX = 80
+/** W1450: the first line with text, on one line and cut; nothing for anything that is not text. */
+function titleOf(text: unknown): string | undefined {
+  if (typeof text !== 'string') return undefined
+  const line = text.trim().split('\n')[0]!.replace(/\s+/g, ' ').trim()
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line || undefined
 }
 
 const home = atrilHome
@@ -368,10 +378,12 @@ export async function openWorktree(
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))
   }
 
+  const title = titleOf(input.title ?? input.task)
   const record: WorkspaceRecord = {
     id,
     repoId,
     branch,
+    ...(title && { title }),
     mode: review ? 'review' : inPlace ? 'in-place' : 'worktree',
     path,
     baseCommit: head,

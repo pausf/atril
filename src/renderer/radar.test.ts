@@ -1,22 +1,30 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RadarHit } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
-beforeEach(() => mockSystemTheme(false))
+beforeEach(() => {
+  mockSystemTheme(false)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+})
 afterEach(() => {
   vi.useRealTimers()
   cleanup()
 })
 
-const row = (branch: string): HTMLElement => screen.getByText(branch).closest('.ws-item') as HTMLElement
-const line = (branch: string): HTMLElement | null => row(branch).querySelector('.ws-radar')
+const row = (branch: string): HTMLElement => screen.getByText(branch, { selector: '.ws-branch' }).closest('.ws-item') as HTMLElement
+const header = (branch: string): HTMLElement => {
+  fireEvent.click(row(branch).querySelector('.ws-row')!)
+  expect(document.querySelector('.whead h1')!.textContent).toBe(branch)
+  return document.querySelector<HTMLElement>('.whead')!
+}
+const line = (branch: string): HTMLElement | null => header(branch).querySelector('.ws-radar')
 
 describe('the collision radar', () => {
-  it('a colliding row says with whom and where', async () => {
+  it('a colliding work says with whom and where', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     const radar: Record<string, RadarHit[]> = {}
     const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3')], radar })
@@ -39,10 +47,7 @@ describe('the collision radar', () => {
     const one = line('PF-1')!
     expect(one.textContent).toBe('Choca en cart.ts +2 · PF-2')
     expect(one.title).toBe('PF-2: src/cart.ts\nPF-2: src/pay.ts\nPF-3: src/cart.ts')
-    // Under the repo line, inside the row.
-    const meta = row('PF-1').querySelector('.ws-meta')!
-    expect(meta.parentElement).toBe(one.parentElement)
-    expect(meta.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector('.col.left .ws-radar')).toBeNull()
     expect(line('PF-2')!.textContent).toBe('Choca en cart.ts +1 · PF-1')
     expect(line('PF-3')!.textContent).toBe('Choca en cart.ts · PF-1')
     expect(line('PF-3')!.title).toBe('feat/PF-1: src/cart.ts')
@@ -62,14 +67,11 @@ describe('the collision radar', () => {
     await waitFor(() => expect(row('PF-2').querySelector('.ws-ask')).not.toBeNull())
     expect(row('PF-1').querySelector('.ws-ask, .ask')).toBeNull()
     expect(row('PF-1').querySelector('.state')?.textContent?.trim()).toBe('Fusionada')
-    // An unmerged row with no card still shows the same line, so the absence below is the merge's doing.
-    expect(row('PF-3').querySelector('.ws-act')?.textContent).toBe('Claude te necesita')
-    expect(row('PF-1').querySelector('.ws-act')).toBeNull()
     expect(row('PF-1').textContent).not.toContain('te necesita')
     expect(row('PF-1').querySelector('.ws-close')?.textContent).toBe('Cerrar trabajo…')
   })
 
-  it('a row with shared criterion ids says which and with whom', async () => {
+  it('a work with shared criterion ids says which and with whom', async () => {
     mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3')],
       radar: {
@@ -83,20 +85,20 @@ describe('the collision radar', () => {
     })
     render(createElement(App))
     await screen.findByText('PF-3')
-    const ids = (branch: string): HTMLElement | null => row(branch).querySelector('.ws-radar.ids')
+    const ids = (branch: string): HTMLElement | null => header(branch).querySelector('.ws-radar.ids')
     await waitFor(() => expect(ids('PF-1')).not.toBeNull())
     expect(ids('PF-1')!.textContent).toBe('Ids de criterio W217 y 2 más también en PF-2')
     expect(ids('PF-1')!.title).toBe('PF-2: W217\nPF-2: W218\nPF-2: W219\nPF-3: W217')
     // The file line comes from the first hit with files, above the ids line.
-    const files = row('PF-1').querySelector('.ws-radar:not(.ids)')!
+    const files = header('PF-1').querySelector('.ws-radar:not(.ids)')!
     expect(files.textContent).toBe('Choca en cart.ts · PF-3')
     expect(files.compareDocumentPosition(ids('PF-1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(ids('PF-2')!.textContent).toBe('Id de criterio W217 también en PF-1')
-    expect(row('PF-2').querySelector('.ws-radar:not(.ids)')).toBeNull()
+    expect(header('PF-2').querySelector('.ws-radar:not(.ids)')).toBeNull()
     expect(ids('PF-3')).toBeNull()
   })
 
-  it('a row without collisions shows nothing new', async () => {
+  it('a work without collisions shows nothing new', async () => {
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')], radar: { aaaaaaa1: [], aaaaaaa2: [] } })
     render(createElement(App))
     await screen.findByText('PF-2')
@@ -104,5 +106,18 @@ describe('the collision radar', () => {
     expect(line('PF-1')).toBeNull()
     expect(line('PF-2')).toBeNull()
     expect(row('PF-1').textContent).not.toContain('Choca')
+  })
+
+  it('clashes are told in the work header', async () => {
+    mockApi({
+      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')],
+      radar: { aaaaaaa1: [{ id: 'aaaaaaa2', branch: 'PF-2', files: ['src/cart.ts'], ids: ['W217'] }] }
+    })
+    render(createElement(App))
+    await screen.findByText('PF-2')
+    await waitFor(() => expect(header('PF-1').querySelectorAll('.ws-radar')).toHaveLength(2))
+    expect(header('PF-1').querySelector('.ws-radar')!.textContent).toBe('Choca en cart.ts · PF-2')
+    expect(document.querySelector('.col.left .ws-radar')).toBeNull()
+    expect(header('PF-2').querySelector('.ws-radar')).toBeNull()
   })
 })
