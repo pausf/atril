@@ -1505,3 +1505,8 @@ Check: src/renderer/projects.test.ts «a long list can be filtered»
 Class: nit · rare · sticks
 A cut by code unit split an emoji, and the approach promised a check of the stored title that was not written.
 Check: src/main/title.test.ts «a work keeps the first line of what was asked»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+The mark of a finished work was called `review`, the class of the «To review» card, and the card's box was drawn inside its row. No test sees a style; the real app did, with a finished work in the list.
+Check: src/renderer/projects.test.ts «a row's mark wears no other part's style»

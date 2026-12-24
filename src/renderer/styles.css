@@ -835,7 +835,7 @@ kbd {
 }
 .mark.you::before,
 .mark.off::before,
-.mark.review::before {
+.mark.unseen::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -845,7 +845,7 @@ kbd {
 .mark.off::before {
   background: var(--faint);
 }
-.mark.review::before {
+.mark.unseen::before {
   box-sizing: border-box;
   width: 10px;
   height: 10px;
@@ -863,7 +863,7 @@ kbd {
 .ws-fact.full {
   color: var(--you-text);
 }
-.ws-fact.review {
+.ws-fact.unseen {
   color: var(--ok-text);
 }
 .ws-wait {
