@@ -141,7 +141,7 @@ describe('rules', () => {
   })
 
   it('the ratchets hold', () => {
-    expect((read('src/main/index.ts').match(/\n/g) ?? []).length, 'index.ts grows: move handlers out instead').toBeLessThanOrEqual(1085)
+    expect((read('src/main/index.ts').match(/\n/g) ?? []).length, 'index.ts grows: move handlers out instead').toBeLessThanOrEqual(1073)
     expect(read('src/preload/api.ts').split('{ error: string }').length - 1, 'a bare error shape: give it cant and fix').toBeLessThanOrEqual(23)
     // A queued idea (its proposal still says `Queued:`) is not work on this branch.
     const queued = (name: string): boolean => /^Queued: /m.test(existsSync(at(`.agents/changes/${name}/proposal.md`)) ? read(`.agents/changes/${name}/proposal.md`) : '')

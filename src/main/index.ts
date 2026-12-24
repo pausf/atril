@@ -37,7 +37,7 @@ import { createQaHosting, splice } from './forge/qa-hosting'
 import { createProofCheck } from './flow/proof'
 import { forgetPlans } from './flow/boxes'
 import { closeQuiet } from './flow/quiet'
-import { createClashWatch, radar } from './radar'
+import { serveRadar } from './radar'
 import { changeFolders } from './flow/stage'
 import { nextUp } from './nextup'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -1045,21 +1045,7 @@ app.whenReady().then(async () => {
   })
   serveSpend(ipcMain, cost)
   cost.start()
-  // W182: the window asks every 10 s; a file two works newly share is one notice per pair.
-  const clashes = createClashWatch()
-  ipcMain.handle('atril:radar:get', async () => {
-    const answer = await radar(run)
-    const news = clashes(answer)
-    if (news.length) {
-      const recs = await readRecordsOrNone()
-      for (const c of news) {
-        const a = recs.find((r) => r.id === c.a)
-        const b = recs.find((r) => r.id === c.b)
-        if (a && b) tell(avisos.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more }))
-      }
-    }
-    return answer
-  })
+  serveRadar(ipcMain, run, (a, b, c) => tell(avisos.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more })))
   ipcMain.handle('atril:status:list', () => status.states())
   ipcMain.handle('atril:status:wait', async (_e, id: unknown) => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
