@@ -136,8 +136,10 @@ export function Workspace({
   return (
     <main className="col center">
       <div className="whead">
+        <div className="wname">
         <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
         <span className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</span>
+        </div>
         {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
         <span className="sp" />
         {(ws || switcher) && (

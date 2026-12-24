@@ -66,7 +66,6 @@ describe('keyboard and labels', () => {
     // The ring exists for everything the keyboard reaches.
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
     expect(css).toMatch(/button:focus-visible[\s\S]*?\{[^}]*outline: 2px solid var\(--ring\)/)
-    expect(css).toMatch(/h2\[tabindex\]:focus/)
 
     // Tab walks the real controls.
     for (let i = 0; i < 6; i++) {
@@ -78,7 +77,7 @@ describe('keyboard and labels', () => {
     act(() => api.menu({ kind: 'focus', target: 'sidebar' }))
     expect(document.activeElement).toBe(within(document.querySelector<HTMLElement>('.col.left')!).getByRole('button', { name: /Jira/ }))
     act(() => api.menu({ kind: 'focus', target: 'flow' }))
-    expect(document.activeElement).toBe(document.querySelector('.col.right h2'))
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Libretto' }))
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()
   })
 

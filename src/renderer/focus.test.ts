@@ -131,7 +131,8 @@ describe('focus mode', () => {
     const state = head().querySelector('.state')!
     expect(state.textContent?.trim()).toBe('parado')
     expect(state.querySelector('svg')).toBeTruthy()
-    expect(h1.parentElement?.contains(state)).toBe(true)
+    expect(m.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(h1.parentElement?.nextElementSibling).toBe(state)
     expect((button() as HTMLButtonElement).disabled).toBe(false)
     expect(button().getAttribute('aria-pressed')).toBe('false')
 

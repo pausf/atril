@@ -71,7 +71,7 @@ function CarryPanel({ repo, onSaved, onDamaged }: { repo: RepoView; onSaved: (r:
 }
 type Choice = Mode | 'auto'
 
-export function Repos() {
+export function Repos({ onList }: { /** Each list shown here: the projects may be on screen beside it. */ onList?: (repos: RepoView[]) => void }) {
   const t = useT()
   const [repos, setRepos] = useState<RepoView[]>([])
   // W657: a rejected call, with its `cant` and the same call again.
@@ -100,6 +100,7 @@ export function Repos() {
     if (!Array.isArray(r)) return setProblem(r.problem)
     setProblem(null)
     setRepos(r)
+    onList?.(r)
   }
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=create-repo opens the dialog for a photo.
   useEffect(() => void window.atril.snapshotView().then((v) => v === 'create-repo' && setCreating(true)), [])

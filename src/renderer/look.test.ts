@@ -19,9 +19,9 @@ const rail = (): HTMLElement => screen.getByRole('navigation', { name: 'Pantalla
 const work = (): HTMLElement => document.querySelector<HTMLElement>('.work')!
 const works = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')]
 
-async function boot(wide: boolean) {
+async function boot(wide: boolean, more: Parameters<typeof mockApi>[0] = {}) {
   mockSystemTheme(false, wide)
-  mockApi({ workspaces: works, contexts: { aaaaaaa1: { percent: 38, window: 200_000 } } })
+  mockApi({ workspaces: works, contexts: { aaaaaaa1: { percent: 38, window: 200_000 } }, ...more })
   render(createElement(App))
   await screen.findByRole('button', { name: /^PF-1/ })
   return userEvent.setup()
@@ -54,6 +54,16 @@ describe('the new look', () => {
     expect(document.querySelector('.tasks-screen')).toBeNull()
     expect(document.querySelector<HTMLElement>('.uno')!.hidden).toBe(false)
     expect(screen.getByRole('heading', { level: 1, name: 'PF-2' })).toBeTruthy()
+  })
+
+  it('the projects beside Ajustes follow what changes there', async () => {
+    const user = await boot(true, { repos: ['web', 'cms'].map((id) => ({ id, path: `/${id}`, mode: 'worktree' as const, reason: '', health: 'ok' as const })) })
+    const projects = (): (string | null)[] => [...document.querySelectorAll('.col.left .proj')].map((p) => p.getAttribute('data-project'))
+    await waitFor(() => expect(projects()).toEqual(['web', 'cms']))
+    await user.click(within(rail()).getByRole('button', { name: 'Ajustes' }))
+    const card = await screen.findByRole('region', { name: 'Repos' })
+    await user.click(within(card).getAllByRole('button', { name: /^Quitar/ })[1]!)
+    await waitFor(() => expect(projects()).toEqual(['web']))
   })
 
   it('a narrow window gives another screen all its width', async () => {

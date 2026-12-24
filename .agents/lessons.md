@@ -1540,3 +1540,28 @@ Check: src/renderer/projects.test.ts «every colour the styles use is defined»
 Class: should-fix · always · self-heals
 Every launch driven by a script read the person's real quota, until Claude answered «too many requests» and their own app lost the number too. Only the photo mode had a made-up quota.
 Check: src/main/usage.test.ts «a launch driven by a script never reads the real quota»
+
+## 2026-12-24 · new-look · 6→7
+Class: blocks · always · sticks
+A title hidden for the eye kept being where ⌘J put the focus. What loses its look must lose its place in the keyboard's path too.
+Check: src/renderer/panel.test.ts «the Libretto panel hides at any width and stays hidden»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · rare · sticks
+A dialog drawn inside a panel disappeared with it, edits and all. A dialog hangs from the page, not from what opened it.
+Check: src/renderer/flow/panel.test.ts «the steps show as six named segments on top of the panel»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · sometimes · self-heals
+What refreshed «on the way out of Settings» went stale once it stayed on screen beside it.
+Check: src/renderer/look.test.ts «the projects beside Ajustes follow what changes there»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · always · sticks
+A rule for every screen's column caught the one page that needs all the width; the photos had no opened MR.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
+
+## 2026-12-24 · new-look · 5→6
+Class: blocks · sometimes · sticks
+Nine amended criteria were written as notes («X becomes Y»); landing replaces the whole criterion, so each would have erased the text it meant to correct.
+Check: scripts/land.test.ts «a criterion that mentions the word is new, a marked one replaces»

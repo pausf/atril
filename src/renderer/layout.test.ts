@@ -84,6 +84,9 @@ describe('the work screen layout (responsive-work-layout)', () => {
     // W524: the id ends in an ellipsis, the tools never shrink or wrap, the terminal header stays on one line.
     expect(decl('.whead h1')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '120px' })
     expect(decl('.whead .m')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '0' })
+    // With little room the repo's text goes under the title, never away.
+    expect(decl('.wname', NARROW)['flex-direction']).toBe('column')
+    expect(decl('.whead .m', NARROW)).toEqual({})
     expect(decl('.wtools').flex).toBe('none')
     expect(decl('.wtools')['flex-wrap']).not.toBe('wrap')
     expect(decl('.ph')['white-space']).toBe('nowrap')

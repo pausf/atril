@@ -252,8 +252,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 a:focus-visible,
-[tabindex]:focus-visible,
-h2[tabindex]:focus {
+[tabindex]:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -393,6 +392,13 @@ h2[tabindex]:focus {
   flex: none;
   padding: 6px 14px 6px 24px;
   border-bottom: 1px solid var(--line);
+}
+.wname {
+  flex: 0 1 auto;
+  min-width: 120px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 .whead h1 {
   margin: 0;
@@ -2282,8 +2288,10 @@ kbd {
   margin: 0;
   font-size: 12px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
 }
 .tasks-screen .fold-h {
   font-size: 13px;
@@ -4124,7 +4132,7 @@ kbd {
   color: var(--sub);
 }
 
-/* F29: the six steps above the work; the current one fills closed/total. */
+/* F29: the six steps on top of the panel; the current one fills closed/total. */
 .seg6 {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -5344,7 +5352,7 @@ button.fx-bt {
 }
 
 /* M43: the MR page across the screen, side cards on the right. */
-.mr-screen.open {
+.tasks-screen.mr-screen.open > :not(.screen-head) {
   max-width: none;
 }
 .mr-layout {
@@ -5696,9 +5704,6 @@ button.fx-bt {
   white-space: nowrap;
 }
 @media (max-width: 1100px) {
-  .mr-screen.open {
-    padding: 20px 16px;
-  }
   .mr-layout {
     grid-template-columns: minmax(0, 1fr) 240px;
     gap: 12px;
@@ -6235,8 +6240,10 @@ button.skct[aria-pressed='true'] {
     padding-inline: 16px 10px;
     gap: 8px;
   }
-  .whead .m {
-    display: none;
+  .wname {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
   }
   .whead .state {
     max-width: 16px;
@@ -6537,7 +6544,7 @@ button.skct[aria-pressed='true'] {
   max-width: 720px;
   margin-inline: auto;
 }
-.center > .panes {
+.center > :is(.panes, .bigcode) {
   margin: 0 24px;
 }
 .chat {

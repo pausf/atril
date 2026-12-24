@@ -39,6 +39,8 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
     act(() => api.menu({ kind: 'focus', target: 'flow' }))
     expect([shown(), body().contains('no-panel')]).toEqual(['true', false])
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()
+    // On something the person can see, never on the title kept for screen readers.
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Libretto' }))
   }
   expect(vi.mocked(api.ui.set)).toHaveBeenLastCalledWith({ folded: { panel: false } })
 

@@ -7,7 +7,7 @@ import { Appearance } from '../components/Appearance'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
-import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus } from '../../preload/api'
+import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus, RepoView } from '../../preload/api'
 import { rejection } from '../components/Problem'
 
 type Phase = 'idle' | 'checking'
@@ -226,7 +226,7 @@ function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }
   )
 }
 
-export function Ajustes({ children, reveal, jiraOpen = false }: { children?: ReactNode; reveal?: Reveal; jiraOpen?: boolean }) {
+export function Ajustes({ children, reveal, jiraOpen = false, onRepos }: { children?: ReactNode; onRepos?: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
   return (
     <main className="tasks-screen ajustes">
@@ -246,7 +246,7 @@ export function Ajustes({ children, reveal, jiraOpen = false }: { children?: Rea
           <ForgeCard forge="github" reveal={reveal?.card === 'github' ? reveal.n : undefined} />
           <ForgeCard forge="gitlab" reveal={reveal?.card === 'gitlab' ? reveal.n : undefined} />
         </section>
-        <Repos />
+        <Repos onList={onRepos} />
         <Fallos />
       </div>
       <div className="ajustes-col">
