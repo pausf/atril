@@ -6740,7 +6740,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/speccheck.test.ts a repo without findings is clear
 - **W961** If `--trace` prints «no specs found», then main shall answer `{ none: true }`, never `clear`, dropping any `NOT EARS` line `--ears` printed.
   Proof: src/main/speccheck.test.ts a repo without specs is none
-- **W954** When the answer is findings, the window shall show under «Comprobar specs», each only when it has entries, «Archivos que ninguna spec gobierna: {n}» ({n} all the files) with the first 8 and «y {n} más» for the rest; «Criterios sin Proof: {n}» ({n} the criteria, not the groups) with each capability's name, its spec file and its criteria; and «Criterios que no se pueden fallar: {n}» likewise by change file. When the answer is `clear` it shall show «Las specs están al día» and when `none` «Este repo todavía no tiene specs que comprobar.». Ceiling: one test holds a case per clause.
+- **W954** When the answer is findings, the window shall show under «Comprobar specs», each only when it has entries, «Archivos que ninguna spec gobierna: {n}» ({n} all the files) with the first 8 and «y {n} más» for the rest; «Criterios sin Proof», a colon and {n} ({n} the criteria, not the groups) with each capability's name, its spec file and its criteria; and «Criterios que no se pueden fallar: {n}» likewise by change file. When the answer is `clear` it shall show «Las specs están al día» and when `none` «Este repo todavía no tiene specs que comprobar.». Ceiling: one test holds a case per clause.
   Proof: src/renderer/libretto.test.ts the spec check says its findings in words
 - **W955** When the person presses «Mostrar en Finder» beside a file in the result (W1187), the window shall ask main to reveal `(repoId, file)`, main taking the path from the repo registry and answering `false` for an unknown id; main shall reveal only a path that is relative, has no `..` segment and, with links resolved, is an existing file inside the repo, and answer `false` for anything else without revealing.
   Proof: src/main/speccheck.test.ts only a real file inside the repo is revealed
@@ -7190,6 +7190,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/workspaces.test.ts a new work's folder is locked so a plain remove refuses it
 - **W1417** When Atril closes a worktree work, it shall unlock the folder before removing it; if git then refuses the removal, Atril shall lock it again with reason `atril`. Ceiling: one test drives both halves through one close, a clean one and one git refuses.
   Proof: src/main/workspaces.test.ts closing unlocks, and a refused close stays locked
+- **W1536** When several works are opened at once in one repo, main shall run their `git worktree add` one after another, a failed one not holding the next: git fails when it reads the half-written data of another.
+  Proof: src/main/workspaces.test.ts several works at once make their folders one after another
 - **W1418** When Atril forgets a worktree work, it shall run `git worktree unlock <folder>` before `git worktree prune`, so that with the folder gone the branch opens again in a new work.
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W1419** If opening a worktree work fails after its folder was added, then the undo shall unlock and remove that folder, leaving no folder and no worktree entry.

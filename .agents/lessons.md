@@ -1545,3 +1545,8 @@ Check: src/renderer/projects.test.ts «every colour the styles use is defined»
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
 Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · rare · sticks
+A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
+Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
