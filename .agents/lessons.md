@@ -1570,3 +1570,8 @@ Check: scripts/land.test.ts «a criterion that mentions the word is new, a marke
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
 Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · new-look · 5→6
+Class: blocks · always · sticks
+The rule for the screens' one column also caught the panels and dialogs that float over the window: a 440 px detail measured 890, and the dark behind a question left the sides lit. A rule for every child of a screen names what is not in its flow.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
