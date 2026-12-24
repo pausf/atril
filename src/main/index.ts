@@ -1056,6 +1056,7 @@ app.whenReady().then(async () => {
   const fakeSubs = SNAPSHOT && /^(subagents|subagent-log)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))
+  ipcMain.handle('atril:subagents:team', (_e, id: string) => subagents.team(String(id)))
   void subagents.start()
   const cost = createCost({
     emit: (id, c) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:cost:changed', id, c)),

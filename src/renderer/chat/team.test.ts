@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createElement } from 'react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessage, SubagentEntry, TeamMember, UiState } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+
+vi.mock('../components/Terminal', async () => {
+  const { createElement: h } = await import('react')
+  return { Terminal: () => h('div') }
+})
+
+const NOW = 1_800_000_000
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW * 1000 })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const iso = (ago: number): string => new Date((NOW - ago) * 1000).toISOString()
+const said = (id: string, ago: number | null): ChatMessage => ({ id, at: ago === null ? '' : iso(ago), kind: 'agent', text: id })
+const step = (name: string, arg = '', failed = false) => ({ name, arg, failed })
+const member = (id: string, more: Partial<TeamMember> = {}): TeamMember => ({ id, ask: '', steps: [], said: '', tokens: 0, model: null, ...more })
+const E: SubagentEntry[] = [
+  { id: 'a1', type: 'Explore', description: 'Buscar la cookie', startedAt: NOW - 80 },
+  { id: 'a2', type: 'Plan', startedAt: NOW - 70 },
+  { id: 'a3', type: 'tester', description: 'Probar Safari', startedAt: NOW - 60, endedAt: NOW - 15 },
+  { id: 'a4', type: 'mute', startedAt: NOW - 50, endedAt: NOW - 45 }
+]
+const ended = (e: SubagentEntry): SubagentEntry => ({ ...e, endedAt: e.endedAt ?? NOW })
+const TEAM = [
+  member('a1', { ask: 'Busca dónde se usa', steps: [step('Bash', 'pnpm test', true), step('Grep', 'cookie')], said: 'Miro', tokens: 41_200, model: 'claude-haiku-5-5' }),
+  member('a2'),
+  member('a3', { ask: 'Prueba', steps: [step('Read', 'a.ts')], said: '\n## **Prueba** `lista`\nFalla', tokens: 900 }),
+  member('a4')
+]
+
+interface Opts {
+  entries?: SubagentEntry[]
+  messages?: ChatMessage[]
+  more?: boolean
+  stopped?: boolean
+  team?: TeamMember[]
+  ui?: UiState
+}
+async function open({ entries = E, messages = [said('uno', 100), said('dos', 80), said('tres', 20)], more = false, stopped = false, team = TEAM, ui }: Opts = {}) {
+  cleanup()
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+  const api = mockApi(
+    {
+      workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2', false)],
+      states: { aaaaaaa1: stopped ? 'stopped' : 'working' },
+      flow: { stage: 'entrada', others: [] },
+      chat: { aaaaaaa1: { messages, more, cursor: 'c' }, aaaaaaa2: { messages: [said('otro', 1)], more: false, cursor: '' } },
+      subagents: { aaaaaaa1: entries },
+      team: { aaaaaaa1: team }
+    },
+    ui
+  )
+  render(createElement(App))
+  await user.click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+  await screen.findByText(messages.at(-1)!.kind === 'agent' ? messages.at(-1)!.id : '')
+  await settle()
+  return { user, api, asked: vi.mocked(window.atril.subagents.team) }
+}
+const settle = async (ms = 0): Promise<void> => void (await act(() => vi.advanceTimersByTimeAsync(ms)))
+const card = (): HTMLElement | null => document.querySelector('.team')
+const title = (): string | null | undefined => card()?.querySelector('header')?.textContent?.replace(/\u00a0/g, ' ')
+const order = (): string[] => [...document.querySelectorAll('.ch-in > .md, .ch-in > .team')].map((e) => (e.className === 'team' ? 'TEAM' : (e.textContent ?? '')))
+const rows = (): string[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [...r.querySelectorAll('b, .tm-name small, .tm-now, .tm-num')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' ')))
+const tab = (): HTMLElement | null => screen.queryByRole('tab', { name: 'Subagentes' })
+const panel = (): HTMLElement => screen.getByRole('tabpanel')
+const lines = (): string[] => [...panel().querySelectorAll('h3, .tm-ask, .tm-steps li, .md, .empty, dt, dd')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' '))
+const picked = (): (string | null)[] => within(screen.getByRole('group', { name: 'Elegir un subagente' })).getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('title'))
+
+describe('the subagents', () => {
+  it('the card sits where they started and says how many work', async () => {
+    const { api } = await open()
+    // The message of that very second goes before.
+    expect(order()).toEqual(['uno', 'dos', 'TEAM', 'tres'])
+    expect(title()).toBe('2 subagentes a la vez42,1 mil tokens')
+    expect(card()!.getAttribute('aria-label')).toBe('2 subagentes a la vez')
+    act(() => api.pushSubagents('aaaaaaa1', [E[0]!, ended(E[1]!)]))
+    expect(title()).toBe('1 subagente trabajando41,2 mil tokens')
+    act(() => api.pushSubagents('aaaaaaa1', E.map(ended)))
+    expect(title()).toBe('Los subagentes han terminado42,1 mil tokens')
+    act(() => api.pushSubagents('aaaaaaa1', [ended(E[1]!)]))
+    expect(title()).toBe('El subagente ha terminado')
+    act(() => api.pushSubagents('aaaaaaa1', []))
+    expect(card()).toBeNull()
+
+    await open({ messages: [said('tarde', 10)] })
+    expect(order()).toEqual(['TEAM', 'tarde'])
+    await open({ messages: [said('tarde', 10)], more: true })
+    expect(order()).toEqual(['tarde'])
+    await open({ messages: [said('fin', null)] })
+    expect(order()).toEqual(['TEAM', 'fin'])
+    await open({ stopped: true })
+    expect(title()).toBe('Subagentes cortados42,1 mil tokens')
+    await open({ stopped: true, entries: E.map(ended) })
+    expect(title()).toBe('Los subagentes han terminado42,1 mil tokens')
+  })
+
+  it('each row says what it does now, and then what it answered', async () => {
+    await open()
+    expect(rows()).toEqual([
+      ['Buscar la cookie', 'Explore', 'Grep cookie', '1 min 20 s41,2 mil'],
+      ['Plan', 'Pensando…', '1 min 10 s'],
+      ['Probar Safari', 'tester', 'Prueba lista', '45 s900'],
+      ['mute', 'Ha terminado', '5 s']
+    ])
+    expect(card()!.querySelectorAll('.tm-run').length).toBe(2)
+    await settle(1000)
+    expect(rows()[0]![3]).toBe('1 min 21 s41,2 mil')
+    await open({ stopped: true })
+    expect(rows().map((r) => r.slice(-2))).toEqual([['cortado', 'cortado41,2 mil'], ['cortado', 'cortado'], ['Prueba lista', '45 s900'], ['Ha terminado', '5 s']])
+    expect(card()!.querySelectorAll('.tm-run').length).toBe(0)
+  })
+
+  it('the team is asked only while somebody looks', async () => {
+    const { user, api, asked } = await open()
+    const calls = async (ms: number): Promise<number> => {
+      asked.mockClear()
+      await settle(ms)
+      return asked.mock.calls.length
+    }
+    expect(asked.mock.calls.every(([id]) => id === 'aaaaaaa1')).toBe(true)
+    expect(await calls(1900)).toBeLessThanOrEqual(1)
+    expect(await calls(6000)).toBe(3)
+    // Another screen in front: nobody looks.
+    await user.click(screen.getByRole('button', { name: 'Skills' }))
+    expect(await calls(6000)).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+    expect(await calls(6000)).toBeGreaterThanOrEqual(3)
+    // The last one ends: once more, and never again.
+    asked.mockClear()
+    act(() => api.pushSubagents('aaaaaaa1', E.map(ended)))
+    await settle()
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(await calls(6000)).toBe(0)
+
+    // The tab asks too, but not with the panel folded.
+    const again = await open({ entries: [E[0]!] })
+    await again.user.click(tab()!)
+    again.asked.mockClear()
+    await settle(4000)
+    const both = again.asked.mock.calls.length
+    await again.user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
+    again.asked.mockClear()
+    await settle(4000)
+    expect([both, again.asked.mock.calls.length]).toEqual([4, 2])
+
+    const still = await open({ stopped: true })
+    still.asked.mockClear()
+    await settle(6000)
+    expect(still.asked).not.toHaveBeenCalled()
+
+    // An answer that comes once the person is on another work says nothing.
+    const late = await open({ entries: [E[0]!] })
+    let answer: (all: TeamMember[]) => void = () => undefined
+    late.asked.mockReturnValue(new Promise((r) => (answer = r)))
+    await settle(2000)
+    await late.user.click(screen.getByText('PF-2', { selector: '.ws-branch' }))
+    await act(async () => answer(TEAM))
+    expect(card()).toBeNull()
+    // One that fails leaves what there was.
+    const bad = await open({ entries: [E[0]!] })
+    bad.asked.mockRejectedValue(new Error('gone'))
+    await settle(2000)
+    expect(rows()[0]![2]).toBe('Grep cookie')
+  })
+
+  it('the tab tells one subagent whole', async () => {
+    const { user, api } = await open()
+    await user.click(tab()!)
+    await settle()
+    // The newest running one, though newer ones have ended.
+    expect(picked()).toEqual(['Plan'])
+    expect(lines()).toEqual(['Aún no ha hecho nada', 'Detalles', 'Tipo', 'Plan', 'Tiempo', expect.stringMatching(/^1 min 1\d s$/)])
+    const pick = within(screen.getByRole('group', { name: 'Elegir un subagente' }))
+    expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['EBuscar la cookie', 'PPlan', 'Probar Safari', 'mute'])
+    await user.click(pick.getByRole('button', { name: 'Buscar la cookie' }))
+    expect(lines()).toEqual(['Le ha pedido', 'Busca dónde se usa', 'Lo que hace', 'Bash pnpm test ha fallado', 'Grep cookie', 'Detalles', 'Tipo', 'Explore', 'Modelo', 'claude-haiku-5-5', 'Tiempo', expect.stringMatching(/^1 min 2\d s$/), 'Tokens', '41,2 mil'])
+    expect([...panel().querySelectorAll('.tm-steps li')].map((l) => l.className)).toEqual(['bad', 'now'])
+    expect(panel().textContent).not.toMatch(/[$≈]/)
+    // It ends while it is being read: it stays, with its answer.
+    act(() => api.pushSubagents('aaaaaaa1', [ended(E[0]!), ...E.slice(1)]))
+    await settle()
+    expect(picked()).toEqual(['Buscar la cookie'])
+    expect(lines().slice(2, 7)).toEqual(['Lo que ha hecho', 'Bash pnpm test ha fallado', 'Grep cookie', 'Le ha contestado', 'Miro'])
+    expect(panel().querySelector('.tm-steps .now')).toBeNull()
+    await user.click(pick.getByRole('button', { name: 'mute' }))
+    expect(lines()[0]).toBe('Sin registro de este subagente')
+    act(() => api.pushSubagents('aaaaaaa1', E.slice(0, 3).map(ended)))
+    expect(picked()).toEqual(['Probar Safari'])
+    expect(panel().querySelector('h2, h3 + .md strong, .md strong')!.textContent).toBe('Prueba')
+
+    // Four tabs in a narrow panel stay on one line.
+    expect(readFileSync(join(__dirname, '../styles.css'), 'utf8')).toMatch(/\.tabs \[role='tab'\] \{[^}]*white-space: nowrap/)
+    act(() => api.pushSubagents('aaaaaaa1', []))
+    expect(tab()).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Libretto' }).getAttribute('aria-selected')).toBe('true')
+    // New ones do not take the person back there, and another tab is left alone.
+    act(() => api.pushSubagents('aaaaaaa1', E))
+    expect(screen.getByRole('tab', { name: 'Libretto' }).getAttribute('aria-selected')).toBe('true')
+    await user.click(screen.getByRole('tab', { name: /Código/ }))
+    act(() => api.pushSubagents('aaaaaaa1', []))
+    expect(screen.getByRole('tab', { name: /Código/ }).getAttribute('aria-selected')).toBe('true')
+
+    const cut = await open({ stopped: true })
+    await cut.user.click(tab()!)
+    await cut.user.click(within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Buscar la cookie' }))
+    expect(lines()).toContain('Lo que ha hecho')
+    expect(lines()).not.toContain('Le ha contestado')
+    expect(lines()).toContain('cortado')
+  })
+
+  it('a row and a branch open the same place', async () => {
+    // With little width the panel is a drawer: its tab asks once it is out.
+    mockSystemTheme(false, false)
+    const narrow = await open({ entries: [E[0]!] })
+    await narrow.user.click(within(card()!).getByRole('button'))
+    expect(document.querySelector('.panel-toggle')!.getAttribute('aria-expanded')).toBe('true')
+    await settle()
+    expect(lines()).toContain('Busca dónde se usa')
+    mockSystemTheme(false, true)
+    const { user } = await open()
+    await user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
+    const toggle = document.querySelector('.panel-toggle')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await user.click(within(card()!).getByRole('button', { name: /Probar Safari/ }))
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await waitFor(() => expect(picked()).toEqual(['Probar Safari']))
+    expect(document.activeElement?.getAttribute('title')).toBe('Probar Safari')
+    // Another row, with the tab already open.
+    await user.click(within(card()!).getByRole('button', { name: /Buscar la cookie/ }))
+    expect(picked()).toEqual(['Buscar la cookie'])
+
+    await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+    await user.click(within(screen.getByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^Probar Safari/ }))
+    expect(picked()).toEqual(['Probar Safari'])
+    expect(document.activeElement?.getAttribute('title')).toBe('Probar Safari')
+  })
+})

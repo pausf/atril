@@ -1,0 +1,80 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createSubagents } from './subagents'
+import { cleanTmp, tmp } from './test-helpers'
+
+let home: string
+beforeEach(() => {
+  home = tmp()
+  process.env['ATRIL_HOME'] = home
+})
+afterEach(() => {
+  delete process.env['ATRIL_HOME']
+  cleanTmp()
+})
+
+const user = (content: unknown): object => ({ type: 'user', message: { role: 'user', content } })
+const agent = (id: string, content: unknown[], usage?: object, model = 'claude-sonnet-5-6'): object => ({ type: 'assistant', message: { id, model, role: 'assistant', content, ...(usage && { usage }) } })
+const use = (id: string, name: string, input: object): object => ({ type: 'tool_use', id, name, input })
+const result = (id: string, bad?: unknown): object => user([{ type: 'tool_result', tool_use_id: id, content: 'x', ...(bad !== undefined && { is_error: bad }) }])
+const text = (t: unknown): object => ({ type: 'text', text: t })
+
+function seed(files: Record<string, (object | string)[] | null>): void {
+  mkdirSync(join(home, 'subagents'), { recursive: true })
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [{ id: 'aaaaaaa1', repoId: 'demo', branch: 'b', path: home, mode: 'worktree', session: 'atril-aaaaaaa1', baseCommit: 'c', agent: 'claude', paneId: '%1' }] }))
+  const entries = Object.entries(files).map(([id, lines]) => {
+    const transcript = join(home, `${id}.jsonl`)
+    if (lines) writeFileSync(transcript, lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + '\n')
+    return { id, type: 'Explore', startedAt: 1, transcript }
+  })
+  writeFileSync(join(home, 'subagents', 'atril-aaaaaaa1.json'), JSON.stringify({ entries: [...entries, { id: 'nopath', type: 'Plan', startedAt: 2 }] }))
+}
+const team = () => createSubagents({ emit: () => undefined }).team('aaaaaaa1')
+const EMPTY = { ask: '', steps: [], said: '', tokens: 0, model: null }
+
+describe('team', () => {
+  it('a subagent tells what it was asked, did, said and used', async () => {
+    seed({
+      one: [
+        user('Busca dónde se usa la cookie\nen todo el repo'),
+        '{ half a li',
+        'null',
+        agent('m1', [{ type: 'thinking', thinking: 'hm' }], { input_tokens: 10, output_tokens: 1 }),
+        // The same message again, with its final usage: counted once.
+        agent('m1', [text('Miro el código'), use('t1', 'Grep', { pattern: 'cookie' })], { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100, cache_creation_input_tokens: 20 }),
+        result('t1'),
+        agent('m2', [use('t2', 'Bash', { command: 'pnpm   test' }), use('t3', 'Read', {})], { input_tokens: 1, output_tokens: 1 }),
+        result('t2', true),
+        result('t3', 'true'),
+        result('unknown', true),
+        user('A later message is not the ask'),
+        agent('m3', [text('En 3 sitios.\nSolo falla uno.'), text('   '), text(7)], undefined, 'claude-haiku-5-5')
+      ],
+      blocks: [user([{ type: 'image' }, text('a'.repeat(2500))]), agent('m1', Array.from({ length: 230 }, (_, i) => use(`t${i}`, 'Read', { file_path: `f${i}` })))],
+      gone: null
+    })
+    const got = await team()
+    expect(got.map((m) => m.id)).toEqual(['one', 'blocks', 'gone', 'nopath'])
+    expect(got[0]).toEqual({
+      id: 'one',
+      ask: 'Busca dónde se usa la cookie\nen todo el repo',
+      steps: [
+        { name: 'Grep', arg: 'cookie', failed: false },
+        { name: 'Bash', arg: 'pnpm test', failed: true },
+        { name: 'Read', arg: '', failed: false }
+      ],
+      said: 'En 3 sitios.\nSolo falla uno.',
+      tokens: 137,
+      model: 'claude-haiku-5-5'
+    })
+    expect(got[1]!.ask).toBe('a'.repeat(2000))
+    expect([got[1]!.steps.length, got[1]!.steps[0]!.arg, got[1]!.steps.at(-1)!.arg]).toEqual([200, 'f30', 'f229'])
+    expect(got[2]).toEqual({ id: 'gone', ...EMPTY })
+    expect(got[3]).toEqual({ id: 'nopath', ...EMPTY })
+
+    expect(await createSubagents({ emit: () => undefined }).team('bbbbbbb1')).toEqual([])
+    rmSync(join(home, 'subagents'), { recursive: true })
+    expect(await team()).toEqual([])
+  })
+})

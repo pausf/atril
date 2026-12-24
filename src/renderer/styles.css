@@ -1504,7 +1504,8 @@ kbd {
   background: none;
   border: 0;
   border-radius: 7px;
-  padding: 4px 9px;
+  padding: 4px 7px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .tabs [role='tab'][aria-selected='true'] {
@@ -3144,32 +3145,6 @@ kbd {
   background: var(--ed-1);
   color: var(--ed-2);
   overflow: hidden;
-}
-.dlg.edmodal.submodal {
-  width: min(960px, 94vw);
-  background: var(--term-bg);
-  color: var(--term-fg);
-}
-.submodal .edhead {
-  border-bottom-color: var(--term-line);
-}
-.submodal .edhead h3 {
-  color: var(--term-fg);
-}
-.submodal .edhead .docchange {
-  color: var(--term-sub);
-}
-.sublog .sl {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.sublog .sl.cont {
-  padding-left: 2ch;
-}
-.sublog .sl.result,
-.sublog .sl.thinking,
-.sublog .sl.prompt .slp {
-  color: var(--term-sub);
 }
 .edhead {
   display: flex;
@@ -6871,8 +6846,233 @@ button.skct[aria-pressed='true'] {
 .ch-end svg {
   color: var(--ok-text);
 }
+/* The subagents (W1523–W1527). */
+.team {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.team header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 11px 16px 7px;
+}
+.team header span,
+.team small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.team ul {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px 32px;
+}
+.team li {
+  position: relative;
+}
+.team li::before,
+.team li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+}
+.team li::before {
+  top: 0;
+  width: 14px;
+  height: 27px;
+  border: solid var(--faint);
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 10px;
+}
+.team li:not(:last-child)::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--faint);
+}
+.tm-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tm-row:hover {
+  background: var(--hover);
+}
+.tm-face {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--run) 18%, var(--card));
+  color: var(--run-text);
+}
+.tm-face.f1 {
+  background: color-mix(in srgb, var(--run) 30%, var(--card));
+}
+.tm-face.f2 {
+  background: color-mix(in srgb, var(--run) 10%, var(--card));
+}
+.tm-face.ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.tm-face.cut {
+  background: var(--chip);
+  color: var(--sub);
+}
+.tm-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tm-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.tm-name b,
+.tm-now {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-name small {
+  flex: none;
+}
+.tm-now {
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.tm-num {
+  display: grid;
+  justify-items: end;
+  font-size: 12px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.tm-run {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--run) 0 0) 0 / 30% 100% no-repeat var(--line);
+}
+.tm-tab h3 {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.tm-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 4px;
+}
+.tm-pick button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tm-pick button:hover {
+  background: var(--hover);
+}
+.tm-pick button[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--text);
+}
+.tm-pick button > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-ask {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tm-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tm-steps li {
+  position: relative;
+  padding: 3px 0 3px 18px;
+  overflow-wrap: anywhere;
+}
+.tm-steps li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.tm-steps li.now::before {
+  background: var(--run);
+}
+.tm-steps li.bad::before {
+  background: var(--bad);
+}
+.tm-steps code {
+  font: 12px ui-monospace, Menlo, monospace;
+  color: var(--sub);
+}
+.tm-steps .bad {
+  color: var(--bad-text);
+}
+.tm-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 0;
+}
+.tm-kv dt {
+  color: var(--sub);
+}
+.tm-kv dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 /* Every effect of the conversation lives here: «reduce motion» leaves none. */
 @media (prefers-reduced-motion: no-preference) {
+  .tm-run {
+    animation: tm-run 1.6s linear infinite;
+  }
+  .tm-now {
+    animation: ch-step 0.3s ease-out;
+  }
   .md .w {
     animation: ch-word 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
     animation-delay: calc(var(--i) * var(--gap));
@@ -6891,6 +7091,14 @@ button.skct[aria-pressed='true'] {
   .ch-end svg * {
     stroke-dasharray: 64;
     animation: ch-draw 0.6s 0.1s ease-out both;
+  }
+}
+@keyframes tm-run {
+  from {
+    background-position: -45% 0, 0 0;
+  }
+  to {
+    background-position: 145% 0, 0 0;
   }
 }
 @keyframes ch-turn {
@@ -7133,6 +7341,8 @@ button.skct[aria-pressed='true'] {
   }
 }
 .tabs .n {
+  padding: 0;
+  background: none;
   color: var(--sub);
 }
 .code-head {

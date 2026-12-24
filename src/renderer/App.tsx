@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
-import { FlowPanel, type CodeAsk } from './flow/FlowPanel'
+import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { CodeLinks, useCode } from './code/useCode'
 import { addToMessage } from './components/Composer'
 import { Steps } from './flow/Steps'
@@ -179,6 +179,11 @@ function Shell() {
     // Folded, the panel takes no focus: it opens first.
     flushSync(showPanel)
     setCodeAsk((was) => ({ ...to, n: was.n + 1 }))
+  }
+  const [subAsk, setSubAsk] = useState<SubAsk>({ n: 0, id: '' })
+  const showSub = (id: string): void => {
+    flushSync(showPanel)
+    setSubAsk((was) => ({ n: was.n + 1, id }))
   }
   const toCode = useRef(showCode)
   toCode.current = showCode
@@ -583,6 +588,7 @@ function Shell() {
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' }}
+                    onSub={showSub}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
                     away={
@@ -609,6 +615,8 @@ function Shell() {
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
                   reportAsk={reportAsk}
+                  subAsk={subAsk}
+                  shown={screen === 'work' && (wide ? !panelFolded : panelOpen)}
                   code={{
                     files: codeFiles,
                     working: selectedWs !== undefined && stateOf(states, selectedWs) === 'working',

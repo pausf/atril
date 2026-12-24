@@ -1262,7 +1262,7 @@ Aterrizado**.
   second, and once more when `endedAt` arrives, then stop; when the entry leaves the list the modal shall
   close; Escape or «Cerrar» shall close it and return focus to the branch. The proof drives the polling with
   fake timers.
-  Proof: src/renderer/flow/subagents.test.ts a subagent opens as a terminal
+  Proof: src/renderer/flow/subagents.test.ts a branch opens the subagents' tab
   Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 

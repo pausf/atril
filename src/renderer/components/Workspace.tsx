@@ -93,7 +93,7 @@ export function Workspace({
   away,
   review,
   switcher,
-  qa,
+  qa, onSub,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -106,6 +106,8 @@ export function Workspace({
   review?: ReactNode
   switcher?: ReactNode
   qa?: ChatQa
+  /** W1527: a subagent's row was pressed in the conversation. */
+  onSub?: (id: string) => void
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
   onReopened?: () => Promise<void>
   onForget?: (id: string) => Promise<RemoveResult>
@@ -196,7 +198,7 @@ export function Workspace({
           )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} id={ws.id} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
+            <Chat key={`chat ${ws.id}`} id={ws.id} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
