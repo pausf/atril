@@ -6,6 +6,7 @@ import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
 import { serveCode } from './code'
+import { serveBack } from './checkpoint'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { serveSpend } from './spend'
@@ -1031,6 +1032,7 @@ app.whenReady().then(async () => {
   void activity.start()
   const subagents = createSubagents({ emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries)) })
   serveCode(ipcMain, codeOf, run)
+  serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
   const fakeSubs = SNAPSHOT && /^(subagents|subagent-log)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))

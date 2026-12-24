@@ -87,6 +87,10 @@ Selectors:
 - `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
 - `getByRole('button', { name: 'Marcar todo leído' })`
 
+## Going back to a message (the chat)
+
+- Hover a message of yours, with the agent at rest and in a work with its own folder: button «Volver aquí» (`.ch-back`). It opens a group of the same name with the files, «Volver» and «Cancelar». Afterwards, at the end of the chat, `.ch-moved` with «Deshacer» and «Dejarlos así». What is kept: `git for-each-ref refs/worktree/atril/` in the work's folder.
+
 ## Coming back (any screen)
 
 - After 10 minutes with the window away and something new: `getByRole('region', { name: 'Mientras no estabas' })` (`.sumup`), top right. Groups «Te esperan», «Ha fallado», «Ha terminado»; each row (`.sumup-r`) opens its work, QA or MR; «Ver avisos», «Entendido». Opening a work can show its own card with the same title (`main.center .away`).

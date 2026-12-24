@@ -1067,6 +1067,27 @@ export interface CodeApi {
   /** Opens it in the Mac's text editor; false when it could not. */
   edit(workspaceId: string, path: string): Promise<boolean>
 }
+/** W1539: a file that going back would change, remove, or bring back. */
+export interface BackFile {
+  path: string
+  how: 'changed' | 'gone' | 'back'
+}
+/** `seen` stands for the files of now: `go` takes it back, and refuses if they are others by then. */
+export type BackResult = { files: BackFile[]; seen: string } | { error: string }
+/** W1538: when each of the person's messages left its files kept, and what the last move left to undo. */
+export interface BackList {
+  at: number[]
+  undo: string | null
+}
+export interface BackApi {
+  /** Nothing while the agent does not rest. */
+  list(workspaceId: string): Promise<BackList>
+  /** What going back to it would do. */
+  look(workspaceId: string, to: string): Promise<BackResult>
+  go(workspaceId: string, to: string, seen: string): Promise<BackResult>
+  /** Gives up undoing: the files stay as they are. */
+  settle(workspaceId: string): Promise<void>
+}
 export interface FileChange {
   path: string
   status: 'A' | 'M' | 'D'
@@ -1606,6 +1627,7 @@ export interface AtrilApi {
   usage: UsageApi
   flow: FlowApi
   code: CodeApi
+  back: BackApi
   libretto: LibrettoApi
   forge: ForgeApi
   mr: MrApi

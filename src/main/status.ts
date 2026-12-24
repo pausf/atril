@@ -483,6 +483,18 @@ async function say(ws: WorkspaceView, text: string, run: Runner, type = pasteTex
   return type(ws.paneId, text, run)
 }
 
+/** W1538: nothing of the agent's can touch its files; `sure` also waits for what was just typed to reach a hook. */
+export async function atRest(ws: WorkspaceView, run: Runner, sure = false): Promise<boolean> {
+  if (!ws.alive || (await paneListedDead(ws.paneId, run))) return true
+  if ((await readSubagents(ws.session))?.some((e) => e.endedAt === undefined)) return false
+  const file = await hookFile(ws.session)
+  if (file.waiting === 'shell') return false
+  const state = await hookState(ws.session)
+  const prose = state === 'needs-you' && kindOfWait(file) === 'question' && questionsOf(file).every((q) => q.options.length === 0)
+  if (!(state === 'paused' || prose || (await atPrompt(ws, state)))) return false
+  return !sure || (Date.now() > (held.get(ws.id) ?? 0) && !(queued.has(ws.id) && Date.now() - (file.at ?? 0) * 1000 < TYPED_MS))
+}
+
 /** W913: `/compact` typed into an agent that waits at its prompt; never on its own. */
 export async function compactAgent(id: string, run: Runner = defaultRun): Promise<QuickAnswer> {
   const blocked = await orProblem(() => readState('workspaces'))
