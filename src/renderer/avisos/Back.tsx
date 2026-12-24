@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AgentState, Aviso, AvisoKind, WorkspaceView } from '../../preload/api'
+import { stateOf } from '../agents'
+import { ago } from '../flow/ActivityFeed'
+import { nameOf } from '../projects'
+import { useT, type T } from '../ui'
+import { isPermission, labels, type AvisoTarget } from './Avisos'
+
+/** The same as main's W891: a shorter look elsewhere is not an absence. */
+const AWAY_MS = 10 * 60_000
+const ROWS = 6
+type Group = 'wait' | 'bad' | 'done'
+type Row = { key: string; group: Group; name: string; what: string; to: AvisoTarget; ids: string[] }
+export type Absence = { since: number; ids: ReadonlySet<string> }
+
+const WORK: ReadonlySet<AvisoKind> = new Set(['ask', 'agent', 'done', 'idle', 'stuck', 'stopped', 'qa'])
+const MR: Partial<Record<AvisoKind, Group>> = { review: 'wait', comment: 'wait', ci: 'bad', cipass: 'done', merged: 'done' }
+const RANK: readonly (Group | undefined)[] = ['wait', 'bad', 'done']
+
+/** V22: what was stored, and nobody read, while the window was not in front.
+ *  ponytail: leaving with the window in front and the Mac unlocked is not seen; a timer on the last key or click would. */
+export function useAbsence(items: Aviso[]): [Absence | null, () => void] {
+  const [absence, setAbsence] = useState<Absence | null>(null)
+  const now = useRef(items)
+  now.current = items
+  useEffect(() => {
+    let left: number | null = null
+    const leave = (): void => {
+      left = Date.now()
+    }
+    const come = (): void => {
+      const from = left
+      left = null
+      if (from === null || Date.now() - from < AWAY_MS) return
+      const fresh = now.current.filter((n) => !n.read && n.at >= from).map((n) => n.id)
+      setAbsence((was) => ({ since: was?.since ?? from, ids: new Set([...(was?.ids ?? []), ...fresh]) }))
+    }
+    window.addEventListener('blur', leave)
+    window.addEventListener('focus', come)
+    return () => {
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('focus', come)
+    }
+  }, [])
+  return [absence, useCallback(() => setAbsence(null), [])]
+}
+
+/** V23: one row per work and per MR, by how each is now. */
+function rowsOf(t: T, notices: Aviso[], workspaces: WorkspaceView[], states: Record<string, AgentState>): Row[] {
+  const label = labels(t)
+  // One listing can tell two things of an MR at the same moment: what waits goes before what failed.
+  const newest = notices.filter((n) => (n.url ? MR[n.kind] : WORK.has(n.kind))).sort((a, b) => b.at - a.at || RANK.indexOf(MR[a.kind]) - RANK.indexOf(MR[b.kind]))
+  const keyOf = (n: Aviso): string | undefined => n.url ?? n.workspaceId
+  return [...new Set(newest.map(keyOf))].flatMap((key): Row[] => {
+    const mine = newest.filter((n) => keyOf(n) === key)
+    const ids = mine.map((n) => n.id)
+    const last = mine[0]!
+    if (last.url) return [{ key: last.url, group: MR[last.kind]!, name: last.title, what: label[last.kind], to: { kind: last.kind === 'merged' ? 'forge' : 'mr', url: last.url }, ids }]
+    const ws = workspaces.find((w) => w.id === key)
+    if (!ws) return []
+    const row = (group: Group, what: string, kind: 'workspace' | 'qa' = 'workspace'): Row[] => [{ key: ws.id, group, name: nameOf(ws), what, to: { kind, id: ws.id }, ids }]
+    const state = stateOf(states, ws)
+    const fails = Number(mine.find((n) => n.kind === 'qa')?.vars?.['f'] ?? 0)
+    if (state === 'needs-you') return row('wait', mine.some(isPermission) ? t('Asks for permission') : label.ask)
+    if (state === 'stopped') return row('bad', label.stopped)
+    if (fails > 0) return row('bad', fails === 1 ? t('1 fails') : t('{f} fail', { f: fails }), 'qa')
+    if (state === 'working' && mine.some((n) => n.kind === 'stuck')) return row('bad', label.stuck)
+    if (state !== 'done' && state !== 'idle') return []
+    return mine.every((n) => n.kind === 'qa') ? row('done', label.qa, 'qa') : row('done', label.done)
+  })
+}
+
+/** V22–V25: what waits, what failed and what is finished since the person left. */
+export function Back({
+  absence,
+  items,
+  workspaces,
+  states,
+  onOpen,
+  onRead,
+  onAll,
+  onClose
+}: {
+  absence: Absence
+  items: Aviso[]
+  workspaces: WorkspaceView[]
+  states: Record<string, AgentState>
+  /** What to say when it cannot be opened, as in Avisos. */
+  onOpen: (to: AvisoTarget) => string | null
+  onRead: (ids: string[]) => void
+  onAll: () => void
+  onClose: () => void
+}) {
+  const t = useT()
+  // The list of now, not a copy: a notice read or answered elsewhere takes its row away.
+  const rows = rowsOf(t, items.filter((n) => !n.read && absence.ids.has(n.id)), workspaces, states)
+  const [said, setSaid] = useState<string | null>(null)
+  const empty = rows.length === 0
+  useEffect(() => {
+    if (empty) onClose()
+  }, [empty, onClose])
+  if (empty) return null
+  const groups: [Group, string][] = [
+    ['wait', t('They wait for you')],
+    ['bad', t('Has failed@@back')],
+    ['done', t('Has finished@@back')]
+  ]
+  const order = groups.flatMap(([g]) => rows.filter((r) => r.group === g))
+  const shown = order.slice(0, ROWS)
+  return (
+    <section className="away back" aria-label={t('While you were away')}>
+      <div className="away-head">
+        <b>{t('While you were away')}</b>
+        <span className="m">{t('since {ago}', { ago: ago(t, absence.since / 1000, Date.now()) })}</span>
+      </div>
+      {groups.map(([g, title]) => {
+        const all = rows.filter((r) => r.group === g)
+        const here = shown.filter((r) => r.group === g)
+        if (here.length === 0) return null
+        return (
+          <div key={g} className="back-g" role="group" aria-label={title}>
+            <h2>
+              {title} <span className="m">{all.length}</span>
+            </h2>
+            {here.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                className="back-r"
+                title={r.name}
+                onClick={() => {
+                  const why = onOpen(r.to)
+                  setSaid(why)
+                  if (!why) onRead(r.ids)
+                }}
+              >
+                <b>{r.name}</b> <span className="m">{r.what}</span>
+              </button>
+            ))}
+          </div>
+        )
+      })}
+      {said && (
+        <p className="m" role="status">
+          {said}
+        </p>
+      )}
+      <div className="back-foot">
+        <button type="button" className="linklike" onClick={onAll}>
+          {rows.length > ROWS ? t('and {n} more', { n: rows.length - ROWS }) : t('See notices')}
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            onRead(rows.flatMap((r) => r.ids))
+            onClose()
+          }}
+        >
+          {t('Understood')}
+        </button>
+      </div>
+    </section>
+  )
+}

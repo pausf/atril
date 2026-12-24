@@ -1,0 +1,173 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AgentState, Aviso, MrItem, WorkspaceView } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+
+vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
+
+const MIN = 60_000
+const T0 = new Date('2026-12-24T12:00:00').getTime()
+const url = (n: number): string => `https://github.com/acme/web/pull/${n}`
+let n = 0
+/** `ago` is minutes before now. */
+const aviso = (kind: Aviso['kind'], ago: number, o: Partial<Aviso> = {}): Aviso => ({ id: `n${n++}`, kind, title: o.workspaceId ?? 'MR', at: Date.now() - ago * MIN, read: false, ...o })
+const ws = (id: string, o: Partial<WorkspaceView> = {}): WorkspaceView => ({ ...workspace(id, `feat/${id}`, true), title: `Tarea ${id}`, ...o })
+const card = (): HTMLElement | null => screen.queryByRole('region', { name: 'Mientras no estabas' })
+/** Every group with its heading's number and its rows. */
+const read = (): Record<string, string[]> =>
+  Object.fromEntries(within(card()!).getAllByRole('group').map((g) => [within(g).getByRole('heading').textContent, within(g).getAllByRole('button').map((b) => b.textContent ?? '')]))
+
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  vi.useFakeTimers({ toFake: ['Date'], now: T0 })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+/** The app with those works; `leave(min)` takes the window away that long and brings it back. */
+async function app(works: WorkspaceView[], states: Record<string, AgentState>, o: Partial<Parameters<typeof mockApi>[0]> = {}) {
+  const api = mockApi({ workspaces: works, states, ...o })
+  render(<App />)
+  await waitFor(() => expect(document.querySelectorAll('.ws-row').length).toBeGreaterThanOrEqual(works.length))
+  await act(async () => undefined)
+  const leave = async (min: number, notices: () => Aviso[] = () => []): Promise<void> => {
+    fireEvent.blur(window)
+    vi.setSystemTime(Date.now() + min * MIN)
+    const had = await api.avisosApi.list()
+    act(() => api.pushAvisos([...notices(), ...had]))
+    act(() => void fireEvent.focus(window))
+  }
+  return { api, leave, user: userEvent.setup() }
+}
+
+describe('coming back', () => {
+  it('a long absence is summed up on coming back', async () => {
+    const { leave, api, user } = await app([ws('a'), ws('b')], { a: 'done', b: 'done' }, { avisos: [aviso('done', 1, { workspaceId: 'b' })] })
+    const focus = document.activeElement
+    // Just looking somewhere else, and an absence with nothing new.
+    await leave(9.9, () => [aviso('done', 1, { workspaceId: 'a' })])
+    expect(card()).toBeNull()
+    await leave(30)
+    expect(card()).toBeNull()
+
+    // Ten minutes, and only what came after leaving and nobody read.
+    await leave(10, () => [aviso('done', 10, { workspaceId: 'a' }), aviso('review', 2, { url: url(1), title: 'Leída', read: true })])
+    expect(read()).toEqual({ 'Ha terminado 1': ['Tarea a Ha terminado su turno'] })
+    expect(card()!.textContent).toContain('desde hace 10 min')
+    expect(document.activeElement).toBe(focus)
+
+    // On any screen, and a second absence adds to the first.
+    await user.click(screen.getByRole('button', { name: 'Skills' }))
+    expect(card()).not.toBeNull()
+    await leave(20, () => [aviso('review', 3, { url: url(2), title: 'Festivos' })])
+    expect(read()).toEqual({ 'Te esperan 1': ['Festivos Te piden revisión'], 'Ha terminado 1': ['Tarea a Ha terminado su turno'] })
+    expect(card()!.textContent).toContain('desde hace 30 min')
+    expect(api.avisosApi.markRead).not.toHaveBeenCalled()
+
+    // The focus again with no leaving in between changes nothing.
+    vi.setSystemTime(Date.now() + 60 * MIN)
+    act(() => void fireEvent.focus(window))
+    expect(Object.keys(read())).toHaveLength(2)
+  })
+
+  it('each work and MR has one row, by how it is now', async () => {
+    const works = ['pide', 'recuerda', 'permiso', 'parada', 'falla', 'fallan', 'atascada', 'hecha', 'espera', 'qa', 'sigue', 'choca', 'fundida'].map((id) => ws(id, id === 'fundida' ? { merged: true } : id === 'pide' ? { title: undefined } : {}))
+    const states: Record<string, AgentState> = { pide: 'needs-you', recuerda: 'needs-you', permiso: 'needs-you', parada: 'stopped', falla: 'working', fallan: 'done', atascada: 'working', hecha: 'done', espera: 'idle', qa: 'done', sigue: 'working', choca: 'done', fundida: 'stopped' }
+    const show = async (list: () => Aviso[]) => {
+      cleanup()
+      vi.setSystemTime(T0)
+      const { leave } = await app(works, states)
+      await leave(60, list)
+      return card() && read()
+    }
+    const w = (kind: Aviso['kind'], ago: number, workspaceId: string, o: Partial<Aviso> = {}): Aviso => aviso(kind, ago, { workspaceId, ...o })
+    // What waits; the newest first, and by the state even when the last notice says something else.
+    expect(await show(() => [w('done', 5, 'pide'), w('idle', 3, 'recuerda'), w('ask', 4, 'permiso', { detail: 'Te pregunta: Claude needs your permission to use Bash' }), w('qa', 1, 'pide', { vars: { p: 0, f: 2 } })])).toEqual({ 'Te esperan 3': ['feat/pide Te pregunta algo', 'Tarea recuerda Te pregunta algo', 'Tarea permiso Te pide permiso'] })
+    // What failed.
+    expect(await show(() => [w('stopped', 1, 'parada'), w('qa', 2, 'falla', { vars: { p: 3, f: 1 } }), w('done', 2, 'fallan'), w('qa', 3, 'fallan', { vars: { p: 3, f: 4 } }), w('stuck', 4, 'atascada')])).toEqual({
+      'Ha fallado 4': ['Tarea parada Se ha parado', 'Tarea falla 1 falla', 'Tarea fallan 4 fallan', 'Tarea atascada Atascado']
+    })
+    // Only the last run of QA counts.
+    expect(await show(() => [w('qa', 2, 'fallan', { vars: { p: 5, f: 0 } }), w('qa', 3, 'fallan', { vars: { p: 3, f: 4 } })])).toEqual({ 'Ha terminado 1': ['Tarea fallan QA terminada'] })
+    // What is finished; a merged work is, whatever its agent says.
+    expect(await show(() => [w('done', 1, 'hecha'), w('stopped', 2, 'espera'), w('qa', 3, 'qa', { vars: { p: 5, f: 0 } }), w('stopped', 4, 'fundida')])).toEqual({
+      'Ha terminado 4': ['Tarea hecha Ha terminado su turno', 'Tarea espera Ha terminado su turno', 'Tarea qa QA terminada', 'Tarea fundida Ha terminado su turno']
+    })
+    // MRs, one row each by their last notice, in this order of groups.
+    const m = (kind: Aviso['kind'], ago: number, i: number): Aviso => aviso(kind, ago, { url: url(i), title: `MR ${i}` })
+    expect(await show(() => [m('merged', 1, 1), m('ci', 2, 1), m('ci', 3, 2), m('ci', 4, 3), m('comment', 4, 3), m('cipass', 5, 4)])).toEqual({
+      'Te esperan 1': ['MR 3 Comentario nuevo'],
+      'Ha fallado 1': ['MR 2 La CI falla'],
+      'Ha terminado 2': ['MR 1 MR fusionada', 'MR 4 La CI vuelve a pasar']
+    })
+    // None of these says anything here.
+    const quiet = () => [w('done', 1, 'sigue'), w('radar', 1, 'choca'), w('done', 1, 'ya-no-esta'), aviso('quota', 1), w('quota', 1, 'hecha'), m('following', 1, 1), m('opened', 1, 2), m('closed', 1, 3), m('gone', 1, 4)]
+    expect(await show(quiet)).toBeNull()
+
+    // Six rows, and how many more.
+    expect(Object.values((await show(() => Array.from({ length: 6 }, (_, i) => m('review', i + 1, i))))!).flat()).toHaveLength(6)
+    expect(within(card()!).queryByRole('button', { name: /^y / })).toBeNull()
+    expect(await show(() => [...Array.from({ length: 7 }, (_, i) => m('review', i + 1, i)), m('ci', 1, 20)])).toEqual({ 'Te esperan 7': Array.from({ length: 6 }, (_, i) => `MR ${i} Te piden revisión`) })
+    expect(within(card()!).getByRole('button', { name: 'y 2 más' })).toBeTruthy()
+  })
+
+  it('a row opens its work and understood marks all as read', async () => {
+    const item: MrItem = { forge: 'github', url: url(1), title: 'Festivos', project: 'acme/web', author: 'ana', updatedAt: new Date(T0).toISOString() }
+    const { api, leave, user } = await app([ws('a'), ws('b'), ws('c')], { a: 'done', b: 'needs-you', c: 'done' }, { mrs: { connected: ['github'], mine: [], review: [item], following: [], more: { mine: [], review: [], following: [] }, errors: [] } })
+    let last: Aviso[] = []
+    const some = () => (last = [aviso('done', 5, { workspaceId: 'a' }), aviso('qa', 4, { workspaceId: 'a', vars: { p: 1, f: 0 } }), aviso('ask', 3, { workspaceId: 'b' }), aviso('review', 2, { url: url(9), title: 'Fuera' }), aviso('radar', 2, { workspaceId: 'c' })])
+    await leave(30, some)
+    const press = (name: RegExp) => user.click(within(card()!).getByRole('button', { name }))
+    await press(/Tarea a/)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Tarea a')
+    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith([last[1]!.id, last[0]!.id])
+    expect(Object.keys(read())).toEqual(['Te esperan 2'])
+
+    // One that cannot be opened says so and stays.
+    await press(/Fuera/)
+    expect(within(card()!).getByRole('status').textContent).toBe('Esta MR ya no está en la lista')
+    expect(api.avisosApi.markRead).toHaveBeenCalledTimes(1)
+
+    // A row follows its work; the card goes with the last one.
+    act(() => api.pushState('b', 'working'))
+    expect(read()).toEqual({ 'Te esperan 1': ['Fuera Te piden revisión'] })
+    act(() => api.pushState('b', 'needs-you'))
+    // Answered or read somewhere else.
+    act(() => api.pushAvisos(last.map((x) => (x.workspaceId ? { ...x, read: true } : x))))
+    expect(read()).toEqual({ 'Te esperan 1': ['Fuera Te piden revisión'] })
+    await user.click(within(card()!).getByRole('button', { name: 'Entendido' }))
+    expect(card()).toBeNull()
+    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith([last[3]!.id])
+
+    // What was closed does not come back with the next one, nor its «desde».
+    await leave(10, () => [aviso('done', 1, { workspaceId: 'c' })])
+    expect(read()).toEqual({ 'Ha terminado 1': ['Tarea c Ha terminado su turno'] })
+    expect(card()!.textContent).toContain('desde hace 10 min')
+    await press(/Tarea c/)
+    expect(card()).toBeNull()
+
+    // The list, with nothing marked.
+    await leave(10, () => [aviso('ask', 1, { workspaceId: 'b' }), aviso('review', 1, { url: url(1), title: 'Festivos' })])
+    const calls = vi.mocked(api.avisosApi.markRead).mock.calls.length
+    await user.click(within(card()!).getByRole('button', { name: 'Ver avisos' }))
+    expect(card()).toBeNull()
+    expect(screen.getByRole('list', { name: 'Avisos' })).toBeTruthy()
+    expect(vi.mocked(api.avisosApi.markRead).mock.calls).toHaveLength(calls)
+  })
+
+  it('the card fits a small window', () => {
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+    const body = /\n\.back \{([^}]*)\}/.exec(css)![1]!
+    expect(body).toMatch(/position: fixed;/)
+    expect(body).toMatch(/max-width: calc\(100vw - 28px\);/)
+    expect(body).toMatch(/max-height: 70vh;/)
+    expect(/\n\.away \{([^}]*)\}/.exec(css)![1]).toMatch(/overflow-y: auto;/)
+  })
+})

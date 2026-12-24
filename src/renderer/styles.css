@@ -2415,7 +2415,7 @@ kbd {
   padding: 0 0 28px;
 }
 /* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
-.tasks-screen:not(.ajustes) > :not(.screen-head, .modal, .skd, .skw-back) {
+.tasks-screen:not(.ajustes) > :not(.screen-head, .modal, .skd, .skw-back, .back) {
   width: calc(100% - 48px);
   max-width: 960px;
   margin-inline: auto;
@@ -6674,6 +6674,64 @@ button.skct[aria-pressed='true'] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* V22–V25: the same, for everything at once, over a corner of any screen. */
+.back {
+  position: fixed;
+  z-index: 20;
+  top: 52px;
+  right: 14px;
+  width: 340px;
+  max-width: calc(100vw - 28px);
+  max-height: 70vh;
+  margin: 0;
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  box-shadow: 0 8px 28px var(--shadow);
+}
+.back-g h2 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.back-r {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.back-r:hover {
+  background: var(--hover);
+}
+.back-r b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.back .m {
+  color: var(--sub);
+}
+.back-r .m {
+  flex: none;
+}
+.back-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
 }
 /* W1444: what a finished work promised and proved. */
 .review {

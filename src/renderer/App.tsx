@@ -24,6 +24,7 @@ import { Libretto } from './libretto/Libretto'
 import { QaScreen } from './qa/QaScreen'
 import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
+import { Back, useAbsence } from './avisos/Back'
 import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
@@ -209,6 +210,7 @@ function Shell() {
   const next = useNextUp()
   const mrs = useMrs()
   const avisos = useAvisos()
+  const [absence, closeAbsence] = useAbsence(avisos.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
@@ -695,6 +697,21 @@ function Shell() {
               document.getElementById(headingId(id))?.focus()
             })
           }}
+        />
+      )}
+      {absence && (
+        <Back
+          absence={absence}
+          items={avisos.items}
+          workspaces={workspaces}
+          states={states}
+          onOpen={openAviso}
+          onRead={avisos.markRead}
+          onAll={() => {
+            closeAbsence()
+            setScreen('avisos')
+          }}
+          onClose={closeAbsence}
         />
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}
