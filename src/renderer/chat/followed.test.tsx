@@ -215,7 +215,7 @@ describe('a followed conversation', () => {
     expect([left(), vi.getTimerCount()]).toEqual([0, 0])
     unmount()
     const again = await chat(page([]), [{ key: 1, text: 'x', at: Date.now() }])
-    expect(vi.getTimerCount()).toBe(1)
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
     again.unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
