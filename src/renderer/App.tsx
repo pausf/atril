@@ -218,7 +218,7 @@ function Shell() {
   const [palette, setPalette] = useState<string | null>(null)
   const quickBusy = useRef(false)
   /** W113: the work whose QA a notice asked for. */
-  const [qaStart, setQaStart] = useState<{ id: string } | null>(null)
+  const [qaStart, setQaStart] = useState<{ id: string | null }>({ id: null })
   const [qaPending, setQaPending] = useState<Record<string, QaPending>>({})
 
   useEffect(() => {
@@ -357,13 +357,13 @@ function Shell() {
 
   const go = (s: Screen): void => {
     setOpenUrl(null)
-    setQaStart(null)
+    setQaStart({ id: null })
     setScreen(s)
   }
 
   /** One work's QA, or all the tests. */
   const showQa = (id: string | null): void => {
-    setQaStart(id === null ? null : { id })
+    setQaStart({ id })
     setScreen('qa')
   }
 

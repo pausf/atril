@@ -15,12 +15,12 @@ import { settled, TESTING_MS, type QaPending } from './pending'
 const POLL_MS = 3000
 
 /** W113: the QA screen; it asks main only while it is shown. «Probando…» lives in the App (`pending`), so it survives a visit elsewhere. */
-export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. */ start: { id: string } | null; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void }) {
+export function QaScreen({ workspaces, start, onChat, pending, setPending, openSettings }: { workspaces: WorkspaceView[]; /** W113: the work a notice is about; without one, all the tests. A new object each time it is asked for. */ start: { id: string | null }; onChat: (id: string) => void; pending: Record<string, QaPending>; setPending: Dispatch<SetStateAction<Record<string, QaPending>>>; openSettings: () => void }) {
   const t = useT()
   const list = workspaces.filter((w) => w.mode !== 'review')
-  const [picked, setPicked] = useState<string | null>(start?.id ?? null)
+  const [picked, setPicked] = useState<string | null>(start.id)
   useEffect(() => {
-    if (start) setPicked(start.id)
+    setPicked(start.id)
   }, [start])
   const id = list.some((w) => w.id === picked) ? picked : null
   const [reports, setReports] = useState<Record<string, QaReport | null>>({})
