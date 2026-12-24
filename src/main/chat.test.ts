@@ -251,6 +251,13 @@ describe('chat', () => {
     expect([failedIn(many).length, failedIn(ok(await chatPage('w1')).cursor).length]).toEqual([0, 500])
   })
 
+  it('the messages of one line are never in two pages', async () => {
+    write(text('first'), agent({ type: 'text', text: 'one' }, { type: 'text', text: 'two' }), ...Array.from({ length: 59 }, (_, n) => text(`t${n}`)))
+    const page = ok(await chatPage('w1'))
+    expect([page.messages.length, brief(page.messages[0]!)]).toEqual([59, 'agent t0'])
+    expect(await read(page.cursor)).toEqual(['agent first', 'agent one', 'agent two'])
+  })
+
   it('new lines arrive by themselves', async () => {
     write(said('one'), agent(use('a', 'Read', { file_path: 'a' })))
     const got: ChatNews[] = []
