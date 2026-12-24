@@ -8,7 +8,7 @@ import { readRecords, writeRecords } from '../workspaces'
 import { checklistSource, listBoxes, type BoxItem } from './checklist'
 import { splitCloses } from './closes'
 import { readDocs } from './document'
-import { listedCriteria } from './report'
+import { listedCriteria } from './closes'
 
 export const text = (s: string, strong = false) => ({ type: 'text', text: s, ...(strong && { marks: [{ type: 'strong' }] }) })
 const heading = (level: number, s: string) => ({ type: 'heading', attrs: { level }, content: [text(s)] })

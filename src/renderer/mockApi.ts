@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -91,6 +91,7 @@ interface Options {
   /** What qa.bug answers; by default Jira makes QA-1. */
   qaBug?: QaBugResult
   /** What flow.proof answers per workspace id; missing means no MR. */
+  reviews?: Record<string, WorkReview>
   proofs?: Record<string, ProofVideo>
   /** What qa.mrFor answers per workspace id; missing means no MR. */
   qaMrs?: Record<string, QaMr>
@@ -510,6 +511,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       tests: vi.fn(async (): Promise<NewTests | null> => o.tests ?? { files: [] }),
       proof: vi.fn(async (id: string): Promise<ProofVideo> => o.proofs?.[id] ?? null),
       report: vi.fn(async (): Promise<{ copied: true } | { error: string; detail?: string }> => ({ copied: true })),
+      review: vi.fn(async (id: string): Promise<WorkReview | null> => o.reviews?.[id] ?? null),
       toJira: vi.fn(async (): Promise<ToJiraResult> => ({ key: 'WEB-1' }))
     },
     libretto: {

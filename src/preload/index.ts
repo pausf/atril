@@ -105,6 +105,7 @@ const api: AtrilApi = {
     boxes: (id) => ipcRenderer.invoke('atril:flow:boxes', id),
     boxDiff: (id, index, path) => ipcRenderer.invoke('atril:flow:boxdiff', id, index, path),
     report: (id) => ipcRenderer.invoke('atril:flow:report', id),
+    review: (id) => ipcRenderer.invoke('atril:flow:review', id),
     toJira: (id) => ipcRenderer.invoke('atril:flow:toJira', id),
     tests: (id) => ipcRenderer.invoke('atril:flow:tests', id),
     proof: (id, fresh) => ipcRenderer.invoke('atril:flow:proof', id, fresh),

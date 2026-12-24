@@ -88,6 +88,7 @@ export function Workspace({
   flow,
   big,
   away,
+  review,
   switcher,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
@@ -98,6 +99,8 @@ export function Workspace({
   big?: ReactNode
   /** W893: the «Mientras no estabas» card, right under the header. */
   away?: ReactNode
+  /** W1444: the «Por revisar» card, under it. */
+  review?: ReactNode
   switcher?: ReactNode
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
   onReopened?: () => Promise<void>
@@ -133,6 +136,7 @@ export function Workspace({
         {switcher && <span className="wtools">{switcher}</span>}
       </div>
       {away}
+      {!big && review}
       {big}
       <div className="panes" hidden={Boolean(big)} ref={panes}>
         <div className="pane" data-tour="terminal">

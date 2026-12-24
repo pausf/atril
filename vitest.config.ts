@@ -24,6 +24,7 @@ export const SLOW = [
   'src/main/flow/quiet.test.ts',
   'src/main/flow/redgreen.test.ts',
   'src/main/flow/report.test.ts',
+  'src/main/flow/review.test.ts',
   'src/main/flow/stage.test.ts',
   'src/main/flow/watch.test.ts',
   'src/main/forge/create.test.ts',

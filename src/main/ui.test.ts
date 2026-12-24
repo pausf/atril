@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from './test-helpers'
 import { patchUi, readUi } from './ui'
 
@@ -44,6 +44,38 @@ describe('ui store', () => {
     await patchUi({ assumedOk: { 'add-y\nQ two': true, bad: 'yes', '': true, off: false } })
     await patchUi({ theme: 'dark' })
     expect((await readUi()).assumedOk).toEqual({ 'add-x\nQ one': true, 'add-y\nQ two': true })
+  })
+  it('reviewed commits merge per work', async () => {
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(64)]
+    await patchUi({ reviewed: { aaaaaaa1: a } })
+    await patchUi({ reviewed: { aaaaaaa2: b, short: 'a'.repeat(39), long: 'a'.repeat(65), upper: 'A'.repeat(40), num: 7, list: ['a'.repeat(40)] } })
+    await patchUi({ theme: 'dark' })
+    expect((await readUi()).reviewed).toEqual({ aaaaaaa1: a, aaaaaaa2: b })
+    await patchUi({ reviewed: { aaaaaaa1: 'c'.repeat(40) } })
+    await patchUi({ reviewed: 'x' })
+    expect((await readUi()).reviewed).toEqual({ aaaaaaa1: 'c'.repeat(40), aaaaaaa2: b })
+  })
+  it('every field survives a round trip and an invalid one falls back', async () => {
+    // The lists of valid values are built at import: a fresh import runs them inside this test.
+    vi.resetModules()
+    const { patchUi, readUi } = await import('./ui')
+    expect(await readUi()).toEqual({ tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' })
+    const good = {
+      tutorialSeen: true, theme: 'light', folded: { a: true, b: false }, language: 'en', palette: 'grafito', setupDismissed: true, skillsWriteOk: true,
+      librettoRepo: 'shop-web', bigDismissed: { a: 3 }, assumedOk: { q: true }, reviewed: { a: 'a'.repeat(40) }, crashReports: 'on', crashLast: { at: 1, url: 'u' }
+    }
+    expect(await patchUi(good)).toEqual(good)
+    // Neither an empty patch nor one that is no object changes anything.
+    for (const nothing of [null, undefined, {}, 'x', 7]) expect(await patchUi(nothing)).toEqual(good)
+    expect(await readUi()).toEqual(good)
+    expect(await patchUi({ reviewed: { b: `x${'a'.repeat(40)}`, c: `${'a'.repeat(64)}b`, d: `${'a'.repeat(40)}x` } })).toEqual(good)
+    for (const theme of ['dark', 'auto']) expect((await patchUi({ theme })).theme).toBe(theme)
+    expect((await patchUi({ palette: 'original' })).palette).toBe('original')
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify(Object.fromEntries(Object.keys(good).map((k) => [k, 7]))))
+    const fallback = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
+    expect(await readUi()).toEqual(fallback)
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ librettoRepo: '', folded: null, bigDismissed: { a: 0, b: 1.5 }, crashLast: { at: 2, error: 'e' } }))
+    expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
   it('keeps the palette and reads an unknown one as the original', async () => {
     await patchUi({ palette: 'grafito' })

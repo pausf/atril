@@ -710,6 +710,12 @@ One rule says when a split is complete, and the window and main both read it.
 - With nothing installed, one button in «Primeros pasos» installs what an agent needs, in one Terminal window, Homebrew included.
 - A second step says whether Claude Code is signed in, and its button starts the sign-in. Back in Atril, both tick themselves.
 
+### Finished work to review (to-review, 24 dic 2026)
+
+- Selecting a finished work shows «Por revisar»: each part of the change, whether it has proof, and the proof in the document's words.
+- It works after landing, when the change folder is only in git, and then it also shows the reviewer's findings and the assumed decisions.
+- «Aceptar» puts the card away until the branch has another commit. «Devolver…» sends the agent what is missing.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1520,6 +1526,11 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 **In:** `src/main/doctor.ts`, `src/preload/api.ts` (`ToolReport`), `src/preload/i18n-es.ts`, `src/renderer/App.tsx` (when the doctor runs again), `src/renderer/components/Setup.tsx`, `src/renderer/styles.css`, `README.md` (Requirements), `CLAUDE.md` (Autonomy, the untested list, and «Next», with the order the person agreed on 2026-12-23), `.agents/user-map.md`.
 **Out (named):** publishing or notarizing a `.dmg`; choosing the repo's folder without going to Ajustes; a signed-out warning outside «Primeros pasos» (the footer already says it, W20); Codex.
 
+### Finished work to review (to-review, 24 dic 2026)
+
+**In:** `src/main/flow/review.ts` (new), one line in `src/main/index.ts`, `src/main/flow/report.ts` (carries the new call, so `index.ts` keeps its ceiling), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/main/ui.ts` (`reviewed`), `src/renderer/components/ReviewCard.tsx` (new), `src/renderer/components/Workspace.tsx`, `src/renderer/App.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, the user map.
+**Out:** the sidebar's label, notices and «Qué me toca»; opening or merging the MR from the card; running the proofs again; a work in review mode (someone else's MR); works without Libretto.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2127,10 +2138,15 @@ Texts through `t()`.
 - The window sends a name, never a command (W70). `claude auth status` answers the person's email and organization: main reads only `loggedIn` and nothing else leaves `doctor()`.
 - The app is arm64 only (W98), so a new Homebrew is at `/opt/homebrew`.
 
+### Finished work to review (to-review, 24 dic 2026)
+
+- No Claude call but the person's «Enviar». Reading is git and files.
+- `src/main/index.ts` holds at most 1106 lines.
+- The terminal keeps W337's 180 px.
+
 ## Prior decisions
 
-- **Built from scratch, not on Orca** — Pau, 9 nov: «mw gustaia hacerlo de 0 no utlizar
-  orca». Orca's MIT source may be read and pieces reused with attribution.
+- **Built from scratch** — Pau, 9 nov: «mw gustaia hacerlo de 0».
 - **Electron + TypeScript** — Pau, 9 nov: «sisi con electron y typescript».
 - **Agent sessions live in tmux and outlive the app** — Pau, 9 nov (decision log).
 - **Claude usage via the Keychain OAuth token, like the statusline** — Pau, 9 nov
@@ -2169,7 +2185,7 @@ Texts through `t()`.
 | Panes as separate cards via tmux control mode (`-CC`) | Pau chose tmux drawing them: control mode means a protocol parser and per-pane resize and focus — the most code for a visual difference |
 | One tmux session per pane | the layout moves into Atril and tmux no longer knows the panes belong to one piece of work; the spec's vocabulary would change |
 | `node-pty` without tmux | agents die with the app — Pau chose that they live on |
-| Running on Orca as a plugin | Pau: «mw gustaia hacerlo de 0 no utlizar orca» |
+| Running as a plugin of another app | Pau: «mw gustaia hacerlo de 0» |
 | Vanilla DOM renderer, no React | fine for phase 1, but phases 2–4 add a diff view, review and chat; rewriting the renderer then costs more than React now |
 | Claude's `rate_limits` from the statusline's stdin | only the statusline receives it; Atril is not a statusline. Becomes the better source if Claude Code ever exposes it to other processes |
 | Detecting needs-you by scraping the terminal | brittle against every Claude Code UI change; hooks are the documented signal |
@@ -5359,6 +5375,35 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: `CLAUDE.md`? → A: its Autonomy line says that pushing to pausf/atril is already answered, so `record-work` does not ask it again; no criterion, it is a working rule (accepted by the person on 2026-12-23 with the prompt audit)
 - Q: one button for all? → A: yes, in one Terminal; the chip's list keeps one button per tool (assumed)
 
+### Finished work to review (to-review, 24 dic 2026)
+
+- A landed change is read from the commit that deleted its folder: `git show <commit>^:<path>`. Nothing is copied to `~/.atril`.
+- A box with no `Evidence:` line says «sin prueba» even when it is closed: a ticked box is a claim.
+- `reviewed` keeps one commit per work, not a list: only the last accepted one matters.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep a copy of the document in `~/.atril` before landing | A second truth that goes stale; git already has the text. |
+| A row per criterion | EARS sentences read badly at a glance and one proof repeats under each. |
+| A screen of its own in the rail | One more place to go; the person is already on the work when it finishes. |
+
+#### Decision log, answers as given (2026-12-24)
+- Q: a new screen, or a card? → A: a card on the work, above its terminal, as «Mientras no estabas» (assumed; if wrong, the card becomes a screen with the same data)
+- Q: what is a row? → A: a box: it is written in plain words and carries its proof; the criteria it closes are inside, one press away (assumed)
+- Q: which states show it? → A: a finished agent, open; an agent waiting, folded to one line, since the usual question then is «push?» (assumed)
+- Q: what does accepting mean? → A: the person saw this commit: the card goes until the branch has a new one. Nothing is pushed or merged (assumed)
+- Q: and sending it back? → A: words to the agent through the composer's path; the box starts with the parts that have no proof (assumed)
+- Q: the sidebar's label and «Qué me toca»? → A: the next change (assumed): this one is what the person looks at, that one how they find out
+- Q: the reviewer's findings and the assumed decisions, already in the panel while the folder exists? → A: the card shows them only once the change has landed, when the panel no longer can (assumed): each thing shows once
+- Q: (spec-reviewer) the card could leave the terminal nothing in a low window? → A: the terminal keeps 216 px, the card shrinks to 64 px, the away card to 15vh and away below 760 px, where both pushed the composer out by 60 px (W1449) (assumed)
+- Q: (spec-reviewer) what does «no change folder left» mean, and do merged-in changes count? → A: the panel's own rule, queued ideas never count; only the branch's own line (assumed)
+- Q: (spec-reviewer) does «Enviado al agente» outlive the state change? → A: no: the work reading «trabajando» is the confirmation from then on (assumed)
+- Q: (spec-reviewer) which spec owns the reader? → A: flow-status, in `spec-flow-status.md` (assumed)
+
+- Q: (drive) a work asking a permission halfway through the build showed «Por revisar» and squeezed the answer? → A: while waiting, only with every part closed, and not in a low window (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6736,7 +6781,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/away.test.ts understood or another work hides the card
 - **W896** A summary that arrives after its work stopped being the selected one shall not show.
   Proof: src/renderer/away.test.ts a late summary for a work left meanwhile never shows
-- **W895** The card (`.away`) shall have `max-height: 30vh`, `overflow-y: auto` and `flex-shrink: 0`, and its rules (`.away…`) shall use only colour tokens, so W337's terminal minimum holds. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, the real window is seen in the photo.
+- **W895** The card (`.away`) shall have `max-height: 30vh` (`15vh` while the «Por revisar» card shows, and hidden then in a window of 760 px or less or beside a waiting work's card, W1449), `overflow-y: auto` and `flex-shrink: 0`, and its rules (`.away…`) shall use only colour tokens, so W337's terminal minimum holds. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, the real window is seen in the photo.
   Proof: src/renderer/away.test.ts the card scrolls inside itself
 ### Context meter (context-meter, 9 dic 2026)
 
@@ -7172,3 +7217,20 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/doctor.test.ts claude's row says whether it is signed in and nothing else
 - **W1439** When the window asks to install `missing`, `installTool` shall run the doctor and open one Terminal with the commands of the tools failing among tmux, claude and git, in that order, joined with ` && `, without git's when Homebrew is being installed (its installer brings git); if none of the three fails it shall open nothing and answer `{ ok: true }`. When asked for `claude-login` it shall open `PATH="$HOME/.local/bin:$PATH" claude auth login`. Ceiling: one test holds a case per clause.
   Proof: src/main/doctor.test.ts one Terminal installs everything an agent needs
+
+### Finished work to review (to-review, 24 dic 2026)
+
+- **W1444** While the selected work's agent is `done` and its branch is not merged, when `flow.review` answers a review, the work screen shall show, right under the header and the «Mientras no estabas» card, a region named «Por revisar» with «{n} de {m} partes con prueba» and one row per point: its text and, under it, «Prueba: {evidence}» cut to two lines; a closed box without proof says «Hecha, sin prueba» and an open one «Sin terminar». Pressing a row shall unfold its whole proof, its mutation line and each criterion with its id, text and tests. Criteria no box names shall show in one row, «Sin casilla que lo cierre», with their ids and texts. With `dirty` above 0 it shall say «{n} archivos sin commit» («1 archivo sin commit»). The window asks again when the work, its agent's state or its flow changes, and drops the answer for an earlier one. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/review.test.ts a finished work shows each part with its proof
+  Proof: src/renderer/review.test.ts a change of the flow reads the work again
+- **W1445** While `landed` is true, the card shall also show «Lo que vio el revisor», folded, with the lines `findingsOf(doc)` gives and their states, and «Decisiones que tomó solo», folded, with `assumedOf(doc)`; each only when it has lines. While the change folder exists it shall show neither.
+  Proof: src/renderer/review.test.ts a landed work also shows the findings and the assumed decisions
+- **W1446** While the selected work's agent is `needs-you` and every point is closed, the card shall show folded, only its title and count, with a button that unfolds it (and then the uncommitted files) and no «Aceptar» nor «Devolver…». With a point still open, in any other state, on a merged branch, or with a `null` review there shall be no card.
+  Proof: src/renderer/review.test.ts a waiting work keeps it folded and other states have no card
+- **W1447** When «Aceptar» is pressed, the window shall store `reviewed: { [id]: head }` with `ui.set` and take the card away; it shall stay away while `head` is the stored one, also after a restart, and come back when the work finishes with another. `patchUi` shall merge `reviewed` key by key and drop a value that is not a 40- to 64-digit lowercase hex id.
+  Proof: src/renderer/review.test.ts accepting puts the card away until another commit
+  Proof: src/main/ui.test.ts reviewed commits merge per work
+- **W1448** When «Devolver…» is pressed, a text box named «Qué falta» shall open, already holding «Falta la prueba de: «{text}», «{text}».» when some box has no proof, and otherwise empty; «Enviar» shall be disabled while it is blank or a send is out, and shall call `status.compose(id, 'Te devuelvo el trabajo. ' + text)` once; on `{ ok }` the box closes and «Enviado al agente» shows until the agent's state changes, when the card goes (W1446) and the work reads «trabajando»; on an error or a rejection the text stays and the composer's problem shows (W661), with «El trabajo sigue como estaba.». «Cancelar» and Escape close it and send nothing; closing it gives the focus back to «Devolver…». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/review.test.ts sending it back tells the agent what is missing
+- **W1449** The card's rules (`.review…`) shall use only colour tokens and give it `max-height: 45vh`, `overflow-y: auto`, `flex-shrink: 1` and `min-height: 64px`; while it shows, `.panes` shall keep `min-height: 216px` (W337's 180 px and the terminal's header) `.away` shall be at most `15vh`, and hidden when the window is 760 px high or less, as is the card of a waiting work (the answer comes first), and a waiting work's card shall be at most `25vh`, with `.panes` at `min-height: 286px` (the question strip's 64 px too) and no `.away` beside it, so in a 640 px high window the terminal keeps its 180 px and the card scrolls. Ceiling: jsdom has no layout; the test reads the rules, and the real window is measured at 640 px in the drive.
+  Proof: src/renderer/review.test.ts the card leaves the terminal its room
