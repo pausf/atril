@@ -1463,7 +1463,7 @@ export interface ChatStep {
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 export type ChatMessage = { id: string; at: string } & (
-  | { kind: 'person'; text: string; asked?: string; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
+  | { kind: 'person'; text: string; asked?: string; /** A slash command, as W1464 gives it back. */ command?: true; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
   | { kind: 'agent'; text: string }
   | { kind: 'did'; steps: ChatStep[]; shots?: string[] }
   | { kind: 'cut' }

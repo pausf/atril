@@ -16,6 +16,7 @@ let claude: string
 let calls: string[][]
 let branch: string
 let health: number
+let live: string[]
 beforeEach(() => {
   home = tmp()
   shop = tmp()
@@ -23,6 +24,7 @@ beforeEach(() => {
   calls = []
   branch = 'main'
   health = 0
+  live = []
   dropPanes()
   process.env['ATRIL_HOME'] = home
   process.env['ATRIL_CLAUDE_JSON'] = claude
@@ -42,6 +44,7 @@ const run: Runner = async (cmd, args) => {
   if (args.includes('--show-current')) return { ...ok(branch), code: health }
   if (args.includes('--short')) return ok('abc1234')
   if (args.includes('--is-inside-work-tree') || args.includes('--show-toplevel') || args.includes('--git-dir')) return { ...ok(shop), code: health, stderr: health ? 'fatal: not a git repository' : '' }
+  if (args.includes('list-panes')) return ok(live.map((s) => `${s} %7 0`).join('\n'))
   if (args.includes('new-session')) return ok('%7')
   if (args.includes('has-session')) return { ...ok(), code: 1 }
   if (args.includes('-v') || args.includes('get-url')) return ok('origin\thttps://github.com/acme/shop.git (fetch)')
@@ -67,10 +70,16 @@ it('a talk opens once and can only read', async () => {
   if (!('workspace' in a)) throw new Error(a.error)
   expect(b).toEqual(a)
   expect(a.workspace).toMatchObject({ repoId: 'shop', mode: 'review', talk: true, title: 'Conversación', branch: 'main', path: shop })
-  expect((await call<{ workspace: { id: string } }>('talk', 'shop')).workspace.id).toBe(a.workspace.id)
+  const started = (): number => calls.filter((c) => c.includes('new-session')).length
+  const again = async (): Promise<object> => (dropPanes(), await call<object>('talk', 'shop'))
+  live = [a.workspace.session]
+  expect([await again(), started()]).toEqual([{ workspace: expect.objectContaining({ id: a.workspace.id, alive: true }) }, 1])
+  // Stopped: started again, for its message box to take what is typed.
+  live = []
+  expect([await again(), started()]).toEqual([{ workspace: expect.objectContaining({ id: a.workspace.id, alive: true }) }, 2])
   expect(records()).toHaveLength(1)
 
-  expect([after('--tools'), argv().includes('--strict-mcp-config'), after('--append-system-prompt')]).toEqual([READS, true, TALK_NOTE])
+  expect([after('--tools'), argv().includes('--strict-mcp-config'), argv().includes('--no-chrome'), after('--append-system-prompt')]).toEqual([READS, true, true, TALK_NOTE])
   // Nothing that writes, and the person's trust is theirs.
   const gits = calls.filter((c) => c[0] === 'git').map((c) => c.slice(c[1] === '-C' ? 3 : 1).join(' '))
   expect(gits.filter((g) => !/^(check-ref-format|rev-parse|branch --show-current)/.test(g))).toEqual([])
@@ -141,8 +150,9 @@ it('what was said becomes a request', async () => {
   const say = (...lines: object[]): void => writeFileSync(file, lines.map((l, i) => JSON.stringify({ uuid: `u${i}`, timestamp: '2026-12-25T10:00:00.000Z', ...l })).join('\n') + '\n')
   const request = (id = 't'): Promise<string> => serve()<string>('request', id)
 
-  say(me('¿Cómo se paga?'), it('Con tarjeta.'), me('<command-name>/clear</command-name>'), me('/src/pay.ts es el fichero'), it('Sí.\n'))
-  expect(await request()).toBe('¿Cómo se paga?\n\n/src/pay.ts es el fichero\n\nLo último que dijo Claude:\nSí.')
+  const card = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'q', content: 'x' }] }, toolUseResult: { answers: { '¿Cuál?': 'La primera' } } }
+  say(me('¿Cómo se paga?'), it('Con tarjeta.'), card, me('<command-name>/clear</command-name>'), me('/tmp se llena al pagar'), it('Sí.\n'))
+  expect(await request()).toBe('¿Cómo se paga?\n\n/tmp se llena al pagar\n\nLo último que dijo Claude:\nSí.')
   say(me('Solo yo'))
   expect(await request()).toBe('Solo yo')
   say(it('Nadie ha dicho nada'))

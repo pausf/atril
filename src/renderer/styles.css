@@ -1265,7 +1265,7 @@ kbd {
   color: var(--sub);
   cursor: pointer;
 }
-.proj-new:disabled {
+.proj-new[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }

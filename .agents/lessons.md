@@ -1919,3 +1919,23 @@ Check: src/main/line.test.ts «the end of the line is told once»
 Class: nit · always · sticks
 A test matched the row's name and its button and skipped what was between them, the state. A pattern with `.*` names what it jumps over.
 Check: src/renderer/automations/line.test.tsx «a task is left in line and the line started»
+
+## 2026-12-25 · project-talk · 6→7
+Class: should-fix · sometimes · sticks
+A button that «opens the one there is» was only tried with one that was alive: a stopped one came back with a box that takes nothing.
+Check: src/main/talk.test.ts «a talk opens once and can only read»
+
+## 2026-12-25 · project-talk · 6→7
+Class: should-fix · always · sticks
+A criterion that lists what is left out needs one case per thing left out: the answers to a card had none.
+Check: src/main/talk.test.ts «what was said becomes a request»
+
+## 2026-12-25 · project-talk · 6→7
+Class: nit · rare · sticks
+A guess by shape (a slash and a word) where the reader already knew: mark it where it is read.
+Check: src/main/talk.test.ts «what was said becomes a request»
+
+## 2026-12-25 · project-talk · 6→7
+Class: blocks · rare · sticks
+«Can only read» is about every door: the built-in tools and the MCP servers were closed, the browser was not.
+Check: src/main/talk.test.ts «a talk opens once and can only read»

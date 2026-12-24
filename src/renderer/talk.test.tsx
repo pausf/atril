@@ -32,12 +32,13 @@ it('a project is talked with and a task comes out', async () => {
   let answer: (r: WorkspaceResult) => void = () => undefined
   vi.mocked(window.atril.open.talk).mockImplementation(() => new Promise((ok) => (answer = ok)))
   await user.click(button)
-  expect(button.disabled).toBe(true)
+  // Not `disabled`: the focus would be lost, and the refusal is read from here.
+  expect([button.ariaDisabled, document.activeElement]).toEqual(['true', button])
   await user.click(button)
   expect(window.atril.open.talk).toHaveBeenCalledTimes(1)
   answer({ error: 'Claude no conoce la carpeta', fix: 'trust' })
   const alert = await within(box()).findByRole('alert')
-  expect([alert.querySelector('b')!.textContent, button.disabled]).toEqual(['Claude no conoce la carpeta', false])
+  expect([alert.querySelector('b')!.textContent, button.ariaDisabled]).toEqual(['Claude no conoce la carpeta', 'false'])
   await user.click(within(alert).getByRole('button', { name: 'Abrir Claude en Terminal' }))
   expect(window.atril.open.claude).toHaveBeenCalledWith('shop')
   await waitFor(() => expect(within(box()).queryByRole('alert')).toBeNull())

@@ -6,12 +6,10 @@ import { t } from './lang'
 import { readRepos } from './repos'
 import type { Runner } from './run'
 import { isTrusted } from './trust'
-import { listWorkspaces, openWorktree } from './workspaces'
+import { listWorkspaces, openWorktree, reopenWorkspace } from './workspaces'
 
 const MAX_TASK = 2000
 const MAX_ANSWER = 800
-/** As W1464 gives one back; a path is not one. */
-const COMMAND = /^\/[\w:-]+(\s|$)/
 const cut = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s)
 
 const folderOf = async (repoId: string): Promise<{ path: string } | WorkRefusal> =>
@@ -20,12 +18,13 @@ const folderOf = async (repoId: string): Promise<{ path: string } | WorkRefusal>
 /** W1556: the project's own conversation, in the person's folder and with nothing that can change it. */
 export async function openTalk(repoId: string, run: Runner): Promise<WorkspaceResult> {
   const open = (await listWorkspaces(run)).find((w) => w.talk && w.repoId === repoId)
-  if (open) return { workspace: open }
+  if (open?.alive) return { workspace: open }
   const repo = await folderOf(repoId)
   if ('error' in repo) return repo
   // Before asking for trust: a folder that is gone or has no git says so instead (W155).
   const on = await run('git', ['-C', repo.path, 'branch', '--show-current'])
   if (on.code === 0 && !(await isTrusted(repo.path))) return { error: t('Claude Code does not know the folder of {repo} yet: it asks you once whether you trust it.', { repo: repoId }), fix: 'trust' }
+  if (open) return reopenWorkspace(open.id, {}, run)
   const branch = on.stdout.trim() || (await run('git', ['-C', repo.path, 'rev-parse', '--short', 'HEAD'])).stdout.trim() || 'main'
   return openWorktree({ repoId, branch, agent: 'claude', review: true, talk: true, title: t('Conversation@@project') }, run)
 }
@@ -35,7 +34,7 @@ export async function requestOf(id: string, run: Runner): Promise<string> {
   if (!(await listWorkspaces(run)).some((w) => w.id === id && w.talk)) return ''
   const page = await chatPage(id)
   if ('unreadable' in page) return ''
-  const said = page.messages.flatMap((m) => (m.kind === 'person' && m.asked === undefined && !COMMAND.test(m.text) ? [m.text.trim()] : [])).filter(Boolean)
+  const said = page.messages.flatMap((m) => (m.kind === 'person' && m.asked === undefined && !m.command ? [m.text.trim()] : [])).filter(Boolean)
   if (said.length === 0) return ''
   const answer = page.messages.findLast((m) => m.kind === 'agent')
   const tail = answer?.kind === 'agent' ? `\n\n${t('The last thing Claude said:')}\n${cut(answer.text.trim(), MAX_ANSWER)}` : ''

@@ -15,7 +15,7 @@ const MAX_ARG = 200
 const MAX_ORPHANS = 500
 
 type Part =
-  | { kind: 'person'; text: string; asked?: string; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
+  | { kind: 'person'; text: string; asked?: string; command?: true; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
   | { kind: 'agent'; text: string }
   | { kind: 'use'; tool: string; name: string; arg: string }
   | { kind: 'failed'; tool: string }
@@ -38,7 +38,7 @@ type Person = Extract<Part, { kind: 'person' }>
 function person(text: string): Person[] {
   if (/^\s*<command-(name|message)>/.test(text)) {
     const command = tag(text, 'command-name')
-    if (command) return [{ kind: 'person', text: `${command} ${tag(text, 'command-args')}`.trim() }]
+    if (command) return [{ kind: 'person', text: `${command} ${tag(text, 'command-args')}`.trim(), command: true }]
   }
   return text.trim() === '' || NOT_SAID.test(text) ? [] : [{ kind: 'person', text }]
 }
@@ -133,7 +133,7 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
       } else if (p.kind === 'person') {
         if (p.queued) queued = said(p)
         if (last && echo === said(p) && !p.queued) last.to = e.from
-        else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }), ...(p.shots && { shots: p.shots.map(ref) }) })
+        else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }), ...(p.command && { command: p.command }), ...(p.shots && { shots: p.shots.map(ref) }) })
       } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
     })
   }

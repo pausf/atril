@@ -56,7 +56,7 @@ and has no tool that changes it. «Turn into a task» opens the new-task dialog 
 
 ## Verification criteria
 
-- **W1556** When the window asks to talk with a repo, main shall answer the repo's record with `talk` if there is one, and otherwise open a review session (W90) in the repo's folder with `talk`, the title «Conversation» and the branch it is on, or the short commit when on none, running no git that writes; Claude shall start with `--tools Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion`, `--strict-mcp-config` and a note that says it can only read and where a change goes, joined to the lessons' note (W169) when the repo has them. Two requests at once shall open one. An unknown repo or a broken folder shall be refused as W155 does, and a folder that neither itself nor one above is trusted in Claude Code's own file, with that reason and `fix: 'trust'`. Ceiling: one test holds a case per clause.
+- **W1556** When the window asks to talk with a repo, main shall answer the repo's record with `talk` if there is one, started again as W141 does when it is stopped, and otherwise open a review session (W90) in the repo's folder with `talk`, the title «Conversation» and the branch it is on, or the short commit when on none, running no git that writes; Claude shall start with `--tools Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion`, `--strict-mcp-config`, `--no-chrome` and a note that says it can only read and where a change goes, joined to the lessons' note (W169) when the repo has them. Two requests at once shall open one. An unknown repo or a broken folder shall be refused as W155 does, and a folder that neither itself nor one above is trusted in Claude Code's own file, with that reason and `fix: 'trust'`. Ceiling: one test holds a case per clause.
   Proof: src/main/talk.test.ts a talk opens once and can only read
 - **W1557** When a session with `talk` is reopened, main shall start it with W1556's flags. When the window asks to open Claude in a repo's folder, main shall open Terminal there running `claude`, and refuse an unknown repo.
   Proof: src/main/talk.test.ts a session in the person's folder goes on with its own conversation
@@ -70,7 +70,7 @@ and has no tool that changes it. «Turn into a task» opens the new-task dialog 
   Proof: src/main/agent-hook-stop.test.ts who reviews or talks is not sent to build
 - **W1558** When the window asks for a talk's request, main shall answer the person's messages of its last page (W1462) in order, without commands nor answers to a card, then, when Claude has said something, «The last thing Claude said:» and its last message cut at its end to 800 characters; while all of it is over 2000 characters it shall drop the oldest message of the person, and when only the last one is left cut that one at its end; every cut ends in «…». When the person has said nothing, or for a work that is not a talk, it shall answer an empty text. Ceiling: one test holds a case per clause.
   Proof: src/main/talk.test.ts what was said becomes a request
-- **W1559** Beside a project's «+» the sidebar shall show a button «Talk with {repo}», absent when the «+» is; pressing it shall open and select the talk and leave the focus in the message box; while it opens it shall be disabled, and a refusal shall show under the project's heading with its reason and, for `trust`, «Open Claude in Terminal». Ceiling: one test holds a case per clause.
+- **W1559** Beside a project's «+» the sidebar shall show a button «Talk with {repo}», absent when the «+» is; pressing it shall open and select the talk and leave the focus in the message box; while it opens it shall be `aria-disabled`, keeping the focus, and a refusal shall show under the project's heading with its reason and, for `trust`, «Open Claude in Terminal». Ceiling: one test holds a case per clause.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
 - **W1560** While a talk is selected, «Turn into a task» shall stand in its message box, in place of the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
@@ -122,3 +122,11 @@ None.
 ## Checklist
 
 - [ ] a project is talked with, reading only, and a task comes out of it · Closes: W1556, W1557, W1558, W1559, W1560, W141, W217, W112, W1473
+
+## Review findings
+
+One cold work reviewer, 2026-12-25: every proof passed; 2 findings to fix and 1 nit, all fixed: a talk that was stopped
+opened with a message box that took nothing, and is now started again; the answers to a card had no case; a message that
+starts with a short path was taken for a command, which the chat now marks where it reads it. Of its questions: a talk
+could still have reached the browser, closed with `--no-chrome`; the button kept no focus while opening, now it does; the
+real Claude Code's flags and its trust of a folder inside a trusted one stay untested, for CLAUDE.md at landing.

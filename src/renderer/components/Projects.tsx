@@ -126,7 +126,7 @@ function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask,
         ) : (
           repo && (
             <>
-              <button type="button" className="proj-new" aria-label={t('Talk with {repo}', { repo: id })} title={t('Talk with {repo}', { repo: id })} disabled={opening} onClick={() => void attempt(onTalk)}>
+              <button type="button" className="proj-new" aria-label={t('Talk with {repo}', { repo: id })} title={t('Talk with {repo}', { repo: id })} aria-disabled={opening} onClick={() => opening || void attempt(onTalk)}>
                 <Icon name="chat" size={16} />
               </button>
               <button type="button" className="proj-new" aria-label={t('New task in {repo}', { repo: id })} title={t('New task in {repo}', { repo: id })} onClick={onNewTask}>

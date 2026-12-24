@@ -49,8 +49,8 @@ export async function hasLessons(folder: string): Promise<boolean> {
   return (await lstat(join(folder, '.agents', 'lessons.md')).catch(() => null))?.isFile() === true
 }
 
-/** W1556: only tools that read, and no MCP server, whose tools could write anywhere. One element: a list would take the prompt too. */
-const READS = ['--tools', 'Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion', '--strict-mcp-config']
+/** W1556: only tools that read, and neither an MCP server nor the browser, which could act anywhere. One element: a list would take the prompt too. */
+const READS = ['--tools', 'Read,Glob,Grep,WebFetch,WebSearch,AskUserQuestion', '--strict-mcp-config', '--no-chrome']
 export const TALK_NOTE = 'Esta conversación es sobre el proyecto y no tiene tarea: solo puedes leer. Si hay que cambiar algo, explica qué y dónde; la persona lo convertirá en una tarea desde Atril.' // i18n-ignore: a prompt to the model, never shown
 
 export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: string; mcpConfig?: string; hooks?: false; /** `true`: the folder's last conversation; a name: that one (W1531). */ resume?: true | string; lessons?: boolean; talk?: boolean } = {}): string[] => [
