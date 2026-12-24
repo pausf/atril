@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`project-sidebar` (W1450–W1461, W1500): projects with tasks
+`project-sidebar` (W1450): tasks by project
 
 ## Next
 
