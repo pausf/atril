@@ -725,6 +725,21 @@ One rule says when a split is complete, and the window and main both read it.
 - A task is called by what was asked, not by its branch.
 - The Libretto panel hides and shows with one button at any width, ⌘J brings it back, and it stays as it was left after a restart.
 
+### The conversation in a chat (agent-chat, 24 dic 2026)
+
+- Selecting a work shows its conversation: what the person said, what the agent answered as formatted text, and what it did folded into one line per stretch.
+- New messages appear by themselves; reading further up is never interrupted.
+- The question, permission and approval cards and the composer stay where they are and work as today.
+- The terminal, as it is today, is one press away.
+
+### The new look (new-look, 24 dic 2026)
+
+- The rail is 52 px of icons, each with its name on hover and for a screen reader.
+- Every screen opens with the same 48 px line: title, a short description and its actions.
+- The conversation and the message box share one 720 px column. The box holds the context, «Compactar» and a round send button.
+- The steps of Libretto are on top of the panel, whose button is in the header at any width.
+- From 1240 px the projects stay in place on every screen, and choosing a work there opens it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1548,6 +1563,17 @@ Also, found while building: `pnpm mutate` skips the Spanish catalog (first half 
 **Out:** the chat (`agent-chat`); GitHub, GitLab, a URL and talking without a task (`open-anywhere`); dragging to reorder, badge
 colours, project groups, an icon rail; resizing the sidebar; the look of «Todos», «Qué me toca» and «Terminados»; bots in the sidebar (`add-bots`); the project of a Jira task (`jira-projects`); renaming a task.
 
+### The conversation in a chat (agent-chat, 24 dic 2026)
+
+In: the text conversation of a Claude Code work, alive or stopped, and the switch between chat and terminal.
+
+Out: images, video, web pages and attachments (`chat-media`); the QA card (`qa-list`); going back to a message (`undo-to-here`); talking to a project with no task (`open-anywhere`); letter-by-letter text; the inside of subagents (they have their panel); searching; Codex.
+
+### The new look (new-look, 24 dic 2026)
+
+In: frame, headers, message box, steps, buttons and the place of the projects, in the four themes.
+Out: new themes, the effort bar, the spend strip, the QA list, the skills room and any new data: each has its own change.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2166,6 +2192,17 @@ Texts through `t()`.
 - Every state keeps its words for a screen reader and in the title (W22).
 - Closing keeps its confirmation, its refusals and the kept-folder problems (W133–W136, W1158, W1208) under the row.
 - `src/main/index.ts` stays at 1106 lines or fewer. Texts through `t()`, colours as tokens.
+
+### The conversation in a chat (agent-chat, 24 dic 2026)
+
+- Transcript lines are an internal, undocumented format: every field is checked by type and what is not known is skipped (as W69).
+- The transcript is untrusted text: never HTML, links open only `http` and `https`, in the person's browser, on a press.
+- The window never gets a path to read: it asks by work id. No Claude call. Main never holds a whole transcript.
+- `src/main/index.ts` stays at or under 1106 lines.
+
+### The new look (new-look, 24 dic 2026)
+
+Colours only as the existing tokens. The terminals stay mounted while another screen shows. No criterion about what a control does changes, only where it sits.
 
 ## Prior decisions
 
@@ -5456,6 +5493,48 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: is the hidden panel remembered? → A: yes from 1240 px up, in `ui.json`'s folds; below, it stays a drawer that starts closed (assumed)
 - Q: is there a filter? → A: ⌘K already finds any work; a field shows only from 8 works up (assumed)
 
+### The conversation in a chat (agent-chat, 24 dic 2026)
+
+- Transcript over the Agent SDK (above). Ceiling: whole messages, and a format that may change; an unreadable one falls back to the terminal, which does not depend on it.
+- The terminal stays read-only (W196) and every answer goes through Atril's own cards and composer (W204).
+- Thinking is not shown: its text is empty in the file.
+- A turn that is not the person's (hook feedback, task notices, commands' output, compaction summaries) is never shown as theirs.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Agent SDK | rewrites tmux, hooks, states and reopening; can come later behind the same `chat.*` calls |
+| Reading the tmux pane | wrapped, coloured and cut text; no structure |
+| Reading the whole file | 209 MB on opening |
+| A markdown library and a sanitiser | two dependencies and an HTML path to guard, for what 150 lines draw |
+
+#### Decision log, answers as given (2026-12-24)
+- Q: One change or several? → A: three, each its own PR: this one is the conversation in text; `chat-media` brings images, video, the page and attachments; `qa-list` the QA card and list (assumed). If wrong: one PR nobody can review.
+- Q: Where does the text come from? → A: the transcript Claude Code writes, named by its hook (W92), read by main (assumed). If wrong: the Agent SDK, which replaces tmux and every state.
+- Q: What does the centre open on? → A: the chat; the terminal is one press away and the choice is remembered for every work (assumed).
+- Q: How much is read? → A: the end of the file, more on asking. Measured on three real conversations: 42, 110 and 209 MB, the longest line 2.1 MB, and about 9 lines in 10 are not conversation (assumed).
+- Q: A markdown library? → A: no: a small reader for what agents write, drawn as React elements, so no text ever becomes HTML (assumed). If wrong: a library plus a sanitiser.
+
+### The new look (new-look, 24 dic 2026)
+
+- The projects beside another screen are the same mounted sidebar, not a second one: its folds, filter and scroll survive a change of screen.
+- What is worth saying about a work (stuck, clashes, files carried) has its own row under the header, drawn only when there is something.
+- Buttons and fields have an 8 px corner; the pill is kept for counts, states and switches.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A second sidebar for the other screens | Two folds, filters and scrolls to keep equal |
+| No title bar at all | The window buttons would sit on the rail and «Up next» would lose its place on every screen |
+
+#### Decision log, answers as given (2026-12-24)
+- Q: the sketch has no title bar; keep one? → A: a slim one of 38 px, because the Mac's window buttons and «Up next» need a place (assumed)
+- Q: where do the six steps go? → A: on top of the Libretto panel, with only the current one named (assumed; back to the centre if they are missed)
+- Q: the line of shortcuts under the message box? → A: gone; every key is still in the «Trabajo» menu and in the tooltips (assumed)
+- Q: the projects on the other screens? → A: beside them from 1240 px; below, the screen takes all the width (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -5533,8 +5612,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/doctor.test.ts names each missing tool with its install command
 - **W22** The sidebar, panes and every button shall be reachable by keyboard — `⌘L` moves focus from the terminal to the sidebar and `⌘J` to the right panel, as menu accelerators the terminal never receives; `⌘J` shall first show the panel when it is not on screen, by setting `panel-open` below 1240 px and unfolding it from there up, and then focus its first control; it shall never hide it — and every state colour shall carry a text label.
   Proof: src/renderer/a11y.test.ts the J shortcut opens a folded Libretto panel before it takes focus
-- **W23** When Atril launches for the first time, it shall run the tutorial over the 26 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; the `workspaces` step shall highlight the list of projects and tell the project, its tasks, the mark and the fact; a step that is not optional and has no element (start-mode and palette always, mr-tools while no MR is listed) shows centred, and the optional steps whose target is missing are skipped (W540). One test holds a case per clause.
+- **W23** When Atril launches for the first time, it shall run the tutorial over the 26 steps of «Pasos» in that order, after a welcome whose button reads «Enséñamelo · 3 min», each with its title and a text of two or three sentences (a sentence ends in «.», «?» or «!» before a space or the end), highlighting the step's `data-tour` element when it is on screen; the `workspaces` step shall highlight the list of projects and tell the project, its tasks, the mark and the fact, and the `terminal` step the centre, naming the chat and the terminal; a step that is not optional and has no element (start-mode and palette always, mr-tools while no MR is listed) shows centred, and the optional steps whose target is missing are skipped (W540). One test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
+  Proof: src/renderer/tutorial.test.ts the centre step names the chat and the terminal
 - **W24** When the person skips or finishes the tutorial, Atril shall not run it again on
   launch, and shall reopen it from Help → Tutorial.
   Proof: src/renderer/tutorial.test.ts tutorial runs once and reopens from help
@@ -5701,9 +5781,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/forge/create.test.ts an existing folder is not overwritten
 - **W52** Main shall open in the browser only a link it returned from a create or that is
   in its latest MR listing — a link from an earlier listing no longer counts — and clone only into
-  the folder its own picker returned last; anything else from the window shall be ignored.
+  the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472), an address whose parsed protocol is `http:` or `https:`.
   Proof: src/main/forge/guards.test.ts only links and folders main handed out are accepted
-
+  Proof: src/main/chat.test.ts a link of the conversation opens only over http
 ### MR scores (add-mr-scores, 9 nov 2026)
 
 - **W53** When the runner is given `input`, it shall write it to the child's stdin and close it; when
@@ -5838,8 +5918,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Focus mode (focus-mode, 10 nov 2026)
 
-- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's terminal and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
+- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
   Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
+  Proof: src/renderer/chat.test.ts focus mode keeps the chat
 - **W78** While the setting «Respetar el modo foco» is on, focus mode is on and the Atril window is focused (`isFocused()` at that moment; minimised, hidden or on another Space is not focused), main shall show no Mac notification of any type, keeping the notice in Avisos, and that notice shall not reach the Mac later; while the setting is off, focus mode shall not quiet anything. One test holds the eight combinations of setting on/off, focus on/off and window focused/not, through `route()`, for an `ask`, a `stopped` and a `ci`.
   Proof: src/main/focus.test.ts focus quiets every type only in front
 - **W79** While focus is on, the window shall show «{name} te necesita», named as W1451 says, (plus «+{n}») for every needs-you
@@ -6013,7 +6094,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/libretto.test.ts the Libretto screen shows each repo with its counts
 ### Quiet header (quiet-header, 11 nov 2026)
 
-- **W112** While «Uno» shows a workspace, the work header shall show, above the name, the work's repo id, then « · Revisión» («Review») for a review session, « · {model}» for a model other than `default` and « · Auto» for an automatic work, in that order, never the agent's name; beside the name the state's words and icon (no pill), and to the right one group with the Uno/Todos switch and an icon button named «Modo foco», titled «Modo foco (⌘⇧F)», `aria-pressed` while focus is on.
+- **W112** While «Uno» shows a workspace, the work header shall show, after the name (under it below 1240 px), the work's repo id, then « · Revisión» («Review») for a review session, « · {model}» for a model other than `default` and « · Auto» for an automatic work, in that order, never the agent's name; beside the name the state's words and icon (no pill), and to the right one group with the Uno/Todos switch and an icon button named «Modo foco», titled «Modo foco (⌘⇧F)», `aria-pressed` while focus is on.
   Proof: src/renderer/projects.test.ts the header holds what left the row
 ### QA screen (qa-screen, 11 nov 2026)
 
@@ -6584,13 +6665,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W520** While the Libretto panel is shown at 1240 px or more, the Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the panel is never narrower than 330 px, grows with the window and stops at 560 px.
   Proof: src/renderer/layout.test.ts the right panel grows with the window from a floor of 330 px
-- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 22 px below `.body`'s top edge (the strip that holds the panel button, W522), 330 px wide at most and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
+- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 48 px below `.body`'s top edge (under the header, whose button closes it, W522), 330 px wide at most and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
   Proof: src/renderer/layout.test.ts below 1240 px the right panel leaves the grid and opens over the centre
-- **W522** The work header shall render a button named «Panel de Libretto» at any width, with `aria-expanded` telling whether the panel is on screen and `aria-controls` naming an id that the panel's aside carries; below 1240 px it shall be a 22 px tab on the top edge of `.body`, above the drawer and clear of the header's own controls, and pressing it shall toggle `panel-open` on the body; opening a box's code (`onBig`) shall close the drawer. One test holds every clause.
+- **W522** The work header shall render a button named «Panel de Libretto» at any width, with `aria-expanded` telling whether the panel is on screen and `aria-controls` naming an id that the panel's aside carries; it shall be an icon among the header's tools; pressing it shall toggle `panel-open` on the body below 1240 px and fold the panel as W1460 says from there up; opening a box's code (`onBig`) shall close the drawer. One test holds every clause.
   Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
-- **W523** While the window is narrower than 1240 px and a step is current, the steps (`.seg6`) shall keep all six bars in six equal columns and show only the current step's name, on one line (`white-space: nowrap`), running over the next columns when wider than its own; every other step's plain name (`.stp-n`) shall be clipped like `.sr-only`, so it stays in the accessibility tree, and its Spec and Plan button (F13) shall be `visibility: hidden`, out of the tab order and out of the pointer's reach; every step's status text stays; when no step is current, every name shows. One test holds every clause.
+- **W523** The steps (`.seg6`) shall be six equal bars at any width, over one line with the current step's name, its place «paso {n} de {total}» and the Spec and Plan buttons reached so far; the other names shall stay in the accessibility tree. One test holds every clause.
   Proof: src/renderer/layout.test.ts the steps are six bars with only the current name
-- **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
+- **W524** The work id (`.whead h1`) shall stay on one line and end in an ellipsis when it does not fit, keeping at least 120 px, the repo's text giving way before it and going under it below 1240 px, never away, the tools beside it (`.wtools`) shall never shrink or wrap, and the terminal header (`.ph`) shall stay on one line. One test holds every clause.
   Proof: src/renderer/layout.test.ts the work header keeps its tools on one line
 - **W525** If a tour step's target has no box (zero width or height), then the tour shall show the step's text without a spotlight, the same as for a target that is not there.
   Proof: src/renderer/tutorial.test.ts a tour step whose target has no box shows no spotlight
@@ -6776,7 +6857,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR «Actualizar» unless the lists answered with no forge connected (M7); Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
   Proof: src/renderer/screens.test.ts every screen uses the shared header
   Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
-- **W782** The seven screens shall share one box: the `.tasks-screen` rule shall set `padding: 28px 36px`, `max-width: 1100px` and `margin-inline: auto` (centred in a wider window); no other rule shall set `padding`, `max-width`, `margin-left` or `margin-inline` for `.ajustes` (in any media rule), `.lbw`, `.skills`, `.libretto`, `.qa-screen`, `.avisos` or `.mr-screen`; rules for `.mr-screen.open` (M43's opened page) are exempt; `.screen-head h1` shall set `font-size: 24px` and `margin: 0`, and `.screen-actions` shall sit at the end of the title row (`margin-left: auto` or `justify-self: end`). Ceiling: jsdom has no layout; the test reads these rules from `styles.css`, and in the real window at a width over 1300 px the content's left and right gaps are read on Libretto, Ajustes and MR and are equal within 2 px (photos).
+- **W782** The seven screens shall share one box: a header from side to side, at least 48 px high, whose `h1` is 14 px and whose actions sit at the end of its line, and under it one centred column of 960 px at most with 24 px at each side; Ajustes and an opened MR (M43) use the whole width. A description that does not fit shall take a second line before it is cut. No other rule shall set their padding or width. Ceiling: read from `styles.css`; the layout is seen in the photos.
   Proof: src/renderer/screens.test.ts every screen shares one width and left edge
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
 
@@ -6784,7 +6865,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/sidebar.test.ts a finished row names its model, never the agent
 - **W821** The tutorial's «Tu sesión» step shall read «Arriba a la derecha está la cuenta de Jira con la que entras. Púlsala para ir a Ajustes y reemplazar o borrar tu token.» (English key «Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.»); when Jira is not connected the tutorial shall not show it (W540) and shall count one step less than with Jira (W541). Ceiling: one test holds a case per clause (the text with a token, the step absent and the total one lower without).
   Proof: src/renderer/tutorial.test.ts without Jira the session step is skipped
-- **W822** While a workspace is selected and its code is not enlarged, Trabajo shall show under the composer the line «⌘1…9 trabajos · ⌘⇧E código · ⌘J panel · ⌘L lista · ⌘K buscar · ⌘⇧F foco», each key in a `<kbd>` inside a `nowrap` span with its label, its whole text as `title`, wrapping between those spans and never ending in an ellipsis; every key it shows shall be an accelerator of the «Trabajo» menu (⌘1…9 meaning ⌘1 to ⌘9); with no workspace selected, or while the code is enlarged (F39), it shall not show, nor in a short window with a card (W1435). Ceiling: one test holds a case per clause; the single line at 1440×900 is seen in the drive.
+- **W822** Trabajo shall show no line of shortcuts under the composer; the keys stay in the «Trabajo» menu.
   Proof: src/renderer/look.test.ts no line of shortcuts sits under the message box
 - **W823** The tutorial's welcome shall show, in this order, the Atril icon (an image of `build/icon.svg` with empty `alt`), the title «Bienvenido a Atril», the paragraph «Tus tareas de Jira, tus agentes de Claude y el flujo de Libretto, en una sola ventana. Te enseño cada pieza en tres minutos.», and the chain «Jira → Empezar → agente en su terminal → flujo Libretto → te avisa si te necesita» as an ordered list of five items «Jira», «Empezar», «agente en su terminal», «flujo Libretto», «te avisa si te necesita», items 2–5 starting with a «→» hidden from screen readers (their accessible text is the words alone), then «Saltar» and «Enséñamelo · 3 min». Ceiling: one test holds a case per clause.
   Proof: src/renderer/tutorial.test.ts the welcome shows the icon and the chain
@@ -6811,7 +6892,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/away.test.ts a work left for a while is summarised since then
 - **W892** `visit` shall return `null` when the work has no stamp, when its stamp is less than 10 minutes old, when it is the work already selected, when it is not a flow workspace (W91), when `id` is `null`, or when the summary has no commit, no box and `asked` is 0.
   Proof: src/main/away.test.ts no summary without a stamp, too soon, the same work or nothing new
-- **W893** When a summary arrives for the selected work, the work screen shall show, as a child of `main.center` right after `.whead` and before the enlarged code and `.panes` (also while the code is enlarged), a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of `since / 1000`); «{n} casillas cerradas» / «1 casilla cerrada» followed by the box texts; «{n} commits» / «1 commit» followed by up to 5 subjects, then «y {n} más»; «1 pregunta» / «{n} preguntas», then «, » and «ninguna respondida» / «1 respondida» / «{m} respondidas»; each of those rows only when its count is above 0; and «Ahora:» with the work's `StateLabel`. A subject or box text shall be one line cut with «…» and carry its full text as `title`. Ceiling: one test holds a case per row.
+- **W893** When a summary arrives for the selected work, the work screen shall show, as a child of `main.center` right after the notes row (W1492), which is always in the page, and before the enlarged code and `.panes` (also while the code is enlarged), a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of `since / 1000`); «{n} casillas cerradas» / «1 casilla cerrada» followed by the box texts; «{n} commits» / «1 commit» followed by up to 5 subjects, then «y {n} más»; «1 pregunta» / «{n} preguntas», then «, » and «ninguna respondida» / «1 respondida» / «{m} respondidas»; each of those rows only when its count is above 0; and «Ahora:» with the work's `StateLabel`. A subject or box text shall be one line cut with «…» and carry its full text as `title`. Ceiling: one test holds a case per row.
   Proof: src/renderer/away.test.ts the card says what happened while you were away
 - **W894** The card shall hide when the person presses «Entendido», and when another work is selected. Ceiling: one test holds a case per way.
   Proof: src/renderer/away.test.ts understood or another work hides the card
@@ -6995,7 +7076,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/tutorial.test.ts the welcome chain stays on one line
 - **W1156** The terminal box (`.pane`) shall have a 1 px solid border of `--term-edge`, a token that is `transparent` in `:root` and `[data-palette='grafito']` and a visible colour in `[data-theme='dark']` and `[data-palette='grafito'][data-theme='dark']`. Ceiling: the rules are read from `styles.css`; the edge is seen in the dark photo.
   Proof: src/renderer/layout.test.ts the terminal box has its own edge in dark themes
-- **W1157** While the window is narrower than 1240 px, the centre column (`.body .col.center`) shall have a top padding of 34 px, so the 22 px «Libretto» tab (W522) sits in a strip of its own above the steps. Ceiling: the rule is read from `styles.css`; the layout is seen in the 900 px photo.
+- **W1157** While the window is narrower than 1240 px, the centre shall have no strip above its header, and the open panel shall start where the 48 px header ends. Ceiling: read from `styles.css`; seen in the 900 px photo.
   Proof: src/renderer/layout.test.ts the panel button sits in the header, over no strip of its own
 - **W1158** When «Cerrar trabajo…» opens its confirmation (W136), that confirmation shall be scrolled into view with `scrollIntoView({ block: 'nearest' })`.
   Proof: src/renderer/closework.test.ts the close confirmation scrolls into view
@@ -7238,9 +7319,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Answers in a short window (short-window-card, 23 dic 2026)
 
-- **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px` and the line of shortcuts (`.kbd-line`) shall be hidden; at 800 px or more, or with no card, neither shall change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
+- **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px`; at 800 px or more, or with no card, it shall not change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
   Proof: src/renderer/quickreplies.test.ts in a short window the terminal gives way to the card
-
 ### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
 
 - **W1436** Each «Todos» card shall be as tall as its content (`.ov-grid` with `align-items: start`), and its name (W1451) shall take one line, cut with an ellipsis when it does not fit, with the whole name and the branch as its `title`. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures the cards at 1440×900 and 960×700.
@@ -7293,9 +7373,57 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts a folder opens as a project from the sidebar
 - **W1459** While 8 works or more are not merged, the sidebar shall show a field «Filter tasks» that leaves the rows whose name, branch or repo contains its text whatever the case, only the groups that hold one, unfolded, and «Nothing with that name» when none does; ⌘1–9 shall keep the unfiltered order; below 8 it shall show no field. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a long list can be filtered
-- **W1460** When the panel button is pressed at 1240 px or more, or in focus mode at that width, the Libretto panel shall leave the grid and the tab order and the centre take its room, or come back, remembered as any folded section (W28, id `panel`). Ceiling: one test holds a case per clause; the room is measured in the real window.
+- **W1460** When the panel button is pressed at 1240 px or more, or in focus mode at that width, the Libretto panel shall leave the grid and the tab order and the centre take its room, or come back, remembered as any folded section (W28, id `panel`); ⌘J shall land on the panel's first tab. Ceiling: one test holds a case per clause; the room is measured in the real window.
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
 - **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; asked while the sidebar is away, it shall show when it is back.
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
 - **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
   Proof: src/renderer/projects.test.ts the close button never moves a row
+
+### The conversation in a chat (agent-chat, 24 dic 2026)
+
+- **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall hold at most 4 MB of file at a time and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
+  Proof: src/main/chat.test.ts a conversation is read from its end
+- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
+  Proof: src/main/chat.test.ts only what was said and done becomes messages
+- **W1464** Where a person's text holds a `<command-name>` tag and starts with `<command-name>` or `<command-message>`, main shall give it as `person` with the command and its arguments as they were typed, as the exception to W1463's tags.
+  Proof: src/main/chat.test.ts a command reads as it was typed
+- **W1465** When the window asks for what is before a page, main shall answer the page that ends right before it, with no message repeated nor lost between pages and each tool's error known even when its result is in the later page; a `did` longer than 4 MB of file may be split at that point; a cursor of another file shall answer an empty page with nothing before it.
+  Proof: src/main/chat.test.ts older pages join without gaps
+- **W1466** While a window follows a work, main shall send it the messages that its transcript gained, within 1 second of the write, reading only the new bytes, a growing `did` sent again under its id; following another work, or none, shall stop the previous one; and if the most recently written transcript is another file, or the same path is a new file or a shorter one, then main shall send that file's last page (W1462) in place of the conversation.
+  Proof: src/main/chat.test.ts new lines arrive by themselves
+- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one closed line that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
+  Proof: src/renderer/chat.test.ts the centre shows the conversation
+- **W1468** While the end of the conversation is on screen, a new message shall keep the end on screen; while the person has scrolled up, the view shall not move and a button «New messages» shall appear, which goes to the end.
+  Proof: src/renderer/chat.test.ts reading further up is not interrupted
+- **W1469** When the person reaches the top and `more` is true, the older page shall be added above with the message being read kept in place; «Show earlier messages» shall do the same by keyboard.
+  Proof: src/renderer/chat.test.ts earlier messages come on asking
+- **W1470** The work's header shall have a «Chat» and «Terminal» switch, «Chat» at first, whose choice is kept across works and restarts; the terminal shall attach only while it is chosen, and in the chat the strip for the question, permission or approval (W76) and the composer (W204) shall show as they do with the terminal.
+  Proof: src/renderer/chat.test.ts the terminal is one press away
+- **W1471** While the agent is working, the end of the chat shall say what it is doing with its latest activity line, and nothing while it is not.
+  Proof: src/renderer/chat.test.ts the chat says what is being done now
+- **W1472** Agent text shall be drawn with headings, bold, italics, inline code, fenced code with a «Copy» button, lists, quotes, tables, rules and links; anything else, HTML included, shall show as the text it is; only `http:` and `https:` links shall be links, opened by a press in the person's browser through main, which shall refuse any other scheme, and an image shall show as a link with its name.
+  Proof: src/renderer/markdown.test.ts agent text is formatted and never becomes HTML
+- **W1473** If the conversation is empty, then the chat shall say «Nothing said yet»; if the transcript named is missing or cannot be opened, or has complete lines and none of them is a JSON object with a text `type`, then the chat shall say that it cannot read it and that the agent is not affected, and offer «Open the terminal» and «Try again», with the detail folded.
+  Proof: src/renderer/chat.test.ts an empty or unreadable conversation says so
+- **W1474** When the person sends from the composer, their text shall show at once at the end of the chat as «Sending…» and give way to the first new `person` message with the same text, spaces at the ends apart; if the send fails it shall go, the text staying in the box (W204), and after 10 seconds with no such message it shall lose «Sending…» and stay as sent, all of it the same after changing work or view; only a message said after it was sent can be it, and it shall go when everything on screen is newer and there are earlier messages to ask for.
+  Proof: src/renderer/chat.test.ts what I send shows at once
+- **W1475** While a work that is not stopped is selected, the centre shall show under the message box «Context {n} %» with its bar when there is a reading (W912), in W914's «full» colour from 90 %, and a «Compact» button that does what W913 says, disabled while the agent is working with «when its turn ends» beside it and while main answers, a refusal showing there as W915 says.
+  Proof: src/renderer/chat.test.ts compacting is always at hand
+- **W1476** While the window is under 760 px high and the chat shows, the centre shall hide the line of shared criterion ids, so that at 900x600 the conversation has at least 200 px. Ceiling: jsdom has no layout; the test reads the rules and the heights are measured in the real app.
+  Proof: src/renderer/chat.test.ts a short window gives its room to the conversation
+
+### The new look (new-look, 24 dic 2026)
+
+- **W1482** The rail shall be 52 px wide and draw each screen as an icon whose button keeps the screen's name as its accessible name and as its `title`.
+  Proof: src/renderer/look.test.ts the rail shows icons that keep their names
+- **W1483** While the window is at least 1240 px wide and a screen other than Trabajo is open, the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses.
+  Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
+- **W1491** While the sidebar is beside Ajustes, it shall show every list of repos Ajustes shows, so one added or removed there is added or removed beside it.
+  Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
+- **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
+  Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
+- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is no text but spaces, while it is being sent and while the work is stopped (W204). One test holds every clause.
+  Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
+- **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
+  Proof: src/renderer/radar.test.ts clashes are told in the work header

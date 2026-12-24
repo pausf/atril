@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`project-sidebar` (W1450): tasks by project
+`new-look` (W1482): the whole app in its new look
 
 ## Next
 

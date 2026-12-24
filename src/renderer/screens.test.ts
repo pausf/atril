@@ -42,6 +42,11 @@ describe('one screen header', () => {
     expect(h.querySelector('h1 button')).toBeNull()
     expect(actions(h as HTMLElement)).toEqual(['Actualizar', 'Nueva tarea'])
     expect(h.querySelector('p.lead')!.textContent).toBe('Lo tuyo.')
+    // Cut to one line: the whole text is in its title, unless it is not text.
+    expect(h.querySelector('p.lead')!.getAttribute('title')).toBe('Lo tuyo.')
+    cleanup()
+    const rich = render(createElement(ScreenHeader, { title: 'QA', lead: createElement('b', null, 'Tuyo') })).container.querySelector('p.lead')!
+    expect([rich.textContent, rich.getAttribute('title')]).toEqual(['Tuyo', null])
     cleanup()
 
     const bare = render(createElement(ScreenHeader, { title: 'QA' })).container.querySelector('header.screen-head')!
