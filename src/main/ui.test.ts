@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from './test-helpers'
@@ -31,6 +31,39 @@ describe('ui store', () => {
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), '{nope')
     expect((await readUi()).theme).toBe('auto')
   })
+  it('saved requests merge by name and an empty one goes', async () => {
+    await patchUi({ theme: 'dark', asks: { Revisar: 'Mira {{fichero}}' } })
+    await Promise.all([patchUi({ asks: { Subir: 'Sube la rama' } }), patchUi({ asks: { Otra: 'x' } })])
+    expect(await readUi()).toMatchObject({ theme: 'dark', asks: { Revisar: 'Mira {{fichero}}', Subir: 'Sube la rama', Otra: 'x' } })
+    await patchUi({ asks: { Revisar: 'Otro texto', Subir: '', Otra: '' } })
+    await patchUi({ asks: { '': 'x', ' a': 'x', largo: 'y'.repeat(4001), ['n'.repeat(61)]: 'x', num: 3 } })
+    // Too long to keep is not a way to delete.
+    await patchUi({ asks: { Revisar: 'y'.repeat(4001) } })
+    expect((await readUi()).asks).toEqual({ Revisar: 'Otro texto' })
+    await patchUi({ asks: { ['n'.repeat(60)]: 'y'.repeat(4000), Revisar: '' } })
+    await patchUi({ theme: 'light' })
+    expect(Object.entries((await readUi()).asks!).map(([k, v]) => [k.length, v.length])).toEqual([[60, 4000]])
+    await patchUi({ asks: { ['n'.repeat(60)]: '' } })
+    expect((await readUi()).asks).toBeUndefined()
+  })
+
+  it('a damaged file is kept before it is written over', async () => {
+    const home = process.env['ATRIL_HOME']!
+    await patchUi({ theme: 'dark' })
+    expect(readdirSync(home)).toEqual(['ui.json'])
+    writeFileSync(join(home, 'ui.json'), '{"asks": {"a": "b"')
+    await patchUi({ theme: 'light' })
+    const kept = readdirSync(home).filter((f) => /^ui\.damaged-\d+\.json$/.test(f))
+    expect(kept).toHaveLength(1)
+    expect(readFileSync(join(home, kept[0]!), 'utf8')).toBe('{"asks": {"a": "b"')
+    expect((await readUi()).theme).toBe('light')
+    // There and not readable: nothing is written.
+    process.env['ATRIL_HOME'] = tmp()
+    mkdirSync(join(process.env['ATRIL_HOME'], 'ui.json'))
+    await expect(patchUi({ theme: 'dark' })).rejects.toThrow('EISDIR')
+    expect(readdirSync(process.env['ATRIL_HOME'])).toEqual(['ui.json'])
+  })
+
   it('remembers each branch-size threshold left as it is, per work', async () => {
     // F25: «Dejarla así» stores the threshold per workspace; patches merge key by key; nonsense is dropped.
     await patchUi({ bigDismissed: { aaaaaaa1: 1 } })

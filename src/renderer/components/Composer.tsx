@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useT } from '../ui'
+import { SavedAsks } from '../asks/SavedAsks'
 import { composerId } from './AgentCard'
 import { Icon } from './Icon'
 import { ReplyProblem } from './Problem'
@@ -70,6 +71,7 @@ export function Composer({ workspaceId, stopped, tools, onSending }: { workspace
           onKeyDown={onKey}
         />
         <div className="composer-tools">
+          <SavedAsks text={text} disabled={stopped} onText={setText} box={() => box.current} />
           {tools}
           <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || busy || text.trim() === ''}>
             <Icon name="send" size={16} />

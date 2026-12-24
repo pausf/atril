@@ -7,6 +7,7 @@ import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../compone
 import { useT } from '../ui'
 import { slugBranch } from './branch'
 import { ModePicker } from './ModePicker'
+import { SavedAsks } from '../asks/SavedAsks'
 import { answers, Refine, withAnswers, type Asked } from './Refine'
 import { suggest, type Suggestion } from './suggest'
 import { SuggestLine } from './SuggestLine'
@@ -145,6 +146,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         <div className="f stack">
           <label htmlFor="own-text">{textOptional ? t('What needs doing? (optional)') : t('What needs doing?')}</label>
           <textarea id="own-text" rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Add a laboratory filter to the list…')} />
+          <SavedAsks text={text} onText={setText} box={() => dialog.current?.querySelector('textarea') ?? null} />
         </div>
 
         {!blank && <Refine startOpen={seed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
@@ -222,7 +224,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         )}
         {tooLong && (
           <div className="bad" role="alert">
-            {t('With the answers it goes over 2000 characters: shorten something.')}
+            {pairs.length > 0 ? t('With the answers it goes over 2000 characters: shorten something.') : t('It goes over 2000 characters: shorten something.')}
           </div>
         )}
         {error && (
