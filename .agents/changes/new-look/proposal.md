@@ -3,7 +3,6 @@
 Tracker: none
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
-Queued: 2026-12-24
 
 ## The ask
 
@@ -115,9 +114,12 @@ Unit and slow suites, the drive over the eight screens in both themes, and photo
 
 ## Checklist
 
-- [ ] frame, rail and the projects beside every screen · Closes: W1482, W1483, W1484, W1491
-- [ ] work header, notes, message box and steps · Closes: W1485, W1492, W822, W112, W1460, W1476, F13, W521, W522, W523, W524, W1157, W893, W1435, F29
-- [ ] the other screens' header and column · Closes: W782
+- [x] frame, rail and the projects beside every screen · Closes: W1482, W1483, W1484, W1491
+  Evidence: `pnpm check` all green on 550c26f3; the eight screens driven in the real app at 1440 and 900 px, dark, no overflow and no console error · Mutation: App.tsx 96.7% (29/30, floor 80), its survivor is in the allowlist; Rail.tsx 100% (6/6), Tour.tsx 100% (6/6)
+- [x] work header, notes, message box and steps · Closes: W1485, W1492, W822, W112, W1460, W1476, F13, W521, W522, W523, W524, W1157, W893, W1435, F29
+  Evidence: the same check; the work screen driven at 1440 and 900 px in both themes · Mutation: Workspace.tsx 100% (55/55), Steps.tsx 100% (74/74), Composer.tsx 100% (12/12), FlowPanel.tsx 100% (7/7), PanelButton.tsx 100% (3/3), StateLabel.tsx 100% (2/2)
+- [x] the other screens' header and column · Closes: W782
+  Evidence: the same check; the eight screens in light at 1440 px, only the first two of them in light at 900 · Mutation: ScreenHeader.tsx 100% (7/7), Ajustes.tsx and Repos.tsx 100% (1/1 each); src/main/index.ts 0% (0/16): the gate is red for it, its wiring has no unit test
 
 ## Review findings
 
