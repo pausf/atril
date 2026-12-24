@@ -57,6 +57,11 @@ export function due(when: When, since: number, now: number): boolean {
   return d.getTime() > since
 }
 
+/** AU7: a run of that automation that ended, and was not skipped. */
+const ofThe = (id: string) => (r: AutomationRun): boolean => r.automationId === id && r.state !== 'skipped' && r.state !== 'running'
+/** The forges answer in no fixed order. */
+const same = (lines: string[]): string => [...lines].sort().join('\n')
+
 interface Deps {
   repos: () => Promise<string[]>
   /** The two free checks. */
@@ -78,6 +83,11 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
   let queue: Promise<unknown> = Promise.resolve()
   const running = new Set<string>()
 
+  async function write(s: Stored): Promise<void> {
+    await mkdir(atrilHome(), { recursive: true })
+    await writeFile(`${file()}.tmp`, JSON.stringify(s, null, 2))
+    await rename(`${file()}.tmp`, file())
+  }
   async function load(): Promise<Stored> {
     const empty: Stored = { items: [], runs: [], limit: 50 }
     let raw: string
@@ -92,7 +102,12 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
       if (!Array.isArray(s.items) || !Array.isArray(s.runs)) throw new Error('not a list')
       // AU7: nothing runs before the file is read, so what says it does was cut by closing Atril.
       const runs = s.runs.map((r): AutomationRun => (r.state === 'running' ? { ...r, state: 'failed', lines: [t('Atril was closed while it ran.')] } : r))
-      return { items: s.items, runs, limit: LIMITS.includes(s.limit!) ? s.limit! : empty.limit }
+      const out = { items: s.items, runs, limit: LIMITS.includes(s.limit!) ? s.limit! : empty.limit }
+      const cut = runs.filter((r, i) => r !== s.runs![i])
+      // On disk before it is told, or the next Atril would tell it again.
+      if (cut.length > 0) await write(out)
+      cut.forEach(tell)
+      return out
     } catch {
       aside = `automations.damaged-${now()}.json`
       await rename(file(), join(atrilHome(), aside))
@@ -112,10 +127,9 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     const next = queue.then(async () => {
       const s = await read()
       const out = fn(s)
-      s.runs = s.runs.slice(0, KEEP)
-      await mkdir(atrilHome(), { recursive: true })
-      await writeFile(`${file()}.tmp`, JSON.stringify(s, null, 2))
-      await rename(`${file()}.tmp`, file())
+      // The last one of each that did something stays whatever its age: it is what the next is compared with.
+      s.runs = s.runs.filter((r, i) => i < KEEP || (s.items.some((a) => a.id === r.automationId) && s.runs.findIndex(ofThe(r.automationId)) === i))
+      await write(s)
       changed()
       return out
     })
@@ -159,10 +173,10 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
       const end = await outcome(a).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)] }))
       const done = { ...mine, ...end, ms: now() - at }
       const news = await change((s) => {
-        const before = s.runs.find((r) => r.automationId === a.id && r.id !== mine.id && r.state !== 'skipped')
+        const before = s.runs.find((r) => r.id !== mine.id && ofThe(a.id)(r))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
-        return before?.state !== done.state || before.lines.join('\n') !== done.lines.join('\n')
+        return before?.state !== done.state || same(before.lines) !== same(done.lines)
       })
       if (news && (done.state === 'found' || done.state === 'failed')) tell(done)
     } finally {

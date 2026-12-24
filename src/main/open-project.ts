@@ -66,6 +66,10 @@ interface Address {
   at: string
   host: string
   path: string
+  /** As it was pasted: not every forge takes `.git`. */
+  dot: '.git' | ''
+  /** `git@host:path`: from the home there, not from the root as in a URL. */
+  scp?: true
 }
 
 const SEGMENTS = /^[\w.~-]+(\/[\w.~-]+)+$/
@@ -73,8 +77,8 @@ const SEGMENTS = /^[\w.~-]+(\/[\w.~-]+)+$/
 /** W1545: the repo an address names, whatever page of it was copied; null when it is none. */
 export function addressOf(raw: string): Address | null {
   const scp = /^([\w.-]+)@([\w.-]+):(?!\/)(.+)$/.exec(raw.trim())
-  let a: Address
-  if (scp) a = { protocol: 'ssh', at: `${scp[1]}@${scp[2]}`, host: scp[2]!, path: scp[3]! }
+  let a: Omit<Address, 'dot'>
+  if (scp) a = { protocol: 'ssh', at: `${scp[1]}@${scp[2]}`, host: scp[2]!, path: scp[3]!, scp: true }
   else {
     const url = URL.canParse(raw.trim()) ? new URL(raw.trim()) : null
     if (!url?.hostname || url.password || !['https:', 'ssh:'].includes(url.protocol)) return null
@@ -85,41 +89,51 @@ export function addressOf(raw: string): Address | null {
   }
   let path = a.path.replace(/^\/+|\/+$/g, '')
   if (a.host === 'github.com') path = path.split('/').slice(0, 2).join('/')
-  path = path.split('/-/')[0]!.replace(/\.git$/, '')
+  path = path.split('/-/')[0]!
+  const dot = path.endsWith('.git') ? '.git' : ''
+  if (dot) path = path.slice(0, -4)
   if (!SEGMENTS.test(path) || path.split('/').some((s) => !validRepoName(s)) || !/^[a-z0-9][\w.-]*$/i.test(a.host) || a.at.startsWith('-')) return null
-  return { ...a, host: a.host.toLowerCase(), path }
+  return { ...a, host: a.host.toLowerCase(), path, dot }
 }
 
-const written = (a: Address): string => (a.protocol === 'https' ? `https://${a.at}/${a.path}.git` : `ssh://${a.at}/${a.path}.git`)
+const written = (a: Address): string => (a.scp ? `${a.at}:` : `${a.protocol}://${a.at}/`) + a.path + a.dot
 
 /** The other protocol of the same repo; a port is of one protocol only, so it is not carried over. */
-const other = (a: Address): Address => (a.protocol === 'https' ? { ...a, protocol: 'ssh', at: `git@${a.host}` } : { ...a, protocol: 'https', at: a.host })
+const other = (a: Address): Address => (a.protocol === 'https' ? { ...a, protocol: 'ssh', at: `git@${a.host}` } : { ...a, protocol: 'https', at: a.host, scp: undefined })
 
 const same = (a: Address, b: Address | null): boolean => b !== null && a.host === b.host && a.path.toLowerCase() === b.path.toLowerCase()
 
 async function originOf(path: string, run: Runner): Promise<Address | null> {
   const r = await run('git', ['-C', path, 'config', '--get', 'remote.origin.url'])
-  return r.code === 0 ? addressOf(r.stdout) : null
+  // Refused in what is pasted, a user is fine in what git already has.
+  return r.code === 0 ? addressOf(r.stdout.trim().replace(/^https:\/\/[^/@]*@/, 'https://')) : null
 }
+
+const byHand = (a: Address, dest: string): string => `git clone ${written(a)} '${dest.replace(/'/g, "'\\''")}'`
 
 /** W1546, W1547: the one there is, or a new one from the first address that lets the person in. */
 async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnswer> {
   for (const r of await readRepos()) if (same(a, await originOf(r.path, run))) return { id: r.id }
   const dest = join(folder, basename(a.path))
-  const command = `git clone ${written(a)} '${dest}'`
+  const command = byHand(a, dest)
   if (existsSync(dest)) {
     const top = await run('git', ['-C', dest, 'rev-parse', '--show-prefix'])
+    if (gitBroken(top)) return { error: t('git does not work on this Mac.'), detail: top.stderr.trim(), command }
     if (top.code !== 0 || top.stdout.trim() !== '' || !same(a, await originOf(dest, run))) return { error: t('The folder {detail} already exists and is not this repo: choose another place.', { detail: dest }), command }
   } else {
     await mkdir(folder, { recursive: true })
     // Hidden and with a name of its own: cut halfway, it is never taken for the repo.
     const half = await mkdtemp(join(folder, '.atril-clone-'))
+    const env = gitEnv()
+    // The key may be chosen there, and the variable would win over it.
+    const ssh = (await run('git', ['config', '--get', 'core.sshCommand'])).stdout.trim()
+    if (ssh) env['GIT_SSH_COMMAND'] = `${ssh} -o BatchMode=yes`
     const said: string[] = []
     let broken = false
     try {
       for (const url of [written(a), written(other(a))]) {
         // No timeout, which would leave half a repo: git ends by itself when nothing arrives.
-        const r = await run('git', ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=60', 'clone', '--', url, join(half, 'repo')], { env: gitEnv() })
+        const r = await run('git', ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=60', 'clone', '--', url, join(half, 'repo')], { env })
         if (r.code === 0) {
           said.length = 0
           await rename(join(half, 'repo'), dest)
@@ -138,8 +152,14 @@ async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnsw
 }
 
 export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, picked }: { run: Runner; store: SecretStore; picked: (folder: string) => boolean }): void {
-  const going = new Map<string, Promise<CloneAnswer>>()
-  ipc.handle('atril:open:places', async (): Promise<OpenPlaces> => ({ near: await near(), folder: await cloneFolder() }))
+  let going: { a: Address; dest: string; answer: Promise<CloneAnswer> }[] = []
+  const offered = new Set<string>()
+  const offer = async (): Promise<string> => {
+    const folder = await cloneFolder()
+    offered.add(folder)
+    return folder
+  }
+  ipc.handle('atril:open:places', async (): Promise<OpenPlaces> => ({ near: await near(), folder: await offer() }))
   ipc.handle('atril:open:repos', (_e, forge: unknown) => {
     const known = FORGES.find((f) => f === forge)
     return known ? forgeRepos(store, known) : { unconnected: true }
@@ -153,11 +173,18 @@ export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, pic
     const a = typeof address === 'string' ? addressOf(address) : null
     if (!a) return refused()
     // None: sent before the window was told where it goes.
-    const into = folder ?? (await cloneFolder())
-    if (typeof into !== 'string' || !(picked(into) || into === (await cloneFolder()))) return { error: t('Choose the folder where it goes.') }
-    const key = join(into, basename(a.path)).toLowerCase()
-    const now = going.get(key) ?? clone(a, into, run).finally(() => going.delete(key))
-    going.set(key, now)
-    return now
+    const into = folder ?? (await offer())
+    if (typeof into !== 'string' || !(picked(into) || offered.has(into))) return { error: t('Choose the folder where it goes.') }
+    const twin = going.find((g) => same(a, g.a))
+    if (twin) return twin.answer
+    const dest = join(into, basename(a.path))
+    // Another repo on its way to the same folder goes first; this one then finds the folder taken.
+    const before = going.filter((g) => g.dest.toLowerCase() === dest.toLowerCase()).map((g) => g.answer)
+    const answer = Promise.all(before)
+      .then(() => clone(a, into, run))
+      .catch((err: unknown): CloneAnswer => ({ error: t('I could not save {name} in {folder}.', { name: a.path, folder: into }), detail: err instanceof Error ? err.message : String(err), command: byHand(a, dest) }))
+      .finally(() => (going = going.filter((g) => g.answer !== answer)))
+    going.push({ a, dest, answer })
+    return answer
   })
 }
