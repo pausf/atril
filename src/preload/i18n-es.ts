@@ -547,7 +547,7 @@ export const ES: Record<string, string> = {
   '1 dependency has a serious hole ({file})': '1 dependencia tiene un fallo de seguridad grave ({file})',
   '{n} dependencies have a serious hole ({file})': '{n} dependencias tienen un fallo de seguridad grave ({file})',
   '{name} has been waiting for you since {when}': '{name} te espera desde el {when}',
-  '{name} stopped on {when}': '{name} se paró el {when}',
+  '{name} is stopped, with no sign since {when}': '{name} está parado y sin dar señales desde el {when}',
   'the commits of {name}': 'los commits de {name}',
   '{name} has commits only on this Mac': '{name} tiene commits que solo están en este Mac',
   'The folder {path} belongs to no work': 'La carpeta {path} no es de ningún trabajo',

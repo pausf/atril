@@ -1786,3 +1786,48 @@ Check: src/renderer/inbox/projects.test.tsx «the filters show the tasks of one 
 Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
+
+## 2026-12-24 · add-automations · 6→7
+Class: blocks · sometimes · sticks
+Two requests due at the same time each read the works, added their own and wrote: one agent ran in a work Atril did not list. A list in a file is changed by one function that takes turns, never read and written by each caller.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+The trust file's temp name was one per process, so two folders at once broke each other's write. A temp name is unique per write, and our own writes take turns.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+A check said «all fine» with no forge connected: an empty list was read as a list with nothing in it. Ask what was looked at before telling what was found.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+The same check ignored that the listing was cut at its cap. A capped list is a part not read.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+A run cut by closing Atril was kept as failed and told to nobody: the path that repairs a state on load skipped what the normal path does.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A shared history of 200 dropped the only run of what runs once a week, which was what the next was compared with. A cap on a history keeps what somebody still reads.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A text said «stopped on» with the time of the last sign, which is another moment. The words say what the number measures.
+Check: src/main/automations-checks.test.ts «what has been left halfway»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+Two runs of the same name in the same minute shared a branch. A name made from the time needs the grain of what can repeat.
+Check: src/main/automations-start.test.ts «each automation reaches its check or its work»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+The form kept a project that no longer exists while its select showed another: what is shown and what is sent came from two places.
+Check: src/renderer/automations/automations.test.tsx «an automation is made from a template and turned on»

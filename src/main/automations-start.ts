@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Automation, AutomationRun, Aviso, MrLists, UsageResult } from '../preload/api'
+import type { Automation, AutomationRun, Aviso, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
 import { remoteNaming, reposNaming } from './forge/openmr'
@@ -17,12 +17,19 @@ export function branchOf(name: string, now: number): string {
   const slug = name.normalize('NFD').toLowerCase().replace(/[^a-z0-9\s_-]/g, '').replace(/[\s_-]+/g, '-').slice(0, 40).replace(/^-|-$/g, '')
   const d = new Date(now)
   const two = (n: number): string => String(n).padStart(2, '0')
-  return `auto/${slug || 'x'}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`
+  return `auto/${slug || 'x'}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`
 }
 
 /** Its own words come second, so they can be neither a flag nor a command. */
 export const promptOf = (a: Pick<Automation, 'name' | 'text'>): string =>
   `${t('Atril started this by itself: it is the automation «{name}». Only read and report: change no files, and do not commit, push, merge or publish anything.', { name: a.name })}\n\n${a.text ?? ''}`
+
+/** ponytail: any host but github.com reads as GitLab, the only other forge Atril knows. */
+async function forgeOf(path: string, run: Runner): Promise<ForgeId | null> {
+  const lines = (await run('git', ['-C', path, 'remote', '-v'], { timeoutMs: 5000 })).stdout.split('\n').filter(Boolean)
+  const url = (lines.find((l) => l.startsWith('origin\t')) ?? lines[0])?.split(/\s+/)[1]
+  return url ? (/(^|[/@.])github\.com[:/]/.test(url) ? 'github' : 'gitlab') : null
+}
 
 interface Deps {
   run: Runner
@@ -38,7 +45,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     if (a.kind === 'repo') {
       const repo = (await readRepos()).find((r) => r.id === a.repoId)
       if (!repo) throw new Error(t('Its project is no longer in Atril.'))
-      return checkRepo(repo, { run, lists, isOf: async (project, url) => (await remoteNaming(run, repo.path, project, new URL(url).hostname)) !== undefined })
+      return checkRepo(repo, { run, lists, forge: () => forgeOf(repo.path, run), isOf: async (project, url) => (await remoteNaming(run, repo.path, project, new URL(url).hostname)) !== undefined })
     }
     const views = await listWorkspacesOrNone(run)
     return checkStuck(await readRecords(), {
@@ -51,12 +58,14 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
       }
     })
   }
+  // Two of the same name at the same time: a second each.
+  let last = 0
   const autos = createAutomations({
     repos: async () => (await readRepos()).map((r) => r.id),
     check,
     open: async (a) => {
       const { startWith } = await readUi()
-      const r = await openWorktree({ repoId: a.repoId!, branch: branchOf(a.name, Date.now()), agent: 'claude', worktree: true, title: a.name, prompt: promptOf(a), ...startWith }, run)
+      const r = await openWorktree({ repoId: a.repoId!, branch: branchOf(a.name, (last = Math.max(Date.now(), last + 1000))), agent: 'claude', worktree: true, title: a.name, prompt: promptOf(a), ...startWith }, run)
       return 'error' in r ? { error: r.error } : { id: r.workspace.id }
     },
     isOpen: async (id) => (await readRecords()).some((w) => w.id === id),

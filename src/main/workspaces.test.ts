@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentSpy, cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock, workThatMergedMain } from './test-helpers'
 import { closeQuiet, openWatchers } from './flow/quiet'
-import { flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
+import { changeRecords, flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
+import { trustFolder } from './trust'
 import { qaStatus } from './qa'
 import { run, type Runner } from './run'
 
@@ -665,6 +666,17 @@ describe('workspaces', () => {
     expect((await flowWorkspace(work.workspace.id, run))?.id).toBe(work.workspace.id)
     expect(await qaStatus(review.workspace.id, run)).toBeNull()
   }, 40000)
+  it('works opened at once are all kept', async () => {
+    const one = (n: number) => ({ id: `id${n}`, repoId: 'demo', branch: `b${n}`, mode: 'worktree' as const, path: '/p', baseCommit: 'x', agent: 'claude' as const, session: `s${n}`, paneId: '%1' })
+    await Promise.all([...Array.from({ length: 20 }, (_, n) => changeRecords((r) => [...r, one(n)])), changeRecords(() => { throw new Error('boom') }).catch(() => undefined), changeRecords((r) => [...r, one(20)])])
+    expect((await readRecords()).map((r) => r.id)).toEqual(Array.from({ length: 21 }, (_, n) => `id${n}`))
+    // Each folder trusted, over nobody's.
+    const config = join(home, 'claude-many.json')
+    const paths = Array.from({ length: 10 }, (_, n) => `/wt/${n}`)
+    expect(await Promise.all(paths.map((p) => trustFolder(p, config)))).toEqual(paths.map(() => true))
+    expect(Object.keys(JSON.parse(readFileSync(config, 'utf8')).projects)).toEqual(paths)
+    expect(readdirSync(home).filter((f) => f.endsWith('.tmp'))).toEqual([])
+  })
   it('a reader never sees a half-written workspaces file', async () => {
     // Watchers read workspaces.json while it is being written; a truncate-then-write showed them an empty file.
     const many = Array.from({ length: 3000 }, (_, n) => ({ id: `id${n}`, repoId: 'demo', branch: `b${n}`, mode: 'worktree' as const, path: '/p', baseCommit: 'x', agent: 'claude' as const, session: `s${n}`, paneId: '%1' }))

@@ -17,11 +17,11 @@ afterEach(() => {
 })
 
 it('a run reads the code of today and only reads', () => {
-  const at = new Date(2026, 0, 5, 9, 7).getTime()
-  expect(branchOf('Revisión diaria: ¡ya!', at)).toBe('auto/revision-diaria-ya-20260105-0907')
-  expect(branchOf('../x --force', at)).toBe('auto/x-force-20260105-0907')
-  expect(branchOf('日本', at)).toBe('auto/x-20260105-0907')
-  expect(branchOf('a'.repeat(39) + ' bcd', at)).toBe(`auto/${'a'.repeat(39)}-20260105-0907`)
+  const at = new Date(2026, 0, 5, 9, 7, 8).getTime()
+  expect(branchOf('Revisión diaria: ¡ya!', at)).toBe('auto/revision-diaria-ya-20260105-090708')
+  expect(branchOf('../x --force', at)).toBe('auto/x-force-20260105-090708')
+  expect(branchOf('日本', at)).toBe('auto/x-20260105-090708')
+  expect(branchOf('a'.repeat(39) + ' bcd', at)).toBe(`auto/${'a'.repeat(39)}-20260105-090708`)
   expect(promptOf({ name: 'Diaria', text: '/clear' })).toBe('Esto lo ha empezado Atril solo: es la automatización «Diaria». Solo lee e informa: no cambies ficheros ni hagas commit, push, merge ni publiques nada.\n\n/clear')
 })
 
@@ -67,23 +67,29 @@ it('each automation reaches its check or its work', async () => {
   await call('save', { name: 'Diaria', kind: 'ask', repoId: 'shop', when: { every: 'hour' }, text: 'Mira' })
   expect(await go(0)).toMatchObject({ state: 'found', lines: ['Mine: su CI está en rojo'] })
   // Its session is gone, and its last sign is five hours old.
-  expect((await go(1)).lines).toEqual([expect.stringMatching(/^feat\/x se paró el .+, \d\d:\d\d$/)])
+  expect((await go(1)).lines).toEqual([expect.stringMatching(/^feat\/x está parado y sin dar señales desde el .+, \d\d:\d\d$/)])
   expect((await get()).week).toBeNull()
   usage = { fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 12, resetsAt: null } }
   expect((await get()).week).toBe(12)
   // The folder is no repo here: what matters is that it was asked for, by its own branch.
   expect(await go(2)).toMatchObject({ state: 'failed' })
-  expect(calls.find((c) => c.includes('check-ref-format'))!.at(-1)).toMatch(/^auto\/diaria-\d{8}-\d{4}$/)
-  expect(told.map((r) => r.name)).toEqual(['Salud', 'Atascados', 'Diaria'])
+  expect(calls.find((c) => c.includes('check-ref-format'))!.at(-1)).toMatch(/^auto\/diaria-\d{8}-\d{6}$/)
+  // Another of the same name in the same moment has a branch of its own.
+  await call('save', { name: 'Diaria', kind: 'ask', repoId: 'shop', when: { every: 'hour' }, text: 'Otra' })
+  await Promise.all([2, 3].map(async (i) => call('run', (await get()).items[i]!.id)))
+  await vi.waitFor(async () => expect((await get()).runs.filter((r) => r.state === 'failed')).toHaveLength(3))
+  const branches = calls.filter((c) => c.includes('check-ref-format')).map((c) => c.at(-1))
+  expect(new Set(branches).size).toBe(3)
+  expect(told.map((r) => r.name)).toEqual(['Salud', 'Atascados', 'Diaria', 'Diaria'])
 
   // An event of its repo, and of no other; the rest of what a listing says is not one.
   const url = 'https://github.com/acme/shop/pull/1'
   autos.found([{ kind: 'comment', project: 'acme/shop', url }, { kind: 'ci', project: 'acme/api', url: 'https://github.com/acme/api/pull/1' }, { kind: 'ci', url }, { kind: 'ci', project: 'acme/shop', url }])
-  await vi.waitFor(async () => expect((await get()).runs).toHaveLength(4))
+  await vi.waitFor(async () => expect((await get()).runs).toHaveLength(6))
   expect((await get()).runs[0]!.name).toBe('Salud')
   // Its project was taken out of Atril.
   writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [] }))
   await vi.waitFor(async () => expect((await get()).runs[0]!.state).not.toBe('running'))
   expect(await go(0)).toMatchObject({ state: 'failed', lines: ['Su proyecto ya no está en Atril.'] })
-  expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).runs).toHaveLength(5)
+  expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).runs).toHaveLength(7)
 })

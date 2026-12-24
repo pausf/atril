@@ -88,6 +88,14 @@ export async function writeRecords(workspaces: WorkspaceRecord[]): Promise<void>
   await rename(temp, file)
 }
 
+let writing: Promise<unknown> = Promise.resolve()
+/** Reads, changes and writes in turn: two works opened at once must not lose one another's record. */
+export function changeRecords(next: (records: WorkspaceRecord[]) => WorkspaceRecord[]): Promise<void> {
+  const mine = writing.then(async () => writeRecords(next(await readRecords())))
+  writing = mine.catch(() => undefined)
+  return mine
+}
+
 /** W300, W302: origin's default branch after a fetch (or as last fetched); null without origin or any of its refs. */
 export async function defaultRef(path: string, run: Runner): Promise<{ ref: string; sha: string; fetched: boolean } | null> {
   if ((await run('git', ['-C', path, 'remote', 'get-url', 'origin'])).code !== 0) return null
@@ -128,7 +136,7 @@ async function setMerged(ids: Set<string>): Promise<void> {
   if (ids.size === 0) return
   const recs = await readRecords()
   if (!recs.some((r) => ids.has(r.id) && !r.merged)) return
-  await writeRecords(recs.map((r) => (ids.has(r.id) ? { ...r, merged: true as const } : r)))
+  await changeRecords((now) => now.map((r) => (ids.has(r.id) ? { ...r, merged: true as const } : r)))
 }
 
 /** W306: the work each added `merged` notice belongs to, by W187's match. */
@@ -421,7 +429,7 @@ export async function openWorktree(
     createdAt: Math.floor(Date.now() / 1000)
   }
   try {
-    await writeRecords([...(await readRecords()), record])
+    await changeRecords((recs) => [...recs, record])
   } catch (err) {
     // W146: a work Atril cannot list would run on unseen: everything this attempt made goes.
     if (auto) await unlink(autoMarker(id), { force: true })
@@ -450,7 +458,7 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
   if (rec.mode === 'review') {
     // W90: the folder is the person's own repo; ending the session is all there is to undo.
     await killSession(id, run)
-    await writeRecords(records.filter((r) => r.id !== id))
+    await changeRecords((recs) => recs.filter((r) => r.id !== id))
     await dropFiles(id)
     return { ok: true }
   }
@@ -483,7 +491,7 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
   const entry = await historyEntry(rec, run)
   const done = async (): Promise<RemoveResult> => {
     // Re-read: the removal takes seconds, and a work opened or marked meanwhile must keep its record.
-    await writeRecords((await readRecords()).filter((r) => r.id !== id))
+    await changeRecords((recs) => recs.filter((r) => r.id !== id))
     await dropFiles(id)
     await appendHistory(entry).catch(() => undefined)
     return { ok: true }
@@ -526,7 +534,7 @@ export async function forgetWorkspace(id: string, run: Runner = defaultRun): Pro
   const rec = records.find((r) => r.id === id)
   if (!rec) return { error: t('That work no longer exists') }
   await killSession(id, run)
-  await writeRecords(records.filter((r) => r.id !== id))
+  await changeRecords((recs) => recs.filter((r) => r.id !== id))
   await dropFiles(id)
   const repo = rec.mode === 'worktree' ? (await readRepos()).find((r) => r.id === rec.repoId) : undefined
   // prune only drops entries whose folder is gone, so the branch is free to open again.
@@ -580,7 +588,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
   }
   const updated: WorkspaceRecord = { ...without(rec, 'tuning'), paneId, openedAt: Math.max(Date.now(), (rec.openedAt ?? 0) + 1), ...(effort !== undefined && { effort }) }
   // Re-read: the list may have changed while tmux started.
-  await writeRecords((await readRecords()).map((r) => (r.id === id ? updated : r)))
+  await changeRecords((recs) => recs.map((r) => (r.id === id ? updated : r)))
   return { workspace: { ...updated, alive: true } }
 }
 

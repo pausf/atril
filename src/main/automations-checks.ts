@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, MrLists, WorkspaceRecord } from '../preload/api'
+import type { AgentState, ForgeId, MrLists, WorkspaceRecord } from '../preload/api'
 import { getLang, t } from './lang'
 import { atrilHome } from './paths'
 import type { Repo } from './repos'
@@ -55,10 +55,11 @@ async function audit({ cmd, args, count }: Audit, path: string, run: Runner): Pr
 }
 
 /** AU4: my MRs there that need a hand, and the dependencies with a serious hole. */
-export async function checkRepo(repo: Repo, d: { run: Runner; lists: () => Promise<MrLists | null>; isOf: (project: string, url: string) => Promise<boolean>; now?: number }): Promise<Findings> {
+export async function checkRepo(repo: Repo, d: { run: Runner; lists: () => Promise<MrLists | null>; isOf: (project: string, url: string) => Promise<boolean>; /** Where it is; null without a remote, so without MRs. */ forge: () => Promise<ForgeId | null>; now?: number }): Promise<Findings> {
   const out: Findings = { found: [], unread: [] }
-  const lists = await d.lists().catch(() => null)
-  if (!lists || lists.errors.length > 0) out.unread.push(t('your MRs'))
+  const [lists, forge] = await Promise.all([d.lists().catch(() => null), d.forge()])
+  // Not connected, or more than a listing brings: the ones not seen may be the red ones.
+  if (forge && (!lists?.connected.includes(forge) || lists.errors.length > 0 || lists.more.mine.includes(forge))) out.unread.push(t('your MRs'))
   for (const m of lists?.mine ?? []) {
     const moved = Date.parse(m.updatedAt)
     const why = [m.ci === 'fail' && t('its CI is red'), m.conflict && t('it has conflicts'), (d.now ?? Date.now()) - moved >= 3 * DAY && t('it has not moved since {day}', { day: day(moved) })].filter((w): w is string => typeof w === 'string')
@@ -91,7 +92,7 @@ export async function checkStuck(works: WorkspaceRecord[], d: { run: Runner; sta
     const s = await d.stateOf(w.session)
     if (s && now - s.at >= 4 * HOUR) {
       if (s.state === 'needs-you') out.found.push(t('{name} has been waiting for you since {when}', { name, when: moment(s.at) }))
-      if (s.state === 'stopped') out.found.push(t('{name} stopped on {when}', { name, when: moment(s.at) }))
+      if (s.state === 'stopped') out.found.push(t('{name} is stopped, with no sign since {when}', { name, when: moment(s.at) }))
     }
     // Its newest commit that no remote has.
     const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'])

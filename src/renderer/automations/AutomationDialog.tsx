@@ -24,7 +24,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
   const keys = useModalKeys(dialog, onClose)
   const [name, setName] = useState(from.name)
   const [text, setText] = useState(from.text ?? '')
-  const [repoId, setRepoId] = useState(from.repoId ?? repos[0]?.id ?? '')
+  const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id ?? '')
   const [kind, setKind] = useState(kindOf(from.when))
   const [at, setAt] = useState('at' in from.when ? from.when.at : 9)
   const [asking, setAsking] = useState(false)
