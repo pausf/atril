@@ -58,3 +58,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Workspace.tsx | ObjectLiteral | {} — what was sent before anything was sent: replaced whole on the first one, for its work; an equivalent mutant
 - src/renderer/components/Workspace.tsx | StringLiteral | "Stryker was here!" — the name of no work, which no work has; an equivalent mutant
 - src/renderer/components/Workspace.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, or what was sent to no work; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArrayDeclaration | [] — a dependency list whose functions never change; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ObjectLiteral | {} — what is heard before the first page, which sets it whole; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArithmeticOperator | was.n - 1 — a number that only has to be another one for the reader's line to be a new element; an equivalent mutant
+- src/renderer/chat/Chat.tsx | EqualityOperator | fresh.length >= 0 — with no agent message nothing is added to the set and no timer starts; an equivalent mutant
+- src/renderer/chat/Chat.tsx | StringLiteral | "" — a state that is `done` without coming from `working` has no line to take away; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | ConditionalExpression | false — a code block has no children to split and takes no class: the check only saves the visit; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | UpdateOperator | c.k-- — keys that only have to differ from each other; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | Regex | /(\S+)/ — split by the words instead of by the blanks, with both kept: the same pieces in the same order; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | Regex | /(\s)/ — each blank on its own, and the empty pieces between them draw nothing; an equivalent mutant
