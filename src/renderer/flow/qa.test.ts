@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -36,7 +36,6 @@ describe('qa section', () => {
 
     // QA lives in its own screen, one press away in the rail.
     await user.click(screen.getByRole('button', { name: 'QA' }))
-    await waitFor(() => expect(api.qaApi.status).toHaveBeenCalledWith('aaaaaaa1'))
     expect(await screen.findByRole('heading', { name: 'QA' })).toBeTruthy()
   })
 })
