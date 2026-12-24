@@ -3,15 +3,17 @@ import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, 
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
-import { PluginAddDialog } from './PluginAddDialog'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
+import { Phases, Tabs, type View } from './Room'
+import { missingPlugins, Shop } from './Shop'
 import { fullName, SkillRow } from './SkillRow'
 import { dropDraft, SkillDetail } from './SkillDetail'
 import { SkillLeaveDialog } from './SkillLeaveDialog'
 import { SkillNewDialog } from './SkillNewDialog'
 import { SkillWriteDialog } from './SkillWriteDialog'
 
+type Kind = 'all' | SkillItem['kind']
 type Filter = 'all' | 'on' | 'off' | 'idle' | 'clash'
 
 /** K5: what counts as loaded and what as off; `user-invocable-only` is neither. */
@@ -21,7 +23,7 @@ export const isOff = (i: SkillItem): boolean => i.state === 'off' || i.enabled =
 const byName = (a: SkillItem, b: SkillItem): number => fullName(a).localeCompare(fullName(b), undefined, { sensitivity: 'base' })
 
 /** K40: a group's header folds it; while the list is narrowed it is forced open and the header is disabled. */
-function SkillGroup({ label, title, count, open, narrowed, onFold, controls, children }: { label: string; title?: string; count: number; open: boolean; narrowed: boolean; onFold: () => void; controls?: ReactNode; children: ReactNode }) {
+function SkillGroup({ label, title, count, open, narrowed, onFold, controls, top, children }: { label: string; title?: string; count: number; open: boolean; narrowed: boolean; onFold: () => void; controls?: ReactNode; top?: ReactNode; children: ReactNode }) {
   return (
     <section className="skg" role="group" aria-label={label}>
       <div className="skgh">
@@ -31,6 +33,7 @@ function SkillGroup({ label, title, count, open, narrowed, onFold, controls, chi
         </button>
         {controls}
       </div>
+      {top}
       {open && children}
     </section>
   )
@@ -51,6 +54,8 @@ export function Skills() {
   const [data, setData] = useState<SkillsList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
+  const [view, setView] = useState<View>('have')
+  const [kind, setKind] = useState<Kind>('all')
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
   // K40: per visit; plugins and Atril start folded. Not reset on a repo pick.
@@ -63,12 +68,13 @@ export function Skills() {
   const [note, setNote] = useState<string | null>(null)
   const [fail, setFail] = useState<{ error: string; ref: SkillRef } | null>(null)
   const [pluginBusy, setPluginBusy] = useState(false)
-  const [adding, setAdding] = useState(false)
   const [pluginNote, setPluginNote] = useState<string | null>(null)
   const [pluginFail, setPluginFail] = useState<(PluginFailure & { req?: PluginRequest }) | null>(null)
   const [paths, setPaths] = useState<Record<string, string>>({})
-  // K33: what the CLI says is installed; null until it answers.
-  const [installed, setInstalled] = useState<PluginCatalog['installed'] | null>(null)
+  // K33: what the CLI says is installed and what it offers; null until it answers.
+  const [catalog, setCatalog] = useState<PluginCatalog | null>(null)
+  const [catalogFail, setCatalogFail] = useState<PluginFailure | null>(null)
+  const installed = catalog?.installed ?? null
   const [removing, setRemoving] = useState<{ plugin: string; scope: 'user' | 'local' } | null>(null)
   const [consent, setConsent] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -124,13 +130,18 @@ export function Skills() {
   const loadCatalog = useCallback(() => {
     if (repos === undefined) return
     const forRepo = repo
+    setCatalogFail(null)
     void window.atril.skills.catalog(repo).then(
-      (r) => forRepo === repoNow.current && 'catalog' in r && setInstalled(r.catalog.installed),
-      () => undefined
+      (r) => {
+        if (forRepo !== repoNow.current) return
+        if ('catalog' in r) setCatalog(r.catalog)
+        else setCatalogFail(r)
+      },
+      (e: unknown) => forRepo === repoNow.current && setCatalogFail({ error: String(e), code: 'failed' })
     )
   }, [repos, repo])
   useEffect(() => {
-    setInstalled(null)
+    setCatalog(null)
     loadCatalog()
   }, [loadCatalog])
 
@@ -162,8 +173,9 @@ export function Skills() {
       const d = await window.atril.skills.set(req)
       setData(d)
       const same = (a: SkillItem, b: SkillItem): boolean => a.origin === b.origin && a.kind === b.kind && a.name === b.name && a.plugin === b.plugin
-      const now = open && d.items.find((i) => same(i, open))
-      if (now) setOpen(now)
+      const shownNow = open && d.items.find((i) => same(i, open))
+      if (shownNow) setOpen(shownNow)
+      const now = d.items.find((i) => same(i, { ...i, ...ref } as SkillItem))
       const sharing = now ? d.items.filter((i) => i.name === now.name && !same(i, now) && i.writesTo === now.writesTo && (i.origin === 'personal' || i.origin === 'project')).length : 0
       const done = t('Done. New Claude Code sessions already load it this way.')
       setNote(sharing > 0 ? `${done} ${t('{n} more with the same name also change.', { n: sharing })}` : done)
@@ -186,7 +198,6 @@ export function Skills() {
       if (forRepo !== repoNow.current) return undefined
       if ('error' in r) {
         setPluginFail({ ...r, req })
-        setAdding(false)
         return undefined
       }
       return r
@@ -199,7 +210,6 @@ export function Skills() {
     const r = await pluginOp(() => window.atril.skills.plugin(req), req)
     if (!r) return
     setData(r.list)
-    setAdding(false)
     setPluginNote(action === 'install' ? t('Installed. New Claude Code sessions already load it.') : t('Done.'))
     loadCatalog()
   }
@@ -224,7 +234,7 @@ export function Skills() {
   const setPlugin = (plugin: string, enabled: boolean, file?: string): void =>
     ask({ plugin, enabled, repoId }, { origin: 'plugin', name: '', plugin, repoId }, file, `enabledPlugins.${plugin}`, String(enabled))
 
-  // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=skills-estado opens the first personal skill's detail, skills-editor the same in «Editar», skills-plugins opens «Añadir plugin», skills-uso the most used personal skill, for a photo.
+  // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=skills-estado opens the first personal skill's detail, skills-editor the same in «Editar», skills-plugins opens «Por instalar», skills-uso the most used personal skill, for a photo.
   useEffect(() => {
     if (!data) return
     void window.atril.snapshotView().then((v) => {
@@ -233,7 +243,7 @@ export function Skills() {
         const uses = (i: SkillItem): number => usage[i.name]?.days.reduce((a, n) => a + n, 0) ?? 0
         setOpen((prev) => prev ?? data.items.filter((i) => i.origin === 'personal').sort((a, b) => uses(b) - uses(a))[0] ?? null)
       }
-      if (v === 'skills-plugins') setAdding(true)
+      if (v === 'skills-plugins') setView('shop')
       if (v === 'skills-editor') {
         setAutoEdit(true)
         setOpen((prev) => prev ?? data.items.find((i) => i.origin === 'personal') ?? null)
@@ -268,12 +278,30 @@ export function Skills() {
   // K41: newest use first, then unused (shadowed counts as unused) by name; by name until the usage answers.
   const lastOf = (i: SkillItem): string => (i.shadowedBy ? '' : (useOf(i)?.last ?? ''))
   const order = (a: SkillItem, b: SkillItem): number => (sort === 'recent' && usage ? lastOf(b).localeCompare(lastOf(a)) : 0) || byName(a, b)
-  const shown = items.filter((i) => matches(i, q) && pass[filter](i)).sort(order)
+  const shown = items.filter((i) => matches(i, q) && pass[filter](i) && (kind === 'all' || i.kind === kind)).sort(order)
   const idle = items.filter(isIdle).length
   const active = items.filter(isActive)
   const tokens = Math.round(active.reduce((n, i) => n + i.name.length + (i.description ?? '').length + (i.whenToUse ?? '').length, 0) / 3.2)
   const repoName = repo ?? ''
-  const narrowed = q.trim() !== '' || filter !== 'all'
+  const narrowed = q.trim() !== '' || filter !== 'all' || kind !== 'all'
+
+  const show = (i: SkillItem, el: HTMLButtonElement): void => {
+    opener.current = el
+    if (i !== open) {
+      guard(() => {
+        setAutoEdit(false)
+        setNote(null)
+        setOpen(i)
+      })
+    }
+  }
+  const goTo = (v: View): void =>
+    guard(() => {
+      setOpen(null)
+      setNote(null)
+      setPluginNote(null)
+      setView(v)
+    })
 
   const rowsOf = (rows: SkillItem[], group: string) => (
     <ul className="skrows">
@@ -285,26 +313,20 @@ export function Skills() {
             id={`sk-${key}`}
             item={i}
             use={useOf(i)}
-            onOpen={(el) => {
-              opener.current = el
-              if (i !== open) {
-                guard(() => {
-                  setAutoEdit(false)
-                  setOpen(i)
-                })
-              }
-            }}
+            busy={busy}
+            onOpen={(el) => show(i, el)}
+            onSwitch={() => setState(i, i.state === 'off' ? 'on' : 'off')}
           />
         )
       })}
     </ul>
   )
   /** K40: forced open while narrowed (when it has rows), else its own fold; plugins and Atril start folded. */
-  const fold = (key: string, rows: SkillItem[], extra: { label: string; title?: string; controls?: ReactNode; footer?: ReactNode; empty?: ReactNode }) => {
+  const fold = (key: string, rows: SkillItem[], extra: { label: string; title?: string; controls?: ReactNode; top?: ReactNode; footer?: ReactNode; empty?: ReactNode }) => {
     if (narrowed && rows.length === 0) return null
     const isOpen = narrowed || !(folded[key] ?? (key.startsWith('plugin:') || key === 'atril'))
     return (
-      <SkillGroup key={key} label={extra.label} title={extra.title} count={rows.length} open={isOpen} narrowed={narrowed} controls={extra.controls} onFold={() => setFolded((f) => ({ ...f, [key]: isOpen }))}>
+      <SkillGroup key={key} label={extra.label} title={extra.title} count={rows.length} open={isOpen} narrowed={narrowed} controls={extra.controls} top={narrowed ? undefined : extra.top} onFold={() => setFolded((f) => ({ ...f, [key]: isOpen }))}>
         {rows.length === 0 && !narrowed ? extra.empty : rowsOf(rows, key)}
         {!narrowed && extra.footer}
       </SkillGroup>
@@ -314,7 +336,8 @@ export function Skills() {
   const onArrows = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     const rows = [...(list.current?.querySelectorAll<HTMLButtonElement>('button.skr') ?? [])]
-    const at = rows.indexOf(e.target as HTMLButtonElement)
+    // From a row's switch the arrows go on from its row (K47).
+    const at = rows.findIndex((b) => b === e.target || b.closest('li') === (e.target as Element).closest('li'))
     if (e.target === search.current) {
       if (e.key !== 'ArrowDown' || rows.length === 0) return
       e.preventDefault()
@@ -336,7 +359,7 @@ export function Skills() {
 
   return (
     <section className="tasks-screen skills" aria-label={t('Skills')}>
-      <ScreenHeader title={t('Skills')} count={items.length} lead={t('The skills and / commands your Claude Code has at hand in every workspace. Read from their folders, without spending quota.')} />
+      <ScreenHeader title={t('Skills and commands')} count={items.length} lead={t('The skills and / commands your Claude Code has at hand in every workspace. Read from their folders, without spending quota.')} />
       {data?.warnings.map((w) => (
         <p key={w} className="notice" role="note">
           {w}
@@ -357,32 +380,8 @@ export function Skills() {
       )}
 
       <div className="sk-bar">
-        <input ref={search} type="search" placeholder={t('Search by name or description…')} aria-label={t('Search by name or description…')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onArrows} />
-        <div className="seg" role="group" aria-label={t('Filter')}>
-          {(
-            [
-              ['all', t('All@@fem')],
-              ['on', t('On@@femPl')],
-              ['off', t('Off@@pl')]
-            ] as const
-          ).map(([f, label]) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="seg" role="group" aria-label={t('Order')}>
-          {(
-            [
-              ['recent', t('Recent')],
-              ['name', t('Name')]
-            ] as const
-          ).map(([o, label]) => (
-            <button key={o} type="button" aria-pressed={sort === o} onClick={() => setSort(o)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs view={view} have={items.length} shop={catalog && !catalogFail ? missingPlugins(catalog).length : null} onView={goTo} />
+        <input ref={search} type="search" placeholder={t('Search by name or by what it does')} aria-label={t('Search by name or by what it does')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onArrows} />
         {repos && repos.length > 0 && (
           <select aria-label={t('Project repo')} value={repoName} disabled={busy || saving || pluginBusy} onChange={(e) => {
               const v = e.target.value
@@ -397,8 +396,74 @@ export function Skills() {
           </select>
         )}
       </div>
+      {view === 'have' && (
+        <div className="sk-bar sk-sift">
+          <div className="seg" role="group" aria-label={t('Filter')}>
+            {(
+              [
+                ['all', t('All@@neuter')],
+                ['skill', t('Skills')],
+                ['command', t('Commands')]
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="seg" role="group" aria-label={t('Order')}>
+            {(
+              [
+                ['recent', t('Recent')],
+                ['name', t('Name')]
+              ] as const
+            ).map(([o, label]) => (
+              <button key={o} type="button" aria-pressed={sort === o} onClick={() => setSort(o)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-      <div className="sksum" role="group" aria-label={t('Summary')}>
+      {note && !open && (
+        <p className="notice" role="status">
+          {note}
+        </p>
+      )}
+      {pluginNote && (
+        <p className="notice" role="status">
+          {pluginNote}
+        </p>
+      )}
+      {pluginFail && (
+        <PluginProblem
+          what={t('I could not complete the plugin operation.')}
+          failure={pluginFail}
+          fix={pluginFail.req ? t('Do it in Terminal') : undefined}
+          onFix={() => pluginFail.req && void inTerminal(pluginFail.req)}
+          onClose={() => setPluginFail(null)}
+        />
+      )}
+
+      {view === 'shop' && (
+        <Shop
+          catalog={catalog}
+          failure={catalogFail}
+          q={q}
+          repo={repoId}
+          busy={pluginBusy}
+          onRetry={loadCatalog}
+          install={(p, scope) => void runPlugin('install', p, scope)}
+          addMarketplace={async (source) => {
+            const r = await pluginOp(() => window.atril.skills.marketplace({ source, repoId }))
+            if (!r || !('catalog' in r)) return false
+            setCatalog(r.catalog)
+            return true
+          }}
+        />
+      )}
+      {view === 'have' && <div className="sksum" role="group" aria-label={t('Summary')}>
         {(
           [
             ['on', t('On@@femPl'), active.length, <small key="s">{t('~{n} context tokens', { n: tokens.toLocaleString(locale) })}</small>],
@@ -413,9 +478,9 @@ export function Skills() {
             {small}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {data && narrowed && shown.length === 0 && (
+      {view === 'have' && data && narrowed && shown.length === 0 && (
         <div className="empty" role="status">
           {q.trim() ? (
             <>
@@ -429,6 +494,9 @@ export function Skills() {
                 }}
               >
                 {t('Clear the search')}
+              </button>{' '}
+              <button type="button" className="btn" onClick={() => goTo('shop')}>
+                {t('Search among the ones you do not have')}
               </button>
             </>
           ) : filter === 'on' ? (
@@ -437,13 +505,20 @@ export function Skills() {
             t('You have none unused.')
           ) : filter === 'clash' ? (
             t('You have no clashes.')
-          ) : (
+          ) : filter === 'off' ? (
             t('You have none off.')
+          ) : (
+            t('You have none.')
           )}
         </div>
       )}
-      {data && (
+      {view === 'have' && data && (
           <div ref={list} onKeyDown={onArrows}>
+            {fold('atril', of('atril'), {
+              label: t('Libretto'),
+              controls: <span className="where">{t('read-only')}</span>,
+              top: <Phases items={items} onOpen={show} />
+            })}
             {fold('personal', of('personal'), { label: t('Personal'), footer: newButton('personal') })}
             {repos &&
               repos.length > 0 &&
@@ -459,26 +534,6 @@ export function Skills() {
                 </p>
               </section>
             )}
-            <div className="skpl" role="group" aria-label={t('Plugins')}>
-              <b>{t('Plugins')}</b>
-              <button type="button" className="btn" disabled={pluginBusy} onClick={() => setAdding(true)}>
-                {t('Add plugin')}
-              </button>
-              {pluginNote && (
-                <p className="notice" role="status">
-                  {pluginNote}
-                </p>
-              )}
-              {pluginFail && (
-                <PluginProblem
-                  what={t('I could not complete the plugin operation.')}
-                  failure={pluginFail}
-                  fix={pluginFail.req ? t('Do it in Terminal') : undefined}
-                  onFix={() => pluginFail.req && void inTerminal(pluginFail.req)}
-                  onClose={() => setPluginFail(null)}
-                />
-              )}
-            </div>
             {plugins.map((p) => {
               const all = items.filter((i) => i.plugin === p)
               const on = all[0]?.enabled !== false
@@ -509,7 +564,6 @@ export function Skills() {
                 )
               })
             })}
-            {fold('atril', of('atril'), { label: t('Atril'), controls: <span className="where">{t('read-only')}</span> })}
           </div>
       )}
       {open && (
@@ -543,15 +597,6 @@ export function Skills() {
             setAutoEdit(true)
             if (made) setOpen(made)
           }}
-        />
-      )}
-      {adding && (
-        <PluginAddDialog
-          repo={repoId}
-          busy={pluginBusy}
-          install={(p, scope) => void runPlugin('install', p, scope)}
-          addMarketplace={(source) => pluginOp(() => window.atril.skills.marketplace({ source, repoId }))}
-          onNo={() => setAdding(false)}
         />
       )}
       {removing && (

@@ -8,7 +8,7 @@ export const stateLabel = (t: T, s: SkillState): string =>
   s === 'on' ? t('On@@fem') : s === 'name-only' ? t('Name only') : s === 'user-invocable-only' ? t('Only when you call it') : t('Off')
 
 export const originLabel = (t: T, i: SkillItem, repo: string): string =>
-  i.origin === 'personal' ? t('Personal') : i.origin === 'project' ? repo : i.origin === 'atril' ? t('Atril') : (i.plugin ?? '').split('@')[0]!
+  i.origin === 'personal' ? t('Personal') : i.origin === 'project' ? repo : i.origin === 'atril' ? t('Libretto') : (i.plugin ?? '').split('@')[0]!
 
 /** K37: undefined while the usage has not answered (say nothing), null when the name was not used. */
 export const lastUsed = (t: T, use: SkillUse | null): string => {
@@ -21,12 +21,17 @@ export function SkillRow({
   item,
   id,
   use,
-  onOpen
+  busy,
+  onOpen,
+  onSwitch
 }: {
   item: SkillItem
   id: string
   use?: SkillUse | null
+  busy: boolean
   onOpen: (el: HTMLButtonElement) => void
+  /** K47: turns one's own on or off from its row. */
+  onSwitch: () => void
 }) {
   const t = useT()
   const name = fullName(item)
@@ -47,6 +52,18 @@ export function SkillRow({
           {use !== undefined && !item.shadowedBy && <span className="skr-u">{lastUsed(t, use)}</span>}
         </span>
       </button>
+      {(item.origin === 'personal' || item.origin === 'project') && !item.shadowedBy && (
+        <button
+          type="button"
+          role="switch"
+          className="sw"
+          aria-checked={item.state !== 'off'}
+          aria-label={t('{name} on', { name })}
+          title={item.lockedBy && t('Fixed by {file}', { file: item.lockedBy })}
+          disabled={busy || item.lockedBy !== undefined}
+          onClick={onSwitch}
+        />
+      )}
     </li>
   )
 }

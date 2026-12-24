@@ -925,7 +925,8 @@ kbd {
   color: var(--sub);
   cursor: pointer;
 }
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg button[aria-selected='true'] {
   background: var(--card);
   color: var(--text);
   box-shadow: 0 1px 2px var(--shadow);
@@ -5876,6 +5877,10 @@ button.fx-bt {
   flex-wrap: wrap;
   margin: 4px 0 14px;
 }
+.sk-bar.sk-sift {
+  justify-content: space-between;
+  margin-top: -4px;
+}
 .sk-bar input[type='search'] {
   flex: 1;
   min-width: 200px;
@@ -5978,7 +5983,14 @@ button.fx-bt {
   padding: 0;
 }
 .skrows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
   border-bottom: 1px solid var(--line);
+}
+.skrows > li > :only-child {
+  grid-column: 1 / -1;
 }
 .skr {
   display: grid;
@@ -6030,18 +6042,6 @@ button.fx-bt {
 .skrows > li.off .skr,
 .skrows > li.off .skr > b {
   color: var(--sub);
-}
-.skpl {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 16px 0 6px;
-  font-size: 13px;
-}
-.skpl > .notice,
-.skpl > [role='alert'] {
-  flex-basis: 100%;
 }
 .skp-bar {
   display: flex;
@@ -6125,54 +6125,140 @@ button.fx-bt {
   align-items: center;
   font-size: 13px;
 }
-.skpa {
-  width: min(560px, 92vw);
-  max-height: 80vh;
-  overflow: auto;
+.skgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
 }
-.skpa > input[type='search'] {
+.skcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.skcard b {
+  font-size: 14px;
+}
+.skcard small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.skcard p {
+  display: -webkit-box;
+  margin: 6px 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.skcard > .btn,
+.skcard-scope {
+  margin-top: auto;
+}
+.skcard-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.skshop-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0;
+}
+.skshop-add h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+.skshop-add input {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+.skph {
+  margin: 8px 0 4px;
+}
+.skph ol {
+  display: flex;
+  margin: 0;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  list-style: none;
+}
+.skph li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.skph li + li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 50%;
   width: 100%;
-  margin-bottom: 10px;
+  height: 2px;
+  background: var(--ok);
 }
-.skpa h3 {
-  margin: 12px 0 6px;
+.skph li button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.skph li button:hover {
+  color: var(--text);
+}
+.skph li i {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--card);
+}
+.skph li button:disabled {
+  color: var(--you-text);
+  cursor: default;
+}
+.skph li button:disabled i {
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 2px var(--you-text),
+    0 0 0 3px var(--card);
+}
+.skph p {
+  margin: 6px 0;
   font-size: 12.5px;
   color: var(--sub);
 }
-.skpa ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.skpa li {
+.skph-bad {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
   align-items: center;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-}
-.skpa li .where {
-  flex: 1 1 200px;
-}
-.skpa-scope {
-  display: flex;
-  gap: 6px;
   flex-wrap: wrap;
+  gap: 4px 12px;
 }
-.skpa-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  align-items: center;
-}
-.skpa-add h3 {
-  flex: 1 0 100%;
-  margin: 14px 0 0;
-}
-.skpa-add input {
-  flex: 1 1 200px;
+.skph-bad p {
+  color: var(--text);
 }
 .skw-act {
   display: flex;

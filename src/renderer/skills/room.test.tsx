@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+import { createElement } from 'react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SkillItem, SkillsList } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme } from '../mockApi'
+
+const PHASES = ['find-work', 'write-spec', 'write-plan', 'write-tasks', 'build-and-check', 'review-work', 'present-work', 'record-work']
+const item = (name: string, origin: SkillItem['origin'], o: Partial<SkillItem> = {}): SkillItem => ({ name, kind: 'skill', origin, path: `/x/${origin}/${name}`, body: '', state: 'on', ...(origin === 'atril' && { plugin: 'libretto' }), ...o })
+const libretto = PHASES.map((n) => item(n, 'atril'))
+const repos = [{ id: 'shop-web', path: '/r/shop-web', mode: 'worktree' as const, reason: '', health: 'ok' as const }]
+const available = [{ pluginId: 'lint@acme', name: 'lint', marketplace: 'acme', description: 'Pasa el linter' }]
+
+beforeEach(() => mockSystemTheme(false))
+afterEach(cleanup)
+
+async function room(items: SkillItem[], over: object = {}) {
+  const api = mockApi({ repos, skills: { 'shop-web': { items, warnings: [] } } }, undefined, { skills: { catalog: vi.fn(async () => ({ catalog: { installed: [], available } })), ...over } })
+  const user = userEvent.setup()
+  render(createElement(App))
+  await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Skills/ }))
+  const s = await screen.findByRole('region', { name: 'Skills' })
+  await within(s).findByRole('tab', { name: `Instaladas ${items.length}` })
+  return { api, user, s }
+}
+
+describe('skills room', () => {
+  it('two views share one search', async () => {
+    let answer: (r: object) => void = () => undefined
+    const { user, s } = await room([item('uno', 'personal')], { catalog: vi.fn(() => new Promise((ok) => (answer = ok))), read: vi.fn(async () => 'texto') })
+    const tab = (name: string | RegExp): HTMLElement => within(s).getByRole('tab', { name })
+    const selected = (): string | undefined => within(s).getAllByRole('tab').find((x) => x.getAttribute('aria-selected') === 'true')?.textContent ?? undefined
+    expect(within(s).getByRole('heading', { level: 1 }).textContent).toContain('Skills y comandos')
+    // No number until the catalog answers.
+    expect(tab('Por instalar')).toBeTruthy()
+    answer({ catalog: { installed: [{ pluginId: 'ya@acme', scope: 'user' }], available: [...available, { pluginId: 'ya@acme', name: 'ya', marketplace: 'acme' }] } })
+    await waitFor(() => expect(tab('Por instalar 1')).toBeTruthy())
+    expect(selected()).toBe('Instaladas 1')
+
+    // The arrows move between them, with the focus.
+    tab(/Instaladas/).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(selected()).toBe('Por instalar 1')
+    expect(document.activeElement).toBe(tab(/Por instalar/))
+    expect(within(s).queryByRole('group', { name: 'Resumen' })).toBeNull()
+    await user.keyboard('{ArrowLeft}')
+    expect(selected()).toBe('Instaladas 1')
+
+    // Nothing of one's own: look among the others, with the same words.
+    const search = within(s).getByRole('searchbox') as HTMLInputElement
+    await user.type(search, 'linter')
+    await user.click(within(s).getByRole('button', { name: 'Buscar entre las que no tienes' }))
+    expect(selected()).toBe('Por instalar 1')
+    expect(search.value).toBe('linter')
+    expect(within(s).getByText('lint')).toBeTruthy()
+    await user.clear(search)
+
+    // A detail closes with the tab, asking first when it has text to lose.
+    await user.click(tab(/Instaladas/))
+    await user.click(within(s).getByRole('button', { name: '/uno' }))
+    await user.click(tab(/Por instalar/))
+    expect(screen.queryByRole('complementary', { name: '/uno' })).toBeNull()
+    await user.click(tab(/Instaladas/))
+    await user.click(within(s).getByRole('button', { name: '/uno' }))
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    await user.type(await screen.findByRole('textbox', { name: 'Texto de uno' }), 'x')
+    await user.click(tab(/Por instalar/))
+    expect(selected()).toBe('Instaladas 1')
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }))
+    expect(selected()).toBe('Por instalar 1')
+  })
+
+  it('the eight phases of Libretto are in their place or missing', async () => {
+    const { user, s } = await room([...libretto, item('evidence', 'atril'), item('uno', 'personal')])
+    const group = within(s).getByRole('group', { name: 'Libretto' })
+    const phases = (): HTMLButtonElement[] => within(within(group).getByRole('list', { name: 'Las fases de una tarea' })).getAllByRole('button') as HTMLButtonElement[]
+    expect(phases().map((b) => b.textContent)).toEqual(['Encontrar', 'Acordar', 'Planear', 'Repartir', 'Construir', 'Revisar', 'Presentar', 'Guardar'])
+    expect(group.textContent).toContain('Las 8 fases están en su sitio')
+    // In sight while the group is folded; unfolding adds every row.
+    expect(within(group).queryByRole('button', { name: '/libretto:evidence' })).toBeNull()
+    await user.click(phases()[1]!)
+    expect(screen.getByRole('complementary', { name: '/libretto:write-spec' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(phases()[1])
+    await user.click(within(group).getByRole('button', { expanded: false }))
+    expect(within(group).getAllByRole('button', { name: /^\/libretto:/ })).toHaveLength(9)
+
+    // One missing, one that cannot be read, and a skill of one's own with that name does not count.
+    cleanup()
+    const some = libretto.filter((i) => i.name !== 'write-plan').map((i) => (i.name === 'review-work' ? { ...i, broken: true as const } : i))
+    const two = await room([...some, item('write-plan', 'personal')])
+    const bad = within(two.s).getByRole('note')
+    expect(bad.textContent).toContain('Falta «Planear»: tus tareas se saltarían ese paso. Y 1 más.')
+    expect((within(two.s).getByRole('button', { name: 'Planear: falta' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(two.s).getByRole('button', { name: 'Revisar: falta' }) as HTMLButtonElement).disabled).toBe(true)
+    await two.user.click(within(bad).getByRole('button', { name: 'Descargar Atril' }))
+    expect(window.atril.chat.open).toHaveBeenCalledWith('https://github.com/pausf/atril/releases')
+    cleanup()
+    const none = await room([item('uno', 'personal')])
+    expect(within(none.s).getByRole('note').textContent).toContain('Falta «Encontrar»: tus tareas se saltarían ese paso. Y 7 más.')
+    cleanup()
+    const one = await room(libretto.slice(0, 7))
+    expect(within(one.s).getByRole('note').textContent).toMatch(/^Falta «Guardar»: tus tareas se saltarían ese paso\.Descargar/)
+  })
+
+  it("each row of one's own has its switch", async () => {
+    const items = [
+      item('uno', 'personal', { writesTo: '/h/settings.json' }),
+      item('dos', 'project', { state: 'off', writesTo: '/r/settings.local.json' }),
+      item('fija', 'personal', { lockedBy: '/etc/managed.json' }),
+      item('tapada', 'project', { shadowedBy: 'personal' }),
+      item('changelog', 'plugin', { plugin: 'release@acme' }),
+      ...libretto
+    ]
+    let done: (l: SkillsList) => void = () => undefined
+    const set = vi.fn(() => new Promise<SkillsList>((ok) => (done = ok)))
+    const { user, s } = await room(items, { set })
+    const sw = (n: string): HTMLButtonElement => within(s).getByRole('switch', { name: `/${n} activa` }) as HTMLButtonElement
+    expect(within(s).getAllByRole('switch', { name: /activa$/ }).filter((b) => b.getAttribute('aria-label')!.startsWith('/')).map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-checked')])).toEqual([['/fija activa', 'true'], ['/uno activa', 'true'], ['/dos activa', 'false']])
+    expect(sw('fija').disabled).toBe(true)
+    expect(sw('fija').title).toBe('Lo fija /etc/managed.json')
+
+    // The first write asks, like any other.
+    await user.click(sw('uno'))
+    expect(set).not.toHaveBeenCalled()
+    const dlg = screen.getByRole('dialog', { name: 'Atril va a cambiar tus ajustes de Claude Code' })
+    await user.click(within(dlg).getByRole('checkbox'))
+    await user.click(within(dlg).getByRole('button', { name: 'Cambiar' }))
+    expect(set).toHaveBeenLastCalledWith({ origin: 'personal', name: 'uno', repoId: 'shop-web', state: 'off' })
+    expect(sw('dos').disabled).toBe(true)
+    done({ items: items.map((i) => (i.name === 'uno' ? { ...i, state: 'off' as const } : i)), warnings: [] })
+    // It says so without opening anything.
+    expect((await within(s).findByText(/^Hecho\. Las sesiones nuevas/)).getAttribute('role')).toBe('status')
+    expect(screen.queryByRole('complementary', { name: '/uno' })).toBeNull()
+    expect(sw('uno').getAttribute('aria-checked')).toBe('false')
+    await user.click(sw('dos'))
+    expect(set).toHaveBeenLastCalledWith({ origin: 'project', name: 'dos', repoId: 'shop-web', state: 'on' })
+    done({ items, warnings: [] })
+    await waitFor(() => expect(sw('dos').disabled).toBe(false))
+
+    // What it said stays behind when the tab changes.
+    expect(within(s).getByText(/^Hecho/)).toBeTruthy()
+    await user.click(within(s).getByRole('tab', { name: /Por instalar/ }))
+    expect(within(s).queryByText(/^Hecho/)).toBeNull()
+    await user.click(within(s).getByRole('tab', { name: /Instaladas/ }))
+
+    // The arrows go from row to row, also from a switch.
+    sw('fija').disabled = false
+    sw('fija').focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(within(s).getByRole('button', { name: '/uno' }))
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(within(s).getByRole('button', { name: '/dos' }))
+  })
+})
