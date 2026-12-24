@@ -712,6 +712,7 @@ export const ES: Record<string, string> = {
   'The files are as they were in an earlier message.': 'Los ficheros están como en un mensaje anterior.',
   'Leave them like this': 'Dejarlos así',
   'What the files were like then is no longer kept.': 'Ya no se guarda cómo estaban los ficheros en ese momento.',
+  'The files are already being moved: wait a moment.': 'Los ficheros ya se están moviendo: espera un momento.',
   'The agent is working on these files: go back when it stops.': 'El agente está trabajando en estos ficheros: vuelve atrás cuando pare.',
   '«{file}» is in the way and git ignores it, so it would be lost. Move it somewhere else first.': '«{file}» está en medio y git lo ignora, así que se perdería. Muévelo antes a otro sitio.',
   'Git has something half done in this folder, such as a merge or a rebase. Finish it first, or ask the agent to.':

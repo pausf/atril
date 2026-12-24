@@ -59,7 +59,7 @@ files one by one (the code panel shows them).
 - A checkpoint belongs to the person's message closest in time, at most 10 s away: the transcript has no id in common with the hook's payload that is documented. Ceiling: a message whose checkpoint failed, sent within 10 s of another, can be given the other's. (assumed)
 - What a move leaves to undo is git's, not the window's: it outlives a change of screen and a restart, and holds the work's folder until the person undoes it or settles. (assumed)
 - Going back compares files, not history: after a pull or a change of branch it brings the old files over the new commits, as changes not committed, and the preview says which. (assumed)
-- Ceilings: what was staged and then edited over is not kept, only the file; a file marked `assume-unchanged` or `skip-worktree` counts as git has it; a repository inside the folder is not entered; a file ignored then and not now is removed, first in the preview, and comes back with «Undo»; the repo's filters (LFS, line endings) run as in any `git add`. (assumed)
+- Ceilings: what was staged and then edited over is not kept, only the file; a file marked `assume-unchanged` or `skip-worktree` counts as git has it; a repository inside the folder is not entered; a submodule stays where it is and is not listed; a merged work reads `done` whatever its agent does, so its buttons can wait until the chat is opened again; a message no person sent would retire «Undo» if Claude Code fired the hook for it; the repo's filters (LFS, line endings) run as in any `git add`. (assumed)
 
 ## Task breakdown
 
@@ -76,13 +76,16 @@ files one by one (the code panel shows them).
 - **W1539** When it is pressed, the app shall show under the message how many files would change, that the commits stay, and the first 8 by name — those removed first, then the changed, then those that come back — with «is removed», «changes» or «comes back» and «and {n} more», with «Go back» and «Cancel», changing nothing yet; with no difference, only «The files are already like this» and «Close». Escape shall cancel; closing it shall give the focus back to the button.
   Proof: src/renderer/chat/goback.test.tsx it says which files would change before touching any
   Proof: src/main/checkpoint.test.ts the preview names each file and what will happen to it
-- **W1540** When «Go back» is pressed, main shall first keep the files of now as `undo-<ms>` (when one is already pending, only if no name holds that same tree), then leave every file of the two trees as in the chosen one, new ones removed and removed ones back, take everything out of the index (as `git reset` does), and leave the branch, its commits and the files in neither tree as they were. While an `undo-` newer than the last message's checkpoint is left, the chat shall say at its end «The files are as they were in an earlier message», on whatever screen the person comes back from and after a restart, with «Undo», which goes back to the newest of them and spends it, and «Leave them like this», which drops them; and closing the work shall be refused, saying so, as with changes not committed (W10).
+- **W1540** When «Go back» is pressed, main shall first keep the files of now as `undo-<ms>` (when one is already pending, only if no name holds that same tree), then leave every file of the two trees as in the chosen one, new ones removed and removed ones back, take everything out of the index (as `git reset` does) but what is there in spite of being ignored, and leave the branch, its commits, the files in neither tree and those git ignored in the chosen moment as they were. While an `undo-` newer than the last message's checkpoint is left, the chat shall say at its end «The files are as they were in an earlier message», on whatever screen the person comes back from and after a restart, with «Undo», which goes back to the newest of them and spends it, and «Leave them like this», which drops them; and closing the work shall be refused, saying so, as with changes not committed (W10).
   Proof: src/main/checkpoint.test.ts going back leaves the files as they were and can be undone
   Proof: src/main/checkpoint.test.ts a folder whose place a file took comes back, and so does a name in other letters
+  Proof: src/main/checkpoint.test.ts what git ignored in either moment is neither moved nor lost
   Proof: src/renderer/chat/goback.test.tsx going back says so and can be undone
-- **W1541** If the agent is not at rest or Atril typed in it in the last 5 s, another move is under way, a merge, rebase, cherry-pick or revert or another git is, a file git ignores is where one has to come back, the folder's files are not those the preview was made from, or git refuses, then nothing shall change and the chat shall say why in words where it was asked, with «Try again», which looks again. If git stops halfway, the chat shall say that only some are back and «Undo» shall be there. If the checkpoint is not one of the work's own, main shall do nothing and answer that it is no longer kept.
+- **W1541** If the agent is not at rest or Atril typed in it in the last 5 s, another move is under way, a merge, rebase, cherry-pick or revert or another git is, a file git ignores, or a link, is where one has to come back or on its way, the folder's files are not those the preview was made from, or git refuses, then nothing shall change and the chat shall say why in words where it was asked, with «Try again», which looks again. If git stops halfway, or it cannot be known that it did not, the chat shall say that only some are back and «Undo» shall be there. What Atril has to say to the agent shall wait until the move ends. If the checkpoint is not one of the work's own, main shall do nothing and answer that it is no longer kept.
   Proof: src/main/checkpoint.test.ts what could lose something is refused and changes nothing
   Proof: src/main/checkpoint.test.ts a move cut short says so and can be undone
+  Proof: src/main/checkpoint.test.ts a file git took away and could not write again is kept
+  Proof: src/main/checkpoint.test.ts while the files move nobody speaks to the agent, and while someone does they do not move
   Proof: src/renderer/chat/goback.test.tsx a refusal is said where it was asked
 - **W1542** When the files of a work were moved by W1540, undoing included, and the person's next message fires `UserPromptSubmit`, the hook shall print `hookSpecificOutput` with `additionalContext` saying, in English, that the person moved the folder's files to another moment and that files must be read again before editing, once; no other event shall print it.
   Proof: src/main/checkpoint.test.ts the agent hears of it once with the next message
@@ -112,6 +115,9 @@ Node inside the hook, Electron main, React 19. `atril:back:list|look|go|settle` 
   and fails whole when one changed; then `git reset -q` on the real index. `look` gives the tree of now and `go` takes it back:
   if the folder's is another by then, it is refused.
 - **at rest**: `status.ts` exports one function built on `waitsForTune`, plus «no live pane» and «question in prose».
+- **what git ignored then**: a file that would be removed is first asked against the ignore rules of the tree gone to
+  (`check-ignore --no-index` over a temp folder with only its `.gitignore` files). If they ignore it, it was not kept for that
+  reason and not because it was not there: it is taken out of both sides and left alone.
 - The mark for W1542 is an empty file `$ATRIL_HOME/moved/<session>`, written after the move, removed by the hook that says it.
 - One move at a time per work: a second is refused while one is under way.
 
@@ -144,6 +150,20 @@ check taken out. Rollback: one revert; leftover references go with their worktre
 ### Complexity deliberately kept
 
 The throwaway index, against `git add` on the real one: the agent may have staged half a commit on purpose.
+
+## Review findings
+
+Cold work review, 24 Dec 2026: 13 of 13 proofs pass; nine findings, all fixed.
+
+1. blocks · sometimes · sticks: a move that failed after git took a file away was told as «none has changed» and dropped the only copy. Fixed: it is compared with the files of before.
+2. blocks · sometimes · sticks: «Undo» removed what git ignored by the rules of the other moment (`.env`, `node_modules`). Fixed: asked against those rules and left alone.
+3. should-fix · rare · sticks: an ignored link where a folder comes back was replaced. Fixed: every step of the path is looked at.
+4. should-fix · rare · sticks: a stop that could not be checked was told as a failure. Fixed: told as half done, with «Undo».
+5. should-fix · rare · sticks: Atril could type while the files moved. Fixed: the words wait, and a move waits for the words.
+6. should-fix · rare · sticks: after a file added in spite of being ignored, «Undo» was refused. Fixed: it stays in the index.
+7. should-fix · always · sticks: three clauses without a test. Fixed.
+8. nit · sometimes · sticks: a submodule was listed and never moved. Fixed: not listed.
+9. nit · rare · self-heals: with another move under way it blamed the agent. Fixed: its own words.
 
 ## Checklist
 

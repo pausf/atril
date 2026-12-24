@@ -6,11 +6,10 @@ import type { BackList, BackResult, WorkspaceView } from '../preload/api'
 import { t } from './lang'
 import { atrilHome } from './paths'
 import type { Runner } from './run'
-import { atRest } from './status'
+import { atRest, whileAtRest } from './status'
 import { flowWorkspace } from './workspaces'
 
 const NOTHING: BackList = { at: [], undo: null }
-const moving = new Set<string>()
 
 /** W1541: why it was refused, in words. */
 function refusal(why: 'none' | 'git' | 'moved' | 'failed' | 'half' | 'way', file = ''): string {
@@ -30,21 +29,18 @@ export function serveBack(ipc: Pick<IpcMain, 'handle'>, run: Runner): void {
       return ws?.mode === 'worktree' ? act(ws, typeof to === 'string' ? to : '', typeof seen === 'string' ? seen : '') : none()
     })
   const back = async (ws: WorkspaceView, to: string, seen?: string): Promise<BackResult> => {
-    if (moving.has(ws.id) || !(await atRest(ws, run, true))) return { error: t('The agent is working on these files: go back when it stops.') }
-    moving.add(ws.id)
-    try {
-      const r = await goBack(ws.path, run, to, seen)
+    const r = await whileAtRest(ws, run, async () => {
+      const r = await goBack(ws.path, run, to, seen).catch(() => ({ why: 'failed' as const }))
       const moved = seen !== undefined && ('files' in r ? r.files.length > 0 : r.why === 'half')
       if (moved) {
         await mkdir(join(atrilHome(), 'moved'), { recursive: true })
         await writeFile(join(atrilHome(), 'moved', ws.session), '')
       }
-      return 'files' in r ? r : { error: refusal(r.why, 'file' in r ? r.file : '') }
-    } catch {
-      return { error: refusal('failed') }
-    } finally {
-      moving.delete(ws.id)
-    }
+      return r
+    })
+    if (r === 'moving') return { error: t('The files are already being moved: wait a moment.') }
+    if (r === 'busy') return { error: t('The agent is working on these files: go back when it stops.') }
+    return 'files' in r ? r : { error: refusal(r.why, 'file' in r ? r.file : '') }
   }
   on<BackList>('list', () => NOTHING, async (ws) => {
     if (!(await atRest(ws, run))) return NOTHING

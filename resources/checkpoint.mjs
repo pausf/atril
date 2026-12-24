@@ -1,26 +1,29 @@
 // The files of a work as they were (W1537–W1541): git trees made with a throwaway index, used by the hook and by main.
 // `run` is main's Runner, or the hook's own: (cmd, args, { env, timeoutMs }) => { code, stdout, stderr }.
-import { copyFile, lstat, mkdtemp, readdir, rm, stat, utimes } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 
 /** `refs/worktree/` is each worktree's own: never a branch, and gone with its folder. */
 const REFS = 'refs/worktree/atril/'
 const KEEP = 100
 /** None of the repo's hooks runs for this. */
-const QUIET = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']
+const QUIET = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'submodule.recurse=false']
 /** What git leaves while something is half done. */
 const UNDERWAY = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply', 'index.lock']
 
 /** Git in `path`, by `end`; throws what it said when it fails. */
-const gitIn = (path, run, end, env = process.env) => async (...args) => {
+const gitIn = (path, run, end, env = process.env, input = undefined) => async (...args) => {
   const timeoutMs = end - Date.now()
   if (timeoutMs <= 0) throw new Error('git took too long')
-  const r = await run('git', [...QUIET, '-C', path, ...args], { env, timeoutMs })
-  if (r.code !== 0) throw new Error(r.stderr.trim() || `git ${args[0]}: ${r.code}`)
+  const r = await run('git', [...QUIET, '-C', path, ...args], { env, timeoutMs, input })
+  // `check-ignore` answers 1 when it ignores none of them.
+  if (r.code !== 0 && !(args[0] === 'check-ignore' && r.code === 1)) throw new Error(r.stderr.trim() || `git ${args[0]}: ${r.code}`)
   return r.stdout
 }
+const lines = (out) => out.split('\0').filter(Boolean)
+const nul = (paths) => paths.map((p) => `${p}\0`).join('')
 
 /** The folder's files as a tree, and git over the index that matches it; `drop` when done. */
 export async function snapshot(path, run, ms) {
@@ -41,7 +44,7 @@ export async function snapshot(path, run, ms) {
     }
     const git = gitIn(path, run, end, { ...process.env, GIT_INDEX_FILE: index })
     await git('add', '-A')
-    return { tree: (await git('write-tree')).trim(), git, drop }
+    return { tree: (await git('write-tree')).trim(), git, drop, index }
   } catch (e) {
     await drop()
     throw e
@@ -90,7 +93,7 @@ export async function settle(path, run) {
 
 /** What has to change for the files of `shot` to be those of `tree`. */
 async function changes(shot, tree) {
-  const out = (await shot.git('diff-tree', '-r', '--no-renames', '--name-status', '-z', shot.tree, tree)).split('\0')
+  const out = (await shot.git('diff-tree', '-r', '--no-renames', '--ignore-submodules=all', '--name-status', '-z', shot.tree, tree)).split('\0')
   const files = []
   for (let i = 0; i + 1 < out.length; i += 2) files.push({ path: out[i + 1], how: out[i] === 'A' ? 'back' : out[i] === 'D' ? 'gone' : 'changed' })
   // What is removed first: it is what the person would miss.
@@ -98,22 +101,83 @@ async function changes(shot, tree) {
   return files.sort((a, b) => order.indexOf(a.how) - order.indexOf(b.how))
 }
 
+/** Which of `paths` git ignores by the rules kept in `tree`, whatever those of now say. */
+async function ignoredIn(path, run, tree, paths) {
+  const end = Date.now() + ms
+  const git = gitIn(path, run, end)
+  const dir = await mkdtemp(join(tmpdir(), 'atril-rules-'))
+  try {
+    for (const f of lines(await git('ls-tree', '-r', '-z', '--name-only', tree))) {
+      if (!/(^|\/)\.gitignore$/.test(f)) continue
+      await mkdir(dirname(join(dir, f)), { recursive: true })
+      await writeFile(join(dir, f), await git('cat-file', 'blob', `${tree}:${f}`))
+    }
+    const env = { ...process.env, GIT_DIR: (await git('rev-parse', '--absolute-git-dir')).trim(), GIT_WORK_TREE: dir }
+    return lines(await gitIn(dir, run, end, env, nul(paths))('check-ignore', '--no-index', '-z', '--stdin'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+/** Takes out of `shot` what git ignored in `tree`: it was not kept there, so its absence does not mean it was not there. */
+async function spare(path, run, shot, tree) {
+  const gone = (await changes(shot, tree)).flatMap((f) => (f.how === 'gone' ? [f.path] : []))
+  const theirs = gone.length === 0 ? [] : await ignoredIn(path, run, tree, gone)
+  if (theirs.length === 0) return
+  await gitIn(path, run, Date.now() + ms, { ...process.env, GIT_INDEX_FILE: shot.index }, nul(theirs))('update-index', '--force-remove', '-z', '--stdin')
+  shot.tree = (await shot.git('write-tree')).trim()
+}
+
+/** What `tree` has that git ignores was added by force: out of the index, git would stop seeing it. */
+async function readd(path, run, tree) {
+  const end = Date.now() + ms
+  const added = lines(await gitIn(path, run, end)('diff-tree', '-r', '--no-renames', '--ignore-submodules=all', '--diff-filter=A', '--name-only', '-z', 'HEAD', tree))
+  if (added.length === 0) return
+  const forced = await gitIn(path, run, end, process.env, nul(added))('check-ignore', '--no-index', '-z', '--stdin')
+  if (forced) await gitIn(path, run, end, { ...process.env, GIT_LITERAL_PATHSPECS: '1' }, forced)('add', '-f', '--pathspec-from-file=-', '--pathspec-file-nul')
+}
+
 /** The first file git does not know that is where one has to come back: `read-tree` would write over it and say nothing. */
 async function inTheWay(path, files) {
   const going = new Set(files.filter((f) => f.how === 'gone').map((f) => f.path.toLowerCase()))
+  const folders = new Set()
+  /** What stands where `file` goes: itself, or something other than a folder further up, such as a link. */
+  const standing = async (file) => {
+    for (let i = file.indexOf('/'); ; i = file.indexOf('/', i + 1)) {
+      const part = i < 0 ? file : file.slice(0, i)
+      if (folders.has(part)) continue
+      // The same name in other letters, or a file whose place a folder takes: it goes first.
+      if (going.has(part.toLowerCase())) return null
+      const there = await lstat(join(path, part)).catch((e) => (e.code === 'ENOENT' ? null : e))
+      if (i < 0 || !there?.isDirectory?.()) return there && { part, there }
+      folders.add(part)
+    }
+  }
   for (const f of files) {
     if (f.how !== 'back') continue
-    const lower = f.path.toLowerCase()
-    // The same name in other letters, or a file whose place a folder takes: it goes first.
-    if (going.has(lower) || [...going].some((g) => lower.startsWith(`${g}/`))) continue
-    const there = await lstat(join(path, f.path)).catch((e) => (e.code === 'ENOENT' ? null : e))
+    const { part, there } = (await standing(f.path)) ?? {}
     if (!there) continue
+    if (part !== f.path) return part
     // A folder that empties makes room; anything else in it is git's to ignore and the person's to lose.
     const inside = there.isDirectory?.() ? await readdir(join(path, f.path), { recursive: true, withFileTypes: true }) : null
     if (inside?.every((e) => e.isDirectory() || going.has(relative(path, join(e.parentPath, e.name)).toLowerCase()))) continue
     return f.path
   }
   return null
+}
+
+/** Whether git got to any of `files`: to its new content, or no further than taking the old one away. */
+async function touched(path, run, was, tree, files) {
+  const after = await snapshot(path, run, ms)
+  try {
+    const now = new Map((await changes(after, was)).map((f) => [f.path, f.how]))
+    if (now.size === 0) return false
+    // Someone else's write is what makes git refuse whole: that file is there, and is neither the old one nor the new.
+    const left = new Set((await changes(after, tree)).map((f) => f.path))
+    return files.some((f) => now.has(f.path) && (!left.has(f.path) || now.get(f.path) === 'back'))
+  } finally {
+    await after.drop()
+  }
 }
 
 /**
@@ -130,6 +194,7 @@ export async function goBack(path, run, name, seen) {
   for (const m of marks) if (await lstat(resolve(path, m)).catch(() => null)) return { why: 'git' }
   const shot = await snapshot(path, run, ms)
   try {
+    await spare(path, run, shot, tree)
     const files = await changes(shot, tree)
     const way = await inTheWay(path, files)
     if (way) return { why: 'way', file: way }
@@ -144,17 +209,15 @@ export async function goBack(path, run, name, seen) {
       // It looks at every file before it moves any, and fails whole when one is not as in the snapshot.
       await shot.git('read-tree', '-m', '-u', shot.tree, tree)
     } catch {
-      const after = await snapshot(path, run, ms)
-      // Refused whole because someone wrote a file, or cut short: only the second leaves files already as in `tree`.
-      const left = new Set((await changes(after, tree)).map((f) => f.path))
-      await after.drop()
-      if (files.some((f) => !left.has(f.path))) return { why: 'half' }
+      // What was kept is dropped only once it is known that every file is still as it was.
+      if (await touched(path, run, shot.tree, tree, files).catch(() => true)) return { why: 'half' }
       if (keeps) await git('update-ref', '-d', REFS + mine)
       return { why: 'failed' }
     }
     // What was staged is no longer what is in the folder: the agent's next commit must not carry it.
     // The files are already in place: another git holding the index for a moment does not make this a failure.
     await git('reset', '-q').catch(() => git('reset', '-q')).catch(() => undefined)
+    await readd(path, run, tree).catch(() => undefined)
     if (name.startsWith(UNDO)) await git('update-ref', '-d', REFS + name)
     return { files, seen: shot.tree }
   } finally {

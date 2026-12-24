@@ -1752,3 +1752,27 @@ Class: should-fix · sometimes · sticks
 
 A reminder that replaces a question must not say less than the question did.
 Check: src/main/avisos.test.ts «one unread agent notice per workspace»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: blocks · sometimes · sticks
+
+«Nothing changed» was worked out from what was left to do, and a file git had already taken away still counted as left. Before dropping the only copy of something, compare with how it was, and when that cannot be known, keep it.
+Check: src/main/checkpoint.test.ts «a file git took away and could not write again is kept»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: blocks · sometimes · sticks
+
+A snapshot without the ignored files reads as «they were not there» once the ignore rules change. What a snapshot leaves out has to be asked with the rules it was made with.
+Check: src/main/checkpoint.test.ts «what git ignored in either moment is neither moved nor lost»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+
+Looking at whether a path is free followed the links on its way: `lstat` only spares the last step. Look at each one.
+Check: src/main/checkpoint.test.ts «what git ignored in either moment is neither moved nor lost»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+
+Two things that must not overlap were each checked before a wait and done after it. Say it first, then check: one of the two always sees the other.
+Check: src/main/checkpoint.test.ts «while the files move nobody speaks to the agent, and while someone does they do not move»

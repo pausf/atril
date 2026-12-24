@@ -1,6 +1,6 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { checkpoint, checkpoints, goBack } from '../../resources/checkpoint.mjs'
 import type { BackList, BackResult, WorkspaceView } from '../preload/api'
 import { home, hookCommand, kill, open, runHooks, say, setHook, SLEEP, until, useStatus } from '../../test/status-harness'
@@ -239,7 +239,7 @@ describe('checkpoints', () => {
     expect(read(ws, 'keep/data.db')).toBe('precious\n')
     rmSync(join(ws.path, 'keep'), { recursive: true })
     put(ws, 'keep', 'precious\n')
-    await same('1000', WAY)
+    await same('1000', WAY.replace('/data.db', ''))
     expect(read(ws, 'keep')).toBe('precious\n')
     rmSync(join(ws.path, 'keep'))
 
@@ -294,6 +294,11 @@ describe('checkpoints', () => {
     writeFileSync(join(home, 'state', `${ws.session}.json`), JSON.stringify({ state: 'needs-you', at: 1, kind: 'question', questions: [{ question: '¿Sigo?', header: '', options: [], multiSelect: false }] }))
     expect((await back.list(ws.id)).at).toEqual([1000])
     setHook(ws.session, 'working')
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    writeFileSync(join(home, 'paused', ws.session), '1')
+    expect((await back.list(ws.id)).at).toEqual([1000])
+    rmSync(join(home, 'paused', ws.session))
+    setHook(ws.session, 'working')
     kill(ws)
     await until(() => back.list(ws.id), (l) => l.at.length > 0)
     expect(await back.move(ws.id, '1000')).toHaveProperty('files')
@@ -319,6 +324,89 @@ describe('checkpoints', () => {
     rmSync(join(ws.path, 'sub/own.env'))
     expect(await back.move(ws.id, undo)).toHaveProperty('files')
     expect([read(ws, 'sub'), read(ws, 'name.txt')]).toEqual(['a file now\n', 'two\n'])
+  }, 60_000)
+
+  it('what git ignored in either moment is neither moved nor lost', async () => {
+    const ws = await work()
+    // Kept with the agent's own rules: one it stops ignoring, some it starts to, and one it added in spite of them.
+    put(ws, 'seen.env', 'KEY\n')
+    put(ws, 'forced.env', 'first\n')
+    git(ws.path, 'add', '-f', 'forced.env')
+    await checkpoint(ws.path, run, 1000)
+    put(ws, '.gitignore', 'node_modules/\nñ é.log\nforced.env\n')
+    put(ws, 'node_modules/x/i.js', 'lib\n')
+    put(ws, 'ñ é.log', 'log\n')
+    put(ws, 'forced.env', 'second\n')
+    put(ws, 'a.txt', 'agent\n')
+    const back = await api()
+    const all = (): (string | null)[] => ['seen.env', 'node_modules/x/i.js', 'ñ é.log', 'forced.env', 'a.txt'].map((f) => read(ws, f))
+    expect(await back.move(ws.id, '1000')).toMatchObject({ files: [{ path: '.gitignore' }, { path: 'a.txt' }, { path: 'forced.env', how: 'changed' }] })
+    expect(all()).toEqual(['KEY\n', 'lib\n', 'log\n', 'first\n', 'x'])
+    expect(await back.move(ws.id, (await back.list(ws.id)).undo)).toMatchObject({ files: { length: 3 } })
+    expect(all()).toEqual(['KEY\n', 'lib\n', 'log\n', 'second\n', 'agent\n'])
+
+    // A link git ignores, where a folder has to come back: nothing goes through it nor over it.
+    const other = join(home, 'elsewhere')
+    mkdirSync(other)
+    rmSync(join(ws.path, 'sub'), { recursive: true })
+    symlinkSync(other, join(ws.path, 'sub'))
+    put(ws, '.gitignore', 'sub\n*.env\n*.log\nnode_modules/\n')
+    expect(await back.move(ws.id, '1000')).toEqual({ error: '«sub» está en medio y git lo ignora, así que se perdería. Muévelo antes a otro sitio.' })
+    expect([lstatSync(join(ws.path, 'sub')).isSymbolicLink(), readdirSync(other)]).toEqual([true, []])
+  }, 60_000)
+
+  it('a file git took away and could not write again is kept', async () => {
+    const ws = await work()
+    put(ws, '.gitattributes', '*.bin filter=x\n')
+    git(ws.path, 'config', 'filter.x.clean', 'cat')
+    git(ws.path, 'config', 'filter.x.smudge', 'false')
+    git(ws.path, 'config', 'filter.x.required', 'true')
+    put(ws, 'f.bin', 'old\n')
+    await checkpoint(ws.path, run, 1000)
+    put(ws, 'f.bin', 'mine\n')
+    const back = await api()
+    const HALF = { error: 'Git se ha parado a medias y solo han vuelto algunos ficheros. «Deshacer» los deja todos como estaban.' }
+    expect(await back.move(ws.id, '1000')).toEqual(HALF)
+    const { undo } = await back.list(ws.id)
+    expect(git(ws.path, 'show', `refs/worktree/atril/${undo}:f.bin`)).toBe('mine\n')
+    expect(existsSync(join(home, 'moved', ws.session))).toBe(true)
+    git(ws.path, 'config', 'filter.x.smudge', 'cat')
+    expect(await back.move(ws.id, undo)).toHaveProperty('files')
+    expect(read(ws, 'f.bin')).toBe('mine\n')
+
+    // Not even known whether something moved: it is not said that nothing did.
+    const seen = await back.look(ws.id, '1000')
+    let broken = false
+    const failing: Runner = async (cmd, args, opts) => {
+      broken ||= args.includes('read-tree')
+      return broken ? { code: 1, stdout: '', stderr: 'No space left on device' } : run(cmd, args, opts)
+    }
+    expect(await goBack(ws.path, failing, '1000', 'seen' in seen ? seen.seen : '')).toEqual({ why: 'half' })
+    expect((await back.list(ws.id)).undo).not.toBeNull()
+  }, 60_000)
+
+  it('while the files move nobody speaks to the agent, and while someone does they do not move', async () => {
+    const ws = await work()
+    const { composeAgent, whileAtRest } = await import('./status')
+    let release = (): void => undefined
+    const slow = whileAtRest(ws, run, () => new Promise<string>((ok) => (release = () => ok('moved'))))
+    const back = await api()
+    expect(await back.look(ws.id, '1000')).toEqual({ error: 'Los ficheros ya se están moviendo: espera un momento.' })
+    let sent = false
+    const words = composeAgent(ws.id, 'hola', run).then((r) => ((sent = true), r))
+    await new Promise((ok) => setTimeout(ok, 300))
+    expect(sent).toBe(false)
+    const BUSY = { error: 'El agente está trabajando en estos ficheros: vuelve atrás cuando pare.' }
+    release()
+    expect(await slow).toBe('moved')
+    // Typed, or being typed: its hook has not said so yet.
+    expect(await back.look(ws.id, '1000')).toEqual(BUSY)
+    expect(await words).toEqual({ ok: true })
+    expect(await back.look(ws.id, '1000')).toEqual(BUSY)
+    const later = Date.now() + 5_100
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => later)
+    expect(await back.look(ws.id, '1000')).toEqual({ error: 'Ya no se guarda cómo estaban los ficheros en ese momento.' })
+    clock.mockRestore()
   }, 60_000)
 
   it('a change of the same size in the same moment is seen', async () => {
