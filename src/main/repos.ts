@@ -56,10 +56,20 @@ const writeRepos = async (repos: Repo[]): Promise<void> => writeState({ ...(awai
 
 export const rememberedRepos = async (): Promise<Record<string, string>> => (await readState()).jiraRepos
 
-export async function rememberRepo(key: string, repoId: string): Promise<void> {
-  const state = await readState()
-  await writeState({ ...state, jiraRepos: { ...state.jiraRepos, [key]: repoId } })
+let last: Promise<unknown> = Promise.resolve()
+/** Who changes the file reads it first: two at once, and the second would write over the first. */
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = last.then(job, job)
+  last = mine
+  return mine
 }
+const changing = <T>(job: () => Promise<T>): Promise<T | StateProblem> => inTurn(() => orProblem(job))
+
+export const rememberRepo = (key: string, repoId: string): Promise<void> =>
+  inTurn(async () => {
+    const state = await readState()
+    await writeState({ ...state, jiraRepos: { ...state.jiraRepos, [key]: repoId } })
+  })
 
 export async function detectMode(path: string, run: Runner): Promise<Detected> {
   const r = await run('git', ['-C', path, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
@@ -105,7 +115,7 @@ async function view(repo: Repo, run: Runner): Promise<RepoView> {
   return { ...repo, ...eff, health }
 }
 
-export const registerRepo = (path: string, run: Runner, opts: { id?: string } = {}): Promise<AddRepoResult> => orProblem(() => register(path, run, opts))
+export const registerRepo = (path: string, run: Runner, opts: { id?: string } = {}): Promise<AddRepoResult> => changing(() => register(path, run, opts))
 
 const badPath = (what: string, detail: string, fix: PathProblem['fix'] = 'pick'): PathProblem => ({ error: 'bad-path', what, detail, fix })
 
@@ -161,7 +171,7 @@ async function register(path: string, run: Runner, opts: { id?: string }): Promi
 }
 
 export const setOverride = async (id: string, mode: Mode | null): Promise<StateProblem | undefined> =>
-  orProblem(async () => {
+  changing(async () => {
     const repos = await readRepos()
     await writeRepos(
       repos.map((r) => {
@@ -182,7 +192,7 @@ const carryEntryOk = (f: unknown): f is string =>
   f.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..')
 
 export const setCarry = (id: string, files: unknown): Promise<RepoResult> =>
-  orProblem(async () => {
+  changing(async () => {
     if (!Array.isArray(files)) return { error: t('{entry} is not a file path inside the repo.', { entry: String(files) }) }
     if (files.length > MAX_CARRY) return { error: t('Up to 20 files.') }
     const bad = files.find((f) => !carryEntryOk(f))
@@ -219,7 +229,7 @@ export async function suggestCarry(id: string, run: Runner): Promise<string[] | 
 
 /** W157: only the entry goes; the folder, its branches and the Jira memory stay. */
 export const removeRepo = (id: string): Promise<RepoResult> =>
-  orProblem(async () => {
+  changing(async () => {
     const works = (await readStrict('workspaces')).workspaces
     const state = await readState()
     if (!state.repos.some((r) => r.id === id)) return { error: t('There is no repo “{id}”', { id }) }
@@ -232,7 +242,7 @@ export const removeRepo = (id: string): Promise<RepoResult> =>
 export async function relocateRepo(id: string, pick: () => Promise<string | null>, run: Runner): Promise<RepoResult | null> {
   const path = await pick()
   if (path === null) return null
-  return orProblem(async () => {
+  return changing(async () => {
     const top = await run('git', ['-C', path, 'rev-parse', '--show-toplevel'])
     if (top.code !== 0) return { error: t('That folder is not a git repository.') }
     const toplevel = top.stdout.trim()

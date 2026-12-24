@@ -63,11 +63,12 @@ clones; other forges' lists (their URL works); the talk without a task (`project
   Proof: src/main/open-project.test.ts the folders beside the projects are offered
 - **W1544** When the window asks for a forge's repos, main shall answer with the name, the date of the last change and the HTTPS and SSH addresses of the 100 latest the person is a member of there, in one request with the token only in its headers and no redirect followed; without a token, that it is not connected; when it fails, W150's sentence, its detail and its fix.
   Proof: src/main/open-project.test.ts the repos of a forge are listed
-- **W1545** When the window asks about an address or to clone it, main shall take `https://`, `ssh://` and `git@host:path` ones, cut to their repo, and answer its name; and refuse any other, an `https://` one with a user, one with a password, and to clone into a folder that is neither the last one picked nor the proposed one, before running anything; with none, the proposed one. Ceiling: one test holds a case per clause.
+- **W1545** When the window asks about an address or to clone it, main shall take `https://`, `ssh://` and `git@host:path` ones, cut to their repo, and answer its name; and refuse any other, an `https://` one with a user, one with a password, and to clone into a folder that was neither picked nor proposed since Atril opened, before running anything; with none, the proposed one. Ceiling: one test holds a case per clause.
   Proof: src/main/open-project.test.ts only the address of a repo is cloned
-- **W1546** When the address is taken, main shall answer with the registered repo that has the same origin, or with the folder of that name in the chosen one, once registered, if it has the same origin; and otherwise clone with the first address and, if it fails, with the other protocol's, take that name only once whole, making the chosen folder when it is not there, and register it; asked twice at once, clone once. Ceiling: one test holds a case per clause.
+- **W1546** When the address is taken, main shall answer with the registered repo that has the same origin, or with the folder of that name in the chosen one, once registered, if it has the same origin; and otherwise clone with the first address and, if it fails, with the other protocol's, take that name only once whole, making the chosen folder when it is not there, and register it; asked twice at once, clone once; and two repos wanting one folder, one after the other. The address goes to git as it was pasted. Ceiling: one test holds a case per clause.
   Proof: src/main/open-project.test.ts a repo is cloned once and opened
-- **W1547** If the folder of that name is anything else, both addresses fail, or git does not work, then main shall answer what happened, git's words as detail and the command to do it by hand, and leave the folder and the list of repos as they were; if it cloned but could not add it, say so and leave the clone. Ceiling: one test holds a case per clause.
+  Proof: src/main/open-project.test.ts clones at once do not mix
+- **W1547** If the folder of that name is anything else, both addresses fail, git does not work, or the disk refuses, then main shall answer what happened, git's words as detail and the command to do it by hand, and leave the folder and the list of repos as they were; if it cloned but could not add it, say so and leave the clone. Ceiling: one test holds a case per clause.
   Proof: src/main/open-project.test.ts a clone that fails leaves nothing behind
 - **W1548** «Abrir proyecto» shall have the tabs «Carpeta», «GitHub», «GitLab» and «Pegar URL», moved with the arrows. «Carpeta» is what W1458 shows with W1543's folders under its field, filtered by what is typed, each adding itself. A forge's tab shows its repos filtered by a search field, «Conecta {forge} en Ajustes» with its button when it is not connected, W1544's failure as a `Problem`, and when nothing matches a button to «Pegar URL». The last three say the folder where it will be cloned, with «Cambiar…». Ceiling: one test holds a case per clause.
   Proof: src/renderer/openproject.test.tsx a project is opened from four places
@@ -111,6 +112,21 @@ Window: `components/OpenProject.tsx`, `settings/AddRepo.tsx` (takes the folders)
 ### Complexity deliberately kept
 
 Two addresses tried: most people have only one of the two signed in, and the error of the wrong one tells them nothing.
+
+## Review findings
+
+A cold reviewer, 2026-12-24. All fixed, each with its test red first.
+
+1. Two repos of one name cloned at once: the second got the first one's project.
+2. Two clones ending together could lose one from `repos.json`.
+3. An origin with a user was not recognised as the same repo.
+4. A retry was refused once another folder had been picked.
+5. `git@host:path` was sent as a URL, which starts at the root and not at the home; `.git` was always added.
+6. A disk error reached the window raw.
+7. An apostrophe in the folder broke the command to paste.
+8. A broken git was told as «not this repo» when the folder existed.
+
+Its two questions: `.git` is no longer added; the person's `core.sshCommand` is now kept.
 
 ## Checklist
 

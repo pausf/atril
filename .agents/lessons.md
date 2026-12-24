@@ -1831,3 +1831,42 @@ Check: src/main/automations-start.test.ts «each automation reaches its check or
 Class: nit · rare · sticks
 The form kept a project that no longer exists while its select showed another: what is shown and what is sent came from two places.
 Check: src/renderer/automations/automations.test.tsx «an automation is made from a template and turned on»
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · sometimes · sticks
+Two requests were joined by where they would end, not by what they asked for, and a fork was given its upstream. Join by the thing asked; what only shares a place waits its turn.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · rare · sticks
+A file read, changed and written by several at once lost one change, though each answered fine. Who changes a shared file does it in turn, inside the module that owns the file.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+The rule for what a person types was reused for what git already has, and refused it. A check at the door is not a parser: what is inside gets read, not judged.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+A permission that kept only the last value refused the retry of something allowed before. What main handed out stays good while Atril is open.
+Check: src/main/forge/guards.test.ts «only links and folders main handed out are accepted»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+An address was rewritten to one that only looks equal: `git@h:a/b` starts at the home, `ssh://h/a/b` at the root. Hand over what was given.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+The disk's errors were not among the failures thought of, so they reached the window raw. One catch around the whole job, with the same answer as the rest.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+A path was put between quotes and called quoted. A command to paste escapes the quote too.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: nit · rare · sticks
+A tool that does not run was read as its answer being no. Ask first whether it ran.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»

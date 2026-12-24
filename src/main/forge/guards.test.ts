@@ -22,6 +22,9 @@ describe('forge guards', () => {
     expect(g.cloneFolder('/Users/pau/gitrepos')).toBe(false)
     g.picked('/Users/pau/gitrepos')
     expect(g.cloneFolder('/Users/pau/gitrepos')).toBe(true)
+    // A retry goes where it was first sent, whatever was picked since.
+    g.picked('/Users/pau/other')
+    expect(g.cloneFolder('/Users/pau/gitrepos')).toBe(true)
     expect(g.cloneFolder('/etc')).toBe(false)
   })
 })

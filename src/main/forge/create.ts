@@ -86,7 +86,8 @@ export function gitEnv(): NodeJS.ProcessEnv {
 export async function registerClone(dest: string, run: Runner): Promise<string | null> {
   let reg = await registerRepo(dest, run)
   if ('error' in reg && reg.error === 'invalid-id') reg = await registerRepo(dest, run, { id: 'repo' })
-  if ('suggested' in reg) reg = await registerRepo(dest, run, { id: reg.suggested })
+  // Another may take the name suggested before this one does.
+  while ('suggested' in reg) reg = await registerRepo(dest, run, { id: reg.suggested })
   return 'error' in reg ? null : reg.repo.id
 }
 
