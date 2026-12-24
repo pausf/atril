@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ChatMessage, ChatStep } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
+import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
-import { Markdown } from './Markdown'
+import { Markdown, pace } from './Markdown'
 
 /** W1474: what the composer just sent, until the transcript has it. */
 export interface Sent {
@@ -13,6 +14,9 @@ export interface Sent {
 }
 const LATE_MS = 10_000
 const NEAR = 48
+const NOBODY: ReadonlySet<string> = new Set()
+/** The Mac's «reduce motion» is the switch for every effect here. */
+const isCalm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
 const KINDS: { of: RegExp; say: (t: T, n: number) => string }[] = [
@@ -33,10 +37,17 @@ export function didLabel(t: T, steps: ChatStep[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1)
 }
 
-const Message = memo(function Message({ m }: { m: ChatMessage }) {
+const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
   const t = useT()
+  /** What the person chose for a stretch of tools; null until they press it. */
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const steps = useRef<HTMLUListElement>(null)
+  // A long stretch scrolls inside itself: the newest step is the one to see.
+  useLayoutEffect(() => {
+    if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
+  }, [live, m])
   if (m.kind === 'cut') return <p className="ch-cut">{t('The conversation was summarised here')}</p>
-  if (m.kind === 'agent') return <Markdown text={m.text} />
+  if (m.kind === 'agent') return <Markdown text={m.text} live={live} />
   if (m.kind === 'person')
     return (
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
@@ -45,13 +56,19 @@ const Message = memo(function Message({ m }: { m: ChatMessage }) {
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
+  const open = chosen ?? live
   return (
-    <details className="ch-did">
-      <summary>
+    <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
+      <summary
+        onClick={(e) => {
+          e.preventDefault()
+          setChosen(!open)
+        }}
+      >
         {didLabel(t, m.steps)}
         {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
       </summary>
-      <ul>
+      <ul ref={steps}>
         {m.steps.map((s, i) => (
           <li key={i} className={s.failed ? 'bad' : undefined}>
             <b>{s.name}</b> <code>{s.arg}</code>
@@ -63,15 +80,45 @@ const Message = memo(function Message({ m }: { m: ChatMessage }) {
   )
 })
 
+/** W1487: it goes away under whoever pressed it, so the focus goes to the messages and not to nowhere. */
+function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
+  const t = useT()
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const el = button.current
+    return () => {
+      if (el && document.activeElement === el) onGone()
+    }
+  }, [onGone])
+  return (
+    <button type="button" ref={button} onClick={onSkip}>
+      {t('Skip animation')}
+    </button>
+  )
+}
+
 /** W1467: a work's conversation, followed while it is on screen. */
-export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; doing: string | null; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: string; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [unread, setUnread] = useState(false)
-  const [heard, setHeard] = useState('')
+  /** What a screen reader is told; `n` tells apart two answers with the same words. */
+  const [heard, setHeard] = useState({ n: 0, text: '' })
   const [again, setAgain] = useState(0)
+  /** W1486: the agent's messages being drawn word by word. */
+  const [arriving, setArriving] = useState(NOBODY)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const known = useRef(new Set<string>())
+  /** Stretches of tools that came, or grew, as news. */
+  const grew = useRef(new Set<string>())
+  const settle = useCallback((): void => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    setArriving(NOBODY)
+  }, [])
+  useEffect(() => settle, [settle])
   const box = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
   /** Distance to the bottom to restore once an older page is above. */
@@ -83,8 +130,16 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       if (wid !== id) return
       if ('messages' in news) {
         if (!atEnd.current) setUnread(true)
-        const last = news.messages.findLast((m) => m.kind === 'agent')
-        if (last?.kind === 'agent') setHeard(last.text)
+        const fresh = news.messages.flatMap((m) => (m.kind === 'agent' && !known.current.has(m.id) ? [m] : []))
+        if (fresh.length > 0) setHeard((was) => ({ n: was.n + 1, text: fresh.map((m) => m.text).join('\n') }))
+        if (fresh.length > 0 && atEnd.current && !isCalm()) {
+          setArriving((was) => new Set([...was, ...fresh.map((m) => m.id)]))
+          for (const m of fresh) timers.current.push(setTimeout(() => setArriving((was) => new Set([...was].filter((x) => x !== m.id))), pace(m.text).ms))
+        }
+        for (const m of news.messages) {
+          known.current.add(m.id)
+          if (m.kind === 'did') grew.current.add(m.id)
+        }
         return setMessages((was) => {
           const next = [...(was ?? [])]
           for (const m of news.messages) {
@@ -98,7 +153,10 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       atEnd.current = true
       asking.current = false
       setUnread(false)
-      setHeard('')
+      setHeard({ n: 0, text: '' })
+      settle()
+      known.current = new Set('messages' in news.page ? news.page.messages.map((m) => m.id) : [])
+      grew.current = new Set()
       if ('unreadable' in news.page) return setUnreadable(news.page.unreadable)
       setUnreadable(null)
       setMessages(news.page.messages)
@@ -109,7 +167,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       off()
       window.atril.chat.follow(null)
     }
-  }, [id, again])
+  }, [id, again, settle])
 
   const older = useCallback((): void => {
     if (before === null || asking.current) return
@@ -128,11 +186,32 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       .finally(() => (asking.current = false))
   }, [id, before])
 
+  // W1489: the stretch of tools under way is open; it folds only with the end on screen, so nobody reading further up is moved.
+  const last = messages?.at(-1)
+  const growing = doing !== null && last?.kind === 'did' && grew.current.has(last.id) ? last.id : null
+  const [openDid, setOpenDid] = useState<string | null>(null)
+  const under = useRef(growing)
+  under.current = growing
+  useEffect(() => {
+    if (atEnd.current) setOpenDid(growing)
+  }, [growing])
+
+  // W1490: only a turn seen ending says so.
+  const [ended, setEnded] = useState(false)
+  const wasState = useRef(state)
+  useEffect(() => {
+    if (state === 'done' && wasState.current === 'working') setEnded(true)
+    else if (state !== 'done') setEnded(false)
+    wasState.current = state
+  }, [state])
+
+  const toBox = useCallback((): void => box.current?.focus({ preventScroll: true }), [])
   const toEnd = useCallback((): void => {
     const el = box.current
     if (el) el.scrollTop = el.scrollHeight
     atEnd.current = true
     setUnread(false)
+    setOpenDid(under.current)
   }, [])
 
   useLayoutEffect(() => {
@@ -142,7 +221,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       el.scrollTop = el.scrollHeight - hold.current
       hold.current = null
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
-  }, [messages, sent, doing])
+  }, [messages, sent, doing, openDid, ended, arriving])
 
   // A card opening above, or a smaller window, must not leave the last message under the edge.
   useEffect(() => {
@@ -163,6 +242,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
     for (const s of sent) {
       if (s.key > shown.current) {
         shown.current = s.key
+        settle()
         if (Date.now() - s.at < 1000) toEnd()
       }
       const since = (m: ChatMessage): boolean => Date.parse(m.at) >= s.at
@@ -171,7 +251,7 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
       // Everything on screen is newer: its message is further up, in an earlier page.
       if (landed || (before !== null && messages?.[0] && since(messages[0]))) onLanded(s.key)
     }
-  }, [sent, messages, before, onLanded, toEnd])
+  }, [sent, messages, before, onLanded, toEnd, settle])
 
   const [, tick] = useState(0)
   useEffect(() => {
@@ -185,14 +265,17 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
     const el = box.current
     if (!el) return
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
-    if (atEnd.current) setUnread(false)
+    if (atEnd.current) {
+      setUnread(false)
+      setOpenDid(under.current)
+    }
     if (el.scrollTop <= NEAR) older()
   }
 
   return (
     <section className="chat" aria-label={t('Conversation')}>
       <p className="sr-only" aria-live="polite">
-        {heard}
+        <span key={heard.n}>{heard.text}</span>
       </p>
       <div className="ch-box" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label={t('Messages')}>
         <div className="ch-in">
@@ -214,17 +297,24 @@ export function Chat({ id, doing, sent, onLanded, onTerminal }: { id: string; do
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {messages?.map((m) => <Message key={m.id} m={m} />)}
+              {messages?.map((m) => <Message key={m.id} m={m} live={m.id === openDid || arriving.has(m.id)} />)}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}
                   {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
                 </div>
               ))}
-              {doing !== null && (
-                <p className="ch-doing">
+              {ended && (
+                <p className="ch-end">
+                  <Icon name="done" size={20} />
+                  {t('It has finished')}
+                </p>
+              )}
+              {(doing !== null || arriving.size > 0) && (
+                <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true" />
-                  <span>{doing}</span>
+                  <span>{doing ?? ''}</span>
+                  {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}
             </>

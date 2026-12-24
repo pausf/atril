@@ -1541,6 +1541,16 @@ Class: should-fix · always · self-heals
 Every launch driven by a script read the person's real quota, until Claude answered «too many requests» and their own app lost the number too. Only the photo mode had a made-up quota.
 Check: src/main/usage.test.ts «a launch driven by a script never reads the real quota»
 
+## 2026-12-24 · chat-alive · 6→7
+Class: should-fix · always · sticks
+The proof of an effect only counted its elements: with the animation gone from the stylesheet, or its numbers from the root, it still passed. A proof of something CSS does reads the rule that does it.
+Check: src/renderer/alive.test.ts «what the agent says arrives word by word»
+
+## 2026-12-24 · chat-alive · 6→7
+Class: should-fix · sometimes · sticks
+A button that leaves the page under whoever pressed it takes the focus to nowhere. Whoever removes it says where the focus goes.
+Check: src/renderer/alive.test.ts «an effect never holds anyone back»
+
 ## 2026-12-24 · new-look · 6→7
 Class: blocks · always · sticks
 A title hidden for the eye kept being where ⌘J put the focus. What loses its look must lose its place in the keyboard's path too.

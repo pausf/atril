@@ -271,4 +271,11 @@ describe('chat', () => {
     // The row of the conversation is bounded, or it grows with what was said instead of scrolling.
     expect(css).toMatch(/\.panes:has\(> \.pane\.talk\) \{\s*grid-template-rows: minmax\(0, 1fr\);/)
   })
+
+  it('the app tells the conversation how its agent is', async () => {
+    const { api } = await open({ aaaaaaa1: { messages: [], more: false, cursor: '' } })
+    await screen.findByRole('region', { name: 'Conversación' })
+    act(() => api.pushState('aaaaaaa1', 'done'))
+    expect(document.querySelector('.ch-end')?.textContent).toBe('Ha terminado')
+  })
 })
