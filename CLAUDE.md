@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`agent-chat` (W1462): the conversation in a chat
+`new-look` (W1482): the whole app in its new look
 
 ## Next
 
