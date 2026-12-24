@@ -7149,8 +7149,8 @@ button.skct[aria-pressed='true'] {
   margin-top: -4px;
 }
 .shot {
-  width: 152px;
-  height: 96px;
+  width: 132px;
+  height: 84px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
