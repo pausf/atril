@@ -6,7 +6,7 @@ import { useT, type T } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
-const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota']
+const KINDS: readonly AvisoKind[] = ['ask', 'done', 'stuck', 'stopped', 'idle', 'radar', 'qa', 'agent', 'review', 'comment', 'ci', 'cipass', 'following', 'opened', 'merged', 'closed', 'gone', 'quota', 'auto']
 
 export interface AvisosState {
   items: Aviso[]
@@ -41,11 +41,12 @@ export function useAvisos(): AvisosState {
 }
 
 /** V6: where a notice leads; `forge` opens the MR in the browser, `close` the work's close confirmation (V15). */
-export type AvisoTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string }
+export type AvisoTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
 
 export function avisoTarget(n: Aviso): AvisoTarget | null {
   if (n.kind === 'quota' && !n.workspaceId) return null
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { kind: 'forge', url: n.url } : null
+  if (n.kind === 'auto') return { kind: 'auto', id: String(n.vars?.['run']) }
   if (n.url) return { kind: 'mr', url: n.url }
   if (!n.workspaceId) return null
   return n.kind === 'qa' ? { kind: 'qa', id: n.workspaceId } : { kind: 'workspace', id: n.workspaceId }
@@ -102,7 +103,8 @@ export const labels = (t: T): Record<AvisoKind, string> => ({
   idle: t('Waiting for you'),
   radar: t('Clashes with another work'),
   qa: t('QA finished'),
-  quota: t('Claude quota')
+  quota: t('Claude quota'),
+  auto: t('Automation')
 })
 
 /** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
@@ -163,7 +165,7 @@ export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: Aviso
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures and finished QA runs.')}</div>}
       <ul className="avisos-list" aria-label={t('Notices')}>
         {shown.map((n) => {
-          const detail = (n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck') && n.detail ? localiseActivity(n.detail, t) : null
+          const detail = n.kind === 'auto' ? n.detail?.split('\n').join(' · ') : (n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck') && n.detail ? localiseActivity(n.detail, t) : null
           const ws = closable[n.id]
           return (
             <li key={n.id}>

@@ -130,6 +130,62 @@ export interface OpenApi {
   clone(address: string, folder: string | null): Promise<CloneAnswer>
 }
 
+/** AU2, AU3: local time; `day` as Date's, 0 is Sunday. */
+export type When = { every: 'hour' } | { every: 'weekdays'; at: number } | { every: 'week'; day: number; at: number } | { on: 'merged' | 'ci' }
+/** AU1: what the form sends. `repo` and `stuck` are free; `ask` uses the person's plan. */
+export interface AutomationDraft {
+  /** Set when editing. */
+  id?: string
+  name: string
+  kind: 'repo' | 'stuck' | 'ask'
+  repoId?: string
+  when: When
+  text?: string
+}
+export interface Automation extends AutomationDraft {
+  id: string
+  on: boolean
+  /** Epoch ms its next time is counted from: its last run, or when it was saved or turned on. */
+  since: number
+  /** AU6: the work of its last request; it waits while that is open. */
+  workspaceId?: string
+}
+export interface AutomationRun {
+  id: string
+  automationId: string
+  name: string
+  repoId?: string
+  at: number
+  ms?: number
+  /** `started`: a work of its own goes on with it; `skipped`: it did not run, and `lines` says why. */
+  state: 'running' | 'fine' | 'found' | 'failed' | 'skipped' | 'started'
+  lines: string[]
+  workspaceId?: string
+}
+export interface Automations {
+  items: Automation[]
+  /** Newest first. */
+  runs: AutomationRun[]
+  /** AU6: percent of the week past which nothing that uses the plan starts. */
+  limit: number
+  /** Percent of the week spent; null when it cannot be read. */
+  week: number | null
+  /** The file was damaged and set aside with this name. */
+  aside?: string
+}
+export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' }
+
+export interface AutomationsApi {
+  get(): Promise<Automations>
+  save(draft: AutomationDraft): Promise<AutomationResult>
+  turn(id: string, on: boolean): Promise<AutomationResult>
+  remove(id: string): Promise<AutomationResult>
+  /** Now, whatever its time. */
+  run(id: string): Promise<AutomationResult>
+  limit(percent: number): Promise<AutomationResult>
+  onChange(cb: () => void): () => void
+}
+
 export type RepoResult = { ok: true } | { error: string } | StateProblem
 
 
@@ -610,7 +666,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota'
+export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Aviso {
@@ -635,7 +691,7 @@ export interface Aviso {
 }
 
 /** The 14 notice types of Ajustes → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
-export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota'
+export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto'
 /** Mac: Avisos and the Mac; list: only Avisos; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -658,7 +714,7 @@ export interface NotifyPatch {
 }
 
 /** W194: what a Mac notification asks the window to open. */
-export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string }
+export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
 export type NotifyPermission = 'allowed' | 'blocked' | 'unknown'
 export interface NotifyApi {
   /** V7. */
@@ -1689,6 +1745,7 @@ export interface AtrilApi {
   installTool(tool: string): Promise<{ ok: true } | { error: string }>
   repos: ReposApi
   open: OpenApi
+  automations: AutomationsApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

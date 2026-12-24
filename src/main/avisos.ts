@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Aviso, AvisoKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
+import type { AutomationRun, Aviso, AvisoKind, CiState, ForgeId, MrItem, MrListName, MrLists, NotifyPatch, NotifyRoute, NotifySettings, NotifyType, Weekday } from '../preload/api'
 import { atrilHome } from './paths'
 import { quietedByFocus } from './focus'
 
@@ -115,6 +115,8 @@ export interface AvisosDeps {
   /** W184; without it every departure is «Ya no está abierta». */
   outcome?: OutcomeOf
   settings?: () => Promise<NotifySettings>
+  /** AU3: what a listing found out, muted or not, and whether somebody waits for a merge. */
+  events?: { merged: () => Promise<boolean>; found: (items: Found[]) => void }
 }
 
 type Work = { id: string; branch: string; repoId: string; jiraKey?: string }
@@ -183,9 +185,10 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
         const d = diff(s, lists)
         s.baseline = d.baseline
         s.forges = d.forges
-        const ask = d.left.length > 0 && (await settings()).types.merged !== 'mute' ? deps.outcome : undefined
+        const ask = d.left.length > 0 && ((await settings()).types.merged !== 'mute' || (await deps.events?.merged())) ? deps.outcome : undefined
         const answers: Record<string, 'merged' | 'closed'> = ask ? await ask(d.left.map((l) => ({ url: l.url, forge: l.seen.forge }))).catch(() => ({})) : {}
         const gone = d.left.map((l) => mrNotice(answers[l.url] ?? 'gone', l.seen, l.url))
+        deps.events?.found([...d.found, ...gone])
         return add(s, [...d.found, ...gone])
       }),
     /** V3 and the other work notices: titled by the work's name, linked to it, with the agent's words or the numbers to show. */
@@ -207,6 +210,8 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
       }),
     /** W183. */
     onQuota: (vars: Aviso['vars'], workspaceId?: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
+    /** V26. */
+    onAuto: (r: AutomationRun): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */
@@ -234,7 +239,8 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyRoute> = {
   merged: 'list',
   following: 'list',
   opened: 'list',
-  quota: 'mac'
+  quota: 'mac',
+  auto: 'mac'
 }
 const ROUTES: readonly NotifyRoute[] = ['mac', 'list', 'mute']
 const WEEKDAYS: readonly Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']

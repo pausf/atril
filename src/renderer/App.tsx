@@ -25,6 +25,7 @@ import { QaScreen } from './qa/QaScreen'
 import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
 import { Back, useAbsence } from './avisos/Back'
+import { Automations } from './automations/Automations'
 import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
@@ -109,6 +110,8 @@ function Shell() {
     setWorkspaces(r)
     return r
   }
+  // A request opens its work from main.
+  useEffect(() => window.atril.automations.onChange(() => void listWorkspaces()), [])
   useTuned(workspaces, () => void listWorkspaces())
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const listRepos = (): Promise<void> => window.atril.repos.list().then((r) => setRepos(Array.isArray(r) ? r : null), () => undefined)
@@ -121,9 +124,16 @@ function Shell() {
   const [screen, setScreen] = useState<Screen>('work')
   // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
+  /** V26: the run a notice asked for. */
+  const [autoRun, setAutoRun] = useState<{ id: string | null }>({ id: null })
   useEffect(() => {
     if (screen !== 'settings') setJiraOpen(false)
+    if (screen !== 'automations') setAutoRun({ id: null })
   }, [screen])
+  const showRun = (id: string): void => {
+    setAutoRun({ id })
+    setScreen('automations')
+  }
   // Settings adds, moves and removes repos: the sidebar catches up on the way out.
   useEffect(() => {
     if (screen === 'work') void listRepos()
@@ -221,6 +231,11 @@ function Shell() {
     setNewIn(repoId)
     setDialog('work')
   }
+  const closeTask = (): void => {
+    setDialog(null)
+    setNewIn(undefined)
+    setOwnSeed(undefined)
+  }
   // What else to do with the one opened, when a task asked for it; null, nothing is being opened.
   const [openingProject, setOpeningProject] = useState<{ then?: (id: string) => void } | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
@@ -234,7 +249,7 @@ function Shell() {
 
   useEffect(() => {
     void window.atril.snapshotView().then((v) => {
-      if (v === 'settings' || v === 'tasks' || v === 'work' || v === 'mr' || v === 'avisos' || v === 'libretto' || v === 'qa' || v === 'skills') setScreen(v)
+      if (v === 'settings' || v === 'tasks' || v === 'work' || v === 'mr' || v === 'avisos' || v === 'libretto' || v === 'qa' || v === 'automations' || v === 'skills') setScreen(v)
       if (v === 'skills-estado' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-uso') setScreen('skills')
       if (v === 'mr-score' || v === 'mr-thread' || v === 'mr-lens') setScreen('mr')
       if (v === 'tasks-board') setScreen('tasks')
@@ -309,6 +324,7 @@ function Shell() {
     () =>
       window.atril.notify.onOpen((to) => {
         if (to.kind === 'avisos') return setScreen('avisos')
+        if (to.kind === 'auto') return showRun(to.id)
         if (to.kind === 'close') {
           setSelected(to.id)
           setAll(false)
@@ -382,6 +398,10 @@ function Shell() {
   const openAviso = (to: AvisoTarget): string | null => {
     if (to.kind === 'forge') {
       void window.atril.mr.open(to.url)
+      return null
+    }
+    if (to.kind === 'auto') {
+      showRun(to.id)
       return null
     }
     if (to.kind !== 'mr') {
@@ -684,6 +704,19 @@ function Shell() {
           {screen === 'libretto' && <Libretto />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
+          {screen === 'automations' && (
+            <Automations
+              repos={repos ?? []}
+              shown={autoRun}
+              works={workspaces.map((w) => w.id)}
+              onOpenWorkspace={openWorkspace}
+              onTask={(repoId, text) => {
+                setNewIn(repoId)
+                setOwnSeed({ text, fixed: ['', '', '', ''], asked: [] })
+                setDialog('task')
+              }}
+            />
+          )}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
             <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos}>
@@ -710,16 +743,16 @@ function Shell() {
       {dialog && (
         <OwnTaskDialog
           textOptional={dialog === 'work'}
-          repo={dialog === 'work' ? newIn : undefined}
+          repo={newIn}
           seed={ownSeed}
-          onClose={() => setDialog(null)}
+          onClose={closeTask}
           onOpenSettings={() => {
-            setDialog(null)
+            closeTask()
             setScreen('settings')
           }}
           onStarted={async (ws) => {
             await started(ws)
-            setDialog(null)
+            closeTask()
             openWorkspace(ws.id)
           }}
         />

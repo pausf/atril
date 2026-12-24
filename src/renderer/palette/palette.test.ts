@@ -80,6 +80,7 @@ describe('command palette', () => {
       'Libretto',
       'QA',
       'Avisos',
+      'Automatizaciones',
       'Skills',
       'Ajustes',
       'Nuevo trabajo',

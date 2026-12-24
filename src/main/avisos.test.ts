@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../preload/api'
 import { createAvisos, patchNotifySettings, typeOf } from './avisos'
+import { clickTarget, present } from './notify'
 import { cleanTmp, tmp } from './test-helpers'
 
 const GH = (n: number): string => `https://github.com/acme/web/pull/${n}`
@@ -221,7 +222,7 @@ describe('notification settings', () => {
   const file = (): string => join(process.env['ATRIL_HOME']!, 'notifications.json')
   const write = (v: unknown): void => writeFileSync(file(), typeof v === 'string' ? v : JSON.stringify(v))
   const DEFAULTS = {
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac' },
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac' },
     idleMinutes: 15,
     focus: true,
     group: true,
@@ -362,6 +363,34 @@ describe('agent notices', () => {
     // The references still moved: unmuting does not bring back what was said while muted.
     await patchNotifySettings({ types: { review: 'list', merged: 'list' } })
     expect(await a.onListing(lists({ review: [mr(GH(2))] }))).toEqual([])
+  })
+
+  it('a muted notice is still an event', async () => {
+    const found: string[][] = []
+    let wanted = false
+    const outcome = vi.fn(async (gone: Array<{ url: string }>) => Object.fromEntries(gone.map((g) => [g.url, 'merged' as const])))
+    const a = createAvisos(undefined, { outcome, events: { merged: async () => wanted, found: (items) => void found.push(items.map((i) => `${i.kind} ${i.project}`)) } })
+    await patchNotifySettings({ types: { ci: 'mute', merged: 'mute' } })
+    await a.onListing(lists({ mine: [mr(GH(1), { ci: 'pass' }), mr(GH(2)), mr(GH(3))] }))
+    await a.onListing(lists({ mine: [mr(GH(1), { ci: 'fail' }), mr(GH(3))] }))
+    // Nobody waits for a merge: the forge is not asked, and it is only gone.
+    expect([outcome.mock.calls.length, found.at(-1)]).toEqual([0, ['ci acme/web', 'gone acme/web']])
+    wanted = true
+    await a.onListing(lists({ mine: [mr(GH(1), { ci: 'fail' })] }))
+    expect(found.at(-1)).toEqual(['merged acme/web'])
+    expect(await a.list()).toEqual([])
+  })
+
+  it('an automation leaves its notice', async () => {
+    const a = createAvisos()
+    const run = { id: 'r1', automationId: 'a1', name: 'Salud del repo', repoId: 'shop', at: 1, state: 'found' as const, lines: ['Red', 'Clash', 'Old'] }
+    const [n] = await a.onAuto(run)
+    expect(n).toMatchObject({ kind: 'auto', title: 'Salud del repo', repo: 'shop', detail: 'Red\nClash\nOld', vars: { run: 'r1' }, read: false })
+    expect(typeOf('auto')).toBe('auto')
+    expect(present(n!)).toEqual({ title: 'Salud del repo', subtitle: 'shop', body: 'Red y 2 más' })
+    expect(clickTarget(n!)).toEqual({ kind: 'auto', id: 'r1' })
+    const [bare] = await a.onAuto({ ...run, repoId: undefined, lines: ['Red'] })
+    expect(present(bare!)).toEqual({ title: 'Salud del repo', body: 'Red' })
   })
 
   it('answered questions stop counting as unread', async () => {

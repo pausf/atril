@@ -1,0 +1,104 @@
+import { existsSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { AgentState, MrLists, WorkspaceRecord } from '../preload/api'
+import { getLang, t } from './lang'
+import { atrilHome } from './paths'
+import type { Repo } from './repos'
+import type { Runner } from './run'
+
+/** A moment and not a length: what is found reads the same while nothing changes. */
+const day = (at: number): string => new Date(at).toLocaleDateString(getLang(), { day: 'numeric', month: 'long' })
+const moment = (at: number): string => `${day(at)}, ${new Date(at).toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit', hour12: false })}`
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const AUDIT_MS = 60_000
+
+/** What a check found, one line each; `unread`, the parts it could not look at, never told as fine. */
+export interface Findings {
+  found: string[]
+  unread: string[]
+}
+
+type Audit = { file: string; cmd: string; args: string[]; count: (out: unknown) => number | undefined }
+
+const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
+const serious = (out: unknown): number | undefined => {
+  const v = obj(obj(obj(out)['metadata'])['vulnerabilities'])
+  return typeof v['high'] === 'number' && typeof v['critical'] === 'number' ? v['high'] + v['critical'] : undefined
+}
+const AUDITS: readonly Audit[] = [
+  { file: 'pnpm-lock.yaml', cmd: 'pnpm', args: ['audit', '--json'], count: serious },
+  { file: 'package-lock.json', cmd: 'npm', args: ['audit', '--json', '--package-lock-only'], count: serious },
+  {
+    file: 'composer.lock',
+    cmd: 'composer',
+    args: ['audit', '--locked', '--format=json', '--no-interaction', '--no-plugins', '--no-scripts'],
+    // Composer gives no totals: a list of advisories per package.
+    count: (out) => {
+      const all = obj(out)['advisories']
+      if (typeof all !== 'object' || all === null) return undefined
+      return Object.values(all).filter((l) => Object.values(obj(l)).some((a) => ['high', 'critical'].includes(String(obj(a)['severity'])))).length
+    }
+  }
+]
+
+/** AU4: how many dependencies have a serious known hole; null when it could not be told. */
+async function audit({ cmd, args, count }: Audit, path: string, run: Runner): Promise<number | null> {
+  const r = await run(cmd, args, { cwd: path, timeoutMs: AUDIT_MS })
+  try {
+    // The code is not 0 when there are holes, so only the answer says if it worked.
+    return count(JSON.parse(r.stdout)) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** AU4: my MRs there that need a hand, and the dependencies with a serious hole. */
+export async function checkRepo(repo: Repo, d: { run: Runner; lists: () => Promise<MrLists | null>; isOf: (project: string, url: string) => Promise<boolean>; now?: number }): Promise<Findings> {
+  const out: Findings = { found: [], unread: [] }
+  const lists = await d.lists().catch(() => null)
+  if (!lists || lists.errors.length > 0) out.unread.push(t('your MRs'))
+  for (const m of lists?.mine ?? []) {
+    const moved = Date.parse(m.updatedAt)
+    const why = [m.ci === 'fail' && t('its CI is red'), m.conflict && t('it has conflicts'), (d.now ?? Date.now()) - moved >= 3 * DAY && t('it has not moved since {day}', { day: day(moved) })].filter((w): w is string => typeof w === 'string')
+    if (why.length && (await d.isOf(m.project, m.url))) out.found.push(`${m.title}: ${why.join(', ')}`)
+  }
+  for (const a of AUDITS) {
+    if (!existsSync(join(repo.path, a.file))) continue
+    const n = await audit(a, repo.path, d.run)
+    if (n === null) out.unread.push(t('the dependencies of {file}', { file: a.file }))
+    else if (n > 0) out.found.push(n === 1 ? t('1 dependency has a serious hole ({file})', { file: a.file }) : t('{n} dependencies have a serious hole ({file})', { n, file: a.file }))
+  }
+  return out
+}
+
+/** AU5: folders under Atril's `wt/` with a `.git` of their own, whatever slashes the branch had. */
+async function worktrees(dir: string, depth = 0): Promise<string[]> {
+  const inside = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  if (inside.some((e) => e.name === '.git')) return [dir]
+  if (depth > 6) return []
+  return (await Promise.all(inside.filter((e) => e.isDirectory()).map((e) => worktrees(join(dir, e.name), depth + 1)))).flat()
+}
+
+/** AU5: works nobody came back to, commits only on this Mac, folders of no work. */
+export async function checkStuck(works: WorkspaceRecord[], d: { run: Runner; stateOf: (session: string) => Promise<{ state: AgentState; at: number } | null>; now?: number }): Promise<Findings> {
+  const now = d.now ?? Date.now()
+  const out: Findings = { found: [], unread: [] }
+  for (const w of works) {
+    if (w.mode === 'review' || w.merged) continue
+    const name = w.title ?? w.branch
+    const s = await d.stateOf(w.session)
+    if (s && now - s.at >= 4 * HOUR) {
+      if (s.state === 'needs-you') out.found.push(t('{name} has been waiting for you since {when}', { name, when: moment(s.at) }))
+      if (s.state === 'stopped') out.found.push(t('{name} stopped on {when}', { name, when: moment(s.at) }))
+    }
+    // Its newest commit that no remote has.
+    const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'])
+    if (r.code !== 0) out.unread.push(t('the commits of {name}', { name }))
+    else if (r.stdout.trim() && now - Number(r.stdout.trim()) * 1000 >= DAY) out.found.push(t('{name} has commits only on this Mac', { name }))
+  }
+  const own = new Set(works.map((w) => w.path))
+  for (const path of await worktrees(join(atrilHome(), 'wt'))) if (!own.has(path)) out.found.push(t('The folder {path} belongs to no work', { path }))
+  return out
+}

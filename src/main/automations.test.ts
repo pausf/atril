@@ -1,0 +1,276 @@
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Automation, AutomationDraft, AutomationRun, When } from '../preload/api'
+import { createAutomations, due, serveAutomations } from './automations'
+import type { Findings } from './automations-checks'
+import { cleanTmp, tmp } from './test-helpers'
+
+let home: string
+beforeEach(() => {
+  home = tmp()
+  process.env['ATRIL_HOME'] = home
+})
+afterEach(() => {
+  delete process.env['ATRIL_HOME']
+  cleanTmp()
+})
+
+const at = (text: string): number => new Date(text).getTime()
+/** A Thursday. */
+const NOW = at('2026-12-24T10:00:00')
+const HOUR = 3_600_000
+const repo: AutomationDraft = { name: 'Salud', kind: 'repo', repoId: 'shop', when: { every: 'hour' } }
+const ask: AutomationDraft = { name: 'Revisión', kind: 'ask', repoId: 'shop', when: { every: 'hour' }, text: 'Mira lo de ayer' }
+const fine: Findings = { found: [], unread: [] }
+
+function set() {
+  const s = { now: NOW, week: 10 as number | null, open: true, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
+  const told: AutomationRun[] = []
+  const checked: string[] = []
+  const opened: Automation[] = []
+  const changed = vi.fn()
+  const a = createAutomations({
+    repos: async () => ['shop', 'api'],
+    check: async (x) => (checked.push(x.name), s.answer()),
+    open: async (x) => (opened.push(x), s.work),
+    isOpen: async (id) => s.open && id === 'ws1',
+    week: () => s.week,
+    tell: (r) => void told.push(r),
+    changed,
+    now: () => s.now
+  })
+  const one = async (): Promise<Automation> => (await a.get()).items[0]!
+  const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
+  return { s, a, told, checked, opened, changed, one, last }
+}
+const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
+
+it('an automation is kept only when it is whole', async () => {
+  const { a, changed } = set()
+  expect(await a.get()).toEqual({ items: [], runs: [], limit: 50, week: 10 })
+  const field = async (raw: unknown): Promise<unknown> => {
+    const r = await a.save(raw)
+    return 'error' in r ? r.field : 'ok'
+  }
+  expect(await Promise.all([null, {}, { ...repo, name: ' ' }, { ...repo, name: 'x'.repeat(81) }, { ...repo, name: 7 }, { ...repo, kind: 'rm' }].map(field))).toEqual(Array(6).fill('name'))
+  expect(await Promise.all([{ ...repo, repoId: undefined }, { ...ask, repoId: 'other' }].map(field))).toEqual(['repoId', 'repoId'])
+  const never = [undefined, 'hour', {}, { every: 'day' }, { every: 'weekdays' }, { every: 'weekdays', at: 24 }, { every: 'weekdays', at: 1.5 }, { every: 'week', at: 9 }, { every: 'week', at: 9, day: 7 }, { every: 'week', day: 1, at: -1 }, { on: 'push' }]
+  expect(await Promise.all(never.map((when) => field({ ...repo, when })))).toEqual(never.map(() => 'when'))
+  expect(await field({ name: 'x', kind: 'stuck', when: { on: 'ci' } })).toBe('when')
+  expect(await Promise.all([undefined, ' ', 'x'.repeat(2001), 'a\0b'].map((text) => field({ ...ask, text })))).toEqual(Array(4).fill('text'))
+  expect([(await a.get()).items, changed.mock.calls]).toEqual([[], []])
+
+  // Only its own fields are kept; what spends begins off.
+  await a.save({ ...repo, name: ' Salud ', text: 'no', on: false, since: 1, extra: 1 })
+  await a.save({ ...ask, name: 'x'.repeat(80), text: 'y'.repeat(2000), when: { on: 'merged', at: 3 } })
+  await a.save({ name: 'Atascados', kind: 'stuck', repoId: 'shop', when: { every: 'week', day: 6, at: 23 } })
+  const { items } = await a.get()
+  expect(items).toEqual([
+    { ...repo, id: expect.any(String), on: true, since: NOW },
+    { name: 'x'.repeat(80), kind: 'ask', repoId: 'shop', when: { on: 'merged' }, text: 'y'.repeat(2000), id: expect.any(String), on: false, since: NOW },
+    { name: 'Atascados', kind: 'stuck', when: { every: 'week', day: 6, at: 23 }, id: expect.any(String), on: true, since: NOW }
+  ])
+  expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).items).toEqual(items)
+
+  // Edited in its place; turning into one that spends turns it off.
+  const [first, second] = items as [Automation, Automation, Automation]
+  await a.turn(second.id, true)
+  await a.save({ ...second, name: 'Otra' })
+  await a.save({ ...ask, id: first.id })
+  expect((await a.get()).items.map((i) => [i.id, i.name, i.on])).toEqual([[first.id, 'Revisión', false], [second.id, 'Otra', true], [items[2]!.id, 'Atascados', true]])
+  await a.remove(first.id)
+  expect((await a.get()).items).toHaveLength(2)
+  const gone = { error: 'Esa automatización ya no existe.' }
+  expect([await a.remove(first.id), await a.turn('x', true), await a.run('x'), await a.save({ ...repo, id: 'x' })]).toEqual([gone, gone, gone, gone])
+  expect([await a.limit(75), await a.limit(60), (await a.get()).limit]).toEqual([{ ok: true }, { error: 'Ese límite no es una de las opciones.' }, 75])
+
+  // Read again by the next Atril; a file it cannot read is set aside, never written over.
+  expect(await set().a.get()).toMatchObject({ limit: 75, items: [{ name: 'Otra' }, { name: 'Atascados' }] })
+  for (const [i, bad] of ['{ no', '{"items":{}}'].entries()) {
+    writeFileSync(join(home, 'automations.json'), bad)
+    const next = set()
+    next.s.now = i
+    expect(await next.a.get()).toEqual({ items: [], runs: [], limit: 50, week: 10, aside: `automations.damaged-${i}.json` })
+    await next.a.save(repo)
+    expect(readFileSync(join(home, `automations.damaged-${i}.json`), 'utf8')).toBe(bad)
+  }
+  writeFileSync(join(home, 'automations.json'), '{"items":[],"runs":[],"limit":3}')
+  expect((await set().a.get()).limit).toBe(50)
+  // Not there and not readable are two things.
+  process.env['ATRIL_HOME'] = join(home, 'other')
+  mkdirSync(join(home, 'other', 'automations.json'), { recursive: true })
+  const blind = set()
+  await expect(blind.a.get()).rejects.toThrow('EISDIR')
+  await expect(blind.a.save(repo)).rejects.toThrow()
+  expect(readdirSync(join(home, 'other'))).toEqual(['automations.json'])
+})
+
+it('each one runs at its time and once', async () => {
+  const d = (when: When, since: string, now: string): boolean => due(when, at(since), at(now))
+  const hour: When = { every: 'hour' }
+  expect([d(hour, '2026-12-24T09:00:00', '2026-12-24T09:59:59'), d(hour, '2026-12-24T09:00:00', '2026-12-24T10:00:00')]).toEqual([false, true])
+  // The 24th is a Thursday, the 26th and 27th the weekend.
+  const nine: When = { every: 'weekdays', at: 9 }
+  expect([
+    d(nine, '2026-12-24T08:00:00', '2026-12-24T08:59:59'),
+    d(nine, '2026-12-24T08:00:00', '2026-12-24T09:00:00'),
+    d(nine, '2026-12-24T09:00:00', '2026-12-24T23:00:00'),
+    d(nine, '2026-12-25T09:00:01', '2026-12-26T10:00:00'),
+    d(nine, '2026-12-25T09:00:01', '2026-12-27T10:00:00'),
+    d(nine, '2026-12-25T09:00:01', '2026-12-28T09:00:00'),
+    d(nine, '2026-12-25T08:00:00', '2026-12-27T10:00:00')
+  ]).toEqual([false, true, false, false, false, true, true])
+  const friday: When = { every: 'week', day: 5, at: 10 }
+  expect([d(friday, '2026-12-24T12:00:00', '2026-12-25T09:59:00'), d(friday, '2026-12-24T12:00:00', '2026-12-25T10:00:00'), d(friday, '2026-12-25T10:00:01', '2026-12-31T23:00:00'), d(friday, '2026-12-25T10:00:01', '2027-01-01T10:00:00')]).toEqual([false, true, false, true])
+  expect(d({ on: 'ci' }, '2020-01-01T00:00:00', '2026-12-24T10:00:00')).toBe(false)
+
+  const { s, a, checked, one, last } = set()
+  await a.save(repo)
+  await a.save({ ...repo, name: 'Off' })
+  await a.turn((await a.get()).items[1]!.id, false)
+  await a.tick()
+  expect(checked).toEqual([])
+  // Three days closed are one run.
+  s.now += 72 * HOUR
+  await a.tick()
+  await a.tick()
+  expect([checked, (await one()).since, (await last()).at]).toEqual([['Salud'], s.now, s.now])
+  // Turned on again, it waits for its next time.
+  s.now += 5 * HOUR
+  await a.turn((await one()).id, false)
+  await a.turn((await one()).id, true)
+  await a.tick()
+  expect(checked).toHaveLength(1)
+  // One that has not ended does not start again.
+  let end: (f: Findings) => void = () => undefined
+  s.answer = () => new Promise((done) => (end = done))
+  s.now += HOUR
+  const slow = a.tick()
+  await vi.waitFor(() => expect(checked).toHaveLength(2))
+  s.now += HOUR
+  await a.tick()
+  expect(await a.run((await one()).id)).toEqual({ error: 'Ya se está ejecutando.' })
+  expect([checked.length, (await last()).state]).toEqual([2, 'running'])
+  end(fine)
+  await slow
+  expect((await last()).state).toBe('fine')
+
+  vi.useFakeTimers()
+  a.start()
+  await vi.advanceTimersByTimeAsync(30_000)
+  vi.useRealTimers()
+  await vi.waitFor(() => expect(checked).toHaveLength(3))
+  end(fine)
+  a.stop()
+  await settled(a)
+})
+
+it('an event runs those of its project', async () => {
+  const { a, checked } = set()
+  for (const [name, repoId, when] of [['ci', 'shop', { on: 'ci' }], ['merged', 'shop', { on: 'merged' }], ['other', 'api', { on: 'ci' }], ['hour', 'shop', { every: 'hour' }], ['off', 'shop', { on: 'ci' }]] as const) await a.save({ ...repo, name, repoId, when })
+  await a.turn((await a.get()).items[4]!.id, false)
+  await a.event('ci', 'shop')
+  expect(checked).toEqual(['ci'])
+  await a.event('merged', 'shop')
+  await a.event('merged', 'api')
+  expect(checked).toEqual(['ci', 'merged'])
+  expect([await a.waitsFor('merged'), await a.waitsFor('ci')]).toEqual([true, true])
+  await a.turn((await a.get()).items[1]!.id, false)
+  expect(await a.waitsFor('merged')).toBe(false)
+})
+
+it('a request spends only within the limit', async () => {
+  const { s, a, opened, told, one, last } = set()
+  await a.save(ask)
+  s.now += HOUR
+  await a.tick()
+  expect(opened).toEqual([])
+  await a.turn((await one()).id, true)
+  s.now += HOUR
+  // Its time comes before the first reading: it waits, and nothing is said.
+  s.week = null
+  await a.tick()
+  expect((await a.get()).runs).toEqual([])
+  s.week = 49
+  await a.tick()
+  expect(opened).toEqual([expect.objectContaining({ text: 'Mira lo de ayer', repoId: 'shop' })])
+  expect(await last()).toMatchObject({ state: 'started', lines: [], workspaceId: 'ws1' })
+
+  // While that work is open there is no other, however many times it did not start.
+  for (const n of [2, 3]) {
+    s.now += HOUR
+    await a.tick()
+    expect((await a.get()).runs).toHaveLength(n)
+    expect(await last()).toMatchObject({ state: 'skipped', lines: ['El trabajo de su última ejecución sigue abierto: ciérralo y volverá a ejecutarse.'] })
+  }
+  s.open = false
+  s.week = 50
+  s.now += HOUR
+  await a.tick()
+  expect((await last()).lines).toEqual(['Llevas gastado un 50 % de la semana y el límite es el 50 %.'])
+  // Pressed, off or not, within the same limits.
+  await a.turn((await one()).id, false)
+  s.week = null
+  expect(await a.run((await one()).id)).toEqual({ ok: true })
+  await settled(a)
+  expect((await last()).lines).toEqual(['No puedo leer cuánto llevas gastado de la semana, así que no la he empezado.'])
+  expect([opened.length, told]).toEqual([1, []])
+  s.week = 10
+  s.work = { error: 'git no funciona en este Mac.' }
+  await a.run((await one()).id)
+  await settled(a)
+  expect(await last()).toMatchObject({ state: 'failed', lines: ['git no funciona en este Mac.'] })
+  expect(told).toHaveLength(1)
+})
+
+it('every run is kept and only news is told', async () => {
+  const { s, a, told, one, last } = set()
+  await a.save(repo)
+  const go = async (answer: () => Promise<Findings>): Promise<AutomationRun> => {
+    s.answer = async () => {
+      s.now += 1500
+      return answer()
+    }
+    s.now += HOUR
+    await a.tick()
+    return last()
+  }
+  expect(await go(async () => fine)).toEqual({ id: expect.any(String), automationId: (await one()).id, name: 'Salud', repoId: 'shop', at: NOW + HOUR, ms: 1500, state: 'fine', lines: [] })
+  expect(told).toEqual([])
+  const red = async (): Promise<Findings> => ({ found: ['Red'], unread: ['tus MR'] })
+  expect(await go(red)).toMatchObject({ state: 'found', lines: ['Red', 'No he podido mirar tus MR.'] })
+  await go(red)
+  expect(told).toEqual([expect.objectContaining({ name: 'Salud', state: 'found' })])
+  await go(async () => ({ found: ['Red', 'Clash'], unread: [] }))
+  expect(told).toHaveLength(2)
+  // Fine in between makes it news again.
+  await go(async () => fine)
+  await go(async () => ({ found: ['Red', 'Clash'], unread: [] }))
+  expect(told).toHaveLength(3)
+  expect(await go(async () => ({ found: [], unread: ['tus MR'] }))).toMatchObject({ state: 'failed' })
+  expect(await go(() => Promise.reject(new Error('boom')))).toMatchObject({ state: 'failed', lines: ['boom'] })
+  expect(told).toHaveLength(5)
+
+  const file = join(home, 'automations.json')
+  const kept = JSON.parse(readFileSync(file, 'utf8'))
+  expect(kept.runs.map((r: AutomationRun) => r.state)).toEqual(['failed', 'failed', 'found', 'fine', 'found', 'found', 'found', 'fine'])
+  const old = Array.from({ length: 200 }, (_, i) => ({ ...kept.runs[0], id: `r${i}`, state: i ? 'fine' : 'running' }))
+  writeFileSync(file, JSON.stringify({ ...kept, runs: old }))
+  const next = set()
+  expect((await next.a.get()).runs[0]).toMatchObject({ id: 'r0', state: 'failed', lines: ['Atril se cerró mientras se ejecutaba.'] })
+  await next.a.run(kept.items[0].id)
+  await settled(next.a)
+  const { runs } = await next.a.get()
+  expect([runs.length, runs[1]!.id, runs.at(-1)!.id]).toEqual([200, 'r0', 'r198'])
+})
+
+it('the window reaches each action', async () => {
+  const handlers: Record<string, (...a: unknown[]) => unknown> = {}
+  const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
+  serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never)
+  for (const [name, args] of [['get', []], ['save', [repo]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
+    handlers[`atril:auto:${name}`]!({}, ...args)
+    expect(a[name]).toHaveBeenCalledWith(...args)
+  }
+})

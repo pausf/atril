@@ -209,6 +209,19 @@ const api: AtrilApi = {
     address: (text) => ipcRenderer.invoke('atril:open:address', text),
     clone: (address, folder) => ipcRenderer.invoke('atril:open:clone', address, folder)
   },
+  automations: {
+    get: () => ipcRenderer.invoke('atril:auto:get'),
+    save: (draft) => ipcRenderer.invoke('atril:auto:save', draft),
+    turn: (id, on) => ipcRenderer.invoke('atril:auto:turn', id, on),
+    remove: (id) => ipcRenderer.invoke('atril:auto:remove', id),
+    run: (id) => ipcRenderer.invoke('atril:auto:run', id),
+    limit: (percent) => ipcRenderer.invoke('atril:auto:limit', percent),
+    onChange: (cb) => {
+      const h = (): void => cb()
+      ipcRenderer.on('atril:auto:changed', h)
+      return () => ipcRenderer.removeListener('atril:auto:changed', h)
+    }
+  },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),
     doc: (id) => ipcRenderer.invoke('atril:harness:doc', id)
