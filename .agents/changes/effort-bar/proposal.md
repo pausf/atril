@@ -35,3 +35,11 @@ Shown first in the local sketch; built with or after `agent-chat`, whose message
 - The design is Crescendo.
 
 All of it (assumed) until its contract, but the design and what «Permanent» means.
+
+## Facts for the contract (docs read 2026-12-24)
+
+- `/effort <level>` and `/model <name>` run in a live session without a restart, even mid-turn; effort counts from the next
+  message, the model from the next request (code.claude.com/docs/en/interactive-mode.md).
+- Typed with a level, `/effort` SAVES it as the person's default for every session; only `max` stays in the session
+  (model-config.md). So «this task only» cannot just type it: the contract must say so or put the default back.
+- `CLAUDE_CODE_EFFORT_LEVEL` outranks `/effort`. Levels vary by model.
