@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`new-look` (W1482): the whole app in its new look
+`chat-alive` (W1486): a livelier chat
 
 ## Next
 
