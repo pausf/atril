@@ -65,7 +65,7 @@ more fields (priority, due date); changing the group's project in one go once it
 
 ## Verification criteria
 
-- **I41** Each task main gives the window shall carry in `repoId` the first of these that is a registered repo: that of its work, the one chosen for that task, the one chosen for its Jira project and first component; and none when there is none.
+- **I41** Each task main gives the window shall carry in `repoId` its work's repo, or, without a work, the first of these that is a registered repo: the one chosen for that task, the one chosen for its Jira project and first component; and none when there is none.
   Proof: src/main/jira/place.test.ts each task carries the project it goes to
 - **I42** When the window sends a task's project, or Start opens the work of a task in a repo, main shall write it for the task's Jira project and first component if neither choice of I41 gave the task a registered repo, for that task alone if they gave another, and nothing if they gave the same; and shall refuse, writing nothing, a key that is not Jira's or a repo that is not registered. The window gets the last list read, with its projects as they are now. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/place.test.ts the first choice places the group and a later one only its task
@@ -119,6 +119,11 @@ About ten files.
 ### Complexity deliberately kept
 
 None.
+
+## Review findings
+
+- should-fix · sometimes · sticks: a filter left without tasks came back by itself with the next task of its kind and hid the rest. Fixed: it is over, with its test.
+- nit · rare · sticks: a work's repo shows even when it is not registered, and I41 said otherwise. Fixed in the criterion: it is where the work is.
 
 ## Checklist
 

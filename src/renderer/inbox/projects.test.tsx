@@ -148,12 +148,18 @@ it('the filters show the tasks of one project', async () => {
   await press('Sin proyecto 1')
   expect(keys()).toEqual(['PF-2'])
   // The last one placed: back to all, and nothing left to say about none.
-  place.mockResolvedValueOnce({ list: list([task('PF-1', 'shop'), task('PF-2', 'shop')]) })
+  place
+    .mockResolvedValueOnce({ list: list([task('PF-1', 'shop'), task('PF-2', 'shop')]) })
+    .mockResolvedValueOnce({ list: list([task('PF-1', 'api'), task('PF-2', 'shop'), task('PF-5')]) })
   await user.selectOptions(select('PF-2'), 'shop')
   expect(keys()).toEqual(['PF-1', 'PF-2'])
   // One project for them all: nothing to filter, and the empty section stays as it always did.
   expect(screen.queryByRole('group', { name: 'Filtrar por proyecto' })).toBeNull()
   expect(document.querySelectorAll('.tgroup')).toHaveLength(2)
+  // Another one with no project comes: nobody asked for only those again.
+  await user.selectOptions(select('PF-1'), 'api')
+  expect(names()).toEqual(['Todas*', 'api', 'shop', 'Sin proyecto 1'])
+  expect(keys()).toEqual(['PF-1', 'PF-2', 'PF-5'])
 })
 
 it('another project is opened from the row and the task goes to it', async () => {

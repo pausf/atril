@@ -1776,3 +1776,13 @@ Class: should-fix · rare · sticks
 
 Two things that must not overlap were each checked before a wait and done after it. Say it first, then check: one of the two always sees the other.
 Check: src/main/checkpoint.test.ts «while the files move nobody speaks to the agent, and while someone does they do not move»
+
+## 2026-12-24 · jira-projects · 6→7
+Class: should-fix · sometimes · sticks
+A filter was only ignored while nothing matched it, not ended: the next task of its kind turned it on again by itself. A choice that stops applying is cleared, not hidden behind a derived value.
+Check: src/renderer/inbox/projects.test.tsx «the filters show the tasks of one project»
+
+## 2026-12-24 · jira-projects · 6→7
+Class: nit · rare · sticks
+A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
+Check: src/main/jira/place.test.ts «each task carries the project it goes to»

@@ -66,6 +66,9 @@ interface InboxProps extends TaskProps {
   onOpenProject: (then: (repoId: string) => void) => void
 }
 
+/** The filter of the tasks with no project. */
+const NONE = ''
+
 type Told = { text: string } | { problem: { error: string; detail?: string } | StateProblem; again?: () => void }
 
 export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: InboxProps) {
@@ -74,6 +77,9 @@ export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: I
   const [splitting, setSplitting] = useState<JiraIssue | null>(null)
   const [told, setTold] = useState<Told | null>(null)
   const [only, setOnly] = useState<string | null>(null)
+
+  // I45: the last one left it, or was given a project: the filter is over, not waiting for the next.
+  if (only !== null && issues.length > 0 && !issues.some((i) => (i.repoId ?? NONE) === only)) setOnly(null)
 
   const place = async (i: JiraIssue, repo: string): Promise<void> => {
     setTold(null)
@@ -179,8 +185,6 @@ export function JiraSummary({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
 
 type RowProps = Omit<Parameters<typeof TaskRow>[0], 'i' | 'section'>
 
-const NONE = ''
-
 function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: InboxResult | null; issues: JiraIssue[]; only: string | null; setOnly: (repoId: string | null) => void; onRetry: () => void } & RowProps) {
   const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const t = useT()
@@ -207,9 +211,7 @@ function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: Inbo
   }
   if (issues.length === 0) return <div className="empty">{t('You have no open tasks.')}</div>
   const goes = [...new Set(issues.map((i) => i.repoId ?? NONE))].sort()
-  // I45: the last one left it, or was given a project.
-  const picked = only !== null && goes.includes(only) ? only : null
-  const byKey = new Map(issues.filter((i) => picked === null || (i.repoId ?? NONE) === picked).map((i) => [i.key, i]))
+  const byKey = new Map(issues.filter((i) => only === null || (i.repoId ?? NONE) === only).map((i) => [i.key, i]))
   const none = issues.filter((i) => !i.repoId).length
   return (
     <>
@@ -235,7 +237,7 @@ function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: Inbo
       {goes.length > 1 && (
         <div className="task-only" role="group" aria-label={t('Filter by project')}>
           {[null, ...goes.filter((g) => g !== NONE), ...(none ? [NONE] : [])].map((g) => (
-            <button key={g ?? 'all'} type="button" aria-pressed={picked === g} onClick={() => setOnly(g)}>
+            <button key={g ?? 'all'} type="button" aria-pressed={only === g} onClick={() => setOnly(g)}>
               {g === null ? t('All@@tasks') : g === NONE ? t('No project {n}', { n: none }) : g}
             </button>
           ))}
@@ -243,7 +245,7 @@ function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: Inbo
       )}
       {result.groups
         .map((g) => ({ g, rows: g.keys.map((k) => byKey.get(k)).filter((i): i is JiraIssue => !!i) }))
-        .filter(({ rows }) => picked === null || rows.length > 0)
+        .filter(({ rows }) => only === null || rows.length > 0)
         .map(({ g, rows }) => (
           <FoldSection key={g.id} id={`tasks-${g.id}`} title={g.title} count={rows.length} defaultFolded={g.folded} className="tgroup">
             {rows.map((i) => (
