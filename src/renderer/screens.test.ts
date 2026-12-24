@@ -42,6 +42,11 @@ describe('one screen header', () => {
     expect(h.querySelector('h1 button')).toBeNull()
     expect(actions(h as HTMLElement)).toEqual(['Actualizar', 'Nueva tarea'])
     expect(h.querySelector('p.lead')!.textContent).toBe('Lo tuyo.')
+    // Cut to one line: the whole text is in its title, unless it is not text.
+    expect(h.querySelector('p.lead')!.getAttribute('title')).toBe('Lo tuyo.')
+    cleanup()
+    const rich = render(createElement(ScreenHeader, { title: 'QA', lead: createElement('b', null, 'Tuyo') })).container.querySelector('p.lead')!
+    expect([rich.textContent, rich.getAttribute('title')]).toEqual(['Tuyo', null])
     cleanup()
 
     const bare = render(createElement(ScreenHeader, { title: 'QA' })).container.querySelector('header.screen-head')!
@@ -90,18 +95,31 @@ describe('one screen header', () => {
 
   it('every screen shares one width and left edge', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const bodies = (sel: RegExp) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(',').some((s) => sel.test(s.trim()))).map((m) => m[2]!)
+    const bodies = (sel: RegExp) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(/,(?![^(]*\))/).some((s) => sel.test(s.trim()))).map((m) => m[2]!)
     const box = bodies(/^\.tasks-screen$/).join(';')
-    expect(box).toMatch(/padding: 28px 36px/)
-    expect(box).toMatch(/max-width: 1100px/)
-    // Centred in a window wider than the box.
-    expect(box).toMatch(/margin-inline: auto/)
+    expect(box).toMatch(/padding: 0 0 28px/)
+    // The header goes from side to side; what follows it is one centred column.
+    const column = bodies(/^\.tasks-screen:not\(\.ajustes\) > :not\([^)]+\)$/).join(';')
+    expect(column).toMatch(/width: calc\(100% - 48px\)/)
+    expect(column).toMatch(/max-width: 960px/)
+    expect(column).toMatch(/margin-inline: auto/)
+    // What floats over the window keeps its own size: a panel, a dialog and the dark behind it.
+    const free = /^\.tasks-screen:not\(\.ajustes\) > :not\(([^)]+)\)/m.exec(css)![1]!.split(', ')
+    // The guided tour lives outside every screen.
+    const floats = [...css.matchAll(/([^{}]+)\{[^{}]*position: fixed/g)].map((m) => m[1]!.trim()).filter((s) => !['.tour', '.spot', '.tip'].includes(s))
+    expect(floats.length).toBeGreaterThan(2)
+    for (const f of floats) expect(free).toContain(f)
+    expect(bodies(/^\.screen-head$/).join(';')).toMatch(/min-height: 48px/)
+    // M43: an opened MR has the whole width.
+    expect(bodies(/^\.tasks-screen\.mr-screen\.open > :not\(\.screen-head\)$/).join(';')).toMatch(/max-width: none/)
+    // A long description takes a second line before it is cut.
+    expect(bodies(/^\.screen-head \.lead$/).join(';')).toMatch(/-webkit-line-clamp: 2/)
     // Any compound selector naming a screen counts (`.tasks-screen.skills` too); M43's opened MR page is exempt.
     const others = bodies(/^(\.[\w-]+)*\.(ajustes|lbw|skills|libretto|qa-screen|avisos|mr-screen)(\.(?!open\b)[\w-]+)*$/)
     expect(others.length).toBeGreaterThan(0)
     for (const b of others) expect(b).not.toMatch(/(^|[;\s])(padding|max-width|margin-left|margin-inline)\s*:/)
     const h1 = bodies(/^\.screen-head h1$/).join(';')
-    expect(h1).toMatch(/font-size: 24px/)
+    expect(h1).toMatch(/font-size: 14px/)
     expect(h1).toMatch(/margin: 0/)
     expect(bodies(/^\.screen-actions$/).join(';')).toMatch(/margin-left: auto|justify-self: end/)
   })

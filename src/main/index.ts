@@ -338,7 +338,7 @@ function createWindow(): void {
     title: 'Atril',
     backgroundColor: '#fbfbfd',
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 20, y: 18 },
+    trafficLightPosition: { x: 14, y: 12 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -1036,11 +1036,11 @@ app.whenReady().then(async () => {
       for (const c of quota(u)) tell(avisos.onQuota({ window: c.window, pct: c.pct, resetsAt: c.resetsAt }))
     }
   })
-  // ponytail: dev-only, a snapshot never reads the person's real quota (each launch was a call to api.anthropic.com).
-  const fakeUsage = { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
-  ipcMain.handle('atril:usage:get', () => (SNAPSHOT ? fakeUsage : usage.get()))
+  // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
+  const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
+  ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
-  if (!SNAPSHOT) usage.start()
+  if (!fakeUsage) usage.start()
   const activity = createActivity({
     run,
     emit: (id, lines) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:activity:changed', id, lines))

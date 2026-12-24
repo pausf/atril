@@ -1180,12 +1180,13 @@ Aterrizado**.
   Proof: src/main/flow/stage.test.ts a queued idea is not the work's change
 ### Flow documents (add-flow-documents, 9 nov 2026)
 
-- **F13** When the person clicks the Spec or Plan step (F29), Atril shall open a modal over the app with
+- **F13** When the person clicks the Spec or Plan step (F29), Atril shall open a modal over the app, outside the panel so that hiding the panel does not hide an edit under way, with
   the current change's `proposal.md` (and, for Spec, one more file tab per `spec-*.md`), with the cursor at that
   part's heading — Spec: the first level-2 heading; Plan: `## Approach`, found outside code fences as in F1–F7 — and
   each shall be a button only from its stage on: Spec from Spec, Plan from Plan; Escape or Cerrar shall close it,
   asking first when there are unsaved changes.
   Proof: src/renderer/flow/documents.test.ts stage opens what the agent wrote
+  Proof: src/renderer/flow/panel.test.ts the steps show as six named segments on top of the panel
 - **F14** While a document is open with no unsaved changes, it shall show the file's new
   text within one second of the agent changing it, even when the stage does not change.
   Proof: src/main/flow/document.test.ts an edit inside a stage still notifies
@@ -1266,8 +1267,8 @@ Aterrizado**.
   Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
-- **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px laid out as W523 says; and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
-  Proof: src/renderer/flow/panel.test.ts the steps show as six named segments above the work
+- **F29** While the selected workspace has a Libretto change, the Libretto panel shall show on top of either tab six segments for Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist, pending ones empty — laid out as W523 says, with «{closed}/{total}» after the current name while building; Spec and Plan are buttons as F13 makes them; and while F25's total applies, its warning line at the top of the panel. The centre shall not show the steps.
+  Proof: src/renderer/flow/panel.test.ts the steps show as six named segments on top of the panel
 - **F30** The Libretto panel shall have no foldable sections.
   Proof: src/renderer/flow/subagents.test.ts the panel has no foldable sections
 - **F31** The Libretto panel shall show no list of the branch's files and no «+{n} más» files button.

@@ -23,33 +23,53 @@ beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
 describe('libretto panel', () => {
-  it('the steps show as six named segments above the work', async () => {
+  it('the steps show as six named segments on top of the panel', async () => {
     const user = await boot({ stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 3, total: 7, firstOpen: 'T4' } })
     const group = await screen.findByRole('group', { name: 'Pasos de Libretto' })
 
-    // In the centre, above the repo line and the title of the work.
-    const title = screen.getByRole('heading', { level: 1, name: 'PF-1' })
-    expect(group.closest('main')).toBe(title.closest('main'))
-    expect(group.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(group.compareDocumentPosition(title.closest('.whead')!.querySelector('.m')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // On top of the panel, over what the chosen tab shows; none in the centre.
+    const panel = document.querySelector('.col.right')!
+    expect(panel.querySelector('h2')!.textContent).toBe('Flujo de Libretto')
+    await user.click(within(panel as HTMLElement).getByRole('tab', { name: 'Actividad' }))
+    expect(panel.querySelector('h2')!.textContent).toBe('Actividad')
+    await user.click(within(panel as HTMLElement).getByRole('tab', { name: 'Libretto' }))
+    expect(panel.contains(group)).toBe(true)
+    expect(document.querySelector('main .seg6')).toBeNull()
+    expect(group.compareDocumentPosition(within(panel as HTMLElement).getByRole('tabpanel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     // Six named segments: done full, the current one filled closed/total with the count after its name, pending empty.
     const segs = Array.from(group.querySelectorAll('.stp'))
-    expect(segs.map(text)).toEqual(['Entrada hecho', 'Spec hecho', 'Plan hecho', 'Construir 3/7 ahora', 'Revisar pendiente', 'Aterrizar pendiente'])
+    expect(segs.map(text)).toEqual(['Entrada hecho', 'Spec hecho', 'Plan hecho', 'Construir ahora', 'Revisar pendiente', 'Aterrizar pendiente'])
     const fill = segs.map((s) => parseFloat((s.querySelector('.stp-bar b') as HTMLElement).style.width))
     expect(fill.map((n) => Math.round(n))).toEqual([100, 100, 100, 43, 0, 0])
     expect(segs.map((s) => s.getAttribute('aria-current'))).toEqual([null, null, null, 'step', null, null])
+    expect(segs.map((s) => s.className)).toEqual(['stp d', 'stp d', 'stp d', 'stp c', 'stp p', 'stp p'])
+
+    expect(text(group.querySelector('.stp-line b')!)).toBe('Construir 3/7')
+    expect(text(group.querySelector('.stp-line small')!)).toBe('paso 4 de 6')
 
     // Spec and Plan are buttons as F13 makes them, and open the document; the others are not.
     expect(Array.from(group.querySelectorAll('button')).map(text)).toEqual(['Spec', 'Plan'])
+    expect(Array.from(group.querySelectorAll('button')).map((b) => [b.className, b.title])).toEqual(Array(2).fill(['dk', 'Ver y editar lo que ha escrito Claude']))
     await user.click(within(group).getByRole('button', { name: 'Plan' }))
-    expect(await screen.findByRole('dialog', { name: /Plan/ })).toBeTruthy()
+    // Outside the panel, which a narrow window hides with all it holds.
+    expect((await screen.findByRole('dialog', { name: /Plan/ })).closest('.col.right')).toBeNull()
     await user.keyboard('{Escape}')
 
-    // The panel no longer carries the stages.
-    const panel = document.querySelector('.col.right')!
-    expect(panel.querySelector('.seg6, .stages, .stg')).toBeNull()
     cleanup()
+
+    // The count belongs to Build, and only with boxes to count.
+    const line = async (flow: FlowStage): Promise<string | undefined> => {
+      await boot(flow)
+      const b = (await screen.findByRole('group', { name: 'Pasos de Libretto' })).querySelector('.stp-line b')
+      cleanup()
+      return b ? text(b) : undefined
+    }
+    const checklist = { file: 'proposal.md', closed: 0, total: 0 }
+    expect(await line({ stage: 'spec', change: 'add-x', others: [], checklist: { ...checklist, total: 7 } })).toBe('Spec')
+    expect(await line({ stage: 'construir', change: 'add-x', others: [], checklist })).toBe('Construir')
+    expect(await line({ stage: 'construir', change: 'add-x', others: [] })).toBe('Construir')
+    expect(await line({ stage: 'sin-libretto', change: 'add-x', others: [] })).toBeUndefined()
 
     // Spec reached, Plan not yet: one button. Without a change, or without Libretto, no steps at all.
     await boot({ stage: 'spec', change: 'add-x', others: [] })

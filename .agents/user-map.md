@@ -1,6 +1,6 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens, the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
@@ -16,9 +16,9 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 
 ## Trabajo (`work`)
 
-Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted (hidden) while on other screens so terminals survive.
+Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted while on other screens so terminals survive; from 1240 px its sidebar stays visible beside them (`.work.beside`), and choosing a work there opens it.
 - «Qué me toca» is in the window's top bar, on every screen (agents needing you, tasks to start; «⌘↩ siguiente» on Trabajo and Tareas); in focus mode the focus bar takes its place.
-- Sidebar (see Sidebar), centre `Workspace` (branch title, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», «Compactar»), right Libretto panel.
+- Sidebar (see Sidebar), centre `Workspace` (one header line: title, repo and state, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», «Compactar»), right Libretto panel.
 - First launch with no work: «Primeros pasos» card: six steps that tick themselves («Instalar lo que falta» and «Iniciar sesión» open Terminal; the next required one has the primary button); «Ya lo tengo» dismisses.
 - Stopped agent: «Volver a abrir» / «Seguir con más esfuerzo».
 Selectors:
@@ -128,7 +128,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 
 ## Work view
 
-- Centre: branch title, switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) with a «Chat» / «Terminal» switch in the header (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
+- Centre: header line (`.whead`), notes under it when there are any (`.wnotes`: stuck, clashes, files carried), switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) with a «Chat» / «Terminal» switch in the header (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
 - «Por revisar» (`.review`, above the terminal): on a finished work, one row per part (`.review-points > li`) with its proof, unfolding to its criteria; «Aceptar», «Devolver…» (text box «Qué falta»). On a waiting work with every part closed it is folded: «Ver las partes».
 - Libretto panel (`aside#flow-panel`, `.col.right`): `h2` + tablist «Panel derecho» with tabs `#tab-libretto` («Libretto») and `#tab-activity` («Actividad»); steps group «Pasos de Libretto» (`[data-tour="stages"]`: Entrada, Spec, Plan, Construir, Revisar, Aterrizar; Spec and Plan open the document modal); checklist `[data-tour="flow-checklist"]` («Casillas»); subagents list `[data-tour="flow-subagents"]`; «Copiar informe»; «Publicar en {KEY}» (works with a Jira task: the contract as one comment on it); «Ver en Libretto»; big-branch warning with «Separar en MRs encadenadas» / «Dejarla así». Under each done box, once «✓ {n} casillas hechas» is open: `.fx-ev` «Prueba: …» and «Mutación: …».
 - Activity tab: list «Actividad del agente, lo más reciente primero» (`.feed`).

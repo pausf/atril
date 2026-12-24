@@ -1155,7 +1155,6 @@ Check: none — clean review, nothing to catch
 Driven over CDP with a temp `ATRIL_HOME`, socket `qa-status-flow-photos` and a fake `claude` behind a fake `SHELL` (checked with `$SHELL -ilc 'command -v claude'` before launch): a new work on a repo with a queued idea read «en espera», header «shop-web», no «Cambio:»; a hand-written `done` in Spec read «te necesita» with «Sigue»; «Todos» kept the sidebar order with «Contexto 92 %» and «Compactar». Photos clipped 50 px above the bottom so the real quota bar stays out.
 Check: none — a real-app drive recipe, not a rule
 
-
 ## 2026-12-16 · qa-libretto-repos · 4→5
 spec-reviewer: amended criteria (W300, W1083, W132, V14) were left stale next to the new ones; W1187 named one file where any file under `.agents` counts and said nothing of an ignored folder; the missing-folder counts, a merged retro and the first-work-wins order were left to the builder. Settled with `(amended)` criteria and explicit clauses. Rule: a QA fix that changes a shown text greps every criterion quoting that text before writing a new one.
 Check: src/main/libretto.test.ts «a missing repo folder is said as such, not as a missing libretto»
@@ -1167,7 +1166,6 @@ Check: src/main/libretto.test.ts «works in flight in a work's folder count on t
 ## 2026-12-16 · qa-libretto-repos · real app
 A fake `claude` resolved through a fake `SHELL` (`$SHELL -ilc 'command -v claude'` checked before launch) let Retro be pressed twice in the real app with no real agent: one `retro/<date>` work, pane command `sleep`. A missing repo folder is seeded by registering a path and removing it after launch.
 Check: none — a real-app drive recipe, not a rule
-
 
 ## 2026-12-16 · merged-cleanup · 4→5
 spec-reviewer: W1207 promised eight things (scope, triggers, queue, the close path, the push, the re-list) with two proofs; `kept` on a work whose folder later went would have said «Su carpeta sigue aquí» forever; `failed` claimed the session was already stopped while `removeWorkspace` refuses before the kill in four cases; the reaper's test had no importable seam; `test/**` and `vitest.config.ts` belonged to no capability. Settled: W1207 split into W1207 and W1211 with a tested `createSweeper` and a named ceiling for the triggers, a sweep drops `kept` from a gone folder, `failed` says nothing about the session, `reapTestServers` lives in test-helpers, `Governs:` gained both paths.
@@ -1184,7 +1182,6 @@ Check: none — a real-app drive recipe, not a rule
 ## 2026-12-16 · merged-cleanup · 6→7
 work-reviewer: `removeWorkspace` wrote back a records snapshot read before a seconds-long `git worktree remove`; harmless behind a click, a record-loser once a sweep reaches it unasked at launch. And one unreadable ignored folder threw out of the whole sweep, so no work got its reason. Both fixed, each seen red first. Lesson: a path that only a person could reach becomes concurrent the day a timer calls it; re-check its read-modify-writes and its throws then.
 Check: src/main/cleanup.test.ts «a record written while a work is removed survives» · src/main/cleanup.test.ts «one work that cannot be read does not stop the sweep»
-
 
 ## 2026-12-16 · qa-blockers · 4→5
 spec-reviewer: W646 and W23 still said the opposite of the change (Deny on 2, 25 steps); W523 left open whether the other step names stay in the accessibility tree; the word cut returned 41 characters for a long first word and said nothing about the `-n` suffix; `Date.now()` can repeat, so two reopens in one millisecond kept the terminal's key. Settled: both amended, names clipped like `.sr-only`, `cut` with a fixed formula and the suffix inside the 40, `openedAt = max(now, previous + 1)`. Rule: a change that alters a shown number or key amends every older criterion that names the old one, in the same document.
@@ -1212,7 +1209,6 @@ Check: none — clean review, noted wiring untested by design
 ## 2026-12-17 · corrections-as-checks · 4→5
 The cold spec review found every scan would have caught its own test file (it names the strings it hunts), `index.ts`'s ceiling depending on how lines are counted, and colours inside `@media` left undefined. Settled in the decision log before code: the scans skip `rules.test.ts`, lines are newlines, at-rules are descended into.
 Check: src/main/rules.test.ts «drives attach verified, film only the window and tests use their own tmux» · src/renderer/theme.test.ts «colour literals live only in the token blocks»
-
 
 ## 2026-12-17 · bundle-libretto-cli · 4→5
 spec-reviewer: W1140 rested four promises on two proofs and changed W98's pinned `dist` string without amending it; an env-wide `LIBRETTO_ROOT` would have reached the person's own CLI in split panes; the install command put the binary in `~/go/bin`, which W128's PATH never holds, so «Instalar» would fix nothing; W21/W70/W128 and init-libretto's «bundles no binary» were contradicted, not amended. Settled: a wrapper carries the root only with the bundled binary, the install links into `~/.local/bin`, amended criteria. Rule: a new tool row checks that its install lands on a folder W128 puts on PATH.
@@ -1314,7 +1310,6 @@ Check: src/main/libretto-bundle.test.ts «the bundle is libretto at its recorded
 Class: should-fix · always · sticks
 work-reviewer: box 2 changed `src/preload/activity-i18n.ts` and shipped with no mutation score, its closing line saying Stryker could not run. The cause was in the tests: `i18n.test.ts` scans the source on disk, and under `pnpm mutate` that source is Stryker's instrumented copy, so the scans failed the dry run and the file had never been mutated at all (12 survivors were waiting). Rule: a tool that cannot run on a file is a defect to fix, not a line to write in the closing note.
 Check: src/preload/i18n.test.ts «every hook line reads in english, and only a whole line matches»
-
 
 ## 2026-12-22 · lock-atril-worktrees · 6→7
 Class: should-fix · always · sticks
@@ -1541,11 +1536,45 @@ Class: should-fix · always · sticks
 «To review» was painted with a colour token nobody had defined, so it inherited the text's colour. The browser says nothing about an unknown token.
 Check: src/renderer/projects.test.ts «every colour the styles use is defined»
 
+## 2026-12-24 · new-look · 5→6
+Class: should-fix · always · self-heals
+Every launch driven by a script read the person's real quota, until Claude answered «too many requests» and their own app lost the number too. Only the photo mode had a made-up quota.
+Check: src/main/usage.test.ts «a launch driven by a script never reads the real quota»
+
+## 2026-12-24 · new-look · 6→7
+Class: blocks · always · sticks
+A title hidden for the eye kept being where ⌘J put the focus. What loses its look must lose its place in the keyboard's path too.
+Check: src/renderer/panel.test.ts «the Libretto panel hides at any width and stays hidden»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · rare · sticks
+A dialog drawn inside a panel disappeared with it, edits and all. A dialog hangs from the page, not from what opened it.
+Check: src/renderer/flow/panel.test.ts «the steps show as six named segments on top of the panel»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · sometimes · self-heals
+What refreshed «on the way out of Settings» went stale once it stayed on screen beside it.
+Check: src/renderer/look.test.ts «the projects beside Ajustes follow what changes there»
+
+## 2026-12-24 · new-look · 6→7
+Class: should-fix · always · sticks
+A rule for every screen's column caught the one page that needs all the width; the photos had no opened MR.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
+
+## 2026-12-24 · new-look · 5→6
+Class: blocks · sometimes · sticks
+Nine amended criteria were written as notes («X becomes Y»); landing replaces the whole criterion, so each would have erased the text it meant to correct.
+Check: scripts/land.test.ts «a criterion that mentions the word is new, a marked one replaces»
+
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
 Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
 
+## 2026-12-24 · new-look · 5→6
+Class: blocks · always · sticks
+The rule for the screens' one column also caught the panels and dialogs that float over the window: a 440 px detail measured 890, and the dark behind a question left the sides lit. A rule for every child of a screen names what is not in its flow.
+Check: src/renderer/screens.test.ts «every screen shares one width and left edge»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.

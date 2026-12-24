@@ -252,8 +252,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 a:focus-visible,
-[tabindex]:focus-visible,
-h2[tabindex]:focus {
+[tabindex]:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -266,15 +265,18 @@ h2[tabindex]:focus {
 .bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 22px 14px 96px;
+  gap: 12px;
+  height: 38px;
+  flex: none;
+  padding: 0 12px 0 82px;
   border-bottom: 1px solid var(--line);
+  background: var(--rail);
   -webkit-app-region: drag;
 }
 .bar .name {
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--sub);
 }
 .sp {
   flex: 1;
@@ -287,7 +289,7 @@ h2[tabindex]:focus {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 300px 1fr clamp(330px, 26vw, 560px);
+  grid-template-columns: 288px 1fr clamp(330px, 26vw, 560px);
 }
 .col {
   padding: 22px;
@@ -299,8 +301,6 @@ h2[tabindex]:focus {
   font-size: 12px;
   font-weight: 600;
   color: var(--sub);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -324,7 +324,8 @@ h2[tabindex]:focus {
 }
 .right {
   border-left: 1px solid var(--line);
-  background: var(--card);
+  background: var(--rail);
+  padding: 10px 16px 16px;
 }
 .sec {
   margin-top: 24px;
@@ -346,8 +347,6 @@ h2[tabindex]:focus {
   font-size: 12px;
   font-weight: 600;
   color: var(--sub);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
 }
 .fold-h button {
   display: flex;
@@ -382,29 +381,43 @@ h2[tabindex]:focus {
 .center {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  padding: 0 0 16px;
 }
 .whead {
   display: flex;
-  align-items: flex-end;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  flex: none;
+  padding: 6px 14px 6px 24px;
+  border-bottom: 1px solid var(--line);
 }
-.whead > div:first-child {
-  min-width: 0;
+.wname {
+  flex: 0 1 auto;
+  min-width: 120px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 .whead h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .whead .m {
   color: var(--sub);
-  font-size: 13px;
+  font-size: 12px;
+  flex: 0 9 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .panes {
   flex: 1;
@@ -485,13 +498,15 @@ h2[tabindex]:focus {
 
 .foot {
   display: flex;
-  gap: 26px;
+  gap: 22px;
   align-items: center;
-  padding: 12px 22px;
+  height: 36px;
+  flex: none;
+  padding: 0 16px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--sub);
-  background: var(--card);
+  background: var(--rail);
 }
 .foot-err details {
   display: inline;
@@ -540,7 +555,7 @@ h2[tabindex]:focus {
   font: inherit;
   font-size: 12.5px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
   box-shadow: 0 0 0 1px var(--line);
   padding: 4px 12px;
@@ -717,22 +732,25 @@ kbd {
 }
 .seg {
   display: inline-flex;
-  border: 1px solid var(--faint);
-  border-radius: 999px;
-  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--chip);
 }
 .seg button {
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 10px;
   border: 0;
-  background: var(--card);
+  border-radius: 6px;
+  background: none;
   color: var(--sub);
   cursor: pointer;
 }
 .seg button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--on-text);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow);
 }
 .scard .seg button {
   font-size: 13px;
@@ -742,7 +760,7 @@ kbd {
   border: 1px solid var(--faint);
   background: var(--card);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 6px 14px;
   font: inherit;
   font-size: 13px;
@@ -784,7 +802,7 @@ kbd {
 }
 
 .ws-item {
-  margin-bottom: 8px;
+  margin-bottom: 3px;
 }
 /* W1454–W1461: a work in its project: its mark, its name and one fact. */
 .ws-card {
@@ -955,6 +973,8 @@ kbd {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+  border-right: 1px solid var(--line);
+  background: var(--rail);
 }
 .side-scroll {
   flex: 1;
@@ -974,8 +994,8 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 4px;
-  font-size: 12.5px;
+  padding: 4px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .projects {
@@ -1042,12 +1062,12 @@ kbd {
   transform: rotate(-90deg);
 }
 .proj-badge {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
   background: var(--chip);
   font-size: 9.5px;
   font-weight: 600;
@@ -1304,24 +1324,22 @@ kbd {
 }
 .tabs {
   display: flex;
-  gap: 4px;
-  margin: 8px 0 14px;
-  border-bottom: 1px solid var(--line);
+  gap: 2px;
+  margin: 0 0 12px;
 }
 .tabs [role='tab'] {
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--sub);
   background: none;
   border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 6px 10px;
-  margin-bottom: -1px;
+  border-radius: 7px;
+  padding: 4px 9px;
   cursor: pointer;
 }
 .tabs [role='tab'][aria-selected='true'] {
   color: var(--text);
-  border-bottom-color: var(--text);
+  background: var(--chip);
 }
 .feed {
   list-style: none;
@@ -1562,11 +1580,54 @@ kbd {
   gap: 6px;
 }
 .composer-row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
+  border: 1px solid var(--faint);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 10px 10px 8px 14px;
 }
-.composer textarea,
+.composer-row:focus-within {
+  border-color: var(--sub);
+}
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.composer-tools > .ctx-line {
+  flex: 1;
+  min-width: 0;
+}
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--on-text);
+  cursor: pointer;
+}
+.send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
 .review-back textarea {
   flex: 1;
   min-width: 0;
@@ -1579,7 +1640,6 @@ kbd {
   border-radius: 8px;
   padding: 6px 8px;
 }
-.composer textarea:focus-visible,
 .review-back textarea:focus-visible {
   outline: 2px solid var(--you);
   outline-offset: -1px;
@@ -1600,7 +1660,7 @@ kbd {
   color: var(--text);
   background: var(--chip);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 2px 10px;
   max-width: 100%;
   overflow: hidden;
@@ -1645,7 +1705,7 @@ kbd {
   letter-spacing: 0;
   padding: 4px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
   color: var(--text);
   cursor: pointer;
@@ -1782,7 +1842,7 @@ kbd {
   font: inherit;
   font-size: 12px;
   padding: 2px 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--faint);
   background: var(--card);
   color: var(--text);
@@ -1814,28 +1874,27 @@ kbd {
   flex: 1;
 }
 .rail {
-  width: 74px;
+  width: 52px;
   flex: none;
   border-right: 1px solid var(--line);
   background: var(--rail);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 16px 0;
+  gap: 4px;
+  padding: 10px 0;
 }
 .ri {
-  width: 58px;
-  padding: 8px 0 6px;
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   color: var(--sub);
   font: inherit;
-  font-size: 10.5px;
   border: 0;
   background: none;
 }
@@ -1843,10 +1902,8 @@ kbd {
   background: var(--hover);
 }
 .ri.on {
-  background: var(--card);
+  background: var(--chip);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--line), 0 4px 12px var(--shadow-sm);
-  font-weight: 600;
 }
 .ri.last {
   margin-top: auto;
@@ -1856,8 +1913,8 @@ kbd {
 }
 .rbadge {
   position: absolute;
-  top: 2px;
-  right: 6px;
+  top: -2px;
+  right: -4px;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 999px;
@@ -1958,13 +2015,16 @@ kbd {
 }
 .btn {
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   border: 1px solid var(--faint);
   background: var(--card);
   color: var(--text);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: 8px;
+  padding: 4px 11px;
   cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--sub);
 }
 .btn.p {
   background: var(--text);
@@ -2145,55 +2205,75 @@ kbd {
 
 .jira-summary {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  margin: 0 0 18px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 12.5px;
+  color: var(--sub);
   cursor: pointer;
   text-align: left;
 }
 .jira-summary:hover {
-  box-shadow: 0 6px 18px var(--shadow-sm);
+  background: var(--hover);
+  color: var(--text);
 }
 .jira-summary .grow {
   flex: 1;
 }
 .tasks-screen {
   flex: 1;
+  min-width: 0;
   overflow: auto;
-  padding: 28px 36px;
-  max-width: 1100px;
+  padding: 0 0 28px;
+}
+/* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
+.tasks-screen:not(.ajustes) > :not(.screen-head, .modal, .skd, .skw-back) {
+  width: calc(100% - 48px);
+  max-width: 960px;
   margin-inline: auto;
+}
+.tasks-screen.ajustes {
+  padding-inline: 24px;
+}
+.ajustes > .screen-head {
+  margin-inline: -24px;
 }
 /* W780–W782: one header and one box for every rail screen but Trabajo. */
 .screen-head {
-  margin-bottom: 14px;
-}
-.screen-title {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
+  min-height: 48px;
+  margin-bottom: 20px;
+  padding: 6px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--win);
+}
+.screen-title {
+  display: contents;
 }
 .screen-head h1 {
   margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.02em;
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .screen-actions {
+  order: 2;
   margin-left: auto;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2202,7 +2282,16 @@ kbd {
   margin-left: 0;
 }
 .screen-head .lead {
-  margin: 4px 0 0;
+  order: 1;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
 }
 .tasks-screen .fold-h {
   font-size: 13px;
@@ -2750,6 +2839,13 @@ kbd {
 .work[hidden] {
   display: none;
 }
+/* On another screen only its projects show, in the same place. */
+.work.beside {
+  flex: 0 0 288px;
+}
+.work.beside .body {
+  grid-template-columns: 1fr;
+}
 .nextup,
 .focusbar {
   display: flex;
@@ -2779,8 +2875,6 @@ kbd {
   font-size: 12px;
   font-weight: 600;
   color: var(--sub);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   margin-right: 4px;
 }
 .nx {
@@ -2788,13 +2882,14 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  max-width: 28ch;
+  max-width: 30ch;
   font: inherit;
-  font-weight: 600;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--chip);
   color: var(--text);
   cursor: pointer;
 }
@@ -2803,7 +2898,6 @@ kbd {
 }
 .nx.agent {
   color: var(--you-text);
-  border-color: var(--you);
 }
 .nextup .more,
 .nextup .hint-key {
@@ -2847,7 +2941,7 @@ kbd {
   font: inherit;
   padding: 5px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
   color: var(--text);
   cursor: pointer;
@@ -3732,7 +3826,7 @@ kbd {
   gap: 4px;
   padding: 2px 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--chip);
   color: var(--text);
   font: inherit;
@@ -3778,15 +3872,10 @@ kbd {
   grid-column: 2 / -1;
 }
 .whead .state {
-  font-size: 13px;
+  font-size: 12px;
 }
 .whead .view-switch {
   align-self: center;
-}
-.tline {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
 }
 .wtools {
   display: flex;
@@ -3798,16 +3887,16 @@ kbd {
 .ibtn {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 30px;
-  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   border: 1px solid transparent;
-  background: var(--chip);
+  background: none;
   color: var(--sub);
   cursor: pointer;
 }
 .ibtn[aria-pressed='true'] {
-  border-color: var(--text);
+  background: var(--chip);
 }
 .ibtn:hover:not(:disabled),
 .ibtn[aria-pressed='true'] {
@@ -3819,6 +3908,7 @@ kbd {
 }
 .ov-grid {
   display: grid;
+  padding: 16px 20px 20px;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
   align-content: start;
@@ -4043,25 +4133,15 @@ kbd {
   color: var(--sub);
 }
 
-/* F29: the six steps above the work; the current one fills closed/total. */
+/* F29: the six steps on top of the panel; the current one fills closed/total. */
 .seg6 {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
+  margin-bottom: 14px;
 }
 .stp {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--sub);
   min-width: 0;
-}
-.stp-n,
-.stp .dk {
-  height: 15px;
-  line-height: 15px;
-  white-space: nowrap;
 }
 .stp .stp-bar {
   display: block;
@@ -4073,36 +4153,40 @@ kbd {
 .stp .stp-bar b {
   display: block;
   height: 100%;
-  background: var(--sub);
-}
-.stp.d {
-  color: var(--text);
-}
-.stp.c {
-  color: var(--run-text);
-  font-weight: 600;
+  background: var(--ok);
 }
 .stp.c .stp-bar b {
   background: var(--run);
 }
-.stp .dk {
-  align-self: flex-start;
+.stp-line {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 4px;
+  font-size: 13px;
+}
+.stp-line small {
+  margin-right: auto;
+  color: var(--sub);
+  font-size: 11.5px;
+}
+.stp-line .dk {
   display: inline-flex;
+  align-self: center;
   align-items: center;
   gap: 4px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--run-text);
-  background: none;
+  padding: 2px 7px;
   border: 0;
-  padding: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--run-text);
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
-.stp .dk:hover {
-  color: var(--text);
+.stp-line .dk:hover {
+  background: var(--hover);
 }
 
 /* F38: the checklist as a timeline of boxes. */
@@ -4594,7 +4678,7 @@ button.fx-bt {
   background: var(--chip);
   color: var(--sub);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 4px 12px;
   cursor: pointer;
 }
@@ -5009,7 +5093,7 @@ button.fx-bt {
   font: inherit;
   font-size: 13px;
   line-height: 1;
-  border-radius: 999px;
+  border-radius: 8px;
 }
 .nt-step button:hover:not(:disabled) {
   color: var(--text);
@@ -5042,7 +5126,7 @@ button.fx-bt {
   font: inherit;
   font-size: 11.5px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--sub);
   cursor: pointer;
   white-space: nowrap;
@@ -5269,7 +5353,7 @@ button.fx-bt {
 }
 
 /* M43: the MR page across the screen, side cards on the right. */
-.mr-screen.open {
+.tasks-screen.mr-screen.open > :not(.screen-head) {
   max-width: none;
 }
 .mr-layout {
@@ -5621,9 +5705,6 @@ button.fx-bt {
   white-space: nowrap;
 }
 @media (max-width: 1100px) {
-  .mr-screen.open {
-    padding: 20px 16px;
-  }
   .mr-layout {
     grid-template-columns: minmax(0, 1fr) 240px;
     gap: 12px;
@@ -5648,7 +5729,7 @@ button.fx-bt {
   font-size: 13px;
   padding: 6px 12px;
   border: 1px solid var(--faint);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
   color: var(--text);
 }
@@ -5657,7 +5738,7 @@ button.fx-bt {
   font-size: 12.5px;
   padding: 5px 10px;
   border: 1px solid var(--faint);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
   color: var(--text);
 }
@@ -6135,7 +6216,7 @@ button.skct[aria-pressed='true'] {
    from the header button; at 1240 px and up it has its own column, which the same button hides (W1460). */
 @media (min-width: 1240px) {
   .body.no-panel {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 288px 1fr;
   }
   .body.focus.no-panel {
     grid-template-columns: 1fr;
@@ -6143,13 +6224,10 @@ button.skct[aria-pressed='true'] {
   .body.no-panel .col.right {
     display: none;
   }
-  .panel-toggle {
-    align-self: center;
-  }
 }
 @media (max-width: 1239px) {
   .body {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 288px 1fr;
     position: relative;
   }
   .body.focus {
@@ -6158,53 +6236,28 @@ button.skct[aria-pressed='true'] {
   .body .col.right {
     display: none;
   }
+  /* Little room for the header: the state keeps its mark and its name goes to the tooltip. */
+  .whead {
+    padding-inline: 16px 10px;
+    gap: 8px;
+  }
+  .wname {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .whead .state {
+    max-width: 16px;
+    overflow: hidden;
+  }
   .body.panel-open .col.right {
     display: block;
     position: absolute;
-    inset: 22px 0 0 auto;
+    /* Under the header, whose button closes it. */
+    inset: 48px 0 0 auto;
     width: min(330px, 100%);
     z-index: 5;
     box-shadow: -10px 0 30px var(--shadow);
-  }
-  /* The button is a tab hanging from the top edge of .body, above the drawer that starts 22 px below it,
-     so the header's own controls never sit over the drawer. */
-  .panel-toggle {
-    display: block;
-    position: absolute;
-    top: 0;
-    right: 14px;
-    z-index: 6;
-    height: 22px;
-    padding: 0 12px;
-    border-top: 0;
-    border-radius: 0 0 10px 10px;
-    font-size: 11.5px;
-    line-height: 20px;
-  }
-  /* W1157: the «Libretto» tab gets its own strip above the steps. */
-  .body .col.center {
-    padding-top: 34px;
-  }
-  /* W523: six bars stay; only the current name shows and may run over the next columns. The others' names stay in the
-     accessibility tree, clipped like .sr-only; the :has guard leaves every name when none is current. A hidden
-     step's Spec/Plan button leaves the tab order. */
-  .seg6 {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    align-items: end;
-  }
-  .seg6:has(.stp.c) > .stp:not(.c) .stp-n {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .seg6:has(.stp.c) > .stp:not(.c) .dk {
-    visibility: hidden;
   }
 }
 .lbuntracked {
@@ -6231,17 +6284,6 @@ button.skct[aria-pressed='true'] {
   align-self: stretch;
 }
 
-/* W822: the work screen's shortcuts, one line under the composer. */
-.kbd-line {
-  margin: 0;
-  padding: 4px 12px 6px;
-  font-size: 11px;
-  color: var(--sub);
-}
-/* W822: the line wraps between shortcuts, never inside one. */
-.kbd-i {
-  white-space: nowrap;
-}
 
 /* F38: the done boxes folded into one line. */
 .fx-done button {
@@ -6469,9 +6511,6 @@ button.skct[aria-pressed='true'] {
   .pane:has(.term-ask .ask) .xterm-host {
     min-height: 96px;
   }
-  .center:has(.term-ask .ask) .kbd-line {
-    display: none;
-  }
 }
 /* W1467: the conversation, in the place of the terminal. */
 .pane.talk {
@@ -6489,18 +6528,25 @@ button.skct[aria-pressed='true'] {
 .whead .seg {
   flex: none;
 }
-/* The title keeps room to be read: in a narrow centre the tools go under it. */
-.whead {
-  flex-wrap: wrap;
+.whead .state {
+  flex: none;
+  white-space: nowrap;
 }
-.whead > div:first-child {
-  flex: 1 1 340px;
+/* What is worth saying about the work, under its line; nothing when there is nothing. */
+.wnotes {
+  padding: 0 24px;
 }
-.whead > .sp {
+.wnotes:not(:has(*)) {
   display: none;
 }
-.whead .state {
-  white-space: nowrap;
+/* The centre reads as one column, the box to write included. */
+.center > :is(.away, .review, .composer) {
+  width: calc(100% - 48px);
+  max-width: 720px;
+  margin-inline: auto;
+}
+.center > :is(.panes, .bigcode) {
+  margin: 0 24px;
 }
 .chat {
   position: relative;
@@ -6527,11 +6573,11 @@ button.skct[aria-pressed='true'] {
 .ch-in {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-width: 780px;
+  gap: 16px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 4px 6px 12px;
-  font-size: 13.5px;
+  padding: 12px 0;
+  font-size: 14px;
   line-height: 1.6;
 }
 .ch-me {
@@ -6800,23 +6846,10 @@ button.skct[aria-pressed='true'] {
 /* W1476: in a short window what can be read elsewhere gives its place to the conversation. */
 @media (max-height: 759px) {
   .center:has(.pane.talk) {
-    padding-block: 12px;
-    gap: 8px;
+    gap: 6px;
+    padding-bottom: 10px;
   }
-  .center:has(.pane.talk) :is(.kbd-line, .whead > div > .m:first-child, .ws-radar.ids) {
+  .center:has(.pane.talk) .ws-radar.ids {
     display: none;
-  }
-  .center:has(.pane.talk) .whead {
-    row-gap: 6px;
-  }
-  .center:has(.pane.talk) .whead h1 {
-    font-size: 18px;
-  }
-  .rail {
-    padding-block: 8px;
-    gap: 2px;
-  }
-  .rail .ri {
-    padding-block: 5px 4px;
   }
 }

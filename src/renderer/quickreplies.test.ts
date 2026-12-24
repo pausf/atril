@@ -61,9 +61,6 @@ describe('quick replies', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
     const block = /@media \(max-height: 799px\) \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()])
-    expect(rules).toEqual([
-      ['.pane:has(.term-ask .ask) .xterm-host', 'min-height: 96px;'],
-      ['.center:has(.term-ask .ask) .kbd-line', 'display: none;']
-    ])
+    expect(rules).toEqual([['.pane:has(.term-ask .ask) .xterm-host', 'min-height: 96px;']])
   })
 })

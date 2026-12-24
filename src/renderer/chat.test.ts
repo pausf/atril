@@ -267,9 +267,8 @@ describe('chat', () => {
 
   it('a short window gives its room to the conversation', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
-    expect(css).toMatch(/@media \(max-height: 759px\) \{[^@]*\.center:has\(\.pane\.talk\) :is\(\.kbd-line, \.whead > div > \.m:first-child, \.ws-radar\.ids\) \{\s*display: none;/)
+    expect(css).toMatch(/@media \(max-height: 759px\) \{[^@]*\.center:has\(\.pane\.talk\) \.ws-radar\.ids \{\s*display: none;/)
     // The row of the conversation is bounded, or it grows with what was said instead of scrolling.
     expect(css).toMatch(/\.panes:has\(> \.pane\.talk\) \{\s*grid-template-rows: minmax\(0, 1fr\);/)
-    expect(css).toMatch(/\.whead > div:first-child \{\s*flex: 1 1 340px;/)
   })
 })

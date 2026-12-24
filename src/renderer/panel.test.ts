@@ -27,6 +27,7 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
   expect([shown(), body().contains('no-panel')]).toEqual(['true', false])
+  expect([button().className, button().title]).toEqual(['ibtn panel-toggle', 'Panel de Libretto ⌘J'])
 
   await user.click(button())
   expect([shown(), body().contains('no-panel'), body().contains('panel-open')]).toEqual(['false', true, false])
@@ -42,11 +43,13 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
     act(() => api.menu({ kind: 'focus', target: 'flow' }))
     expect([shown(), body().contains('no-panel')]).toEqual(['true', false])
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()
+    // On something the person can see, never on the title kept for screen readers.
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Libretto' }))
   }
   expect(vi.mocked(api.ui.set)).toHaveBeenLastCalledWith({ folded: { panel: false } })
 
   // Hidden means out of the layout and the tab order, its track given to the centre.
-  expect(wide).toMatch(/\.body\.no-panel \{\s+grid-template-columns: 300px 1fr;/)
+  expect(wide).toMatch(/\.body\.no-panel \{\s+grid-template-columns: 288px 1fr;/)
   expect(wide).toMatch(/\.body\.focus\.no-panel \{\s+grid-template-columns: 1fr;/)
   expect(wide).toMatch(/\.body\.no-panel \.col\.right \{\s+display: none;/)
 })

@@ -55,5 +55,8 @@ describe('land.py', () => {
     // An id that already exists is a clash, not an amendment.
     writeFileSync(join(dir, '.agents/changes/c/proposal.md'), PROPOSAL.replace('**W1** (amended)', '**W1** Mentions «(amended» only.').replace('**W2**', '**W3**'))
     expect(() => execFileSync('python3', [resolve(__dirname, 'land.py'), 'c', 'Topic'], { cwd: dir, stdio: 'pipe' })).toThrow(/W1 already in cap/)
+    // A note about the old text would take its place.
+    writeFileSync(join(dir, '.agents/changes/c/proposal.md'), PROPOSAL.replace('**W1** (amended', '**W1** (amended: drops a clause'))
+    expect(() => execFileSync('python3', [resolve(__dirname, 'land.py'), 'c', 'Topic'], { cwd: dir, stdio: 'pipe' })).toThrow(/W1: an amended criterion is its whole new text/)
   })
 })

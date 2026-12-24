@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useT } from '../ui'
 import { composerId } from './AgentCard'
+import { Icon } from './Icon'
 import { ReplyProblem } from './Problem'
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
-export function Composer({ workspaceId, stopped, onSending }: { workspaceId: string; stopped: boolean; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
+export function Composer({ workspaceId, stopped, tools, onSending }: { workspaceId: string; stopped: boolean; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -48,9 +49,12 @@ export function Composer({ workspaceId, stopped, onSending }: { workspaceId: str
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
         />
-        <button type="submit" className="btn p" disabled={stopped || busy || text.trim() === ''}>
-          {t('Send')}
-        </button>
+        <div className="composer-tools">
+          {tools}
+          <button type="submit" className="send" aria-label={t('Send')} title={`${t('Send')} ⌘↩`} disabled={stopped || busy || text.trim() === ''}>
+            <Icon name="send" size={16} />
+          </button>
+        </div>
       </div>
     </form>
   )

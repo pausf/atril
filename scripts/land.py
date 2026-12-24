@@ -33,6 +33,7 @@ def land(cap, doc, with_prior_extras):
     new = []
     for k, b in zip(keys, blocks):
         if re.match(AMENDED, b):
+            assert ' (amended) ' in b, f'{k}: an amended criterion is its whole new text, not a note on the old one'
             b = re.sub(AMENDED, r'\1', b, count=1)
             old = re.search(r'^- \*\*' + k + r'\*\*.*?(?=^- \*\*|^### |^## |\Z)', s, re.S | re.M)
             assert old, k; s = s[:old.start()] + b + '\n' + s[old.end():]

@@ -19,7 +19,7 @@ const row = (branch: string): HTMLElement => screen.getByText(branch, { selector
 const header = (branch: string): HTMLElement => {
   fireEvent.click(row(branch).querySelector('.ws-row')!)
   expect(document.querySelector('.whead h1')!.textContent).toBe(branch)
-  return document.querySelector<HTMLElement>('.whead')!
+  return document.querySelector<HTMLElement>('.wnotes')!
 }
 const line = (branch: string): HTMLElement | null => header(branch).querySelector('.ws-radar')
 

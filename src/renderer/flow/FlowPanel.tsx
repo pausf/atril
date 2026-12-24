@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { FlowStage, ToJiraResult } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { ActivityFeed } from './ActivityFeed'
@@ -22,6 +23,8 @@ const tabsOf = (t: T) =>
 type TabId = ReturnType<typeof tabsOf>[number]['id']
 
 interface PanelProps {
+  /** The six steps, over either tab. */
+  steps?: ReactNode
   workspaceId: string | null
   /** F58: the selected work's Jira task. */
   jiraKey?: string
@@ -73,7 +76,7 @@ function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A
   return { busy, answer, ask }
 }
 
-export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
+export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
   const t = useT()
   const TABS = tabsOf(t)
   const [tab, setTab] = useState<TabId>('libretto')
@@ -105,7 +108,7 @@ export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, o
 
   return (
     <aside className="col right" id="flow-panel" data-tour="flow">
-      <h2 tabIndex={-1}>{TABS.find((x) => x.id === tab)?.title}</h2>
+      <h2 className="sr-only">{TABS.find((x) => x.id === tab)!.title}</h2>
       <div className="tabs" role="tablist" aria-label={t('Right panel')} onKeyDown={onTabKey}>
         {TABS.map((x) => (
           <button
@@ -125,6 +128,7 @@ export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, o
           </button>
         ))}
       </div>
+      {steps}
       {workspaceId && <ProofVideo key={`proof-${workspaceId}`} workspaceId={workspaceId} />}
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'activity' ? (
@@ -132,7 +136,7 @@ export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, o
         ) : (
           <>
             <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
-            {modal}
+            {modal && createPortal(modal, document.body)}
           </>
         )}
       </div>
@@ -140,7 +144,7 @@ export function FlowPanel({ workspaceId, jiraKey, stopped, flow, boxes, onBig, o
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'workspaceId'> & { workspaceId: string | null; subs: SubView | null; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
+function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
   const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
