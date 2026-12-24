@@ -8,12 +8,12 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`read-evidence` (W1440): MR proof
+`to-review` (W1441–W1449): «Por revisar»
 
 ## Next
 
 1. The best place to lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
-   5 minutes (left: publish a `.dmg`); «Por revisar», finished work and its proof on one screen; Libretto easy for
+   5 minutes (left: publish a `.dmg`); projects with their tasks inside; a chat; Libretto easy for
    newcomers; Codex as second agent. Ideas: `bocetos/ideas.html`.
 2. Last: end-to-end QA (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
 
