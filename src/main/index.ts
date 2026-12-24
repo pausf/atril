@@ -8,6 +8,7 @@ import { serveChat } from './chat'
 import { serveCode } from './code'
 import { createCost } from './cost'
 import { readHistory } from './history'
+import { serveSpend } from './spend'
 import { launchQa, qaStatus, stopQa } from './qa'
 import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
 import { runFix } from './qa-fix'
@@ -1060,8 +1061,7 @@ app.whenReady().then(async () => {
     emit: (id, c) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:cost:changed', id, c)),
     emitContext: (id, r) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:context:changed', id, r))
   })
-  ipcMain.handle('atril:cost:get', (_e, id: unknown) => cost.get(String(id)))
-  ipcMain.handle('atril:cost:context', (_e, id: unknown) => cost.context(String(id)))
+  serveSpend(ipcMain, cost)
   cost.start()
   // W182: the window asks every 10 s; a file two works newly share is one notice per pair.
   const clashes = createClashWatch()

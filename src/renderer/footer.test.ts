@@ -2,21 +2,24 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { UsageResult } from '../preload/api'
+import type { Spend, UsageResult } from '../preload/api'
 import { Footer } from './components/Footer'
-import { mockApi } from './mockApi'
+import { mockApi, workspace } from './mockApi'
 
-function mount(first: UsageResult) {
+function mount(first: UsageResult, spend?: { today: Spend; week: Spend }, onOpen = vi.fn()) {
   const usage = { get: vi.fn().mockResolvedValue(first), onChange: vi.fn(() => () => undefined), fix: vi.fn().mockResolvedValue({ ok: true }) }
-  mockApi({}, undefined, { usage })
-  render(createElement(Footer))
-  return usage
+  mockApi({ ...(spend && { spend }) }, undefined, { usage })
+  render(createElement(Footer, { works: [{ ...workspace('aaaaaaa1', 'feat/login'), title: 'Login' }, workspace('aaaaaaa2', 'feat/csv')], onOpen }))
+  return Object.assign(usage, { onOpen })
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('footer', () => {
   it('usage error shows its fix and folds the detail', async () => {
@@ -46,6 +49,105 @@ describe('footer', () => {
     login.fix.mockResolvedValue({ error: 'osascript no tiene permiso' })
     await user.click(screen.getByRole('button', { name: 'Abrir Claude Code' }))
     expect(await screen.findByText(/osascript no tiene permiso/)).toBeTruthy()
+  })
+
+  it('the strip says what is left and when it refills', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 12), toFake: ['Date'] })
+    const at = (day: number, h: number, m = 0): string => new Date(2026, 11, day, h, m).toISOString()
+    const strip = async (five: number, week: number, resets: [string | null, string | null] = [at(24, 17, 20), at(28, 9)]) => {
+      cleanup()
+      mount({ fiveHour: { pct: five, resetsAt: resets[0] }, sevenDay: { pct: week, resetsAt: resets[1] } })
+      await screen.findByRole('meter', { name: 'Ahora' })
+      return screen.getAllByRole('meter').map((m) => {
+        const el = m.closest('.left')!
+        return [m.getAttribute('aria-label'), m.getAttribute('aria-valuenow'), el.className, el.querySelector('b')!.textContent, el.querySelector('small')?.textContent, el.getAttribute('title')]
+      })
+    }
+    expect(await strip(62, 29)).toEqual([
+      ['Ahora', '38', 'left', 'Queda 38 %', 'se recarga hoy 17:20', 'se recarga hoy 17:20'],
+      ['Semana', '71', 'left', 'Queda 71 %', 'se recarga el lunes 09:00', 'se recarga el lunes 09:00']
+    ])
+    const said = async (five: number, week: number) => (await strip(five, week)).map((x) => [x[1], x[2], x[3]])
+    expect(await said(74, 75)).toEqual([['26', 'left', 'Queda 26 %'], ['25', 'left low', 'Solo queda 25 %']])
+    expect(await said(89, 90)).toEqual([['11', 'left low', 'Solo queda 11 %'], ['10', 'left bad', '¡Queda 10 %!']])
+    expect(await said(104, 0)).toEqual([['0', 'left bad', '¡Queda 0 %!'], ['100', 'left', 'Queda 100 %']])
+    expect((await strip(1, 1, [null, at(25, 9)])).map((x) => x[4])).toEqual([undefined, 'se recarga mañana 09:00'])
+  })
+
+  const none: Spend = { reread: 0, fresh: 0, written: 0, usd: null, unpriced: false, works: [] }
+  const today: Spend = { reread: 3_300_000, fresh: 720_000, written: 180_000, usd: 11.4, unpriced: false, works: [{ id: 'aaaaaaa1', name: 'Login', tokens: 4_100_000 }, { name: 'add-x', tokens: 100_000 }] }
+  const week: Spend = { ...today, usd: null, unpriced: true, works: [7, 6, 5, 4, 3, 2, 1].map((n) => ({ id: `gone000${n}`, name: `t${n}`, tokens: n * 100_000 })) }
+  const quota: UsageResult = { error: 'x', detail: 'x', fix: 'retry' }
+  const plain = (e: Element | null): string => (e?.textContent ?? '').replace(/\u00a0/g, ' ')
+
+  it('the card tells what the tokens went on', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    // Also with the quota's error in the strip.
+    mount(quota, { today, week })
+    const button = await screen.findByRole('button', { name: /^Hoy/ })
+    expect(plain(button)).toBe('Hoy 4,2 M tokens')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(button)
+    const card = screen.getByRole('dialog', { name: 'En qué se han ido los tokens' })
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(within(card).getByRole('button', { pressed: true }).textContent).toBe('Hoy')
+    expect(plain(card.querySelector('.spend-sum'))).toBe('4,2 M tokens11,40 $ si los pagaras sueltos; con tu plan ya están pagados')
+    expect([...card.querySelectorAll('.spend-legend li')].map((li) => [li.querySelector('span')!.firstChild!.textContent, (li.querySelector('small')!.textContent ?? '').length > 20, plain(li.querySelector('b'))])).toEqual([
+      ['Repasar la conversación', true, '3,3 M'],
+      ['Leer cosas nuevas', true, '720 mil'],
+      ['Escribir', true, '180 mil']
+    ])
+    const works = () => [...card.querySelectorAll('.spend-works li')].map((li) => [li.firstElementChild!.textContent, plain(li.querySelector('b')), li.querySelector<HTMLElement>('.spend-bar i')!.style.width])
+    expect(works()[0]).toEqual(['Login', '4,1 M', '100%'])
+    expect(card.textContent).toContain('Solo las tareas de Atril')
+
+    await user.click(within(card).getByRole('button', { name: '7 días' }))
+    expect(plain(card.querySelector('.spend-sum'))).toBe('4,2 M tokenssin contar los modelos que no sé cuánto cuestan')
+    expect(works().map((w) => w.slice(0, 2))).toEqual([['t7', '700 mil'], ['t6', '600 mil'], ['t5', '500 mil'], ['t4', '400 mil'], ['t3', '300 mil'], ['El resto', '300 mil']])
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(button)
+    await user.click(button)
+    await user.click(within(screen.getByRole('dialog')).getByText('Por tarea'))
+    expect(screen.queryByRole('dialog')).not.toBeNull()
+    await user.click(button)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(button)
+    await user.click(document.body)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Read on opening and every minute; nothing used says so.
+    const spend = vi.mocked(window.atril.cost.spend)
+    spend.mockClear()
+    spend.mockResolvedValue({ today: none, week })
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(spend).toHaveBeenCalledTimes(1)
+    expect(plain(button)).toBe('Hoy 0 tokens')
+    await user.click(button)
+    expect(spend).toHaveBeenCalledTimes(2)
+    expect(within(screen.getByRole('dialog')).getByText('Nada todavía')).toBeTruthy()
+  })
+
+  it('no button before the first answer', async () => {
+    mount(quota)
+    cleanup()
+    vi.mocked(window.atril.cost.spend).mockReturnValue(new Promise(() => undefined))
+    render(createElement(Footer, { works: [], onOpen: vi.fn() }))
+    await screen.findByRole('button', { name: 'Volver a comprobar' })
+    expect(screen.queryByRole('button', { name: /^Hoy/ })).toBeNull()
+  })
+
+  it('a work in the card opens it', async () => {
+    const user = userEvent.setup()
+    const { onOpen } = mount(quota, { today: { ...today, works: [...today.works, { id: 'gone0001', name: 'gone', tokens: 5 }] }, week })
+    await user.click(await screen.findByRole('button', { name: /^Hoy/ }))
+    const card = within(screen.getByRole('dialog'))
+    for (const name of ['add-x', 'gone']) expect(card.queryByRole('button', { name })).toBeNull()
+    await user.click(card.getByRole('button', { name: 'Login' }))
+    expect(onOpen.mock.calls).toEqual([['aaaaaaa1']])
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('the detail link reads like the rest of the line', () => {

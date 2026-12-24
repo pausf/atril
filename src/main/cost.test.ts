@@ -30,7 +30,7 @@ describe('cost', () => {
   })
 
   it('usage is totalled once per message and priced by model', async () => {
-    expect(PRICES_AT).toBe('2026-11-11')
+    expect(PRICES_AT).toBe('2026-12-10')
     const dir = join(home, 'claude')
     const transcript = join(dir, 'sess.jsonl')
     mkdirSync(join(dir, 'sess', 'subagents'), { recursive: true })
@@ -94,9 +94,17 @@ describe('cost', () => {
 
     // Only unknown models: tokens, no cost.
     const lone = join(dir, 'lone.jsonl')
-    writeFileSync(lone, line('u1', 'claude-opus-5-6', { input: 10 }))
+    writeFileSync(lone, line('u1', 'claude-next-9', { input: 10 }))
     writeFileSync(join(home, 'transcripts', 's2'), lone)
-    expect(await costs.forSession('s2')).toMatchObject({ tokens: 10, usd: null, unpriced: ['claude-opus-5-6'] })
+    expect(await costs.forSession('s2')).toMatchObject({ tokens: 10, usd: null, unpriced: ['claude-next-9'] })
+
+    // The two newest, at their own price and cache read.
+    for (const [model, usd] of [['claude-opus-5-6', 24.2], ['claude-sonnet-5-6', 12.1]] as const) {
+      const file = join(dir, `${model}.jsonl`)
+      writeFileSync(file, line('n1', model, { input: 1_000_000, output: 1_000_000, read: 1_000_000 }))
+      writeFileSync(join(home, 'transcripts', model), file)
+      expect((await costs.forSession(model))?.usd).toBeCloseTo(usd, 9)
+    }
   })
 
   it('haiku long prompts and fable cache use their prices', async () => {

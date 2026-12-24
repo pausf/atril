@@ -25,9 +25,12 @@ Shown first in the local sketch.
 ### Session 2026-12-24
 - Q: «today or this week»: the calendar week, the plan's week, or the last 7 days? → A: the last 7 local calendar days, today included, labelled «7 días»: it never empties on a Monday (assumed). If wrong: another first day in one line.
 - Q: Which conversations count? → A: only the works Atril opened, said in the card; Claude used outside Atril is not read, though it does count in the plan's percentage (assumed). If wrong: a sweep of `~/.claude/projects`.
-- Q: A work closed today? → A: its days are written to its history line, so today's figure never goes down on closing (assumed).
+- Q: A work closed today? → A: its days are written to its history line, so today's figure stays (assumed). A review and a forgotten work leave no history line (W95) and their tokens go with them; the ceiling, named: a line of their own if it is ever missed (assumed).
 - Q: Used or left? → A: left, as in the sketch: it is the question a person asks of it (assumed).
-- Q: The table has no Claude Opus 5.6 nor Sonnet 5.6, the models in use? → A: added at their published price, with the table's date (assumed).
+- Q: The table has no Claude Opus 5.6 nor Sonnet 5.6, the models in use? → A: added at their published price, with the table's date: Opus 5.6 at 4 / 20 $ per million and cache read 0.20, Sonnet 5.6 at 2 / 10 and 0.10 (assumed).
+- Q: (spec-reviewer) The tutorial speaks of the bars → A: W1153 is amended with the new text.
+- Q: (spec-reviewer) Two boxes by layer? → A: one box; main's days alone show nothing to anybody.
+- Q: (spec-reviewer) `index.ts` has one line left → A: the two `atril:cost:*` handlers move to `serveSpend` with the new one.
 
 ## Outcomes
 
@@ -52,21 +55,25 @@ Shown first in the local sketch.
 
 ## Task breakdown
 
-- The days: per message, per work, kept on closing.
-- The strip and its card.
+- The strip and its card, with the days behind them.
 
 ## Verification criteria
 
 - **W1516** Main shall count each message of W93 in the local calendar day of the `timestamp` of its first line, a message without a readable one in no day; and per work and day hold the tokens re-read (cache read), read new (input and cache write) and written (output), and their price, by W93's rules, over the messages whose model has one.
   Proof: src/main/spend.test.ts each message counts in its own day by what it was
-- **W1517** When the window asks for the spending, main shall answer two spans, today and the last 7 local calendar days with today, each with those three counts, the price (null when no message in it has one), whether some message had none, and its works from most to least tokens, those with none left out: the live ones by id, and the closed ones by the change or branch of their history line. When a work is closed, its history line shall carry its days of the last 7; a line without them (from an older Atril) adds nothing.
+- **W1517** When the window asks for the spending, main shall answer two spans, today and the last 7 local calendar days with today, each with those three counts, the price (null when no message in it has one), whether some message had none, and its works from most to least tokens, those with none left out: the live ones by id, and each closed one on its own, by the change, else the branch, of its history line. When a work is closed, its history line shall carry its days of the last 7; a line without them (from an older Atril) adds nothing.
   Proof: src/main/spend.test.ts today and the week add up the open works and the closed ones
-- **W1518** While the quota is known, the footer shall show for «Ahora» (the 5 hours) and «Semana» a meter (`role="meter"`, 0 to 100) with what is left, 100 less what is used and never under 0, as «Queda {n} %», «Solo queda {n} %» at 25 or less (class `low`) and «¡Queda {n} %!» at 10 or less (class `bad`), and when it refills, as W20's day and time; the age of old data (W37) and the error with its button (W20) stay as they are.
+- **W1518** While the quota is known, the footer shall show for «Ahora» (the 5 hours) and «Semana» a meter (`role="meter"`, 0 to 100) with what is left, 100 less what is used and never under 0, as «Queda {n} %», «Solo queda {n} %» at 25 or less (class `low`) and «¡Queda {n} %!» at 10 or less (class `bad`), and when it refills, as «se recarga {hoy 17:20 | mañana 09:00 | el jueves 12:00}», which at a window of 1100 px or less is only in the meter's title; the age of old data (W37) and the error with its button (W20) stay as they are.
   Proof: src/renderer/footer.test.ts the strip says what is left and when it refills
-- **W1519** The footer shall show a button «Hoy {n} de tokens» with today's tokens shortened to one decimal («4,2 M», «720 mil»), read on mounting and every 60 s, also while the quota shows its error, and not shown before the first answer. When pressed, a dialog «En qué se han ido los tokens» shall open above it, read again, with «Hoy» and «7 días» («Hoy» first), the total, the price as «{usd} $ si los pagaras sueltos; con tu plan ya están pagados», without it when there is none, and with «sin contar los modelos que no sé cuánto cuestan» when part had none; the three counts named «Repasar la conversación», «Leer cosas nuevas» and «Escribir», each with a sentence of what it is; the works with their tokens, the first five and «El resto» for the others; and that only Atril's works count. Escape, a press outside or the button again shall close it, Escape returning the focus to the button. With no tokens in the span it shall say «Nada todavía».
+- **W1519** The footer shall show a button «Hoy {n} tokens» with today's tokens shortened to one decimal («4,2 M», «720 mil»), read on mounting and every 60 s, also while the quota shows its error, and not shown before the first answer. When pressed, a dialog «En qué se han ido los tokens» shall open above it, read again, with «Hoy» and «7 días» («Hoy» first), the total, the price as «{usd} $ si los pagaras sueltos; con tu plan ya están pagados», without it when there is none, and with «sin contar los modelos que no sé cuánto cuestan» when part had none; the three counts named «Repasar la conversación», «Leer cosas nuevas» and «Escribir», each with a sentence of what it is; the works with their tokens, the first five and «El resto» for the others; and that only Atril's works count. Escape, a press outside or the button again shall close it, Escape returning the focus to the button. With no tokens in the span it shall say «Nada todavía».
   Proof: src/renderer/footer.test.ts the card tells what the tokens went on
 - **W1520** When a live work's name in the card is pressed, Atril shall open that work and close the card; a closed work, and one no longer in the sidebar, shall be plain text.
   Proof: src/renderer/footer.test.ts a work in the card opens it
+
+- **W1521** The price table shall hold `claude-opus-5-6` (4 / 20 $, cache read 0.20) and `claude-sonnet-5-6` (2 / 10 $, cache read 0.10), with its date.
+  Proof: src/main/cost.test.ts usage is totalled once per message and priced by model
+- **W1153** (amended) While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.»; otherwise «Abajo ves cuánto te queda de Claude ahora y esta semana, y cuándo se recarga. Pulsa los tokens de hoy para ver en qué se han ido.».
+  Proof: src/renderer/tutorial.test.ts the quota step says why when the quota cannot be read
 
 ## Approach
 
@@ -111,5 +118,4 @@ None.
 
 ## Checklist
 
-- [ ] what each work spent per day, kept when it closes · Closes: W1516, W1517
-- [ ] the strip and its card · waits on box 1 · Closes: W1518, W1519, W1520
+- [ ] the strip says what is left and its card what the tokens went on · Closes: W1516, W1517, W1518, W1519, W1520, W1521, W1153

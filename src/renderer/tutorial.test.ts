@@ -252,7 +252,7 @@ describe('tutorial', () => {
   })
 
   it('the quota step says why when the quota cannot be read', async () => {
-    // W1153: with the footer's error the step says the quota cannot be read now; with the bars, its own text.
+    // W1153: with the footer's error the step says the quota cannot be read now; with the meters, its own text.
     const user = userEvent.setup()
     const reach = async () => {
       render(createElement(App))
@@ -276,10 +276,10 @@ describe('tutorial', () => {
     })
     expect(await reach()).toMatch(/^Abajo va tu cuota de Claude/)
     act(() => push({ fiveHour: { pct: 10, resetsAt: null }, sevenDay: { pct: 20, resetsAt: null } }))
-    await waitFor(() => expect(tip().querySelector('p')!.textContent).toMatch(/^Abajo ves cuánto llevas gastado de Claude/))
+    await waitFor(() => expect(tip().querySelector('p')!.textContent).toMatch(/^Abajo ves cuánto te queda de Claude/))
     cleanup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
-    expect(await reach()).toMatch(/^Abajo ves cuánto llevas gastado de Claude/)
+    expect(await reach()).toMatch(/^Abajo ves cuánto te queda de Claude/)
   })
 
   it('the welcome chain stays on one line', () => {

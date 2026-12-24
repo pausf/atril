@@ -166,6 +166,7 @@ const api: AtrilApi = {
   },
   cost: {
     get: (id) => ipcRenderer.invoke('atril:cost:get', id),
+    spend: () => ipcRenderer.invoke('atril:cost:spend'),
     context: (id) => ipcRenderer.invoke('atril:cost:context', id),
     onContext: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, reading: ContextReading | null): void => cb(id, reading)

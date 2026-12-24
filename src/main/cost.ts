@@ -1,6 +1,6 @@
 import { open, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { ContextReading, WorkCost } from '../preload/api'
+import type { ContextReading, DaySpend, WorkCost } from '../preload/api'
 import { readNew } from './jsonl'
 import { atrilHome } from './paths'
 import { LONG_PROMPT, priceOf } from './prices'
@@ -24,17 +24,26 @@ interface Work {
   /** Bytes already read per file, always at a line's end. */
   offsets: Map<string, number>
   /** One entry per message id: Claude Code repeats a message's usage on each of its lines. */
-  messages: Map<string, { model: string; usage: Usage }>
+  messages: Map<string, { model: string; usage: Usage; /** Of its first line. */ day: string | null }>
   anonymous: number
 }
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
 
+const pad = (v: number): string => String(v).padStart(2, '0')
+/** The day the person would say it is, not UTC's. */
+export const dayOf = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+/** W1517: today and the six days before it. */
+export const lastWeek = (now: Date): string[] => Array.from({ length: 7 }, (_, i) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)))
+
 function take(work: Work, text: string): void {
   for (const line of text.split('\n')) {
     let message: { id?: unknown; model?: unknown; usage?: Record<string, unknown> } | undefined
+    let at: number
     try {
-      message = (JSON.parse(line) as { message?: typeof message })?.message
+      const entry = JSON.parse(line) as { message?: typeof message; timestamp?: unknown }
+      message = entry?.message
+      at = Date.parse(String(entry?.timestamp))
     } catch {
       continue
     }
@@ -44,9 +53,37 @@ function take(work: Work, text: string): void {
     const id = typeof message.id === 'string' ? message.id : `#${work.anonymous++}`
     work.messages.set(id, {
       model: typeof message.model === 'string' ? message.model : '',
+      day: work.messages.get(id)?.day ?? (Number.isNaN(at) ? null : dayOf(new Date(at))),
       usage: { input: n(u['input_tokens']), output: n(u['output_tokens']), cacheWrite: n(u['cache_creation_input_tokens']), cacheRead: n(u['cache_read_input_tokens']) }
     })
   }
+}
+
+/** At API prices; null when the model has none. */
+function usdOf(model: string, u: Usage): number | null {
+  const base = priceOf(model)
+  if (!base) return null
+  const p = base.long && u.input + u.cacheWrite + u.cacheRead > LONG_PROMPT ? base.long : base
+  return (u.input * p.input + u.output * p.output + u.cacheWrite * p.input * 1.25 + u.cacheRead * (p.cacheRead ?? p.input * 0.1)) / 1e6
+}
+
+function daysOf(work: Work): Record<string, DaySpend> {
+  const days: Record<string, DaySpend> = {}
+  for (const { model, usage: u, day } of work.messages.values()) {
+    if (day === null) continue
+    const usd = usdOf(model, u)
+    addDay((days[day] ??= noSpend()), { reread: u.cacheRead, fresh: u.input + u.cacheWrite, written: u.output, usd, unpriced: usd === null })
+  }
+  return days
+}
+
+export const noSpend = (): DaySpend => ({ reread: 0, fresh: 0, written: 0, usd: null, unpriced: false })
+export function addDay(to: DaySpend, d: DaySpend): void {
+  to.reread += d.reread
+  to.fresh += d.fresh
+  to.written += d.written
+  if (d.usd !== null) to.usd = (to.usd ?? 0) + d.usd
+  to.unpriced ||= d.unpriced
 }
 
 // Priced message by message: a long-prompt tier depends on each request, not on the model's total.
@@ -62,13 +99,9 @@ function total(work: Work): Totals {
     m.cacheWrite += u.cacheWrite
     m.cacheRead += u.cacheRead
     tokens += u.input + u.output + u.cacheWrite + u.cacheRead
-    const base = priceOf(model)
-    if (!base) {
-      unpriced.add(model)
-      continue
-    }
-    const p = base.long && u.input + u.cacheWrite + u.cacheRead > LONG_PROMPT ? base.long : base
-    usd = (usd ?? 0) + (u.input * p.input + u.output * p.output + u.cacheWrite * p.input * 1.25 + u.cacheRead * (p.cacheRead ?? p.input * 0.1)) / 1e6
+    const cost = usdOf(model, u)
+    if (cost === null) unpriced.add(model)
+    else usd = (usd ?? 0) + cost
   }
   return { tokens, usd, unpriced: [...unpriced], models }
 }
@@ -196,6 +229,8 @@ export function createCost({ emit, emitContext }: CostOptions) {
 
   return {
     forSession,
+    /** W1516: null like forSession, when nobody said where the transcript is. */
+    daysFor: async (session: string): Promise<Record<string, DaySpend> | null> => ((await forSession(session)) ? daysOf(works.get(session)!) : null),
     contextFor,
     context: async (id: string): Promise<ContextReading | null> => {
       const ws = (await readRecordsOrNone()).find((w) => w.id === id)

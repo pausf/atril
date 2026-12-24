@@ -689,7 +689,7 @@ function Shell() {
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onClose={closeTour} />}
-      <Footer />
+      <Footer works={workspaces} onOpen={openWorkspace} />
     </div>
   )
 }
