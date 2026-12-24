@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { QuickAnswer } from '../../preload/api'
+import type { AgentState, QuickAnswer, WorkspaceView } from '../../preload/api'
+import { contextLevel, useContextReadings } from '../context'
 import { useT } from '../ui'
 import { Problem, ReplyProblem } from './Problem'
 
@@ -49,5 +50,33 @@ export function CompactButton({ branch, title, className, busy, onPress }: { bra
     <button type="button" className={className} title={title} aria-label={t('Compact the context of {branch}', { branch })} disabled={busy} onClick={onPress}>
       {busy ? t('Compacting…') : t('Compact')}
     </button>
+  )
+}
+
+/** W1475: how full the work's conversation is, and «Compactar» always at hand under the message box. */
+export function ContextLine({ ws, state }: { ws: WorkspaceView; state: AgentState }) {
+  const t = useT()
+  const reading = useContextReadings([ws.id])[ws.id]
+  const compacts = useCompact()
+  const refused = compacts.refusal(ws.id)
+  const busy = state === 'working'
+  return (
+    <div className="ctx-line">
+      {refused && <CompactRefusal workspaceId={ws.id} refusal={refused} onRetry={() => compacts.compact(ws.id)} onClose={() => compacts.forget(ws.id)} />}
+      <div className={`ctx-row ${contextLevel(reading) ?? ''}`}>
+        {reading && (
+          <>
+            <span className="ctx-bar" aria-hidden="true">
+              <i style={{ width: `${reading.percent}%` }} />
+            </span>
+            <span>{t('Context {n} %', { n: reading.percent })}</span>
+          </>
+        )}
+        <button type="button" className="btn" title={t('Summarises the conversation so it goes on with room to spare')} disabled={busy || compacts.busy(ws.id)} onClick={() => compacts.compact(ws.id)}>
+          {compacts.busy(ws.id) ? t('Compacting…') : t('Compact')}
+        </button>
+        {busy && <span>{t('when its turn ends')}</span>}
+      </div>
+    </div>
   )
 }

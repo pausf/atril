@@ -1,0 +1,152 @@
+import { memo, useState, type ReactNode } from 'react'
+import { useT } from '../ui'
+
+/** W1472: only a web address is a link; main checks it again. */
+const isWeb = (url: string): boolean => {
+  try {
+    return /^https?:$/.test(new URL(url).protocol)
+  } catch {
+    return false
+  }
+}
+
+function Link({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <button type="button" className="md-a" role="link" title={url} onClick={() => void window.atril.chat.open(url)}>
+      {children}
+    </button>
+  )
+}
+
+// Code · image · link · bold · italics · struck · bare address · escaped mark.
+// Every open part is bounded and none can match the same text two ways, so loose marks cost no more than plain text.
+const INLINE =
+  /(?<!`)(`{1,20})(?!`)([\s\S]{0,4000}?[^`])\1(?!`)|!\[([^\]\n]{0,500})\]\(([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)|\[([^\]\n]{1,300})\]\(([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)|(\*\*|(?<!\w)__)(?=\S)([\s\S]{0,1000}?\S)\7(?![\w*])|(?<![\w*])\*(?![\s*])([^*\n]{0,1000}[^*\s])\*(?![\w*])|(?<!\w)_(?![\s_])([^_\n]{0,1000}[^_\s])_(?!\w)|~~(?=\S)([^~\n]{1,500})~~|(https?:\/\/[^\s<>()[\]`*]{0,2000}[^\s<>()[\]`*.,;:!?'"])|\\([\\`*_{}[\]()#+\-.!|~>])/g
+
+function inline(text: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let at = 0
+  for (const m of text.matchAll(INLINE)) {
+    if (m.index > at) out.push(text.slice(at, m.index))
+    at = m.index + m[0].length
+    const key = m.index
+    const [all, , code, alt, src, label, href, , bold, em, em2, struck, bare, mark] = m
+    if (code !== undefined) out.push(<code key={key}>{code.trim() || code}</code>)
+    else if (src !== undefined) out.push(isWeb(src) ? <Link key={key} url={src}>{alt || src}</Link> : all)
+    else if (href !== undefined) out.push(isWeb(href) ? <Link key={key} url={href}>{inline(label!)}</Link> : all)
+    else if (bold !== undefined) out.push(<strong key={key}>{inline(bold)}</strong>)
+    else if (em !== undefined || em2 !== undefined) out.push(<em key={key}>{inline((em ?? em2)!)}</em>)
+    else if (struck !== undefined) out.push(<s key={key}>{inline(struck)}</s>)
+    else if (bare !== undefined) out.push(<Link key={key} url={bare}>{bare}</Link>)
+    else out.push(mark)
+  }
+  if (at < text.length) out.push(text.slice(at))
+  return out
+}
+
+function Code({ lang, text }: { lang: string; text: string }) {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="md-code">
+      <div className="md-code-h">
+        <span>{lang}</span>
+        <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false))}>
+          {copied ? t('Copied') : t('Copy')}
+        </button>
+      </div>
+      {/* Focusable so a long line scrolls by keyboard. */}
+      <pre tabIndex={0}>
+        <code>{text}</code>
+      </pre>
+    </div>
+  )
+}
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/
+const HEAD = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/
+const RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/
+const QUOTE = /^ {0,3}> ?(.*)$/
+const ITEM = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/
+const TABLE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+const cells = (line: string): string[] => line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'))
+const isTable = (lines: string[], i: number): boolean => lines[i]!.includes('|') && lines[i + 1] !== undefined && lines[i + 1]!.includes('-') && TABLE.test(lines[i + 1]!) && cells(lines[i]!).length === cells(lines[i + 1]!).length
+const starts = (lines: string[], i: number): boolean => [FENCE, HEAD, RULE, QUOTE, ITEM].some((r) => r.test(lines[i]!)) || isTable(lines, i)
+
+/** Quotes and lists inside one another; deeper ones show as the text they are. */
+const DEEP = 12
+
+function blocks(lines: string[], depth = 0): ReactNode[] {
+  if (depth > DEEP) return [<p key={0}>{lines.join('\n')}</p>]
+  const out: ReactNode[] = []
+  for (let i = 0; i < lines.length; ) {
+    const key = i
+    const line = lines[i]!
+    const fence = FENCE.exec(line)
+    const head = HEAD.exec(line)
+    if (!line.trim()) i++
+    else if (fence) {
+      const body: string[] = []
+      const mark = fence[1]!
+      for (i++; i < lines.length && !(lines[i]!.trim().startsWith(mark) && !lines[i]!.trim().replaceAll(mark[0]!, '')); i++) body.push(lines[i]!)
+      i++
+      out.push(<Code key={key} lang={fence[2]!} text={body.join('\n')} />)
+    } else if (head) {
+      // The work's own title is the page's h1.
+      const H = `h${Math.min(6, head[1]!.length + 1)}` as 'h2'
+      out.push(<H key={key}>{inline(head[2]!)}</H>)
+      i++
+    } else if (RULE.test(line)) {
+      out.push(<hr key={key} />)
+      i++
+    } else if (QUOTE.test(line)) {
+      const body: string[] = []
+      for (; i < lines.length && QUOTE.test(lines[i]!); i++) body.push(QUOTE.exec(lines[i]!)![1]!)
+      out.push(<blockquote key={key}>{blocks(body, depth + 1)}</blockquote>)
+    } else if (ITEM.test(line)) {
+      const [, indent, mark] = ITEM.exec(line)!
+      const ordered = /\d/.test(mark!)
+      const items: string[][] = []
+      for (; i < lines.length; i++) {
+        const l = lines[i]!
+        const m = ITEM.exec(l)
+        if (m && m[1]!.length <= indent!.length) {
+          if (/\d/.test(m[2]!) !== ordered) break
+          items.push([m[3]!])
+        } else if (/^\s+\S/.test(l) && l.search(/\S/) > indent!.length) items.at(-1)!.push(l.slice(Math.min(l.search(/\S/), indent!.length + mark!.length + 1)))
+        else if (!l.trim() && lines.slice(i + 1).find((x) => x.trim())?.match(/^\s+\S|^ *([-*+]|\d{1,9}[.)])\s/)) items.at(-1)!.push('')
+        else break
+      }
+      const li = items.map((it, n) => <li key={n}>{blocks(it, depth + 1)}</li>)
+      out.push(ordered ? <ol key={key} start={parseInt(mark!, 10)}>{li}</ol> : <ul key={key}>{li}</ul>)
+    } else if (isTable(lines, i)) {
+      const heads = cells(line)
+      const rows: string[][] = []
+      for (i += 2; i < lines.length && lines[i]!.includes('|'); i++) rows.push(cells(lines[i]!))
+      out.push(
+        <div key={key} className="md-table" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>{heads.map((c, n) => <th key={n}>{inline(c)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((r, n) => (
+                <tr key={n}>{heads.map((_, c) => <td key={c}>{inline(r[c] ?? '')}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    } else {
+      const body = [line]
+      for (i++; i < lines.length && lines[i]!.trim() && !starts(lines, i); i++) body.push(lines[i]!)
+      out.push(<p key={key}>{inline(body.join('\n'))}</p>)
+    }
+  }
+  return out
+}
+
+/** W1472: what agents write, as React elements: no text ever becomes HTML. */
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
+  return <div className="md">{blocks(text.replaceAll('\r\n', '\n').split('\n'))}</div>
+})

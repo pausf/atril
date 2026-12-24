@@ -4,6 +4,7 @@ import { cdpConfig, guardCdp, LAUNCH_QUERY, verifyOwnTarget, withLaunch } from '
 import { createActivity } from './activity'
 import { createAway } from './away'
 import { createSubagents } from './subagents'
+import { serveChat } from './chat'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { launchQa, qaStatus, stopQa } from './qa'
@@ -1050,9 +1051,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:away:visit', (_e, id: unknown) => away.visit(typeof id === 'string' ? id : null))
   app.on('before-quit', () => away.stampNow())
   void activity.start()
-  const subagents = createSubagents({
-    emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries))
-  })
+  const subagents = createSubagents({ emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries)) })
+  serveChat(ipcMain, (url) => shell.openExternal(url))
   const fakeSubs = SNAPSHOT && /^(subagents|subagent-log)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))

@@ -10,11 +10,16 @@ type Block = { type?: unknown; text?: unknown; name?: unknown; input?: unknown; 
 
 const blocks = (content: unknown): Block[] => (Array.isArray(content) ? content.filter((b): b is Block => !!b && typeof b === 'object') : [])
 
-function tool(b: Block): string {
-  const name = String(b.name)
-  const input = (b.input && typeof b.input === 'object' ? b.input : {}) as Record<string, unknown>
+/** What a tool was used on, in one line. */
+export function toolArg(raw: unknown, max: number): string | undefined {
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const arg = ARG_KEYS.map((k) => input[k]).find((v): v is string => typeof v === 'string')
-  return arg === undefined ? name : `${name}(${arg.replace(/\s+/g, ' ').trim().slice(0, MAX_ARG)})`
+  return arg?.replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+function tool(b: Block): string {
+  const arg = toolArg(b.input, MAX_ARG)
+  return arg === undefined ? String(b.name) : `${String(b.name)}(${arg})`
 }
 
 function result(content: unknown): SubagentLine {

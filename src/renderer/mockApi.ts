@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, ChatNews, ChatPage, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -101,6 +101,9 @@ interface Options {
   qaPrepare?: (id: string) => Promise<QaPrepared>
   /** What subagents.log answers per subagent id. */
   subagentLogs?: Record<string, SubagentLine[]>
+  /** The last page of each work's conversation, and older pages by cursor. */
+  chat?: Record<string, ChatPage>
+  chatPages?: Record<string, ChatPage>
   /** What mr.list answers; missing means no forge connected. */
   mrs?: MrLists
   /** What split.propose answers; missing means one piece. */
@@ -186,11 +189,14 @@ function merge(base: object, over: object): Record<string, unknown> {
  * `over` replaces single members of the full mock, for a test that needs its own stubs. */
 export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }, over?: DeepPartial<AtrilApi>) {
   Object.assign(stored, o.ui)
+  // W1470: most tests are about the terminal; the chat's own ask for it.
+  if (!o.chat) stored.folded = { terminal: false, ...stored.folded }
   let menu: ((a: MenuAction) => void) | undefined
   let notified: ((id: string) => void) | undefined
   const stateListeners = new Set<(id: string, state: AgentState) => void>()
   const activityListeners = new Set<(id: string, lines: ActivityLine[]) => void>()
   const subagentListeners = new Set<(id: string, entries: SubagentEntry[]) => void>()
+  const chatListeners = new Set<(id: string, news: ChatNews) => void>()
   const costListeners = new Set<(id: string, cost: WorkCost | null) => void>()
   const contextListeners = new Set<(id: string, reading: ContextReading | null) => void>()
   const historyListeners = new Set<(entries: HistoryEntry[]) => void>()
@@ -435,6 +441,18 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return () => subagentListeners.delete(cb)
       }
     },
+    chat: {
+      follow: vi.fn((id: string | null) => {
+        const page = id === null ? undefined : (o.chat?.[id] ?? { messages: [], more: false, cursor: '' })
+        if (page) queueMicrotask(() => chatListeners.forEach((cb) => cb(id!, { page })))
+      }),
+      page: vi.fn(async (_id: string, cursor: string) => o.chatPages?.[cursor] ?? { messages: [], more: false, cursor: '' }),
+      open: vi.fn(async () => undefined),
+      onNews: (cb: (id: string, news: ChatNews) => void) => {
+        chatListeners.add(cb)
+        return () => chatListeners.delete(cb)
+      }
+    },
     history: {
       list: async () => o.history ?? [],
       onChange: (cb: (entries: HistoryEntry[]) => void) => {
@@ -579,12 +597,13 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   } as unknown as AtrilApi
   window.atril = over ? (merge(api, over) as unknown as AtrilApi) : api
   const { menu: menuApi, jira, workspaces: ws, repos: reposApi, flow: flowApi, forge: forgeApi, mr: mrApi, avisos: avisosApi, status: statusApi, qa: qaApi, libretto: librettoApi, radar: radarApi, refine } = window.atril
-  return { ui, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, avisosApi, statusApi, librettoApi, refine,
+  return { ui, chat: window.atril.chat, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, avisosApi, statusApi, librettoApi, refine,
     pushAvisos: (items: Aviso[]) => {
       avisos = items
       avisoListeners.forEach((cb) => cb(items))
     }, menu: (a: MenuAction) => menu?.(a), clickNotification: (id: string) => notified?.(id),
     pushState: (id: string, state: AgentState) => stateListeners.forEach((cb) => cb(id, state)),
+    pushChat: (id: string, news: ChatNews) => chatListeners.forEach((cb) => cb(id, news)),
     pushActivity: (id: string, lines: ActivityLine[]) => activityListeners.forEach((cb) => cb(id, lines)),
     pushSubagents: (id: string, entries: SubagentEntry[]) => subagentListeners.forEach((cb) => cb(id, entries)),
     pushHistory: (entries: HistoryEntry[]) => historyListeners.forEach((cb) => cb(entries)),

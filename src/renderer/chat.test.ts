@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createElement } from 'react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessage, ChatPage, QuickAnswer, UiState } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+vi.mock('./components/Terminal', async () => {
+  const { createElement: h } = await import('react')
+  return { Terminal: ({ id }: { id: string }) => h('div', { 'data-testid': 'term' }, id) }
+})
+
+beforeEach(() => mockSystemTheme(false))
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const at = '2026-12-24T10:00:00.000Z'
+const person = (id: string, text: string): ChatMessage => ({ id, at, kind: 'person', text })
+const agent = (id: string, text: string): ChatMessage => ({ id, at, kind: 'agent', text })
+const step = (name: string, arg = '', failed = false) => ({ name, arg, failed })
+const page = (messages: ChatMessage[], cursor = ''): ChatPage => ({ messages, more: cursor !== '', cursor })
+const talk = (): HTMLElement => screen.getByRole('region', { name: 'Conversación' })
+const box = (): HTMLElement => within(talk()).getByRole('group', { name: 'Mensajes' })
+const center = (): HTMLElement => document.querySelector('main.center') as HTMLElement
+const composer = (): HTMLTextAreaElement => within(center()).getByRole('textbox', { name: 'Escribe al agente' })
+const view = (name: string): HTMLElement => within(screen.getByRole('group', { name: 'Ver el trabajo como' })).getByRole('button', { name })
+const texts = (): (string | null)[] => [...talk().querySelectorAll('.ch-me, .md, .ch-did summary, .ch-cut')].map((e) => e.textContent)
+
+/** jsdom has no layout: the box is 100 px high and every message adds 50. */
+function layout(): void {
+  const el = box()
+  let top = 0
+  Object.defineProperties(el, {
+    clientHeight: { get: () => 100 },
+    scrollHeight: { get: () => el.querySelectorAll('.ch-me, .md, .ch-did').length * 50 },
+    scrollTop: { get: () => top, set: (v: number) => (top = Math.max(0, Math.min(v, el.scrollHeight - 100))) }
+  })
+}
+const scroll = (to: number): void =>
+  act(() => {
+    box().scrollTop = to
+    box().dispatchEvent(new Event('scroll', { bubbles: true }))
+  })
+
+type Opts = NonNullable<Parameters<typeof mockApi>[0]>
+const works = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2', false)]
+async function open(chat: Record<string, ChatPage>, more: Opts = {}, stored?: UiState, branch = 'PF-1') {
+  const user = userEvent.setup()
+  const api = mockApi({ workspaces: works, states: { aaaaaaa1: 'working' }, chat, ...more }, stored)
+  const { unmount } = render(createElement(App))
+  const pick = async (b: string): Promise<void> => user.click(await screen.findByText(b, { selector: '.ws-branch' }))
+  await pick(branch)
+  return { user, api, pick, unmount }
+}
+
+describe('chat', () => {
+  it('the centre shows the conversation', async () => {
+    const steps = [step('Read', 'a.ts'), step('Read', 'b.ts'), step('Bash', 'npm test', true), step('Odd')]
+    const { user, pick } = await open({
+      aaaaaaa1: page([person('1', 'arregla **esto**'), agent('2', 'Ya **voy**'), { id: '3', at, kind: 'did', steps }, { id: '4', at, kind: 'cut' }, { id: '5', at, kind: 'person', text: 'La primera', asked: '¿Cuál?' }]),
+      aaaaaaa2: page([agent('9', 'lo de antes')])
+    })
+    await waitFor(() => expect(texts()).toEqual(['arregla **esto**', 'Ya voy', '2 archivos leídos · 1 comando · 1 paso más1 ha fallado', 'Aquí se resumió la conversación', '¿Cuál?La primera']))
+    const did = talk().querySelector('details')!
+    expect(did.open).toBe(false)
+    await user.click(did.querySelector('summary')!)
+    expect([did.open, [...did.querySelectorAll('li')].map((l) => l.textContent)]).toEqual([true, ['Read a.ts', 'Read b.ts', 'Bash npm testha fallado', 'Odd ']])
+    // A stopped work keeps its conversation, under the way back.
+    await pick('PF-2')
+    await waitFor(() => expect(texts()).toEqual(['lo de antes']))
+    const reopen = center().querySelector('.ws-stopped')!
+    expect(center().querySelectorAll('.ws-stopped')).toHaveLength(1)
+    expect(reopen.compareDocumentPosition(talk()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('reading further up is not interrupted', async () => {
+    const { api, user } = await open({ aaaaaaa1: page(Array.from({ length: 10 }, (_, i) => agent(`${i}`, `m${i}`))) })
+    await waitFor(() => expect(texts()).toHaveLength(10))
+    layout()
+    const add = (id: string): void => act(() => api.pushChat('aaaaaaa1', { messages: [agent(id, id)] }))
+    add('a')
+    expect(box().scrollTop).toBe(450)
+    scroll(200)
+    add('b')
+    act(() => api.pushChat('aaaaaaa2', { messages: [agent('z', 'de otro')] }))
+    expect([box().scrollTop, texts().at(-1)]).toEqual([200, 'b'])
+    await user.click(screen.getByRole('button', { name: 'Mensajes nuevos' }))
+    expect([box().scrollTop, screen.queryByRole('button', { name: 'Mensajes nuevos' })]).toEqual([500, null])
+    // Going down by hand clears it too; a message sent again under its id is replaced.
+    scroll(100)
+    act(() => api.pushChat('aaaaaaa1', { messages: [agent('b', 'b2')] }))
+    expect(texts().filter((t) => t?.startsWith('b'))).toEqual(['b2'])
+    screen.getByRole('button', { name: 'Mensajes nuevos' })
+    scroll(500)
+    expect(screen.queryByRole('button', { name: 'Mensajes nuevos' })).toBeNull()
+  })
+
+  it('earlier messages come on asking', async () => {
+    const ten = (p: string): ChatMessage[] => Array.from({ length: 10 }, (_, i) => agent(`${p}${i}`, `${p}${i}`))
+    const { api, user } = await open({ aaaaaaa1: page(ten('c'), 'c1') }, { chatPages: { c1: page(ten('b'), 'c2'), c2: page(ten('a')) } })
+    await waitFor(() => expect(texts()).toHaveLength(10))
+    layout()
+    scroll(20)
+    scroll(10)
+    await waitFor(() => expect(texts()).toHaveLength(20))
+    expect([box().scrollTop, texts()[0], api.chat.page]).toEqual([510, 'b0', expect.objectContaining({ mock: expect.objectContaining({ calls: [['aaaaaaa1', 'c1']] }) })])
+    await user.click(screen.getByRole('button', { name: 'Ver mensajes anteriores' }))
+    await waitFor(() => expect(texts()).toHaveLength(30))
+    expect([texts()[0], screen.queryByRole('button', { name: 'Ver mensajes anteriores' })]).toEqual(['a0', null])
+    scroll(0)
+    expect(api.chat.page).toHaveBeenCalledTimes(2)
+  })
+
+  it('the terminal is one press away', async () => {
+    const stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }
+    const chat = { aaaaaaa1: page([agent('1', 'hola')]), aaaaaaa2: page([]) }
+    const first = await open(chat, {}, stored)
+    await waitFor(() => expect(texts()).toEqual(['hola']))
+    expect([view('Chat').ariaPressed, screen.queryByTestId('term')]).toEqual(['true', null])
+    composer()
+    await first.user.click(view('Terminal'))
+    expect([screen.getByTestId('term').textContent, screen.queryByRole('region', { name: 'Conversación' }), view('Terminal').ariaPressed]).toEqual(['aaaaaaa1', null, 'true'])
+    composer()
+    expect(first.api.chat.follow).toHaveBeenLastCalledWith(null)
+    first.unmount()
+    // The choice outlives a restart, and applies to every work.
+    const again = await open(chat, {}, stored)
+    expect((await screen.findByTestId('term')).textContent).toBe('aaaaaaa1')
+    await again.user.click(view('Chat'))
+    await waitFor(() => expect(texts()).toEqual(['hola']))
+    await again.pick('PF-2')
+    await screen.findByText('Aún no se ha dicho nada')
+    expect(again.api.chat.follow).toHaveBeenLastCalledWith('aaaaaaa2')
+  })
+
+  it('focus mode keeps the chat', async () => {
+    const { api } = await open({ aaaaaaa1: page([agent('1', 'hola')]) })
+    await waitFor(() => expect(texts()).toEqual(['hola']))
+    act(() => api.menu({ kind: 'focusMode' }))
+    await screen.findByRole('button', { name: 'Salir del foco' })
+    expect(texts()).toEqual(['hola'])
+  })
+
+  it('the chat says what is being done now', async () => {
+    const { api } = await open({ aaaaaaa1: page([agent('1', 'hola')]) })
+    const doing = (): string | null | undefined => talk().querySelector('.ch-doing')?.textContent
+    await waitFor(() => expect(doing()).toBe('Trabajando…'))
+    act(() => api.pushActivity('aaaaaaa1', [{ at: 1, kind: 'run', text: 'npm test' }]))
+    expect(doing()).toBe('npm test')
+    act(() => api.pushState('aaaaaaa1', 'done'))
+    expect(doing()).toBeUndefined()
+  })
+
+  it('an empty or unreadable conversation says so', async () => {
+    const chat: Record<string, ChatPage> = { aaaaaaa1: { unreadable: 'ENOENT: x' } }
+    const { api, user } = await open(chat)
+    const alert = await within(await screen.findByRole('region', { name: 'Conversación' })).findByRole('alert')
+    expect(alert.textContent).toContain('No puedo leer esta conversación.Al agente no le afecta')
+    expect(alert.querySelector('details')!.open).toBe(false)
+    expect(alert.querySelector('details code')!.textContent).toBe('ENOENT: x')
+    chat['aaaaaaa1'] = page([])
+    await user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
+    await screen.findByText('Aún no se ha dicho nada')
+    act(() => api.pushChat('aaaaaaa1', { page: { unreadable: 'otra' } }))
+    await user.click(screen.getByRole('button', { name: 'Abrir la terminal' }))
+    screen.getByTestId('term')
+  })
+
+  it('what I send shows at once', async () => {
+    let answer: (r: QuickAnswer) => void = () => undefined
+    const { api, user } = await open({ aaaaaaa1: page([person('1', 'sigue')]) })
+    vi.mocked(api.statusApi.compose).mockImplementation(() => new Promise((r) => (answer = r)))
+    await waitFor(() => expect(texts()).toEqual(['sigue']))
+    const send = async (text: string): Promise<void> => {
+      await user.type(composer(), text)
+      await user.click(within(center()).getByRole('button', { name: 'Enviar' }))
+    }
+    // The same words said before are not this message.
+    await send('sigue')
+    expect(texts()).toEqual(['sigue', 'sigueEnviando…'])
+    await act(async () => answer({ ok: true }))
+    act(() => api.pushChat('aaaaaaa1', { messages: [agent('2', 'sigue')] }))
+    expect(texts()).toEqual(['sigue', 'sigue', 'sigueEnviando…'])
+    act(() => api.pushChat('aaaaaaa1', { messages: [person('3', ' sigue\n')] }))
+    expect(texts()).toEqual(['sigue', 'sigue', ' sigue\n'])
+    // A failed one goes, and its text stays in the box.
+    await send('no llega')
+    await act(async () => answer({ error: 'No ha llegado.' }))
+    expect([texts().length, composer().value]).toEqual([3, 'no llega'])
+    await user.clear(composer())
+    // Ten seconds without it: it stays, as sent.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await user.type(composer(), 'tarde')
+    await user.click(within(center()).getByRole('button', { name: 'Enviar' }))
+    await act(async () => answer({ ok: true }))
+    act(() => vi.advanceTimersByTime(9000))
+    expect(texts().at(-1)).toBe('tardeEnviando…')
+    act(() => vi.advanceTimersByTime(2000))
+    expect(texts().at(-1)).toBe('tarde')
+  })
+
+  it('compacting is always at hand', async () => {
+    let answer: (r: QuickAnswer) => void = () => undefined
+    const { api, pick } = await open({ aaaaaaa1: page([agent('1', 'hola')]) }, { contexts: { aaaaaaa1: { percent: 38, window: 200_000 } }, compact: () => new Promise((r) => (answer = r)) })
+    const line = (): HTMLElement => center().querySelector('.ctx-line')!
+    const button = (): HTMLButtonElement => within(line()).getByRole('button', { name: /^Compact/ })
+    await waitFor(() => expect(line().textContent).toBe('Contexto 38 %Compactarcuando acabe su turno'))
+    expect([button().disabled, line().querySelector<HTMLElement>('.ctx-bar i')!.style.width]).toEqual([true, '38%'])
+    act(() => api.pushState('aaaaaaa1', 'done'))
+    act(() => api.pushContext('aaaaaaa1', { percent: 90, window: 200_000 }))
+    expect([button().disabled, line().textContent, line().querySelector('.ctx-row')!.className]).toEqual([false, 'Contexto 90 %Compactar', 'ctx-row full'])
+    act(() => button().click())
+    expect([api.statusApi.compact, button().disabled, button().textContent]).toEqual([expect.objectContaining({ mock: expect.objectContaining({ calls: [['aaaaaaa1']] }) }), true, 'Compactando…'])
+    await act(async () => answer({ error: 'Ahora no.' }))
+    expect(within(line()).getByRole('alert').textContent).toContain('Ahora no.Su contexto sigue como estaba.')
+    act(() => api.pushContext('aaaaaaa1', null))
+    expect(line().querySelector('.ctx-bar')).toBeNull()
+    await pick('PF-2')
+    expect(center().querySelector('.ctx-line')).toBeNull()
+  })
+
+  it('a short window gives its room to the conversation', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+    expect(css).toMatch(/@media \(max-height: 759px\) \{[^@]*\.center:has\(\.pane\.talk\) :is\(\.kbd-line, \.whead > div > \.m:first-child, \.ws-radar\.ids\) \{\s*display: none;/)
+    // The row of the conversation is bounded, or it grows with what was said instead of scrolling.
+    expect(css).toMatch(/\.panes:has\(> \.pane\.talk\) \{\s*grid-template-rows: minmax\(0, 1fr\);/)
+    expect(css).toMatch(/\.whead > div:first-child \{\s*flex: 1 1 340px;/)
+  })
+})

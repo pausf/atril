@@ -4,7 +4,7 @@ import { composerId } from './AgentCard'
 import { ReplyProblem } from './Problem'
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
-export function Composer({ workspaceId, stopped }: { workspaceId: string; stopped: boolean }) {
+export function Composer({ workspaceId, stopped, onSending }: { workspaceId: string; stopped: boolean; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -14,8 +14,10 @@ export function Composer({ workspaceId, stopped }: { workspaceId: string; stoppe
     const line = text.trim()
     if (!line || stopped || busy) return
     setBusy(true)
+    const undo = onSending?.(line)
     void window.atril.status.compose(workspaceId, line).then((r) => {
       setBusy(false)
+      if (!('ok' in r)) undo?.()
       if ('ok' in r) {
         setText('')
         setProblem(null)

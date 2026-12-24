@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ActivityLine, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -134,6 +134,16 @@ const api: AtrilApi = {
       const h = (_e: Electron.IpcRendererEvent, id: string, entries: SubagentEntry[]): void => cb(id, entries)
       ipcRenderer.on('atril:subagents:changed', h)
       return () => ipcRenderer.removeListener('atril:subagents:changed', h)
+    }
+  },
+  chat: {
+    follow: (id) => ipcRenderer.send('atril:chat:follow', id),
+    page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
+    open: (url) => ipcRenderer.invoke('atril:chat:open', url),
+    onNews: (cb) => {
+      const h = (_e: Electron.IpcRendererEvent, id: string, news: ChatNews): void => cb(id, news)
+      ipcRenderer.on('atril:chat:news', h)
+      return () => ipcRenderer.removeListener('atril:chat:news', h)
     }
   },
   history: {
