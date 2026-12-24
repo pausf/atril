@@ -26,7 +26,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
   const card = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [asks, setAsks] = useState<Record<string, string> | null>(null)
-  const [filling, setFilling] = useState<{ text: string; answers: Record<string, string> } | null>(null)
+  const [filling, setFilling] = useState<{ text: string; answers: Map<string, string> } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [failed, setFailed] = useState<{ what: string; detail: string; retry: () => void } | null>(null)
@@ -37,15 +37,20 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
     setDeleting(null)
     setFailed(null)
   }
-  const read = (): void => {
+  /** The button that was pressed goes away or off: the keyboard stays in the panel, where Escape is heard. */
+  const begin = (): void => {
     setFailed(null)
+    card.current?.focus()
+  }
+  const read = (): void => {
+    begin()
     window.atril.ui.get().then(
       (u) => setAsks(u.asks ?? {}),
       (e: unknown) => setFailed({ what: t('I could not read your saved requests.'), detail: rejection(e), retry: read })
     )
   }
   const keep = (key: string, value: string): void => {
-    setFailed(null)
+    begin()
     window.atril.ui.set({ asks: { [key]: value } }).then(
       (u) => {
         setAsks(u.asks ?? {})
@@ -71,18 +76,22 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // What had the keyboard went away with its view: it stays in the panel, where Escape is heard.
+  // The same when its view changes.
   useEffect(() => {
     if (open && !filling && !deleting) card.current?.focus()
   }, [open, filling, deleting])
+
+  useEffect(() => {
+    if (disabled) close()
+  }, [disabled])
 
   const written = name.trim()
   const long = text.trim().length > MAX_ASK
   const names = Object.keys(asks ?? {}).sort((a, b) => a.localeCompare(b))
   const blanks = filling ? blanksOf(filling.text) : []
-  const filled = blanks.every((b) => filling!.answers[b]?.trim())
+  const filled = blanks.every((b) => filling!.answers.get(b)?.trim())
   const useFilled = (): void => {
-    if (filling && filled) put(filling.text.replace(BLANK, (whole, b: string) => filling.answers[b.trim()] ?? whole))
+    if (filling && filled) put(filling.text.replace(BLANK, (whole, b: string) => filling.answers.get(b.trim()) ?? whole))
   }
   const save = (): void => {
     if (written && text.trim() && !long) keep(written, text.trim())
@@ -119,7 +128,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
               {blanks.map((b, i) => (
                 <label key={b}>
                   {b}
-                  <input autoFocus={i === 0} value={filling.answers[b] ?? ''} onChange={(e) => setFilling({ ...filling, answers: { ...filling.answers, [b]: e.target.value } })} />
+                  <input autoFocus={i === 0} value={filling.answers.get(b) ?? ''} onChange={(e) => setFilling({ ...filling, answers: new Map(filling.answers).set(b, e.target.value) })} />
                 </label>
               ))}
               <div className="asks-acts">
@@ -149,7 +158,7 @@ export function SavedAsks({ text, disabled, onText, box }: Props) {
                       </li>
                     ) : (
                       <li key={n}>
-                        <button type="button" className="asks-use" title={asks![n]} onClick={() => (blanksOf(asks![n]!).length > 0 ? setFilling({ text: asks![n]!, answers: {} }) : put(asks![n]!))}>
+                        <button type="button" className="asks-use" title={asks![n]} onClick={() => (blanksOf(asks![n]!).length > 0 ? setFilling({ text: asks![n]!, answers: new Map() }) : put(asks![n]!))}>
                           <b>{n}</b>
                           <small>{asks![n]}</small>
                         </button>

@@ -127,6 +127,12 @@ it('an automation is made from a template and turned on', async () => {
   await user.click(again.getByRole('button', { name: 'Borrar' }))
   expect(a.remove).toHaveBeenCalledWith('a')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  // One whose project is gone goes to the first there is, which is what its form shows.
+  set({ items: [auto('z', { repoId: 'gone' })] })
+  await pushed(a)
+  await user.click(area.getByRole('button', { name: 'Editar «A z»' }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Editar automatización' })).getByRole('button', { name: 'Guardar' }))
+  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'z', repoId: 'shop' }))
 }, 30_000)
 
 it('a run leads to its task', async () => {

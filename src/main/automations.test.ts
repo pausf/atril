@@ -241,6 +241,8 @@ it('every run is kept and only news is told', async () => {
   const red = async (): Promise<Findings> => ({ found: ['Red'], unread: ['tus MR'] })
   expect(await go(red)).toMatchObject({ state: 'found', lines: ['Red', 'No he podido mirar tus MR.'] })
   await go(red)
+  // The same in another order is the same.
+  await go(async () => ({ found: ['No he podido mirar tus MR.', 'Red'], unread: [] }))
   expect(told).toEqual([expect.objectContaining({ name: 'Salud', state: 'found' })])
   await go(async () => ({ found: ['Red', 'Clash'], unread: [] }))
   expect(told).toHaveLength(2)
@@ -254,15 +256,33 @@ it('every run is kept and only news is told', async () => {
 
   const file = join(home, 'automations.json')
   const kept = JSON.parse(readFileSync(file, 'utf8'))
-  expect(kept.runs.map((r: AutomationRun) => r.state)).toEqual(['failed', 'failed', 'found', 'fine', 'found', 'found', 'found', 'fine'])
+  expect(kept.runs.map((r: AutomationRun) => r.state)).toEqual(['failed', 'failed', 'found', 'fine', 'found', 'found', 'found', 'found', 'fine'])
   const old = Array.from({ length: 200 }, (_, i) => ({ ...kept.runs[0], id: `r${i}`, state: i ? 'fine' : 'running' }))
   writeFileSync(file, JSON.stringify({ ...kept, runs: old }))
   const next = set()
   expect((await next.a.get()).runs[0]).toMatchObject({ id: 'r0', state: 'failed', lines: ['Atril se cerró mientras se ejecutaba.'] })
+  // Told once: the next Atril finds it ended.
+  expect([next.told.map((r) => r.id), (await set().a.get()).runs[0]!.state, JSON.parse(readFileSync(file, 'utf8')).runs[0].state]).toEqual([['r0'], 'failed', 'failed'])
+  const after = set()
+  await after.a.get()
+  expect(after.told).toEqual([])
   await next.a.run(kept.items[0].id)
   await settled(next.a)
   const { runs } = await next.a.get()
   expect([runs.length, runs[1]!.id, runs.at(-1)!.id]).toEqual([200, 'r0', 'r198'])
+
+  // One that runs little keeps its last, whatever the others do since: it is what it is compared with.
+  const other = (i: number, automationId: string, state = 'found') => ({ ...kept.runs[0], id: `o${i}`, automationId, state, lines: ['Red'] })
+  const weekly = { ...kept.items[0], id: 'weekly' }
+  writeFileSync(file, JSON.stringify({ ...kept, items: [kept.items[0], weekly], runs: [...old.slice(1), other(1, 'weekly', 'skipped'), other(2, 'weekly'), other(3, 'weekly'), other(4, 'deleted')] }))
+  const later = set()
+  later.s.answer = async () => ({ found: ['Red'], unread: [] })
+  await later.a.run(kept.items[0].id)
+  await settled(later.a)
+  expect((await later.a.get()).runs.slice(199).map((r) => r.id)).toEqual(['r199', 'o2'])
+  await later.a.run('weekly')
+  await settled(later.a)
+  expect(later.told.map((r) => r.automationId)).toEqual([kept.items[0].id])
 })
 
 it('the window reaches each action', async () => {

@@ -56,8 +56,14 @@ it('a saved request fills the box', async () => {
   expect(message().value).toBe('Sube la rama')
   expect(compose).not.toHaveBeenCalled()
   cleanup()
-  render(<Composer workspaceId="w1" stopped />)
+  const { rerender } = render(<Composer workspaceId="w1" stopped />)
   expect(chip()).toHaveProperty('disabled', true)
+  // The agent stops with the panel open: there is no box to put anything in.
+  rerender(<Composer workspaceId="w1" stopped={false} />)
+  await user.click(chip())
+  expect(shut()).toBe(false)
+  rerender(<Composer workspaceId="w1" stopped />)
+  expect(shut()).toBe(true)
   cleanup()
 
   const box = dialog()
@@ -90,6 +96,16 @@ it('a saved request asks for its blanks', async () => {
   await user.click(use())
   expect([message().value, shut(), document.activeElement === message()]).toEqual(['Avisa a Ana $& Luz de los precios.\nFirma: Ana $& Luz', true, true])
   expect(compose).not.toHaveBeenCalled()
+
+  // Names that every object already has are blanks like any other.
+  asks = { Raro: '{{constructor}} y {{__proto__}}' }
+  await user.clear(message())
+  await user.click(chip())
+  await user.click(await card().findByRole('button', { name: /^Raro/ }))
+  await user.type(card().getByLabelText('constructor'), 'a')
+  await user.type(card().getByLabelText('__proto__'), 'b')
+  await user.keyboard('{Enter}')
+  expect(message().value).toBe('a y b')
 
   // A template of somebody's code is text.
   asks = { Vue: 'Usa {{ item.name }} y {{a}}{{}}' }
@@ -127,7 +143,13 @@ it('what is written is saved with a name', async () => {
   await user.click(card().getByRole('button', { name: 'Volver a intentar' }))
   await waitFor(() => expect(names()).toEqual(['constructor']))
   expect(window.atril.ui.set).toHaveBeenLastCalledWith({ asks: { constructor: 'Mira los fallos' } })
-  expect([name().value, card().queryByRole('alert')]).toEqual(['', null])
+  // The button that was pressed is gone or off: the keyboard stays in the panel, where Escape closes it.
+  expect([name().value, card().queryByRole('alert'), document.activeElement?.className]).toEqual(['', null, 'asks-card'])
+  await user.type(name(), 'Otra')
+  await user.click(card().getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(names()).toEqual(['constructor', 'Otra']))
+  expect(document.activeElement?.className).toBe('asks-card')
+  asks = { constructor: 'Mira los fallos' }
 
   // The same name replaces, and says so before; Enter saves and the message is not sent.
   await user.type(message(), 'de hoy')
@@ -153,6 +175,8 @@ it('what is written is saved with a name', async () => {
   expect((await card().findByRole('alert')).textContent).toContain('No he podido leer tus peticiones guardadas.')
   await user.click(card().getByRole('button', { name: 'Volver a intentar' }))
   await waitFor(() => expect(card().queryByRole('alert')).toBeNull())
+  await user.keyboard('{Escape}')
+  expect(shut()).toBe(true)
 })
 
 it('the panel closes alone and asks before deleting', async () => {

@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AddressAnswer, CloneAnswer, ForgeRepos, OpenPlaces } from '../preload/api'
@@ -100,16 +100,16 @@ it('the repos of a forge are listed', async () => {
 it('only the address of a repo is cloned', async () => {
   const seen = (raw: string): string | null => {
     const a = addressOf(raw)
-    return a && `${a.protocol} ${a.at} ${a.path}`
+    return a && `${a.protocol} ${a.at} ${a.path}${a.dot}`
   }
   const takes: [string, string][] = [
     [' https://github.com/acme/shop ', 'https github.com acme/shop'],
-    ['https://github.com/acme/shop.git', 'https github.com acme/shop'],
+    ['https://github.com/acme/shop.git', 'https github.com acme/shop.git'],
     ['https://github.com/acme/shop/pull/3/files?w=1#top', 'https github.com acme/shop'],
     ['https://gitlab.com/acme/web/shop/-/tree/main/src', 'https gitlab.com acme/web/shop'],
     ['https://git.acme.dev:8443/acme/shop/', 'https git.acme.dev:8443 acme/shop'],
-    ['git@github.com:acme/shop.git', 'ssh git@github.com acme/shop'],
-    ['ssh://git@git.acme.dev:2222/acme/shop.git', 'ssh git@git.acme.dev:2222 acme/shop'],
+    ['git@github.com:acme/shop.git', 'ssh git@github.com acme/shop.git'],
+    ['ssh://git@git.acme.dev:2222/acme/shop.git', 'ssh git@git.acme.dev:2222 acme/shop.git'],
     ['ssh://git.acme.dev/acme/shop', 'ssh git@git.acme.dev acme/shop']
   ]
   expect(takes.map(([raw]) => seen(raw))).toEqual(takes.map(([, a]) => a))
@@ -135,7 +135,7 @@ it('a repo is cloned once and opened', async () => {
   expect(await Promise.all([s.clone('https://github.com/acme/shop'), s.clone('https://github.com/acme/shop')])).toEqual([{ id: 'shop' }, { id: 'shop' }])
   delete process.env['GITHUB_TOKEN']
   expect(s.clones()).toHaveLength(1)
-  expect(s.clones()[0]).toContain(`clone -- https://github.com/acme/shop.git ${join(code, '.atril-clone-')}`)
+  expect(s.clones()[0]).toContain(`clone -- https://github.com/acme/shop ${join(code, '.atril-clone-')}`)
   expect(s.clones()[0]).toContain('GIT_TERMINAL_PROMPT')
   expect(s.clones()[0]).not.toContain('inherited-token')
   expect([readdirSync(code), existsSync(join(code, 'shop', '.git')), ids()]).toEqual([['shop'], true, ['shop']])
@@ -148,9 +148,12 @@ it('a repo is cloned once and opened', async () => {
 
   // SSH does not let the person in, HTTPS does; and to the folder main proposes, with none picked.
   const free = served([])
+  expect(s.clones()[0]).toContain('"GIT_SSH_COMMAND":"ssh -o BatchMode=yes')
+  git(code, 'config', '--global', 'core.sshCommand', 'ssh -i other-key')
   register(['shop', join(code, 'shop')], ['web', join(code, 'web')])
   expect(await free.clone('git@github.com:acme/api.git', null)).toEqual({ id: 'api' })
-  expect(free.clones().map((c) => /-- (\S+)/.exec(c)![1])).toEqual(['ssh://git@github.com/acme/api.git', 'https://github.com/acme/api.git'])
+  expect(free.clones().map((c) => /-- (\S+)/.exec(c)![1])).toEqual(['git@github.com:acme/api.git', 'https://github.com/acme/api.git'])
+  expect(free.clones()[0]).toContain('"GIT_SSH_COMMAND":"ssh -i other-key -o BatchMode=yes"')
   // Until it is whole it has not the name of the repo; and the folder is made if it is not there.
   remote('acme/late')
   const late = join(tmp(), 'new', 'place')
@@ -166,14 +169,44 @@ it('a repo is cloned once and opened', async () => {
   remote('other/shop')
   const folder = tmp()
   expect(await served([folder]).clone('https://github.com/other/shop', folder)).toEqual({ id: 'shop-2' })
+  // An origin with a user is still that repo.
+  const mine = repoAt(join(tmp(), 'mine'), 'https://ana@github.com/acme/mine.git')
+  register(['mine', mine])
+  expect(await served().clone('https://github.com/acme/mine')).toEqual({ id: 'mine' })
 }, 60_000)
+
+it('clones at once do not mix', async () => {
+  for (const name of ['acme/shop', 'other/shop', 'acme/one', 'acme/two', 'acme/three']) remote(name)
+  reach('https://github.com/')
+  const s = served()
+  // A fork and where it comes from want the same folder: the second is told, never given the first.
+  expect(await Promise.all([s.clone('https://github.com/acme/shop'), s.clone('https://github.com/other/shop')])).toEqual([
+    { id: 'shop' },
+    { error: `La carpeta ${join(code, 'shop')} ya existe y no es este repo: elige otro sitio.`, command: `git clone https://github.com/other/shop '${join(code, 'shop')}'` }
+  ])
+  // And none is lost from the list, with two of one name in two folders.
+  const more = tmp()
+  const t = served([code, more])
+  const all = await Promise.all([...['one', 'two', 'three'].map((n) => t.clone(`https://github.com/acme/${n}`)), t.clone('https://github.com/other/shop', more)])
+  expect(all).toEqual([{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'shop-2' }])
+  expect(ids().sort()).toEqual(['one', 'shop', 'shop-2', 'three', 'two'])
+}, 60_000)
+
+it('a folder once offered is good for a retry', async () => {
+  const s = served([])
+  const { folder } = await s.places()
+  // Another project moves the proposal.
+  register(['a', repoAt(join(code, 'a'), 'https://github.com/acme/a.git')])
+  expect((await s.places()).folder).toBe(code)
+  expect(await s.clone('https://github.com/acme/a', folder)).toEqual({ id: 'a' })
+})
 
 it('a clone that fails leaves nothing behind', async () => {
   reach('https://github.com/', 'ssh://git@github.com/')
   const s = served()
   const r = await s.clone('https://github.com/acme/none')
-  expect(r).toMatchObject({ error: 'git no ha podido clonar acme/none: comprueba que llegas a él desde este Mac.', command: `git clone https://github.com/acme/none.git '${join(code, 'none')}'` })
-  expect('detail' in r && r.detail).toMatch(/^https:\/\/github\.com\/acme\/none\.git\n[\s\S]+\n\nssh:\/\/git@github\.com\/acme\/none\.git\n/)
+  expect(r).toMatchObject({ error: 'git no ha podido clonar acme/none: comprueba que llegas a él desde este Mac.', command: `git clone https://github.com/acme/none '${join(code, 'none')}'` })
+  expect('detail' in r && r.detail).toMatch(/^https:\/\/github\.com\/acme\/none\n[\s\S]+\n\nssh:\/\/git@github\.com\/acme\/none\n/)
   expect([readdirSync(code), ids()]).toEqual([[], []])
   // It can be tried again.
   remote('acme/none')
@@ -197,4 +230,15 @@ it('a clone that fails leaves nothing behind', async () => {
   const unlisted = served([code], {}, async (cmd, args, opts) => (args.includes('--show-toplevel') ? { code: 1, stdout: '', stderr: '' } : run(cmd, args, opts)))
   expect(await unlisted.clone('https://github.com/acme/kept')).toMatchObject({ error: `Clonado en ${join(code, 'kept')}, pero no se ha podido añadir a Atril.` })
   expect([existsSync(join(code, 'kept', '.git')), await s.clone('https://github.com/acme/kept')]).toEqual([true, { id: 'kept' }])
+  expect(await broken.clone('https://github.com/acme/api')).toMatchObject({ error: 'git no funciona en este Mac.' })
+
+  // The disk says no: what happened and the command, which a shell takes whatever the folder is called.
+  const locked = join(tmp(), "Pau's code")
+  mkdirSync(locked)
+  chmodSync(locked, 0o500)
+  expect(await served([locked]).clone('https://github.com/acme/late', locked)).toEqual({
+    error: `No he podido guardar acme/late en ${locked}.`,
+    detail: expect.stringContaining('EACCES'),
+    command: `git clone https://github.com/acme/late '${locked.replace("'", "'\\''")}/late'`
+  })
 }, 60_000)

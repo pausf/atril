@@ -1786,3 +1786,106 @@ Check: src/renderer/inbox/projects.test.tsx «the filters show the tasks of one 
 Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: should-fix · always · sticks
+The third time: a button that turns itself off after its press took the keyboard out of the panel, and Escape was heard by nobody. The test saved with Enter, which hides it. A test of a panel presses its buttons and then Escape.
+Check: src/renderer/asks/asks.test.tsx «what is written is saved with a name»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: should-fix · rare · sticks
+A blank called `constructor` found the method every object has and the screen broke, each time it was picked. What the person names goes in a Map, never as a key of a plain object.
+Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: nit · rare · self-heals
+The button was off with the agent stopped, but a panel already open went on working over a box that was off too. What turns a button off closes what it opened.
+Check: src/renderer/asks/asks.test.tsx «a saved request fills the box»
+
+## 2026-12-24 · saved-asks · 6→7
+Class: nit · always · sticks
+The change made false a sentence of the capability («`ui.json` is out: nothing is lost») and its contract did not say so. Search the capability for the file a change touches before writing its contract.
+Check: none — a sentence of a spec has no test; the landing corrects it
+## 2026-12-24 · add-automations · 6→7
+Class: blocks · sometimes · sticks
+Two requests due at the same time each read the works, added their own and wrote: one agent ran in a work Atril did not list. A list in a file is changed by one function that takes turns, never read and written by each caller.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+The trust file's temp name was one per process, so two folders at once broke each other's write. A temp name is unique per write, and our own writes take turns.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+A check said «all fine» with no forge connected: an empty list was read as a list with nothing in it. Ask what was looked at before telling what was found.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+The same check ignored that the listing was cut at its cap. A capped list is a part not read.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+A run cut by closing Atril was kept as failed and told to nobody: the path that repairs a state on load skipped what the normal path does.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A shared history of 200 dropped the only run of what runs once a week, which was what the next was compared with. A cap on a history keeps what somebody still reads.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A text said «stopped on» with the time of the last sign, which is another moment. The words say what the number measures.
+Check: src/main/automations-checks.test.ts «what has been left halfway»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+Two runs of the same name in the same minute shared a branch. A name made from the time needs the grain of what can repeat.
+Check: src/main/automations-start.test.ts «each automation reaches its check or its work»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+The form kept a project that no longer exists while its select showed another: what is shown and what is sent came from two places.
+Check: src/renderer/automations/automations.test.tsx «an automation is made from a template and turned on»
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · sometimes · sticks
+Two requests were joined by where they would end, not by what they asked for, and a fork was given its upstream. Join by the thing asked; what only shares a place waits its turn.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · rare · sticks
+A file read, changed and written by several at once lost one change, though each answered fine. Who changes a shared file does it in turn, inside the module that owns the file.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+The rule for what a person types was reused for what git already has, and refused it. A check at the door is not a parser: what is inside gets read, not judged.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+A permission that kept only the last value refused the retry of something allowed before. What main handed out stays good while Atril is open.
+Check: src/main/forge/guards.test.ts «only links and folders main handed out are accepted»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+An address was rewritten to one that only looks equal: `git@h:a/b` starts at the home, `ssh://h/a/b` at the root. Hand over what was given.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+The disk's errors were not among the failures thought of, so they reached the window raw. One catch around the whole job, with the same answer as the rest.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+A path was put between quotes and called quoted. A command to paste escapes the quote too.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: nit · rare · sticks
+A tool that does not run was read as its answer being no. Ask first whether it ran.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
