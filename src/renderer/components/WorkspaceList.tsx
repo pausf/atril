@@ -36,17 +36,19 @@ interface Props {
   onSelect: (id: string) => void
   onRemove: (id: string) => Promise<RemoveResult>
   onForget: (id: string) => Promise<RemoveResult>
+  /** A close was asked from outside: whatever hides this list opens. */
+  onAsked?: () => void
 }
 
 // W187: «Cerrar su trabajo» from the Mac opens this list's own confirmation (W136).
 let pendingClose: string | null = null
-const closeAsks = new Set<(id: string) => void>()
+export const closeAsks = new Set<(id: string) => void>()
 export const askClose = (id: string): void => {
   pendingClose = id
   closeAsks.forEach((f) => f(id))
 }
 
-export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRemove, onForget }: Props) {
+export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRemove, onForget, onAsked }: Props) {
   const t = useT()
   const { openSettings } = useContext(NavigationContext)
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
@@ -55,15 +57,18 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
   // W1158: on the last rows the confirmation would open under the footer.
   const confirmBox = useRef<HTMLDivElement>(null)
   useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
+  // No deps: a request waits for the list that owns its work, which may mount or load later.
   useEffect(() => {
-    const take = (id: string): void => {
+    const take = (id: string | null): void => {
+      if (!id || !workspaces.some((w) => w.id === id)) return
       pendingClose = null
+      onAsked?.()
       setConfirming(id)
     }
-    if (pendingClose) take(pendingClose)
+    take(pendingClose)
     closeAsks.add(take)
     return () => void closeAsks.delete(take)
-  }, [])
+  })
   const states = useAgentStates()
   const latest = useLatestActivity()
   const STAGES = stagesOf(t)

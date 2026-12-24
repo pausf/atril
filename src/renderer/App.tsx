@@ -165,6 +165,10 @@ function Shell() {
   const [panelOpen, setPanelOpen] = useState(false)
   const wide = useWide()
   const [panelFolded, togglePanel] = useFolded('panel', false)
+  const showPanel = (): void => {
+    if (!wide) setPanelOpen(true)
+    else if (panelFolded) togglePanel()
+  }
   const [reportAsk, setReportAsk] = useState(0)
   useEffect(() => {
     if (big) setPanelOpen(false)
@@ -410,8 +414,7 @@ function Shell() {
       // ponytail: flushSync, not an effect: a folded panel takes no focus until it is on screen.
       if (a.target === 'flow')
         flushSync(() => {
-          if (!wide) setPanelOpen(true)
-          else if (panelFolded) togglePanel()
+          showPanel()
         })
       focusRegion(a.target)
     }
@@ -487,7 +490,7 @@ function Shell() {
         selected && flow?.change
           ? () => {
               openWorkspace(selected)
-              setPanelOpen(true)
+              showPanel()
               setReportAsk((n) => n + 1)
             }
           : undefined

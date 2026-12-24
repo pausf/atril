@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { RemoveResult, RepoView, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useFlows } from '../agents'
 import { nameOf, projectsOf, type Project } from '../projects'
@@ -6,7 +6,7 @@ import { useFolded, useT, useUi, type T } from '../ui'
 import { Icon } from './Icon'
 import { Mark, markOf, type WorkMark } from './Mark'
 import { stateWords } from './StateLabel'
-import { WorkspaceList } from './WorkspaceList'
+import { closeAsks, WorkspaceList } from './WorkspaceList'
 
 /** W1459: fewer works than this fit without a filter. */
 const FILTER_FROM = 8
@@ -38,6 +38,11 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
   const live = workspaces.filter((w) => !w.merged)
   const flows = useFlows(live.map((w) => w.id))
   const [filter, setFilter] = useState('')
+  useEffect(() => {
+    const clear = (): void => setFilter('')
+    closeAsks.add(clear)
+    return () => void closeAsks.delete(clear)
+  }, [])
   const filtered = live.length >= FILTER_FROM
   const wanted = filtered ? filter.trim().toLowerCase() : ''
   const all = projectsOf(repos ?? [], workspaces)
@@ -57,12 +62,14 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
       {all.length === 0 && !damaged && repos && <div className="empty">{t('Open a project and its tasks will hang from it here.')}</div>}
       {wanted && projects.length === 0 && <div className="empty">{t('Nothing with that name')}</div>}
       {projects.map((p) => (
-        <Group key={p.id} project={p} open={wanted !== ''} urgent={urgent(p)} problem={repos && wrong(t, p.repo)} onNewTask={() => onNewTask(p.id)}>
-          {p.works.length > 0 ? (
-            <WorkspaceList workspaces={p.works} flows={flows} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} />
-          ) : (
-            !damaged && <p className="proj-none">{t('No tasks yet')}</p>
-          )}
+        <Group key={p.id} project={p} count={all.find((a) => a.id === p.id)!.works.length} open={wanted !== ''} urgent={urgent(p)} problem={repos && wrong(t, p.repo)} onNewTask={() => onNewTask(p.id)}>
+          {(unfold) =>
+            p.works.length > 0 ? (
+              <WorkspaceList workspaces={p.works} flows={flows} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} onAsked={unfold} />
+            ) : (
+              !damaged && <p className="proj-none">{t('No tasks yet')}</p>
+            )
+          }
         </Group>
       ))}
     </div>
@@ -71,22 +78,24 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
 
 interface GroupProps {
   project: Project
+  /** Every work it has, also while a filter hides some. */
+  count: number
   /** A filter shows what it found whatever is folded. */
   open: boolean
   urgent: WorkMark | undefined
   problem: string | null
   onNewTask: () => void
-  children: React.ReactNode
+  children: (unfold: () => void) => React.ReactNode
 }
 
-function Group({ project: { id, repo, works }, open, urgent, problem, onNewTask, children }: GroupProps) {
+function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask, children }: GroupProps) {
   const t = useT()
   const [stored, toggle] = useFolded(`project:${id}`, false)
   const folded = stored && !open
   return (
     <section className="proj" data-project={id}>
       <div className="proj-h">
-        <button type="button" id={headingId(id)} className="proj-name" aria-expanded={!folded} aria-controls={`${headingId(id)}-works`} onClick={toggle}>
+        <button type="button" id={headingId(id)} className="proj-name" aria-expanded={!folded} aria-controls={`${headingId(id)}-works`} onClick={() => open || toggle()}>
           <span className="chev" aria-hidden>
             ▾
           </span>
@@ -95,7 +104,7 @@ function Group({ project: { id, repo, works }, open, urgent, problem, onNewTask,
           </span>
           <b title={repo?.path}>{id}</b>
           {folded && urgent && <Mark mark={urgent} words={urgent === 'review' ? t('To review@@work') : stateWords(t, urgent === 'you' ? 'needs-you' : 'working')} />}
-          {works.length > 0 && <span className="n">{works.length}</span>}
+          {count > 0 && <span className="n">{count}</span>}
         </button>
         {problem ? (
           <span className="bad">{problem}</span>
@@ -108,7 +117,7 @@ function Group({ project: { id, repo, works }, open, urgent, problem, onNewTask,
         )}
       </div>
       <div id={`${headingId(id)}-works`} className="proj-works" role="group" aria-labelledby={headingId(id)} hidden={folded}>
-        {children}
+        {children(() => stored && toggle())}
       </div>
     </section>
   )

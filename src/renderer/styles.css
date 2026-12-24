@@ -918,6 +918,10 @@ kbd {
 .ws-card > .stuck-line {
   flex-basis: 100%;
 }
+/* The row and its close button fill the line: what follows wraps under them. */
+.ws-item.live .ws-row {
+  flex-basis: calc(100% - 40px);
+}
 /* A merged work in «Finished»: its branch, its repo line and its state. */
 .ws-item:not(.live) .ws-row {
   grid-template-columns: minmax(0, 1fr) auto;

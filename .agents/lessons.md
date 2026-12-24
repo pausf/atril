@@ -1480,3 +1480,28 @@ Check: src/renderer/review.test.ts «a change of the flow reads the work again»
 Class: should-fix · rare · self-heals
 `git status` in a work's folder takes `index.lock` for a moment, and the agent's `git add` fails if it lands then: read with `--no-optional-locks`.
 Check: none — a race; seen once as a flake of review.test.ts
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+A button added after a flexible row squeezed it instead of wrapping under it.
+Check: src/renderer/projects.test.ts «the close button never moves a row»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+One list became one per project, and the first to mount took a request meant for another; the owner's group could also be folded or filtered out.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+A panel that can now be hidden at any width was opened by one caller only through the drawer.
+Check: src/renderer/panel.test.ts «copying the report brings back a hidden panel»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: nit · sometimes · sticks
+While filtering, a heading saved a fold nobody saw and counted only what matched.
+Check: src/renderer/projects.test.ts «a long list can be filtered»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: nit · rare · sticks
+A cut by code unit split an emoji, and the approach promised a check of the stored title that was not written.
+Check: src/main/title.test.ts «a work keeps the first line of what was asked»

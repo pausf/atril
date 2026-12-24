@@ -7,24 +7,45 @@ Queued: 2026-12-24
 
 > y si lo hacemos compatible con openbot que ya existe dentro de nuestro atril?
 
+> borra los bots yq ue funcione con openbot https://openbot.run/es
+
+> primero mira si se puede integra openbot y todo esooo
+
+It replaces `add-bots`: Atril has no bots of its own. What was asked of them, now asked of OpenBot's:
+
+> eso bots sirven como automatizaciones de vigilar pods, datadog si ven cosas raras etc
+
 ## Reading
 
-The person's OpenBot agents show in Atril's «Bots» section beside Atril's own watchers (`add-bots`), and a task can be
-handed to one of them from the chat.
+The person's OpenBot agents (openbot-hub/openbot, read at c9dcd0d, v0.95.0) show in a «Bots» section: talk to them, answer
+them, see and pause what they watch, and turn a finding into a task.
 
-- Connect, never embed: OpenBot's code is PolyForm Noncommercial and Atril is MIT, so none of it is copied or shipped.
-  Atril talks to the OpenBot the person has installed, through its own MCP server.
-- The server is off by default. The person creates a connection in OpenBot (Server Settings, MCP access) and pastes its
-  URL and key; the key lives in main, like every token. Local: `http://127.0.0.1:28418/mcp`; it rejects browser Origin
-  headers, so main makes the calls, never the window.
-- First cut: `list_agents` for the tiles, `start_task` with a request id, `wait_for_task` and `get_task_result` for the
-  answer, `stop_task`. Routines (schedules) in a second cut.
-- A key cannot answer a permission or a question: `waiting_for_person` shows «Answer it in OpenBot».
-- Each task spends the plan of the agent's provider: only on the person's press.
-- Atril's own watchers (pods, Datadog) stay: they need no other app and spend no quota while they only look.
+- **The door is its local API** (`docs/automation.md` there), not MCP: MCP cannot answer a permission or a question, this
+  can. The person turns on «Local scripts» per agent, in the agent's Permissions; nothing is pasted.
+- Main reads `url` and `token` from `~/Library/Application Support/OpenBot/automation/` on every call (both change at each
+  start) and calls `127.0.0.1`. Never the window: a request with an `Origin` gets 403. The token is never logged nor saved.
+- What it gives: agents with their routines; send a message (`clientMessageId`, so a retry never doubles it) and read its
+  delivery until it ends; pending questions and approvals, and their answers; create, change, pause, run and delete
+  routines; create an agent; model and instructions.
+- **Watching** (pods, Datadog) is a routine, at most every 3 minutes, whose instruction ends in «if something is wrong, ask
+  me what to do»: a question shows up in `pending`, which is what Atril polls and turns into an aviso with «Create task».
+- An approval shows its whole command and folder before «Allow». The 403 for owner-only ones, secrets and browser
+  takeovers say «Answer it in OpenBot».
+- Every message and every routine run spends the plan of that agent's provider: said beside the box and on the routine.
+
+## What it cannot do
+
+- No past conversation: Atril shows only what was sent from Atril. No streaming: an answer arrives whole.
+- No avatar: a letter, as projects have. No attachments. 30 messages and runs per agent and hour by default.
+- A routine's result that is not a question is not readable here (MCP's routine results would be, as a second door).
+
+## Terms
+
+- Its code is PolyForm Noncommercial and Atril is MIT: talk to it, never copy or ship any of it.
+- Free for personal use; at work it needs its own licence (10 € a month for one person, read on 2026-12-24).
+- Its own `docs/provider-terms.md` says using a Claude subscription through it is «not clear»; an API key or another
+  provider avoids that. The connect screen says nothing about it; the help page does (assumed).
 
 ## To check before the contract
 
-- Which permissions `list_agents` returns avatars with, if any.
-- The handshake version Atril's client needs (OpenBot documents up to `2025-11-25`).
-- Never tried against a real OpenBot: it is not installed on this Mac.
+- Against a real OpenBot: it is not installed on this Mac. Until then only a double that follows its documentation.

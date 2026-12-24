@@ -231,3 +231,10 @@ The name is a fallback chain, because works made before this change have no titl
 - [ ] the sidebar lists projects with a name and one fact per task, the rest in the header · waits on box 1 · Closes: W1452, W1453, W1454, W1455, W1456, W1459, W1461, W23, W66, W700, W112, W145, W168, W311, W224, W560, W562, W564, W800, W802, W820, W914, W1167, W702, W1422, W1423, W1424, W1425, W1426, W61, A7
 - [ ] a task and a project are made from the sidebar · waits on box 2 · Closes: W1457, W1458, W43
 - [ ] the Libretto panel hides at any width · Closes: W1460, W22, W520, W522
+
+## Review findings
+
+One cold reviewer, 2026-12-24: every cited proof passed; 4 should-fix and 4 nits, all fixed, each with a test that was red
+on the reviewed code: «Compact» squeezing its row; a close asked from a Mac notice lost, or opened inside a folded or
+filtered project; «Copy report» leaving the panel hidden; folding behind a filter; the filtered count; a stored title that
+is not text; a cut emoji.

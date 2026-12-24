@@ -43,6 +43,8 @@ export async function readState(file: StateFile): Promise<Record<string, unknown
   list.forEach((entry: unknown, n) => {
     const missing = REQUIRED[file].find((k) => typeof (entry as Record<string, unknown> | null)?.[k] !== 'string')
     if (missing) throw new StateError(file, `entry ${n} has no string "${missing}"`)
+    const named = entry as { title?: unknown }
+    if (typeof named.title !== 'string') delete named.title
   })
   return data as Record<string, unknown>
 }

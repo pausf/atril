@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentState, FlowStage, RepoView, WorkspaceView } from '../preload/api'
+import type { AgentState, FlowStage, NotifyTarget, RepoView, WorkspaceView } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -184,6 +184,11 @@ it('a long list can be filtered', async () => {
   const visible = (): (string | null)[] => Array.from(document.querySelectorAll('[data-project]')).flatMap((g) => (g.querySelector('.proj-works')!.hasAttribute('hidden') ? [] : names(g)))
   await user.type(field, 'orders')
   expect(visible()).toEqual(['Export ORDERS'])
+  // The heading keeps its whole number, and pressing it does not fold behind the filter's back.
+  expect(heading('api').querySelector('.n')!.textContent).toBe('4')
+  vi.mocked(api.ui.set).mockClear()
+  await user.click(heading('api'))
+  expect(vi.mocked(api.ui.set)).not.toHaveBeenCalled()
   expect(document.querySelectorAll('[data-project]')).toHaveLength(1)
   act(() => api.menu({ kind: 'select', index: 0 }))
   expect(document.querySelector('.whead h1')!.textContent).toBe('b0')
@@ -212,7 +217,38 @@ it('the close button never moves a row', () => {
   for (const cut of ['.ws-branch', '.ws-fact']) for (const decl of ['overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(block(cut)).toContain(decl)
   expect(block('.ws-item.live:not(.over):not(:hover):not(:focus-within):not(:has(> .ws-card > .ws-row[aria-pressed=\'true\'])) .ws-close')).toContain('visibility: hidden')
   expect(css).not.toMatch(/\.ws-close[^{]*\{[^}]*display: none/)
+  // The row takes the line, so «Compact» goes under it instead of squeezing it.
+  expect(block('.ws-item.live .ws-row')).toContain('flex-basis: calc(100% - 40px)')
   expect(block('.ws-item.live > .ws-card:has(> .ws-row[aria-pressed=\'true\'])')).toMatch(/background: var\(--card\);\s+box-shadow: inset 2px 0 0 var\(--ring\)/)
+})
+
+it('a close asked from outside opens on its own work', async () => {
+  const user = userEvent.setup()
+  const eight = Array.from({ length: 8 }, (_, i) => inRepo(`aaaaaaa${i}`, `b${i}`, i < 4 ? 'shop' : 'api'))
+  mockApi({ repos: [repo('shop'), repo('api')], workspaces: eight, ui: { folded: { 'project:api': true } } })
+  const opened = new Set<(to: NotifyTarget) => void>()
+  window.atril.notify.onOpen = (f) => {
+    opened.add(f)
+    return () => void opened.delete(f)
+  }
+  const notice = (id: string): void => act(() => opened.forEach((f) => f({ kind: 'close', id })))
+  const confirmed = (): (string | null | undefined)[] => Array.from(document.querySelectorAll('.ws-confirm')).map((c) => (c.closest('[hidden]') ? 'hidden' : c.closest('.ws-item')?.getAttribute('data-work')))
+  render(createElement(App))
+  await screen.findByText('b7')
+
+  // Its project was folded and the filter was hiding it.
+  await user.type(screen.getByRole('searchbox', { name: 'Filtrar tareas' }), 'shop')
+  notice('aaaaaaa6')
+  await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa6']))
+  expect(heading('api').getAttribute('aria-expanded')).toBe('true')
+  await user.click(within(row('aaaaaaa6')).getByRole('button', { name: 'Cancelar' }))
+
+  // With the sidebar away the request waits for the list that owns the work.
+  await user.click(screen.getByRole('button', { name: 'Modo foco' }))
+  notice('aaaaaaa5')
+  const leave = screen.queryByRole('button', { name: 'Salir del foco' })
+  if (leave) await user.click(leave)
+  await waitFor(() => expect(confirmed()).toEqual(['aaaaaaa5']))
 })
 
 it('a project makes its own tasks', async () => {

@@ -59,3 +59,16 @@ it('a narrow window keeps the drawer apart from the remembered fold', async () =
   expect([shown(), body().contains('panel-open'), body().contains('no-panel')]).toEqual(['true', true, false])
   expect(vi.mocked(api.ui.set)).not.toHaveBeenCalledWith({ folded: { panel: expect.any(Boolean) } })
 })
+
+it('copying the report brings back a hidden panel', async () => {
+  const user = userEvent.setup()
+  mockSystemTheme(false, true)
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flows: { aaaaaaa1: { stage: 'construir', change: 'x', others: [] } } })
+  render(createElement(App))
+  await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  await user.click(button())
+  expect(body().contains('no-panel')).toBe(true)
+  act(() => api.menu({ kind: 'palette' }))
+  await user.type(await screen.findByRole('combobox'), 'Copiar informe{Enter}')
+  expect([shown(), body().contains('no-panel')]).toEqual(['true', false])
+})

@@ -47,7 +47,9 @@ const TITLE_MAX = 80
 function titleOf(text: unknown): string | undefined {
   if (typeof text !== 'string') return undefined
   const line = text.trim().split('\n')[0]!.replace(/\s+/g, ' ').trim()
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line || undefined
+  // By character, so a cut never breaks an emoji in two.
+  const chars = [...line]
+  return chars.length > TITLE_MAX ? `${chars.slice(0, TITLE_MAX - 1).join('')}…` : line || undefined
 }
 
 const home = atrilHome
