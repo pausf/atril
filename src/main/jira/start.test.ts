@@ -99,6 +99,16 @@ describe('start', () => {
     expect(plain.argvs[0]).not.toContain('--model')
   })
 
+  it('a task starts in the copy or, when asked, in a worktree', async () => {
+    const file = join(home, 'repos.json')
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    saved.repos[0].override = 'in-place'
+    writeFileSync2(file, JSON.stringify(saved))
+    const go = (more: object) => start({ ...req, ...more }, { run: agentSpy(run).run, creds: CREDS, fetchImpl: fakeJira().fetch })
+    expect(await go({ worktree: true })).toMatchObject({ workspace: { mode: 'worktree' } })
+    expect(await go({ branch: 'PF-9' })).toMatchObject({ workspace: { mode: 'in-place' } })
+  })
+
   it('refuses a malformed issue key', async () => {
     const spy = agentSpy(run)
     const jira = fakeJira()

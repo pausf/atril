@@ -31,6 +31,9 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
   await user.click(button())
   expect([shown(), body().contains('no-panel'), body().contains('panel-open')]).toEqual(['false', true, false])
   expect(vi.mocked(api.ui.set)).toHaveBeenLastCalledWith({ folded: { panel: true } })
+  await user.click(screen.getByRole('button', { name: 'Todos' }))
+  expect([body().contains('body'), body().contains('all')]).toEqual([true, true])
+  await user.click(screen.getByRole('button', { name: 'Uno' }))
   await user.click(screen.getByRole('button', { name: 'Modo foco' }))
   expect([body().contains('focus'), body().contains('no-panel')]).toEqual([true, true])
 
@@ -58,6 +61,24 @@ it('a narrow window keeps the drawer apart from the remembered fold', async () =
   await user.click(button())
   expect([shown(), body().contains('panel-open'), body().contains('no-panel')]).toEqual(['true', true, false])
   expect(vi.mocked(api.ui.set)).not.toHaveBeenCalledWith({ folded: { panel: expect.any(Boolean) } })
+})
+
+it('the panel follows the window as it grows', async () => {
+  const user = userEvent.setup()
+  const system = mockSystemTheme(false)
+  mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)] })
+  const { unmount } = render(createElement(App))
+  await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  expect(shown()).toBe('false')
+  act(() => system.setWide(true))
+  expect(shown()).toBe('true')
+  unmount()
+
+  // With nothing to ask the width, it is a wide window.
+  Reflect.deleteProperty(window, 'matchMedia')
+  render(createElement(App))
+  await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  expect(shown()).toBe('true')
 })
 
 it('copying the report brings back a hidden panel', async () => {
