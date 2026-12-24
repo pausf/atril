@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RepoView, WorkspaceResult, WorkspaceView } from '../preload/api'
@@ -77,4 +77,23 @@ it('a project is talked with and a task comes out', async () => {
   expect(head()).toBe('shop · Revisión')
   expect(screen.queryByRole('button', { name: 'Convertir en tarea' })).toBeNull()
   expect(await screen.findByText('Aún no se ha dicho nada')).toBeTruthy()
+})
+
+it('a talk that was stopped opens ready to write in', async () => {
+  const user = userEvent.setup()
+  const talk: WorkspaceView = { ...workspace('aaaaaaa2', 'main'), repoId: 'shop', mode: 'review', talk: true, title: 'Conversación', openedAt: 1 }
+  const api = mockApi({ chat: {}, workspaces: [{ ...talk, alive: false }], repos: [repo('shop')], states: { aaaaaaa2: 'stopped' } })
+  render(<App />)
+  const back = { ...talk, alive: true, openedAt: 2 }
+  vi.mocked(window.atril.open.talk).mockResolvedValue({ workspace: back })
+  const button = await screen.findByRole('button', { name: 'Hablar con shop' })
+  window.atril.workspaces.list = vi.fn(async () => [back])
+  await user.click(button)
+  // The status poll has not seen the new start yet.
+  await waitFor(() => expect(document.activeElement!.id).toBe('composer-aaaaaaa2'))
+  expect(document.querySelector('.ws-stopped')).toBeNull()
+  // Once it has, a new «stopped» is one.
+  act(() => api.pushState('aaaaaaa2', 'needs-you'))
+  act(() => api.pushState('aaaaaaa2', 'stopped'))
+  expect(document.querySelector('.ws-stopped')).not.toBeNull()
 })

@@ -17,7 +17,8 @@ import { Composer } from './Composer'
 import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
-const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
+/** W141: one start of the agent; a reopen gives another. */
+export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
 
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
@@ -96,6 +97,7 @@ export function Workspace({
   switcher,
   qa, onSub,
   onTask,
+  fresh = null,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -112,8 +114,10 @@ export function Workspace({
   onSub?: (id: string) => void
   /** W1560: a new task in that repo, with that text. */
   onTask?: (repoId: string, text: string) => void
+  /** The start (`startKey`) the status poll does not know yet: it says «stopped» for up to 2 s after a reopen. */
+  fresh?: string | null
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
-  onReopened?: () => Promise<void>
+  onReopened?: (started?: WorkspaceView) => Promise<void>
   onForget?: (id: string) => Promise<RemoveResult>
 }) {
   const t = useT()
@@ -138,8 +142,6 @@ export function Workspace({
     setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
     return () => onLanded(key)
   }
-  // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
-  const [fresh, setFresh] = useState<string | null>(null)
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
   return (
     <main className="col center">
@@ -188,10 +190,7 @@ export function Workspace({
             <Stopped
               key={ws.id}
               ws={ws}
-              onReopened={async (reopened) => {
-                setFresh(startKey(reopened))
-                await onReopened()
-              }}
+              onReopened={onReopened}
               onForget={onForget}
             />
           )}

@@ -1789,6 +1789,13 @@ kbd {
   /* Its button never goes under the send one: the effort's words give way first. */
   min-width: 236px;
 }
+/* W1560: «Turn into a task» takes the room of the bar; the number stays. */
+.composer-tools > .btn ~ .ctx-line {
+  min-width: 176px;
+}
+.composer-tools > .btn ~ .ctx-line .ctx-bar {
+  display: none;
+}
 .send {
   flex: none;
   display: grid;

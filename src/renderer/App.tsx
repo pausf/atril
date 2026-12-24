@@ -14,7 +14,7 @@ import { Rail, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { useTuned } from './components/Effort'
-import { Workspace } from './components/Workspace'
+import { startKey, Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
@@ -65,6 +65,9 @@ export function App() {
 function Shell() {
   const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
   const states = useAgentStates()
+  const [fresh, setFresh] = useState<string | null>(null)
+  // The poll knows the new start: from here a «stopped» is a new one.
+  if (fresh && ![undefined, 'stopped'].includes(states[fresh.split(':')[0]!])) setFresh(null)
   const [reveal, setReveal] = useState<Reveal>()
   const t = useT()
   const [tourOpen, setTourOpen] = useState(false)
@@ -377,6 +380,7 @@ function Shell() {
   const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
     const r = await window.atril.open.talk(repoId)
     if ('error' in r) return r
+    if (stateOf(states, r.workspace) === 'stopped') setFresh(startKey(r.workspace))
     await listWorkspaces()
     flushSync(() => openWorkspace(r.workspace.id))
     document.getElementById(composerId(r.workspace.id))?.focus()
@@ -655,7 +659,11 @@ function Shell() {
                       setOwnSeed(text ? { text, fixed: ['', '', '', ''], asked: [] } : undefined)
                       newWork(repoId)
                     }}
-                    onReopened={async () => void (await listWorkspaces())}
+                    fresh={fresh}
+                    onReopened={async (started) => {
+                      if (started) setFresh(startKey(started))
+                      await listWorkspaces()
+                    }}
                     onForget={(id) => remove(id, true)}
                     away={
                       away && selectedWs && away.id === selectedWs.id ? <AwayCard ws={selectedWs} summary={away.summary} onDone={() => setAway(null)} /> : null

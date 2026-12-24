@@ -1939,3 +1939,8 @@ Check: src/main/talk.test.ts «what was said becomes a request»
 Class: blocks · rare · sticks
 «Can only read» is about every door: the built-in tools and the MCP servers were closed, the browser was not.
 Check: src/main/talk.test.ts «a talk opens once and can only read»
+
+## 2026-12-25 · project-talk · 6→7
+Class: should-fix · sometimes · self-heals
+The fix for the stopped talk was green in main and still failed in the app: the window called it stopped for two seconds more and the box took no focus. Drive the fix, not only its test.
+Check: src/renderer/talk.test.tsx «a talk that was stopped opens ready to write in»
