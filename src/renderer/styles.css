@@ -6715,12 +6715,6 @@ button.skct[aria-pressed='true'] {
 .ch-end svg {
   color: var(--ok-text);
 }
-.md .w {
-  display: inline-block;
-}
-.md > .w {
-  display: block;
-}
 /* Every effect of the conversation lives here: «reduce motion» leaves none. */
 @media (prefers-reduced-motion: no-preference) {
   .md .w {

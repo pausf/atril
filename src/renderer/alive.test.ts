@@ -33,14 +33,22 @@ function chat(first: ChatMessage[], props: Props = {}) {
   const { container, rerender } = render(el(props))
   push({ page: { messages: first, more: false, cursor: '' } })
   const q = (s: string): Element[] => [...container.querySelectorAll(s)]
-  return { q, set: (p: Props) => rerender(el(p)), words: () => q('.md .w').map((e) => e.textContent), skip: () => screen.queryByRole('button', { name: 'Saltar animación' }) }
+  /** Puts the reader `up` px over the end. */
+  const read = (up: number): void => {
+    const box = q('.ch-box')[0]!
+    Object.defineProperties(box, { scrollHeight: { value: 900, configurable: true }, clientHeight: { value: 100, configurable: true } })
+    box.scrollTop = 800 - up
+    act(() => void box.dispatchEvent(new Event('scroll', { bubbles: true })))
+  }
+  return { q, read, set: (p: Props) => rerender(el(p)), words: () => q('.md .w').map((e) => e.textContent), skip: () => screen.queryByRole('button', { name: 'Saltar animación' }) }
 }
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
 const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
 
 describe('a livelier conversation', () => {
   it('what the agent says arrives word by word', () => {
-    const { q, words } = chat([agent('a', 'lo de antes')])
+    const errors = vi.spyOn(console, 'error')
+    const { q, words, read } = chat([agent('a', 'lo de antes')])
     expect(words()).toEqual([])
     push({ messages: [agent('b', '# Hola\n\nya **está** hecho `a b`\n\n- uno\n\n```ts\nconst a = 1\n```\n\n|x|y|\n|-|-|\n|1|2|')] })
     // Every word in order, across bold and lists; code and tables whole.
@@ -48,6 +56,11 @@ describe('a livelier conversation', () => {
     expect(q('.md .w').map((e) => (e as HTMLElement).style.getPropertyValue('--i'))).toEqual(['0', '1', '2', '3', '4', '5', '6'])
     expect(q('.md')[1]!.querySelector('strong')?.textContent).toBe('está')
     expect(q('pre')[0]!.textContent).toBe('const a = 1')
+    // What the numbers drive.
+    expect((q('.md')[1] as HTMLElement).style.getPropertyValue('--gap')).toBe('40ms')
+    expect(css).toMatch(/\.md \.w \{\s+animation: ch-word 0\.4s [^;]+ both;\s+animation-delay: calc\(var\(--i\) \* var\(--gap\)\);/)
+    // Inline: a line breaks, and is struck or underlined, as it will be at the end.
+    expect(css).not.toMatch(/\.md[^{}]* \.w \{[^}]*display/)
     pass(5000)
     // Plain text again, the same.
     expect(words()).toEqual([])
@@ -64,13 +77,19 @@ describe('a livelier conversation', () => {
     expect(pace(long)).toEqual({ words: false, gap: 40, ms: 480 })
     push({ messages: [agent('c', `${long}\n\n---`)] })
     expect(q('.md > .w')).toHaveLength(2)
+    // The blocks counted are the ones drawn, with a blank line between them or not.
+    expect(pace(`# t\n${'x '.repeat(700)}\n`.repeat(40)).gap).toBe(20)
+    // A blank between two marks leaves nothing behind.
+    pass(5000)
+    push({ messages: [agent('k', '**Nota**\n\\* `a` `b` obligatorio')] })
+    const drawn = q('.md').at(-1)!.textContent
+    pass(5000)
+    expect(q('.md').at(-1)!.textContent).toBe(drawn)
+    expect(errors).not.toHaveBeenCalled()
 
     // Reading further up, nothing moves.
     pass(5000)
-    const box = q('.ch-box')[0]!
-    Object.defineProperties(box, { scrollHeight: { value: 900, configurable: true }, clientHeight: { value: 100, configurable: true } })
-    box.scrollTop = 200
-    act(() => void box.dispatchEvent(new Event('scroll', { bubbles: true })))
+    read(600)
     push({ messages: [agent('d', 'abajo del todo')] })
     expect(words()).toEqual([])
   })
@@ -79,8 +98,19 @@ describe('a livelier conversation', () => {
     const { q, words, skip, set } = chat([])
     expect(skip()).toBeNull()
     push({ messages: [agent('a', 'uno dos')] })
+    act(() => skip()!.focus())
     act(() => skip()!.click())
     expect([words(), skip()]).toEqual([[], null])
+    // The button goes, the keyboard stays in the conversation; when nobody was on it, nothing moves.
+    expect(document.activeElement).toBe(q('.ch-box')[0])
+    push({ messages: [agent('a2', 'uno dos')] })
+    act(() => skip()!.focus())
+    pass(5000)
+    expect(document.activeElement).toBe(q('.ch-box')[0])
+    act(() => (document.activeElement as HTMLElement).blur())
+    push({ messages: [agent('a3', 'uno dos')] })
+    pass(5000)
+    expect(document.activeElement).toBe(document.body)
     push({ messages: [agent('b', 'tres cuatro')] })
     expect(words()).toHaveLength(2)
     set({ sent: [{ key: 1, text: 'sigue', at: Date.now() }] })
@@ -112,12 +142,18 @@ describe('a livelier conversation', () => {
     expect(live()).toBe('uno **dos**\ntres')
     push({ messages: [did('s', 2)] })
     expect(live()).toBe('uno **dos**\ntres')
+    // The same words said twice are told twice.
+    push({ messages: [agent('e', 'Listo.')] })
+    const first = q('[aria-live="polite"]')[0]!.firstElementChild
+    push({ messages: [agent('f', 'Listo.')] })
+    expect(live()).toBe('Listo.')
+    expect(q('[aria-live="polite"]')[0]!.firstElementChild).not.toBe(first)
     push({ page: { messages: [agent('d', 'otra')], more: false, cursor: '' } })
     expect(live()).toBe('')
   })
 
   it('the steps come in one by one and fold', () => {
-    const { q, set } = chat([did('old', 2)])
+    const { q, set, read } = chat([did('old', 2)])
     const open = (): boolean[] => q('details').map((d) => (d as HTMLDetailsElement).open)
     expect(open()).toEqual([false])
     // One that grows as news counts as news.
@@ -129,12 +165,27 @@ describe('a livelier conversation', () => {
     expect(open()).toEqual([false, true])
     set({ doing: null })
     expect(open()).toEqual([false, false])
+    // Read from further up it stays as it is, and folds on the way back.
+    set({ doing: 'Leyendo' })
+    expect(open()).toEqual([false, true])
+    read(600)
+    set({ doing: null })
+    expect(open()).toEqual([false, true])
+    read(0)
+    expect(open()).toEqual([false, false])
+    // A long one shows its newest step.
+    const list = q('.ch-did ul')[1]!
+    Object.defineProperty(list, 'scrollHeight', { value: 700, configurable: true })
+    set({ doing: 'Leyendo' })
+    push({ messages: [did('n', 40)] })
+    expect(list.scrollTop).toBe(700)
+    set({ doing: null })
     // What the person opens or closes stays.
     act(() => (q('summary')[1] as HTMLElement).click())
     expect(open()).toEqual([false, true])
     set({ doing: 'Leyendo' })
     act(() => (q('summary')[1] as HTMLElement).click())
-    push({ messages: [did('n', 2)] })
+    push({ messages: [did('n', 41)] })
     expect(open()).toEqual([false, false])
   })
 

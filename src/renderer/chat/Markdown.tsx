@@ -161,7 +161,8 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
 const WORD_MS = 400
 /** Past this many words a message arrives by blocks. */
 const MANY = 600
-type Counter = { n: number }
+/** `n` words so far, `k` stretches of text: a blank one has no word, and still needs its own key. */
+type Counter = { n: number; k: number }
 const nth = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties
 type Drawn = ReactElement<{ className?: string; children?: ReactNode }>
 const isWhole = (e: Drawn): boolean => e.type === Code || e.type === 'hr' || e.props.className === 'md-table'
@@ -169,8 +170,7 @@ const isWhole = (e: Drawn): boolean => e.type === Code || e.type === 'hr' || e.p
 /** W1486: each word of the text in a span with its number; code and tables stay whole. */
 function byWord(node: ReactNode, c: Counter): ReactNode {
   if (typeof node === 'string') {
-    const key = `t${c.n}`
-    return <Fragment key={key}>{node.split(/(\s+)/).map((w, i) => (w.trim() ? <span key={i} className="w" style={nth(c.n++)}>{w}</span> : w))}</Fragment>
+    return <Fragment key={`t${c.k++}`}>{node.split(/(\s+)/).map((w, i) => (w.trim() ? <span key={i} className="w" style={nth(c.n++)}>{w}</span> : w))}</Fragment>
   }
   if (Array.isArray(node)) return node.map((x: ReactNode) => byWord(x, c))
   if (!isValidElement(node) || isWhole(node as Drawn)) return node
@@ -178,11 +178,13 @@ function byWord(node: ReactNode, c: Counter): ReactNode {
 }
 const byBlock = (nodes: ReactNode[]): ReactNode[] => nodes.map((x, i) => (isWhole(x as Drawn) ? x : cloneElement(x as Drawn, { className: 'w', style: nth(i) } as object)))
 
+const parse = (text: string): ReactNode[] => blocks(text.replaceAll('\r\n', '\n').split('\n'))
+
 /** How a message arrives: by what, how far apart, and how long all of it takes. */
 export function pace(text: string): { words: boolean; gap: number; ms: number } {
   const words = text.split(/\s+/).length
   const byWords = words <= MANY
-  const parts = byWords ? words : text.split(/\n\s*\n/).length
+  const parts = byWords ? words : parse(text).length
   const gap = Math.min(40, 1600 / parts)
   return { words: byWords, gap, ms: parts * gap + WORD_MS }
 }
@@ -190,11 +192,11 @@ export function pace(text: string): { words: boolean; gap: number; ms: number } 
 /** W1472: what agents write, as React elements: no text ever becomes HTML. `live`: W1486, it is arriving now. */
 export const Markdown = memo(function Markdown({ text, live = false }: { text: string; live?: boolean }) {
   const t = useT()
-  const drawn = blocks(text.replaceAll('\r\n', '\n').split('\n'))
+  const drawn = parse(text)
   const { words, gap } = pace(text)
   return (
     <div className="md" role="article" aria-label={t('The agent')} style={live ? ({ '--gap': `${gap}ms` } as CSSProperties) : undefined}>
-      {!live ? drawn : words ? byWord(drawn, { n: 0 }) : byBlock(drawn)}
+      {!live ? drawn : words ? byWord(drawn, { n: 0, k: 0 }) : byBlock(drawn)}
     </div>
   )
 })

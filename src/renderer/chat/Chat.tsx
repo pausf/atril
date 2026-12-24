@@ -41,6 +41,11 @@ const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arrivin
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
+  const steps = useRef<HTMLUListElement>(null)
+  // A long stretch scrolls inside itself: the newest step is the one to see.
+  useLayoutEffect(() => {
+    if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
+  }, [live, m])
   if (m.kind === 'cut') return <p className="ch-cut">{t('The conversation was summarised here')}</p>
   if (m.kind === 'agent') return <Markdown text={m.text} live={live} />
   if (m.kind === 'person')
@@ -63,7 +68,7 @@ const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arrivin
         {didLabel(t, m.steps)}
         {failed > 0 && <span className="bad">{failed === 1 ? t('1 failed') : t('{n} failed', { n: failed })}</span>}
       </summary>
-      <ul>
+      <ul ref={steps}>
         {m.steps.map((s, i) => (
           <li key={i} className={s.failed ? 'bad' : undefined}>
             <b>{s.name}</b> <code>{s.arg}</code>
@@ -75,6 +80,23 @@ const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arrivin
   )
 })
 
+/** W1487: it goes away under whoever pressed it, so the focus goes to the messages and not to nowhere. */
+function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
+  const t = useT()
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const el = button.current
+    return () => {
+      if (el && document.activeElement === el) onGone()
+    }
+  }, [onGone])
+  return (
+    <button type="button" ref={button} onClick={onSkip}>
+      {t('Skip animation')}
+    </button>
+  )
+}
+
 /** W1467: a work's conversation, followed while it is on screen. */
 export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: string; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
@@ -82,7 +104,8 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
   const [before, setBefore] = useState<string | null>(null)
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [unread, setUnread] = useState(false)
-  const [heard, setHeard] = useState('')
+  /** What a screen reader is told; `n` tells apart two answers with the same words. */
+  const [heard, setHeard] = useState({ n: 0, text: '' })
   const [again, setAgain] = useState(0)
   /** W1486: the agent's messages being drawn word by word. */
   const [arriving, setArriving] = useState(NOBODY)
@@ -108,7 +131,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
       if ('messages' in news) {
         if (!atEnd.current) setUnread(true)
         const fresh = news.messages.flatMap((m) => (m.kind === 'agent' && !known.current.has(m.id) ? [m] : []))
-        if (fresh.length > 0) setHeard(fresh.map((m) => m.text).join('\n'))
+        if (fresh.length > 0) setHeard((was) => ({ n: was.n + 1, text: fresh.map((m) => m.text).join('\n') }))
         if (fresh.length > 0 && atEnd.current && !isCalm()) {
           setArriving((was) => new Set([...was, ...fresh.map((m) => m.id)]))
           for (const m of fresh) timers.current.push(setTimeout(() => setArriving((was) => new Set([...was].filter((x) => x !== m.id))), pace(m.text).ms))
@@ -130,7 +153,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
       atEnd.current = true
       asking.current = false
       setUnread(false)
-      setHeard('')
+      setHeard({ n: 0, text: '' })
       settle()
       known.current = new Set('messages' in news.page ? news.page.messages.map((m) => m.id) : [])
       grew.current = new Set()
@@ -167,9 +190,11 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
   const last = messages?.at(-1)
   const growing = doing !== null && last?.kind === 'did' && grew.current.has(last.id) ? last.id : null
   const [openDid, setOpenDid] = useState<string | null>(null)
+  const under = useRef(growing)
+  under.current = growing
   useEffect(() => {
     if (atEnd.current) setOpenDid(growing)
-  }, [growing, unread])
+  }, [growing])
 
   // W1490: only a turn seen ending says so.
   const [ended, setEnded] = useState(false)
@@ -180,11 +205,13 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
     wasState.current = state
   }, [state])
 
+  const toBox = useCallback((): void => box.current?.focus({ preventScroll: true }), [])
   const toEnd = useCallback((): void => {
     const el = box.current
     if (el) el.scrollTop = el.scrollHeight
     atEnd.current = true
     setUnread(false)
+    setOpenDid(under.current)
   }, [])
 
   useLayoutEffect(() => {
@@ -238,14 +265,17 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
     const el = box.current
     if (!el) return
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
-    if (atEnd.current) setUnread(false)
+    if (atEnd.current) {
+      setUnread(false)
+      setOpenDid(under.current)
+    }
     if (el.scrollTop <= NEAR) older()
   }
 
   return (
     <section className="chat" aria-label={t('Conversation')}>
       <p className="sr-only" aria-live="polite">
-        {heard}
+        <span key={heard.n}>{heard.text}</span>
       </p>
       <div className="ch-box" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label={t('Messages')}>
         <div className="ch-in">
@@ -284,11 +314,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true" />
                   <span>{doing ?? ''}</span>
-                  {arriving.size > 0 && (
-                    <button type="button" onClick={settle}>
-                      {t('Skip animation')}
-                    </button>
-                  )}
+                  {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}
             </>
