@@ -117,6 +117,8 @@ export interface WorkspaceRecord {
   id: string
   repoId: string
   branch: string
+  /** W1450: the first line of what was asked, or the Jira issue's summary; works without either have none. */
+  title?: string
   /** `review`: a review session in the repo's own folder, no branch or worktree of Atril's (W90). */
   mode: Mode | 'review'
   path: string
@@ -233,6 +235,8 @@ export interface StartProposal {
 export type StartProposalResult = StartProposal | { error: string } | StateProblem
 
 export interface StartRequest extends StartIssue {
+  /** W1450: names the work. */
+  summary?: string
   repoId: string
   branch: string
   model: Model

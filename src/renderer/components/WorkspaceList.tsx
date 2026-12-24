@@ -1,43 +1,18 @@
-import { useT, type T } from '../ui'
-import { StateLabel } from './StateLabel'
+import { fullName, nameOf } from '../projects'
+import { useT, useUi, type T } from '../ui'
+import { StateLabel, stateWords } from './StateLabel'
 import { useContext, useEffect, useRef, useState } from 'react'
-import type { KeptWhy, RadarHit, RemoveResult, StateProblem, WorkspaceView } from '../../preload/api'
-import { isStopped, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
+import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView } from '../../preload/api'
+import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { stagesOf } from '../flow/stages'
-import { subagentCount, useSubagents } from '../subagents'
-import { localiseActivity } from '../../preload/activity-i18n'
 import { AgentCard, useAsking } from './AgentCard'
 import { StuckLine } from './StuckLine'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { CompactButton, CompactRefusal, useCompact } from './Compact'
 import { NavigationContext } from '../settings/navigation'
-import { useRadar } from '../radar'
+import { Icon } from './Icon'
+import { Mark, markOf } from './Mark'
 import { contextLevel, useContextReadings } from '../context'
-
-/** W168, W311: the first collision with files and how many more; the first with ids; every one of them on hover. */
-function RadarLine({ hits = [] }: { hits?: RadarHit[] }) {
-  const t = useT()
-  const withFile = hits.find((h) => h.files.length > 0)
-  const withIds = hits.find((h) => (h.ids ?? []).length > 0)
-  // W168: the last segments fit the row; the whole names are in the title.
-  const last = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
-  const files = withFile && { branch: last(withFile.branch), file: last(withFile.files[0]!), n: hits.reduce((n, h) => n + h.files.length, 0) - 1 }
-  const ids = withIds && { branch: withIds.branch, id: withIds.ids![0]!, n: withIds.ids!.length - 1 }
-  return (
-    <>
-      {files && (
-        <span className="ws-radar" title={hits.flatMap((h) => h.files.map((f) => `${h.branch}: ${f}`)).join('\n')}>
-          {files.n > 0 ? t('Clashes in {file} +{n} · {branch}', files) : t('Clashes in {file} · {branch}', files)}
-        </span>
-      )}
-      {ids && (
-        <span className="ws-radar ids" title={hits.flatMap((h) => (h.ids ?? []).map((i) => `${h.branch}: ${i}`)).join('\n')}>
-          {ids.n > 0 ? t('Criterion ids {id} and {n} more also in {branch}', ids) : t('Criterion id {id} also in {branch}', ids)}
-        </span>
-      )}
-    </>
-  )
-}
 
 /** W1208: why main's merged sweep kept a work's folder, in one sentence. */
 const keptWhat = (t: T, why: KeptWhy): string =>
@@ -55,23 +30,25 @@ const keptWhat = (t: T, why: KeptWhy): string =>
 
 interface Props {
   workspaces: WorkspaceView[]
-  /** W145: workspaces.json is damaged; shown instead of the empty state. */
-  problem?: StateProblem | null
+  /** Of the works that are not merged. */
+  flows?: Record<string, FlowStage | null>
   selected: string | null
   onSelect: (id: string) => void
   onRemove: (id: string) => Promise<RemoveResult>
   onForget: (id: string) => Promise<RemoveResult>
+  /** A close was asked from outside: whatever hides this list opens. */
+  onAsked: () => void
 }
 
 // W187: «Cerrar su trabajo» from the Mac opens this list's own confirmation (W136).
 let pendingClose: string | null = null
-const closeAsks = new Set<(id: string) => void>()
+export const closeAsks = new Set<(id: string) => void>()
 export const askClose = (id: string): void => {
   pendingClose = id
   closeAsks.forEach((f) => f(id))
 }
 
-export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemove, onForget }: Props) {
+export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRemove, onForget, onAsked }: Props) {
   const t = useT()
   const { openSettings } = useContext(NavigationContext)
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
@@ -80,22 +57,23 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
   // W1158: on the last rows the confirmation would open under the footer.
   const confirmBox = useRef<HTMLDivElement>(null)
   useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
+  // No deps: a request waits for the list that owns its work, which may mount or load later.
   useEffect(() => {
-    const take = (id: string): void => {
+    const take = (id: string | null): void => {
+      if (!id || !workspaces.some((w) => w.id === id)) return
       pendingClose = null
+      onAsked()
       setConfirming(id)
     }
-    if (pendingClose) take(pendingClose)
+    take(pendingClose)
     closeAsks.add(take)
     return () => void closeAsks.delete(take)
-  }, [])
+  })
   const states = useAgentStates()
-  const subs = useSubagents(workspaces.map((w) => w.id))
   const latest = useLatestActivity()
   const STAGES = stagesOf(t)
-  const flows = useFlows(workspaces.filter((w) => !w.merged).map((w) => w.id))
   const [asking, markAsking] = useAsking()
-  const radar = useRadar()
+  const { ui } = useUi()
   const contexts = useContextReadings(workspaces.map((w) => w.id))
   // W915: per work, while main answers and what it refused.
   const compacts = useCompact()
@@ -123,83 +101,78 @@ export function WorkspaceList({ workspaces, problem, selected, onSelect, onRemov
       .finally(() => setClosing(null))
   }
 
-  const damaged = problem && (
-    <Problem
-      what={problem.error}
-      cant={t("Your agents are still running in tmux, but I can't show them to you.")}
-      fix={fixLabel(t, 'reveal')}
-      onFix={() => void window.atril.revealState(problem.file)}
-      detail={problem.detail}
-    />
-  )
-  if (workspaces.length === 0) {
-    if (damaged) return damaged
-    return <div className="empty">{t('Here you will see each workspace and its status. Create one with “＋ New work”, above.')}</div>
-  }
   return (
     <div className="ws-list">
-      {damaged}
       {workspaces.map((w) => {
-        // W700: a stopped work's subagents were cut and its last line is the past.
+        const state = stateOf(states, w)
         const stopped = isStopped(states, w)
-        const subsText = subagentCount(t, subs[w.id], stopped)
-        const act = latest[w.id] && localiseActivity(latest[w.id]!.text, t)
-        const actText = act && (stopped ? t('Last: {text}', { text: act }) : act)
+        const mark = markOf(state, flows[w.id], ui?.reviewed?.[w.id])
+        const stage = STAGES.find((s) => s.name === flows[w.id]?.stage)
+        const checklist = stage && flows[w.id]?.checklist
+        const over = state === 'stopped' || state === 'paused'
+        const asks = asking.has(w.id)
         // W933: a dead pane can leave a working state file behind; only a working agent is going round.
-        const stuck = latest[w.id]?.kind === 'stuck' && stateOf(states, w) === 'working'
-        const ctx = stopped ? null : contextLevel(contexts[w.id])
-        const flow = flows[w.id]
-        const stage = !w.merged && STAGES.find((s) => s.name === flow?.stage)
+        const stuck = latest[w.id]?.kind === 'stuck' && state === 'working'
+        const full = !w.merged && !stopped && contextLevel(contexts[w.id]) === 'full' ? t('Context {n} %', { n: contexts[w.id]!.percent }) : null
+        // W1455: one fact, the first that applies.
+        const fact = over
+          ? stateWords(t, state)
+          : (full ??
+            (mark === 'unseen'
+              ? t('To review@@work')
+              : stage
+                ? `${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
+                : stateWords(t, state)))
         const compactProblem = compacts.refusal(w.id)
         return (
-          <div className={asking.has(w.id) ? 'ws-item asks' : 'ws-item'} key={w.id}>
-            <div className={stopped || w.merged ? 'ws-card over' : 'ws-card'}>
+          <div className={`ws-item${w.merged ? '' : ' live'}${stopped || w.merged ? ' over' : ''}`} key={w.id} data-work={w.id}>
+            <div className="ws-card">
               <button type="button" className="ws-row" aria-pressed={selected === w.id} onClick={() => onSelect(w.id)}>
-                <span className="ws-branch">{w.branch}</span>
-                <span className="ws-meta">
-                  {w.repoId}
-                  {w.mode === 'review' && ` · ${t('Review@@noun')}`}
-                  {w.model && w.model !== 'default' && ` · ${w.model}`}
-                  {w.auto === true && (
-                    <>
-                      {' · '}
-                      <span className="auto-badge">{t('Auto@@short')}</span>
-                    </>
-                  )}
+                <span className="ws-branch" title={fullName(w)}>
+                  {w.merged ? w.branch : nameOf(w)}
                 </span>
-                <StateLabel state={stateOf(states, w)} merged={w.merged} />
-                {stage && (
-                  <span className="ws-stage">
-                    {stage.label}
-                    {flow?.checklist && ` ${t('{closed}/{total}', { closed: flow.checklist.closed, total: flow.checklist.total })}`}
+                {/* After the name: a screen reader hears which work before how it is; the grid draws it first. */}
+                {!w.merged && <Mark mark={mark} words={mark === 'unseen' ? t('To review@@work') : stateWords(t, state)} />}
+                {w.merged && (
+                  <>
+                    <span className="ws-meta">
+                      {w.repoId}
+                      {w.mode === 'review' && ` · ${t('Review@@noun')}`}
+                      {w.model && w.model !== 'default' && ` · ${w.model}`}
+                      {w.auto === true && (
+                        <>
+                          {' · '}
+                          <span className="auto-badge">{t('Auto@@short')}</span>
+                        </>
+                      )}
+                    </span>
+                    <StateLabel state={state} merged />
+                  </>
+                )}
+                {state === 'needs-you' && <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />}
+                {!w.merged && !asks && !stuck && (
+                  <span className={fact === full ? 'ws-fact full' : mark === 'unseen' ? 'ws-fact unseen' : 'ws-fact'} title={fact}>
+                    {fact}
                   </span>
                 )}
-                <RadarLine hits={radar[w.id]} />
-                {subsText && <span className={stopped ? 'ws-subs cut' : 'ws-subs'}>{subsText}</span>}
-                {ctx && <span className={ctx === 'full' ? 'ws-ctx full' : 'ws-ctx'}>{t('Context {n} %', { n: contexts[w.id]!.percent })}</span>}
-                {stateOf(states, w) === 'needs-you' && (
-                  <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />
-                )}
-                {actText && !stuck && !asking.has(w.id) && !w.merged && (
-                  <span className="ws-act" title={actText}>
-                    {actText}
+                {state === 'working' && !!checklist?.total && (
+                  <span className="ws-bar" aria-hidden>
+                    <i style={{ width: `${(100 * checklist.closed) / checklist.total}%` }} />
                   </span>
                 )}
               </button>
-              {/* W933: beside the row's button, never inside it. */}
-              {stuck && !w.merged && <StuckLine workspaceId={w.id} line={latest[w.id]} />}
-              {/* W702: inside the card, named for what it does; «…» only where W136 asks first. */}
-              <div className="ws-foot">
-                {ctx === 'full' && <CompactButton branch={w.branch} className="ws-compact" busy={compacts.busy(w.id)} onPress={() => compacts.compact(w.id)} />}
-                <button
-                  type="button"
-                  className="ws-close"
-                  aria-label={t('Close work {branch}', { branch: w.branch })}
-                  onClick={() => (w.alive ? setConfirming(w.id) : close(w.id, onRemove))}
-                >
-                  {w.alive ? t('Close work…') : t('Close work')}
-                </button>
-              </div>
+              {/* W702: beside the row's button, never inside it. */}
+              <button
+                type="button"
+                className="ws-close"
+                aria-label={t('Close work {branch}', { branch: w.branch })}
+                title={w.merged ? undefined : t('Close work')}
+                onClick={() => (w.alive ? setConfirming(w.id) : close(w.id, onRemove))}
+              >
+                {!w.merged ? <Icon name="close" size={14} /> : w.alive ? t('Close work…') : t('Close work')}
+              </button>
+              {stuck && <StuckLine workspaceId={w.id} line={latest[w.id]} />}
+              {full && <CompactButton branch={w.branch} title={full} className="ws-compact" busy={compacts.busy(w.id)} onPress={() => compacts.compact(w.id)} />}
             </div>
             {w.merged && w.kept && (
               <Problem

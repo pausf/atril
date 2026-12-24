@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentState } from '../preload/api'
 import { menuTemplate } from '../main/menu'
-import { overviewOrder } from './agents'
+import { inOrder } from './projects'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -65,6 +65,6 @@ describe('pause', () => {
 
     // W224: in «Todos» a paused work keeps its place in the sidebar's order.
     const ws = [workspace('b1', 'z-paused', false), workspace('b2', 'a-stopped', false), workspace('b3', 'm-working', false)]
-    expect(overviewOrder(ws).map((w) => w.branch)).toEqual(['z-paused', 'a-stopped', 'm-working'])
+    expect(inOrder([], ws).map((w) => w.branch)).toEqual(['z-paused', 'a-stopped', 'm-working'])
   })
 })

@@ -73,8 +73,8 @@ describe('start modes', () => {
     // Nuevo trabajo: no choice without text, one as soon as there is text.
     const work = mockApi({ repos })
     render(createElement(App))
-    await user.click(await screen.findByRole('button', { name: '＋ Nuevo trabajo' }))
-    const nw = await screen.findByRole('dialog', { name: 'Nuevo trabajo' })
+    await user.click(await screen.findByRole('button', { name: 'Nueva tarea' }))
+    const nw = await screen.findByRole('dialog', { name: 'Nueva tarea' })
     expect(within(nw).queryByRole('radiogroup')).toBeNull()
     await user.type(within(nw).getByLabelText(/¿Qué hay que hacer\?/), 'x')
     expect(within(nw).getByRole('radiogroup', { name: 'Modo' })).toBeTruthy()
@@ -89,11 +89,12 @@ describe('start modes', () => {
     expect(vi.mocked(work.ws.open).mock.calls[0]).toEqual(['web', 'mi-rama', 'claude', 'default'])
     cleanup()
 
-    // The row of an automatic workspace shows Auto.
+    // The header of an automatic work shows Auto.
     mockApi({ workspaces: [{ ...workspace('aaaaaaa1', 'WEB-1', false), auto: true }, workspace('bbbbbbb1', 'WEB-2', false)] })
     render(createElement(App))
-    const row = (await screen.findByText('WEB-1')).closest('.ws-row') as HTMLElement
-    expect(within(row).getByText('Auto')).toBeTruthy()
-    expect(within(screen.getByText('WEB-2').closest('.ws-row') as HTMLElement).queryByText('Auto')).toBeNull()
+    await user.click(await screen.findByRole('button', { name: /^WEB-1/ }))
+    expect(document.querySelector('.whead .m')!.textContent).toBe('web · Auto')
+    await user.click(screen.getByRole('button', { name: /^WEB-2/ }))
+    expect(document.querySelector('.whead .m')!.textContent).toBe('web')
   })
 })

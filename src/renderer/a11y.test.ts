@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { RepoView } from '../preload/api'
@@ -36,8 +36,8 @@ describe('keyboard and labels', () => {
     const api = await boot()
 
     // Every agent state shows its colour AND a word.
-    const labels = Array.from(document.querySelectorAll('.state')).map((e) => e.textContent?.trim())
-    expect(labels).toEqual(['trabajando', 'te necesita', 'parado'])
+    const labels = (): (string | undefined)[] => Array.from(document.querySelectorAll('.ws-row .mark')).map((e) => e.textContent?.trim())
+    await waitFor(() => expect(labels()).toEqual(['trabajando', 'te necesita', 'parado']))
     for (const m of document.querySelectorAll('.mode')) expect(m.textContent).toMatch(/worktree|in-place/)
     // The steps show above the work that is open.
     await user.click(screen.getByRole('button', { name: /^PF-3/ }))
@@ -76,7 +76,7 @@ describe('keyboard and labels', () => {
 
     // ⌘L and ⌘J (menu actions) land focus on a real element of each column.
     act(() => api.menu({ kind: 'focus', target: 'sidebar' }))
-    expect(document.activeElement).toBe(within(document.querySelector<HTMLElement>('.col.left')!).getByRole('button', { name: /Nuevo trabajo/ }))
+    expect(document.activeElement).toBe(within(document.querySelector<HTMLElement>('.col.left')!).getByRole('button', { name: /Jira/ }))
     act(() => api.menu({ kind: 'focus', target: 'flow' }))
     expect(document.activeElement).toBe(document.querySelector('.col.right h2'))
     expect(document.activeElement?.closest('.col.right')).not.toBeNull()

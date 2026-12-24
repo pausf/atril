@@ -1,6 +1,6 @@
 import { useT } from '../ui'
 
-/** W522: below 1240 px the Libretto panel is folded; this header button opens it as a drawer over the work. */
+/** W522: shows and hides the Libretto panel: its column from 1240 px up, a drawer over the work below. */
 export function PanelButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   const t = useT()
   return (

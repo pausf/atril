@@ -34,22 +34,21 @@ const card = (branch: string): HTMLElement =>
 
 describe('a stopped work', () => {
   it('a stopped row reads as stopped', async () => {
-    mockApi(data())
+    mockApi({
+      ...data(),
+      contexts: { aaaaaaa2: { percent: 95, window: 200_000 } },
+      waits: { aaaaaaa2: { kind: 'permission', questions: [], next: 0, idle: false } }
+    })
     render(createElement(App))
     await screen.findByText('PF-3')
-    await waitFor(() => expect(row('PF-2').querySelector('.ws-subs')?.textContent).toBe('2 subagentes cortados'))
-    expect(row('PF-2').querySelector('.ws-subs')?.classList.contains('cut')).toBe(true)
-    expect(row('PF-3').querySelector('.ws-subs')?.textContent).toBe('1 subagente cortado')
-    // A merged work with no session reads «done», yet nothing runs there either.
-    expect(row('PF-4').querySelector('.ws-subs')?.textContent).toBe('1 subagente cortado')
-    const act = row('PF-2').querySelector('.ws-act')!
-    expect(act.textContent).toBe('Lo último: Editando src/b.ts')
-    expect(act.getAttribute('title')).toBe('Lo último: Editando src/b.ts')
-
-    // The live row beside it keeps the running count and the bare line.
-    expect(row('PF-1').querySelector('.ws-subs')?.textContent).toBe('2 subagentes')
-    expect(row('PF-1').querySelector('.ws-subs')?.classList.contains('cut')).toBe(false)
-    expect(row('PF-1').querySelector('.ws-act')?.textContent).toBe('Editando src/a.ts')
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-fact')?.textContent).toBe('parado'))
+    // Whatever it last asked, went round in or had used.
+    for (const branch of ['PF-2', 'PF-3']) {
+      expect(row(branch).querySelector('.ws-ask, .stuck-line, .ws-compact, .ws-bar')).toBeNull()
+      expect(row(branch).textContent).not.toMatch(/subagente|Editando/)
+    }
+    expect(row('PF-4').textContent).not.toContain('subagente')
+    await waitFor(() => expect(row('PF-1').querySelector('.ws-fact')?.textContent).toBe('trabajando'))
   })
 
   it('a stopped card reads as stopped', async () => {

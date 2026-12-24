@@ -40,7 +40,7 @@ Check: none — an answered reviewer question, no code change
 
 ## 2026-11-09 · add-agent-activity · 6→7
 A7's proof claimed "pushes two lines" but only seeded the mock before render, so a broken live update passed. Fixed: the mock now fans out activity events; the test pushes a line after render and asserts feed and row update (seen red with the subscription unhooked).
-Check: src/renderer/activity.test.ts «feed and row show the latest activity»
+Check: src/renderer/activity.test.ts «the feed shows the latest activity and the row does not»
 
 ## 2026-11-09 · add-agent-activity · 6→7
 A .gitignore hunk rode on this branch outside the contract — it came from the separate "make it private" request. Logged in the decision log; lesson: commit a side request on its own branch or say so in the change that carries it.
@@ -1480,3 +1480,48 @@ Check: src/renderer/review.test.ts «a change of the flow reads the work again»
 Class: should-fix · rare · self-heals
 `git status` in a work's folder takes `index.lock` for a moment, and the agent's `git add` fails if it lands then: read with `--no-optional-locks`.
 Check: none — a race; seen once as a flake of review.test.ts
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+A button added after a flexible row squeezed it instead of wrapping under it.
+Check: src/renderer/projects.test.ts «the close button never moves a row»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+One list became one per project, and the first to mount took a request meant for another; the owner's group could also be folded or filtered out.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · sometimes · sticks
+A panel that can now be hidden at any width was opened by one caller only through the drawer.
+Check: src/renderer/panel.test.ts «copying the report brings back a hidden panel»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: nit · sometimes · sticks
+While filtering, a heading saved a fold nobody saw and counted only what matched.
+Check: src/renderer/projects.test.ts «a long list can be filtered»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: nit · rare · sticks
+A cut by code unit split an emoji, and the approach promised a check of the stored title that was not written.
+Check: src/main/title.test.ts «a work keeps the first line of what was asked»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+The mark of a finished work was called `review`, the class of the «To review» card, and the card's box was drawn inside its row. No test sees a style; the real app did, with a finished work in the list.
+Check: src/renderer/projects.test.ts «a row's mark wears no other part's style»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: should-fix · always · sticks
+«To review» was painted with a colour token nobody had defined, so it inherited the text's colour. The browser says nothing about an unknown token.
+Check: src/renderer/projects.test.ts «every colour the styles use is defined»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · always · sticks
+A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
+Check: src/renderer/projects.test.ts «a close asked from outside opens on its own work»
+
+## 2026-12-24 · project-sidebar · 6→7
+Class: blocks · rare · sticks
+A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
+Check: src/main/workspaces.test.ts «several works at once make their folders one after another»

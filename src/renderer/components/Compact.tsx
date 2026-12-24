@@ -43,10 +43,10 @@ export function CompactRefusal({ workspaceId, refusal, onRetry, onClose }: { wor
 }
 
 /** W914: the «Compactar» button, named for its work. */
-export function CompactButton({ branch, className, busy, onPress }: { branch: string; className: string; busy: boolean; onPress: () => void }) {
+export function CompactButton({ branch, title, className, busy, onPress }: { branch: string; title?: string; className: string; busy: boolean; onPress: () => void }) {
   const t = useT()
   return (
-    <button type="button" className={className} aria-label={t('Compact the context of {branch}', { branch })} disabled={busy} onClick={onPress}>
+    <button type="button" className={className} title={title} aria-label={t('Compact the context of {branch}', { branch })} disabled={busy} onClick={onPress}>
       {busy ? t('Compacting…') : t('Compact')}
     </button>
   )

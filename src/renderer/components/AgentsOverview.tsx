@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { WorkspaceView } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
-import { isStopped, overviewOrder, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
+import { isStopped, stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { stagesOf } from '../flow/stages'
 import { subagentCount, useSubagents } from '../subagents'
+import { fullName, nameOf } from '../projects'
 import { useT } from '../ui'
 import { Icon } from './Icon'
 import { StateLabel } from './StateLabel'
@@ -40,7 +41,7 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
     return () => clearInterval(timer)
   }, [])
 
-  const ordered = overviewOrder(workspaces)
+  const ordered = workspaces
   const onKey = (e: KeyboardEvent, i: number): void => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     const to = mains.current[i + step]
@@ -83,8 +84,8 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
                 onClick={() => onOpen(w.id)}
               >
                 <span className="ov-top">
-                  <span className="ov-branch" title={w.branch}>
-                    {w.branch}
+                  <span className="ov-branch" title={fullName(w)}>
+                    {nameOf(w)}
                   </span>
                   <StateLabel state={state} merged={w.merged} />
                 </span>

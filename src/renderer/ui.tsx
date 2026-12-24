@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Palette, Theme, UiState } from '../preload/api'
 import { translate, type Lang, type LangChoice } from '../preload/i18n'
 
@@ -13,6 +13,8 @@ interface UiContextValue {
   markTutorialSeen(): void
   dismissSetup(): void
   setLibrettoRepo(id: string): void
+  /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
+  accept(id: string, commit: string): void
 }
 
 const noop = (): void => {}
@@ -24,7 +26,8 @@ export const UiContext = createContext<UiContextValue>({
   setFolded: noop,
   markTutorialSeen: noop,
   dismissSetup: noop,
-  setLibrettoRepo: noop
+  setLibrettoRepo: noop,
+  accept: noop
 })
 
 export const useUi = (): UiContextValue => useContext(UiContext)
@@ -78,8 +81,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }, [palette])
 
   const patch = useCallback((p: Partial<UiState>): void => {
-    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded } } : u))
-    void window.atril.ui.set(p)
+    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed } } : u))
+    void window.atril.ui.set(p).catch(() => undefined)
   }, [])
 
   const value = useMemo<UiContextValue>(
@@ -98,12 +101,22 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setFolded: (id, folded) => patch({ folded: { [id]: folded } }),
       markTutorialSeen: () => patch({ tutorialSeen: true }),
       dismissSetup: () => patch({ setupDismissed: true }),
-      setLibrettoRepo: (id) => patch({ librettoRepo: id })
+      setLibrettoRepo: (id) => patch({ librettoRepo: id }),
+      accept: (id, commit) => patch({ reviewed: { [id]: commit } })
     }),
     [ui, patch]
   )
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }
+
+const WIDE = '(min-width: 1240px)'
+const onWide = (cb: () => void): (() => void) => {
+  const mq = window.matchMedia?.(WIDE)
+  mq?.addEventListener('change', cb)
+  return () => mq?.removeEventListener('change', cb)
+}
+/** W521, W1460: from 1240 px up the Libretto panel has its own column; below, it is a drawer. */
+export const useWide = (): boolean => useSyncExternalStore(onWide, () => window.matchMedia?.(WIDE).matches ?? true)
 
 /** `defaultFolded` applies until the person clicks the title once. */
 export function useFolded(id: string, defaultFolded: boolean): [boolean, () => void] {

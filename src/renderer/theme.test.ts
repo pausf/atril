@@ -58,7 +58,7 @@ const near = (h: number, target: number, tol: number): boolean => Math.abs(((h -
 const PAIRS: ReadonlyArray<[string, string]> = [
   ['text', 'win'], ['text', 'card'], ['text', 'bg'], ['text', 'chip'], ['text', 'ok-bg'],
   ['sub', 'win'], ['sub', 'card'], ['sub', 'rail'], ['sub', 'chip'], ['sub', 'hover'],
-  ['run-text', 'card'], ['run-text', 'win'], ['you-text', 'card'], ['you-text', 'win'],
+  ['run-text', 'card'], ['run-text', 'win'], ['you-text', 'card'], ['you-text', 'win'], ['ok-text', 'card'], ['ok-text', 'win'],
   ['bad-text', 'card'], ['bad-text', 'win'], ['bad-text', 'bad-bg'],
   ['mode-text', 'mode-bg'], ['ip-text', 'ip-bg'],
   ['on-text', 'text'], ['on-jira', 'jira'],

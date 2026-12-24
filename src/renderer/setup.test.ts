@@ -186,7 +186,7 @@ describe('first-run setup', () => {
 
     // 6's button opens «Nuevo trabajo».
     await user.click(within(step('Abre tu primer trabajo')).getByRole('button', { name: 'Nuevo trabajo' }))
-    expect(await screen.findByRole('dialog', { name: 'Nuevo trabajo' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Nueva tarea' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 

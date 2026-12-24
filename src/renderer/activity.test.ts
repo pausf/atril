@@ -12,7 +12,7 @@ afterEach(cleanup)
 const now = Math.floor(Date.now() / 1000)
 
 describe('activity', () => {
-  it('feed and row show the latest activity', async () => {
+  it('the feed shows the latest activity and the row does not', async () => {
     const user = userEvent.setup()
     const api = mockApi({
       // Stopped workspaces: a live one would mount xterm, which jsdom cannot run.
@@ -32,7 +32,7 @@ describe('activity', () => {
     await screen.findByText('PF-2')
 
     const rows = Array.from(document.querySelectorAll('.ws-row'))
-    expect(rows.map((r) => r.querySelector('.ws-act')?.textContent)).toEqual(['✗ vendor/bin/phpunit falló', 'Claude dice: listo'])
+    for (const r of rows) expect(r.textContent).not.toMatch(/phpunit|listo/)
 
     await user.click(rows[0] as HTMLElement)
     const first = screen.getByRole('tab', { name: 'Libretto' })
@@ -56,7 +56,7 @@ describe('activity', () => {
     await user.keyboard('{ArrowLeft}')
     expect(first.getAttribute('aria-selected')).toBe('true')
 
-    // Live: a new line from main reaches the open feed and the row without a reload.
+    // Live: a new line from main reaches the open feed without a reload.
     await user.keyboard('{ArrowRight}')
     act(() =>
       api.pushActivity('aaaaaaa1', [
@@ -66,6 +66,5 @@ describe('activity', () => {
     )
     const live = within(await screen.findByRole('list', { name: /Actividad del agente/ }))
     expect(live.getAllByRole('listitem')[0]?.querySelector('.act-text')?.textContent).toBe('Claude dice: tests en verde')
-    expect(document.querySelector('.ws-row .ws-act')?.textContent).toBe('Claude dice: tests en verde')
   })
 })

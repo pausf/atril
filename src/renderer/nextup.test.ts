@@ -85,7 +85,7 @@ describe('next up', () => {
     await user.click(await screen.findByRole('button', { name: 'Empezar PF-10' }))
 
     await vi.waitFor(() => expect(api.jira.start).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(api.jira.start).mock.calls[0]?.[0]).toEqual({ key: 'PF-10', components: [], group: 'todo', repoId: 'web', branch: 'PF-10', model: 'default' })
+    expect(vi.mocked(api.jira.start).mock.calls[0]?.[0]).toEqual({ key: 'PF-10', summary: 'Resumen de PF-10', components: [], group: 'todo', repoId: 'web', branch: 'PF-10', model: 'default' })
     expect(screen.queryByRole('dialog')).toBeNull()
     await vi.waitFor(() => expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page'))
   })

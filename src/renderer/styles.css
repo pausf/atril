@@ -46,6 +46,7 @@
   --ask-bg: #fff8ec;
   --bad: #ff3b30;
   --ok: #34c759;
+  --ok-text: #1d7a35;
   --bad-text: #c4281c;
   --bad-bg: #ffefee;
   --ok-bg: #f2fbf4;
@@ -118,6 +119,7 @@
   --ask-bg: #3b342b;
   --bad: #ff453a;
   --ok: #30d158;
+  --ok-text: #5fdc7e;
   --bad-text: #ff8f86;
   --bad-bg: #3d1f1d;
   --ok-bg: #16301f;
@@ -171,6 +173,7 @@
   --ask-bg: #f2f5f8;
   --bad: #9f4d48;
   --ok: #4c7f57;
+  --ok-text: #3d6b47;
   --bad-text: #984742;
   --bad-bg: #feebe9;
   --ok-bg: #ebf8ec;
@@ -212,6 +215,7 @@
   --ask-bg: #1c2026;
   --bad: #c06a64;
   --ok: #79ad84;
+  --ok-text: #9acaa4;
   --bad-text: #e59b94;
   --bad-bg: #381e1c;
   --ok-bg: #17261a;
@@ -693,21 +697,6 @@ kbd {
   font-size: 12.5px;
   color: var(--sub);
 }
-.new-work {
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 9px 14px;
-  border: 1px solid var(--faint);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.new-work:hover {
-  background: var(--chip);
-}
 .mode {
   font-size: 11px;
   font-weight: 500;
@@ -797,95 +786,299 @@ kbd {
 .ws-item {
   margin-bottom: 8px;
 }
-/* W702: the row and its close action share one card, so the close is never a loose link. */
+/* W1454–W1461: a work in its project: its mark, its name and one fact. */
 .ws-card {
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border-radius: 8px;
+}
+.ws-item.live > .ws-card:hover {
+  background: var(--hover);
+}
+.ws-item.live > .ws-card:has(> .ws-row[aria-pressed='true']) {
   background: var(--card);
+  box-shadow: inset 2px 0 0 var(--ring), 0 1px 3px var(--shadow-sm);
 }
 .ws-row {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 1px 7px;
+  align-items: center;
   text-align: left;
   font: inherit;
   color: var(--text);
-  line-height: 1.35;
-  padding: 8px 12px 4px;
+  line-height: 1.4;
+  padding: 5px 0 6px 8px;
   border: 0;
-  border-radius: var(--r) var(--r) 0 0;
+  border-radius: 8px;
   background: none;
   cursor: pointer;
-}
-/* W1422: a ring, not only a border: the amber of a row that needs you owns the border. */
-.ws-card:has(> .ws-row[aria-pressed='true']) {
-  border-color: var(--text);
-  box-shadow: 0 0 0 1px var(--text);
-}
-/* W1423: closing is for the selected work, or one that is over; elsewhere it only cost a line. */
-.ws-card:not(.over):has(> .ws-row[aria-pressed='false']) .ws-close {
-  display: none;
-}
-.ws-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 0 8px 6px;
-}
-.ws-close {
-  font: inherit;
-  font-size: 11.5px;
-  color: var(--sub);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1px 8px;
-  cursor: pointer;
-}
-.ws-close:hover,
-.ws-close:focus-visible {
-  color: var(--text);
-  border-color: var(--sub);
 }
 .ws-branch {
-  grid-column: 1 / -1;
-  font-weight: 600;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.ws-meta {
-  grid-column: 1;
-  font-size: 12px;
-  color: var(--sub);
-}
-/* W1426: beside the repo, so a long branch never wraps around it. */
-.ws-row > .state {
-  grid-row: 2;
-}
-/* W1424, W1425: one line for both, whichever is missing. */
-.ws-stage,
-.ws-wait {
-  grid-row: 3;
-  font-size: 12px;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-}
-.ws-stage {
-  grid-column: 1;
-}
-.ws-wait {
   grid-column: 2;
-  text-align: right;
-  color: var(--you-text);
+  grid-row: 1;
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ws-radar {
-  grid-column: 1 / -1;
+.ws-row > .mark {
+  grid-column: 1;
+  grid-row: 1;
+}
+.mark {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--run-text);
+}
+.mark.you::before,
+.mark.off::before,
+.mark.unseen::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--you);
+}
+.mark.off::before {
+  background: var(--faint);
+}
+.mark.unseen::before {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  background: none;
+  border: 2.5px solid var(--ok);
+}
+.ws-fact {
+  grid-column: 2 / -1;
   font-size: 12px;
   color: var(--sub);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ws-fact.full {
+  color: var(--you-text);
+}
+.ws-fact.unseen {
+  color: var(--ok-text);
+}
+.ws-wait {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 11.5px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.ws-bar {
+  grid-column: 2 / -1;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.ws-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--run);
+}
+.ws-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin: 3px 3px 0 2px;
+  padding: 0;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--sub);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ws-close:hover,
+.ws-close:focus-visible {
+  color: var(--text);
+  background: var(--chip);
+}
+/* W1461: its place is always kept, so nothing moves under the pointer. */
+.ws-item.live:not(.over):not(:hover):not(:focus-within):not(:has(> .ws-card > .ws-row[aria-pressed='true'])) .ws-close {
+  visibility: hidden;
+}
+.ws-card > .stuck-line,
+.ws-card > .ws-compact {
+  margin: 0 8px 6px 29px;
+}
+.ws-card > .stuck-line {
+  flex-basis: 100%;
+}
+/* The row and its close button fill the line: what follows wraps under them. */
+.ws-item.live .ws-row {
+  flex-basis: calc(100% - 40px);
+}
+/* A merged work in «Finished»: its branch, its repo line and its state. */
+.ws-item:not(.live) .ws-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ws-item:not(.live) .ws-branch {
+  grid-column: 1 / -1;
+}
+.ws-item:not(.live) .ws-close {
+  padding: 0 8px;
+}
+.ws-meta {
+  font-size: 12px;
+  color: var(--sub);
+}
+.ws-radar {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* W1452, W1453: the projects, and the foot that is always on screen. */
+.col.left {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 10px;
+}
+.side-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+.side-foot .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 4px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.projects {
+  margin-bottom: 18px;
+}
+.proj-filter {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.proj {
+  margin-bottom: 6px;
+}
+.proj-h {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.proj-h > .bad {
+  flex: none;
+  padding-right: 6px;
+  font-size: 11.5px;
+}
+.proj-name {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.proj-name:hover,
+.proj-new:hover {
+  background: var(--hover);
+}
+.proj-name b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proj-name .n {
+  font-size: 12px;
+  color: var(--sub);
+}
+.proj-name[aria-expanded='false'] .chev {
+  transform: rotate(-90deg);
+}
+.proj-badge {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chip);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+.proj-new {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.proj-works {
+  margin-left: 13px;
+  padding-left: 5px;
+  border-left: 1px solid var(--line);
+}
+.proj-works[hidden] {
+  display: none;
+}
+.proj-none {
+  margin: 0;
+  padding: 4px 8px 6px 29px;
+  font-size: 12.5px;
+  color: var(--sub);
 }
 .hist-list {
   list-style: none;
@@ -974,14 +1167,6 @@ kbd {
   height: 1px;
   margin: 0;
 }
-.ws-act {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--sub);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* W933: an agent going round, in the one accent for what needs the person. */
 .stuck-line {
   display: flex;
@@ -1004,25 +1189,11 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ws-subs {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--run-text);
-}
 /* W700, W701: a stopped work's subagents were cut: grey, not the running blue. */
-.ws-subs.cut,
 .ov-subs.cut {
   color: var(--sub);
 }
 /* W914: the agent's context, only from 70 %; the accent and «Compactar» from 90 %. */
-.ws-ctx {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--sub);
-}
-.ws-ctx.full {
-  color: var(--you-text);
-}
 .ws-compact {
   font: inherit;
   font-size: 11.5px;
@@ -1208,21 +1379,13 @@ kbd {
   color: var(--bad-text);
 }
 /* W800, W802: a row that needs you is one amber line; the card itself lives in the strip. */
-.ws-item.asks .ws-card {
-  border-color: color-mix(in oklch, var(--you) 50%, var(--line));
-  border-left: 3px solid var(--you);
-}
 .ws-ask {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   font-size: 12px;
   color: var(--you-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ws-ask u {
-  text-decoration-style: dotted;
-  text-underline-offset: 3px;
 }
 .ask {
   border: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
@@ -5969,9 +6132,20 @@ button.skct[aria-pressed='true'] {
 }
 
 /* Narrow windows (W521, W522, W77): below 1240 px the Libretto panel folds out of the grid and opens as a drawer
-   from the header button; at 1240 px and up the terminal keeps 480 px with the panel in the grid. */
-.panel-toggle {
-  display: none;
+   from the header button; at 1240 px and up it has its own column, which the same button hides (W1460). */
+@media (min-width: 1240px) {
+  .body.no-panel {
+    grid-template-columns: 300px 1fr;
+  }
+  .body.focus.no-panel {
+    grid-template-columns: 1fr;
+  }
+  .body.no-panel .col.right {
+    display: none;
+  }
+  .panel-toggle {
+    align-self: center;
+  }
 }
 @media (max-width: 1239px) {
   .body {

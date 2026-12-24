@@ -53,7 +53,7 @@ describe('language', () => {
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await user.click(rail(/^Work/))
-    expect(await screen.findByRole('button', { name: '＋ New work' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'New task' })).toBeTruthy()
   })
 
   it('the window shows spanish after the flip', async () => {
@@ -71,7 +71,7 @@ describe('language', () => {
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeTruthy()
     await user.keyboard('{Escape}')
     await user.click(rail(/^Trabajo/))
-    expect(await screen.findByRole('button', { name: '＋ Nuevo trabajo' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
   })
 
   it('claude and jira text stay as written', async () => {
@@ -84,6 +84,8 @@ describe('language', () => {
       issues: [issue('PF-10', 'todo')]
     })
     render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^PF-1/ }))
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Activity' }))
     // Atril's prefix in English, the file name exactly as written (S17, S28).
     expect((await screen.findAllByText('Editing ListOrders.php')).length).toBeGreaterThan(0)
     await userEvent.setup().click(rail(/^Tasks/))

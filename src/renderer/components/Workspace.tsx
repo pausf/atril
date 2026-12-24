@@ -3,10 +3,13 @@ import { Shortcuts } from './Shortcuts'
 import type { Carried, CarryFail, FlowStage, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { Steps } from '../flow/Steps'
+import { fullName, nameOf } from '../projects'
 import { useT } from '../ui'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
+import { RadarLine } from './RadarLine'
 import { StateLabel } from './StateLabel'
+import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
 import { AgentCard } from './AgentCard'
 import { Composer } from './Composer'
@@ -116,6 +119,7 @@ export function Workspace({
   }, [big])
   const states = useAgentStates()
   const latest = useLatestActivity()
+  const radar = useRadar()
   // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
   const [fresh, setFresh] = useState<string | null>(null)
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
@@ -124,12 +128,13 @@ export function Workspace({
       {ws && <Steps ws={ws} flow={flow} />}
       <div className="whead">
         <div>
-          <div className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model].filter(Boolean).join(' · ') : t('No work open')}</div>
+          <div className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</div>
           <div className="tline">
-            <h1>{ws ? ws.branch : t('Pick a workspace')}</h1>
+            <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
             {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
           </div>
           {ws && stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
+          {ws && <RadarLine hits={radar[ws.id]} />}
           {ws?.carried && <CarriedLines carried={ws.carried} />}
         </div>
         <span className="sp" />

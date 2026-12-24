@@ -23,6 +23,8 @@ export interface OpenInput {
   model?: Model
   effort?: Effort
   jiraKey?: string
+  /** W1450: a Jira issue's summary, as the window sent it; an own task is named by its text. */
+  title?: unknown
   /** First message the agent receives (Start passes the Libretto flow command). */
   prompt?: string
   /** W58: only `true` counts (the value crosses IPC); starts attacca instead of flow. */
@@ -38,6 +40,16 @@ export interface OpenInput {
   worktree?: boolean
   /** Tests swap the agent for a harmless long-running command; the prompt is still appended. */
   argv?: string[]
+}
+
+const TITLE_MAX = 80
+/** W1450: the first line with text, on one line and cut; nothing for anything that is not text. */
+function titleOf(text: unknown): string | undefined {
+  if (typeof text !== 'string') return undefined
+  const line = text.trim().split('\n')[0]!.replace(/\s+/g, ' ').trim()
+  // By character, so a cut never breaks an emoji in two.
+  const chars = [...line]
+  return chars.length > TITLE_MAX ? `${chars.slice(0, TITLE_MAX - 1).join('')}…` : line || undefined
 }
 
 const home = atrilHome
@@ -217,6 +229,14 @@ export async function carryFiles(checkout: string, worktree: string, files: stri
   return carried
 }
 
+/** Two `git worktree add` at once in a repo: one may read the other's half-written data and fail. */
+const turns = new Map<string, Promise<unknown>>()
+function inTurn<T>(repo: string, job: () => Promise<T>): Promise<T> {
+  const mine = (turns.get(repo) ?? Promise.resolve()).then(job, job)
+  turns.set(repo, mine)
+  return mine
+}
+
 /**
  * `prepare` runs in the new folder after the branch exists and before the agent starts (W102); an error it returns
  * undoes the folder and the branch it just made.
@@ -320,7 +340,7 @@ export async function openWorktree(
       throw err
     }
     // W1416: locked from birth, so another tool's plain `git worktree remove` refuses it.
-    const add = await run('git', ['-C', repo.path, 'worktree', 'add', '--lock', '--reason', 'atril', ...where])
+    const add = await inTurn(repo.path, () => run('git', ['-C', repo.path, 'worktree', 'add', '--lock', '--reason', 'atril', ...where]))
     if (add.code !== 0) {
       // Atril runs git with its default English messages: this is git's own wording for a branch held elsewhere.
       const held = /already (checked out|used by worktree)/.test(add.stderr)
@@ -368,10 +388,12 @@ export async function openWorktree(
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))
   }
 
+  const title = titleOf(input.title ?? input.task)
   const record: WorkspaceRecord = {
     id,
     repoId,
     branch,
+    ...(title && { title }),
     mode: review ? 'review' : inPlace ? 'in-place' : 'worktree',
     path,
     baseCommit: head,

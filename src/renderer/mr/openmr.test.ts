@@ -66,7 +66,7 @@ describe('open an mr in atril from its page (M35)', () => {
     expect(api.mrApi.openWork).toHaveBeenCalledWith(REVIEW)
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Filtros' })).toBeNull())
     await waitFor(() => expect(selectedRow()).toContain('feat/filters'))
-    expect(selectedRow()).toContain('Revisión')
+    expect(document.querySelector('.whead .m')!.textContent).toContain('Revisión')
 
     // Continue: Mías says «Seguir en Atril» in the header.
     view = await openView(user, 'Calendario')
