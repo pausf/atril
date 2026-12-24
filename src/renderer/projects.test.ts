@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -399,6 +399,9 @@ it("a row's mark wears no other part's style", () => {
 it('every colour the styles use is defined', () => {
   const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  // Some come from the element itself: `style={{ '--i': 2 }}`.
+  for (const f of readdirSync(__dirname, { recursive: true, encoding: 'utf8' }))
+    if (f.endsWith('.tsx') && !f.includes('.test.')) for (const m of readFileSync(join(__dirname, f), 'utf8').matchAll(/'(--[\w-]+)':/g)) defined.add(m[1])
   // A fallback (`var(--x, …)`) says the name may be missing.
   expect([...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].filter((v) => !defined.has(v))).toEqual([])
 })
