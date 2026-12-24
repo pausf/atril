@@ -1,7 +1,6 @@
 # chat-alive
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -105,8 +104,10 @@ None.
 
 ## Checklist
 
-- [ ] what the agent says arrives word by word, can be skipped and is read whole · Closes: W1486, W1487, W1488
-- [ ] the ring, the steps coming in and the end of a turn · waits on box 1 · Closes: W1489, W1490
+- [x] what the agent says arrives word by word, can be skipped and is read whole · Closes: W1486, W1487, W1488
+  Evidence: `pnpm check` all green; alive.test.ts 6 passed · Mutation: Chat.tsx 90.8% (157/173, floor 80), Markdown.tsx 92.5% (49/53, floor 80), each survivor in `.agents/mutation-allowlist.md`; Workspace.tsx 100% (11/11, floor 80), no survivor
+- [x] the ring, the steps coming in and the end of a turn · waits on box 1 · Closes: W1489, W1490
+  Evidence: the same run · Mutation: the same files
 
 ## Review findings
 
