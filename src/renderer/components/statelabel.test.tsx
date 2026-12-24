@@ -13,6 +13,7 @@ describe('StateLabel', () => {
     const { container } = render(createElement(StateLabel, { state: 'done' }))
     expect(container.textContent?.trim()).toBe('terminado')
     expect(container.querySelector('.state.done svg')).toBeTruthy()
+    expect(render(createElement(StateLabel, { state: 'done', merged: true })).container.querySelector('span')!.className).toBe('state done')
     // Its own icon, not one of the other states'.
     const icon = (state: 'done' | 'working' | 'needs-you' | 'paused' | 'stopped'): string => {
       const r = render(createElement(StateLabel, { state }))
