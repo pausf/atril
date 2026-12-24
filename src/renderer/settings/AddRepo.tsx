@@ -78,12 +78,11 @@ export function AddRepo({ onAdded, onProblem, children }: Props) {
     }
   }
 
+  const idValid = pending !== null && ID_RE.test(pending.id)
   const confirmId = async (): Promise<void> => {
-    if (!pending || !ID_RE.test(pending.id)) return
+    if (!pending || !idValid) return
     settle(await window.atril.repos.addWithId(pending.path, pending.id), pending.path)
   }
-
-  const idValid = pending ? ID_RE.test(pending.id) : true
 
   return (
     <>

@@ -90,14 +90,20 @@ describe('one screen header', () => {
 
   it('every screen shares one width and left edge', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const bodies = (sel: RegExp) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(',').some((s) => sel.test(s.trim()))).map((m) => m[2]!)
+    const bodies = (sel: RegExp) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.split(/,(?![^(]*\))/).some((s) => sel.test(s.trim()))).map((m) => m[2]!)
     const box = bodies(/^\.tasks-screen$/).join(';')
     expect(box).toMatch(/padding: 0 0 28px/)
     // The header goes from side to side; what follows it is one centred column.
-    const column = bodies(/^\.tasks-screen:not\(\.ajustes\) > :not\(\.screen-head\)$/).join(';')
+    const column = bodies(/^\.tasks-screen:not\(\.ajustes\) > :not\([^)]+\)$/).join(';')
     expect(column).toMatch(/width: calc\(100% - 48px\)/)
     expect(column).toMatch(/max-width: 960px/)
     expect(column).toMatch(/margin-inline: auto/)
+    // What floats over the window keeps its own size: a panel, a dialog and the dark behind it.
+    const free = /^\.tasks-screen:not\(\.ajustes\) > :not\(([^)]+)\)/m.exec(css)![1]!.split(', ')
+    // The guided tour lives outside every screen.
+    const floats = [...css.matchAll(/([^{}]+)\{[^{}]*position: fixed/g)].map((m) => m[1]!.trim()).filter((s) => !['.tour', '.spot', '.tip'].includes(s))
+    expect(floats.length).toBeGreaterThan(2)
+    for (const f of floats) expect(free).toContain(f)
     expect(bodies(/^\.screen-head$/).join(';')).toMatch(/min-height: 48px/)
     // M43: an opened MR has the whole width.
     expect(bodies(/^\.tasks-screen\.mr-screen\.open > :not\(\.screen-head\)$/).join(';')).toMatch(/max-width: none/)
