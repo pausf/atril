@@ -52,7 +52,8 @@ export function avisoTarget(n: Aviso): AvisoTarget | null {
 }
 
 /** W1196: a permission arrives as an `ask` whose stored detail is Claude Code's own permission line (as activity-i18n reads it). */
-export const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith('Te pregunta: Claude needs your permission') ?? false) // i18n-ignore: matches the stored hook text, never shown
+export const PERMISSION = 'Te pregunta: Claude needs your permission' // i18n-ignore: matches the stored hook text, never shown
+const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith(PERMISSION) ?? false)
 
 /** V14: a work's notice reads as a sentence about it; an MR's shows its title. */
 function line(t: T, n: Aviso): string {

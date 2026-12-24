@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentState, Aviso, AvisoKind, WorkspaceView } from '../../preload/api'
 import { stateOf } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { nameOf } from '../projects'
 import { useT, type T } from '../ui'
-import { isPermission, labels, type AvisoTarget } from './Avisos'
+import { labels, PERMISSION, type AvisoTarget } from './Avisos'
 
 /** The same as main's W891: a shorter look elsewhere is not an absence. */
 const AWAY_MS = 10 * 60_000
@@ -61,7 +61,7 @@ function rowsOf(t: T, notices: Aviso[], workspaces: WorkspaceView[], states: Rec
     const row = (group: Group, what: string, kind: 'workspace' | 'qa' = 'workspace'): Row[] => [{ key: ws.id, group, name: nameOf(ws), what, to: { kind, id: ws.id }, ids }]
     const state = stateOf(states, ws)
     const fails = Number(mine.find((n) => n.kind === 'qa')?.vars?.['f'] ?? 0)
-    if (state === 'needs-you') return row('wait', mine.some(isPermission) ? t('Asks for permission') : label.ask)
+    if (state === 'needs-you') return row('wait', mine.some((n) => n.detail?.startsWith(PERMISSION)) ? t('Asks for permission') : label.ask)
     if (state === 'stopped') return row('bad', label.stopped)
     if (fails > 0) return row('bad', fails === 1 ? t('1 fails') : t('{f} fail', { f: fails }), 'qa')
     if (state === 'working' && mine.some((n) => n.kind === 'stuck')) return row('bad', label.stuck)
@@ -73,6 +73,7 @@ function rowsOf(t: T, notices: Aviso[], workspaces: WorkspaceView[], states: Rec
 /** V22–V25: what waits, what failed and what is finished since the person left. */
 export function Back({
   absence,
+  opened,
   items,
   workspaces,
   states,
@@ -81,7 +82,9 @@ export function Back({
   onAll,
   onClose
 }: {
-  absence: Absence
+  absence: Absence | null
+  /** The work on screen; opening one by any way is having seen its row. */
+  opened: string | null
   items: Aviso[]
   workspaces: WorkspaceView[]
   states: Record<string, AgentState>
@@ -93,13 +96,31 @@ export function Back({
 }) {
   const t = useT()
   // The list of now, not a copy: a notice read or answered elsewhere takes its row away.
-  const rows = rowsOf(t, items.filter((n) => !n.read && absence.ids.has(n.id)), workspaces, states)
+  const rows = absence ? rowsOf(t, items.filter((n) => !n.read && absence.ids.has(n.id)), workspaces, states) : []
   const [said, setSaid] = useState<string | null>(null)
   const empty = rows.length === 0
   useEffect(() => {
-    if (empty) onClose()
-  }, [empty, onClose])
-  if (empty) return null
+    if (absence && empty) onClose()
+  }, [absence, empty, onClose])
+  const now = useRef({ rows, onRead })
+  now.current = { rows, onRead }
+  useEffect(() => {
+    const seen = now.current.rows.find((r) => r.key === opened)
+    if (seen) now.current.onRead(seen.ids)
+  }, [opened])
+  // It goes away under whoever pressed it: the focus goes to the screen's place in the rail, not to nowhere.
+  const box = useRef<HTMLElement>(null)
+  const within = box.current?.contains(document.activeElement) ?? false
+  useLayoutEffect(() => {
+    if (within && document.activeElement === document.body) (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]'))?.focus()
+  })
+  // Always there, so that a screen reader hears it fill.
+  const told = (
+    <p className="sr-only" aria-live="polite">
+      {absence && !empty ? t('While you were away') : ''}
+    </p>
+  )
+  if (!absence || empty) return told
   const groups: [Group, string][] = [
     ['wait', t('They wait for you')],
     ['bad', t('Has failed@@back')],
@@ -108,7 +129,16 @@ export function Back({
   const order = groups.flatMap(([g]) => rows.filter((r) => r.group === g))
   const shown = order.slice(0, ROWS)
   return (
-    <section className="away back" aria-label={t('While you were away')}>
+    <>
+    {told}
+    <section
+      className="away sumup"
+      aria-label={t('While you were away')}
+      ref={box}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose()
+      }}
+    >
       <div className="away-head">
         <b>{t('While you were away')}</b>
         <span className="m">{t('since {ago}', { ago: ago(t, absence.since / 1000, Date.now()) })}</span>
@@ -118,7 +148,7 @@ export function Back({
         const here = shown.filter((r) => r.group === g)
         if (here.length === 0) return null
         return (
-          <div key={g} className="back-g" role="group" aria-label={title}>
+          <div key={g} className="sumup-g" role="group" aria-label={title}>
             <h2>
               {title} <span className="m">{all.length}</span>
             </h2>
@@ -126,7 +156,7 @@ export function Back({
               <button
                 key={r.key}
                 type="button"
-                className="back-r"
+                className="sumup-r"
                 title={r.name}
                 onClick={() => {
                   const why = onOpen(r.to)
@@ -145,7 +175,7 @@ export function Back({
           {said}
         </p>
       )}
-      <div className="back-foot">
+      <div className="sumup-foot">
         <button type="button" className="linklike" onClick={onAll}>
           {rows.length > ROWS ? t('and {n} more', { n: rows.length - ROWS }) : t('See notices')}
         </button>
@@ -161,5 +191,6 @@ export function Back({
         </button>
       </div>
     </section>
+    </>
   )
 }

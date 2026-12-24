@@ -68,9 +68,11 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
   Proof: src/renderer/avisos/back.test.tsx a long absence is summed up on coming back
 - **V23** The card shall group its rows under «Te esperan», «Ha fallado» and «Ha terminado», in that order, each with its number and only when it has rows. A work (its state as the sidebar says it, W313) with any notice of kind `ask`, `agent`, `done`, `idle`, `stuck`, `stopped` or `qa` in the card shall have one row at most, by the first of these that holds now: `needs-you` → «Te esperan», «Te pide permiso» when one of its notices is a permission (W1196), else «Te pregunta algo»; `stopped` → «Ha fallado», «Se ha parado»; its last `qa` notice with `f` above 0 → «Ha fallado», «{f} fallan» («1 falla»); `working` with a `stuck` notice → «Ha fallado», «Atascado»; `done` or `idle` → «Ha terminado», «Ha terminado su turno», or «QA terminada» when its only notice is `qa`; else none. An MR (its `url`) shall have one, by its last notice of the kinds `review` and `comment` → «Te esperan»; `ci` → «Ha fallado»; `cipass` and `merged` → «Ha terminado», said with Avisos' label for that kind; of two at the same moment, the first in that order. A work that is gone, and the kinds `radar`, `quota`, `following`, `opened`, `closed` and `gone`, shall give no row. Within a group the one with the newest notice goes first. «Last» and «only» are said of the card's notices. The heading's number counts every row of the group. Past 6 rows, the card shall show the first 6 and «y {n} más». One test holds a case per clause.
   Proof: src/renderer/avisos/back.test.tsx each work and MR has one row, by how it is now
-- **V24** When a row is pressed, the app shall open its work — or its QA, when the row speaks of QA — or its MR as V6 does, and mark read that work's or MR's notices in the card; when V6 has something to say instead («Esta MR ya no está en la lista»), the card shall say it and mark nothing. A row shall stay while its notices are unread and V23 gives it one: read in Avisos, answered, or its work opened elsewhere (V21), it goes; the card goes with its last row. «Entendido» shall mark read the notices of every row, those past the sixth too, and close it; «Ver avisos» («y {n} más» too) shall open Avisos and close it, marking nothing.
+- **V24** When a row is pressed, the app shall open its work — or its QA, when the row speaks of QA — or its MR as V6 does, and mark read that work's or MR's notices in the card; when V6 has something to say instead («Esta MR ya no está en la lista»), the card shall say it and mark nothing. A row shall stay while its notices are unread and V23 gives it one: read in Avisos, answered, or its work opened by any other way, which marks its row's notices read as pressing it does, it goes; the card goes with its last row. «Entendido» shall mark read the notices of every row, those past the sixth too, and close it; «Ver avisos» («y {n} más» too) shall open Avisos and close it, marking nothing; Escape in the card shall close it the same way. When it goes with the focus in it, the focus shall go to the current screen's button in the rail.
   Proof: src/renderer/avisos/back.test.tsx a row opens its work and understood marks all as read
-- **V25** The card shall stay inside the window at 900 × 600, take at most 70 % of the window's height and scroll inside itself, and each row shall be one button named by its work or MR and what happened. Ceiling: the test reads the stylesheet; the size is seen in the real app.
+- **V18** (amended) When Atril adds an `ask`, `done`, `idle` or `stuck` notice for a workspace that already has an unread `ask`, `done`, `idle`, `stuck` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice. An `idle` that replaces an `ask`, or an `idle` that did, shall keep its detail.
+  Proof: src/main/avisos.test.ts one unread agent notice per workspace
+- **V25** The card shall stay inside the window at 900 × 600, take at most 70 % of the window's height and scroll inside itself, and each row shall be one button named by its work or MR and what happened. It shall go under any dialog, be reached by keyboard before the screen's own controls, and be told to a screen reader when it shows. Ceiling: the test reads the stylesheet; the size is seen in the real app.
   Proof: src/renderer/avisos/back.test.tsx the card fits a small window
 
 ## Approach
@@ -98,7 +100,7 @@ from and reads them from the list as it is: one replaced by a newer one (V18 kee
 | Risk | What catches it |
 |---|---|
 | A notice stored just after the return is in no summary | It happens in front of the person: the sidebar, «Qué me toca» and Avisos show it (accepted) |
-| Two cards at once | The card of one work shows only on opening a work, below the header; this one floats, and opening the work marks its notices read (V21), which drops its row |
+| Two cards at once | The card of one work shows only on opening a work, below the header; this one floats, and opening the work marks its row's notices read, which drops it |
 
 ### Validation and rollback
 
@@ -107,3 +109,14 @@ jsdom tests, then the real app at 1240 and 900 in both themes. One revert; nothi
 ## Checklist
 
 - [ ] the summary on coming back, its rows and its ways in · Closes: V22, V23, V24, V25
+
+## Review findings
+
+A cold reviewer read cf27e71 on 2026-12-24; six findings, all fixed:
+
+1. blocks · always · sticks: the class `.back` was already the way back of the MR page and of focus mode → `.sumup`, and the test refuses a bare `.back` rule.
+2. should-fix · sometimes · sticks: the card showed over an open dialog → under it, and mounted before the screen.
+3. should-fix · sometimes · sticks: a stopped or QA row stayed when its work was opened from the sidebar → opening it by any way marks the row's notices read.
+4. should-fix · rare · sticks: QA, merged, listed MR and «past the sixth» had no test that failed → pressed one by one.
+5. should-fix · sometimes · sticks: the reminder erased that the wait was a permission → it keeps the question's words (V18).
+6. should-fix · always · sticks: nothing told a screen reader, and the focus was lost → a live region, Escape, and the focus to the rail.

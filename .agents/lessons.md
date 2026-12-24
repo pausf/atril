@@ -1734,3 +1734,21 @@ Check: src/renderer/skills/room.test.tsx «two views share one search»
 Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
 Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
+
+## 2026-12-24 · while-away · 6→7
+Class: blocks · always · sticks
+
+A new class named with a common word (`.back`) took over two buttons that already used it. Searching the stylesheet for `.back {` was not enough: the uses were `.mr-page .back` and plain `className="back"`. Search the name in the components too.
+Check: src/renderer/avisos/back.test.tsx «the card fits a small window»
+
+## 2026-12-24 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+
+What floats over every screen has to be tried with a dialog open, with the keyboard and with its subject opened by another way: the card failed the three.
+Check: src/renderer/avisos/back.test.tsx «a row opens its work and understood marks all as read»
+
+## 2026-12-24 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+
+A reminder that replaces a question must not say less than the question did.
+Check: src/main/avisos.test.ts «one unread agent notice per workspace»

@@ -199,6 +199,9 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
         if (before.length) {
           s.items = s.items.filter((o) => !before.includes(o))
           n.id = before[0]!.id
+          // V23: a reminder says less than the question it stands for.
+          const asked = kind === 'idle' && before.find((o) => o.kind === 'ask' || o.kind === 'idle')?.detail
+          if (asked) n.detail = asked
         }
         return added
       }),

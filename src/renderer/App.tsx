@@ -556,6 +556,20 @@ function Shell() {
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}
         </TopBar>
+        <Back
+          absence={absence}
+          opened={screen === 'work' ? (selected ?? null) : null}
+          items={avisos.items}
+          workspaces={workspaces}
+          states={states}
+          onOpen={openAviso}
+          onRead={avisos.markRead}
+          onAll={() => {
+            closeAbsence()
+            setScreen('avisos')
+          }}
+          onClose={closeAbsence}
+        />
         <div className="shell">
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
@@ -697,21 +711,6 @@ function Shell() {
               document.getElementById(headingId(id))?.focus()
             })
           }}
-        />
-      )}
-      {absence && (
-        <Back
-          absence={absence}
-          items={avisos.items}
-          workspaces={workspaces}
-          states={states}
-          onOpen={openAviso}
-          onRead={avisos.markRead}
-          onAll={() => {
-            closeAbsence()
-            setScreen('avisos')
-          }}
-          onClose={closeAbsence}
         />
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}

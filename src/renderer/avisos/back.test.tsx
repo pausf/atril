@@ -89,7 +89,7 @@ describe('coming back', () => {
     }
     const w = (kind: Aviso['kind'], ago: number, workspaceId: string, o: Partial<Aviso> = {}): Aviso => aviso(kind, ago, { workspaceId, ...o })
     // What waits; the newest first, and by the state even when the last notice says something else.
-    expect(await show(() => [w('done', 5, 'pide'), w('idle', 3, 'recuerda'), w('ask', 4, 'permiso', { detail: 'Te pregunta: Claude needs your permission to use Bash' }), w('qa', 1, 'pide', { vars: { p: 0, f: 2 } })])).toEqual({ 'Te esperan 3': ['feat/pide Te pregunta algo', 'Tarea recuerda Te pregunta algo', 'Tarea permiso Te pide permiso'] })
+    expect(await show(() => [w('done', 5, 'pide'), w('idle', 3, 'recuerda'), w('idle', 4, 'permiso', { detail: 'Te pregunta: Claude needs your permission to use Bash' }), w('qa', 1, 'pide', { vars: { p: 0, f: 2 } })])).toEqual({ 'Te esperan 3': ['feat/pide Te pregunta algo', 'Tarea recuerda Te pregunta algo', 'Tarea permiso Te pide permiso'] })
     // What failed.
     expect(await show(() => [w('stopped', 1, 'parada'), w('qa', 2, 'falla', { vars: { p: 3, f: 1 } }), w('done', 2, 'fallan'), w('qa', 3, 'fallan', { vars: { p: 3, f: 4 } }), w('stuck', 4, 'atascada')])).toEqual({
       'Ha fallado 4': ['Tarea parada Se ha parado', 'Tarea falla 1 falla', 'Tarea fallan 4 fallan', 'Tarea atascada Atascado']
@@ -131,9 +131,10 @@ describe('coming back', () => {
     expect(Object.keys(read())).toEqual(['Te esperan 2'])
 
     // One that cannot be opened says so and stays.
+    const before = vi.mocked(api.avisosApi.markRead).mock.calls.length
     await press(/Fuera/)
     expect(within(card()!).getByRole('status').textContent).toBe('Esta MR ya no está en la lista')
-    expect(api.avisosApi.markRead).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(api.avisosApi.markRead).mock.calls).toHaveLength(before)
 
     // A row follows its work; the card goes with the last one.
     act(() => api.pushState('b', 'working'))
@@ -153,6 +154,38 @@ describe('coming back', () => {
     await press(/Tarea c/)
     expect(card()).toBeNull()
 
+    // What the row speaks of is what opens: the tests, the merged MR in the browser, the MR's page.
+    await leave(10, () => [aviso('qa', 3, { workspaceId: 'c', vars: { p: 1, f: 2 } }), aviso('merged', 2, { url: url(3), title: 'Fundida' }), aviso('review', 1, { url: url(1), title: 'Festivos' })])
+    await press(/Tarea c/)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('QA')
+    await press(/Fundida/)
+    expect(api.mrApi.open).toHaveBeenLastCalledWith(url(3))
+    await press(/Festivos/)
+    expect(api.mrApi.page).toHaveBeenLastCalledWith(url(1))
+    expect(card()).toBeNull()
+    expect(document.activeElement).not.toBe(document.body)
+
+    // «Entendido» takes those past the sixth too, whichever is on screen.
+    let many: Aviso[] = []
+    await leave(10, () => (many = Array.from({ length: 8 }, (_, i) => aviso('review', i + 1, { url: url(20 + i), title: `MR ${i}` }))))
+    await user.click(within(card()!).getByRole('button', { name: 'Entendido' }))
+    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(many.map((x) => x.id))
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+
+    // Opened from the sidebar: seen. Escape closes and marks nothing.
+    act(() => api.pushState('c', 'stopped'))
+    await leave(10, () => [aviso('stopped', 2, { workspaceId: 'c' }), aviso('review', 1, { url: url(30), title: 'Otra' })])
+    expect(Object.keys(read())).toEqual(['Te esperan 1', 'Ha fallado 1'])
+    expect([...document.querySelectorAll('[aria-live=polite]')].map((x) => x.textContent)).toContain('Mientras no estabas')
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }))
+    await user.click(document.querySelectorAll<HTMLElement>('.ws-row')[2]!)
+    expect(Object.keys(read())).toEqual(['Te esperan 1'])
+    const marked = vi.mocked(api.avisosApi.markRead).mock.calls.length
+    within(card()!).getByRole('button', { name: 'Entendido' }).focus()
+    await user.keyboard('{Escape}')
+    expect(card()).toBeNull()
+    expect(vi.mocked(api.avisosApi.markRead).mock.calls).toHaveLength(marked)
+
     // The list, with nothing marked.
     await leave(10, () => [aviso('ask', 1, { workspaceId: 'b' }), aviso('review', 1, { url: url(1), title: 'Festivos' })])
     const calls = vi.mocked(api.avisosApi.markRead).mock.calls.length
@@ -164,10 +197,13 @@ describe('coming back', () => {
 
   it('the card fits a small window', () => {
     const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
-    const body = /\n\.back \{([^}]*)\}/.exec(css)![1]!
+    const body = /\n\.sumup \{([^}]*)\}/.exec(css)![1]!
     expect(body).toMatch(/position: fixed;/)
     expect(body).toMatch(/max-width: calc\(100vw - 28px\);/)
     expect(body).toMatch(/max-height: 70vh;/)
+    // Under a dialog, and only on the card: `.back` is what the MR page and focus mode call their way back.
+    expect(Number(/z-index: (\d+)/.exec(body)![1])).toBeLessThan(Number(/\n\.modal \{[^}]*z-index: (\d+)/.exec(css)![1]))
+    expect(css).not.toMatch(/(^|\})\s*\.back \{/m)
     expect(/\n\.away \{([^}]*)\}/.exec(css)![1]).toMatch(/overflow-y: auto;/)
   })
 })
