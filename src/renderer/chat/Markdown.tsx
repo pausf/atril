@@ -3,13 +3,7 @@ import { CodeLinks, named, NO_LINKS } from '../code/useCode'
 import { useT } from '../ui'
 
 /** W1472: only a web address is a link; main checks it again. */
-const isWeb = (url: string): boolean => {
-  try {
-    return /^https?:$/.test(new URL(url).protocol)
-  } catch {
-    return false
-  }
-}
+const isWeb = (url: string): boolean => URL.canParse(url) && ['http:', 'https:'].includes(new URL(url).protocol)
 
 function Link({ url, children }: { url: string; children: ReactNode }) {
   return (
@@ -28,7 +22,7 @@ function inline(text: string): ReactNode[] {
   const out: ReactNode[] = []
   let at = 0
   for (const m of text.matchAll(INLINE)) {
-    if (m.index > at) out.push(text.slice(at, m.index))
+    out.push(text.slice(at, m.index))
     at = m.index + m[0].length
     const key = m.index
     const [all, , code, alt, src, label, href, , bold, em, em2, struck, bare, mark] = m
@@ -41,7 +35,7 @@ function inline(text: string): ReactNode[] {
     else if (bare !== undefined) out.push(<Link key={key} url={bare}>{bare}</Link>)
     else out.push(mark)
   }
-  if (at < text.length) out.push(text.slice(at))
+  out.push(text.slice(at))
   return out
 }
 
@@ -84,13 +78,13 @@ const RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/
 const QUOTE = /^ {0,3}> ?(.*)$/
 const ITEM = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/
 const cells = (line: string): string[] => line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'))
-const isTable = (lines: string[], i: number): boolean => lines[i]!.includes('|') && lines[i + 1] !== undefined && lines[i + 1]!.includes('-') && cells(lines[i + 1]!).every((c) => /^:?-+:?$/.test(c)) && cells(lines[i]!).length === cells(lines[i + 1]!).length
+const isTable = (lines: string[], i: number): boolean => lines[i]!.includes('|') && lines[i + 1] !== undefined && cells(lines[i + 1]!).every((c) => /^:?-+:?$/.test(c)) && cells(lines[i]!).length === cells(lines[i + 1]!).length
 /** A heading may close with its own marks: «## Title ##». */
 const untailed = (text: string): string => {
   const all = text.trimEnd()
   let end = all.length
   while (all[end - 1] === '#') end--
-  return end === all.length || !/\s/.test(all[end - 1] ?? ' ') ? all : all.slice(0, end).trimEnd()
+  return !/\s/.test(all[end - 1] ?? ' ') ? all : all.slice(0, end).trimEnd()
 }
 const starts = (lines: string[], i: number): boolean => [FENCE, HEAD, RULE, QUOTE, ITEM].some((r) => r.test(lines[i]!)) || isTable(lines, i)
 
@@ -109,7 +103,8 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
     else if (fence) {
       const body: string[] = []
       const mark = fence[1]!
-      for (i++; i < lines.length && !(lines[i]!.trim().startsWith(mark) && !lines[i]!.trim().replaceAll(mark[0]!, '')); i++) body.push(lines[i]!)
+      const end = new RegExp(`^\\s*${mark[0]}{${mark.length},}\\s*$`)
+      for (i++; i < lines.length && !end.test(lines[i]!); i++) body.push(lines[i]!)
       i++
       out.push(<Code key={key} lang={fence[2]!.trim().split(/\s/)[0]!} text={body.join('\n')} />)
     } else if (head) {
@@ -134,14 +129,9 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
         if (m && m[1]!.length <= indent!.length) {
           if (/\d/.test(m[2]!) !== ordered) break
           items.push([m[3]!])
-        } else if (/^\s+\S/.test(l) && l.search(/\S/) > indent!.length) items.at(-1)!.push(l.slice(Math.min(l.search(/\S/), indent!.length + mark!.length + 1)))
-        else if (!l.trim()) {
-          let next = i + 1
-          while (next < lines.length && !lines[next]!.trim()) next++
-          if (!/^\s+\S|^ *([-*+]|\d{1,9}[.)])\s/.test(lines[next] ?? '')) break
-          items.at(-1)!.push('')
-          i = next - 1
-        } else break
+        } else if (l.search(/\S/) > indent!.length) items.at(-1)!.push(l.slice(Math.min(l.search(/\S/), indent!.length + mark!.length + 1)))
+        else if (!l.trim()) items.at(-1)!.push('')
+        else break
       }
       const li = items.map((it, n) => <li key={n}>{blocks(it, depth + 1)}</li>)
       out.push(ordered ? <ol key={key} start={parseInt(mark!, 10)}>{li}</ol> : <ul key={key}>{li}</ul>)
