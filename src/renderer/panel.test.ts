@@ -27,6 +27,7 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
   expect([shown(), body().contains('no-panel')]).toEqual(['true', false])
+  expect([button().className, button().title]).toEqual(['ibtn panel-toggle', 'Panel de Libretto ⌘J'])
 
   await user.click(button())
   expect([shown(), body().contains('no-panel'), body().contains('panel-open')]).toEqual(['false', true, false])

@@ -187,6 +187,8 @@ describe('subagents', () => {
     const row = await screen.findByRole('button', { name: /Leer el módulo de pagos/ })
     await user.click(row)
     const dialog = await screen.findByRole('dialog', { name: 'Leer el módulo de pagos' })
+    // Out of the panel, which a narrow window hides with all it holds.
+    expect(dialog.closest('.col.right')).toBeNull()
     await screen.findByText('Sigo')
     expect(dialog.textContent).toContain('explorer')
     expect(dialog.textContent).toContain('trabajando · 1 min 20 s')
