@@ -4510,7 +4510,16 @@ button.fx-bt {
 .problem summary {
   cursor: pointer;
 }
-.problem .btn + .btn,
+/* Right and below, so a row that wraps keeps its left edge and a gap; the box's bottom padding gives those 6px back. */
+.problem .btn {
+  margin: 0 6px 6px 0;
+}
+.problem:has(> .btn:last-child) {
+  padding-bottom: 6px;
+}
+.problem > .btn ~ details {
+  margin-top: 4px;
+}
 .ws-confirm .btn + .btn {
   margin-left: 6px;
 }
@@ -5092,9 +5101,6 @@ button.fx-bt {
   gap: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-}
-.nt-card .problem .btn + .btn {
-  margin-left: 6px;
 }
 
 /* M43: the MR page across the screen, side cards on the right. */

@@ -16,3 +16,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/doctor.ts | BlockStatement | {} — the catch of `JSON.parse` in `signedIn`: without its `return undefined` the function still answers undefined; an equivalent mutant
 - src/main/doctor.ts | StringLiteral | "" — the separator of `versionArgs.join(' ')`: every tool has one version argument, so nothing is joined; an equivalent mutant
 - src/renderer/components/Setup.tsx | ArrayDeclaration | ["Stryker was here"] — the rows of a report that has not arrived: a string has no `tool`, so the filter drops it, the same as `[]`; an equivalent mutant
+- src/main/flow/proof.ts | ArrayDeclaration | ["Stryker was here"] — the starting list of sections or of a section's lines: one more line of plain words holds no link, so no answer changes; an equivalent mutant
+- src/renderer/flow/ProofVideo.tsx | UpdateOperator | --latest.current — the ask's number: counting down gives each ask its own number too, and only equality is read; an equivalent mutant
+- src/renderer/flow/ProofVideo.tsx | StringLiteral | "" — the state `no`: only `sending`, `yes` and an object are ever looked for, so any other word reads the same; an equivalent mutant
+- src/renderer/flow/ProofVideo.tsx | ArrayDeclaration | [] — the deps of `ask` and its effect: the parent's key remounts it per work, so only a language change differs, and there the check is asked again with the same answer; an equivalent mutant

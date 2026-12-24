@@ -63,6 +63,8 @@ describe('first-run setup', () => {
     await waitFor(() => expect(mark(STEP)).toBe('Hecho'))
     expect(primary()).toEqual(['Ir a Ajustes'])
     // Nothing left to wait for: coming back asks nothing again.
+    // The tick is on screen before the effect that stops listening has run.
+    await act(async () => undefined)
     const again = vi.spyOn(window.atril, 'doctor')
     back()
     expect(again).not.toHaveBeenCalled()

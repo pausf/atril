@@ -1416,3 +1416,25 @@ Check: none — prose against prose; reviewer judgment
 Class: nit · rare · sticks
 «Nothing shows yet» is a clause like the others: assert the step is empty while the answer has not arrived.
 Check: src/renderer/setup.test.ts «a new person sees what is left to start»
+
+## 2026-12-23 · read-evidence · 5→6
+Class: should-fix · sometimes · sticks
+A button that sends to the agent also meets a stopped one: its answer may carry `fix: 'reopen'`, where «Try again» cannot
+work. Use `ReplyProblem`, as the composer does.
+Check: src/renderer/flow/proofvideo.test.ts «the warning asks the agent for the video»
+
+## 2026-12-23 · read-evidence · 6→7
+Class: should-fix · sometimes · sticks
+Two calls that write one state can answer in either order: starting one drops the other's pending answer.
+Check: src/renderer/flow/proofvideo.test.ts «a check still out when the agent is asked does not bring the button back»
+
+## 2026-12-23 · read-evidence · 6→7
+Class: nit · always · sticks
+A spacing rule on a shared component is checked with each of its shapes (with detail, inside a card), not only the one on screen.
+Check: none — layout by eye; reviewer judgment
+
+## 2026-12-23 · read-evidence · 6→6
+Class: nit · rare · sticks
+A test that asserts something is NOT called after a state change lets React's effects run first (`await act(async () => undefined)`): the screen
+changes before the effect that unsubscribes, and under load the difference shows.
+Check: src/renderer/setup.test.ts «signing in ticks its step on the way back»

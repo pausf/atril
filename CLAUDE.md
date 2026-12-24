@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`quick-first-run` (W1439): first steps
+`read-evidence` (W1440): MR proof
 
 ## Next
 
@@ -32,7 +32,7 @@ below point at files on Pau's disk, not in the repo.
 - «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - `idle` (W1162): no real hook before a prompt.
-- A real MR's «Demo» upload (W1130); a real Claude Code blocking via `hooks/hooks.json` (W1400); a real
+- A real MR's proof, `/libretto-pr` (W1440); a real Claude Code blocking via `hooks/hooks.json` (W1400); a real
   `worktree-cleanup` refusing a locked work (W1416).
 
 ## Working rules
@@ -63,7 +63,7 @@ below point at files on Pau's disk, not in the repo.
   chars `A-Za-z0-9_-`; a busy port makes Atril exit 1), attached only with `attachVerified` (`scripts/cdp-drive.mjs`).
 - **Fake `claude`:** Atril puts the login shell's PATH first: launch with `SHELL` at a fake shell whose `-ilc` prepends
   the doubles folder (`fakeShell` in `scripts/cdp-record.mjs`), else the real one spends quota.
-- **Recording recipe** (the MR's `## Demo` videos): functional with
+- **Recording recipe** (the MR's videos): functional with
   `scripts/cdp-record.mjs` (`launch({ root, seed })`: the setup above, seeding in its header; `record(page, out,
   drive)`: mp4 + gif); terminal of the gates with `libretto proof record --out x.mp4 -- bash -c '…'`.
   Where each screen, shortcut and selector is: `.agents/user-map.md`. `ffprobe` both.

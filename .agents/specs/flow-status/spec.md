@@ -141,8 +141,8 @@ The Libretto panel shows each of its sections once, whatever the refreshes, and 
 
 ### Proof video (proof-video, 17 dic 2026)
 
-- On a work whose open MR's description has no «Demo» section with a video link, the Libretto panel says «La MR no lleva vídeo de prueba», what to do about it, and offers to open the MR and to check again.
-- With a Demo video in the MR, or with no open MR, nothing is shown.
+- On a work whose open MR's description has no «Evidence» or «Demo» section with a video link, the Libretto panel says «La MR no lleva vídeo de prueba», what to do about it, and offers to ask the agent for it and to check again.
+- With a proof video in the MR, or with no open MR, nothing is shown.
 - A session records a drive of the real app to `<out>.mp4` and `<out>.gif` with `scripts/cdp-record.mjs`, inside the same safe launch `CLAUDE.md` asks for, and `CLAUDE.md` says how in a few lines.
 
 ### Libretto payload synced by code (sync-libretto-payload, 22 dic 2026) (sync-libretto-payload, 21 dic 2026)
@@ -159,6 +159,11 @@ An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted wit
 - From a work started on a Jira task, one press leaves its contract as a comment on that task; pressing again after an edit updates that same comment.
 - A work with no task has no button.
 - When it cannot be published, the person reads why and has one button that fixes it, where a button can.
+
+### Proof under Evidence (read-evidence, 23 dic 2026)
+
+- An MR whose video is under an «Evidence» heading shows no missing-video warning, as one under «Demo» does not.
+- The warning offers «Pedírselo al agente»: the work's agent gets `/libretto:libretto-pr`, which records the videos and updates the MR.
 
 ## Scope boundaries
 
@@ -342,6 +347,11 @@ In: `src/renderer/flow/findings.ts`, `ReviewFindings.tsx`, the `ff-accepted` sty
 **In:** `src/main/flow/tojira.ts` (new), the criteria reader in `src/main/flow/report.ts`, the work's record and the flow API in `src/preload/`, one IPC handler, `src/renderer/flow/FlowPanel.tsx`, Spanish texts, the user map, and work-inbox's scope line that still says Atril never creates or comments on issues.
 **Out (named):** posting by itself; creating or splitting tasks (`split-po-task`); the task's description or status; reading comments back; a link to the comment; the palette.
 
+### Proof under Evidence (read-evidence, 23 dic 2026)
+
+**In:** `src/main/flow/proof.ts`, `src/renderer/flow/ProofVideo.tsx`, their tests, `src/preload/i18n-es.ts`; `src/renderer/styles.css` (a warning's buttons keep their left edge and a gap when they wrap); `src/renderer/setup.test.ts` (a test that failed now and then).
+**Out:** counting evidences; opening an MR that does not exist yet; a button for `/libretto-converge`; changing Libretto.
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -481,6 +491,10 @@ Colours only as tokens; texts through `t()`.
 - The token stays in main; no error or answer carries it.
 - `src/main/index.ts` may not pass 1106 lines (it has 1103).
 - Jira Cloud's API (read 22 Dec in Atlassian's OpenAPI file): `POST /rest/api/3/issue/{key}/comment` answers 201 with the comment's `id`; `PUT …/comment/{id}` answers 200, and 404 when the comment or the task is not there. In its document format a text node may not be empty and a list needs an item.
+
+### Proof under Evidence (read-evidence, 23 dic 2026)
+
+- No Claude call without a press. The text goes through `status.compose` (W204), as «Separa en MRs» does.
 
 ## Prior decisions
 
@@ -1084,6 +1098,25 @@ Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 
 - Q: only after the stop before code is approved? → A: no: from the moment the change has criteria; the button is the approval to publish (assumed)
 - Q: where is the button? → A: on the panel's «Cambio:» line, beside «Copiar informe», naming the task (assumed)
 
+### Proof under Evidence (read-evidence, 23 dic 2026)
+
+- The warning reads both headings, because MRs opened before Libretto v0.49.0 carry «Demo» and the guard still accepts it.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Count four evidences as the guard does | An MR with a video and three items would read «no lleva vídeo», which is false. |
+| Write «Demo» again in Atril's copy of the skill | It would undo Libretto's rule in the copy, and MRs opened from a terminal would still warn. |
+
+#### Decision log, answers as given (2026-12-23)
+- Q: does an «Evidence» section need its four items for the warning to go? → A: no: the warning is about the video; the guard already refuses fewer than four before the MR exists (assumed; if wrong, W1130 counts items)
+- Q: what does the warning's main button do? → A: it asks the work's agent, sending `/libretto:libretto-pr`, only on the press (assumed)
+- Q: where does «Abrir en GitHub ↗» go? → A: out of the warning: the MR's page has it, and a warning has one fix and «Volver a comprobar» (assumed; if wrong, it comes back as a third button)
+- Q: (spec-reviewer) which buttons does a failed send have, and what if the agent is gone? → A: one, «Volver a intentar», or «Volver a abrir» (W661's `ReplyProblem`) when it is gone (assumed)
+- Q: (spec-reviewer) the proof-video outcome in the capability spec? → A: rewritten at landing: a proof section, «Evidence» or «Demo», and «pedírselo al agente» instead of opening the MR
+- Q: bundle the open Libretto request (#97)? → A: no: only what is in Libretto's main is bundled (assumed)
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1441,13 +1474,14 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
 
 ### Proof video (proof-video, 17 dic 2026)
 
-- **W1130** `hasDemoVideo(description)` shall answer `true` when and only when the description holds a «Demo» section — an ATX heading line (`#` to `######` then a space) whose text matches `\bDemo\b` in any case (so `Demo:`, `Demo-video` and `🎬 Demo` count, `Demos` and `Demo_1` do not), running to the next ATX heading of the same or a higher level or the end; or a line that is only `**Demo**` or `**Demo:**` (spaces around allowed), running to the next ATX heading or the end — inside which a Markdown link or image target `](x)`, an HTML `src="x"` or `href="x"` (single or double quotes), or a bare `http://` or `https://` URL has a path (the part before `?` or `#`) ending in `.gif`, `.mp4`, `.mov` or `.webm` in any case, or starts with `https://github.com/user-attachments/assets/`. A `null` or empty description, a video link outside every Demo section, a word like `Demos` or `demonstration`, a Demo section with only a `.png`, and a file name in prose (`see x.mp4`) answer `false`; a `## Demo` section closed by a `### Notes` sub-heading holding the video still answers `true` (a lower level does not close it), while one closed by `## Notes` does not. Ceiling: one test holds a case per clause.
+- **W1130** `hasProofVideo(description)` shall answer `true` when and only when the description holds a proof section — an ATX heading line (`#` to `######` then a space) whose text matches `\b(Demo|Evidence)\b` in any case (so `Demo:`, `Demo-video`, `🎬 Demo` and `Evidence` count, `Demos`, `Demo_1` and `Evidences` do not), running to the next ATX heading of the same or a higher level or the end; or a line that is only `**Demo**`, `**Demo:**`, `**Evidence**` or `**Evidence:**` (spaces around allowed), running to the next ATX heading or the end — inside which a Markdown link or image target `](x)`, an HTML `src="x"` or `href="x"` (single or double quotes), or a bare `http://` or `https://` URL has a path (the part before `?` or `#`) ending in `.gif`, `.mp4`, `.mov` or `.webm` in any case, or starts with `https://github.com/user-attachments/assets/`. A `null` or empty description, a video link outside every proof section, a word like `Demos` or `demonstration`, a proof section with only a `.png`, and a file name in prose (`see x.mp4`) answer `false`; a `## Demo` section closed by a `### Notes` sub-heading holding the video still answers `true` (a lower level does not close it), while one closed by `## Notes` does not. Ceiling: one test holds a case per clause; the evidences are not counted, Libretto's guard does that before the MR exists.
   Proof: src/main/flow/proof.test.ts a demo section with a video link is proof
-- **W1131** `createProofCheck({ mrFor, target, readMr })`'s `proof(id, fresh)` shall call `mrFor(id, fresh)`, answer `null` when it answers `null` or `target(url)` is `undefined`; `{ url, forge, video }` with `video = hasDemoVideo(description)` when `readMr` answers a state; `{ error, detail, fix? }` as `readMr` gives it when it answers a Problem (`detail` `''` when it has none); and, if `mrFor` or `readMr` throws, `{ error: «No he podido comprobar si la MR lleva vídeo de prueba.», detail: <the thrown message> }`. `mrFor(id, true)` shall list the forges again even when the last listing is under 60 s old, and `mrFor(id)` shall keep W174's reuse. `index.ts` shall register it as `atril:flow:proof` with `qaPublish.mrFor`, `guards.threadTarget` and `createQaHosting`'s `readMr`, each replaced by the fake forge's when `ATRIL_FAKE_QA_FORGE=1`. Ceiling: one test holds a case per clause.
+  Proof: src/main/flow/proof.test.ts an evidence section with a video link is proof
+- **W1131** `createProofCheck({ mrFor, target, readMr })`'s `proof(id, fresh)` shall call `mrFor(id, fresh)`, answer `null` when it answers `null` or `target(url)` is `undefined`; `{ url, forge, video }` with `video = hasProofVideo(description)` when `readMr` answers a state; `{ error, detail, fix? }` as `readMr` gives it when it answers a Problem (`detail` `''` when it has none); and, if `mrFor` or `readMr` throws, `{ error: «No he podido comprobar si la MR lleva vídeo de prueba.», detail: <the thrown message> }`. `mrFor(id, true)` shall list the forges again even when the last listing is under 60 s old, and `mrFor(id)` shall keep W174's reuse. `index.ts` shall register it as `atril:flow:proof` with `qaPublish.mrFor`, `guards.threadTarget` and `createQaHosting`'s `readMr`, each replaced by the fake forge's when `ATRIL_FAKE_QA_FORGE=1`. Ceiling: one test holds a case per clause.
   Proof: src/main/flow/proof.test.ts the answer per work and its failures
   Proof: src/main/qa-publish.test.ts a fresh ask lists the forges again
-- **W1132** When a work is selected and `flow.proof(id, false)` answers `{ video: false }`, the right panel shall show, between its tabs and the tab's content, on both tabs and whatever the work's flow state, a `Problem` with «La MR no lleva vídeo de prueba», «Graba la app haciendo el cambio (o los tests y el lint en verde) y enlaza el gif o el mp4 bajo un título «Demo» en su descripción.», a button «Abrir en GitHub ↗» (GitLab for a GitLab MR) that calls `forge.open(url)` and a second «Volver a comprobar» that asks `flow.proof(id, true)`; with `{ video: true }` or `null` it shall show nothing. The window shall ask once per selected work (switching tabs, or the flow changing stage, does not ask again) and on each press, never on the boxes tick, and only the newest ask's answer shows: an answer for a work no longer selected, or older than a later press's, is dropped. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/flow/proofvideo.test.ts an mr without a demo video says so and opens it
+- **W1132** When a work is selected and `flow.proof(id, false)` answers `{ video: false }`, the right panel shall show, between its tabs and the tab's content, on both tabs and whatever the work's flow state, a `Problem` with «La MR no lleva vídeo de prueba», «Pídeselo al agente: graba la app haciendo el cambio y los tests en verde, y los enlaza en la descripción de la MR.», a button «Pedírselo al agente» (W1440) and a second «Volver a comprobar» that asks `flow.proof(id, true)`; with `{ video: true }` or `null` it shall show nothing. The window shall ask once per selected work (switching tabs, or the flow changing stage, does not ask again) and on each press, never on the boxes tick, and only the newest ask's answer shows: an answer for a work no longer selected, or older than a later press's, is dropped. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/proofvideo.test.ts an mr without a proof video says so and checks again
   Proof: src/renderer/flow/proofvideo.test.ts a video or no mr shows nothing and the tick does not ask
   Proof: src/renderer/flow/proofvideo.test.ts tabs do not ask again and only the newest answer shows
 - **W1133** If `flow.proof` answers `{ error, detail }` or rejects, then the panel shall show in that place a `Problem` with main's text (or «No he podido comprobar si la MR lleva vídeo de prueba.» for a rejection, its message as detail), «El aviso del vídeo que falta no se ve hasta que se pueda leer.», «Volver a comprobar» that asks `flow.proof(id, true)`, and the detail under «Ver detalle»; the next answer replaces it. Ceiling: one test holds a case per clause.
@@ -1473,3 +1507,9 @@ Saving with nothing changed on disk stays F15 as it is, under its own proof (`ed
   Proof: src/main/flow/tojira.test.ts a contract that cannot be published says why and keeps the record
 - **F58** While the «Cambio: <name>» line shows for a work with a `jiraKey`, it shall carry a button «Publicar en {KEY}» after «Copiar informe»; with no `jiraKey` it shall not. Pressing it shall call `flow.toJira` once for that work and disable it until the answer; `{ key }` shall show «Publicado» as a `role=status` until the next press or another work; an error shall show, after the line, a `Problem` with it, «El contrato no ha llegado a Jira.», the detail folded, and the button of its `fix`: «Abrir Ajustes» opens Ajustes, `retry` asks again, none for no `fix`; a rejected call shall show «No he podido publicar el contrato.» with the rejection's words as detail and «Volver a comprobar». The answer for a work no longer selected shall be dropped. When the change's name and the buttons do not fit in one line, the buttons go to the next, never cutting the name below 60% of the line. Ceiling: one test holds a case per clause.
   Proof: src/renderer/flow/tojira.test.ts the panel publishes the contract on the task
+
+### Proof under Evidence (read-evidence, 23 dic 2026)
+
+- **W1440** When «Pedírselo al agente» is pressed, the panel shall call `status.compose(id, '/libretto:libretto-pr')` once, with both buttons disabled until it answers and any check still out dropped; on `{ ok }` it shall replace the sentence with «Enviado. Cuando el agente termine, vuelve a comprobarlo.» and leave «Volver a comprobar» as the only button, until a new check answers; on `{ error }`, or if the call rejects, it shall show that error (a rejection's message) as the warning's title with «La MR sigue sin vídeo de prueba.» and one button: «Volver a intentar», which sends it again, or, when the answer carries `fix: 'reopen'`, «Volver a abrir», which does what W661 does and then shows the warning with its two buttons again. Nothing shall be sent without a press. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/flow/proofvideo.test.ts the warning asks the agent for the video
+  Proof: src/renderer/flow/proofvideo.test.ts a check still out when the agent is asked does not bring the button back
