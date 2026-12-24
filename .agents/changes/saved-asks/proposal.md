@@ -105,3 +105,7 @@ None.
 ## Checklist
 
 - [ ] save, use with blanks and delete, in both boxes · Closes: W1550, W1551, W1552, W1553, W1554, W1555
+
+## Review findings
+
+Cold work-reviewer, 2026-12-24: 4 findings. Three fixed, each red first. The fourth is for the landing: the capability's «Damaged state files» says that `ui.json` is out of its scope and that nothing is lost with it; W1551 makes both false, and those two sentences change with it.
