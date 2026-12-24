@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`project-sidebar` (W1450): tasks by project
+`agent-chat` (W1462): the conversation in a chat
 
 ## Next
 
