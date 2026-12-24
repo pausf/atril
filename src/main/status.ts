@@ -5,6 +5,7 @@ import type { AgentState, AgentWait, QuickAnswer, QuickChoice, QuickReplies, Wai
 import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { CONTROL, hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
+import { retune } from './tune'
 import { readSubagents } from './subagents'
 import type { AgentSnapshot } from './nextup'
 import { listWorkspaces, readRecords } from './workspaces'
@@ -209,11 +210,12 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
 
 /** W293: why a turn end shows, read from the hook's W291–W292 fields. */
 function reasonOf(file: HookFile): Pick<AgentWait, 'why' | 'box' | 'said'> {
-  const loop = Number.isInteger(file.repeat) && (file.repeat as number) >= 1
-  const cap = !loop && file.why === 'cap'
+  const stuck = file.why === 'stuck'
+  const loop = !stuck && Number.isInteger(file.repeat) && (file.repeat as number) >= 1
+  const cap = stuck || (!loop && file.why === 'cap')
   return {
     ...(loop && { why: 'loop' as const }),
-    ...(cap && { why: 'cap' as const, ...(str(file.box) && { box: str(file.box) }) }),
+    ...(cap && { why: stuck ? ('stuck' as const) : ('cap' as const), ...(str(file.box) && { box: str(file.box) }) }),
     ...(str(file.said) && { said: str(file.said) })
   }
 }
@@ -448,6 +450,14 @@ export async function resumeAgent(id: string, run: Runner = defaultRun): Promise
   return { ok: true }
 }
 
+const atPrompt = async (ws: WorkspaceView, state: AgentState | null): Promise<boolean> => state === 'done' || state === 'idle' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
+
+/** W1535: when Atril last typed `/compact`; no hook says that it ended. */
+const compacted = new Map<string, number>()
+const COMPACTING_MS = 120_000
+/** W1535: a work whose agent waits takes its new model and effort; false while it cannot. */
+const takesTune = async (ws: WorkspaceView, run: Runner, prompt?: string): Promise<boolean> => Date.now() - (compacted.get(ws.id) ?? 0) > COMPACTING_MS && (await retune(ws.id, run, prompt))
+
 /** W913: `/compact` typed into an agent that waits at its prompt; never on its own. */
 export async function compactAgent(id: string, run: Runner = defaultRun): Promise<QuickAnswer> {
   const blocked = await orProblem(() => readState('workspaces'))
@@ -455,8 +465,8 @@ export async function compactAgent(id: string, run: Runner = defaultRun): Promis
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
   const state = await hookState(ws.session)
-  const atPrompt = state === 'done' || state === 'idle' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
-  if (!atPrompt) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
+  if (!(await atPrompt(ws, state))) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
+  compacted.set(id, Date.now())
   return (await sendText(ws.paneId, '/compact', run)) ? { ok: true } : gone()
 }
 
@@ -516,6 +526,7 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       const minutes = await idleMinutes()
       for (const ws of list) {
         const next = await automatic(ws, await agentState(ws, run))
+        if (ws.tuning && (next === 'paused' || (await atPrompt(ws, next)))) await takesTune(ws, run)
         const prev = known.get(ws.id)
         const going = next === 'working' ? stuckOf(ws.session, await hookFile(ws.session)) : null
         if (going && streaks.get(ws.id) !== going.streak) {
@@ -598,7 +609,10 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       return 'working'
     }
     if (kind === 'turn-end' && a.count < 3) {
-      if ('error' in (await answerAgent(ws.id, { continue: true }, run))) return state
+      // W1535: its «Sigue» is the first message of the new process, never typed in one that starts.
+      if (ws.tuning) {
+        if (!(await takesTune(ws, run, CONTINUE))) return 'working'
+      } else if ('error' in (await answerAgent(ws.id, { continue: true }, run))) return state
       a.count++
       a.answered = file.at
       return 'working'

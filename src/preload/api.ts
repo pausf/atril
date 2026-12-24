@@ -104,7 +104,14 @@ export type RepoResult = { ok: true } | { error: string } | StateProblem
 export type Agent = 'claude'
 export type Model = 'default' | 'opus' | 'sonnet' | 'haiku'
 /** Claude Code's `--effort`; 'default' adds no flag (W137). */
-export type Effort = 'default' | 'low' | 'medium' | 'high' | 'xhigh'
+export type Effort = 'default' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+/** W1530: `permanent` is the share of the week it may spend; `all` keeps the choice for new works too. */
+export interface Tune {
+  model: Model
+  effort: Effort
+  permanent?: number
+  all?: boolean
+}
 
 /** W484: why a listed file was not carried, in check order. */
 export type CarryFail = 'missing' | 'not-a-file' | 'outside' | 'exists' | 'not-ignored' | 'failed'
@@ -132,6 +139,10 @@ export interface WorkspaceRecord {
   model?: Model
   /** Set only for a level from the list, never 'default'. */
   effort?: Effort
+  /** W1532, W1533: it goes on until all is done, up to this share of the week. */
+  permanent?: number
+  /** W1531: a new model or effort waits for the agent to be at its prompt. */
+  tuning?: true
   jiraKey?: string
   /** Automatic: Libretto's attacca instead of flow; set only when true (W58). */
   auto?: boolean
@@ -183,6 +194,8 @@ export interface WorkspacesApi {
   forget(id: string): Promise<RemoveResult>
   /** W141: starts a stopped work's agent again in its folder; `more` goes one effort level up. */
   reopen(id: string, more: boolean): Promise<WorkspaceResult>
+  /** W1530: another model or effort for this work, or how far it goes by itself. */
+  tune(id: string, choice: Tune): Promise<{ ok: true } | { error: string }>
   /** W134: Terminal in the repo's or the work's folder, looked up by id in main. */
   terminal(target: { repoId: string } | { id: string }): Promise<{ ok: true } | { error: string }>
   /** W1207: sweeps this merged work again; the list follows through `history.onChange`. */
@@ -670,7 +683,7 @@ export interface AgentWait {
   /** W1425: when the wait began, in seconds; the idle reminder keeps it (W195). */
   since?: number
   /** W293: why a turn end shows: the same stop again, or the keep-going cap with the box it is on. */
-  why?: 'loop' | 'cap'
+  why?: 'loop' | 'cap' | 'stuck'
   box?: string
   /** W293: the agent's own last sentence. */
   said?: string
@@ -1334,6 +1347,8 @@ export interface UiState {
   language?: LangChoice
   /** The language main resolved from it; main sets it, the window only reads it (W48). */
   lang?: Lang
+  /** W1534: what new works start with; missing reads as Claude Code's own. */
+  startWith?: { model: Model; effort: Effort }
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
   bigDismissed?: Record<string, number>
   /** W852/W854: `<change>\n<question>` of each «(assumed)» decision the person reviewed; merges key by key. */

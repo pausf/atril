@@ -63,6 +63,39 @@ describe('subagents hook', () => {
     }
   }, 60000)
 
+  it('a permanent agent goes on past five and stops when it goes round', async () => {
+    const cwd = repoWithBoxes(1)
+    const { decideStop } = await import('../../resources/keepgoing.mjs')
+    const said = (text: string): [string, object] => {
+      const path = join(tmp(), 't.jsonl')
+      writeFileSync(path, JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }) + '\n')
+      return ['Stop', { cwd, stop_hook_active: true, transcript_path: path }]
+    }
+    const blocks = (outs: string[]): boolean[] => outs.map((o) => o.includes('"decision":"block"'))
+    // Each go has a tool call and other words: seven in a row, past the cap of five.
+    const long = await fireIn(Array.from({ length: 7 }, (_, i) => [bash('ls'), said(`Paso ${i}.`)]).flat(), { permanent: true })
+    expect(blocks(long.outs).filter((_, i) => i % 2 === 1)).toEqual(Array.from({ length: 7 }, () => true))
+    expect(stateOf(long.session)).toMatchObject({ state: 'working', blocks: 7 })
+    // Without a tool call between them, the seventh stops.
+    const dry = await fireIn(Array.from({ length: 7 }, (_, i) => said(`Paso ${i}.`)), { permanent: true })
+    expect(blocks(dry.outs)).toEqual([true, true, true, true, true, true, false])
+    expect(stateOf(dry.session)).toMatchObject({ state: 'needs-you', kind: 'turn-end', why: 'stuck', box: expect.any(String) })
+    // The same words three times, tools or not; a prompt from the person starts again.
+    const same = await fireIn([bash('ls'), said('Sigo.'), bash('ls'), said('Sigo.'), bash('ls'), said('Sigo.')], { permanent: true })
+    expect(blocks(same.outs)).toEqual([false, true, false, true, false, false])
+    expect(stateOf(same.session)).toMatchObject({ why: 'stuck' })
+    const again = await fireIn([said('Sigo.'), said('Sigo.'), ['UserPromptSubmit', { prompt: 'x' }], said('Sigo.')], { permanent: true })
+    expect(blocks(again.outs)).toEqual([true, true, false, true])
+    // The ends themselves, and a pause over all.
+    const at = (more: object): unknown => decideStop({ open: [{ change: 'a', open: 1 }], active: true, blocks: 9, paused: false, permanent: true, dry: 0, same: 0, ...more })
+    expect(at({})).toEqual({ outcome: 'block', blocks: 10 })
+    expect(at({ blocks: 99 })).toMatchObject({ outcome: 'block' })
+    expect(at({ blocks: 100 })).toEqual({ outcome: 'turn-end', blocks: 100, why: 'stuck' })
+    expect(at({ paused: true })).toEqual({ outcome: 'turn-end', blocks: 9 })
+    expect(at({ permanent: false })).toEqual({ outcome: 'turn-end', blocks: 9, why: 'cap' })
+    expect(at({ permanent: false, blocks: 1, dry: 9, same: 9 })).toMatchObject({ outcome: 'block' })
+  }, 90000)
+
   it('a paused agent is never kept going', async () => {
     const { session, outs } = await fireIn([stopIn(repoWithBoxes(3), false)], { paused: true })
     expect(outs[0]).toBe('')

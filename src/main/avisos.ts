@@ -203,7 +203,7 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
         return added
       }),
     /** W183. */
-    onQuota: (vars: Aviso['vars']): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(vars && { vars }) }])),
+    onQuota: (vars: Aviso['vars'], workspaceId?: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */

@@ -28,7 +28,7 @@ export async function writeHooksFile(): Promise<void> {
 }
 
 export const MODELS: readonly Model[] = ['default', 'opus', 'sonnet', 'haiku']
-export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh']
+export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 
 /** W137: null for no effort, 'default' or a level from the list; the refusal otherwise. */
 export const effortError = (effort: unknown): string | null =>
@@ -49,13 +49,13 @@ export async function hasLessons(folder: string): Promise<boolean> {
   return (await lstat(join(folder, '.agents', 'lessons.md')).catch(() => null))?.isFile() === true
 }
 
-export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: string; mcpConfig?: string; hooks?: false; resume?: true; lessons?: boolean } = {}): string[] => [
+export const agentArgv = (opts: { model?: Model; effort?: Effort; prompt?: string; mcpConfig?: string; hooks?: false; /** `true`: the folder's last conversation; a name: that one (W1531). */ resume?: true | string; lessons?: boolean } = {}): string[] => [
   'claude',
   ...(opts.hooks === false ? [] : ['--settings', hooksFile()]),
   '--plugin-dir',
   librettoDir(),
   // W141: the last conversation of the work's folder.
-  ...(opts.resume === true ? ['--continue'] : []),
+  ...(opts.resume === true ? ['--continue'] : opts.resume ? ['--resume', opts.resume] : []),
   ...(opts.model && opts.model !== 'default' ? ['--model', opts.model] : []),
   ...(opts.effort && EFFORTS.includes(opts.effort) ? ['--effort', opts.effort] : []),
   ...(opts.lessons === true ? ['--append-system-prompt', LESSONS_NOTE] : []),

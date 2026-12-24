@@ -81,7 +81,7 @@ describe('model', () => {
     const stored = JSON.parse(readFileSync(join(home, 'workspaces.json'), 'utf8')).workspaces[0]
     expect(stored.model).toBe('haiku')
 
-    // W34: Fable is not offered; the effort picker beside the model offers default plus the four levels.
+    // W34: Fable is not offered; the effort picker beside the model offers default plus the five levels.
     const id = (k: string): string => translate('es', k)
     expect(MODELS).toEqual(['default', 'opus', 'sonnet', 'haiku'])
     expect(modelOptions(id).map((m) => m.value)).toEqual([...MODELS])
@@ -90,19 +90,20 @@ describe('model', () => {
       { value: 'low', label: 'Bajo' },
       { value: 'medium', label: 'Medio' },
       { value: 'high', label: 'Alto' },
-      { value: 'xhigh', label: 'Muy alto' }
+      { value: 'xhigh', label: 'Extra' },
+      { value: 'max', label: 'Máximo' }
     ])
   })
 
   it('effort reaches the command only from the list', async () => {
-    expect(EFFORTS).toEqual(['low', 'medium', 'high', 'xhigh'])
+    expect(EFFORTS).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
     const prompt = '/libretto:libretto-flow PF-1'
     for (const effort of EFFORTS) {
       const argv = agentArgv({ model: 'opus', effort, prompt })
       expect(argv.slice(argv.indexOf('--effort'), argv.indexOf('--effort') + 2)).toEqual(['--effort', effort])
       expect(argv.at(-1)).toBe(prompt)
     }
-    for (const effort of ['default', undefined, 'max', '--dangerously-skip-permissions'] as Array<Effort | undefined>) {
+    for (const effort of ['default', undefined, 'ultracode', '--dangerously-skip-permissions'] as Array<Effort | undefined>) {
       expect(agentArgv({ effort, prompt })).toEqual(agentArgv({ prompt }))
     }
 

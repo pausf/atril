@@ -50,6 +50,7 @@ export const SLOW = [
   'src/main/speccheck.test.ts',
   'src/main/state.test.ts',
   'src/main/status-answers.test.ts',
+  'src/main/tune.test.ts',
   'src/main/status-free-text.test.ts',
   'src/main/status-lifecycle.test.ts',
   'src/main/status.test.ts',

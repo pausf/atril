@@ -44,7 +44,7 @@ export function useAvisos(): AvisosState {
 export type AvisoTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string }
 
 export function avisoTarget(n: Aviso): AvisoTarget | null {
-  if (n.kind === 'quota') return null
+  if (n.kind === 'quota' && !n.workspaceId) return null
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { kind: 'forge', url: n.url } : null
   if (n.url) return { kind: 'mr', url: n.url }
   if (!n.workspaceId) return null
@@ -75,6 +75,7 @@ function line(t: T, n: Aviso): string {
     case 'qa':
       return t('QA finished in {work}', { work })
     case 'quota':
+      if (n.vars?.['share'] !== undefined) return t('{work} has spent its share of the week', { work: String(n.vars['work']) })
       return t('Claude quota at 80 %')
     default:
       return n.title

@@ -200,6 +200,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     head = words ? t('Finished: {text}', { text: words }) : wait.kind === 'turn-end' || !said ? t('Finished its turn') : said
     if (wait.said) head = t('Stopped because: “{said}”', { said: wait.said })
     if (wait.why === 'cap') head = t('Stopped 5 times with open boxes: it may be stuck')
+    if (wait.why === 'stuck') head = t('Goes round without moving forward: it may be stuck')
     if (wait.why === 'loop') head = t('It repeats itself: looks like a loop')
     buttons = [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
   }
@@ -250,7 +251,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
         )}
         {question?.header && <p className="ask-head">{question.header}</p>}
         <p className="ask-q">{head}</p>
-        {wait.why === 'cap' && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
+        {(wait.why === 'cap' || wait.why === 'stuck') && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
         {buttons.map((b, i) => (
           <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
             <kbd aria-hidden="true">{b.key ?? i + 1}</kbd>

@@ -77,9 +77,14 @@ export async function newSession(id: string, cwd: string, argv: string[], run: R
     const o = await tmux(run, ['set-option', '-t', s, opt, val])
     if (o.code !== 0) throw new Error(t('tmux set-option {opt} failed: {detail}', { opt, detail: o.stderr.trim() }))
   }
+  await respawn(pane, cwd, argv, run)
+  return pane
+}
+
+/** Another process in the same pane: its session, its other panes and whoever watches it stay. */
+export async function respawn(pane: string, cwd: string, argv: string[], run: Runner = defaultRun): Promise<void> {
   const go = await tmux(run, ['respawn-pane', '-k', '-t', pane, '-c', cwd, ...argv])
   if (go.code !== 0) throw new Error(t('tmux respawn-pane failed: {detail}', { detail: go.stderr.trim() }))
-  return pane
 }
 
 export async function hasSession(id: string, run: Runner = defaultRun): Promise<boolean> {

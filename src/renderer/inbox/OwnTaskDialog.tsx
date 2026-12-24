@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Effort, Model, RepoView, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { effortOptions, modelOptions } from '../components/models'
+import { useStartWith } from './startWith'
 import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { useT } from '../ui'
 import { slugBranch } from './branch'
@@ -39,6 +40,10 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   const [edited, setEdited] = useState<string | null>(null)
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
+  useStartWith((s) => {
+    setModel(s.model)
+    setEffort(s.effort)
+  })
   const [auto, setAuto] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // W130: a refusal main can get past with a worktree this once, or from Terminal in the repo.

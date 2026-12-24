@@ -62,6 +62,10 @@ export async function flowWorkspace(id: string, run: Runner = defaultRun): Promi
   return (await listWorkspaces(run)).find((w) => w.id === id && w.mode !== 'review')
 }
 
+/** The record without those fields. */
+export const without = <K extends keyof WorkspaceRecord>(rec: WorkspaceRecord, ...keys: K[]): Omit<WorkspaceRecord, K> =>
+  Object.fromEntries(Object.entries(rec).filter(([k]) => !keys.includes(k as K))) as unknown as Omit<WorkspaceRecord, K>
+
 /** W144: a damaged file throws StateError, never reads as empty. */
 export const readRecords = async (): Promise<WorkspaceRecord[]> => (await readState('workspaces')).workspaces
 
@@ -188,7 +192,7 @@ const startIdle = async (id: string): Promise<void> => {
 
 /** W60, W65 and W92: what the hook keeps by session name dies with the workspace. */
 const dropFiles = (id: string): Promise<unknown> =>
-  Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'transcripts', sessionName(id))].map((f) => unlink(f, { force: true })))
+  Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id))].map((f) => unlink(f, { force: true })))
 
 const inside = (root: string, p: string): boolean => p === root || p.startsWith(root + sep)
 
@@ -524,7 +528,7 @@ export async function forgetWorkspace(id: string, run: Runner = defaultRun): Pro
 
 /** W141: none or medium → high, low → medium, high → xhigh; undefined at the top. */
 const oneUp = (effort: Effort | undefined): Effort | undefined =>
-  effort === 'low' ? 'medium' : effort === 'high' ? 'xhigh' : effort === 'xhigh' ? undefined : 'high'
+  effort === 'low' ? 'medium' : effort === 'high' ? 'xhigh' : effort === 'xhigh' || effort === 'max' ? undefined : 'high'
 
 /** W141/W142: a stopped work starts again in its folder, in a session of the same name; never a second session. */
 // Two reopens of one work at once (a reloaded window) would both see no session; the second's cleanup would kill the first's.
@@ -562,7 +566,7 @@ async function reopenOnce(id: string, opts: { more?: boolean }, run: Runner): Pr
     await killSession(id, run)
     return failed(t('tmux could not start the agent.'), err instanceof Error ? err.message : String(err))
   }
-  const updated: WorkspaceRecord = { ...rec, paneId, openedAt: Math.max(Date.now(), (rec.openedAt ?? 0) + 1), ...(effort !== undefined && { effort }) }
+  const updated: WorkspaceRecord = { ...without(rec, 'tuning'), paneId, openedAt: Math.max(Date.now(), (rec.openedAt ?? 0) + 1), ...(effort !== undefined && { effort }) }
   // Re-read: the list may have changed while tmux started.
   await writeRecords((await readRecords()).map((r) => (r.id === id ? updated : r)))
   return { workspace: { ...updated, alive: true } }

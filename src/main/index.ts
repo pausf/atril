@@ -9,6 +9,7 @@ import { serveCode } from './code'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { serveSpend } from './spend'
+import { serveTune, spentShares } from './tune'
 import { launchQa, qaStatus, stopQa } from './qa'
 import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
 import { runFix } from './qa-fix'
@@ -1023,18 +1024,17 @@ app.whenReady().then(async () => {
     lastNext = nextUp(states, lastInbox, works, stops)
     BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:nextup:changed', lastNext))
   }
-  ipcMain.handle('atril:nextup:get', async () => {
-    await pushNext()
-    return lastNext
-  })
+  ipcMain.handle('atril:nextup:get', () => pushNext().then(() => lastNext))
   const quota = createQuotaWatch()
   const usage = createUsage({
     run,
     emit: (u) => {
       BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:usage:changed', u))
       for (const c of quota(u)) tell(avisos.onQuota({ window: c.window, pct: c.pct, resetsAt: c.resetsAt }))
+      void spentShares(u).then((list) => list.forEach((w) => tell(avisos.onQuota({ work: workName(w), share: w.permanent ?? null }, w.id))))
     }
   })
+  serveTune(ipcMain, run, usage.last)
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())
