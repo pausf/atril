@@ -5,7 +5,7 @@ Durable decisions: the ones in Prior decisions below
 
 ## The ask
 
-> Quiero que esa aplicación sea mejor que Orca y T3, qué tenga libretto Como harness
+> Quiero que esa aplicación sea mejor […], qué tenga libretto Como harness
 
 > de momento solo codex pero me gusta el 1 2 3
 

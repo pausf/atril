@@ -2129,8 +2129,7 @@ Texts through `t()`.
 
 ## Prior decisions
 
-- **Built from scratch, not on Orca** — Pau, 9 nov: «mw gustaia hacerlo de 0 no utlizar
-  orca». Orca's MIT source may be read and pieces reused with attribution.
+- **Built from scratch** — Pau, 9 nov: «mw gustaia hacerlo de 0».
 - **Electron + TypeScript** — Pau, 9 nov: «sisi con electron y typescript».
 - **Agent sessions live in tmux and outlive the app** — Pau, 9 nov (decision log).
 - **Claude usage via the Keychain OAuth token, like the statusline** — Pau, 9 nov
@@ -2169,7 +2168,7 @@ Texts through `t()`.
 | Panes as separate cards via tmux control mode (`-CC`) | Pau chose tmux drawing them: control mode means a protocol parser and per-pane resize and focus — the most code for a visual difference |
 | One tmux session per pane | the layout moves into Atril and tmux no longer knows the panes belong to one piece of work; the spec's vocabulary would change |
 | `node-pty` without tmux | agents die with the app — Pau chose that they live on |
-| Running on Orca as a plugin | Pau: «mw gustaia hacerlo de 0 no utlizar orca» |
+| Running as a plugin of another app | Pau: «mw gustaia hacerlo de 0» |
 | Vanilla DOM renderer, no React | fine for phase 1, but phases 2–4 add a diff view, review and chat; rewriting the renderer then costs more than React now |
 | Claude's `rate_limits` from the statusline's stdin | only the statusline receives it; Atril is not a statusline. Becomes the better source if Claude Code ever exposes it to other processes |
 | Detecting needs-you by scraping the terminal | brittle against every Claude Code UI change; hooks are the documented signal |

@@ -12,7 +12,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Next
 
-1. Better than Orca and T3 Code, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
+1. The best place to lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
    5 minutes (left: publish a `.dmg`); «Por revisar», finished work and its proof on one screen; Libretto easy for
    newcomers; Codex as second agent. Ideas: `bocetos/ideas.html`.
 2. Last: end-to-end QA (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).

@@ -146,7 +146,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 - Q: Who stores the time of the last listing? → A: `lastMrs` in `index.ts` (the one QA-to-MR already uses); `mrpoll` reads and writes it (assumed).
 - Q: Split the change? → A: yes, in two: `notify-core` (main) and `notify-ui` (Ajustes and Avisos), as the review proposed (assumed).
 - Q: (Pau, 12 nov) «para una tarea tan pequeña tengo 40 avisos… cuando tenga 200 no es gestionable» (in the test, 32 of 40 were unread `agent` from just 3 jobs) → A: a single unread agent notice per job (V18), read ones expire after 7 days with a cap of 300 (V19, replaces V4's cap of 200, which becomes amended) and the counter counts jobs, not agent notices (V20, computed in the window: `src/renderer/avisos/Avisos.tsx`).
-- Q: (Pau, 12 nov, comparing with Orca, whose counter «se limpia al visitar el trabajo») → A: opening a job marks its agent notices read (V21); the window tells main with `avisos.seen(id)`.
+- Q: (Pau, 12 nov: the counter «se limpia al visitar el trabajo») → A: opening a job marks its agent notices read (V21); the window tells main with `avisos.seen(id)`.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 

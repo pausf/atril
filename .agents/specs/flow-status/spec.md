@@ -632,7 +632,7 @@ Colours only as tokens; texts through `t()`.
 
 | Considered | Why it lost |
 |---|---|
-| one segment per commit (like T3 Code per turn) | it does not say which box each code closes: what Libretto brings |
+| one segment per commit | it does not say which box each code closes: what Libretto brings |
 | read which files each box touches from the plan text | the plan does not always say; commits do |
 | a separate window for the large code | another window to manage; the centre is already there |
 

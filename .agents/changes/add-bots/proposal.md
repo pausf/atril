@@ -9,7 +9,7 @@ Queued: 2026-12-24
 
 It takes in `add-automations`, queued on 2026-12-18, a bot being an automation with a name and a voice:
 
-> molaria hacer como orca lo de
+> molaria hacer […] lo de
 >
 > Automatizaciones · Nueva automatización · Automatizaciones / Ejecuciones · Filtros · Buscar… · Empezar desde una plantilla:
 > - Salud del Repositorio — Auditoría de repositorios entre semana: verifique las dependencias, las pruebas fallidas y los cambios abiertos riesgosos todos los días de la semana.
