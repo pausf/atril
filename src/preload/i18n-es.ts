@@ -431,12 +431,6 @@ export const ES: Record<string, string> = {
   'Mutation: {text}': 'Mutación: {text}',
   '✓ 1 box done': '✓ 1 casilla hecha',
   '✓ {n} boxes done': '✓ {n} casillas hechas',
-  'works@@shortcut': 'trabajos',
-  'code@@shortcut': 'código',
-  'panel@@shortcut': 'panel',
-  'list@@shortcut': 'lista',
-  'search': 'buscar',
-  'focus@@shortcut': 'foco',
   'Connect Jira in Settings.': 'Conecta Jira en Ajustes.',
   'That file cannot be edited from Atril': 'Ese archivo no se puede editar desde Atril',
   'unknown tool: {tool}': 'herramienta desconocida: {tool}',
@@ -1513,5 +1507,6 @@ export const ES: Record<string, string> = {
   'Summarises the conversation so it goes on with room to spare': 'Resume la conversación para que siga con sitio de sobra',
   'when its turn ends': 'cuando acabe su turno',
   'You@@speaker': 'Tú',
-  'The agent': 'El agente'
+  'The agent': 'El agente',
+  'step {n} of {total}': 'paso {n} de {total}'
 }

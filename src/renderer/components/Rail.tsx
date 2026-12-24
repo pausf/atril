@@ -31,10 +31,11 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0 }: { screen: Sc
             aria-current={screen === i.id ? 'page' : undefined}
             onClick={() => onChange(i.id)}
             aria-label={b && b.n > 0 ? b.name : undefined}
+            title={b && b.n > 0 ? b.name : i.label}
             data-tour={i.id === 'skills' ? 'skills' : undefined}
           >
-            <Icon name={i.icon} size={22} />
-            {i.label}
+            <Icon name={i.icon} size={20} />
+            <span className="sr-only">{i.label}</span>
             {b && b.n > 0 && <span className="rbadge">{b.n}</span>}
           </button>
         )

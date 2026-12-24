@@ -2,6 +2,8 @@
 const PATHS = {
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   folder: '<path d="M3.5 8V7a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   work: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/>',
   tasks: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9l1.5 1.5L12 8M14.5 9.5H17M8 15l1.5 1.5L12 14M14.5 15.5H17"/>',

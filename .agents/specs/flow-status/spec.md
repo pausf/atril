@@ -1267,7 +1267,7 @@ Aterrizado**.
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
 - **F29** While the selected workspace has a Libretto change, the centre of Trabajo shall show, above the workspace's repo and title, six segments named Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist with «{closed}/{total}» after its name, pending ones empty — where Spec and Plan are buttons as F13 makes them, and below 1240 px laid out as W523 says; and while F25's total applies, its warning line at the top of the panel. The Libretto panel shall not show the stages.
-  Proof: src/renderer/flow/panel.test.ts the steps show as six named segments above the work
+  Proof: src/renderer/flow/panel.test.ts the steps show as six named segments on top of the panel
 - **F30** The Libretto panel shall have no foldable sections.
   Proof: src/renderer/flow/subagents.test.ts the panel has no foldable sections
 - **F31** The Libretto panel shall show no list of the branch's files and no «+{n} más» files button.

@@ -104,7 +104,7 @@ it('a folded project shows its most urgent work', async () => {
   for (const id of ['shop', 'api', 'web', 'quiet']) await user.click(heading(id))
   expect(heading('shop').getAttribute('aria-expanded')).toBe('false')
   expect(group('shop').querySelector('.proj-works')!.hasAttribute('hidden')).toBe(true)
-  await waitFor(() => expect(mark(heading('api'))).toEqual(['review', 'Por revisar']))
+  await waitFor(() => expect(mark(heading('api'))).toEqual(['unseen', 'Por revisar']))
   expect(mark(heading('shop'))).toEqual(['you', 'te necesita'])
   expect(mark(heading('web'))).toEqual(['run', 'trabajando'])
   expect(mark(heading('quiet'))).toBeNull()
@@ -115,8 +115,8 @@ it('a row has one mark with its words', async () => {
   const cases: [string, AgentState, FlowStage | undefined, string, string][] = [
     ['aaaaaaa1', 'working', building, 'run', 'trabajando'],
     ['aaaaaaa2', 'needs-you', landed, 'you', 'te necesita'],
-    ['aaaaaaa3', 'done', landed, 'review', 'Por revisar'],
-    ['aaaaaaa4', 'working', landed, 'review', 'Por revisar'],
+    ['aaaaaaa3', 'done', landed, 'unseen', 'Por revisar'],
+    ['aaaaaaa4', 'working', landed, 'unseen', 'Por revisar'],
     ['aaaaaaa5', 'stopped', landed, 'off', 'parado'],
     ['aaaaaaa6', 'paused', building, 'off', 'en pausa'],
     ['aaaaaaa7', 'done', building, 'none', 'terminado']
@@ -129,7 +129,7 @@ it('a row has one mark with its words', async () => {
     ui: { reviewed: { aaaaaaa8: 'abc' } }
   })
   render(createElement(App))
-  await waitFor(() => expect(mark(row('aaaaaaa3'))).toEqual(['review', 'Por revisar']))
+  await waitFor(() => expect(mark(row('aaaaaaa3'))).toEqual(['unseen', 'Por revisar']))
   for (const [id, , , cls, words] of cases) {
     expect([id, mark(row(id))]).toEqual([id, [cls, words]])
     expect(row(id).querySelectorAll('.mark')).toHaveLength(1)
@@ -305,4 +305,19 @@ it('a folder opens as a project from the sidebar', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(heading('fresh').getAttribute('aria-expanded')).toBe('true')
   expect(document.activeElement).toBe(heading('fresh'))
+})
+
+it("a row's mark wears no other part's style", () => {
+  // «review» was also the class of the «Por revisar» card, and its box was drawn inside the row.
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const bare = new Set([...css.matchAll(/(?:^|[},])\s*\.([\w-]+)\s*(?=[{,])/g)].map((m) => m[1]))
+  expect(['off', 'you', 'unseen', 'run', 'none', 'full'].filter((c) => bare.has(c))).toEqual([])
+  expect(bare.has('review')).toBe(true)
+})
+
+it('every colour the styles use is defined', () => {
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  // A fallback (`var(--x, …)`) says the name may be missing.
+  expect([...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].filter((v) => !defined.has(v))).toEqual([])
 })

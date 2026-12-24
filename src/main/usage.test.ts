@@ -136,3 +136,10 @@ describe('usage', () => {
     expect(watch(read(80, 82, 'B'))).toEqual([{ window: 'fiveHour', pct: 80, resetsAt: 'B' }])
   })
 })
+
+it('a launch driven by a script never reads the real quota', () => {
+  const index = readFileSync(join(__dirname, 'index.ts'), 'utf8')
+  expect(index).toMatch(/const fakeUsage = !\(SNAPSHOT \|\| \w+\) \? null : \{/)
+  expect(index).toContain('if (!fakeUsage) usage.start()')
+  expect(index).toContain('fakeUsage ?? usage.get()')
+})

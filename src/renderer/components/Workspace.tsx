@@ -1,8 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Shortcuts } from './Shortcuts'
-import type { Carried, CarryFail, FlowStage, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { Carried, CarryFail, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
-import { Steps } from '../flow/Steps'
 import { fullName, nameOf } from '../projects'
 import { Chat, type Sent } from '../chat/Chat'
 import { useFolded, useT } from '../ui'
@@ -91,7 +89,6 @@ function CarriedLines({ carried }: { carried: Carried }) {
 
 export function Workspace({
   ws,
-  flow,
   big,
   away,
   review,
@@ -100,7 +97,6 @@ export function Workspace({
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
   ws: WorkspaceView | undefined
-  flow: FlowStage | null
   /** F39: the enlarged code, shown in place of the terminal. */
   big?: ReactNode
   /** W893: the «Mientras no estabas» card, right under the header. */
@@ -139,18 +135,10 @@ export function Workspace({
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
   return (
     <main className="col center">
-      {ws && <Steps ws={ws} flow={flow} />}
       <div className="whead">
-        <div>
-          <div className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</div>
-          <div className="tline">
-            <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
-            {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
-          </div>
-          {ws && stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
-          {ws && <RadarLine hits={radar[ws.id]} />}
-          {ws?.carried && <CarriedLines carried={ws.carried} />}
-        </div>
+        <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
+        <span className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</span>
+        {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
         <span className="sp" />
         {(ws || switcher) && (
           <span className="wtools">
@@ -168,6 +156,13 @@ export function Workspace({
           </span>
         )}
       </div>
+      {ws && (
+        <div className="wnotes">
+          {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
+          <RadarLine hits={radar[ws.id]} />
+          {ws.carried && <CarriedLines carried={ws.carried} />}
+        </div>
+      )}
       {away}
       {!big && review}
       {big}
@@ -210,9 +205,7 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} />}
-      {ws && !big && !stopped && <ContextLine key={`c${ws.id}`} ws={ws} state={stateOf(states, ws)} />}
-      {ws && !big && <Shortcuts />}
+      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />} />}
     </main>
   )
 }

@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createElement } from 'react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} }))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  cleanup()
+})
+
+const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+const rail = (): HTMLElement => screen.getByRole('navigation', { name: 'Pantallas' })
+const work = (): HTMLElement => document.querySelector<HTMLElement>('.work')!
+const works = [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')]
+
+async function boot(wide: boolean) {
+  mockSystemTheme(false, wide)
+  mockApi({ workspaces: works, contexts: { aaaaaaa1: { percent: 38, window: 200_000 } } })
+  render(createElement(App))
+  await screen.findByRole('button', { name: /^PF-1/ })
+  return userEvent.setup()
+}
+
+describe('the new look', () => {
+  it('the rail shows icons that keep their names', async () => {
+    await boot(true)
+    const names = ['Trabajo', 'Tareas', 'MR', 'Libretto', 'QA', 'Avisos', 'Skills', 'Ajustes']
+    for (const name of names) {
+      const b = within(rail()).getByRole('button', { name })
+      expect(b.title).toBe(name)
+      expect(b.querySelector('svg')).toBeTruthy()
+      expect(b.querySelector('.sr-only')?.textContent).toBe(name)
+    }
+    expect(css).toMatch(/\.rail \{\s*width: 52px;/)
+  })
+
+  it('the projects stay beside every screen when there is room', async () => {
+    const user = await boot(true)
+    for (const name of ['Tareas', 'QA', 'Ajustes']) {
+      await user.click(within(rail()).getByRole('button', { name }))
+      expect(work().hidden, name).toBe(false)
+      expect(work().classList.contains('beside')).toBe(true)
+      expect(document.querySelector<HTMLElement>('.uno')!.hidden).toBe(true)
+      expect(document.querySelector('.tasks-screen')).not.toBeNull()
+    }
+    // Choosing a work there opens it.
+    await user.click(screen.getByRole('button', { name: /^PF-2/ }))
+    expect(document.querySelector('.tasks-screen')).toBeNull()
+    expect(document.querySelector<HTMLElement>('.uno')!.hidden).toBe(false)
+    expect(screen.getByRole('heading', { level: 1, name: 'PF-2' })).toBeTruthy()
+  })
+
+  it('a narrow window gives another screen all its width', async () => {
+    const user = await boot(false)
+    await user.click(within(rail()).getByRole('button', { name: 'Tareas' }))
+    expect(work().hidden).toBe(true)
+  })
+
+  it('the message box holds its tools and a round send button', async () => {
+    const user = await boot(true)
+    await user.click(screen.getByRole('button', { name: /^PF-1/ }))
+    const text = await screen.findByRole('textbox', { name: 'Escribe al agente' })
+    const box = text.closest<HTMLElement>('.composer-row')!
+    const send = within(box).getByRole('button', { name: 'Enviar' })
+    await waitFor(() => expect(within(box).getByRole('button', { name: /^Compactar/ })).toBeTruthy())
+    expect((send as HTMLButtonElement).disabled).toBe(true)
+    await user.type(text, 'hola')
+    expect((send as HTMLButtonElement).disabled).toBe(false)
+    expect(css).toMatch(/\.send \{[^}]*border-radius: 50%/)
+    expect(css).toMatch(/\.composer-row:focus-within \{/)
+  })
+
+  it('no line of shortcuts sits under the message box', async () => {
+    const user = await boot(true)
+    await user.click(screen.getByRole('button', { name: /^PF-1/ }))
+    await screen.findByRole('textbox', { name: 'Escribe al agente' })
+    expect(document.querySelector('main kbd')).toBeNull()
+    expect(css).not.toContain('.kbd-line')
+  })
+})

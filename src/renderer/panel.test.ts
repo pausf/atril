@@ -43,7 +43,7 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
   expect(vi.mocked(api.ui.set)).toHaveBeenLastCalledWith({ folded: { panel: false } })
 
   // Hidden means out of the layout and the tab order, its track given to the centre.
-  expect(wide).toMatch(/\.body\.no-panel \{\s+grid-template-columns: 300px 1fr;/)
+  expect(wide).toMatch(/\.body\.no-panel \{\s+grid-template-columns: 288px 1fr;/)
   expect(wide).toMatch(/\.body\.focus\.no-panel \{\s+grid-template-columns: 1fr;/)
   expect(wide).toMatch(/\.body\.no-panel \.col\.right \{\s+display: none;/)
 })

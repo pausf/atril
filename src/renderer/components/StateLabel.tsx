@@ -12,12 +12,12 @@ export function StateLabel({ state, merged }: { state: AgentState; merged?: bool
   // W309, W336: a merged work says so instead of what its agent is doing.
   if (merged)
     return (
-      <span className="state done">
+      <span className="state done" title={t('Merged')}>
         <Icon name="done" size={16} /> {t('Merged')}
       </span>
     )
   return (
-    <span className={`state ${state}`}>
+    <span className={`state ${state}`} title={stateWords(t, state)}>
       <Icon name={state} size={16} className={state === 'working' ? 'spin' : undefined} /> {stateWords(t, state)}
     </span>
   )

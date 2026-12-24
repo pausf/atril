@@ -196,7 +196,7 @@ describe('new work dialog', () => {
       // The reopen bar of a stopped work.
       if (refusal.fix === 'settings') settingsCalls++
       api((a) => (a.workspaces.reopen = vi.fn().mockResolvedValue(refusal)))
-      render(withNav(createElement(Workspace, { ws, flow: null })))
+      render(withNav(createElement(Workspace, { ws })))
       await user.click(await screen.findByRole('button', { name: 'Volver a abrir' }))
       await press(refusal)
       expectDone(refusal, settingsCalls)

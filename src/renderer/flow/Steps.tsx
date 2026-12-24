@@ -29,31 +29,40 @@ export function Steps({ ws, flow }: { ws: WorkspaceView; flow: FlowStage | null 
   ]
   const current = steps.findIndex((s) => s.name === flow.stage)
   const c = flow.checklist
+  const now = steps[current]
+  const counting = now?.name === 'construir' && c !== undefined && c.total > 0
   return (
     <>
       <div className="seg6" role="group" aria-label={t('Libretto steps')} data-tour="stages">
         {steps.map((s, i) => {
-          const now = i === current
-          const counting = now && s.name === 'construir' && c !== undefined && c.total > 0
-          const fill = i < current ? 100 : counting ? (c.closed / c.total) * 100 : now ? 100 : 0
-          const part = DOC_OF[s.name]
+          const fill = i < current ? 100 : i > current ? 0 : counting ? (c.closed / c.total) * 100 : 100
           return (
-            <div className={`stp ${i < current ? 'd' : now ? 'c' : 'p'}`} key={s.name} aria-current={now ? 'step' : undefined}>
-              {part && i <= current ? (
-                <button type="button" className="dk" title={t('View and edit what Claude wrote')} onClick={() => setDoc(part)}>
-                  <Icon name="s-spec" size={11} />
-                  {s.label}
-                </button>
-              ) : (
-                <span className="stp-n">{counting ? `${s.label} ${t('{closed}/{total}', { closed: c.closed, total: c.total })}` : s.label}</span>
-              )}
-              <span className="sr-only"> {i < current ? t('done') : now ? t('now') : t('pending')}</span>
+            <div className={`stp ${i < current ? 'd' : i === current ? 'c' : 'p'}`} key={s.name} aria-current={i === current ? 'step' : undefined}>
+              <span className="sr-only">{s.label}</span>
+              <span className="sr-only"> {i < current ? t('done') : i === current ? t('now') : t('pending')}</span>
               <i className="stp-bar">
                 <b style={{ width: `${fill}%` }} />
               </i>
             </div>
           )
         })}
+        {now && (
+          <div className="stp-line">
+            <b>{counting ? `${now.label} ${t('{closed}/{total}', { closed: c.closed, total: c.total })}` : now.label}</b>
+            <small>{t('step {n} of {total}', { n: current + 1, total: steps.length })}</small>
+            {steps.slice(0, current + 1).map((s) => {
+              const part = DOC_OF[s.name]
+              return (
+                part && (
+                  <button key={s.name} type="button" className="dk" title={t('View and edit what Claude wrote')} onClick={() => setDoc(part)}>
+                    <Icon name="s-spec" size={12} />
+                    {s.label}
+                  </button>
+                )
+              )
+            })}
+          </div>
+        )}
       </div>
       {doc && <DocModal workspaceId={ws.id} auto={ws.auto === true} part={doc} onClose={() => setDoc(null)} />}
     </>

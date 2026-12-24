@@ -43,14 +43,14 @@ describe('an agent going round', () => {
 
     // The header of the open work says it too; a refusal stays beside the button.
     await user.click(screen.getByText('PF-1', { selector: '.ws-branch' }))
-    const head = document.querySelector('.whead') as HTMLElement
+    const head = document.querySelector('.wnotes') as HTMLElement
     await waitFor(() => expect(head.querySelector('.stuck-line')?.textContent).toContain('Atascado en pnpm test'))
     api.statusApi.pause = vi.fn(async () => ({ error: 'Ese agente no está trabajando.' }))
     await user.click(within(head).getByRole('button', { name: 'Pausar' }))
     await waitFor(() => expect(head.textContent).toContain('Ese agente no está trabajando.'))
     await user.click(screen.getByText('PF-2', { selector: '.ws-branch' }))
     await waitFor(() => expect(document.querySelector('.whead h1')?.textContent).toBe('PF-2'))
-    expect(document.querySelector('.whead .stuck-line')).toBeNull()
+    expect(document.querySelector('.wnotes .stuck-line')).toBeNull()
   })
 
   it('a stopped or paused work shows no stuck line', async () => {
@@ -69,8 +69,8 @@ describe('an agent going round', () => {
     for (const b of ['PF-1', 'PF-2', 'PF-3']) {
       await user.click(screen.getByText(b, { selector: '.ws-branch' }))
       await waitFor(() => expect(document.querySelector('.whead h1')?.textContent).toBe(b))
-      if (b === 'PF-3') await waitFor(() => expect(document.querySelector('.whead .stuck-line')).toBeTruthy())
-      else expect(document.querySelector('.whead .stuck-line'), b).toBeNull()
+      if (b === 'PF-3') await waitFor(() => expect(document.querySelector('.wnotes .stuck-line')).toBeTruthy())
+      else expect(document.querySelector('.wnotes .stuck-line'), b).toBeNull()
     }
   })
 

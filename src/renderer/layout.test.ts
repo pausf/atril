@@ -76,14 +76,14 @@ function decl(selector: string, media: string | null = null): Record<string, str
 describe('the work screen layout (responsive-work-layout)', () => {
   it('the right panel grows with the window from a floor of 330 px', () => {
     // W520: the last track is clamp(330px, 26vw, 560px) in the normal grid and in focus mode.
-    expect(decl('.body')['grid-template-columns']).toBe('300px 1fr clamp(330px, 26vw, 560px)')
+    expect(decl('.body')['grid-template-columns']).toBe('288px 1fr clamp(330px, 26vw, 560px)')
     expect(decl('.body.focus')['grid-template-columns']).toBe('1fr clamp(330px, 26vw, 560px)')
   })
 
   it('the work header keeps its tools on one line', () => {
     // W524: the id ends in an ellipsis, the tools never shrink or wrap, the terminal header stays on one line.
-    expect(decl('.whead h1')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '0' })
-    expect(decl('.whead > div:first-child')['min-width']).toBe('0')
+    expect(decl('.whead h1')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '120px' })
+    expect(decl('.whead .m')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', 'min-width': '0' })
     expect(decl('.wtools').flex).toBe('none')
     expect(decl('.wtools')['flex-wrap']).not.toBe('wrap')
     expect(decl('.ph')['white-space']).toBe('nowrap')
@@ -92,29 +92,21 @@ describe('the work screen layout (responsive-work-layout)', () => {
 
   it('below 1240 px the right panel leaves the grid and opens over the centre', () => {
     // W521, and W77's folded clause. The aside is a child of .uno (display: contents), so the selectors are descendants.
-    expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '300px 1fr', position: 'relative' })
+    expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '288px 1fr', position: 'relative' })
     expect(decl('.body.focus', NARROW)['grid-template-columns']).toBe('1fr')
     expect(decl('.body .col.right', NARROW).display).toBe('none')
-    expect(decl('.body.panel-open .col.right', NARROW)).toMatchObject({ display: 'block', position: 'absolute', width: 'min(330px, 100%)', inset: '22px 0 0 auto' })
+    expect(decl('.body.panel-open .col.right', NARROW)).toMatchObject({ display: 'block', position: 'absolute', width: 'min(330px, 100%)', inset: '48px 0 0 auto' })
     expect(Number(decl('.body.panel-open .col.right', NARROW)['z-index'])).toBeGreaterThan(0)
     // Nothing outside the media block folds the panel: at 1240 px and up it is in the grid.
     expect(decl('.body .col.right').display).toBeUndefined()
     expect(decl('.body.panel-open .col.right').display).toBeUndefined()
   })
 
-  it('below 1240 px the steps keep six bars and only the current name', async () => {
-    // W523 and F29: six columns, so every bar stays; the other names are clipped like .sr-only (still read), their Spec/Plan
-    // buttons hidden; the current name stays on one line; the guard leaves every name when none is current.
-    expect(decl('.seg6', NARROW)['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))')
-    expect(decl('.seg6:has(.stp.c) > .stp:not(.c)', NARROW)).toEqual({})
-    const srOnly = decl('.sr-only')
-    expect(Object.keys(srOnly).length).toBeGreaterThan(3)
-    expect(decl('.seg6:has(.stp.c) > .stp:not(.c) .stp-n', NARROW)).toMatchObject(srOnly)
-    expect(decl('.seg6:has(.stp.c) > .stp:not(.c) .dk', NARROW).visibility).toBe('hidden')
-    expect(decl('.stp-n')['white-space']).toBe('nowrap')
-    expect(decl('.seg6 .stp.c', NARROW).overflow ?? 'visible').toBe('visible')
-    // No unguarded rule hides a step: without a current one nothing is hidden.
-    expect(rules.filter((r) => r.media === NARROW && r.selectors.some((s) => s.includes('.stp:not(.c)') && !s.includes(':has(.stp.c)')))).toEqual([])
+  it('the steps are six bars with only the current name', async () => {
+    // W523 and F29: at any width; the other names stay in the accessibility tree.
+    expect(decl('.seg6')['grid-template-columns']).toBe('repeat(6, minmax(0, 1fr))')
+    expect(decl('.stp-line')['grid-column']).toBe('1 / -1')
+    expect(rules.filter((r) => r.media === NARROW && r.selectors.some((x) => /\.(seg6|stp)/.test(x)))).toEqual([])
 
     // The markup the rules act on: six steps, one current, each with a status text a screen reader keeps.
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: building, boxes })
@@ -128,11 +120,12 @@ describe('the work screen layout (responsive-work-layout)', () => {
     expect(steps.every((s) => s.querySelector('.sr-only')?.textContent?.trim())).toBe(true)
   })
 
-  it('below 1240 px the panel button has its own strip above the steps', () => {
-    // W1157: the centre's top padding holds the 22 px tab and a gap, so the tab never sits on the steps' row.
-    expect(decl('.body .col.center', NARROW)['padding-top']).toBe('34px')
-    expect(Number.parseInt(decl('.panel-toggle', NARROW).height!)).toBeLessThan(34)
-    expect(decl('.body .col.center')['padding-top']).toBeUndefined()
+  it('the panel button sits in the header, over no strip of its own', () => {
+    // W1157: the drawer starts where the 48 px header ends, so the button that closes it is never covered.
+    expect(decl('.body .col.center', NARROW)['padding-top']).toBeUndefined()
+    expect(decl('.panel-toggle', NARROW)).toEqual({})
+    expect(decl('.whead')['min-height']).toBe('48px')
+    expect(decl('.body.panel-open .col.right', NARROW).inset?.split(' ')[0]).toBe('48px')
   })
 
   it('the terminal box has its own edge in dark themes', () => {
@@ -147,10 +140,6 @@ describe('the work screen layout (responsive-work-layout)', () => {
     // W522: shown at any width, aria-expanded and aria-controls naming the aside, panel-open toggles, a box's code closes it.
     expect(decl('.panel-toggle').display).toBeUndefined()
     expect(decl('.panel-toggle', NARROW).display).not.toBe('none')
-    // A tab on the top edge of .body, above a drawer that starts under it; the header's own controls are not lifted over the drawer.
-    expect(decl('.panel-toggle', NARROW)).toMatchObject({ position: 'absolute', top: '0', height: '22px' })
-    expect(Number(decl('.panel-toggle', NARROW)['z-index'])).toBeGreaterThan(Number(decl('.body.panel-open .col.right', NARROW)['z-index']))
-    expect(decl('.body.panel-open .col.right', NARROW).inset?.split(' ')[0]).toBe(decl('.panel-toggle', NARROW).height)
     expect(decl('.wtools', NARROW)).toEqual({})
 
     const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: building, boxes })

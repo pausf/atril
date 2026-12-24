@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel } from './flow/FlowPanel'
+import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
 import { Footer } from './components/Footer'
@@ -330,6 +331,8 @@ function Shell() {
     setSelected(id)
     setAll(false)
   }
+  // The projects stay beside every other screen while the window has room for both.
+  const beside = screen !== 'work' && wide
   const overviewAvailable = screen === 'work' && workspaces.length > 0
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
 
@@ -518,14 +521,14 @@ function Shell() {
         <div className="shell">
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
-          <div className="work" hidden={screen !== 'work'}>
+          <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
               {!focused && (
                 <Sidebar
                   workspaces={workspaces}
                   problem={wsProblem}
                   selected={selected}
-                  onSelect={pick}
+                  onSelect={openWorkspace}
                   onRemove={remove}
                   onForget={(id) => remove(id, true)}
                   repos={repos}
@@ -535,9 +538,9 @@ function Shell() {
                   onOpenTasks={() => setScreen('tasks')}
                 />
               )}
-              {all && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
+              {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
               {/* Hidden, not unmounted, in «Todos»: the terminal must survive. */}
-              <div className="uno" hidden={all}>
+              <div className="uno" hidden={all || beside}>
                 {setup ? (
                   <Setup
                     report={report}
@@ -549,7 +552,6 @@ function Shell() {
                 ) : (
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
-                    flow={flow ?? null}
                     onReopened={async () => void (await listWorkspaces())}
                     onForget={(id) => remove(id, true)}
                     away={
@@ -567,6 +569,7 @@ function Shell() {
                   />
                 )}
                 <FlowPanel
+                  steps={selectedWs && <Steps ws={selectedWs} flow={flow ?? null} />}
                   workspaceId={selected}
                   jiraKey={selectedWs?.jiraKey}
                   stopped={selectedWs !== undefined && isStopped(states, selectedWs)}

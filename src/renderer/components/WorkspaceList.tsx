@@ -118,7 +118,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
         const fact = over
           ? stateWords(t, state)
           : (full ??
-            (mark === 'review'
+            (mark === 'unseen'
               ? t('To review@@work')
               : stage
                 ? `${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
@@ -132,7 +132,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                   {w.merged ? w.branch : nameOf(w)}
                 </span>
                 {/* After the name: a screen reader hears which work before how it is; the grid draws it first. */}
-                {!w.merged && <Mark mark={mark} words={mark === 'review' ? t('To review@@work') : stateWords(t, state)} />}
+                {!w.merged && <Mark mark={mark} words={mark === 'unseen' ? t('To review@@work') : stateWords(t, state)} />}
                 {w.merged && (
                   <>
                     <span className="ws-meta">
@@ -151,7 +151,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                 )}
                 {state === 'needs-you' && <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />}
                 {!w.merged && !asks && !stuck && (
-                  <span className={fact === full ? 'ws-fact full' : mark === 'review' && !over ? 'ws-fact review' : 'ws-fact'} title={fact}>
+                  <span className={fact === full ? 'ws-fact full' : mark === 'unseen' && !over ? 'ws-fact unseen' : 'ws-fact'} title={fact}>
                     {fact}
                   </span>
                 )}

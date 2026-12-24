@@ -65,7 +65,7 @@ describe('finished work to review', () => {
     const { user } = await boot({ reviews: { [A]: review({ dirty: 2, loose: [{ id: 'W3', text: 'Nobody closes it.', tests: [] }, { id: 'W4', text: 'Nor this.', tests: [] }] }) } })
     const c = await shown()
     expect(c.getAttribute('aria-label')).toBe('Por revisar')
-    expect(c.previousElementSibling?.className).toContain('whead')
+    expect(c.previousElementSibling?.className).toContain('wnotes')
     expect(within(c).getByText('1 de 3 partes con prueba')).toBeTruthy()
     expect(within(c).getByText('2 archivos sin commit')).toBeTruthy()
     const rows = [...c.querySelectorAll<HTMLDetailsElement>('.review-points > li > details')]

@@ -285,6 +285,6 @@ describe('agents overview', () => {
     // The header of the opened work says the same.
     await user.click(within(card('PF-4')).getAllByRole('button')[0]!)
     expect(await screen.findByRole('heading', { name: 'PF-4' })).toBeTruthy()
-    expect(document.querySelector('.whead .tline .state')?.textContent?.trim()).toBe('Fusionada')
+    expect(document.querySelector('.whead .state')?.textContent?.trim()).toBe('Fusionada')
   })
 })
