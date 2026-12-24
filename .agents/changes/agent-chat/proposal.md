@@ -169,10 +169,14 @@ Reading backwards by blocks: `readTail` of `cost.ts` is simpler and gives one fi
 
 ## Checklist
 
-- [ ] a work's last messages read and shown in the centre, with the switch · Closes: W1462, W1463, W1464, W1467, W1470, W1473, W1476, W77, W23
-- [ ] new messages by themselves, and what I send · waits on box 1 · Closes: W1466, W1468, W1471, W1474, W1475
-- [ ] earlier messages · waits on box 1 · Closes: W1465, W1469
-- [ ] formatted text and its links · waits on box 1 · Closes: W1472, W52
+- [x] a work's last messages read and shown in the centre, with the switch · Closes: W1462, W1463, W1464, W1467, W1470, W1473, W1476, W77, W23
+  Evidence: chat.test.ts and chat.test.tsx red, then green; driven in the real app at 1240 and 900 px, both themes · Mutation: chat.ts 96.5% (655/679), jsonl.ts 84.6% (11/13), Workspace.tsx 91.2% (93/102), each survivor in the allowlist; index.ts 0% (0/5), below the floor: two lines of wiring, driven in the real app
+- [x] new messages by themselves, and what I send · waits on box 1 · Closes: W1466, W1468, W1471, W1474, W1475
+  Evidence: chat.test.ts, followed.test.tsx and compact.test.ts red, then green; a followed conversation recorded in the real app · Mutation: Chat.tsx 96.0% (337/351), Compact.tsx 96.9% (31/32), each survivor in the allowlist; Composer.tsx 100% (6/6)
+- [x] earlier messages · waits on box 1 · Closes: W1465, W1469
+  Evidence: chat.test.ts «older pages join without gaps» and «the messages of one line are never in two pages» red, then green · Mutation: in chat.ts and Chat.tsx, above
+- [x] formatted text and its links · waits on box 1 · Closes: W1472, W52
+  Evidence: markdown.test.ts red, then green; a link opened only over http · Mutation: Markdown.tsx 99.2% (247/249), each survivor in the allowlist
 
 ## Review findings
 
