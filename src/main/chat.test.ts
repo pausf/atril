@@ -54,7 +54,7 @@ describe('chat', () => {
     write(said('at the start'), ...Array.from({ length: 6 }, () => noise))
     expect(await read()).toEqual(['person at the start'])
     // One line longer than what is held is skipped, and what is before it still reads.
-    write(said('before'), L({ type: 'progress', data: 'x'.repeat(5 * 1024 * 1024) }), text('after'))
+    write(said('before'), L({ type: 'progress', data: 'x'.repeat(17 * 1024 * 1024) }), text('after'))
     const cut = ok(await chatPage('w1'))
     expect([cut.messages.map(brief), cut.more, await read(cut.cursor)]).toEqual([['agent after'], true, ['person before']])
     // Accents cut by a block's edge.
@@ -105,7 +105,7 @@ describe('chat', () => {
       said('while busy'),
       queued('from a peer', { origin: { kind: 'peer' } }),
       queued('meta', { isMeta: true }),
-      queued([{ type: 'text', text: 'not text' }]),
+      queued([{ type: 'text', text: 'in a block' }]),
       queued('a bash', { type: 'other' }),
       agent({ type: 'text', text: 'done' }),
       text('unfinished').trimEnd()
@@ -121,6 +121,7 @@ describe('chat', () => {
       'did Glob(z)',
       'person while busy',
       'person while busy',
+      'person in a block',
       'agent done'
     ])
     const { messages } = ok(await chatPage('w1'))
