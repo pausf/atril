@@ -9,6 +9,7 @@ export const SLOW = [
   'src/main/checkpoint.test.ts',
   'src/main/code.test.ts',
   'src/main/media.test.ts',
+  'src/main/open-project.test.ts',
   'scripts/cdp-record.test.ts',
   'scripts/check.test.ts',
   'scripts/land.test.ts',

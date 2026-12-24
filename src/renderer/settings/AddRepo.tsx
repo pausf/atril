@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import type { AddRepoResult, PathProblem, StateProblem } from '../../preload/api'
+import type { AddRepoResult, NearFolder, PathProblem, StateProblem } from '../../preload/api'
 import { type Failed, fixLabel, Problem, rejection } from '../components/Problem'
 import { useT } from '../ui'
 
@@ -15,11 +15,13 @@ interface Props {
   onAdded: (id: string) => void
   /** S33: repos.json is damaged; the caller shows it. */
   onProblem: (p: StateProblem) => void
+  /** W1548: folders to add with one press, those that hold what is typed. */
+  near?: NearFolder[]
   children?: ReactNode
 }
 
 /** A repo by its path or the folder picker, with its refusals: Settings and «Open project» (W1458). */
-export function AddRepo({ onAdded, onProblem, children }: Props) {
+export function AddRepo({ onAdded, onProblem, near = [], children }: Props) {
   const t = useT()
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -63,18 +65,18 @@ export function AddRepo({ onAdded, onProblem, children }: Props) {
   }
 
   // W444–W446: the window sends the text as typed; main decides what it is. An answer for text edited since is dropped.
-  const addTyped = async (): Promise<void> => {
+  const addTyped = async (path = text): Promise<void> => {
     const mine = ++ticket.current
     setError(null)
     setPathProblem(null)
     setFailed(null)
     try {
-      const r = await window.atril.repos.addPath(text)
+      const r = await window.atril.repos.addPath(path)
       if (mine !== ticket.current) return
       if ('what' in r) return setPathProblem(r)
       settle(r, r.path)
     } catch (e) {
-      if (mine === ticket.current) addFailed(e, () => void addTyped())
+      if (mine === ticket.current) addFailed(e, () => void addTyped(path))
     }
   }
 
@@ -83,6 +85,9 @@ export function AddRepo({ onAdded, onProblem, children }: Props) {
     if (!pending || !idValid) return
     settle(await window.atril.repos.addWithId(pending.path, pending.id), pending.path)
   }
+
+  const q = text.trim().toLowerCase()
+  const offered = near.filter((f) => f.path.toLowerCase().includes(q))
 
   return (
     <>
@@ -144,6 +149,18 @@ export function AddRepo({ onAdded, onProblem, children }: Props) {
           onFix={() => (pathProblem.fix === 'pick' ? void add() : void window.atril.installTool('git'))}
           detail={pathProblem.detail}
         />
+      )}
+      {offered.length > 0 && (
+        <ul className="open-list" aria-label={t('Folders beside your projects')}>
+          {offered.map((f) => (
+            <li key={f.path}>
+              <button type="button" onClick={() => void addTyped(f.path)}>
+                <span>{f.name}</span>
+                <small>{f.path}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <button type="button" className="pill add" onClick={() => void add()}>
         {t('＋ Add repo…')}

@@ -21,7 +21,8 @@ import { getLang, setLang, t } from './lang'
 import { resolveLang } from '../preload/i18n'
 import { readDocs, saveDoc } from './flow/document'
 import { FORGES, forgeSettings, type ForgeId } from './credentials/forge'
-import { cloneAndRegister, createRepo } from './forge/create'
+import { serveCreate } from './forge/create'
+import { serveOpenProject } from './open-project'
 import { createForgeGuards } from './forge/guards'
 import { listMrs } from './forge/mrs'
 import { createLenses } from './forge/lenses'
@@ -53,7 +54,7 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { createToJira } from './flow/tojira'
-import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
+import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
@@ -447,20 +448,8 @@ app.whenReady().then(async () => {
       : { error: t('The token is missing.') }
   )
   const guards = createForgeGuards()
-  ipcMain.handle('atril:forge:create', async (_e, req: Partial<CreateRepoRequest> | null, clone?: unknown) => {
-    if (!req || !isForge(req.forge) || typeof req.name !== 'string') return { error: t('Invalid repo name') }
-    const created = await createRepo(secretStore, {
-      forge: req.forge,
-      name: req.name,
-      description: typeof req.description === 'string' ? req.description : '',
-      public: req.public === true,
-      confirmPublic: req.confirmPublic === true
-    })
-    if ('error' in created) return created
-    guards.created(created.url)
-    if (typeof clone !== 'string' || !guards.cloneFolder(clone)) return created
-    return { ...created, ...(await cloneAndRegister(created, clone, run)) }
-  })
+  serveOpenProject(ipcMain, { run, store: secretStore, picked: guards.cloneFolder })
+  serveCreate(ipcMain, { run, store: secretStore, guards })
   ipcMain.handle('atril:forge:open', (_e, url: unknown) => {
     if (typeof url === 'string' && guards.openable(url)) return shell.openExternal(url)
   })

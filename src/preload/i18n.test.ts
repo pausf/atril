@@ -62,7 +62,7 @@ describe('i18n catalog', () => {
 
   it.skipIf(instrumented)('no bare jsx text or label skips t', () => {
     // W1306: what t() never sees — JSX text and label attributes written as plain strings. Names and sample inputs stay.
-    const KEEP = new Set(['Atril', 'Jira', 'Claude', 'Libretto', 'Worktree', 'In-place', 'tmux ·', 'https://gitlab.com', '.env', '~/code/my-repo', 'pnpm run dev'])
+    const KEEP = new Set(['Atril', 'Jira', 'Claude', 'Libretto', 'Worktree', 'In-place', 'tmux ·', 'https://gitlab.com', '.env', '~/code/my-repo', 'https://github.com/acme/shop', 'pnpm run dev'])
     const ATTRS = new Set(['placeholder', 'title', 'aria-label', 'alt', 'label'])
     const bare: string[] = []
     for (const [file, text] of source.filter(([f]) => f.endsWith('.tsx'))) {
