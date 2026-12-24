@@ -6370,6 +6370,37 @@ button.fx-bt {
   justify-content: space-between;
   gap: 12px;
 }
+.sk-idle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sk-idle p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.sk-idle ul {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  max-height: 148px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-idle li button {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.sk-idle li button:hover {
+  text-decoration: underline;
+}
 .skd-act {
   display: flex;
   gap: 8px;

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillCopied, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillTrashed, SkillUse } from '../../preload/api'
+import type { PluginCatalog, PluginCatalogResult, PluginFailure, PluginRequest, SkillCopied, SkillItem, SkillRef, SkillSet, SkillsList, SkillState, SkillTo, SkillTrashed, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { PluginProblem } from './PluginProblem'
 import { PluginRemoveDialog } from './PluginRemoveDialog'
-import { Phases, Said, Tabs, type View } from './Room'
+import { Idle, Phases, Said, Tabs, type View } from './Room'
 import { missingPlugins, Shop } from './Shop'
 import { fullName, SkillRow } from './SkillRow'
 import { dropDraft, SkillDetail } from './SkillDetail'
 import { SkillLeaveDialog } from './SkillLeaveDialog'
 import { SkillNewDialog } from './SkillNewDialog'
-import { SkillWriteDialog } from './SkillWriteDialog'
+import { SkillWriteDialog, type Change } from './SkillWriteDialog'
 
 type Kind = 'all' | SkillItem['kind']
 type Filter = 'all' | 'on' | 'off' | 'idle' | 'clash'
@@ -88,7 +88,7 @@ export function Skills() {
   const [leave, setLeave] = useState<(() => void) | null>(null)
   const repoNow = useRef<string | undefined>(undefined)
   repoNow.current = repo
-  const [pending, setPending] = useState<{ req: SkillSet; ref: SkillRef; file: string; key: string; value: string } | null>(null)
+  const [pending, setPending] = useState<{ run: () => void; changes: Change[] } | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   const search = useRef<HTMLInputElement>(null)
 
@@ -230,10 +230,8 @@ export function Skills() {
     return here && mine.some((i) => i.scope === 'local' && i.projectPath === here) ? 'local' : null
   }
   // K16: the first write of all asks; `consent` comes from Atril's state.
-  const ask = (req: SkillSet, ref: SkillRef, file: string | undefined, key: string, value: string): void => {
-    if (consent) void change(req, ref)
-    else setPending({ req, ref, file: file ?? '', key, value })
-  }
+  const allow = (run: () => void, changes: Change[]): void => (consent ? run() : setPending({ run, changes }))
+  const ask = (req: SkillSet, ref: SkillRef, file: string | undefined, key: string, value: string): void => allow(() => void change(req, ref), [{ file: file ?? '', key, value }])
   const setState = (i: SkillItem, state: SkillState): void =>
     ask({ origin: i.origin, name: i.name, repoId, state }, { origin: i.origin, name: i.name, kind: i.kind, repoId }, i.writesTo, `skillOverrides.${i.name}`, state)
   const setPlugin = (plugin: string, enabled: boolean, file?: string): void =>
@@ -302,6 +300,32 @@ export function Skills() {
     setAutoEdit(true)
     setOpen(r.list.items.find((i) => i.path === r.path) ?? null)
   }
+  /** K51/K52: all off in one go; «Deshacer» gives each the state it had. */
+  const turnOff = async (all: SkillItem[]): Promise<void> => {
+    const to = (state?: SkillState): SkillTo[] => all.map((i) => ({ origin: i.origin, name: i.name, state: state ?? i.state }))
+    setBusy(true)
+    setFail(null)
+    setSaid(null)
+    try {
+      const d = await window.atril.skills.setMany(repoId, to('off'))
+      say(all.length === 1 ? t('1 turned off.') : t('{n} turned off.', { n: all.length }), () => window.atril.skills.setMany(repoId, to()))
+      if (repoId === (repoNow.current || undefined)) setData(d)
+      search.current?.focus()
+    } catch (e) {
+      const first = all[0]!
+      setFail({ error: e instanceof Error ? e.message : String(e), ref: { origin: first.origin, name: first.name, kind: first.kind, repoId } })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const askOff = (all: SkillItem[]): void => {
+    const names = new Map<string, Set<string>>()
+    for (const i of all) names.set(i.writesTo ?? '', (names.get(i.writesTo ?? '') ?? new Set()).add(i.name))
+    allow(
+      () => void turnOff(all),
+      [...names].map(([file, { size }]) => ({ file, key: `skillOverrides: ${size === 1 ? t('1 skill') : t('{n} skills', { n: size })}`, value: 'off' }))
+    )
+  }
   const close = (): void => {
     setNote(null)
     setOpen(null)
@@ -318,6 +342,10 @@ export function Skills() {
   const order = (a: SkillItem, b: SkillItem): number => (sort === 'recent' && usage ? lastOf(b).localeCompare(lastOf(a)) : 0) || byName(a, b)
   const shown = items.filter((i) => matches(i, q) && pass[filter](i) && (kind === 'all' || i.kind === kind)).sort(order)
   const idle = items.filter(isIdle).length
+  // K52: what can go off without leaving Libretto short of a step the person installed on their own.
+  const spare = items
+    .filter((i) => isIdle(i) && (i.origin === 'personal' || i.origin === 'project') && (i.state === 'on' || i.state === 'name-only') && !i.lockedBy && !items.some((o) => o.origin === 'atril' && o.name === i.name))
+    .sort(byName)
   const active = items.filter(isActive)
   const tokens = Math.round(active.reduce((n, i) => n + i.name.length + (i.description ?? '').length + (i.whenToUse ?? '').length, 0) / 3.2)
   const repoName = repo ?? ''
@@ -552,6 +580,7 @@ export function Skills() {
           )}
         </div>
       )}
+      {view === 'have' && !narrowed && spare.length > 0 && <Idle items={spare} busy={busy} onOff={() => askOff(spare)} onOpen={show} />}
       {view === 'have' && data && (
           <div ref={list} onKeyDown={onArrows}>
             {fold('atril', of('atril'), {
@@ -666,9 +695,7 @@ export function Skills() {
       )}
       {pending && (
         <SkillWriteDialog
-          file={pending.file}
-          keyName={pending.key}
-          value={pending.value}
+          changes={pending.changes}
           onNo={() => setPending(null)}
           onYes={(never) => {
             const p = pending
@@ -677,7 +704,7 @@ export function Skills() {
               setConsent(true)
               void window.atril.ui.set({ skillsWriteOk: true })
             }
-            void change(p.req, p.ref)
+            p.run()
           }}
         />
       )}

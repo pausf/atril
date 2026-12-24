@@ -6,7 +6,7 @@ import type { SkillItem } from '../../preload/api'
 import { claudeDir } from '../paths'
 import { createSkill, readSkillFile, saveSkill } from './edit'
 import { listSkills } from './read'
-import { revealFile, setSkill } from './write'
+import { revealFile, setMany, setSkill } from './write'
 
 const made: string[] = []
 const tmp = (): string => {
@@ -483,6 +483,45 @@ describe('skills edit', () => {
     await createSkill({ origin: 'personal', name: 'primera' }, r, libretto)
     expect(existsSync(join(fresh, 'nuevo-claude/skills/primera/SKILL.md'))).toBe(true)
     expect(lstatSync(join(fresh, 'nuevo-claude/skills/primera')).isDirectory()).toBe(true)
+  })
+
+  it('many change in one write or none does', async () => {
+    const { claude, repo, libretto } = seed()
+    const mine = put(claude, 'settings.json', '{"model":"opus","skillOverrides":{"otra":"off","deploy":"off"}}')
+    const team = join(repo, '.claude/settings.local.json')
+    const many = (items: unknown) => setMany('shop-web', items as Parameters<typeof setMany>[1], repos(repo), libretto)
+    const three = [
+      { origin: 'personal', name: 'revisar-cambios', state: 'off' },
+      { origin: 'personal', name: 'deploy', state: 'on' },
+      { origin: 'project', name: 'probar', state: 'name-only' }
+    ]
+    const { items } = await many(three)
+    expect(find(items, 'personal', 'revisar-cambios')!.state).toBe('off')
+    expect(find(items, 'project', 'probar', 'command')!.state).toBe('name-only')
+    expect(JSON.parse(readFileSync(mine, 'utf8'))).toEqual({ model: 'opus', skillOverrides: { otra: 'off', deploy: 'on', 'revisar-cambios': 'off' } })
+    expect(JSON.parse(readFileSync(team, 'utf8'))).toEqual({ skillOverrides: { probar: 'name-only' } })
+    expect(readdirSync(claude).filter((f) => f.endsWith('.tmp'))).toEqual([])
+
+    // One bad item, one that something else fixes, a file that cannot be read: nothing moves anywhere.
+    const before = [readFileSync(mine, 'utf8'), readFileSync(team, 'utf8')]
+    const same = () => expect([readFileSync(mine, 'utf8'), readFileSync(team, 'utf8')]).toEqual(before)
+    const off = { origin: 'personal', name: 'sin-nombre', state: 'off' }
+    for (const bad of [{ ...off, state: 'roto' }, { ...off, origin: 'plugin' }, { ...off, origin: 'atril' }, { ...off, name: '' }, { plugin: 'estilo@acme', enabled: false }, null]) {
+      await expect(many([off, bad])).rejects.toThrow()
+      same()
+    }
+    for (const bad of [[], undefined, Array.from({ length: 1201 }, () => off)]) await expect(many(bad)).rejects.toThrow('Petición no válida')
+    same()
+    const shared = put(repo, '.claude/settings.json', '{"skillOverrides":{"sin-nombre":"on"}}')
+    await expect(many([{ origin: 'project', name: 'probar', state: 'on' }, off])).rejects.toThrow('.claude/settings.json')
+    same()
+    rmSync(shared)
+    writeFileSync(team, '[]')
+    before[1] = '[]'
+    await expect(many([off, { origin: 'project', name: 'probar', state: 'on' }])).rejects.toThrow('settings.local.json')
+    same()
+    rmSync(team)
+    expect(find((await many(Array.from({ length: 1200 }, () => off))).items, 'personal', 'sin-nombre')!.state).toBe('off')
   })
 })
 

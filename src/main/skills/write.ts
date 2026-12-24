@@ -1,6 +1,6 @@
 import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { SkillRef, SkillSet, SkillsList, SkillState } from '../../preload/api'
+import type { SkillRef, SkillSet, SkillsList, SkillState, SkillTo } from '../../preload/api'
 import { t } from '../lang'
 import { claudeDir } from '../paths'
 import { listSkills, readAll, repoDirOf, type RepoList } from './read'
@@ -41,39 +41,65 @@ export async function revealFile(ref: SkillRef, repos: () => Promise<RepoList>):
   return (await target(req, repos)).file
 }
 
-/** K13/K14: set one key in the one file that decides; every other byte of intent stays; answers the new list. */
-export async function setSkill(req: SkillSet, repos: () => Promise<RepoList>, libretto: string): Promise<SkillsList> {
-  if (!isObject(req)) throw new Error(t('Invalid request.'))
-  const tg = await target(req, repos)
-  let obj: Record<string, unknown> = {}
-  let text: string | null = null
+/** The JSON object in a settings file, `null` text when there is none; anything else is left alone. */
+async function readObject(file: string): Promise<{ text: string | null; obj: Record<string, unknown> }> {
+  let text: string
   try {
-    text = await readFile(tg.file, 'utf8')
+    text = await readFile(file, 'utf8')
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(t('I could not read {file}.', { file: tg.file }), { cause: e })
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(t('I could not read {file}.', { file }), { cause: e })
+    return { text: null, obj: {} }
   }
-  if (text !== null) {
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(text)
-    } catch {
-      parsed = undefined
-    }
-    if (!isObject(parsed)) throw new Error(t('{file} is not a JSON object: I leave it alone.', { file: tg.file }))
-    if (tg.section in parsed && !isObject(parsed[tg.section])) {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    parsed = undefined
+  }
+  if (!isObject(parsed)) throw new Error(t('{file} is not a JSON object: I leave it alone.', { file }))
+  return { text, obj: parsed }
+}
+
+/** K13/K14/K51: every target checked first, then each file written once; every other byte of intent stays. */
+async function write(targets: Target[], repoId: string | undefined, repos: () => Promise<RepoList>, libretto: string): Promise<SkillsList> {
+  const read = await readAll({ claude: claudeDir(), repoDir: targets[0]!.repoDir, libretto }, [])
+  const files = new Map<string, Awaited<ReturnType<typeof readObject>>>()
+  for (const tg of targets) {
+    const f = files.get(tg.file) ?? (await readObject(tg.file))
+    files.set(tg.file, f)
+    if (tg.section in f.obj && !isObject(f.obj[tg.section])) {
       throw new Error(t('{file} has {key} and it is not an object: I leave it alone.', { file: tg.file, key: tg.section }))
     }
-    obj = parsed
+    const lock = lockOf(read.settings, read.where, tg.section, tg.key, tg.index)
+    if (lock) throw new Error(t('{file} fixes it.', { file: lock }))
+    f.obj[tg.section] = { ...(f.obj[tg.section] as object | undefined), [tg.key]: tg.value }
   }
-  const read = await readAll({ claude: claudeDir(), repoDir: tg.repoDir, libretto }, [])
-  const lock = lockOf(read.settings, read.where, tg.section, tg.key, tg.index)
-  if (lock) throw new Error(t('{file} fixes it.', { file: lock }))
-  obj[tg.section] = { ...(obj[tg.section] as object | undefined), [tg.key]: tg.value }
-  // A settings file kept as a symlink (dotfiles) is written through, so the link survives the rename.
-  const file = text === null ? tg.file : await realpath(tg.file)
-  await mkdir(dirname(file), { recursive: true })
-  const tmp = `${file}.tmp`
-  await writeFile(tmp, JSON.stringify(obj, null, 2) + '\n')
-  await rename(tmp, file)
-  return listSkills(req.repoId, repos, libretto)
+  const ready: { tmp: string; file: string }[] = []
+  for (const [path, { text, obj }] of files) {
+    // A settings file kept as a symlink (dotfiles) is written through, so the link survives the rename.
+    const file = text === null ? path : await realpath(path)
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(`${file}.tmp`, JSON.stringify(obj, null, 2) + '\n')
+    ready.push({ tmp: `${file}.tmp`, file })
+  }
+  for (const { tmp, file } of ready) await rename(tmp, file)
+  return listSkills(repoId, repos, libretto)
+}
+
+/** K13/K14: set one key in the one file that decides; answers the new list. */
+export async function setSkill(req: SkillSet, repos: () => Promise<RepoList>, libretto: string): Promise<SkillsList> {
+  if (!isObject(req)) throw new Error(t('Invalid request.'))
+  return write([await target(req, repos)], req.repoId, repos, libretto)
+}
+
+/** K51: many at once, or none when one is refused. K9 reads 300 from each of the four folders. */
+export async function setMany(repoId: string | undefined, items: SkillTo[], repos: () => Promise<RepoList>, libretto: string): Promise<SkillsList> {
+  if (!Array.isArray(items) || items.length < 1 || items.length > 1200) throw new Error(t('Invalid request.'))
+  const list = repos()
+  const targets: Target[] = []
+  for (const i of items) {
+    if (!isObject(i) || 'plugin' in i) throw new Error(t('Invalid request.'))
+    targets.push(await target({ origin: i.origin, name: i.name, state: i.state, repoId }, () => list))
+  }
+  return write(targets, repoId, repos, libretto)
 }

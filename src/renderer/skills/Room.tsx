@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { SkillItem } from '../../preload/api'
 import { useT, type T } from '../ui'
+import { fullName } from './SkillRow'
 
 const DOWNLOAD = 'https://github.com/pausf/atril/releases'
 
@@ -100,5 +101,36 @@ export function Said({ text, onUndo, onGone }: { text: string; onUndo?: () => vo
         </button>
       )}
     </div>
+  )
+}
+
+/** K52: what can go off because nobody uses it, by name on a press. */
+export function Idle({ items, busy, onOff, onOpen }: { items: SkillItem[]; busy: boolean; onOff: () => void; onOpen: (i: SkillItem, el: HTMLButtonElement) => void }) {
+  const t = useT()
+  const [which, setWhich] = useState(false)
+  const n = items.length
+  return (
+    <section className="notice sk-idle" aria-label={t('What you do not use')}>
+      <p>
+        <b>{n === 1 ? t('There is 1 you do not use.') : t('There are {n} you do not use.', { n })}</b> {t('Even so, the agent reads their summary in every conversation.')}
+      </p>
+      <button type="button" className="btn" disabled={busy} onClick={onOff}>
+        {n === 1 ? t('Turn it off') : t('Turn them off')}
+      </button>
+      <button type="button" className="btn" aria-expanded={which} onClick={() => setWhich((w) => !w)}>
+        {t('See which')}
+      </button>
+      {which && (
+        <ul>
+          {items.map((i) => (
+            <li key={i.path}>
+              <button type="button" onClick={(e) => onOpen(i, e.currentTarget)}>
+                {fullName(i)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

@@ -1475,6 +1475,12 @@ export interface SkillItem {
 export type SkillSet =
   | { origin: SkillOrigin; name: string; repoId?: string; state: SkillState }
   | { plugin: string; enabled: boolean; repoId?: string }
+/** K51: one of many, never a plugin's. */
+export interface SkillTo {
+  origin: SkillOrigin
+  name: string
+  state: SkillState
+}
 /** K17: enough to recompute `writesTo` in main; the renderer never sends a path. */
 export interface SkillRef {
   origin: SkillOrigin
@@ -1560,6 +1566,8 @@ export interface SkillsApi {
   list(repoId?: string): Promise<SkillsList>
   /** K13/K14: writes one key in one settings file and answers the new list; rejects naming the file or the reason. */
   set(req: SkillSet): Promise<SkillsList>
+  /** K51: up to 1200 at once, each settings file written once; one refusal refuses all. */
+  setMany(repoId: string | undefined, items: SkillTo[]): Promise<SkillsList>
   /** K17: shows the item's `writesTo` in Finder (its folder when the file does not exist). */
   reveal(ref: SkillRef): Promise<void>
   /** K48: to the Mac's Trash; `untrash` with its `undo` puts back the last one. */

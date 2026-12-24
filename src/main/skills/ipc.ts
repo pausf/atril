@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { IpcMain, Shell } from 'electron'
-import type { PluginRequest, SkillCopy, SkillCreate, SkillFileRef, SkillRef, SkillSave, SkillSet } from '../../preload/api'
+import type { PluginRequest, SkillCopy, SkillCreate, SkillFileRef, SkillRef, SkillSave, SkillSet, SkillTo } from '../../preload/api'
 import { librettoDir } from '../agent'
 import type { Runner } from '../run'
 import { createSkill, readSkillFile, saveSkill } from './edit'
@@ -9,7 +9,7 @@ import { createPlugins } from './plugins'
 import { listSkills, type RepoList } from './read'
 import { createBin } from './trash'
 import { createUsage } from './usage'
-import { revealFile, setSkill } from './write'
+import { revealFile, setMany, setSkill } from './write'
 
 /** Every channel of the Skills screen. */
 export function registerSkills({ ipcMain, shell, run, repos }: { ipcMain: IpcMain; shell: Shell; run: Runner; repos: () => Promise<RepoList> }): void {
@@ -22,6 +22,7 @@ export function registerSkills({ ipcMain, shell, run, repos }: { ipcMain: IpcMai
   ipcMain.handle('atril:skills:list', (_e, repoId: unknown) => listSkills(id(repoId), repos, libretto))
   ipcMain.handle('atril:skills:usage', () => usage.read())
   ipcMain.handle('atril:skills:set', (_e, req: unknown) => setSkill(req as SkillSet, repos, libretto))
+  ipcMain.handle('atril:skills:setMany', (_e, repoId: unknown, items: unknown) => setMany(id(repoId), items as SkillTo[], repos, libretto))
   ipcMain.handle('atril:skills:read', (_e, req: unknown) => readSkillFile(req as SkillFileRef, repos, libretto))
   ipcMain.handle('atril:skills:save', (_e, req: unknown) => saveSkill(req as SkillSave, repos, libretto))
   ipcMain.handle('atril:skills:create', (_e, req: unknown) => createSkill(req as SkillCreate, repos, libretto))

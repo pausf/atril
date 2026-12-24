@@ -285,4 +285,92 @@ describe('skills room', () => {
     expect(read).toHaveBeenLastCalledWith({ path: mine.path, repoId: 'shop-web' })
     expect(within(s).getByRole('button', { name: '/uno-copia' })).toBeTruthy()
   })
+
+  it('what nobody uses goes off at once and comes back', async () => {
+    const at = { writesTo: '/h/settings.json' }
+    const items = [
+      item('usada', 'personal', at),
+      item('uno', 'personal', at),
+      item('dos', 'personal', { ...at, state: 'name-only' }),
+      item('tres', 'project', { writesTo: '/r/settings.local.json' }),
+      // None of these can go: off, only by hand, fixed, hidden, a plugin's, and one that Libretto also has.
+      item('apagada', 'personal', { ...at, state: 'off' }),
+      item('a-mano', 'personal', { ...at, state: 'user-invocable-only' }),
+      item('fija', 'personal', { ...at, lockedBy: '/etc/managed.json' }),
+      item('tapada', 'project', { shadowedBy: 'personal' }),
+      item('changelog', 'plugin', { plugin: 'release@acme' }),
+      item('write-plan', 'personal', at),
+      ...libretto
+    ]
+    const names = ['uno', 'dos', 'tres']
+    const off = { items: items.map((i) => (names.includes(i.name) ? { ...i, state: 'off' as const } : i)), warnings: [] }
+    const setMany = vi.fn(async (_repo: string | undefined, to: { state: string }[]): Promise<SkillsList> => (to.every((x) => x.state === 'off') ? off : { items, warnings: [] }))
+    const usage = vi.fn(async () => ({ usage: { usada: { last: '2026-12-24', days: [1] } } }))
+    const { api, user, s } = await room(items, { setMany, usage })
+    const top = () => within(s).queryByRole('region', { name: 'Lo que no usas' })
+    await waitFor(() => expect(top()).toBeTruthy())
+    expect(top()!.textContent).toContain('Hay 3 que no usas. Aun así, el agente lee su resumen en cada conversación.')
+
+    // Which ones, each opening its detail.
+    const which = within(top()!).getByRole('button', { name: 'Ver cuáles' })
+    expect(which.getAttribute('aria-expanded')).toBe('false')
+    await user.click(which)
+    expect(which.getAttribute('aria-expanded')).toBe('true')
+    expect(within(within(top()!).getByRole('list')).getAllByRole('button').map((b) => b.textContent)).toEqual(['/dos', '/tres', '/uno'])
+    await user.click(within(top()!).getByRole('button', { name: '/dos' }))
+    expect(screen.getByRole('complementary', { name: '/dos' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(within(top()!).getByRole('button', { name: '/dos' }))
+    await user.click(which)
+    expect(within(top()!).queryByRole('list')).toBeNull()
+
+    // A narrowed list says nothing of it.
+    await user.click(within(s).getByRole('button', { name: 'Comandos' }))
+    expect(top()).toBeNull()
+    await user.click(within(s).getByRole('button', { name: 'Todo' }))
+
+    // The first write names each file once and how many go in it.
+    await user.click(within(top()!).getByRole('button', { name: 'Apagarlas' }))
+    const dlg = () => screen.getByRole('dialog', { name: 'Atril va a cambiar tus ajustes de Claude Code' })
+    expect([...dlg().querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['/h/settings.json', 'skillOverrides: 2 skills', 'off', '/r/settings.local.json', 'skillOverrides: 1 skill', 'off'])
+    await user.click(within(dlg()).getByRole('button', { name: 'Cancelar' }))
+    expect(setMany).not.toHaveBeenCalled()
+    await user.click(within(top()!).getByRole('button', { name: 'Apagarlas' }))
+    await user.click(within(dlg()).getByRole('checkbox'))
+    await user.click(within(dlg()).getByRole('button', { name: 'Cambiar' }))
+    expect(api.ui.set).toHaveBeenCalledWith({ skillsWriteOk: true })
+    expect(setMany).toHaveBeenLastCalledWith('shop-web', [
+      { origin: 'personal', name: 'dos', state: 'off' },
+      { origin: 'project', name: 'tres', state: 'off' },
+      { origin: 'personal', name: 'uno', state: 'off' }
+    ])
+    await within(s).findByText('3 apagadas.')
+    expect(top()).toBeNull()
+    expect(document.activeElement).toBe(within(s).getByRole('searchbox'))
+    await user.click(within(s).getByRole('button', { name: 'Deshacer' }))
+    expect(setMany).toHaveBeenLastCalledWith('shop-web', [
+      { origin: 'personal', name: 'dos', state: 'name-only' },
+      { origin: 'project', name: 'tres', state: 'on' },
+      { origin: 'personal', name: 'uno', state: 'on' }
+    ])
+    await waitFor(() => expect(top()).toBeTruthy())
+
+    // Allowed once: no more questions; a refusal is said like any other.
+    setMany.mockRejectedValueOnce(new Error('settings.json no es un objeto JSON'))
+    await user.click(within(top()!).getByRole('button', { name: 'Apagarlas' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((await screen.findByText('No he podido cambiar tus ajustes de Claude Code.')).closest('[role="alert"]')!.textContent).toContain('no es un objeto JSON')
+
+    // One alone, and none while the usage has not answered.
+    cleanup()
+    const one = await room([item('uno', 'personal', at)], { setMany: vi.fn(async () => ({ items: [item('uno', 'personal', { ...at, state: 'off' })], warnings: [] })), usage: vi.fn(async () => ({ usage: {} })) })
+    const box = await within(one.s).findByRole('region', { name: 'Lo que no usas' })
+    expect(box.textContent).toContain('Hay 1 que no usas.')
+    await one.user.click(within(box).getByRole('button', { name: 'Apagarla' }))
+    await one.user.click(within(dlg()).getByRole('button', { name: 'Cambiar' }))
+    await within(one.s).findByText('1 apagada.')
+    cleanup()
+    const mute = await room([item('uno', 'personal', at)], { usage: vi.fn(async () => ({ error: 'x' })) })
+    expect(within(mute.s).queryByRole('region', { name: 'Lo que no usas' })).toBeNull()
+  })
 })
