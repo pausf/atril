@@ -27,8 +27,17 @@ them, see and pause what they watch, and turn a finding into a task.
 - What it gives: agents with their routines; send a message (`clientMessageId`, so a retry never doubles it) and read its
   delivery until it ends; pending questions and approvals, and their answers; create, change, pause, run and delete
   routines; create an agent; model and instructions.
-- **Watching** (pods, Datadog) is a routine, at most every 3 minutes, whose instruction ends in «if something is wrong, ask
-  me what to do»: a question shows up in `pending`, which is what Atril polls and turns into an aviso with «Create task».
+- **Watching costs nothing until something changes.** Asked: «para que no gaste muchos tokens […] ¿Está todo el rato
+  preguntando?». A routine on a schedule wakes the model every time (every 15 minutes is 96 runs a day), so it is not used
+  to watch. Atril looks with fixed read-only commands (`kubectl get` on the chosen context and namespace; Datadog's
+  monitors through its API with a read-only key kept in main), compares with the last look, and only on a change runs the
+  bot's routine with what changed as payload (at most 4,000 characters, which OpenBot marks as data, not instructions).
+  - The routine is kept paused, so only Atril starts it: OpenBot runs a paused routine when asked through this API.
+  - The same problem wakes the bot once, not on every look; a wait between wakes and a daily cap, both changeable.
+  - «Only tell me» needs no bot at all: the aviso comes from the change itself.
+  - It looks only while Atril is open. Datadog keeps watching by itself, so on opening Atril reads what is still alerting.
+  - The routine's instruction ends in «ask me what to do»: a question shows up in `pending`, which Atril turns into an
+    aviso with «Create task».
 - An approval shows its whole command and folder before «Allow». The 403 for owner-only ones, secrets and browser
   takeovers say «Answer it in OpenBot».
 - Every message and every routine run spends the plan of that agent's provider: said beside the box and on the routine.
