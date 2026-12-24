@@ -22,12 +22,13 @@ const spent = (week: number | null, hours: number | null): UsageResult =>
   ({ fiveHour: hours === null ? null : { pct: hours, resetsAt: null }, sevenDay: week === null ? null : { pct: week, resetsAt: null } }) as UsageResult
 
 function set() {
-  const s = { now: 1_000_000, usage: spent(10, 10), limit: 50, states: {} as Record<string, AgentState | 'silent' | 'shell' | null>, fails: [] as string[] }
+  const s = { now: 1_000_000, usage: spent(10, 10), limit: 50, states: {} as Record<string, AgentState | 'silent' | 'shell' | null>, fails: [] as string[], looking: async (): Promise<unknown> => undefined }
   const opened: LineTask[] = []
   const told: { name: string; lines: string[] }[] = []
   const changed = vi.fn()
   const line = createLine({
     repos: async () => ['shop', 'api'],
+    badBranch: async (b) => (b.includes(' ') ? `«${b}» no vale` : undefined),
     open: async (x) => {
       opened.push(x)
       if (s.fails.includes(x.branch)) return { error: 'La rama está en uso' }
@@ -35,7 +36,7 @@ function set() {
       s.states[`ws-${x.branch}`] ??= 'working'
       return { id: `ws-${x.branch}` }
     },
-    stateOf: async (id) => s.states[id] ?? null,
+    stateOf: async (id) => (await s.looking(), s.states[id] ?? null),
     usage: () => s.usage,
     limit: async () => s.limit,
     tell: (r) => void told.push(r),
@@ -60,6 +61,8 @@ it('a task in line is kept only when it is whole', async () => {
   expect(await Promise.all([null, 7, {}, draft('a', { text: ' ' }), draft('a', { text: 'x'.repeat(2001) }), draft('a', { text: 'a\0b' })].map(line.add))).toEqual(Array(6).fill(text))
   expect(await Promise.all([draft('a', { repoId: 'other' }), draft('a', { repoId: undefined })].map(line.add))).toEqual(Array(2).fill({ error: 'Elige uno de tus proyectos.' }))
   expect(await Promise.all([draft(' '), draft('x'.repeat(201)), draft('a', { branch: 7 })].map(line.add))).toEqual(Array(3).fill({ error: 'Ponle una rama.' }))
+  // The name git would refuse at its turn, at night, is refused now.
+  expect(await line.add(draft('mi rama'))).toEqual({ error: '«mi rama» no vale' })
   expect([(await line.get()).tasks, changed.mock.calls]).toEqual([[], []])
 
   // Only its own fields, and of those only what Atril knows.
@@ -155,6 +158,19 @@ it('the next begins when the one before stops working', async () => {
   expect((await next.line.get()).tasks.filter((x) => x.branch === 'g').length).toBeLessThanOrEqual(1)
   await press()
 
+  // Taken out, or moved, while it looked at the others.
+  process.env['ATRIL_HOME'] = tmp()
+  const late = set()
+  await late.add('p', 'q', 'r')
+  await late.press()
+  late.s.states = {}
+  const id = async (b: string): Promise<string> => (await late.line.get()).tasks.find((x) => x.branch === b)!.id
+  const q = await id('q')
+  late.s.looking = () => late.line.remove(q)
+  await late.line.tick()
+  expect(late.opened.map((x) => x.branch)).toEqual(['p', 'r'])
+  process.env['ATRIL_HOME'] = home
+
   // The newest 50 of those that had their turn.
   const old = Array.from({ length: 50 }, (_, i) => ({ id: `o${i}`, ...draft(`o${i}`), at: i + 1 }))
   writeFileSync(join(home, 'line.json'), JSON.stringify({ tasks: old }))
@@ -214,7 +230,11 @@ it('the line stops at the limit', async () => {
     await press()
     expect([(await line.get()).why, (await line.get()).on, opened.length]).toEqual(['No puedo leer cuánto llevas gastado, así que de momento espera.', true, 0])
   }
-  s.usage = spent(49, 89)
+  // Numbers of half an hour ago are as good as none: it can be a night of tasks.
+  s.usage = { ...spent(10, 10), stale: { since: s.now - 30 * MIN - 1 } } as UsageResult
+  await line.tick()
+  expect([(await line.get()).why, opened.length]).toEqual(['No puedo leer cuánto llevas gastado, así que de momento espera.', 0])
+  s.usage = { ...spent(49, 89), stale: { since: s.now - 30 * MIN } } as UsageResult
   await line.tick()
   expect([opened.length, (await line.get()).why]).toEqual([1, undefined])
   // It is looked at when a task is about to open, not while one works.
@@ -246,6 +266,12 @@ it('the end of the line is told once', async () => {
   await line.tick()
   await line.tick()
   expect([told, (await line.get()).on]).toEqual([[{ id: 'line', name: 'La fila ha terminado', lines: ['Ha abierto 2 tareas.', 'Una no se ha podido abrir.'] }], false])
+  // Stopped by the person while it looked: nothing to tell.
+  line.turn(true)
+  s.looking = async () => line.turn(false)
+  await line.tick()
+  s.looking = async () => undefined
+  expect([told.length, (await line.get()).why]).toEqual([1, undefined])
   // Counted from the press.
   await add('d', 'e', 'f')
   await press()

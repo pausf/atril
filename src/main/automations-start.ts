@@ -11,7 +11,7 @@ import { createLine, serveLine } from './line'
 import type { Runner } from './run'
 import { agentState, stateDir } from './status'
 import { readUi } from './ui'
-import { listWorkspacesOrNone, openWorktree, readRecords } from './workspaces'
+import { branchProblem, listWorkspacesOrNone, openWorktree, readRecords } from './workspaces'
 
 /** AU6: today's code each time, so a branch of its own each time. */
 export function branchOf(name: string, now: number): string {
@@ -97,6 +97,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   serveAutomations(ipc, autos)
   const line = createLine({
     repos: async () => (await readRepos()).map((r) => r.id),
+    badBranch: async (branch) => (await branchProblem(branch, run))?.error,
     open: async ({ text, repoId, branch, model, effort, auto }) => {
       const r = await openWorktree({ repoId, branch, agent: 'claude', worktree: true, task: text, ...(model && { model }), ...(effort && { effort }), ...(auto && { auto }) }, run)
       return 'error' in r ? { error: r.error } : { id: r.workspace.id }

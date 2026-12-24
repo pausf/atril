@@ -6,6 +6,12 @@ import { branchOf, lineState, promptOf, startAutomations } from './automations-s
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { dropPanes } from './tmux'
+import { openWorktree } from './workspaces'
+
+vi.mock('./workspaces', async (original) => {
+  const real = await original<typeof import('./workspaces')>()
+  return { ...real, openWorktree: vi.fn(real.openWorktree) }
+})
 
 let home: string
 beforeEach(() => {
@@ -40,6 +46,7 @@ it('each automation reaches its check or its work', async () => {
   const run: Runner = async (cmd, args) => {
     calls.push([cmd, ...args])
     if (args.includes('remote')) return { code: 0, stdout: `origin\tgit@github.com:acme/${args[1] === shop ? 'shop' : 'api'}.git (fetch)\n`, stderr: '' }
+    if (args.at(-1) === 'feat/bad') return { code: 128, stdout: '', stderr: "fatal: 'feat/bad' is not a valid branch name" }
     return { code: args.includes('check-ref-format') || args.includes('log') ? 0 : 1, stdout: '', stderr: '' }
   }
   const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
@@ -86,10 +93,13 @@ it('each automation reaches its check or its work', async () => {
 
   // The line opens what was left in it, by its own branch, and counts it against the same week.
   const line = (name: string, ...a: unknown[]): Promise<unknown> => handlers[`atril:line:${name}`]!({}, ...a)
-  await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/line' })
+  expect(await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/bad' })).toEqual({ error: '«feat/bad» no es un nombre de rama válido' })
+  await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/line', model: 'opus', effort: 'high', auto: true })
   expect(line('turn', true)).toBe(true)
   await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: false, tasks: [{ branch: 'feat/line', at: expect.any(Number), error: expect.any(String) }] }))
   expect(calls.filter((c) => c.includes('check-ref-format')).at(-1)!.at(-1)).toBe('feat/line')
+  // As the dialog would start it, but never in the person's own copy.
+  expect(openWorktree).toHaveBeenLastCalledWith({ repoId: 'shop', branch: 'feat/line', agent: 'claude', worktree: true, task: 'Haz algo', model: 'opus', effort: 'high', auto: true }, run)
   expect(told.pop()!.name).toBe('La fila ha terminado')
 
   // An event of its repo, and of no other; the rest of what a listing says is not one.

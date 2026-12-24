@@ -43,7 +43,7 @@ it('a task is left in line and the line started', async () => {
   await user.selectOptions(await form().findByLabelText('Repo'), 'shop')
   await user.type(form().getByLabelText('Rama'), 'feat/x')
   expect(leave()).toHaveProperty('disabled', true)
-  await user.type(form().getByRole('textbox', { name: /^¿Qué hay que hacer/ }), 'Haz algo')
+  await user.type(form().getByLabelText('¿Qué hay que hacer? (opcional)'), 'Haz algo')
   await user.click(form().getByRole('radio', { name: 'Automático' }))
   line.add.mockResolvedValueOnce({ error: 'Ya hay 50 tareas en la fila.' })
   await user.click(leave())
@@ -56,6 +56,12 @@ it('a task is left in line and the line started', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(line.add).toHaveBeenLastCalledWith({ text: 'Haz algo', repoId: 'shop', branch: 'feat/x', model: 'default', effort: 'default', auto: true })
   expect(window.atril.workspaces.open).not.toHaveBeenCalled()
+
+  // The sidebar's lets the text be left out; that of Tareas does not, and offers it too.
+  await user.click(screen.getByRole('button', { name: 'Tareas' }))
+  await user.click(within(document.querySelector<HTMLElement>('.shead, .tasks-screen')!).getByRole('button', { name: 'Nueva tarea' }))
+  expect([form().getByLabelText('¿Qué hay que hacer?') !== null, leave().textContent]).toEqual([true, 'Dejar en fila'])
+  await user.click(form().getByRole('button', { name: 'Cancelar' }))
 
   // The tab, empty: nothing to start.
   await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
@@ -70,7 +76,7 @@ it('a task is left in line and the line started', async () => {
   await show({ tasks: [task('a', { auto: true }), task('b'), task('c', { at: 2, workspaceId: 'w1' }), task('d', { at: 1, error: 'La rama está en uso' }), task('e', { at: 1, workspaceId: 'gone' })] })
   const rows = (name: string): string[] => within(area.getByRole('list', { name })).getAllByRole('listitem').map((r) => r.textContent!)
   expect(rows('Esperan')).toEqual([expect.stringMatching(/^1Haz ashopfeat\/aAutomático/), expect.stringMatching(/^2Haz bshopfeat\/bManual/)])
-  expect(rows('Ya les ha tocado')).toEqual([expect.stringMatching(/^·Haz c.*Abrir$/), expect.stringMatching(/^!Haz d.*La rama está en uso/), expect.stringMatching(/^·Haz e.*Su trabajo está cerrado$/)])
+  expect(rows('Ya les ha tocado')).toEqual([expect.stringMatching(/^·Haz c.*te necesita.*Abrir$/), expect.stringMatching(/^!Haz d.*La rama está en uso/), expect.stringMatching(/^·Haz e.*Su trabajo está cerrado$/)])
   const press = (name: string): Promise<void> => user.click(area.getByRole('button', { name }))
   expect(['Subir «Haz a»', 'Bajar «Haz a»', 'Subir «Haz b»', 'Bajar «Haz b»'].map((name) => (area.getByRole('button', { name }) as HTMLButtonElement).disabled)).toEqual([true, false, false, true])
   await press('Bajar «Haz a»')

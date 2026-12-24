@@ -12,6 +12,8 @@ const MAX_WAITING = 50
 const KEEP = 50
 const TICK_MS = 30_000
 const SILENT_MS = 5 * 60_000
+/** Kept numbers older than this say nothing of now. */
+const STALE_MS = 30 * 60_000
 /** AU14: percent of the plan's 5 hours. */
 export const HOURS_LIMIT = 90
 
@@ -33,6 +35,8 @@ export function taskOf(raw: unknown, repos: readonly string[]): LineDraft | { er
 
 interface Deps {
   repos: () => Promise<string[]>
+  /** What git has against that name. */
+  badBranch: (branch: string) => Promise<string | undefined>
   open: (task: LineTask) => Promise<{ id: string } | { error: string }>
   /** What that work's agent does; `silent` before its first sign, `shell` with only its own shell alive for long, null when the work is gone. */
   stateOf: (workspaceId: string) => Promise<AgentState | 'silent' | 'shell' | null>
@@ -44,7 +48,7 @@ interface Deps {
   now?: () => number
 }
 
-export function createLine({ repos, open, stateOf, usage, limit, tell, changed, now = Date.now }: Deps) {
+export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell, changed, now = Date.now }: Deps) {
   let aside: string | undefined
   let tasks: Promise<LineTask[]> | undefined
   let queue: Promise<unknown> = Promise.resolve()
@@ -112,8 +116,9 @@ export function createLine({ repos, open, stateOf, usage, limit, tell, changed, 
   /** AU14: what stops it now, `null` for a use nobody can read. */
   async function spent(): Promise<string | null | undefined> {
     const u = usage()
-    const week = 'error' in u ? null : (u.sevenDay?.pct ?? null)
-    const hours = 'error' in u ? null : (u.fiveHour?.pct ?? null)
+    if ('error' in u || (u.stale && now() - u.stale.since > STALE_MS)) return null
+    const week = u.sevenDay?.pct ?? null
+    const hours = u.fiveHour?.pct ?? null
     if (week === null || hours === null) return null
     const max = await limit()
     if (week >= max) return t('{n} % of your week is spent and the limit is {limit} %.', { n: week, limit: max })
@@ -129,19 +134,20 @@ export function createLine({ repos, open, stateOf, usage, limit, tell, changed, 
 
   async function step(): Promise<void> {
     if (!on) return
-    const all = await read()
-    if ((await Promise.all(all.filter((x) => x.workspaceId).map(busy))).some(Boolean)) return
-    const first = all.find((x) => !x.at)
-    if (!first) return end()
+    if ((await Promise.all((await read()).filter((x) => x.workspaceId).map(busy))).some(Boolean)) return
     const stop = await spent()
+    // The person may have stopped it, or changed what waits, while it looked.
+    await queue
+    const first = (await read()).find((x) => !x.at)
+    if (!on) return
+    if (!first) return end()
     if (stop) return end(stop)
     const waits = stop === null ? t('I cannot read how much you have spent, so for now it waits.') : undefined
     if (why !== waits) {
       why = waits
       changed()
     }
-    // Stopped while it looked.
-    if (stop === null || !on) return
+    if (stop === null) return
     const r = await open(first).catch((err: unknown) => ({ error: err instanceof Error ? err.message : String(err) }))
     if ('id' in r) opened++
     else missed++
@@ -161,6 +167,8 @@ export function createLine({ repos, open, stateOf, usage, limit, tell, changed, 
     add: async (raw: unknown): Promise<LineResult> => {
       const d = taskOf(raw, await repos())
       if ('error' in d) return d
+      const bad = await badBranch(d.branch)
+      if (bad) return { error: bad }
       return change((all) => {
         const waiting = all.filter((x) => !x.at)
         if (waiting.length >= MAX_WAITING) return { error: t('There are already {n} tasks in line.', { n: MAX_WAITING }) }

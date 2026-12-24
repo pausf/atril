@@ -1889,3 +1889,33 @@ Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind�
 Class: nit · rare · sticks
 A tool that does not run was read as its answer being no. Ask first whether it ran.
 Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · sometimes · sticks
+The plan's use comes with a mark when it is kept from an earlier reading, and the line did not look at it: with the session expired it would have gone on all night with old numbers. Who spends with nobody looking asks how old a number is.
+Check: src/main/line.test.ts «the line stops at the limit»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · sometimes · sticks
+A branch name that git refuses was taken when it was written and failed at its turn, hours later. What is left for later is checked with everything that can be checked now.
+Check: src/main/line.test.ts «a task in line is kept only when it is whole»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · always · sticks
+The proof of «always in a worktree» only saw that something failed. The piece that joins two tested halves needs its own case, with what it passes on.
+Check: src/main/automations-start.test.ts «each automation reaches its check or its work»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · rare · sticks
+The task to open was chosen before two waits and opened after them, though the person had taken it out. Choose after the last wait.
+Check: src/main/line.test.ts «the next begins when the one before stops working»
+
+## 2026-12-24 · night-queue · 6→7
+Class: nit · rare · sticks
+The same waits let a line that the person had just stopped say that it had stopped by itself.
+Check: src/main/line.test.ts «the end of the line is told once»
+
+## 2026-12-24 · night-queue · 6→7
+Class: nit · always · sticks
+A test matched the row's name and its button and skipped what was between them, the state. A pattern with `.*` names what it jumps over.
+Check: src/renderer/automations/line.test.tsx «a task is left in line and the line started»
