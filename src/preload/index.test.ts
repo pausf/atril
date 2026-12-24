@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { AtrilApi } from './api'
 
-const { exposed, invoke } = vi.hoisted(() => ({ exposed: {} as Record<string, unknown>, invoke: vi.fn(async () => undefined) }))
+const { exposed, invoke, ...bus } = vi.hoisted(() => ({ exposed: {} as Record<string, unknown>, invoke: vi.fn(async () => undefined), on: vi.fn(), send: vi.fn(), removeListener: vi.fn() }))
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (name: string, api: unknown) => void (exposed[name] = api) },
-  ipcRenderer: { invoke, on: vi.fn(), send: vi.fn(), sendSync: vi.fn(), removeListener: vi.fn() },
+  ipcRenderer: { invoke, ...bus, sendSync: vi.fn() },
   webUtils: {}
 }))
 
@@ -25,4 +25,22 @@ it('splitting a task asks main for the proposal, and to create what was approved
   expect(invoke.mock.lastCall).toEqual(['atril:split:propose', 'WEB-1'])
   await atril().split.create('WEB-1', ['a'], [{ title: 't', criteria: [0] }])
   expect(invoke.mock.lastCall).toEqual(['atril:split:create', 'WEB-1', ['a'], [{ title: 't', criteria: [0] }]])
+})
+
+it('the conversation crosses with its work, and stops being heard', async () => {
+  const { chat } = atril()
+  chat.follow('aaaaaaa1')
+  expect(bus.send.mock.lastCall).toEqual(['atril:chat:follow', 'aaaaaaa1'])
+  await chat.page('aaaaaaa1', 'c1')
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:page', 'aaaaaaa1', 'c1'])
+  await chat.open('https://e.co')
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:open', 'https://e.co'])
+  const heard = vi.fn()
+  const off = chat.onNews(heard)
+  const [channel, listener] = bus.on.mock.lastCall!
+  expect(channel).toBe('atril:chat:news')
+  listener({}, 'aaaaaaa1', { messages: [] })
+  expect(heard.mock.calls).toEqual([['aaaaaaa1', { messages: [] }]])
+  off()
+  expect(bus.removeListener.mock.lastCall).toEqual(['atril:chat:news', listener])
 })

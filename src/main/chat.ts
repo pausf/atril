@@ -33,7 +33,7 @@ const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
 
 /** Lines Claude Code writes as the person's that nobody typed. */
 const NOT_SAID = /^\s*(\[Request interrupted by user|<(task-notification|local-command|bash-|command-))/
-const tag = (text: string, name: string): string => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]?.trim() ?? ''
+const tag = (text: string, name: string): string => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]!.trim() ?? ''
 
 function person(text: string): Part[] {
   if (/^\s*<command-(name|message)>/.test(text)) {
@@ -91,6 +91,8 @@ function messagesOf(entries: Entry[], failed: Set<string>): { placed: Placed[]; 
     e.parts.forEach((p, i) => {
       if (p.kind === 'failed') return void bad.add(p.tool)
       const last = placed.at(-1)
+      const echo = queued
+      queued = null
       const base = { id: `${e.id}:${i}`, at: e.at }
       const add = (message: ChatMessage): void => void placed.push({ message, from: e.from, to: e.from })
       if (p.kind === 'use') {
@@ -101,10 +103,10 @@ function messagesOf(entries: Entry[], failed: Set<string>): { placed: Placed[]; 
           last.to = e.from
         } else add({ ...base, kind: 'did', steps: [step] })
       } else if (p.kind === 'person') {
-        if (last && queued === p.text && !p.queued) last.to = e.from
+        if (p.queued) queued = p.text
+        if (last && echo === p.text && !p.queued) last.to = e.from
         else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }) })
       } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
-      queued = p.kind === 'person' && p.queued ? p.text : null
     })
   }
   for (const id of bad) {
@@ -124,25 +126,25 @@ interface Cursor {
 function cursorOf(raw: string, ino: number, size: number): Cursor | null {
   try {
     const c = obj(JSON.parse(raw))
-    const at = c['at']
-    if (c['ino'] !== ino || typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at > size) return null
+    const at = c['at'] as number
+    if (c['ino'] !== ino || !Number.isInteger(at) || at < 0 || at > size) return null
     return { ino, at, failed: Array.isArray(c['failed']) ? c['failed'].filter((f) => typeof f === 'string') : [] }
   } catch {
     return null
   }
 }
 
-/** Reads whole lines backwards from `end`; `cut` drops what follows the last line break first. `each` stops it by answering true. */
-async function backwards(fh: FileHandle, end: number, cut: boolean, each: (lines: { text: string; from: number }[]) => boolean): Promise<void> {
+/** Reads whole lines backwards from `end`; what follows the last line break before it is dropped first. `each` stops it by answering true. */
+async function backwards(fh: FileHandle, end: number, each: (lines: { text: string; from: number }[]) => boolean): Promise<void> {
   let pos = end
   let tail: Buffer = Buffer.alloc(0)
-  let skip = cut
+  let skip = true
   while (pos > 0) {
     const from = Math.max(0, pos - BLOCK)
     const block = Buffer.alloc(pos - from)
     await fh.read(block, 0, block.length, from)
     pos = from
-    const whole = skip ? block.subarray(0, block.lastIndexOf(10) + 1) : Buffer.concat([block, tail])
+    const whole: Buffer = skip ? block.subarray(0, block.lastIndexOf(10) + 1) : Buffer.concat([block, tail])
     if (skip && whole.length === 0) continue
     skip = false
     // The last byte ends the last line; a line starts after any other break.
@@ -208,7 +210,7 @@ async function readPage(file: string, raw?: string): Promise<Read> {
     let start: number | null = null
     let next: number | null = null
     let known = false
-    await backwards(fh, end, cursor === null, (block) => {
+    await backwards(fh, end, (block) => {
       const last = block.at(-1)!
       next ??= last.from + Buffer.byteLength(last.text) + 1
       const older = entriesOf(block)
@@ -271,7 +273,7 @@ const KEPT = 300
 export function followChat(id: string, emit: (news: ChatNews) => void, every = POLL_MS): () => void {
   let stopped = false
   let timer: NodeJS.Timeout | undefined
-  let on: { file: string; ino: number; next: number; entries: Entry[]; sent: Map<string, string> } | null = null
+  let on: { ino: number; next: number; entries: Entry[]; sent: Map<string, string> } | null = null
   /** The last page sent with nothing to follow, so it is not sent again every second. */
   let idle = ''
   const send = (news: ChatNews): void => {
@@ -289,17 +291,17 @@ export function followChat(id: string, emit: (news: ChatNews) => void, every = P
     const it = await newest(id)
     if (!it) return rest(EMPTY)
     if ('missing' in it) return rest({ unreadable: it.missing })
-    const more = on && on.file === it.file && on.ino === it.ino ? await readNew(it.file, on.next) : null
+    const more = on && on.ino === it.ino ? await readNew(it.file, on.next) : null
     if (!on || !more) {
       const { page, entries, next, ino } = await readPage(it.file)
       if ('unreadable' in page) return rest(page)
-      on = { file: it.file, ino, next, entries, sent: new Map(page.messages.map((m) => [m.id, mark(m)])) }
+      on = { ino, next, entries, sent: new Map(page.messages.map((m) => [m.id, mark(m)])) }
       idle = ''
       return send({ page })
     }
     if (more.text === '') return
     let from = on.next
-    const lines = more.text.split('\n').slice(0, -1).map((text) => {
+    const lines = more.text.split('\n').map((text) => {
       const line = { text, from }
       from += Buffer.byteLength(text) + 1
       return line
