@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, ChatNews, ChatPage } from '../preload/api'
@@ -68,6 +68,12 @@ describe('chat', () => {
     utimesSync(old, 1000, 1000)
     name(file, old, join(home, 'gone.jsonl'))
     expect(await read()).toEqual(['agent newer'])
+    // Written at the same moment: the last one listed.
+    utimesSync(file, 1000, 1000)
+    name(file, old)
+    expect(await read()).toEqual(['agent older'])
+    name(old, file)
+    expect(await read()).toEqual(['agent newer'])
 
     // Nothing named, or an unknown work.
     const none = { messages: [], more: false, cursor: '' }
@@ -128,18 +134,83 @@ describe('chat', () => {
     expect(messages.every((m) => m.at === at)).toBe(true)
   })
 
+  it('a field of another type gives nothing', async () => {
+    write(
+      said('first'),
+      agent(use('a', 'Bash', { command: ' ls  -l ' }), use('b', 'Read', {}), { type: 'text', text: 5 }, { type: 'other', text: 'no' }, use('c', 5 as never, {}), use(5 as never, 'Read', {}), { type: 'other', id: 'd', name: 'Read' }),
+      said([{ type: 'other', tool_use_id: 'a', is_error: true }, { type: 'tool_result', tool_use_id: 5, is_error: true }, null, 'x', { type: 'image', text: 'no' }, { type: 'text', text: 5 }]),
+      said([], { toolUseResult: { answers: 'yes' } }),
+      said([], { toolUseResult: { answers: { 'Which?': ' ' } } }),
+      said(5),
+      said([{ type: 'text', text: 'not theirs' }], { origin: { kind: 'peer' } }),
+      said([{ type: 'text', text: 'theirs' }], { origin: null }),
+      L({ type: 'mode', subtype: 'compact_boundary' }),
+      L({ type: 'system', subtype: 'other' }),
+      text('between'),
+      L({ type: 'system', subtype: 'compact_boundary' }),
+      queued('only here'),
+      text('last')
+    )
+    expect(await read()).toEqual(['person first', 'did Bash(ls -l) Read()', 'person theirs', 'agent between', 'cut', 'person only here', 'agent last'])
+    expect('asked' in ok(await chatPage('w1')).messages[0]!).toBe(false)
+
+    // Without an id or a time of its own, a line is known by its place.
+    const bare = JSON.stringify({ type: 'user', message: { content: 'ñ' }, uuid: 5, timestamp: 5 }) + '\n'
+    write(bare, bare, said('own', { uuid: 'mine' }))
+    expect(ok(await chatPage('w1')).messages.map((m) => [m.id, m.at])).toEqual([
+      ['@0:0', ''],
+      [`@${Buffer.byteLength(bare)}:0`, ''],
+      ['mine:0', at]
+    ])
+  })
+
+  it('what is held at a time does not change what is read', async () => {
+    const noise = (kb: number): string => L({ type: 'progress', data: 'x'.repeat(kb * 1024) })
+    const mb = (n: number): string[] => Array.from({ length: n }, () => noise(1024))
+    const pages = async (): Promise<string[][]> => {
+      const out: string[][] = []
+      for (let cursor: string | undefined, more = true; more; ) {
+        const page = ok(await chatPage('w1', cursor))
+        out.push(page.messages.map(brief))
+        ;({ cursor, more } = page)
+      }
+      return out
+    }
+    // One message and nothing before it: there is no earlier page.
+    write(...mb(6), text('only'))
+    expect(await pages()).toEqual([['agent only']])
+    write(text('a'), ...mb(5), text('b'))
+    expect(await pages()).toEqual([['agent b'], ['agent a']])
+    // A short page ends where 4 MB do, not at the first block.
+    write(text('old'), text('older'), ...mb(5), text('a'), noise(300), text('b'), text('c'))
+    expect((await pages())[0]).toEqual(['agent b', 'agent c'])
+    // A line past the 4 MB is skipped whole.
+    write(said('before'), text('y'.repeat(5 * 1024 * 1024)), text('after'))
+    expect((await pages()).flat().sort()).toEqual(['agent after', 'person before'])
+    // A stretch of tools longer than that is cut, not read to its start.
+    write(...Array.from({ length: 9 }, (_, i) => agent(use(`${i}`, 'Read', { file_path: `${i}` })) + noise(1024)))
+    const [last, ...rest] = await pages()
+    expect(rest.length).toBeGreaterThan(0)
+    expect(last!.length).toBe(1)
+    expect([...rest.reverse().flat(), ...last!].join(' ').match(/Read\(\d\)/g)).toEqual(Array.from({ length: 9 }, (_, i) => `Read(${i})`))
+  })
+
   it('a command reads as it was typed', async () => {
     write(
       said('<command-name>/deploy</command-name>\n<command-message>deploy</command-message>\n<command-args>to prod</command-args>'),
       said('<command-message>deploy</command-message>\n<command-name>/deploy</command-name>'),
-      said('look at <command-name>/x</command-name>')
+      said('look at <command-name>/x</command-name>'),
+      said(' \n<command-name> /a </command-name><command-args> b </command-args>'),
+      said('<command-message>no name</command-message>')
     )
-    expect(await read()).toEqual(['person /deploy to prod', 'person /deploy', 'person look at <command-name>/x</command-name>'])
+    expect(await read()).toEqual(['person /deploy to prod', 'person /deploy', 'person look at <command-name>/x</command-name>', 'person /a b'])
   })
 
   it('older pages join without gaps', async () => {
     const lines: string[] = []
     for (let i = 0; i < 130; i++) lines.push(said(`p${i}`), agent({ type: 'text', text: `a${i}` }, use(`t${i}`, 'Read', { file_path: `${i}` })), agent(use(`s${i}`, 'Read', { file_path: `s${i}` })), result(`t${i}`, i % 7 === 0), result(`s${i}`))
+    // Two more, so that a page starts in the middle of a line that says two things.
+    lines.push(said('p'), text('a'))
     write(...lines)
     const all: ChatMessage[] = []
     let cursor: string | undefined
@@ -153,18 +224,30 @@ describe('chat', () => {
       if (!page.more) break
     }
     expect(pages).toBe(7)
-    expect(all.map(brief)).toEqual(Array.from({ length: 130 }, (_, i) => [`person p${i}`, `agent a${i}`, `did Read(${i})${i % 7 === 0 ? '!' : ''} Read(s${i})`]).flat())
+    expect(all.map(brief)).toEqual(Array.from({ length: 130 }, (_, i) => [`person p${i}`, `agent a${i}`, `did Read(${i})${i % 7 === 0 ? '!' : ''} Read(s${i})`]).flat().concat('person p', 'agent a'))
 
     // The result is in the later page, its tool in the older one.
     write(agent(use('late', 'Bash', { command: 'x' })), ...Array.from({ length: 60 }, (_, i) => text(`t${i}`)), result('late', true), text('end'))
     const last = ok(await chatPage('w1'))
     expect((await read(last.cursor)).slice(0, 1)).toEqual(['did Bash(x)!'])
+    const failedIn = (cursor: string): string[] => JSON.parse(cursor).failed
+    expect(failedIn(last.cursor)).toEqual(['late'])
+    expect(failedIn(ok(await chatPage('w1', last.cursor)).cursor)).toEqual([])
+    // A cursor is text from outside: only names are taken from it, and its place may be any inside the file.
+    const from = { ino: statSync(file).ino, at: statSync(file).size }
+    expect(failedIn(ok(await chatPage('w1', JSON.stringify({ ...from, failed: [5, 'z'] }))).cursor)).toEqual(['z', 'late'])
+    expect(failedIn(ok(await chatPage('w1', JSON.stringify({ ...from, failed: 'no' }))).cursor)).toEqual(['late'])
+    expect(JSON.parse(ok(await chatPage('w1', JSON.stringify({ ...from, at: 0 }))).cursor)).toMatchObject({ at: 0 })
 
     // An empty one asks for the last page; one of another file has nothing before it here (W1466 brings the new page).
     expect((await read('')).at(-1)).toBe('agent end')
     for (const bad of ['x', '{}', 'null', JSON.stringify({ ino: 1, at: 5, failed: [] }), JSON.stringify({ ...JSON.parse(last.cursor), at: -1 }), JSON.stringify({ ...JSON.parse(last.cursor), at: 1e9 })]) {
-      expect([await read(bad), ok(await chatPage('w1', bad)).more]).toEqual([[], false])
+      expect(await chatPage('w1', bad)).toEqual({ messages: [], more: false, cursor: '' })
     }
+    write(...Array.from({ length: 510 }, (_, i) => result(`f${i}`, true)), ...Array.from({ length: 61 }, (_, i) => text(`t${i}`)))
+    const many = ok(await chatPage('w1')).cursor
+    write(...Array.from({ length: 61 }, (_, i) => text(`t${i}`)), ...Array.from({ length: 510 }, (_, i) => result(`f${i}`, true)))
+    expect([failedIn(many).length, failedIn(ok(await chatPage('w1')).cursor).length]).toEqual([0, 500])
   })
 
   it('new lines arrive by themselves', async () => {
@@ -237,6 +320,67 @@ describe('chat', () => {
     expect(sends).toBeLessThan(20)
   })
 
+  it('a follower forgets what is far up, and says nothing when nothing is new', async () => {
+    write(agent(use('a', 'Read', {})), text('x'), agent(use('b', 'Read', {})))
+    const got: ChatNews[] = []
+    const stop = followChat('w1', (n) => got.push(n), 5)
+    const next = async (...lines: string[]): Promise<string[]> => {
+      const was = got.length
+      appendFileSync(file, lines.join(''))
+      await vi.waitFor(() => expect(got.length).toBeGreaterThan(was), { timeout: 2000, interval: 5 })
+      const news = got.at(-1)!
+      return 'page' in news ? ok(news.page).messages.map(brief) : news.messages.map(brief)
+    }
+    await vi.waitFor(() => expect(got.length).toBe(1))
+    // 600 in all, the 301st a tool: the first is still there.
+    const texts = (n: number): string[] => Array.from({ length: n }, (_, i) => text(`t${i}`))
+    await next(...texts(297), agent(use('c', 'Read', {})), ...texts(299))
+    expect(await next(result('a', true))).toEqual(['did Read()!'])
+    // One more and the first 300 are left behind; the 301st is not.
+    await next(text('one more'))
+    expect(await next(result('b', true), text('end'))).toEqual(['agent end'])
+    expect(await next(result('c', true))).toEqual(['did Read()!'])
+    const was = got.length
+    appendFileSync(file, L({ type: 'progress' }))
+    await new Promise((r) => setTimeout(r, 40))
+    expect(got.length).toBe(was)
+    stop()
+  })
+
+  it('a followed line has the same name as in its page', async () => {
+    const bare = (t: string): string => JSON.stringify({ type: 'user', message: { content: t } }) + '\n'
+    write(bare('uno'))
+    const ids: string[] = []
+    const stop = followChat('w1', (n) => ids.push(...('page' in n ? ok(n.page).messages : n.messages).map((m) => m.id)), 5)
+    await vi.waitFor(() => expect(ids).toHaveLength(1))
+    appendFileSync(file, bare('dós') + bare('tres') + bare('cuatro'))
+    await vi.waitFor(() => expect(ids).toHaveLength(4))
+    stop()
+    expect(ids).toEqual(ok(await chatPage('w1')).messages.map((m) => m.id))
+  })
+
+  it('a stopped follower leaves no clock', async () => {
+    write(text('one'))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const real = (): Promise<void> => new Promise((r) => setImmediate(r))
+      const until = async (done: () => boolean): Promise<void> => {
+        for (let i = 0; i < 5000 && !done(); i++) await real()
+      }
+      let got = 0
+      const stop = followChat('w1', () => got++, 1000)
+      await until(() => vi.getTimerCount() === 1)
+      expect([got, vi.getTimerCount()]).toEqual([1, 1])
+      stop()
+      expect(vi.getTimerCount()).toBe(0)
+      followChat('w1', () => got++, 1000)()
+      await until(() => vi.getTimerCount() > 0)
+      expect([got, vi.getTimerCount()]).toEqual([1, 0])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   const served = () => {
     const on = new Map<string, (...a: unknown[]) => unknown>()
     const opened: string[] = []
@@ -247,18 +391,26 @@ describe('chat', () => {
   it('a window follows one work at a time', async () => {
     write(text('one'))
     const sent: unknown[] = []
-    let gone = (): void => undefined
-    const sender = { id: 7, once: vi.fn((_e: string, f: () => void) => (gone = f)), isDestroyed: () => false, send: (_c: string, id: string) => sent.push(id) }
+    const gone: Record<string, () => void> = {}
+    const sender = { id: 7, once: vi.fn((e: string, f: () => void) => (gone[e] = f)), isDestroyed: () => false, send: (c: string, id: string) => c === 'atril:chat:news' && sent.push(id) }
     const { call } = served()
     call('follow', { sender }, 'w1')
     call('follow', { sender }, 'w2')
     await vi.waitFor(() => expect(sent).toEqual(['w2']))
     call('follow', { sender }, null)
+    const quiet = (): Promise<void> => new Promise((r) => setTimeout(r, 50))
+    await quiet()
     call('follow', { sender }, 'w1')
     await vi.waitFor(() => expect(sent).toEqual(['w2', 'w1']))
     // One listener for the window's life, however many times it changes work.
     expect(sender.once).toHaveBeenCalledTimes(1)
-    gone()
+    gone['destroyed']!()
+    appendFileSync(file, text('two'))
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(sent).toEqual(['w2', 'w1'])
+    call('follow', { sender }, null)
+    expect(sender.once).toHaveBeenCalledTimes(2)
+    write(text('one'))
     expect(await call('page', {}, 'w1', '')).toMatchObject({ messages: { length: 1 } })
   })
 
@@ -273,7 +425,24 @@ describe('chat', () => {
     expect(await chatPage('w1')).toEqual({ unreadable: expect.stringContaining('ENOENT') })
     name(file)
     write('nothing\n', '{"kind":1}\n')
-    expect(await chatPage('w1')).toEqual({ unreadable: expect.any(String) })
+    expect(await chatPage('w1')).toEqual({ unreadable: 'no known line' })
+    // Followed, it says the same, whatever the reason.
+    const folder = join(home, 'folder.jsonl')
+    mkdirSync(folder)
+    for (const [f, why] of [[file, 'no known line'], [folder, 'EISDIR'], [join(home, 'gone.jsonl'), 'ENOENT']] as const) {
+      name(f)
+      expect(await chatPage('w1')).toEqual({ unreadable: expect.stringContaining(why) })
+      const got: ChatNews[] = []
+      const stop = followChat('w1', (n) => got.push(n), 5)
+      await vi.waitFor(() => expect(got).toEqual([{ page: { unreadable: expect.stringContaining(why) } }]))
+      stop()
+    }
+    name()
+    const none: ChatNews[] = []
+    const stop = followChat('w1', (n) => none.push(n), 5)
+    await vi.waitFor(() => expect(none).toEqual([{ page: { messages: [], more: false, cursor: '' } }]))
+    stop()
+    name(file)
     // Readable, but nobody has said anything yet.
     for (const quiet of ['', 'half a line', L({ type: 'mode' })]) {
       write(quiet)

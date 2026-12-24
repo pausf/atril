@@ -34,6 +34,15 @@ describe('markdown', () => {
       ['[bad](javascript:alert(1)) [f](file:///x) ![i](data:x)', '<p>[bad](javascript:alert(1)) [f](file:///x) ![i](data:x)</p>'],
       ['[**s**](https://e.co/a) see https://e.co/b.', '<p><button title="https://e.co/a"><strong>s</strong></button> see <button title="https://e.co/b">https://e.co/b</button>.</p>'],
       ['![shot](https://e.co/i.png)![](http://e.co/j)', '<p><button title="https://e.co/i.png">shot</button><button title="http://e.co/j">http://e.co/j</button></p>'],
+      ['[x](nada) [y](xhttp://e.co)', '<p>[x](nada) [y](xhttp://e.co)</p>'],
+      ['`` `a` `` y `  `', '<p><code>`a`</code> y <code>  </code></p>'],
+      ['a\n   \nb', '<p>a</p><p>b</p>'],
+      ['- a\nmore', '<ul><li><p>a</p></li></ul><p>more</p>'],
+      ['- a\nmore\n- b', '<ul><li><p>a</p></li></ul><p>more</p><ul><li><p>b</p></li></ul>'],
+      ['- a\n x', '<ul><li><p>a\nx</p></li></ul>'],
+      ['- a\n\n   \n- b', '<ul><li><p>a</p></li><li><p>b</p></li></ul>'],
+      ['  | A | B |  \n  | --- | --- |  \n| 1 | 2 |', '<div class="md-table"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>'],
+      ...['| a | b |\n| - | x |', '| a | b |\n| x- | - |', '| a | b |\n| -x | - |', 'a | b | c\n:- | -'].map((t): [string, string] => [t, `<p>${t}</p>`]),
       ['', '']
     ]
     for (const [text, want] of cases) expect(html(text), text).toBe(want)
@@ -48,6 +57,10 @@ describe('markdown', () => {
     expect(code('before\n```ts\nconst a = `**x**`\n\n  <b>\n```\nafter')).toEqual(['ts', 'const a = `**x**`\n\n  <b>'])
     expect(code('````\n```\nin\n```\n````')).toEqual(['', '```\nin\n```'])
     expect(code('~~~\nopen')).toEqual(['', 'open'])
+    expect(code('```  ts x\na\n~~~\n  ````  \nb')).toEqual(['ts', 'a\n~~~'])
+    // Past twelve levels, the rest is the text it is.
+    const deep = html(`${'> '.repeat(15)}a\n${'> '.repeat(15)}b`)
+    expect([deep.match(/<blockquote>/g)!.length, deep.replace(/<\/?blockquote>/g, '')]).toEqual([13, '<p>&gt; &gt; a\n&gt; &gt; b</p>'])
 
     const user = userEvent.setup()
     const api = mockApi()
@@ -57,7 +70,10 @@ describe('markdown', () => {
     const write = vi.spyOn(navigator.clipboard, 'writeText')
     await user.click(screen.getByRole('button', { name: 'Copiar' }))
     expect(write).toHaveBeenCalledWith('npm test')
-    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy()
+    const copied = await screen.findByRole('button', { name: 'Copiado' })
+    write.mockRejectedValueOnce(new Error('no'))
+    await user.click(copied)
+    await screen.findByRole('button', { name: 'Copiar' })
   })
 
   it('a long text of loose marks is drawn at once', () => {
@@ -79,6 +95,7 @@ describe('markdown', () => {
   it('headings, fences and links end where they should', () => {
     expect(html('# Uno #')).toContain('<h2>Uno</h2>')
     expect(html('# C#')).toContain('<h2>C#</h2>')
+    expect(html('# Uno ##  ')).toBe('<h2>Uno</h2>')
     expect(html('# #')).toContain('<h2></h2>')
     expect(html('```ts title=x\na\n```')).toContain('ts')
     expect(html('```ts title=x\na\n```')).not.toContain('title=x')
