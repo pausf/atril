@@ -104,14 +104,14 @@ it('what cannot be looked into is in the way, as what git ignores inside a folde
 })
 
 it('a file added in spite of being ignored comes back alone, whatever its name', async () => {
-  put('x*.env')
-  git(repo, 'add', '-f', ':(literal)x*.env')
+  put(':!x.env')
+  git(repo, 'add', '-f', ':(literal):!x.env')
   await checkpoint(repo, run, 1)
-  rmSync(join(repo, 'x*.env'))
-  git(repo, 'rm', '-q', '--cached', ':(literal)x*.env')
+  rmSync(join(repo, ':!x.env'))
+  git(repo, 'rm', '-q', '--cached', ':(literal):!x.env')
   put('xy.env')
   await move('1')
-  expect(git(repo, 'ls-files').split('\n')).toEqual(['.gitignore', 'a.txt', 'x*.env', ''])
+  expect(git(repo, 'ls-files').split('\n')).toEqual(['.gitignore', ':!x.env', 'a.txt', ''])
 })
 
 it('what was staged is let go, though git is busy for a moment, and a git that stays busy is no failure', async () => {
@@ -147,4 +147,15 @@ it('git failing before it moves anything is a failure, and leaves nothing to und
   expect(await move('1', no)).toEqual({ why: 'failed', detail: 'no' })
   expect((await checkpoints(repo, run)).undo).toEqual([])
   expect(read('a.txt')).toBe('two\n')
+})
+
+it('what git ignored then is spared, and a git that cannot say what it ignores moves nothing', async () => {
+  await checkpoint(repo, run, 1)
+  put('mine.env', 'mine\n')
+  put(':!mine.env', 'mine\n')
+  put('.gitignore', '')
+  const broken: Runner = async (cmd, args, opts) => (args.includes('check-ignore') ? failed('no rules') : run(cmd, args, opts))
+  await expect(goBack(repo, broken, '1')).rejects.toThrow('no rules')
+  expect(await move('1')).toMatchObject({ files: [{ path: '.gitignore', how: 'changed' }] })
+  expect([read('mine.env'), read(':!mine.env')]).toEqual(['mine\n', 'mine\n'])
 })
