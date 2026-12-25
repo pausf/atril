@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -113,7 +114,9 @@ describe('checkpoints', () => {
 
   it('the oldest go past a hundred, and none is left by a git that takes too long', async () => {
     const ws = await work()
-    for (let i = 1; i <= 101; i++) git(ws.path, 'update-ref', `refs/worktree/atril/${i}`, 'HEAD^{tree}')
+    const tree = git(ws.path, 'rev-parse', 'HEAD^{tree}').trim()
+    // All at once: a git per ref takes a minute on a busy Mac.
+    execFileSync('git', ['update-ref', '--stdin'], { cwd: ws.path, input: Array.from({ length: 101 }, (_, i) => `create refs/worktree/atril/${i + 1} ${tree}\n`).join('') })
     git(ws.path, 'update-ref', 'refs/worktree/atril/undo-5', 'HEAD^{tree}')
     await checkpoint(ws.path, run, 1000)
     const { at: left, undo } = await checkpoints(ws.path, run)
