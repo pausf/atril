@@ -110,7 +110,7 @@ describe('status', () => {
 
     // Both start as main wrote them (W1162); only A's hook writes.
     const stateIn = (f: string): string => JSON.parse(readFileSync(f, 'utf8')).state
-    await until(() => stateIn(fileA), (v) => v !== 'idle', 5000)
+    await until(() => stateIn(fileA), (v) => v !== 'idle')
 
     expect(stateIn(fileB)).toBe('idle')
     expect(stateIn(fileA)).toBe('needs-you')
@@ -148,23 +148,31 @@ describe('status', () => {
     const { createStatus } = await import('./status')
     const ws = await open(SLEEP)
     const status = createStatus({ onChange: () => {}, notify: () => {} })
+    // Its own look every 2 s is not what is counted here.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     await status.start()
     try {
       const refresh = vi.spyOn(status, 'refresh')
       await untilWatched(join(home, 'state'), () => refresh.mock.calls.length)
       refresh.mockClear()
-      const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+      // The events are real and the clock is held: each one that comes pushes the 200 ms, and nothing runs until it is moved.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+      const pass = async (ms: number): Promise<void> => {
+        await until(() => vi.getTimerCount() > 0)
+        vi.advanceTimersByTime(ms)
+      }
       for (let i = 0; i < 10; i++) setHook(ws.session, i % 2 ? 'working' : 'needs-you')
-      await pause(900)
+      await pass(200)
       expect(refresh).toHaveBeenCalledTimes(1)
       // Events that never stop still refresh at least once a second.
       refresh.mockClear()
       for (let i = 0; i < 14; i++) {
         setHook(ws.session, i % 2 ? 'working' : 'needs-you')
-        await pause(100)
+        await pass(100)
       }
       expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(1)
     } finally {
+      vi.useRealTimers()
       status.stop()
     }
   }, 30_000)

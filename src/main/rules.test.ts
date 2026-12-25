@@ -10,6 +10,13 @@ const read = (p: string): string => readFileSync(at(p), 'utf8')
 const isFile = (p: string): boolean => existsSync(at(p)) && statSync(at(p)).isFile()
 const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
 const files = (pattern: string): string[] => globSync(pattern, { cwd: root })
+// W1561, W1562: the tests and what they share; the evals' sample repo and hidden tests are another repo's.
+const tests = (): string[] =>
+  [...['src', 'scripts', 'evals', 'test'].flatMap((d) => files(`${d}/**/*.test.{ts,tsx}`)), ...files('test/*harness.ts'), 'src/main/test-helpers.ts'].filter((f) => !/^evals\/(sample|tasks)\//.test(f))
+/** W1561: a resolver handed to a timer is a wait by the clock; each comes as `line: text`. */
+const fixedWaits = (code: string): string[] =>
+  code.split('\n').flatMap((l, i) => (/\bsetTimeout\(\s*[\w$]+\s*,|node:timers\/promises/.test(l) ? [`${i + 1}: ${l.trim()}`] : []))
+const waitsForNothing = (code: string): boolean => /\bstill\(/.test(code)
 const isTest = (f: string): boolean => /\.test\.tsx?$/.test(f)
 
 interface Repo {
@@ -177,6 +184,27 @@ describe('rules', () => {
     expect(rows).toEqual(frozen)
     const slow = read('vitest.config.ts')
     expect(split.filter((f) => !slow.includes(`'${f}'`))).toEqual([])
+  })
+
+  it('no test waits a fixed time', () => {
+    const waits = tests().flatMap((f) => fixedWaits(read(f)).map((l) => `${f}:${l}`))
+    expect(waits, 'wait for the thing itself: test/wait.ts').toEqual([])
+  })
+
+  it('a planted fixed wait is seen', () => {
+    // Written in pieces, or this file would be the first one caught.
+    const timer = 'setTime' + 'out'
+    expect(fixedWaits(`a\n  await new Promise((r) => ${timer}(r, 20))\nb\n${timer}(resolve,\n`)).toEqual([`2: await new Promise((r) => ${timer}(r, 20))`, `4: ${timer}(resolve,`])
+    expect(fixedWaits(`import { ${timer} as sleep } from 'node:${'timers'}/promises'`)).toHaveLength(1)
+    // A mock that answers late is not a wait: its test moves the clock.
+    expect(fixedWaits(`${timer}(() => ok(DIFF), 8000)`)).toEqual([])
+    expect(['still(5)', 'await still(600, "x")', 'standstill(5)', 'be still'].map(waitsForNothing)).toEqual([true, true, false, false])
+  })
+
+  it('only folder watchers wait for nothing', () => {
+    // macOS never says «no more events», so these may wait and see; any other absence has a signal.
+    const may = ['src/main/flow/watch.test.ts', 'src/main/subagents.test.ts', 'src/main/test-helpers.ts']
+    expect(tests().filter((f) => f !== 'src/main/rules.test.ts' && waitsForNothing(read(f))).sort()).toEqual(may)
   })
 
   it('status tests cue their panes instead of sleeping', () => {

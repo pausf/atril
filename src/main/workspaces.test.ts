@@ -9,6 +9,7 @@ import { closeQuiet, openWatchers } from './flow/quiet'
 import { flowWorkspace, forgetWorkspace, listWorkspaces, lockWorks, markMergedFrom, openWorktree, panelBoxes, readRecords, removeWorkspace, reopenWorkspace, terminalAt, workBase, writeRecords } from './workspaces'
 import { qaStatus } from './qa'
 import { run, type Runner } from './run'
+import { turn, until } from '../../test/wait'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
 /** Real runner, except the first call `when` matches answers `stderr` with code 128. */
@@ -194,7 +195,7 @@ describe('workspaces', () => {
     const slow: Runner = async (cmd, args, opts) => {
       if (!args.includes('add') || !args.includes('worktree')) return run(cmd, args, opts)
       most = Math.max(most, ++now)
-      await new Promise((ok) => setTimeout(ok, 50))
+      await turn()
       // The second one fails: the third still gets its turn.
       const r = args.includes('feat/two') ? { code: 128, stdout: '', stderr: 'fatal: no' } : await run(cmd, args, opts)
       now--
@@ -745,7 +746,7 @@ describe('workspaces', () => {
       // W16: the session alive but the agent's pane dead is stopped too; that session is ended first, never two.
       const deadPane = (await readRecords())[0]!.paneId
       tmuxOut(sock, 'respawn-pane', '-k', '-t', deadPane, 'true')
-      for (let n = 0; n < 50 && tmuxOut(sock, 'display', '-p', '-t', deadPane, '#{pane_dead}').trim() !== '1'; n++) await new Promise((ok) => setTimeout(ok, 50))
+      await until(() => tmuxOut(sock, 'display', '-p', '-t', deadPane, '#{pane_dead}').trim(), (v) => v === '1')
       const again = await reopenWorkspace(id, {}, spy.run)
       if (!('workspace' in again)) throw new Error(again.error)
       expect(tmuxOut(sock, 'list-sessions', '-F', '#{session_name}').trim().split('\n')).toEqual([session])
@@ -995,10 +996,12 @@ describe('the base a work is measured from', () => {
     }
     const rec = { path: w.path, baseCommit: w.base, baseRef: 'origin/main' }
     expect(await workBase(rec, spy)).toBe(w.main)
-    await new Promise((ok) => setTimeout(ok, 300))
-    spawns = 0
-    expect(await workBase(rec, spy)).toBe(w.main)
-    expect(spawns).toBe(0)
+    // What git and the disk still had to say of making the work is over once an answer costs nothing.
+    await until(async () => {
+      spawns = 0
+      expect(await workBase(rec, spy)).toBe(w.main)
+      return spawns === 0
+    })
 
     // No baseRef: baseCommit, without asking git. A ref that does not resolve: baseCommit too.
     expect(await workBase({ path: w.path, baseCommit: w.base }, spy)).toBe(w.base)

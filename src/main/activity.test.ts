@@ -13,6 +13,7 @@ import { run } from './run'
 import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
 import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
+import { until } from '../../test/wait'
 
 let sock: string
 let home: string
@@ -51,16 +52,6 @@ async function open(argv: string[], branch = 'feat/x'): Promise<WorkspaceView> {
   const r = await openWorktree({ repoId: 'demo', branch, agent: 'claude', argv })
   if (!('workspace' in r)) throw new Error(r.error)
   return r.workspace
-}
-
-async function until<T>(read: () => T, done: (v: T) => boolean, ms = 5000): Promise<T> {
-  const end = Date.now() + ms
-  let v = read()
-  while (!done(v) && Date.now() < end) {
-    await new Promise((r) => setTimeout(r, 100))
-    v = read()
-  }
-  return v
 }
 
 const lines = (session: string): { at: number; kind: string; text: string }[] => {
@@ -354,24 +345,32 @@ describe('activity', () => {
   it('a burst of activity writes refreshes once', async () => {
     const { createActivity, activityDir } = await import('./activity')
     const activity = createActivity({ emit: () => {} })
+    // Its own look every 2 s is not what is counted here.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     await activity.start()
     try {
       const refresh = vi.spyOn(activity, 'refresh')
       await untilWatched(activityDir(), () => refresh.mock.calls.length)
       refresh.mockClear()
-      const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+      // The events are real and the clock is held: each one that comes pushes the 200 ms, and nothing runs until it is moved.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+      const pass = async (ms: number): Promise<void> => {
+        await until(() => vi.getTimerCount() > 0)
+        vi.advanceTimersByTime(ms)
+      }
       const write = (i: number): void => writeFileSync(join(activityDir(), 'atril-burst.jsonl'), `${JSON.stringify({ at: i, kind: 'tool', text: `paso ${i}` })}\n`, { flag: 'a' })
       for (let i = 0; i < 10; i++) write(i)
-      await pause(900)
+      await pass(200)
       expect(refresh).toHaveBeenCalledTimes(1)
       // Events that never stop still refresh at least once a second.
       refresh.mockClear()
       for (let i = 0; i < 14; i++) {
         write(100 + i)
-        await pause(100)
+        await pass(100)
       }
       expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(1)
     } finally {
+      vi.useRealTimers()
       activity.stop()
     }
   }, 30_000)

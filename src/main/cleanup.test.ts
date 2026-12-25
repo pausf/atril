@@ -8,6 +8,7 @@ import { openWorktree, readRecords, removeWorkspace, writeRecords } from './work
 import { readHistory } from './history'
 import { createClosing, createSweeper, sweepMerged } from './cleanup'
 import { run, type Runner } from './run'
+import { turn, until } from '../../test/wait'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
 let sock: string
@@ -128,8 +129,7 @@ describe('merged cleanup', () => {
     expect(calls.some((c) => c.includes('--force') || c.includes('-D') || (c.includes('branch') && c.includes('-d')))).toBe(false)
     expect(sessions()).toEqual([other.workspace.session])
     // SIGHUP from kill-session reaches the pane at once; its exit may take a moment.
-    for (let end = Date.now() + 3000; alive(pid) && Date.now() < end; ) await new Promise((ok) => setTimeout(ok, 50))
-    expect(alive(pid)).toBe(false)
+    await until(() => !alive(pid))
     expect(await record(ws.id)).toBeUndefined()
     expect((await readHistory()).map((h) => h.branch)).toEqual(['feat/done'])
   })
@@ -248,7 +248,7 @@ describe('merged cleanup', () => {
     let afters = 0
     const sweep = createSweeper(async (id) => {
       log.push(`start ${id}`)
-      await new Promise((ok) => setTimeout(ok, 100))
+      await turn()
       log.push(`end ${id}`)
       return { ok: true }
     }, () => afters++)

@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
+import { still } from '../../test/wait'
 
 const made: string[] = []
 export const tmp = (): string => {
@@ -134,7 +135,6 @@ export function workThatMergedMain(onMain: number, own: number): { root: string;
  * moving for 400 ms (twice the burst's quiet wait), so the probe's own refreshes are over before the test writes.
  */
 export async function untilWatched(dir: string, calls: () => number, poke?: (n: number) => void, every = 100): Promise<void> {
-  const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
   mkdirSync(dir, { recursive: true })
   const probe = join(dir, '.watch-probe')
   const before = calls()
@@ -143,13 +143,13 @@ export async function untilWatched(dir: string, calls: () => number, poke?: (n: 
     // W1328: a watcher that only reacts to a domain change gets a `poke` that makes one.
     if (poke) poke(n)
     else writeFileSync(probe, String(n))
-    await pause(every)
+    await still(every, 'the watch may not be armed yet')
   }
   if (!poke) rmSync(probe, { force: true })
   if (calls() === before) throw new Error(`no watcher answered in ${dir}`)
   for (let last = -1, n = 0; last !== calls(); n++) {
     if (n === 10) throw new Error(`the watcher in ${dir} never went quiet`)
     last = calls()
-    await pause(400)
+    await still(400, 'the end of a burst')
   }
 }
