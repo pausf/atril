@@ -2083,3 +2083,28 @@ Check: src/renderer/bots/edit.test.tsx «what cannot be read or saved is said»
 Class: nit · sometimes · sticks
 What was sent was worked out against the newest data and not against what the person saw, so untouched fields undid somebody else's change. An edit is the difference with what the form opened with.
 Check: src/renderer/bots/edit.test.tsx «a bot gets its name»
+
+## 2026-12-26 · mr-talk · 6→7
+Class: blocks · sometimes · sticks
+What a person typed and a machine wrote over is kept apart from the box: asked twice, the box already holds the machine's words. Every «write over» is tested twice in a row.
+Check: src/renderer/mr/talk.test.ts «a thread is answered with the ai and sent by the person»
+
+## 2026-12-26 · mr-talk · 6→7
+Class: blocks · always · sticks
+A `Proof:` written before its test keeps the name the test did not get.
+Check: src/main/rules.test.ts «every proof names a test that exists»
+
+## 2026-12-26 · mr-talk · 6→7
+Class: should-fix · rare · sticks
+A box that is busy still receives from elsewhere: when the answer comes, what was added meanwhile stays.
+Check: src/renderer/mr/talk.test.ts «a comment is written at the end»
+
+## 2026-12-26 · mr-talk · 6→7
+Class: should-fix · sometimes · sticks
+What the person has just posted shows, whatever filter is on and whether or not the rest was read.
+Check: src/renderer/mr/talk.test.ts «a comment shows whatever was filtered or not read»
+
+## 2026-12-26 · mr-talk · 6→7
+Class: should-fix · rare · sticks
+Other people's words between quotes lose their own quote marks first, or they step out of them.
+Check: src/main/forge/fixci.test.ts «a thread is handed to the agent once»

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { MrItem, MrThread } from '../../preload/api'
 import { Markdown } from '../chat/Markdown'
 import { ago } from '../flow/ActivityFeed'
@@ -6,9 +6,8 @@ import { useT } from '../ui'
 import { Comment, Person } from './Comment'
 
 /** M62: the conversation as the forge shows it: why, everything said in order, and what is still open. */
-export function Talk({ m, about, threads, thread, onQuote, children }: { m: MrItem; about: { body: string; at: string } | undefined; threads: MrThread[]; thread: (th: MrThread) => ReactNode; onQuote: (body: string) => void; children: ReactNode }) {
+export function Talk({ m, about, threads, thread, openOnly, setOpenOnly, onQuote, children }: { m: MrItem; about: { body: string; at: string } | undefined; threads: MrThread[]; thread: (th: MrThread) => ReactNode; openOnly: boolean; setOpenOnly: (v: boolean) => void; onQuote: (body: string) => void; children: ReactNode }) {
   const t = useT()
-  const [openOnly, setOpenOnly] = useState(false)
   const open = threads.filter((th) => th.resolved === false)
   const hasStates = threads.some((th) => th.resolved !== undefined)
   // Each general comment is an entry of its own, among the threads by its date.

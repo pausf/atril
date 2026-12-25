@@ -157,6 +157,22 @@ describe('the conversation of an mr', () => {
     expect(s.api.mrApi.reply).toHaveBeenCalledWith(GH, '11', 'Tienes razón, lo miro.')
     await waitFor(() => expect(within(el).queryByRole('textbox')).toBeNull())
 
+    // Asked twice, the hint is still what I typed, and so is what comes back.
+    await s.press(el, 'Contestar')
+    await s.user.type(s.box(el), 'mis palabras')
+    for (const text of ['uno', 'dos']) {
+      vi.mocked(s.api.mrApi.suggest).mockResolvedValueOnce({ text })
+      await s.press(el, 'Que lo escriba la IA')
+      await waitFor(() => expect(s.box(el).value).toBe(text))
+      expect(s.api.mrApi.suggest).toHaveBeenLastCalledWith(GH, '11', 'mis palabras')
+    }
+    // Its words changed by me are mine.
+    await s.user.type(s.box(el), ' y medio')
+    await s.press(el, 'Que lo escriba la IA')
+    await waitFor(() => expect(s.box(el).value).toBe('Tienes razón, lo miro.'))
+    await s.press(el, 'Volver a lo mío')
+    expect(s.box(el).value).toBe('dos y medio')
+
     // Straight to the AI, with nothing typed: nothing of mine to go back to.
     const other = await s.thread('hilo 12')
     expect(within(other).queryByRole('alert')).toBeNull()
@@ -177,6 +193,11 @@ describe('the conversation of an mr', () => {
     await s.press(await s.thread('hilo 11'), 'Citar')
     expect(s.box(s.end()).value).toBe('> hilo 11\n\n')
     expect(document.activeElement).toBe(s.box(s.end()))
+    // Coming back later, no box takes the focus by itself.
+    await s.user.click(within(s.view).getByRole('tab', { name: /^Código/ }))
+    expect(document.activeElement!.getAttribute('role')).toBe('tab')
+    await s.user.click(within(s.view).getByRole('tab', { name: /^Conversación/ }))
+    expect(document.activeElement!.getAttribute('role')).toBe('tab')
   })
 
   it('a thread is resolved, folded and reopened', async () => {
@@ -279,12 +300,55 @@ describe('the conversation of an mr', () => {
     expect([s.box(s.end()).value, s.box(s.end()).readOnly]).toEqual(['', false])
     expect(within(s.view).getByRole('tab', { name: 'Conversación 2' })).toBeTruthy()
 
+    // Quoted while it is being written, or posted: the quote stays.
+    let written!: (r: MrSuggestResult) => void
+    vi.mocked(s.api.mrApi.suggest).mockImplementationOnce(() => new Promise((r) => (written = r)))
+    await s.press(s.end(), 'Que lo escriba la IA')
+    await s.press(el, 'Citar')
+    written({ text: 'Vale' })
+    await waitFor(() => expect(s.box(s.end()).value).toBe('Vale\n\n> uno\n> dos\n\n'))
+    vi.mocked(s.api.mrApi.reply).mockImplementationOnce(() => new Promise((r) => (posted = r)))
+    await s.press(s.end(), 'Comentar')
+    await s.press(el, 'Citar')
+    posted({ comment: c('100', 'pau', 0, 'Vale') })
+    await waitFor(() => expect(s.box(s.end()).value).toBe('> uno\n> dos\n\n'))
+    await s.user.clear(s.box(s.end()))
+
     // A failure keeps it.
     vi.mocked(s.api.mrApi.reply).mockRejectedValueOnce(new Error('ipc'))
     await s.user.type(s.box(s.end()), 'otra')
     await s.press(s.end(), 'Comentar')
     expect((await within(s.end()).findByRole('alert')).textContent).toBe('Atril no ha podido hacerlo. Prueba otra vez.')
     expect(s.box(s.end()).value).toBe('otra')
+  })
+
+  it('a comment shows whatever was filtered or not read', async () => {
+    const s = await open({ threads: [th('11', 4, { resolved: false }), th('12', 3, { resolved: true })] })
+    await s.thread('hilo 11')
+    await s.user.click(within(s.view).getByRole('button', { name: 'Sin resolver 1' }))
+    // Answering a thread leaves the filter as it is.
+    await s.press(await s.thread('hilo 11'), 'Contestar')
+    await s.user.type(s.box(await s.thread('hilo 11')), 'ya')
+    await s.press(await s.thread('hilo 11'), 'Enviar')
+    await within(s.view).findByText('ya')
+    expect(within(s.view).getAllByRole('article')).toHaveLength(1)
+    await s.user.type(s.box(s.end()), 'aquí estoy')
+    await s.press(s.end(), 'Comentar')
+    expect(await s.thread('aquí estoy')).toBeTruthy()
+    cleanup()
+
+    // The threads could not be read: they are asked for again, the new comment among them.
+    const api = mockApi({ mrs: { connected: ['github'], mine: [], review: [MR], following: [], more: { mine: [], review: [], following: [] }, errors: [] }, pages: { [GH]: PAGE } })
+    vi.mocked(api.mrApi.threads).mockResolvedValueOnce({ error: 'GitHub no contesta.' }).mockResolvedValueOnce({ threads: [{ id: 'general', forge: 'github', comments: [c('1', 'pau', 0, 'aquí estoy')], yourTurn: false }], more: false })
+    const user = userEvent.setup()
+    render(createElement(App))
+    await user.click(await screen.findByRole('button', { name: /^MR/ }))
+    await user.click(await screen.findByRole('button', { name: /^Envío con IVA/ }))
+    await screen.findByText('GitHub no contesta.')
+    await user.type(screen.getByRole('textbox', { name: 'Escribe un comentario' }), 'aquí estoy')
+    await user.click(screen.getByRole('button', { name: 'Comentar' }))
+    expect((await screen.findByText('aquí estoy')).closest('article')).toBeTruthy()
+    expect(screen.queryByText('GitHub no contesta.')).toBeNull()
   })
 
   it('the card says what is missing to merge', async () => {

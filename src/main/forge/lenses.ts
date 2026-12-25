@@ -381,7 +381,8 @@ export function createLenses({ store, run, fetchImpl = fetch, target, listed, po
         if ('error' in r) return r
         const th = r.threads.find((x) => x.id === id)
         if (!th) return { error: t('That thread is not in this MR') }
-        const said = newest(th.comments.map((c) => t('{author}: “{body}”', { author: c.author, body: c.body })), THREAD_CHARS).join(' ')
+        // Their own quote marks go, or a comment could step out of its quotes.
+        const said = newest(th.comments.map((c) => t('{author}: “{body}”', { author: c.author, body: c.body.replace(/[\u00ab\u00bb\u201c\u201d]/g, '"') })), THREAD_CHARS).join(' ')
         const text = t('In the review of this MR they said this at {location}. Fix it, run the tests and tell me before pushing anything. {said}', { location: location(th) ?? t('the MR'), said })
         return (await send(agent.id, text.replace(/\s+/g, ' '))) === 'sent' ? { sent: agent.branch } : { error: replyGone() }
       } finally {

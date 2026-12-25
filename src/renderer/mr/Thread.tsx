@@ -5,13 +5,16 @@ import { Comment } from './Comment'
 
 export interface ReplyState {
   text: string
-  /** «Contestar» or «Citar» was pressed, this many times: each one takes the focus to the box. */
-  open?: number
+  /** «Contestar» was pressed. */
+  open?: boolean
+  /** Another number takes the focus to the box; none leaves it where it is. */
+  focus?: number
   sending?: boolean
   /** Claude is writing in the box (M64). */
   writing?: boolean
-  /** What was typed before Claude wrote over it. */
+  /** What was typed before Claude wrote over it, and what Claude wrote. */
   mine?: string
+  written?: string
   error?: string
   /** M61: the branch it was sent to, or that there is no agent to send it to. */
   sentTo?: string
@@ -40,8 +43,8 @@ export function Box({ label, send, write, state, on }: { label: string; send: st
   const t = useT()
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
-    if (state.open) box.current?.focus()
-  }, [state.open])
+    if (state.focus) box.current?.focus()
+  }, [state.focus])
   const busy = !!(state.sending || state.writing)
   return (
     <div className="mr-box">
