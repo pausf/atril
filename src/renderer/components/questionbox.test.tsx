@@ -139,7 +139,7 @@ describe('question box', () => {
   it('options with something to see are compared', async () => {
     const user = userEvent.setup()
     const shown = ask('¿Cuál?', [
-      { label: 'Uno', description: 'el corto', preview: '```\n┌───────────┐\n│    <b>    │\n│ ░ [Ir]    │\n└───────────┘\n```' },
+      { label: 'Uno', description: 'el corto', preview: '```\n┌───────────┐\n│    <b>    │\n│ ░ [Ir]  a │\n└───────────┘\n```' },
       { label: 'Dos (Recommended)', description: '', preview: '┌┐\n└┘' },
       { label: 'Tres', description: 'sin nada' },
       { label: 'Cuatro', description: '' }
@@ -152,13 +152,13 @@ describe('question box', () => {
     expect([svg.getAttribute('viewBox'), (svg as SVGElement).style.maxWidth]).toEqual(['0 0 91 60', '104.65px'])
     expect(svg.querySelector('path')!.getAttribute('d')).toMatch(/^M3\.5 15V10\.5Q/)
     const put = (q: string, ...of: string[]): (string | null)[][] => [...svg.querySelectorAll(q)].map((e) => [...of.map((a) => e.getAttribute(a)), e.textContent])
-    expect(put('text', 'x', 'y', 'text-anchor', 'class')).toEqual([['45.5', '26.4', 'middle', null, '<b>'], ['42', '41.4', 'middle', 'sk-on', 'Ir']])
+    expect(put('text', 'x', 'y', 'text-anchor', 'class')).toEqual([['45.5', '26.4', 'middle', null, '<b>'], ['42', '41.4', 'middle', 'sk-on', 'Ir'], ['70', '41.4', 'start', null, 'a']])
     expect(put('rect', 'x', 'y', 'width', 'height', 'class')).toEqual([['14', '30', '7', '15', 'sk-shade', ''], ['28', '30.5', '28', '14', 'sk-btn', '']])
     expect(svg.querySelector('.sk-shade')!.getAttribute('opacity')).toBe('0.25')
     expect([laid().className, laid().style.getPropertyValue('--w')]).toEqual(['ask-cmp', '13'])
     // What it shows and what is said of it are read out with its name.
     const said = (name: string): (string | null)[] | undefined => option(name).getAttribute('aria-describedby')?.split(' ').map((x) => document.getElementById(x)!.textContent)
-    expect(['Uno', 'Dos', 'Tres', 'Cuatro'].map(said)).toEqual([['el corto', '<b>Ir'], [''], ['sin nada'], undefined])
+    expect(['Uno', 'Dos', 'Tres', 'Cuatro'].map(said)).toEqual([['el corto', '<b>Ira'], [''], ['sin nada'], undefined])
 
     // A drawing too wide, or something that is no drawing: the plain list, each with its own below.
     const wide = (n: number): string => `┌${'─'.repeat(n - 2)}┐\n└${'─'.repeat(n - 2)}┘`

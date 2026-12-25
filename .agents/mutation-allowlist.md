@@ -201,3 +201,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/run.ts | StringLiteral | "" — with no name of an encoding Node decodes as UTF-8, the same; an equivalent mutant
 - src/main/status.ts | EqualityOperator | i <= 8 — one look more, a quarter of a second later; the test of a prompt that does not close passes either way
 - src/renderer/components/AgentCard.tsx | OptionalChaining | document.getElementById(composerId(workspaceId)).focus — the message box is always under a card that is told it has one; without the `?.` only a box gone in the same instant would throw
+- src/renderer/components/wireframe.ts | ArrayDeclaration | ["Stryker was here"] — the walls of a row before any is found: a word is not before nor after any column, so the comparisons skip it; an equivalent mutant
+- src/renderer/components/wireframe.ts | EqualityOperator | w <= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
+- src/renderer/components/wireframe.ts | EqualityOperator | w >= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
+- src/renderer/components/AgentCard.tsx | StringLiteral | `` — the key of a shade or a word in a sketch that is drawn once and never reordered; an equivalent mutant

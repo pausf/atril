@@ -61,13 +61,12 @@ export function wireframe(text: string): Wireframe | null {
           : `M${a.left ? c * CELL.w : x} ${y}H${a.right ? (c + 1) * CELL.w : x}M${x} ${a.up ? r * CELL.h : y}V${a.down ? (r + 1) * CELL.h : y}`
       return '\0'
     })
-    for (const m of rest.join('').matchAll(/\[[^[\]\0]+\]|[^\s\0[]+(?: [^\s\0[]+)*|\[/g)) {
+    for (const m of rest.join('').matchAll(/\[([^[\]\0]+)\]|[^\s\0[]+(?: [^\s\0[]+)*|\[/g)) {
       const x = [...rest.join('').slice(0, m.index)].length
       const cols = [...m[0]].length
-      const button = /^\[.+\]$/.test(m[0])
       const before = x - 1 - (walls.findLast((w) => w < x) ?? -1)
       const after = (walls.find((w) => w > x) ?? out.cols) - x - cols
-      out.words.push({ x, y: r, cols, text: button ? m[0].slice(1, -1).trim() : m[0], as: button ? 'button' : before > 2 && Math.abs(before - after) < 3 ? 'middle' : 'start' })
+      out.words.push({ x, y: r, cols, text: m[1]?.trim() ?? m[0], as: m[1] ? 'button' : before > 2 && Math.abs(before - after) < 3 ? 'middle' : 'start' })
     }
   })
   return closed ? out : null

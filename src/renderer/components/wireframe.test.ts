@@ -28,8 +28,11 @@ it('its words keep their place', () => {
   expect(words('│     ab   ┤')).toEqual(['6,0 2 middle ab'])
   expect(words('│      ab   ┤')).toEqual(['7,0 2 start ab'])
   expect(words('│  ab  ┤')).toEqual(['3,0 2 start ab'])
+  expect(words('   │   ab   ┤')).toEqual(['7,0 2 middle ab'])
   // With no wall at a side, the edge of the drawing is one.
+  expect(words('    ab\n┌──────────┐')).toEqual(['4,0 2 middle ab'])
   expect(words('     ab\n┌──────────┐')).toEqual(['5,0 2 middle ab'])
+  expect(words('│ hola mundo ┤')).toEqual(['2,0 10 start hola mundo'])
   // Buttons, a box to tick, a bracket on its own; a letter of two units is one cell.
   expect(words('│[ ] Recordarme [a] b [c ┤')).toEqual(['1,0 3 button ', '5,0 10 start Recordarme', '16,0 3 button a', '20,0 1 start b', '22,0 1 start [', '23,0 1 start c'])
   expect(words('│😀  ab┤')).toEqual(['1,0 1 start 😀', '4,0 2 start ab'])
@@ -42,6 +45,9 @@ it('shades and boxes of plain letters are drawn too', () => {
   const plain = wireframe('+---+---+\n|a-b|c  |\n+---+---+')!
   const fine = wireframe('┌───┬───┐\n│a-b│c  │\n└───┴───┘')!
   expect(plain).toEqual(fine)
+  // A sign that touches no other of its kind is a letter, and a letter under a stroke stays one.
+  expect(words('┐ x-- --x | y\n|\n|\na')).toEqual(['2,0 11 start x-- --x | y', '0,3 1 start a'])
+  expect(wireframe('┐\n|\n+')).toEqual({ cols: 1, rows: 3, strokes: 'M3.5 15V10.5Q3.5 7.5 0.5 7.5H0M3.5 22.5H3.5M3.5 15V30M3.5 37.5H3.5M3.5 30V37.5', shades: [], words: [] })
   expect(wireframe('+-+\n| |\n+-+\n| |\n+-+')).toEqual(wireframe('┌─┐\n│ │\n├─┤\n│ │\n└─┘'))
 })
 
@@ -52,6 +58,7 @@ it('what draws no box is not a sketch', () => {
 it('a preview comes out of its fence', () => {
   expect(bare('```\n┌┐\n└┘\n```\n')).toBe('┌┐\n└┘')
   expect(bare('  ```ts\n\tconst a = 1\n\n\tb\n```')).toBe('  const a = 1\n\n  b')
+  expect(bare('```\na```')).toBe('a')
   // With words around the fence, all of it stays.
   for (const all of ['Así:\n```\na\n```', '```\na\n```\nfin', 'x']) expect(bare(all)).toBe(all)
 })
