@@ -75,6 +75,6 @@ export function serveCode(ipc: Pick<IpcMain, 'handle'>, find: (id: string) => Pr
       return work ? act(work, typeof file === 'string' ? file : '') : none
     })
   on<CodeChange[]>('list', [], (work) => workCode(work, run))
-  on<WorkFile | null>('file', null, async (work, file) => (file ? workFile(work, file, run) : null))
-  on('edit', false, async (work, file) => file !== '' && editFile(work, file, run))
+  on<WorkFile | null>('file', null, (work, file) => workFile(work, file, run))
+  on('edit', false, (work, file) => editFile(work, file, run))
 }
