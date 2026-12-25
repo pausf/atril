@@ -60,7 +60,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
   useEffect(() => {
     if (shown.id) show(shown.id)
   }, [shown])
-  useEffect(() => row.current?.scrollIntoView?.({ block: 'center' }), [lit, tab, data !== null])
+  useEffect(() => void row.current?.scrollIntoView?.({ block: 'center' }), [lit, tab, data !== null])
 
   const ask = (call: Promise<AutomationResult>): void =>
     void call.then(
