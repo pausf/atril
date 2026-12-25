@@ -181,3 +181,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/OpenProject.tsx | ArithmeticOperator | asked - 1 — a number that only has to change; an equivalent mutant
 - src/renderer/components/OpenProject.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/components/OpenProject.tsx | OptionalChaining | document.getElementById(`open-tab-${to}`).focus — the four tabs are there while the dialog is; an equivalent mutant
+- src/main/forge/create.ts | ConditionalExpression | false — the type of the folder, for the compiler: what is not text was never picked; an equivalent mutant
+- src/main/repos.ts | ArrowFunction | () => undefined — `changing`, `rememberRepo` and `registerRepo` are made when the module loads, where Stryker cannot switch them: broken by hand, 9, 4 and 9 tests of `repos.test.ts` and `jira/` fail

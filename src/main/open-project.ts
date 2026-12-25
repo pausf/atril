@@ -155,7 +155,8 @@ async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnsw
 }
 
 export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, picked }: { run: Runner; store: SecretStore; picked: (folder: string) => boolean }): void {
-  let going: { a: Address; dest: string; answer: Promise<CloneAnswer> }[] = []
+  // ponytail: never emptied, a few lines per clone until Atril closes; what has ended is not waited for.
+  const going: { a: Address; dest: string; answer: Promise<CloneAnswer> }[] = []
   const offered = new Set<string>()
   const offer = async (): Promise<string> => {
     const folder = await cloneFolder()
@@ -184,7 +185,6 @@ export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, pic
     const answer = Promise.all(before)
       .then(() => clone(a, into, run))
       .catch((err: unknown): CloneAnswer => ({ error: t('I could not save {name} in {folder}.', { name: a.path, folder: into }), detail: err instanceof Error ? err.message : String(err), command: byHand(a, dest) }))
-      .finally(() => (going = going.filter((g) => g.answer !== answer)))
     going.push({ a, dest, answer })
     return answer
   })

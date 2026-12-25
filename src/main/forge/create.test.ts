@@ -191,6 +191,13 @@ describe('create repo', () => {
     expect(await create({ forge: 'github', name: 'new', public: true, confirmPublic: 'yes' })).toEqual({ error: 'Un repo público necesita tu confirmación.' })
     expect(sent).not.toHaveBeenCalled()
 
+    // What the forge refuses is told, and nothing is cloned.
+    const picked = tmp()
+    guards.picked(picked)
+    vi.stubGlobal('fetch', json(422, { message: 'taken' }))
+    expect(await create({ forge: 'github', name: 'new' }, picked)).toEqual({ error: 'GitHub no ha creado el repo: taken' })
+    vi.stubGlobal('fetch', sent)
+
     const body = (n: number) => JSON.parse((sent.mock.calls[n] as unknown as [URL, { body: string }])[1].body)
     const created = { url: 'https://github.com/pau/new', sshUrl: expect.any(String), path: 'new' }
     const folder = tmp()
