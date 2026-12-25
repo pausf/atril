@@ -1974,3 +1974,8 @@ Check: src/renderer/components/questionbox.test.tsx «options with something to 
 Class: nit · rare · sticks
 A tab in what an option shows counted as one column and moved everything after it. Text that is laid out by columns has its tabs opened first.
 Check: src/renderer/components/wireframe.test.ts «a preview comes out of its fence»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · always · self-heals
+Each row of the index grew when its state was read, so the row pressed moved under the pointer; and the hover wore the colour of the chosen one. Both only seen in the video. What arrives late has its place kept.
+Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or a row over it in a narrow window»

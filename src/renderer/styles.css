@@ -2334,6 +2334,8 @@ svg.ask-look {
 .set-index button {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
+  /* The line of how it stands has its place before it is read. */
+  grid-template-rows: auto 18px;
   align-items: center;
   column-gap: 11px;
   padding: 9px 12px;
@@ -2343,8 +2345,8 @@ svg.ask-look {
   color: var(--sub);
   text-align: left;
 }
-.set-index button:hover {
-  background: var(--chip);
+.set-index button:hover:not([aria-current]) {
+  background: color-mix(in srgb, var(--chip) 45%, transparent);
 }
 .set-index button[aria-current] {
   background: var(--chip);
@@ -2384,6 +2386,7 @@ svg.ask-look {
   }
   .set-index button {
     flex: none;
+    grid-template-rows: auto;
     white-space: nowrap;
   }
   .set-state {

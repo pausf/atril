@@ -120,8 +120,12 @@ it('the index is beside the section, or a row over it in a narrow window', () =>
   const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
   const rule = (from: string, sel: string): string => from.split(`${sel} {`)[1]?.split('}')[0] ?? ''
   expect(rule(css, '\n.set-body')).toContain('grid-template-columns: 220px minmax(0, 760px)')
+  // Nothing moves when how each stands is read, and the one under the pointer is not taken for the one chosen.
+  expect(rule(css, '\n.set-index button')).toContain('grid-template-rows: auto 18px')
+  expect(rule(css, '\n.set-index button:hover:not([aria-current])')).not.toContain('background: var(--chip)')
   const narrow = css.split('@media (max-width: 999px) {\n  .set-body')[1] ?? ''
   expect(narrow.split('}')[0]).toContain('grid-template-columns: minmax(0, 760px)')
   expect(rule(narrow, '  .set-index')).toMatch(/display: flex;\s+overflow-x: auto/)
+  expect(rule(narrow, '  .set-index button')).toContain('grid-template-rows: auto;')
   expect(rule(narrow, '  .set-state')).toContain('display: none')
 })

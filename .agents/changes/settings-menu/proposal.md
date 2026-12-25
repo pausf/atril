@@ -66,7 +66,8 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
   Proof: src/renderer/settings/menu.test.tsx the index says how each stands
 - **S31** (amended) `.ajustes` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
   while the window is at least 1000 px wide; below that the index shall be a row over the section, with its icons and names
-  and without how they stand, which scrolls sideways if it does not fit.
+  and without how they stand, which scrolls sideways if it does not fit. Its rows shall not move when how each stands is read,
+  and the one under the pointer shall not look like the one chosen.
   Proof: src/renderer/settings/menu.test.tsx the index is beside the section, or a row over it in a narrow window
 - **S47** (amended) Ajustes shall show the «Fallos» card (crash R6) in «Ayuda», before the diagnostics.
   Proof: src/renderer/crash/crash.test.tsx "the Fallos card asks before sending and shows the last send"
