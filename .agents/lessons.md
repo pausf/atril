@@ -1897,3 +1897,8 @@ Check: src/main/checkpoint-git.test.ts «none of the repo's hooks runs, going or
 Class: should-fix · rare · sticks
 Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
 Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»
+
+## 2026-12-25 · scroll-crash · 6→7
+Class: blocks · always · sticks
+An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
+Check: src/renderer/closework.test.ts «closing a live agent asks first»
