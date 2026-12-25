@@ -80,6 +80,13 @@ describe('avisos', () => {
     expect(screen.queryByText(/^Aún no hay nada/)).toBeNull()
   })
 
+  it('a quota notice that says nothing more is the general one', async () => {
+    mockApi({ avisos: [aviso('q', 'quota', '', 1)] })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Avisos/ }))
+    expect(within(feed()).getByRole('button', { name: /Cuota de Claude al 80/ })).toBeTruthy()
+  })
+
   it('a notice opens what it is about', async () => {
     const api = mockApi({
       mrs: lists({ review: [mr(GH, { title: 'Envío con IVA' })] }),

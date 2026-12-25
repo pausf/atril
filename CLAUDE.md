@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`see-subagents` (W1522): who works for the agent
+`effort-bar` (W1528): model and effort in the bar
 
 ## Next
 

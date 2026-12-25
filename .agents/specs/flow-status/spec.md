@@ -1371,6 +1371,8 @@ Aterrizado**.
   Proof: src/renderer/flow/flowempty.test.ts the panel says it is reading
 - **F50** While the stage is `entrada`, `spec` or `plan`, or it is `construir` with no boxes, the Libretto tab shall show, under the change line, «Aún no hay casillas: salen cuando el plan tenga su checklist.»; at `entrada` with no change it shall say «Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.»; and when main answers no flow at all (a review session) and there are no subagents, «Este trabajo no sigue el flujo de Libretto.».
   Proof: src/renderer/flow/flowempty.test.ts before the checklist the panel says why there are no boxes
+- **F59** While the stage is `aterrizado`, the Libretto tab shall say «Este trabajo no tiene ningún cambio de Libretto abierto. Lo que ha tocado está en «Código».»
+  Proof: src/renderer/flow/flowempty.test.ts a work whose change has landed says where to look
 
 ### Fewer go-on cards (fewer-go-on-cards, 26 nov 2026)
 

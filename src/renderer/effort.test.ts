@@ -21,10 +21,10 @@ afterEach(() => {
 })
 
 type Answer = { ok: true } | { error: string }
-async function open(more: Partial<WorkspaceView> = {}, tune?: (id: string, c: Tune) => Answer) {
+async function open(more: Partial<WorkspaceView> = {}, tune?: (id: string, c: Tune) => Answer, others: WorkspaceView[] = []) {
   cleanup()
   const user = userEvent.setup(vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime.bind(vi) } : {})
-  const works = [{ ...workspace('aaaaaaa1', 'PF-1'), ...more }]
+  const works = [{ ...workspace('aaaaaaa1', 'PF-1'), ...more }, ...others]
   mockApi({ workspaces: works, repos: [{ id: 'web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }], states: { aaaaaaa1: 'done' }, ...(tune && { tune }) })
   render(createElement(App))
   await user.click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
@@ -44,17 +44,25 @@ describe('the effort', () => {
     expect(chip().querySelectorAll('.on').length).toBe(0)
     await user.click(chip())
     expect(chip().getAttribute('aria-expanded')).toBe('true')
+    expect(chip().title).toBe('Modelo y esfuerzo')
     expect(document.activeElement).toBe(bar())
+    // One stop of the keyboard per control: the bar has its own keys, and a press on the card's text lands in the card.
+    expect(card()!.tabIndex).toBe(-1)
+    expect(within(card()!).getAllByRole('button').map((b) => b.tabIndex)).toEqual([-1, -1, -1, -1, -1, -1])
+    expect(within(card()!).queryByRole('combobox')).toBeNull()
+    expect(chip().querySelectorAll('i').length).toBe(6)
     const model = within(screen.getByRole('radiogroup', { name: 'Modelo' }))
     expect(model.getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual(['Modelo por defecto', 'Haiku', 'Sonnet', 'Opus'])
     expect((model.getByRole('radio', { checked: true }) as HTMLInputElement).closest('label')!.textContent).toBe('Modelo por defecto')
     const keep = within(screen.getByRole('radiogroup', { name: 'Dejarlo así en' }))
     expect(keep.getAllByRole('radio').map((r) => [r.closest('label')!.textContent, (r as HTMLInputElement).checked])).toEqual([['Esta tarea', true], ['Todas', false]])
+    expect(card()!.querySelector('.eff-keep span')!.textContent).toBe('Dejarlo así en')
     // Words, never figures; the share only where it counts.
     expect(card()!.textContent).not.toMatch(/\d/)
     move(5)
     expect(within(card()!).getAllByRole('option').map((o) => o.textContent)).toEqual(['10 % de tu semana', '20 % de tu semana', '40 % de tu semana', '100 % de tu semana'])
     expect((within(card()!).getByRole('combobox') as HTMLSelectElement).value).toBe('20')
+    expect(card()!.querySelector('.eff-share')!.textContent).toMatch(/^Para si te necesita o al gastar el 10 %/)
 
     // Three ways out; the two of the keyboard leave the focus on the button.
     await user.keyboard('{Escape}')
@@ -72,6 +80,10 @@ describe('the effort', () => {
     expect(chip().getAttribute('aria-label')).toBe('Modelo y esfuerzo: Opus, Extra, desde su próximo turno')
     expect(chip().textContent).toBe('Opus · Extradesde su próximo turno')
     expect(chip().querySelectorAll('.on').length).toBe(4)
+    await open({ model: 'opus' })
+    expect(chip().textContent).toBe('Opus')
+    await open({ effort: 'default' })
+    expect(chip().getAttribute('aria-label')).toBe('Modelo y esfuerzo: Modelo por defecto, Por defecto')
     const p = await open({ effort: 'max', permanent: 40 })
     expect(chip().textContent).toBe('Permanente')
     await p.user.click(chip())
@@ -86,14 +98,20 @@ describe('the effort', () => {
     expect([bar().min, bar().max, bar().step, bar().value]).toEqual(['0', '5', '1', '1'])
     expect(bar().getAttribute('aria-valuetext')).toBe('Por defecto')
     expect(lit()).toBe(0)
+    expect(card()!.querySelectorAll('.eff-stops .on').length).toBe(0)
+    expect(card()!.querySelector('p')!.textContent).toBe('El que tenga tu Claude Code. Mueve la barra para elegir otro.')
+    const about: (string | null)[] = []
     expect(card()!.querySelectorAll('.eff-bars i').length).toBe(49)
     const said: (string | null)[] = []
     for (const n of ['Bajo', 'Medio', 'Alto', 'Extra', 'Máximo', 'Permanente']) {
       await user.click(within(card()!).getByRole('button', { name: n }))
       said.push(bar().getAttribute('aria-valuetext'))
-      expect(within(card()!).getByRole('button', { name: n }).className).toBe('on')
+      about.push(card()!.querySelector('p')!.textContent)
+      expect([...card()!.querySelectorAll('.eff-stops .on')].map((b) => b.textContent)).toEqual([n])
+      expect(!!within(card()!).queryByRole('combobox')).toBe(n === 'Permanente')
       expect(card()!.querySelector('.eff-head b')!.textContent).toBe(n)
     }
+    expect(about).toEqual(['Va directo. Para cambios pequeños y claros.', 'Piensa lo justo. Para el día a día.', 'Lo piensa antes de tocar. Para lo que tiene miga.', 'Le da varias vueltas y se revisa. Para lo difícil.', 'Piensa todo lo que haga falta. Para lo que se resiste.', 'Sigue hacia adelante y no para hasta terminarlo todo.'])
     expect(said).toEqual(['Bajo. Gasta poco', 'Medio. Gasta lo normal', 'Alto. Gasta algo más', 'Extra. Gasta bastante', 'Máximo. Gasta mucho y tarda más', 'Permanente. Gasta lo que haga falta'])
     expect(card()!.className).toBe('eff-card set most forever')
     expect(lit()).toBe(49)
@@ -156,6 +174,7 @@ describe('the effort', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Ese trabajo ya no existe')
     expect(alert.textContent).toContain('Sigue con el modelo y el esfuerzo que tenía.')
+    expect(alert.querySelector('details')).toBeNull()
     answer = { ok: true }
     await bad.user.click(within(alert).getByRole('button', { name: 'Volver a intentar' }))
     expect(bad.asked).toHaveBeenCalledTimes(2)
@@ -166,6 +185,45 @@ describe('the effort', () => {
     move(0)
     await bad.user.keyboard('{Escape}')
     expect((await screen.findByRole('alert')).textContent).toContain('No he podido cambiar el modelo y el esfuerzo.')
+    expect(screen.getByRole('alert').querySelector('code')!.textContent).toBe('gone')
+    await bad.user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('the card stays while it is used, and takes only its own keys', async () => {
+    const { user, asked } = await open()
+    const heard = vi.fn()
+    document.addEventListener('keydown', heard)
+    // Closed, its keys are for whoever else wants them.
+    act(() => chip().focus())
+    expect(fireEvent.keyDown(chip(), { key: 'Escape' })).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(1)
+    await user.click(chip())
+    expect(fireEvent.keyDown(bar(), { key: 'a' })).toBe(true)
+    expect(fireEvent.keyDown(within(card()!).getByRole('button', { name: 'Alto' }), { key: 'Enter' })).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(3)
+    // The whole window loses the focus; a press on its text; the focus goes from one of its fields to another.
+    fireEvent.blur(bar())
+    await user.click(card()!.querySelector('p')!)
+    act(() => within(card()!).getByRole('radio', { name: 'Opus' }).focus())
+    expect(card()).not.toBeNull()
+    expect(fireEvent.keyDown(bar(), { key: 'Escape' })).toBe(false)
+    expect(heard).toHaveBeenCalledTimes(3)
+    expect(card()).toBeNull()
+    document.removeEventListener('keydown', heard)
+    // A press where nothing takes the focus.
+    await user.click(chip())
+    fireEvent.mouseDown(document.body)
+    expect(card()).toBeNull()
+    expect(asked).not.toHaveBeenCalled()
+    // Only the model; and «Todas» may be taken back.
+    await user.click(chip())
+    await user.click(screen.getByRole('radio', { name: 'Opus' }))
+    await user.click(screen.getByRole('radio', { name: 'Todas' }))
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Todas' }).checked).toBe(true)
+    await user.click(screen.getByRole('radio', { name: 'Esta tarea' }))
+    await user.keyboard('{Escape}')
+    expect(asked.mock.calls).toEqual([['aaaaaaa1', { model: 'opus', effort: 'default' }]])
   })
 
   it('every way out asks once, and looking asks nothing', async () => {
@@ -204,7 +262,7 @@ describe('the effort', () => {
   it('the list is read again while main has something to drop', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const reads = async (more: Partial<WorkspaceView>, ms: number): Promise<number> => {
-      await open(more)
+      await open(more, undefined, [workspace('aaaaaaa2', 'PF-2')])
       const list = vi.spyOn(window.atril.workspaces, 'list')
       list.mockClear()
       await act(() => vi.advanceTimersByTimeAsync(ms))

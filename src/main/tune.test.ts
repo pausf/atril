@@ -43,10 +43,13 @@ describe('tune', () => {
     const { tuneWorkspace } = await import('./tune')
     const { run } = await import('./run')
     const { writeRecords } = await import('./workspaces')
+    const { effortError } = await import('./agent')
+    for (const level of ['default', 'low', 'medium', 'high', 'xhigh', 'max']) expect(effortError(level)).toBeNull()
     const a = await open(SLEEP)
     const before = readFileSync(join(home, 'workspaces.json'), 'utf8')
     const tune = (id: string, choice: unknown) => tuneWorkspace(id, choice, week(10), run)
     expect(await tune(a.id, { model: 'gpt', effort: 'low' })).toEqual({ error: '«gpt» no es un modelo disponible' })
+    expect(await tune(a.id, null)).toHaveProperty('error')
     expect(await tune(a.id, { model: 'opus', effort: 'huge' })).toEqual({ error: '«huge» no es un esfuerzo disponible' })
     for (const permanent of [0, 15, '20', null]) expect(await tune(a.id, { model: 'opus', effort: 'max', permanent })).toEqual({ error: 'Esa parte de la semana no es una de las que se pueden elegir.' })
     expect(await tune('nosuchid', { model: 'opus', effort: 'low' })).toEqual({ error: 'Ese trabajo ya no existe' })
@@ -134,6 +137,11 @@ describe('tune', () => {
     const subs = (more: object): void => writeFileSync(join(home, 'subagents', `${a.session}.json`), JSON.stringify({ entries: [{ id: 'x', type: 'Explore', startedAt: 1, ...more }] }))
     subs({})
     await waits()
+    // Paused reads as waiting, and its subagent still runs.
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    writeFileSync(join(home, 'paused', a.session), '1')
+    await waits()
+    rmSync(join(home, 'paused', a.session))
     subs({ endedAt: 2 })
     expect(await compactAgent(a.id, run)).toEqual({ ok: true })
     await waits()
@@ -147,6 +155,119 @@ describe('tune', () => {
     await later.refresh()
     expect(started).toHaveLength(1)
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'low' })
+  }, 30_000)
+
+  it('only a change of model or effort starts a new process', async () => {
+    const { tuneWorkspace } = await import('./tune')
+    const { run } = await watched()
+    const a = await open(SLEEP)
+    const choose = (choice: Tune): Promise<unknown> => tuneWorkspace(a.id, choice, week(10), run)
+    await choose({ model: 'default', effort: 'default' })
+    expect(flags(a.id)).toEqual({})
+    await choose({ model: 'haiku', effort: 'default' })
+    expect(flags(a.id)).toEqual({ model: 'haiku', tuning: true })
+    expect(existsSync(join(home, 'ui.json'))).toBe(false)
+    kill(a)
+    await choose({ model: 'haiku', effort: 'low' })
+    expect(flags(a.id)).toEqual({ model: 'haiku', effort: 'low' })
+  }, 30_000)
+
+  it('a new process starts once, and is ready when its pane says the same twice', async () => {
+    const { tuneWorkspace, retune, booted } = await import('./tune')
+    const { run: base, started } = await watched()
+    const a = await open(SLEEP)
+    const b = await open(SLEEP, 'feat/other')
+    const screens = ['', '', 'Claude', 'Claude Code >', 'Claude Code >', 'never read']
+    let read = 0
+    const run: Runner = async (cmd, args, opts) => (args.includes('capture-pane') ? { code: 0, stdout: screens[read++] ?? 'Claude', stderr: '' } : base(cmd, args, opts))
+    expect(await retune(a.id, run)).toBe(false)
+    expect(await retune('nosuchid', run)).toBe(false)
+    await booted(a.id)
+    expect(read).toBe(0)
+    for (const w of [a, b]) await tuneWorkspace(w.id, { model: 'opus', effort: 'low' }, week(10), run)
+    expect(await Promise.all([retune(a.id, run), retune(a.id, run)])).toEqual([true, false])
+    await booted(a.id)
+    expect(read).toBe(5)
+    expect(started.map((s) => s[0])).toEqual([a.paneId])
+    expect([flags(a.id), flags(b.id)]).toEqual([{ model: 'opus', effort: 'low' }, { model: 'opus', effort: 'low', tuning: true }])
+    // A list of subagents that cannot be read holds nobody back.
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    writeFileSync(join(home, 'subagents', `${b.session}.json`), '{')
+    expect(await retune(b.id, run)).toBe(true)
+    expect(started.at(-1)![0]).toBe(b.paneId)
+    await booted(b.id)
+    writeFileSync(join(home, 'workspaces.json'), '{')
+    expect(await retune(b.id, run)).toBe(false)
+  }, 30_000)
+
+  it('in Automático the way on is the first message of the new process', async () => {
+    const { tuneWorkspace, booted } = await import('./tune')
+    const { createStatus, composeAgent, replyToAgent } = await import('./status')
+    const { writeRecords } = await import('./workspaces')
+    const { vi } = await import('vitest')
+    const { run: base, started } = await watched()
+    const a = await open(SLEEP)
+    await writeRecords(records().map((r) => ({ ...r, auto: true })))
+    let broken = true
+    let typed = 0
+    const run: Runner = async (cmd, args, opts) => {
+      const types = args.includes('send-keys') || args.includes('load-buffer')
+      if (types && broken) return { code: 1, stdout: '', stderr: '' }
+      if (types) typed++
+      return base(cmd, args, opts)
+    }
+    const seen: string[] = []
+    const status = createStatus({ run, onChange: (_id, s) => void seen.push(s), notify: () => undefined })
+    const choose = (effort: Tune['effort']): Promise<unknown> => tuneWorkspace(a.id, { model: 'opus', effort }, week(10), run)
+    const turnEnds = (at: number): void => wait(a.session, { kind: 'turn-end', at })
+    const real = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => real)
+    // Its words do not get there: the person is told.
+    turnEnds(1)
+    await status.refresh()
+    expect(seen).toEqual(['needs-you'])
+    expect(await replyToAgent(a.id, 'hola', run)).toBe('gone')
+    broken = false
+    clock.mockImplementation(() => real + 10_000)
+    turnEnds(2)
+    await choose('low')
+    await status.refresh()
+    expect(seen).toEqual(['needs-you', 'working'])
+    expect(started.map((s) => s.at(-1))).toEqual(['Sigue con el plan; no hagas nada que no esté en él.'])
+    expect(typed).toBe(0)
+    await booted(a.id)
+    // Something was typed just now: it waits, and its words with it.
+    await composeAgent(a.id, 'mira esto', run)
+    const after = typed
+    turnEnds(3)
+    await choose('high')
+    await status.refresh()
+    expect([started.length, typed, seen.at(-1)]).toEqual([1, after, 'working'])
+    clock.mockImplementation(() => real + 20_000)
+    await status.refresh()
+    expect(started).toHaveLength(2)
+    expect(started[1]!.at(-1)).toMatch(/^Sigue con el plan/)
+    await booted(a.id)
+    // Its «Sigue» is on the way: a choice does not cut it.
+    turnEnds(4)
+    await status.refresh()
+    expect(typed).toBeGreaterThan(after)
+    await choose('max')
+    clock.mockImplementation(() => real + 40_000)
+    await status.refresh()
+    expect(started).toHaveLength(2)
+    expect(flags(a.id)).toHaveProperty('tuning', true)
+    clock.mockRestore()
+  }, 60_000)
+
+  it('the window reaches it', async () => {
+    const { serveTune } = await import('./tune')
+    const { run } = await import('./run')
+    const a = await open(SLEEP)
+    const handlers = new Map<string, (e: unknown, ...args: unknown[]) => unknown>()
+    serveTune({ handle: (name, fn) => void handlers.set(name, fn as never) }, run, () => week(7))
+    expect(await handlers.get('atril:ws:tune')!(null, a.id, { model: 'default', effort: 'max', permanent: 10 })).toEqual({ ok: true })
+    expect(mark(a)).toMatchObject({ share: 10, from: 7 })
   }, 30_000)
 
   it('words sent around a change reach the agent', async () => {
@@ -174,6 +295,7 @@ describe('tune', () => {
     expect(await composeAgent(a.id, '-v no es una opción', run)).toEqual({ ok: true })
     expect(order).toEqual(['start'])
     expect(started.at(-1)!.at(-1)).toBe(' -v no es una opción')
+    expect(JSON.parse(readFileSync(join(home, 'state', `${a.session}.json`), 'utf8'))).toEqual({ state: 'working', at: expect.closeTo(Date.now() / 1000, -2) as number, blocks: 0 })
     // The next ones wait for its prompt.
     expect(await composeAgent(a.id, 'otra cosa', run)).toEqual({ ok: true })
     expect(order).toEqual(['start', 'paste'])
@@ -183,7 +305,7 @@ describe('tune', () => {
     wait(a.session, { kind: 'turn-end', text: 'Claude dice: listo' })
     await choose('high')
     const { vi } = await import('vitest')
-    const real = Date.now()
+    const real = Math.floor(Date.now() / 1000) * 1000
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => real + 60_000)
     expect(await answerAgent(a.id, { continue: true }, run)).toEqual({ ok: true })
     expect(order.at(-1)).toBe('start')
@@ -204,12 +326,35 @@ describe('tune', () => {
     // Its own `/compact`, two minutes.
     await composeAgent(a.id, '/compact lo de las pruebas', run)
     await choose('max')
-    clock.mockImplementation(() => real + 180_000)
-    await status.refresh()
-    expect(order).toHaveLength(n + 2)
-    clock.mockImplementation(() => real + 190_000)
-    await status.refresh()
-    expect(order).toHaveLength(n + 3)
+    const starts = async (ms: number): Promise<number> => {
+      clock.mockImplementation(() => real + ms)
+      const before = order.filter((o) => o === 'start').length
+      await status.refresh()
+      await booted(a.id)
+      return order.filter((o) => o === 'start').length - before
+    }
+    const ended = (ms: number): void => writeFileSync(join(home, 'state', `${a.session}.json`), JSON.stringify({ state: 'done', at: (real + ms) / 1000 }))
+    expect(await starts(186_000)).toBe(0)
+    expect(await starts(186_001)).toBe(1)
+    // Named in a sentence it compacts nothing.
+    clock.mockImplementation(() => real + 200_000)
+    await composeAgent(a.id, 'luego mira /compact', run)
+    await choose('low')
+    expect(await starts(205_001)).toBe(1)
+    // Typed while it worked: that turn may end much later, and the next one starts by itself.
+    setHook(a.session, 'working')
+    clock.mockImplementation(() => real + 210_000)
+    await composeAgent(a.id, 'y esto también', run)
+    await choose('medium')
+    ended(300_000)
+    expect(await starts(304_999)).toBe(0)
+    expect(await starts(305_000)).toBe(1)
+    // Typed while it waited: nothing is left for after its turn.
+    clock.mockImplementation(() => real + 310_000)
+    await composeAgent(a.id, 'una más', run)
+    await choose('high')
+    ended(320_000)
+    expect(await starts(320_001)).toBe(1)
     clock.mockRestore()
   }, 60_000)
 
@@ -273,7 +418,8 @@ describe('tune', () => {
     await allow(a, 10, week(35))
     expect(mark(a)).toEqual({ share: 10, from: 30, resetsAt: '2027-01-01T10:00:00Z' })
     expect(await names(NO_USAGE)).toEqual([])
-    expect(await names(week(39.9, '2027-01-01T10:00:01Z'))).toEqual([])
+    expect(await names(week(39.9, '2027-01-01T11:00:00Z'))).toEqual([])
+    expect(mark(a)).toEqual({ share: 10, from: 30, resetsAt: '2027-01-01T10:00:00Z' })
     expect(await names(week(40))).toEqual(['feat/x'])
     expect(existsSync(markFile(a))).toBe(false)
     expect(flags(a.id)).toMatchObject({ effort: 'max' })
@@ -299,7 +445,13 @@ describe('tune', () => {
     await tuneWorkspace(b.id, { model: 'default', effort: 'max' }, week(1), run)
     expect(existsSync(markFile(b))).toBe(false)
     await allow(b, 20, week(1))
+    // Its mark is gone already.
+    rmSync(markFile(b))
+    expect(await names(week(100))).toEqual(['feat/other'])
+    await allow(b, 20, week(1))
+    talk(b, 'cccc')
     await (await import('./workspaces')).forgetWorkspace(b.id, run)
     expect(existsSync(markFile(b))).toBe(false)
+    expect(existsSync(join(home, 'transcripts', b.session))).toBe(false)
   }, 30_000)
 })
