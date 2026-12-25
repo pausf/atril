@@ -104,8 +104,8 @@ describe('free-text answers', () => {
     const shown = [{ ...ONE[0]!, options: [{ label: 'A', description: '', preview: 'a\n b' }, { label: 'B', description: '' }] }]
     wait(a.session, { at: 11, kind: 'question', questions: shown })
     expect((await waitOf(a.session))?.questions).toEqual(shown)
-    wait(a.session, { at: 11, kind: 'question', questions: [{ question: '¿Qué?', header: '', multiSelect: false }, { ...ONE[0]!, options: [{ label: 'A', description: 'el corto' }] }] })
-    expect((await waitOf(a.session))?.questions.map((x) => x.options)).toEqual([[], [{ label: 'A', description: 'el corto' }]])
+    wait(a.session, { at: 11, kind: 'question', questions: [{ question: '¿Qué?', header: '', multiSelect: false }, { ...ONE[0]!, options: [{ label: 'A', description: 'el corto' }] }, null] })
+    expect((await waitOf(a.session))?.questions.map((x) => x.options)).toEqual([[], [{ label: 'A', description: 'el corto' }], []])
     wait(a.session, { at: 11, kind: 'question', questions: shown })
     sent.length = 0
     expect(await composeAgent(a.id, 'hola', run)).toEqual(FIRST)

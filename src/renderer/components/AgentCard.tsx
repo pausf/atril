@@ -273,9 +273,9 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             </button>
           </div>
         )}
-        {(question?.header || wait.questions.length > 1) && (
+        {question && (question.header || wait.questions.length > 1) && (
           <div className="ask-top">
-            {question?.header && <p className="ask-head">{question.header}</p>}
+            {question.header && <p className="ask-head">{question.header}</p>}
             {wait.questions.length > 1 && (
               <span className="ask-step">
                 {t('{n} of {total}', { n: wait.next + 1, total: wait.questions.length })}
