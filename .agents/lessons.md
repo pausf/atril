@@ -1945,7 +1945,7 @@ Check: src/renderer/screens.test.ts «every screen uses the shared header»
 ## 2026-12-25 · settings-menu · 6→7
 Class: nit · rare · sticks
 What a move of the tutorial does was not done when it opened straight on a step. What follows a state is done also for the first one.
-Check: none — only a dev snapshot opens the tutorial on a step
+Check: src/renderer/tutorial.test.ts «the first step has none before it, and one opened on is told too»
 
 ## 2026-12-25 · settings-menu · 6→7
 Class: should-fix · rare · sticks
