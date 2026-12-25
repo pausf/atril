@@ -1,6 +1,6 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
