@@ -5,6 +5,7 @@ import type { ChatMessage, ChatNews, ChatPage } from '../preload/api'
 import { chatPage, followChat, serveChat } from './chat'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
+import { until } from '../../test/wait'
 
 type Line = Record<string, unknown>
 let serial = 0
@@ -37,7 +38,15 @@ describe('chat', () => {
     file = join(home, 's.jsonl')
     name(file)
   })
+  // The file is real and the clock is held: a follower reads only when it is moved, and a round ends when it waits again.
+  const holdClock = (): void => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const round = async (every: number): Promise<void> => {
+    await until(() => vi.getTimerCount() === 1, Boolean, { every: 1 })
+    vi.advanceTimersByTime(every)
+    await until(() => vi.getTimerCount() === 1, Boolean, { every: 1 })
+  }
   afterEach(() => {
+    vi.useRealTimers()
     delete process.env['ATRIL_HOME']
     cleanTmp()
   })
@@ -262,19 +271,19 @@ describe('chat', () => {
     write(said('one'), agent(use('a', 'Read', { file_path: 'a' })))
     const got: ChatNews[] = []
     const seen = (): unknown[] => got.map((n) => ('page' in n ? ('unreadable' in n.page ? 'unreadable' : n.page.messages.map(brief)) : { add: n.messages.map(brief) }))
-    const until = (n: number): Promise<void> => vi.waitFor(() => expect(got.length).toBeGreaterThanOrEqual(n), { timeout: 2000, interval: 5 })
-    const quiet = (): Promise<void> => new Promise((r) => setTimeout(r, 60))
+    holdClock()
+    const news = (n: number): Promise<unknown> => until(() => round(10).then(() => got.length >= n))
     const stop = followChat('w1', (n) => got.push(n), 10)
-    await until(1)
+    await news(1)
     // The same `did` grows under its id; a result marks its error; half a line waits for its end.
     appendFileSync(file, agent(use('b', 'Read', { file_path: 'b' })))
-    await until(2)
+    await news(2)
     const half = text('twó')
     appendFileSync(file, result('b', true) + half.slice(0, 20))
-    await until(3)
+    await news(3)
     appendFileSync(file, half.slice(20) + L({ type: 'progress' }))
-    await until(4)
-    await quiet()
+    await news(4)
+    await round(10)
     expect(seen()).toEqual([['person one', 'did Read(a)'], { add: ['did Read(a) Read(b)'] }, { add: ['did Read(a) Read(b)!'] }, { add: ['agent twó'] }])
     const ids = got.map((n) => ('page' in n ? ok(n.page).messages.at(-1)!.id : n.messages[0]!.id))
     expect(new Set(ids.slice(0, 3)).size).toBe(1)
@@ -285,28 +294,28 @@ describe('chat', () => {
     writeFileSync(other, text('cleared'))
     utimesSync(other, Date.now() / 1000 + 10, Date.now() / 1000 + 10)
     name(file, other)
-    await until(1)
+    await news(1)
     writeFileSync(other, L({ type: 'mode' }))
     utimesSync(other, Date.now() / 1000 + 10, Date.now() / 1000 + 10)
-    await until(2)
+    await news(2)
     const next = join(home, 'next')
     writeFileSync(next, text('swapped for a longer one than it was before'))
     utimesSync(next, Date.now() / 1000 + 20, Date.now() / 1000 + 20)
     renameSync(next, other)
-    await until(3)
+    await news(3)
     expect(seen()).toEqual([['agent cleared'], [], ['agent swapped for a longer one than it was before']])
 
     // What cannot be read is said once, and comes back by itself.
     got.length = 0
     name(join(home, 'gone.jsonl'))
-    await until(1)
-    await quiet()
+    await news(1)
+    await round(10)
     name(file)
-    await until(2)
+    await news(2)
     expect(seen()).toEqual(['unreadable', ['person one', 'did Read(a) Read(b)!', 'agent twó']])
     stop()
     appendFileSync(file, text('nobody looks'))
-    await quiet()
+    expect(vi.getTimerCount()).toBe(0)
     expect(got.length).toBe(2)
   })
 
@@ -321,7 +330,7 @@ describe('chat', () => {
     await vi.waitFor(() => expect(byId.size).toBe(1))
     for (let i = 1; i <= 1000; i += 250) {
       appendFileSync(file, Array.from({ length: 250 }, (_, k) => text(`t${i + k}`)).join(''))
-      await vi.waitFor(() => expect(byId.size).toBe(i + 250), { timeout: 2000, interval: 5 })
+      await until(() => byId.size === i + 250)
     }
     stop()
     expect([...byId.values()]).toEqual(Array.from({ length: 1001 }, (_, i) => `agent t${i}`))
@@ -331,15 +340,16 @@ describe('chat', () => {
   it('a follower forgets what is far up, and says nothing when nothing is new', async () => {
     write(agent(use('a', 'Read', {})), text('x'), agent(use('b', 'Read', {})))
     const got: ChatNews[] = []
+    holdClock()
     const stop = followChat('w1', (n) => got.push(n), 5)
     const next = async (...lines: string[]): Promise<string[]> => {
       const was = got.length
       appendFileSync(file, lines.join(''))
-      await vi.waitFor(() => expect(got.length).toBeGreaterThan(was), { timeout: 2000, interval: 5 })
+      await until(() => round(5).then(() => got.length > was))
       const news = got.at(-1)!
       return 'page' in news ? ok(news.page).messages.map(brief) : news.messages.map(brief)
     }
-    await vi.waitFor(() => expect(got.length).toBe(1))
+    await until(() => got.length === 1)
     // 600 in all, the 301st a tool: the first is still there.
     const texts = (n: number): string[] => Array.from({ length: n }, (_, i) => text(`t${i}`))
     await next(...texts(297), agent(use('c', 'Read', {})), ...texts(299))
@@ -350,7 +360,7 @@ describe('chat', () => {
     expect(await next(result('c', true))).toEqual(['did Read()!'])
     const was = got.length
     appendFileSync(file, L({ type: 'progress' }))
-    await new Promise((r) => setTimeout(r, 40))
+    await round(5)
     expect(got.length).toBe(was)
     stop()
   })
@@ -371,10 +381,6 @@ describe('chat', () => {
     write(text('one'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
-      const real = (): Promise<void> => new Promise((r) => setImmediate(r))
-      const until = async (done: () => boolean): Promise<void> => {
-        for (let i = 0; i < 5000 && !done(); i++) await real()
-      }
       let got = 0
       const stop = followChat('w1', () => got++, 1000)
       await until(() => vi.getTimerCount() === 1)
@@ -382,8 +388,12 @@ describe('chat', () => {
       stop()
       expect(vi.getTimerCount()).toBe(0)
       followChat('w1', () => got++, 1000)()
+      // One that starts later has read it all: the stopped one had its time, and only this one tells and waits.
+      let later = 0
+      const other = followChat('w1', () => later++, 1000)
       await until(() => vi.getTimerCount() > 0)
-      expect([got, vi.getTimerCount()]).toEqual([1, 0])
+      expect([got, later, vi.getTimerCount()]).toEqual([1, 1, 1])
+      other()
     } finally {
       vi.useRealTimers()
     }
@@ -402,19 +412,21 @@ describe('chat', () => {
     const gone: Record<string, () => void> = {}
     const sender = { id: 7, once: vi.fn((e: string, f: () => void) => (gone[e] = f)), isDestroyed: () => false, send: (c: string, id: string) => c === 'atril:chat:news' && sent.push(id) }
     const { call } = served()
+    holdClock()
     call('follow', { sender }, 'w1')
     call('follow', { sender }, 'w2')
-    await vi.waitFor(() => expect(sent).toEqual(['w2']))
+    await round(1000)
+    expect(sent).toEqual(['w2'])
     call('follow', { sender }, null)
-    const quiet = (): Promise<void> => new Promise((r) => setTimeout(r, 50))
-    await quiet()
+    expect(vi.getTimerCount()).toBe(0)
     call('follow', { sender }, 'w1')
-    await vi.waitFor(() => expect(sent).toEqual(['w2', 'w1']))
+    await round(1000)
+    expect(sent).toEqual(['w2', 'w1'])
     // One listener for the window's life, however many times it changes work.
     expect(sender.once).toHaveBeenCalledTimes(1)
     gone['destroyed']!()
     appendFileSync(file, text('two'))
-    await new Promise((r) => setTimeout(r, 1200))
+    expect(vi.getTimerCount()).toBe(0)
     expect(sent).toEqual(['w2', 'w1'])
     call('follow', { sender }, null)
     expect(sender.once).toHaveBeenCalledTimes(2)
