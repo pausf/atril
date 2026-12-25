@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { InboxResult, JiraIssue, PlaceResult, RepoView } from '../../preload/api'
 import { App } from '../App'
 import { issue as mockIssue, mockApi, mockSystemTheme, workspace } from '../mockApi'
-import { Inbox } from './Inbox'
+import { Inbox, useInbox } from './Inbox'
 
 afterEach(cleanup)
 
@@ -144,6 +144,10 @@ it('what the last choice said goes with the next one, and one other placed is co
 })
 
 it('a list that could not be read does not take the filter away', async () => {
+  vi.spyOn(mockApi().jira, 'inbox').mockResolvedValue({ error: 'unconfigured' })
+  const { result, unmount } = renderHook(useInbox)
+  await vi.waitFor(() => expect(result.current).toMatchObject({ result: { error: 'unconfigured' }, issues: [] }))
+  unmount()
   const issues = [task('PF-1', 'shop'), task('PF-2', 'api')]
   const { read, user } = show(issues)
   const pressed = () => within(screen.getByRole('group', { name: 'Filtrar por proyecto' })).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])
