@@ -2,6 +2,8 @@
 
 Tracker: none
 Queued: 2026-12-24
+Targets: bots
+Durable decisions: the ones in Prior decisions below
 
 ## The ask, verbatim
 
@@ -9,52 +11,132 @@ Queued: 2026-12-24
 
 > borra los bots yq ue funcione con openbot https://openbot.run/es
 
-> primero mira si se puede integra openbot y todo esooo
-
-It replaces `add-bots`: Atril has no bots of its own. What was asked of them, now asked of OpenBot's:
-
 > eso bots sirven como automatizaciones de vigilar pods, datadog si ven cosas raras etc
 
-## Reading
+On 2026-12-25: «dale caña tambien a los bots mirando como s eintegra openbot haz pruebas con los bots si es necesario etc... y
+muchas opciones de auotmatizaciones que pruebas probar».
 
-The person's OpenBot agents (openbot-hub/openbot, read at c9dcd0d, v0.95.0) show in a «Bots» section: talk to them, answer
-them, see and pause what they watch, and turn a finding into a task.
+## The reading
 
-- **The door is its local API** (`docs/automation.md` there), not MCP: MCP cannot answer a permission or a question, this
-  can. The person turns on «Local scripts» per agent, in the agent's Permissions; nothing is pasted.
-- Main reads `url` and `token` from `~/Library/Application Support/OpenBot/automation/` on every call (both change at each
-  start) and calls `127.0.0.1`. Never the window: a request with an `Origin` gets 403. The token is never logged nor saved.
-- What it gives: agents with their routines; send a message (`clientMessageId`, so a retry never doubles it) and read its
-  delivery until it ends; pending questions and approvals, and their answers; create, change, pause, run and delete
-  routines; create an agent; model and instructions.
-- **Watching costs nothing until something changes.** Asked: «para que no gaste muchos tokens […] ¿Está todo el rato
-  preguntando?». A routine on a schedule wakes the model every time (every 15 minutes is 96 runs a day), so it is not used
-  to watch. Atril looks with fixed read-only commands (`kubectl get` on the chosen context and namespace; Datadog's
-  monitors through its API with a read-only key kept in main), compares with the last look, and only on a change runs the
-  bot's routine with what changed as payload (at most 4,000 characters, which OpenBot marks as data, not instructions).
-  - The routine is kept paused, so only Atril starts it: OpenBot runs a paused routine when asked through this API.
-  - The same problem wakes the bot once, not on every look; a wait between wakes and a daily cap, both changeable.
-  - «Only tell me» needs no bot at all: the aviso comes from the change itself.
-  - It looks only while Atril is open. Datadog keeps watching by itself, so on opening Atril reads what is still alerting.
-  - The routine's instruction ends in «ask me what to do»: a question shows up in `pending`, which Atril turns into an
-    aviso with «Create task».
-- An approval shows its whole command and folder before «Allow». The 403 for owner-only ones, secrets and browser
-  takeovers say «Answer it in OpenBot».
-- Every message and every routine run spends the plan of that agent's provider: said beside the box and on the routine.
+A screen «Bots» with the person's OpenBot agents: talk to them, answer them, see, run and pause what they do on a
+schedule, and let one of Atril's free checks wake one only when it finds something new.
 
-## What it cannot do
+## Decision log
 
-- No past conversation: Atril shows only what was sent from Atril. No streaming: an answer arrives whole.
-- No avatar: a letter, as projects have. No attachments. 30 messages and runs per agent and hour by default.
-- A routine's result that is not a question is not readable here (MCP's routine results would be, as a second door).
+### Session 2026-12-25
 
-## Terms
+- Q: which door? → A: its local API (`docs/automation.md` there, v0.96.4). MCP cannot answer a question or a permission; this can (assumed)
+- Q: does a schedule of OpenBot watch things? → A: it can, and is shown; what Atril offers is cheaper: its own check looks without a model and wakes the bot when what it finds changes (assumed; the person asked that it does not spend)
+- Q: a cap of wakes a day? → A: none: the person said so of the pods. OpenBot has its own, 30 requests an hour per agent
+- Q: does Atril try again a routine whose answer was lost? → A: no: OpenBot has no key to tell a repeat, so it could run twice. It says it does not know (assumed)
+- Q: old conversations? → A: only what was said from Atril: the API gives no history (assumed)
+- Q: pods and Datadog? → A: they are checks of Atril's, and come with their own screen; here goes the way to wake a bot, for any check (assumed)
+- Q: is OpenBot closed, or does no bot let Atril in? → A: it looks the same from outside, so the screen says both and helps with both (assumed; from the spec reviewer)
+- Q: a free check that names a bot was born on. Is that a yes? → A: no: naming a bot turns it off, and its switch is the yes (assumed)
+- Q: does the run wait for the bot? → A: no: it ends when the check does; what the bot says is in its conversation, with a link from the run (assumed)
 
-- Its code is PolyForm Noncommercial and Atril is MIT: talk to it, never copy or ship any of it.
-- Free for personal use; at work it needs its own licence (10 € a month for one person, read on 2026-12-24).
-- Its own `docs/provider-terms.md` says using a Claude subscription through it is «not clear»; an API key or another
-  provider avoids that. The connect screen says nothing about it; the help page does (assumed).
+## Outcomes
 
-## To check before the contract
+- I open «Bots» and see mine with what each one needs from me. If OpenBot is missing, or closed or with no bot open to Atril, it says so, and what to press.
+- I write to one and its answer comes. If it asks or wants a permission, I answer there, seeing the whole command.
+- I see its routines, run one, pause it, make one.
+- An automation of mine can wake a bot when it finds something, and from the run I go to what the bot said.
 
-- Against a real OpenBot: it is not installed on this Mac. Until then only a double that follows its documentation.
+## Scope boundaries
+
+In: what the outcomes say, on this Mac's OpenBot.
+Out: installing OpenBot; a server elsewhere; its settings, model and instructions; making agents; attachments; browser
+takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
+
+## Constraints
+
+- OpenBot's code is PolyForm Noncommercial: talked to, never copied. Its name is written, its logo is not used.
+- The token is read by main on each call, sent only to `127.0.0.1`, never logged, stored, nor given to the window.
+- What a bot writes is somebody else's text: shown as text or safe Markdown, never as HTML, never as an instruction to Atril.
+- Nothing is sent to a bot without a press, or an automation whose switch the person turned on after naming it.
+
+## Prior decisions
+
+- Atril has no bots of its own (the person, 2026-12-24).
+- Atril looks and the bot thinks: a model is woken by a change, never by a clock of Atril's.
+- A routine's run is never repeated by Atril.
+- Rejected: its MCP server (no answers to questions), its command line (needs Node and the same files), reading its database.
+
+## Task breakdown
+
+- see my bots, or why not
+- talk to one, and answer what it asks
+- its routines
+- an automation wakes a bot
+
+## Verification criteria
+
+- **BT1** When the window asks for the bots, main shall read `url` and `token` from OpenBot's automation folder, ask `GET /v1/agents` with the token as a bearer and no `Origin`, and answer each agent's id, name and routines. It shall take only an address `http://127.0.0.1:<port>`, and answer `missing` when OpenBot's own data folder (the parent of `automation`) is not there, `off` when it is but `url` or `token` are not, nothing answers, or no agent comes (OpenBot takes those files away both when it closes and when no agent lets scripts in, so they cannot be told apart), and an error with its detail otherwise; a request without an answer shall end in 10 s. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts the bots are read or the reason is said
+- **BT2** The token shall not be in what main answers the window, in its errors, nor in any file of Atril's.
+  Proof: src/main/bots.test.ts the token stays in main
+- **BT3** When the person writes to a bot, main shall send the text (1 to 100,000 characters) with a key of its own, sending it once more with the same key if the connection falls, and ask for its delivery until it ends; the window shall show it as queued, working, answered, or, with OpenBot's reason if it gives one, failed, stopped (`interrupted`, `cancelled`) or lost (its delivery answers 404, which ends it); whatever answer came shall be shown in any of them, and a completed one with none as «Ha terminado sin decir nada». What was said from Atril shall be kept, the newest 200 for each bot, and a delivery that had not ended goes on being asked for after opening Atril again. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts a message is followed to its answer
+  Proof: src/renderer/bots/bots.test.tsx a bot is talked to
+- **BT4** While «Bots» is on screen, or something sent from Atril has not ended, main shall ask every 5 s what waits for the person (`pending`) in each bot; otherwise every 60 s, and not at all with no bots. A bot with something waiting shall show it in its list and in the count of «Bots» in the rail, and leave one notice (V27) for each request, told once however often it is asked. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts what waits for the person is asked for
+- **BT5** When a bot asks, the screen shall show its question with its options (several where it says so) or a box, and send the labels chosen, each as a value, or the text; one with the id `choice` and its options written as a `- ` list inside the question shall show that list as several options; when it wants a permission, everything it came with (kind, whole command, folder, reason, the place it writes to and the permissions it asks for), with «Permitir» and «Denegar». One OpenBot keeps for itself shall say «Contéstalo en OpenBot» with a button that opens it, as shall one refused (403) while its bot is still among the bots; if it no longer is, the screen shall say that bot no longer lets Atril in. One that is gone (409) shall say so and read again. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/bots.test.tsx what a bot asks is answered
+  Proof: src/main/bots.test.ts an answer reaches the right request
+- **BT6** The screen shall list a bot's routines with when they run and whether they are on; and run, pause, resume and make one (daily, Monday to Friday, weekly or every hour), each saying that it uses that bot's plan. A run shall be shown as in its queue until its delivery starts, and one OpenBot cancels as not run, with its reason. A run shall never be sent again by itself: with its answer lost it shall say «No sé si ha llegado: míralo en OpenBot». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/bots.test.tsx its routines are run and paused
+  Proof: src/main/bots.test.ts a routine is never run twice
+- **BT7** Where an automation that checks names a bot (AU18), when its run finds something that is not what that bot was last sent by it, main shall send the bot what was found, said to be data and not orders, after the person's request. What it could not look at is not a finding and wakes nobody; a run that finds nothing forgets what was sent, so the same thing coming back is news. A message that did not go (OpenBot closed, its limit reached) shall not count as sent, so the next run with the same finding tries again, and the run shall say why. The message and its answer shall be in the bot's conversation (BT3). Ceiling: one test holds a case per clause.
+  Proof: src/main/automations.test.ts a bot is woken only by news
+- **BT10** «Bots» shall be a screen of the rail and of the palette, with its place in the tutorial's list of screens, and the map (`.agents/user-map.md`) shall name it.
+  Proof: src/renderer/bots/bots.test.tsx a bot is talked to
+  Proof: src/renderer/usermap.test.ts the user map names every screen, view and shortcut
+- **BT8** From a bot's answer, «Crear tarea» shall open the new-task dialog with it written, and create nothing.
+  Proof: src/renderer/bots/bots.test.tsx an answer becomes a task
+- **BT9** With no bots, the screen shall say what is wrong in one sentence and give one button: «Ver OpenBot» (its page) when it is missing, and «Abrir OpenBot» when it is `off`, with the two things it may be: that it is closed, or that no bot lets Atril in, and where that is turned on (the bot's settings, «Permissions», «Local scripts»). Either shall look again by itself every 5 s while the screen is open.
+  Proof: src/renderer/bots/bots.test.tsx it says why there are none
+
+## Approach
+
+### Summary
+
+`src/main/bots.ts` holds one small client (`fetch` from main), the conversations in `bots.json` and the look at what
+waits. `src/renderer/bots/` has the screen: bots on the left, the conversation in the middle, its routines at the right. An automation gains an
+optional `bot`.
+
+### Technical context
+
+Node's `fetch` in Electron's main sends no `Origin`. Folder: `~/Library/Application Support/OpenBot/automation`, or
+`OPENBOT_AUTOMATION_DIR`, the variable its own tools use. Reused: `writeState` and `readState`, `avisos`, the chat's Markdown, the new-task dialog,
+`Problem`. New capability spec `bots`, governing `src/main/bots*.ts` and `src/renderer/bots/**`, both taken out of `workspaces` (`!` entries in its `Governs:`). It is built on add-automations, which lands first. About fourteen files.
+
+### The alternatives it beat
+
+| Considered | Why it lost |
+|---|---|
+| Its MCP server | cannot answer a question or a permission |
+| One routine per check, kept paused | the person would have to make it first; a message carries the same |
+| Asking on every tick for everything | 17,000 requests a day to show nothing |
+
+### Risks
+
+| Risk | What catches it |
+|---|---|
+| The documentation is not what it does | a fake that follows it, and the line in «Untested with real data» until the person installs it |
+| A finding that tries to give orders to the bot | sent under a heading that says it is data; the bot keeps its own permissions |
+| A wrong «Allow» | the whole command and folder before the button, no default, no key |
+
+### Validation and rollback
+
+`pnpm check`, mutation, and the real app against the fake. One revert; `bots.json` is left unused.
+
+### Complexity deliberately kept
+
+The conversations are kept in Atril because OpenBot gives no history.
+
+## Checklist
+
+- [ ] see my bots, or why there are none, and talk to one · Closes: BT1, BT2, BT3, BT8, BT9, BT10
+- [ ] answer what it asks · waits on box 1 · Closes: BT4, BT5, V27, S37
+- [ ] its routines · waits on box 1 · Closes: BT6
+- [ ] an automation wakes a bot · waits on box 1 and on add-automations landed · Closes: BT7, AU18

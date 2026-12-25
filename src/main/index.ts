@@ -11,6 +11,7 @@ import { createCost } from './cost'
 import { readHistory } from './history'
 import { serveSpend } from './spend'
 import { startAutomations } from './automations-start'
+import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { launchQa, qaStatus, stopQa } from './qa'
 import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
@@ -973,7 +974,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
   const autos = startAutomations(ipcMain, {
-    run,
+    run, wake: startBots(ipcMain, { run, still: !!SNAPSHOT, browse: (url) => shell.openExternal(url), tell: (bot, text) => tell(avisos.onBot(bot, text)), push: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:bots:changed')) }).wake,
     lists: async () => lastMrs?.lists ?? (await listAllMrs()),
     usage: () => fakeUsage ?? usage.last(),
     tell: (r) => tell(avisos.onAuto(r)),

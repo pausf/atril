@@ -220,15 +220,15 @@ describe('tutorial', () => {
     }
   })
 
-  it('the first step names the eight screens and skills has its step', async () => {
-    // W1152: eight screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
+  it('the first step names every screen and skills has its step', async () => {
+    // W1152: the ten screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
     const user = userEvent.setup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
     render(createElement(App))
     await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
     await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
     await waitFor(() => expect(tip().querySelector('h4')?.textContent).toBe('Tus pantallas'))
-    expect(tip().querySelector('p')?.textContent).toMatch(/^A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes\. /)
+    expect(tip().querySelector('p')?.textContent).toMatch(/^A la izquierda tienes las diez pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Automatizaciones, Bots, Skills y Ajustes\. /)
     const titles = STEPS.map((x) => x.title)
     expect(titles[titles.indexOf('QA') + 1]).toBe('Skills')
     for (let i = 0; i < 40; i++) {

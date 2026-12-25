@@ -29,11 +29,11 @@ const row = (rg: HTMLElement): HTMLElement => rg.closest('.nt-row') as HTMLEleme
 
 describe('notifications card', () => {
   it('the card lists every type at its stored value', async () => {
-    const { card } = await open({ types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'mute', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac' } })
+    const { card } = await open({ types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'mute', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac' } })
     expect(within(card).getByText('Todo llega a Avisos. Aquí eliges qué más te interrumpe con un aviso del Mac.')).toBeTruthy()
 
     const groups: Array<[string, string[]]> = [
-      ['Tus agentes', ['Te pregunta algo', 'Ha terminado su turno', 'Se ha parado', 'Lleva 15 min esperándote', 'Choca con otro trabajo', 'QA terminada', 'Una automatización ha encontrado algo']],
+      ['Tus agentes', ['Te pregunta algo', 'Ha terminado su turno', 'Se ha parado', 'Lleva 15 min esperándote', 'Choca con otro trabajo', 'QA terminada', 'Una automatización ha encontrado algo', 'Un bot te necesita o ha contestado']],
       ['Tus MR', ['Te piden revisión', 'Comentario nuevo', 'La CI falla en tu MR', 'La CI vuelve a pasar', 'Fusionada o cerrada', 'MR nueva en lo que sigues', 'Has abierto una MR']],
       ['Tu cuenta', ['Cuota de Claude al 80 %']]
     ]
@@ -49,7 +49,7 @@ describe('notifications card', () => {
     const fresh = within(card)
       .getAllByText('nuevo')
       .map((n) => within(n.closest('.nt-row') as HTMLElement).getByRole('radiogroup').getAttribute('aria-label'))
-    expect(fresh).toEqual(['Se ha parado', 'Lleva 15 min esperándote', 'Choca con otro trabajo', 'QA terminada', 'Una automatización ha encontrado algo', 'La CI vuelve a pasar', 'Cuota de Claude al 80 %'])
+    expect(fresh).toEqual(['Se ha parado', 'Lleva 15 min esperándote', 'Choca con otro trabajo', 'QA terminada', 'Una automatización ha encontrado algo', 'Un bot te necesita o ha contestado', 'La CI vuelve a pasar', 'Cuota de Claude al 80 %'])
     expect(within(radios(card, 'Te pregunta algo')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Mac', 'Solo Avisos', 'Nada'])
     expect(checked(radios(card, 'Te pregunta algo'))).toBe('Mac')
     expect(checked(radios(card, 'Te piden revisión'))).toBe('Solo Avisos')
@@ -106,14 +106,14 @@ describe('notifications card', () => {
     expect(notify.set).toHaveBeenLastCalledWith({ types: { review: 'mac', comment: 'mac', ci: 'mac', cipass: 'mac', merged: 'mac', following: 'mac', opened: 'mac' } })
     await vi.waitFor(() => expect(within(mr).getAllByRole('radiogroup').map(checked)).toEqual(Array(7).fill('Mac')))
     // The agents keep their own values.
-    expect(within(within(card).getByRole('region', { name: 'Tus agentes' })).getAllByRole('radiogroup').map(checked)).toEqual(['Mac', 'Mac', 'Mac', 'Solo Avisos', 'Solo Avisos', 'Mac', 'Mac'])
+    expect(within(within(card).getByRole('region', { name: 'Tus agentes' })).getAllByRole('radiogroup').map(checked)).toEqual(['Mac', 'Mac', 'Mac', 'Solo Avisos', 'Solo Avisos', 'Mac', 'Mac', 'Mac'])
 
     const agents = within(card).getByRole('region', { name: 'Tus agentes' })
     await user.click(within(group(agents, 'Todo Tus agentes')).getByRole('button', { name: 'Silenciar' }))
-    expect(notify.set).toHaveBeenLastCalledWith({ types: { ask: 'mute', done: 'mute', stopped: 'mute', idle: 'mute', radar: 'mute', qa: 'mute', auto: 'mute' } })
+    expect(notify.set).toHaveBeenLastCalledWith({ types: { ask: 'mute', done: 'mute', stopped: 'mute', idle: 'mute', radar: 'mute', qa: 'mute', auto: 'mute', bot: 'mute' } })
     await user.click(within(group(agents, 'Todo Tus agentes')).getByRole('button', { name: 'Todo a Avisos' }))
-    expect(notify.set).toHaveBeenLastCalledWith({ types: { ask: 'list', done: 'list', stopped: 'list', idle: 'list', radar: 'list', qa: 'list', auto: 'list' } })
-    await vi.waitFor(() => expect(within(agents).getAllByRole('radiogroup').map(checked)).toEqual(Array(7).fill('Solo Avisos')))
+    expect(notify.set).toHaveBeenLastCalledWith({ types: { ask: 'list', done: 'list', stopped: 'list', idle: 'list', radar: 'list', qa: 'list', auto: 'list', bot: 'list' } })
+    await vi.waitFor(() => expect(within(agents).getAllByRole('radiogroup').map(checked)).toEqual(Array(8).fill('Solo Avisos')))
     expect(within(mr).getAllByRole('radiogroup').map(checked)).toEqual(Array(7).fill('Mac'))
   })
 
@@ -121,8 +121,8 @@ describe('notifications card', () => {
     const stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }
     const { user, card, api } = await open({}, stored)
     const head = (name: string): HTMLElement => within(within(card).getByRole('region', { name })).getByRole('button', { expanded: true })
-    // Defaults: agents 5 to the Mac and 2 only in Avisos; MR 1 and 6; the account 1 and none.
-    expect(head('Tus agentes').textContent).toMatch(/7 tipos · 5 al Mac · 2 solo en Avisos$/)
+    // Defaults: agents 6 to the Mac and 2 only in Avisos; MR 1 and 6; the account 1 and none.
+    expect(head('Tus agentes').textContent).toMatch(/8 tipos · 6 al Mac · 2 solo en Avisos$/)
     expect(head('Tus MR').textContent).toMatch(/7 tipos · 1 al Mac · 6 solo en Avisos$/)
     expect(head('Tu cuenta').textContent).toMatch(/1 tipo · 1 al Mac$/)
 

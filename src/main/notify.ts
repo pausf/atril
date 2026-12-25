@@ -23,7 +23,7 @@ export interface NoticeLike {
 }
 
 /** W194: what the window opens when it comes to the front. */
-export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
+export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 
 const AGENT_KINDS = new Set(['ask', 'done', 'agent', 'idle'])
 /** W177: an MR notice is titled by what happened to it. */
@@ -100,6 +100,8 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
       const [first = '', ...more] = (n.detail ?? '').split('\n')
       return { title: work, ...sub, body: more.length ? t('{text} and {n} more', { text: first, n: more.length }) : first }
     }
+    case 'bot':
+      return { title: n.title, body: n.detail ?? '' }
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }
@@ -115,6 +117,7 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
 export function clickTarget(n: Aviso): NotifyTarget | { external: string } | null {
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { external: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: str(n.vars?.['run']) }
+  if (n.kind === 'bot') return { kind: 'bot', id: str(n.vars?.['bot']) }
   if (n.url) return { kind: 'mr', url: n.url }
   if (n.workspaceId) return { kind: 'workspace', id: n.workspaceId }
   return null
@@ -305,6 +308,8 @@ export function example(type: NotifyType): Aviso {
       return { ...base, kind: 'qa', title: 'WEB-3535', vars: { p: 5, f: 1 } }
     case 'auto':
       return { ...base, kind: 'auto', title: t('Repo health'), detail: t('1 dependency has a serious hole ({file})', { file: 'pnpm-lock.yaml' }) }
+    case 'bot':
+      return { ...base, kind: 'bot', title: 'Ada', detail: t('It asks for your permission: {what}', { what: 'pnpm install' }) }
     case 'quota':
       return { ...base, kind: 'quota', title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(new Date().setHours(14, 0, 0, 0)).toISOString() } }
     case 'review':

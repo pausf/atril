@@ -38,9 +38,10 @@ interface Deps {
   usage: () => UsageResult
   tell: (run: AutomationRun) => void
   changed: () => void
+  wake: (botId: string, ask: string, lines: string[]) => Promise<{ ok: true } | { error: string }>
 }
 
-export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usage, tell, changed }: Deps) {
+export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usage, tell, changed, wake }: Deps) {
   const check = async (a: Automation) => {
     if (a.kind === 'repo') {
       const repo = (await readRepos()).find((r) => r.id === a.repoId)
@@ -63,6 +64,7 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   const autos = createAutomations({
     repos: async () => (await readRepos()).map((r) => r.id),
     check,
+    wake,
     open: async (a) => {
       const { startWith } = await readUi()
       const r = await openWorktree({ repoId: a.repoId!, branch: branchOf(a.name, (last = Math.max(Date.now(), last + 1000))), agent: 'claude', worktree: true, title: a.name, prompt: promptOf(a), ...startWith }, run)

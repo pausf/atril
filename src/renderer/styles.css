@@ -8626,3 +8626,260 @@ button.skct[aria-pressed='true'] {
     transform: scaleY(0.78);
   }
 }
+/* BT1–BT6: the bots at the left, the talk with one at the right, its box always in sight. */
+.tasks-screen.bots {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.bots-in {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 18px;
+  padding-top: 14px;
+}
+.bots-in > nav {
+  overflow: auto;
+}
+.bots-in > nav button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bots-in > nav button:hover {
+  background: var(--hover);
+}
+.bots-in > nav button[aria-current] {
+  background: var(--chip);
+}
+.bots-in > nav :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bots-in > nav b {
+  font-weight: 500;
+}
+.bots-in small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.bots-in small.waits,
+.bots .wrong {
+  color: var(--you-text);
+}
+.bot-face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bot-talk {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bot-routines {
+  flex: none;
+  max-height: 50%;
+  overflow: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.bot-routines summary {
+  cursor: pointer;
+}
+.bot-routines ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.bot-routines li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+.bot-routines li :is(b, small) {
+  display: block;
+}
+.bot-routines li b {
+  font-weight: 500;
+}
+.bot-routines > small {
+  display: block;
+  margin-top: 8px;
+}
+.bot-routines form,
+.bot-routines label {
+  display: grid;
+  gap: 6px;
+}
+.bot-routines form {
+  gap: 10px;
+  margin-top: 8px;
+}
+.bot-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bots .acts {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.bot-said {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 2px;
+}
+.bot-said article {
+  margin-bottom: 20px;
+}
+.bot-me {
+  width: fit-content;
+  max-width: 80%;
+  margin: 0 0 8px auto;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bot-me .tag {
+  margin-right: 8px;
+}
+.bot-how {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.bot-answer .btn {
+  margin-top: 8px;
+}
+.bot-wait {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--you);
+  border-radius: 10px;
+  background: var(--ask-bg);
+}
+.bot-wait > .btn {
+  justify-self: start;
+}
+.bot-wait p {
+  margin: 0;
+}
+.bot-wait pre {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bot-wait dl {
+  margin: 0;
+  font-size: 12.5px;
+}
+.bot-wait dl > div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 10px;
+}
+.bot-wait dt {
+  color: var(--sub);
+}
+.bot-wait dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bot-wait fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bot-wait legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.bot-wait label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.bot-wait label :is(b, small) {
+  display: block;
+}
+.bot-wait label b {
+  font-weight: 500;
+}
+.bot-box {
+  flex: none;
+  margin-bottom: 16px;
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  background: var(--card);
+}
+.bot-box:focus-within {
+  border-color: var(--ring);
+}
+.bot-box textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  resize: none;
+}
+.bot-box > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 8px 8px 12px;
+}
+.bots-none {
+  text-align: left;
+}
+.bots-none h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--text);
+}

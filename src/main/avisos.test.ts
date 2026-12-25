@@ -222,7 +222,7 @@ describe('notification settings', () => {
   const file = (): string => join(process.env['ATRIL_HOME']!, 'notifications.json')
   const write = (v: unknown): void => writeFileSync(file(), typeof v === 'string' ? v : JSON.stringify(v))
   const DEFAULTS = {
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac' },
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac' },
     idleMinutes: 15,
     focus: true,
     group: true,
@@ -391,6 +391,14 @@ describe('agent notices', () => {
     expect(clickTarget(n!)).toEqual({ kind: 'auto', id: 'r1' })
     const [bare] = await a.onAuto({ ...run, repoId: undefined, lines: ['Red'] })
     expect(present(bare!)).toEqual({ title: 'Salud del repo', body: 'Red' })
+  })
+
+  it('a bot leaves its notice', async () => {
+    const [n] = await createAvisos().onBot({ id: 'b1', name: 'Ada' }, '¿Cuál?')
+    expect(n).toMatchObject({ kind: 'bot', title: 'Ada', detail: '¿Cuál?', vars: { bot: 'b1' }, read: false })
+    expect(typeOf('bot')).toBe('bot')
+    expect(present(n!)).toEqual({ title: 'Ada', body: '¿Cuál?' })
+    expect(clickTarget(n!)).toEqual({ kind: 'bot', id: 'b1' })
   })
 
   it('answered questions stop counting as unread', async () => {

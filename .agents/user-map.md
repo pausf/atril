@@ -1,6 +1,6 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of ten screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
@@ -12,6 +12,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
+- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded). Its number is how many wait for you.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
 
@@ -164,7 +165,7 @@ Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspace
 ## Command palette
 
 Opens with `CmdOrCtrl+K` (menu «Buscar…») unless a modal is open. Dialog `role="dialog"` named «Buscar», combobox «Buscar en Atril» (placeholder «Pantallas, trabajos, MR, tareas o acciones»), listbox «Resultados» with `.pl-item` options (`.pl-label`, `.pl-kind`: Pantalla, Acción, Trabajo, MR, Tarea). Enter runs, arrows move, Esc closes.
-- Items: the eight screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
+- Items: the ten screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
 - Matching ignores case and accents and also matches the English label; at most 50 shown. Empty result: «Nada coincide con «{query}»».
 - Snapshot `palette` opens it with the query `listado`.
 Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('listbox', { name: 'Resultados' })`, `.pl-item`.
@@ -208,7 +209,7 @@ Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next
 ## Snapshot views
 
 Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
-- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `automations` Automatizaciones; `skills` Skills; `settings` Ajustes.
+- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `automations` Automatizaciones; `bots` Bots; `skills` Skills; `settings` Ajustes.
 - `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` the «Por instalar» tab; `skills-uso` a skill's usage.
 - `mr-score`, `mr-thread`, `mr-lens` MR screen with the first «Mías» row open (score, threads, Libretto drafts).
 - `tasks-board` Tareas with a fake board.

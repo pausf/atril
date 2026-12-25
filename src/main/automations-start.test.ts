@@ -49,7 +49,8 @@ it('each automation reaches its check or its work', async () => {
     lists: async () => ({ connected: ['github'], mine: [mr('acme/shop', 'Mine'), mr('acme/api', 'Other')], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] }) as never,
     usage: () => usage,
     tell: (r) => void told.push(r),
-    changed: () => undefined
+    changed: () => undefined,
+    wake: async () => ({ ok: true as const })
   })
   const call = (name: string, ...a: unknown[]): Promise<AutomationResult> => handlers[`atril:auto:${name}`]!({}, ...a) as Promise<AutomationResult>
   const get = (): Promise<Automations> => handlers['atril:auto:get']!({}) as Promise<Automations>

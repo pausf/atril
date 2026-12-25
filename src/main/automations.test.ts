@@ -25,14 +25,16 @@ const ask: AutomationDraft = { name: 'Revisión', kind: 'ask', repoId: 'shop', w
 const fine: Findings = { found: [], unread: [] }
 
 function set() {
-  const s = { now: NOW, week: 10 as number | null, open: true, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
+  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
+  const woken: unknown[][] = []
   const changed = vi.fn()
   const a = createAutomations({
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
+    wake: async (...w) => (woken.push(w), s.wake),
     open: async (x) => (opened.push(x), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
@@ -42,7 +44,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, changed, one, last }
+  return { s, a, told, checked, opened, woken, changed, one, last }
 }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
 
@@ -305,6 +307,69 @@ it('every run is kept and only news is told', async () => {
   await later.a.run('weekly')
   await settled(later.a)
   expect(later.told.map((r) => r.automationId)).toEqual([kept.items[0].id])
+})
+
+const ADA = { id: 'ada', name: 'Ada', ask: 'Mira por qué' }
+
+it('a bot is named with what it is asked', async () => {
+  const { a, one } = set()
+  const bad = [{ ...ADA, id: 1 }, { ...ADA, name: undefined }, { ...ADA, ask: ' ' }, { ...ADA, ask: 'x'.repeat(2001) }, { ...ADA, ask: 3 }].map((bot) => ({ ...repo, bot }))
+  for (const d of [...bad, { ...ask, bot: ADA }]) expect(await a.save(d)).toMatchObject({ field: 'bot' })
+  // Naming one is not the yes: its switch is.
+  await a.save({ ...repo, bot: { ...ADA, ask: ' Mira por qué ', more: 1 } })
+  expect(await one()).toMatchObject({ on: false, bot: ADA })
+  expect((await one()).bot).toEqual(ADA)
+  const { id } = await one()
+  const after = async (bot: unknown): Promise<boolean> => {
+    await a.turn(id, true)
+    await a.save({ ...repo, id, bot })
+    return (await one()).on
+  }
+  expect([await after(ADA), await after({ ...ADA, name: 'Ada 2' }), await after({ ...ADA, ask: 'otra' }), await after({ ...ADA, id: 'otto' }), await after(undefined), await after(ADA)]).toEqual([true, true, false, false, true, false])
+})
+
+it('a bot is woken only by news', async () => {
+  const { a, s, woken, told, one, last } = set()
+  const go = async (answer: Findings): Promise<AutomationRun> => {
+    s.answer = async () => answer
+    await a.run((await one()).id)
+    await settled(a)
+    return last()
+  }
+  await a.save({ ...repo, bot: ADA })
+  expect(await go({ found: ['CI', 'Hueco'], unread: ['GitLab'] })).toMatchObject({ state: 'found', botId: 'ada' })
+  expect(woken).toEqual([['ada', 'Mira por qué', ['CI', 'Hueco']]])
+  // The same in another order, or what could not be looked at, is no news.
+  expect(await go({ found: ['Hueco', 'CI'], unread: [] })).not.toHaveProperty('botId')
+  await go({ found: [], unread: ['GitLab'] })
+  s.answer = async () => Promise.reject(new Error('x'))
+  await a.run((await one()).id)
+  await settled(a)
+  await go({ found: ['CI', 'Hueco'], unread: [] })
+  expect(woken).toHaveLength(1)
+  // Another thing is, but one that did not arrive is tried again.
+  s.wake = { error: 'cerrado' }
+  expect(await go({ found: ['CI'], unread: [] })).toMatchObject({ state: 'found', lines: ['CI', 'No he podido avisar a Ada: cerrado'] })
+  s.wake = { ok: true }
+  await go({ found: ['CI'], unread: [] })
+  await go({ found: ['CI'], unread: [] })
+  expect(woken).toHaveLength(3)
+  // Once it was fine, the same again is news; and so it is for another bot.
+  await go(fine)
+  await go({ found: ['CI'], unread: [] })
+  expect(woken).toHaveLength(4)
+  const { id } = await one()
+  await a.save({ ...repo, id, name: 'Otro nombre', bot: ADA })
+  await go({ found: ['CI'], unread: [] })
+  expect(woken).toHaveLength(4)
+  await a.save({ ...repo, id, bot: { ...ADA, id: 'otto' } })
+  await go({ found: ['CI'], unread: [] })
+  expect(woken.at(-1)![0]).toBe('otto')
+  // Without one, nobody.
+  await a.save({ ...repo, id })
+  await go({ found: ['Nuevo'], unread: [] })
+  expect(woken).toHaveLength(5)
+  expect(told.length).toBeGreaterThan(0)
 })
 
 it('the window reaches each action', async () => {

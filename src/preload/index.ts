@@ -222,6 +222,23 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:auto:changed', h)
     }
   },
+  bots: {
+    get: () => ipcRenderer.invoke('atril:bots:get'),
+    watch: (on) => ipcRenderer.send('atril:bots:watch', on),
+    send: (id, text) => ipcRenderer.invoke('atril:bots:send', id, text),
+    answer: (id, request, answers) => ipcRenderer.invoke('atril:bots:answer', id, request, answers),
+    allow: (id, request, yes) => ipcRenderer.invoke('atril:bots:allow', id, request, yes),
+    routines: (id) => ipcRenderer.invoke('atril:bots:routines', id),
+    addRoutine: (id, draft) => ipcRenderer.invoke('atril:bots:add-routine', id, draft),
+    turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
+    runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
+    open: () => ipcRenderer.invoke('atril:bots:open'),
+    onChange: (cb) => {
+      const h = (): void => cb()
+      ipcRenderer.on('atril:bots:changed', h)
+      return () => ipcRenderer.removeListener('atril:bots:changed', h)
+    }
+  },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),
     doc: (id) => ipcRenderer.invoke('atril:harness:doc', id)

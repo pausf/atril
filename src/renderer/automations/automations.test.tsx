@@ -173,6 +173,42 @@ it('every template can be kept and tried', async () => {
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar y probar ahora' })).toHaveProperty('disabled', true)
 }, 30_000)
 
+it('an automation names a bot', async () => {
+  const { user, a, set, area } = await open()
+  const bots = vi.mocked(window.atril.bots)
+  const dialog = () => within(screen.getByRole('dialog'))
+  // With no bots there is nothing to choose, nor for one that uses the plan.
+  await user.click(area.getByRole('button', { name: /^Salud del repo/ }))
+  expect(dialog().queryByLabelText('Avisar a un bot')).toBeNull()
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  bots.get.mockResolvedValue({ state: 'ok', bots: [{ id: 'ada', name: 'Ada', waits: [], turns: [] }] })
+  await user.click(area.getByRole('button', { name: /^Revisión diaria/ }))
+  expect(dialog().queryByLabelText('Avisar a un bot')).toBeNull()
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(area.getByRole('button', { name: /^Salud del repo/ }))
+  expect(((await dialog().findByLabelText('Avisar a un bot')) as HTMLSelectElement).value).toBe('')
+  expect(dialog().getByText('Gratis: lo hace Atril, sin Claude.')).toBeTruthy()
+  await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ada')
+  expect(dialog().getByText('Mirar es gratis. Cuando encuentra algo nuevo despierta a Ada, que gasta de su plan. Empieza apagada.')).toBeTruthy()
+  await user.clear(dialog().getByLabelText('Qué pedirle'))
+  expect(dialog().getByRole('button', { name: 'Guardar' })).toHaveProperty('disabled', true)
+  await user.type(dialog().getByLabelText('Qué pedirle'), 'Mira')
+  await user.click(dialog().getByRole('button', { name: 'Guardar' }))
+  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'repo', bot: { id: 'ada', name: 'Ada', ask: 'Mira' } }), false)
+
+  // One whose bot is gone keeps it; its run leads to the bot.
+  set({ items: [auto('a', { bot: { id: 'otto', name: 'Otto', ask: 'Mira' } })], runs: [run('a', 'found', { lines: ['CI'], botId: 'ada' })] })
+  await pushed(a)
+  expect(document.querySelector('.auto-list .tag')!.textContent).toBe('Usa el plan de tu bot')
+  await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
+  await waitFor(() => expect([...(dialog().getByLabelText('Avisar a un bot') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Ninguno', 'Otto', 'Ada']))
+  expect((dialog().getByLabelText('Avisar a un bot') as HTMLSelectElement).value).toBe('otto')
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(area.getByRole('tab', { name: 'Ejecuciones' }))
+  await user.click(area.getByRole('button', { name: 'Ver al bot' }))
+  expect(await screen.findByRole('region', { name: 'Ada' })).toBeTruthy()
+}, 30_000)
+
 it('a run leads to its task', async () => {
   const runs = [
     run('a', 'found', { lines: ['Red', 'Clash'] }),
