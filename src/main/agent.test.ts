@@ -167,6 +167,8 @@ describe('trust prompt', () => {
     const saved = JSON.parse(readFileSync(file, 'utf8'))
     expect(saved.theirs).toBe(true)
     expect(saved.projects['/wt/b'].hasTrustDialogAccepted).toBe(true)
+    // Nor is the attempt that came late left beside it.
+    expect(readdirSync(dir)).toEqual(['.claude.json'])
   })
 })
 

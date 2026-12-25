@@ -54,18 +54,36 @@ it('an automation is kept only when it is whole', async () => {
     const r = await a.save(raw)
     return 'error' in r ? r.field : 'ok'
   }
+  const said = async (raw: unknown): Promise<unknown> => {
+    const r = await a.save(raw)
+    return 'error' in r && r.error
+  }
   expect(await Promise.all([null, {}, { ...repo, name: ' ' }, { ...repo, name: 'x'.repeat(81) }, { ...repo, name: 7 }, { ...repo, kind: 'rm' }].map(field))).toEqual(Array(6).fill('name'))
   expect(await Promise.all([{ ...repo, repoId: undefined }, { ...ask, repoId: 'other' }].map(field))).toEqual(['repoId', 'repoId'])
-  const never = [undefined, 'hour', {}, { every: 'day' }, { every: 'weekdays' }, { every: 'weekdays', at: 24 }, { every: 'weekdays', at: 1.5 }, { every: 'week', at: 9 }, { every: 'week', at: 9, day: 7 }, { every: 'week', day: 1, at: -1 }, { on: 'push' }]
+  const never = [undefined, 'hour', {}, { every: 'day', day: 1, at: 9 }, { every: 'weekdays' }, { every: 'weekdays', at: 24 }, { every: 'weekdays', at: 1.5 }, { every: 'week', at: 9 }, { every: 'week', at: 9, day: 7 }, { every: 'week', day: 1, at: -1 }, { on: 'push' }]
   expect(await Promise.all(never.map((when) => field({ ...repo, when })))).toEqual(never.map(() => 'when'))
   expect(await field({ name: 'x', kind: 'stuck', when: { on: 'ci' } })).toBe('when')
   expect(await Promise.all([undefined, ' ', 'x'.repeat(2001), 'a\0b'].map((text) => field({ ...ask, text })))).toEqual(Array(4).fill('text'))
+  expect(await Promise.all([{}, { ...repo, repoId: 'other' }, { ...repo, when: {} }, { ...ask, text: '' }].map(said))).toEqual([
+    'Ponle un nombre de 80 caracteres como mucho.',
+    'Elige uno de tus proyectos.',
+    'Elige cuándo se ejecuta.',
+    'Di qué tiene que hacer, en 2000 caracteres como mucho.'
+  ])
   expect([(await a.get()).items, changed.mock.calls]).toEqual([[], []])
 
   // Only its own fields are kept; what spends begins off.
   await a.save({ ...repo, name: ' Salud ', text: 'no', on: false, since: 1, extra: 1 })
   await a.save({ ...ask, name: 'x'.repeat(80), text: 'y'.repeat(2000), when: { on: 'merged', at: 3 } })
   await a.save({ name: 'Atascados', kind: 'stuck', repoId: 'shop', when: { every: 'week', day: 6, at: 23 } })
+  expect(changed).toHaveBeenCalledTimes(3)
+  // The first hour and the first day are as good as any.
+  for (const when of [{ every: 'weekdays', at: 0 }, { every: 'week', day: 0, at: 0 }]) {
+    await a.save({ ...repo, when })
+    const { id, when: kept } = (await a.get()).items.at(-1)!
+    expect(kept).toEqual(when)
+    await a.remove(id)
+  }
   const { items } = await a.get()
   expect(items).toEqual([
     { ...repo, id: expect.any(String), on: true, since: NOW },
@@ -78,6 +96,8 @@ it('an automation is kept only when it is whole', async () => {
   const [first, second] = items as [Automation, Automation, Automation]
   await a.turn(second.id, true)
   await a.save({ ...second, name: 'Otra' })
+  await a.save({ ...repo, id: first.id })
+  expect((await a.get()).items[0]!.on).toBe(true)
   await a.save({ ...ask, id: first.id })
   expect((await a.get()).items.map((i) => [i.id, i.name, i.on])).toEqual([[first.id, 'Revisión', false], [second.id, 'Otra', true], [items[2]!.id, 'Atascados', true]])
   await a.remove(first.id)
@@ -88,7 +108,7 @@ it('an automation is kept only when it is whole', async () => {
 
   // Read again by the next Atril; a file it cannot read is set aside, never written over.
   expect(await set().a.get()).toMatchObject({ limit: 75, items: [{ name: 'Otra' }, { name: 'Atascados' }] })
-  for (const [i, bad] of ['{ no', '{"items":{}}'].entries()) {
+  for (const [i, bad] of ['{ no', '{"items":{},"runs":[]}', '{"items":[]}'].entries()) {
     writeFileSync(join(home, 'automations.json'), bad)
     const next = set()
     next.s.now = i
@@ -98,6 +118,8 @@ it('an automation is kept only when it is whole', async () => {
   }
   writeFileSync(join(home, 'automations.json'), '{"items":[],"runs":[],"limit":3}')
   expect((await set().a.get()).limit).toBe(50)
+  // Only read, it is left as it was.
+  expect(readFileSync(join(home, 'automations.json'), 'utf8')).toBe('{"items":[],"runs":[],"limit":3}')
   // Not there and not readable are two things.
   process.env['ATRIL_HOME'] = join(home, 'other')
   mkdirSync(join(home, 'other', 'automations.json'), { recursive: true })
@@ -137,6 +159,8 @@ it('each one runs at its time and once', async () => {
   await a.tick()
   await a.tick()
   expect([checked, (await one()).since, (await last()).at]).toEqual([['Salud'], s.now, s.now])
+  // The time of the other is its own.
+  expect((await a.get()).items[1]!.since).toBe(NOW)
   // Turned on again, it waits for its next time.
   s.now += 5 * HOUR
   await a.turn((await one()).id, false)
@@ -152,7 +176,7 @@ it('each one runs at its time and once', async () => {
   s.now += HOUR
   await a.tick()
   expect(await a.run((await one()).id)).toEqual({ error: 'Ya se está ejecutando.' })
-  expect([checked.length, (await last()).state]).toEqual([2, 'running'])
+  expect([checked.length, (await last()).state, (await last()).lines]).toEqual([2, 'running', []])
   end(fine)
   await slow
   expect((await last()).state).toBe('fine')
@@ -163,8 +187,16 @@ it('each one runs at its time and once', async () => {
   vi.useRealTimers()
   await vi.waitFor(() => expect(checked).toHaveLength(3))
   end(fine)
-  a.stop()
   await settled(a)
+  // Stopped, its time comes and nothing runs.
+  vi.useFakeTimers()
+  a.start()
+  a.stop()
+  s.now += HOUR
+  await vi.advanceTimersByTimeAsync(90_000)
+  expect(vi.getTimerCount()).toBe(0)
+  vi.useRealTimers()
+  a.stop()
 })
 
 it('one can be tried as it is kept', async () => {
@@ -189,6 +221,8 @@ it('one can be tried as it is kept', async () => {
   await vi.waitFor(() => expect(checked).toHaveLength(2))
   expect(await a.save({ ...repo, id: first.id, name: 'Tarde' }, true)).toEqual({ error: 'Ya se está ejecutando.' })
   expect((await a.get()).items[0]!.name).toBe('Otra')
+  // Only kept, it can be changed meanwhile.
+  expect(await a.save({ ...repo, id: first.id, name: 'Otra' })).toEqual({ ok: true })
   end(fine)
   await settled(a)
   // The limit holds here too.
@@ -221,8 +255,10 @@ it('an event runs those of its project', async () => {
 })
 
 it('a request spends only within the limit', async () => {
-  const { s, a, opened, told, one, last } = set()
+  const { s, a, opened, told, one, last, checked } = set()
   await a.save(ask)
+  await a.save({ ...repo, name: 'Libre' })
+  await a.turn((await a.get()).items[1]!.id, false)
   s.now += HOUR
   await a.tick()
   expect(opened).toEqual([])
@@ -232,16 +268,29 @@ it('a request spends only within the limit', async () => {
   s.week = null
   await a.tick()
   expect((await a.get()).runs).toEqual([])
+  // One that spends nothing does not wait for it.
+  const free = (await a.get()).items[1]!.id
+  await a.turn(free, true)
+  s.now += HOUR
+  await a.tick()
+  expect(checked).toEqual(['Libre'])
+  await a.remove(free)
+  await a.save({ ...ask, name: 'Vecina' })
   s.week = 49
   await a.tick()
   expect(opened).toEqual([expect.objectContaining({ text: 'Mira lo de ayer', repoId: 'shop' })])
   expect(await last()).toMatchObject({ state: 'started', lines: [], workspaceId: 'ws1' })
+  expect((await a.get()).items.map((i) => i.workspaceId)).toEqual(['ws1', undefined])
+  // Edited, it is still the same work.
+  const before = await one()
+  await a.save({ ...ask, id: before.id })
+  expect(await one()).toEqual({ ...before, since: s.now })
 
   // While that work is open there is no other, however many times it did not start.
   for (const n of [2, 3]) {
     s.now += HOUR
     await a.tick()
-    expect((await a.get()).runs).toHaveLength(n)
+    expect((await a.get()).runs).toHaveLength(n + 1)
     expect(await last()).toMatchObject({ state: 'skipped', lines: ['El trabajo de su última ejecución sigue abierto: ciérralo y volverá a ejecutarse.'] })
   }
   s.open = false

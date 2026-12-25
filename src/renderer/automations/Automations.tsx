@@ -24,7 +24,7 @@ const lasted = (t: T, ms: number): string => (ms < 60_000 ? t('{n} s', { n: Math
 interface Props {
   repos: RepoView[]
   /** V26: the run a notice is about; a new object each time. */
-  shown: { id: string | null }
+  shown: { id: string } | undefined
   /** The works there are, to know whether a run's is still open. */
   works: string[]
   onOpenWorkspace: (id: string) => void
@@ -36,8 +36,8 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
   const locale = useLocale()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState<{ error: string; detail: string; retry?: () => void } | null>(null)
-  const [tab, setTab] = useState<'list' | 'runs'>(shown.id ? 'runs' : 'list')
-  const [lit, setLit] = useState(shown.id)
+  const [tab, setTab] = useState<'list' | 'runs'>('list')
+  const [lit, setLit] = useState<string>()
   const [only, setOnly] = useState('')
   const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
   const row = useRef<HTMLLIElement>(null)
@@ -58,9 +58,9 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
     setLit(id)
   }
   useEffect(() => {
-    if (shown.id) show(shown.id)
+    if (shown) show(shown.id)
   }, [shown])
-  useEffect(() => void row.current?.scrollIntoView?.({ block: 'center' }), [lit, tab, data !== null])
+  useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, tab, !data])
 
   const ask = (call: Promise<AutomationResult>): void =>
     void call.then(
@@ -69,7 +69,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
     )
   const go = (to: 'list' | 'runs'): void => {
     setTab(to)
-    document.getElementById(`auto-tab-${to}`)?.focus()
+    document.getElementById(`auto-tab-${to}`)!.focus()
   }
   const onTabKey = (e: KeyboardEvent): void => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
@@ -104,7 +104,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
       {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
       {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
       <div id="auto-panel" role="tabpanel" aria-labelledby={`auto-tab-${tab}`}>
-        {data && tab === 'list' && (
+        {data && (tab === 'list' ? (
           <>
             {items.length > 0 && (
               <ul className="auto-list" aria-label={t('Automations')}>
@@ -173,8 +173,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
               </section>
             ))}
           </>
-        )}
-        {data && tab === 'runs' && (
+        ) : (
           <>
             {runs.length > 0 && (
               <div className="seg" role="group" aria-label={t('Filter the runs')}>
@@ -224,7 +223,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
               ))}
             </ul>
           </>
-        )}
+        ))}
       </div>
       {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={() => (setForm(null), load())} />}
     </section>

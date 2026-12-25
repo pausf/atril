@@ -9,7 +9,7 @@ import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
 import { Footer } from './components/Footer'
-import { Rail, type Screen } from './components/Rail'
+import { Rail, SCREENS, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
 import { SideButton } from './components/SideButton'
 import { TopBar } from './components/TopBar'
@@ -123,10 +123,10 @@ function Shell() {
   const [screen, setScreen] = useState<Screen>('work')
   // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
-  /** V26: the run a notice asked for. */
-  const [autoRun, setAutoRun] = useState<{ id: string | null }>({ id: null })
+  /** V26: the run a notice asked for; the screen reads it once. */
+  const [autoRun, setAutoRun] = useState<{ id: string }>()
   useEffect(() => {
-    if (screen !== 'automations') setAutoRun({ id: null })
+    setAutoRun(undefined)
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)
@@ -253,7 +253,8 @@ function Shell() {
 
   useEffect(() => {
     void window.atril.snapshotView().then((v) => {
-      if (v === 'settings' || v === 'tasks' || v === 'work' || v === 'mr' || v === 'avisos' || v === 'libretto' || v === 'qa' || v === 'automations' || v === 'skills') setScreen(v)
+      const named = SCREENS.find((s) => s === v)
+      if (named) setScreen(named)
       if (v === 'skills-estado' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-uso') setScreen('skills')
       if (v === 'mr-score' || v === 'mr-thread' || v === 'mr-lens') setScreen('mr')
       if (v === 'tasks-board') setScreen('tasks')
@@ -740,7 +741,7 @@ function Shell() {
               onOpenWorkspace={openWorkspace}
               onTask={(repoId, text) => {
                 setNewIn(repoId)
-                setOwnSeed({ text, fixed: ['', '', '', ''], asked: [] })
+                setOwnSeed({ text })
                 setDialog('task')
               }}
             />

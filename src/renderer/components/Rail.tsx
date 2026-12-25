@@ -1,7 +1,8 @@
 import { useT } from '../ui'
 import { Icon, type IconName } from './Icon'
 
-export type Screen = 'work' | 'tasks' | 'mr' | 'libretto' | 'qa' | 'avisos' | 'automations' | 'skills' | 'settings'
+export const SCREENS = ['work', 'tasks', 'mr', 'libretto', 'qa', 'avisos', 'automations', 'skills', 'settings'] as const
+export type Screen = (typeof SCREENS)[number]
 
 /** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices. Each shown when not zero. */
 export function Rail({ screen, onChange, reviews = 0, unread = 0 }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number }) {

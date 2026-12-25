@@ -210,3 +210,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/Ajustes.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
 - src/renderer/settings/Ajustes.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
+- src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
