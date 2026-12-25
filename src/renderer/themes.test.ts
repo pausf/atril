@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { UiState } from '../preload/api'
-import { contrast, oklab, PAIRS, tokensOf } from '../../test/colours'
+import { blockOf, contrast, oklab, PAIRS, tokensOf } from '../../test/colours'
 import { PALETTES, sideOf } from '../preload/themes'
 import { App } from './App'
 import { mockApi, mockSystemTheme } from './mockApi'
@@ -73,7 +73,7 @@ it('a theme is worn on one press and remembered', async () => {
   expect(cards.map((c) => c.textContent)).toEqual(['Original', 'Grafito', 'Vodevil', 'Nocturno', 'Pradera', 'Vóxel', 'Cosecha', 'Sumi', 'Laguna', 'Duna', 'Niebla', 'Golpe'])
   expect(cards.map((c) => c.dataset['palette'])).toEqual([...PALETTES])
   expect(cards.map((c) => c.dataset['theme'])).toEqual(['light', 'light', ...ids.map((id) => SIDES[id])])
-  for (const c of cards) expect(c.querySelectorAll('.th-side i')).toHaveLength(3)
+  for (const c of cards) expect([c.querySelectorAll('.th-side i').length, c.querySelectorAll('.th-sheet b').length]).toEqual([3, 1])
   const on = () => cards.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent)
   expect(on()).toEqual(['Original'])
 
@@ -130,9 +130,24 @@ it('light and dark from the palette leave a one-sided theme', async () => {
 
 it('the main button wears the theme', () => {
   for (const selector of ['.send', '.btn.p', '.code-l button']) {
-    const start = css.indexOf(`\n${selector} {`)
-    const rule = css.slice(start, css.indexOf('}', start))
+    const rule = blockOf(css, `\n${selector}`)
     expect(rule, selector).toMatch(/background: var\(--main\);[\s\S]*color: var\(--on-main\);/)
   }
+  expect(blockOf(css, '\n.btn.p')).toContain('border-color: var(--main);')
   for (const set of Object.values(base)) expect([set['main'], set['on-main']]).toEqual(['var(--text)', 'var(--on-text)'])
+})
+
+it('the focus on a card is drawn in the colour of the window', () => {
+  // The card redefines --ring for itself, and its outline falls outside it.
+  expect(blockOf(css, '\n.themes')).toContain('--focus: var(--ring);')
+  expect(blockOf(css, '\n.th-card:focus-visible')).toContain('outline-color: var(--focus);')
+})
+
+it('the counts of a change are read on light themes', () => {
+  const text = { '.fst.A': 'ok-text', '.fst.M': 'you-text', '.fst.D': 'bad-text', '.fa': 'ok-text', '.fd': 'bad-text', '.score-stale': 'you-text' }
+  for (const [selector, token] of Object.entries(text)) expect(blockOf(css, `\n${selector}`), selector).toContain(`color: var(--${token});`)
+  // The big view of the code is dark in every theme, and keeps the editor's own.
+  for (const [selector, token] of Object.entries({ '.fst.A': 'add', '.fst.M': 'mod', '.fst.D': 'del', '.fa': 'add', '.fd': 'del' })) {
+    expect(blockOf(css, `\n.bigcode ${selector}`), selector).toContain(`color: var(--chg-${token});`)
+  }
 })

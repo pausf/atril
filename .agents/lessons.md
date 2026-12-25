@@ -2083,3 +2083,18 @@ Check: src/renderer/bots/edit.test.tsx «what cannot be read or saved is said»
 Class: nit · sometimes · sticks
 What was sent was worked out against the newest data and not against what the person saw, so untouched fields undid somebody else's change. An edit is the difference with what the form opened with.
 Check: src/renderer/bots/edit.test.tsx «a bot gets its name»
+
+## 2026-12-25 · themes · 6→7
+Class: should-fix · sometimes · sticks
+An element that redefines a token for itself also changes what is drawn outside it: its focus ring took the card's colour on the window's ground.
+Check: src/renderer/themes.test.ts «the focus on a card is drawn in the colour of the window»
+
+## 2026-12-25 · themes · 6→7
+Class: nit · always · sticks
+A button's colour lives in its ground, its text and its border: moving two of the three to a new token leaves a frame of the old one.
+Check: src/renderer/themes.test.ts «the main button wears the theme»
+
+## 2026-12-25 · themes · 6→7
+Class: nit · rare · sticks
+A new value of a stored choice needs a test on the real file: the window's double keeps anything it is given.
+Check: src/main/ui.test.ts «keeps the palette and reads an unknown one as the original»

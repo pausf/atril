@@ -1350,6 +1350,8 @@ kbd {
   box-shadow: 0 1px 2px var(--shadow);
 }
 .themes {
+  /* A card redefines --ring; its focus is drawn outside it, on the window. */
+  --focus: var(--ring);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
   gap: 10px;
@@ -1367,6 +1369,9 @@ kbd {
   font-size: 13px;
   text-align: left;
   cursor: pointer;
+}
+.th-card:focus-visible {
+  outline-color: var(--focus);
 }
 .th-card:hover {
   border-color: var(--faint);
@@ -2945,7 +2950,7 @@ svg.ask-look {
 .btn.p {
   background: var(--main);
   color: var(--on-main);
-  border-color: var(--text);
+  border-color: var(--main);
 }
 .btn[aria-disabled='true'],
 .btn:disabled {
@@ -3532,7 +3537,7 @@ button.auto-last:hover {
   padding: 1px 10px;
 }
 .score-stale {
-  color: var(--chg-mod);
+  color: var(--you-text);
 }
 .mr-thread {
   border: 1px solid var(--ed-7);
@@ -4433,13 +4438,13 @@ button.auto-last:hover {
   text-align: center;
 }
 .fst.A {
-  color: var(--chg-add);
+  color: var(--ok-text);
 }
 .fst.M {
-  color: var(--chg-mod);
+  color: var(--you-text);
 }
 .fst.D {
-  color: var(--chg-del);
+  color: var(--bad-text);
 }
 .fpath {
   overflow: hidden;
@@ -4456,10 +4461,10 @@ button.auto-last:hover {
   white-space: nowrap;
 }
 .fa {
-  color: var(--chg-add);
+  color: var(--ok-text);
 }
 .fd {
-  color: var(--chg-del);
+  color: var(--bad-text);
 }
 .fbar {
   display: flex;
@@ -4473,10 +4478,10 @@ button.auto-last:hover {
   height: 100%;
 }
 .fbar i.fa {
-  background: var(--chg-add);
+  background: var(--ok);
 }
 .fbar i.fd {
-  background: var(--chg-del);
+  background: var(--bad);
 }
 .doc-editor .outline button.on {
   background: var(--ed-6);
@@ -5493,6 +5498,21 @@ button.fx-bt {
 }
 .bigcode:focus {
   outline: none;
+}
+.bigcode .fst.A {
+  color: var(--chg-add);
+}
+.bigcode .fst.M {
+  color: var(--chg-mod);
+}
+.bigcode .fst.D {
+  color: var(--chg-del);
+}
+.bigcode .fa {
+  color: var(--chg-add);
+}
+.bigcode .fd {
+  color: var(--chg-del);
 }
 .bigcode .doc-editor {
   grid-template-columns: 200px 1fr;

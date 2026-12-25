@@ -86,8 +86,12 @@ Out:
   Proof: src/renderer/themes.test.ts a one-sided theme ignores light and dark
 - **W1593** When light, dark or auto is asked for from the command palette while a one-sided theme is worn, Atril shall go back to Original with that choice, in one `ui.set` call.
   Proof: src/renderer/themes.test.ts light and dark from the palette leave a one-sided theme
-- **W1594** The filled buttons (`.btn.p`, the chat's `.send` and the code panel's) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite.
+- **W1594** The filled buttons (`.btn.p`, the chat's `.send` and the code panel's) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite; `.btn.p` has its border in `--main` too.
   Proof: src/renderer/themes.test.ts the main button wears the theme
+- **W1595** The count of lines changed and the letter of each file, in the Libretto panel and in Code, shall be written with `--ok-text`, `--you-text` and `--bad-text`, readable on every theme; the big view of the code, dark in all, keeps the editor's own.
+  Proof: src/renderer/themes.test.ts the counts of a change are read on light themes
+- **W1596** While a theme card has the keyboard's focus, its outline shall take the colour of the theme worn, not the card's own.
+  Proof: src/renderer/themes.test.ts the focus on a card is drawn in the colour of the window
 - **W73** (amended) Ajustes → Apariencia shall offer «Original» and «Grafito» among the themes of W1591 as pressed-state buttons, above the light and dark choice; the choice sets `data-palette` in the click itself and is kept in `ui.json`, and main reads an unknown stored value as Original.
   Proof: src/renderer/theme.test.ts the palette is chosen in appearance and remembered
 - **W35** (amended) The colour blocks are `:root` (answering also to `[data-theme='light']`), `[data-theme='dark']`, Grafito's two and one per theme of W1589; Light, Dark and Auto are offered while the theme worn has both sides (W1592).
@@ -138,9 +142,19 @@ None.
 
 ## Checklist
 
-- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W35, W73, W742, W1305
+- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W1595, W1596, W35, W73, W742, W1305
 
 ## Spec review
 
 Cold spec-reviewer, 2026-12-25: seven findings, all taken: the table of sheets, W35, W1305, W742 and W73 amended, the group renamed,
 what a card draws said, and the two boxes made one, because the first could not be used without the second.
+
+## Review findings
+
+Cold work-reviewer, 2026-12-25: three findings, all fixed, the two of the stylesheet red first; one lesson each.
+
+- should-fix · sometimes · sticks: The focus of a card used the card's own ring, drawn on the window: 1.68:1 at worst. Fixed; «the focus on a card is drawn in the colour of the window».
+- nit · always · sticks: The main button kept a border in the text's colour. Fixed; «the main button wears the theme».
+- nit · rare · sticks: No test kept a new theme in `ui.json`. Added; «keeps the palette and reads an unknown one as the original».
+
+Found by driving the app: the counts of a change were pale on every light theme, Original too (W1595).
