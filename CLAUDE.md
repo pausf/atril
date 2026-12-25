@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`while-away` (V22): a summary on return
+`undo-to-here` (W1537): files back to a message
 
 ## Next
 
