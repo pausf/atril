@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UiState } from '../preload/api'
 import { blockOf, contrast, oklab, PAIRS, tokensOf } from '../../test/colours'
 import { PALETTES, sideOf } from '../preload/themes'
@@ -151,5 +151,16 @@ it('the counts of a change are read on light themes', () => {
   // The big view of the code is dark in every theme, and keeps the editor's own.
   for (const [selector, token] of Object.entries({ '.fst.A': 'add', '.fst.M': 'mod', '.fst.D': 'del', '.fa': 'add', '.fd': 'del' })) {
     expect(blockOf(css, `\n.bigcode ${selector}`), selector).toContain(`color: var(--chg-${token});`)
+  }
+})
+
+it('until what was kept is read, the window follows the Mac', async () => {
+  for (const dark of [true, false]) {
+    mockSystemTheme(dark)
+    mockApi()
+    vi.mocked(window.atril.ui.get).mockReturnValue(new Promise(() => undefined))
+    render(createElement(App))
+    expect([root.dataset['theme'], root.dataset['palette']]).toEqual([dark ? 'dark' : 'light', 'original'])
+    cleanup()
   }
 })
