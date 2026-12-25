@@ -12,7 +12,8 @@ Durable decisions: the two in Prior decisions below
 ## Decision log
 
 ### Session 2026-12-25
-- Q: the official ones? → A: no. OpenBot's plush images and its own face are PolyForm Noncommercial, and its local API does not tell which one a bot wears. The flat package it draws with is MIT, but what it takes to use it (its engine, SolidJS) is more than twelve drawings: Atril has its own (assumed)
+- Q: the official ones, or drawn for Atril? → A: «o o avatares usa lo de openbot». The flat ones, MIT; the plush ones and OpenBot's own face are PolyForm Noncommercial and stay out
+- Q: which one does a bot wear in OpenBot? → A: its local API does not tell, so it is chosen in Atril (assumed)
 - Q: a bot nobody touched? → A: a character and a colour worked out from its id, always the same (assumed)
 - Q: the icons of BT12, in Atril since today? → A: they go; a bot that had one gets its character (assumed)
 - Q: the person wants the one it wears in OpenBot? → A: they put in an image of their own (assumed)
@@ -23,17 +24,17 @@ Each bot in Atril is somebody: a character with a colour, in the sidebar, in the
 
 ## Scope boundaries
 
-In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot does not answer or is not there. Out: drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
+In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot does not answer or is not there. Out: the plush characters, drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
 
 ## Constraints
 
-- Colours only as tokens in `:root`; the same in every theme, with a dark ink for the face that reads at 3:1 on all eight.
+- Colours only as tokens in `:root`; the same in every theme, on which the white eyes read at 3:1 at least.
 - The page's policy lets images in only from `data:`.
 - Under reduced motion nothing moves.
 
 ## Prior decisions
 
-- The characters are drawn for Atril. Nothing of OpenBot's art or of the package it draws with is copied: the first is noncommercial, the second needs an engine for what twelve paths do.
+- The characters are the flat ones of `@norbert_bodziony/bloub` (MIT, Copyright 2026 Jérémy Perret), worked out again as still paths from their measures, with its licence beside them. The package is not a dependency: it draws with SolidJS. Its plush and `openbot` parts are noncommercial: nothing of them comes in.
 - An image of one's own is kept in `bots.json` as a `data:` address, made 128 × 128 in the window before it is sent. Ceiling: 100,000 characters each; a file each if there are ever hundreds of bots.
 
 ## Task breakdown
@@ -52,7 +53,7 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
   Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`; it shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing or does not let Atril in, one asleep shall be over the explanation. While reduced motion is asked for, no face shall move.
   Proof: src/renderer/bots/face.test.tsx a face says how its bot is
-- **BT17** Every character shall have its own drawing and every colour its token, on which the ink of the face reads at 3:1 at least.
+- **BT17** Every character shall have its own drawing and every colour its token, on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them.
   Proof: src/renderer/bots/face.test.tsx the characters are told apart
 
 ## Approach
@@ -64,13 +65,14 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
 React 19, plain CSS, vitest. Blast radius: `src/main/bots.ts`, `src/main/index.ts` (one channel's name), `src/preload/{api,index}.ts`, `src/renderer/bots/*`, `mockApi.ts`, `styles.css`, the Spanish texts.
 
 ### The approach
-A character is one path in a 64 × 64 box and the height of its eyes; the face (eyes, mouth) is the same for all and changes with the state. Colour comes from `var(--face-<name>)`. The movement is CSS on the eyes and the whole. `shrink(file)` in the window: `createImageBitmap`, a 128 canvas, `toDataURL('image/webp')`.
+`bot-shapes.json` holds, for each character, one path in a 100 × 100 box, the width of its rounded stroke and how far down its eyes sit; and for each state, its two eyes (place, turn, size). Colour comes from `var(--face-<name>)`. The movement is CSS on the eyes and the whole. `shrink(file)` in the window: `createImageBitmap`, a 128 canvas, `toDataURL('image/webp')`.
 
 ### The alternatives it beat
 
 | Considered | Why it lost |
 |---|---|
-| The MIT package | Brings SolidJS and an engine for a still drawing |
+| The package itself | Brings SolidJS and an engine for a still drawing |
+| Twelve characters of our own | Drawn and set aside: he prefers OpenBot's |
 | Keeping the icons beside the characters | Two ways to look like something; he asked for characters |
 | Keeping the image as a file | One more path to guard for what fits in 20 KB |
 
