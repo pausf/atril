@@ -3,6 +3,8 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
+import { vi } from 'vitest'
+import { still, until } from '../../test/wait'
 
 const made: string[] = []
 export const tmp = (): string => {
@@ -134,7 +136,6 @@ export function workThatMergedMain(onMain: number, own: number): { root: string;
  * moving for 400 ms (twice the burst's quiet wait), so the probe's own refreshes are over before the test writes.
  */
 export async function untilWatched(dir: string, calls: () => number, poke?: (n: number) => void, every = 100): Promise<void> {
-  const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
   mkdirSync(dir, { recursive: true })
   const probe = join(dir, '.watch-probe')
   const before = calls()
@@ -143,13 +144,35 @@ export async function untilWatched(dir: string, calls: () => number, poke?: (n: 
     // W1328: a watcher that only reacts to a domain change gets a `poke` that makes one.
     if (poke) poke(n)
     else writeFileSync(probe, String(n))
-    await pause(every)
+    await still(every, 'the watch may not be armed yet')
   }
   if (!poke) rmSync(probe, { force: true })
   if (calls() === before) throw new Error(`no watcher answered in ${dir}`)
   for (let last = -1, n = 0; last !== calls(); n++) {
     if (n === 10) throw new Error(`the watcher in ${dir} never went quiet`)
     last = calls()
-    await pause(400)
+    await still(400, 'the end of a burst')
+  }
+}
+
+/**
+ * Real folder events on a held clock. A step does `write`, waits until an event of its own has started a burst's wait
+ * again (W164: 200 ms or less), and only then moves the clock: a clock moved sooner would pass for a quiet folder.
+ */
+export function heldBursts(): { step: (write: () => void, ms: number) => Promise<void>; free: () => void } {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  const timers = vi.spyOn(globalThis, 'setTimeout')
+  const waits = (): number => timers.mock.calls.filter(([, ms]) => ms !== undefined && ms <= 200).length
+  return {
+    step: async (write, ms) => {
+      const had = waits()
+      write()
+      await until(() => waits() > had)
+      vi.advanceTimersByTime(ms)
+    },
+    free: () => {
+      timers.mockRestore()
+      vi.useRealTimers()
+    }
   }
 }

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { report, runAll, steps } from './check.mjs'
 
@@ -15,16 +18,21 @@ describe('check', () => {
     ])
     expect(steps(true)).toEqual(all.slice(0, 4))
 
-    // Side by side: three 600 ms steps end in well under 1.8 s.
-    const started = Date.now()
+    // Side by side: each step ends only once the three have started; one after another, the first would give up with 9.
+    const dir = mkdtempSync(join(tmpdir(), 'atril-check-'))
+    const together = (name: string, then: string): string[] =>
+      node(`const fs = require('fs'); fs.writeFileSync(${JSON.stringify(join(dir, name))}, '');
+        setTimeout(() => process.exit(9), 15000).unref();
+        const t = setInterval(() => { if (fs.readdirSync(${JSON.stringify(dir)}).length === 3) { clearInterval(t); ${then} } }, 20)`)
     const results = await runAll([
-      { name: 'a', cmd: node('setTimeout(() => console.log("A out"), 600)') },
-      { name: 'b', cmd: node('setTimeout(() => { console.error("B broke"); process.exit(3) }, 600)') },
-      { name: 'c', cmd: node('setTimeout(() => {}, 600)') }
+      { name: 'a', cmd: together('a', 'console.log("A out")') },
+      { name: 'b', cmd: together('b', 'console.error("B broke"); process.exitCode = 3') },
+      { name: 'c', cmd: together('c', '') }
     ])
-    expect(Date.now() - started).toBeLessThan(1500)
+    rmSync(dir, { recursive: true, force: true })
     expect(results.map((r) => [r.name, r.code])).toEqual([['a', 0], ['b', 3], ['c', 0]])
-    for (const r of results) expect(r.seconds).toBeGreaterThanOrEqual(0.5)
+    // Seconds, not milliseconds.
+    for (const r of results) expect(r.seconds).toSatisfy((s: number) => s > 0.02 && s < 60)
 
     // The report: one line per step with its time; the red step's output; exit 1 naming it.
     const { text, code } = report(results)

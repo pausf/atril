@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Runner } from './run'
 import { cleanTmp, killTmux, makeRegisteredRepo, reapTestServers, tmp, tmuxOut, tmuxSock } from './test-helpers'
+import { until } from '../../test/wait'
 
 const SLEEP = ['sh', '-c', 'sleep 300']
 let sock: string
@@ -100,13 +101,8 @@ describe('tmux', () => {
       const cwd = tmp()
       await tmux.newSession('lb', cwd, ['sh', '-c', 'command -v libretto > agent.txt; exec sleep 300'])
       await tmux.splitCommand('lb', cwd, ['sh', '-c', 'command -v libretto > split.txt; exec sleep 300'])
-      const read = async (f: string): Promise<string> => {
-        const until = Date.now() + 10_000
-        const said = (): string => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8').trim() : '')
-        // The shell makes the file before it writes in it.
-        while (said() === '' && Date.now() < until) await new Promise((ok) => setTimeout(ok, 50))
-        return said()
-      }
+      // The shell makes the file before it writes in it.
+      const read = (f: string): Promise<string> => until(() => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8').trim() : ''))
       expect(await read('agent.txt')).toBe(join(bundled, 'libretto'))
       expect(await read('split.txt')).toBe(join(bundled, 'libretto'))
     } finally {
@@ -122,18 +118,8 @@ describe('tmux', () => {
     const watcher = spawn('sh', ['-c', `sleep 30 | script -q /dev/null tmux -L ${sock} attach -r -t =atril-roro`], { stdio: 'ignore', detached: true })
     try {
       const clients = (): string => tmuxOut(sock, 'list-clients', '-F', '#{client_readonly}').trim()
-      const end = Date.now() + 5000
-      while (clients() !== '1' && Date.now() < end) await new Promise((ok) => setTimeout(ok, 50))
-      expect(clients()).toBe('1')
-      const shown = async (want: string): Promise<string> => {
-        const until = Date.now() + 3000
-        let v = tmuxOut(sock, 'capture-pane', '-p', '-t', pane)
-        while (!v.includes(want) && Date.now() < until) {
-          await new Promise((ok) => setTimeout(ok, 50))
-          v = tmuxOut(sock, 'capture-pane', '-p', '-t', pane)
-        }
-        return v
-      }
+      await until(clients, (v) => v === '1')
+      const shown = (want: string): Promise<string> => until(() => tmuxOut(sock, 'capture-pane', '-p', '-t', pane), (v) => v.includes(want))
       expect(await tmux.sendText(pane, 'hola literal', undefined)).toBe(true)
       expect(await tmux.sendKey(pane, '2')).toBe(true)
       expect(await tmux.pasteText(pane, 'pegado')).toBe(true)
@@ -159,9 +145,7 @@ describe('tmux', () => {
       if (!('workspace' in r)) throw new Error(r.error)
       // The session must survive the agent's exit; under load the exit itself may take a moment.
       const dead = (): string => tmuxOut(sock, 'display', '-p', '-t', r.workspace.paneId, '#{pane_dead}').trim()
-      const end = Date.now() + 5000
-      while (dead() !== '1' && Date.now() < end) await new Promise((ok) => setTimeout(ok, 50))
-      expect(dead()).toBe('1')
+      await until(dead, (v) => v === '1')
     }
   })
 
@@ -170,19 +154,17 @@ describe('tmux', () => {
     const { openWorktree } = await import('./workspaces')
     const out = join(home, 'agent')
     // The fake agent records how many arguments it got and each one NUL-terminated.
-    const agent = ['sh', '-c', 'printf %s "$#" > "$0.n"; for a; do printf "%s\\0" "$a"; done > "$0.args"', out]
+    const agent = ['sh', '-c', 'printf %s "$#" > "$0.n"; for a; do printf "%s\\0" "$a"; done > "$0.args"; : > "$0.done"', out]
     const text = `--dangerously-skip-permissions $(touch ${home}/pwned); echo "a" 'b'\nsecond line`
     for (const [i, command] of ['flow', 'attacca'].entries()) {
       const r = await openWorktree({ repoId: 'demo', branch: `feat/own${i}`, agent: 'claude', task: `  ${text} `, ...(i === 1 && { auto: true }), argv: agent })
       if (!('workspace' in r)) throw new Error(r.error)
-      const end = Date.now() + 5000
-      while (!existsSync(`${out}.args`) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 50))
-      await new Promise((ok) => setTimeout(ok, 100))
+      await until(() => existsSync(`${out}.done`))
 
       expect(readFileSync(`${out}.n`, 'utf8')).toBe('1')
       expect(readFileSync(`${out}.args`, 'utf8')).toBe(`/libretto:libretto-${command} ${text}\0`)
       expect(existsSync(join(home, 'pwned'))).toBe(false)
-      rmSync(`${out}.args`)
+      rmSync(`${out}.done`)
     }
   })
 
@@ -280,13 +262,8 @@ describe('tmux', () => {
       expect(lists).toBe(6)
       // An agent that exits keeps its session, with its pane marked dead (remain-on-exit).
       const c = await tmux.newSession('cccc', cwd, ['true'])
-      const end = Date.now() + 5000
       vi.useRealTimers()
-      while (!(await tmux.paneListedDead(c, spy)) && Date.now() < end) {
-        tmux.dropPanes()
-        await new Promise((ok) => setTimeout(ok, 50))
-      }
-      expect(await tmux.paneListedDead(c, spy)).toBe(true)
+      await until(() => (tmux.dropPanes(), tmux.paneListedDead(c, spy)))
       expect(await tmux.sessionListed('cccc', spy)).toBe(true)
       // No server at all: nothing is listed, nothing throws.
       killTmux(sock)
