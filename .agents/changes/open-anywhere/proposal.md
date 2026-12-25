@@ -63,7 +63,7 @@ clones; other forges' lists (their URL works); the talk without a task (`project
   Proof: src/main/open-project.test.ts the folders beside the projects are offered
 - **W1544** When the window asks for a forge's repos, main shall answer with the name, the date of the last change and the HTTPS and SSH addresses of the 100 latest the person is a member of there, in one request with the token only in its headers and no redirect followed; without a token, that it is not connected; when it fails, W150's sentence, its detail and its fix.
   Proof: src/main/open-project.test.ts the repos of a forge are listed
-- **W1545** When the window asks about an address or to clone it, main shall take `https://`, `ssh://` and `git@host:path` ones, cut to their repo, and answer its name; and refuse any other, an `https://` one with a user, one with a password, and to clone into a folder that was neither picked nor proposed since Atril opened, before running anything; with none, the proposed one. Ceiling: one test holds a case per clause.
+- **W1545** When the window asks about an address or to clone it, main shall take `https://`, `ssh://` and `git@host:path` ones, cut to their repo, and answer its name; and refuse any other, an `https://` one with a user, one with a password, one whose user, host or path is more than plain names (it ends in a command to paste), and to clone into a folder that was neither picked nor proposed since Atril opened, before running anything; with none, the proposed one. Ceiling: one test holds a case per clause.
   Proof: src/main/open-project.test.ts only the address of a repo is cloned
 - **W1546** When the address is taken, main shall answer with the registered repo that has the same origin, or with the folder of that name in the chosen one, once registered, if it has the same origin; and otherwise clone with the first address and, if it fails, with the other protocol's, take that name only once whole, making the chosen folder when it is not there, and register it; asked twice at once, clone once; and two repos wanting one folder, one after the other. The address goes to git as it was pasted. Ceiling: one test holds a case per clause.
   Proof: src/main/open-project.test.ts a repo is cloned once and opened
@@ -127,6 +127,9 @@ A cold reviewer, 2026-12-24. All fixed, each with its test red first.
 8. A broken git was told as «not this repo» when the folder existed.
 
 Its two questions: `.git` is no longer added; the person's `core.sshCommand` is now kept.
+
+Seen afterwards, on 25 Dec, closing the mutants: an address with `$(…)` in its user or host was taken, and went as it was into the command
+the person is given to paste. Refused now. And creating a repo from the window, moved here from `index.ts`, had no test: it has.
 
 ## Checklist
 

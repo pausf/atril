@@ -8,13 +8,13 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`while-away` (V22): a summary on return
+`undo-to-here` (W1537): files back to a message
 
 ## Next
 
-1. The best place to lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
-   5 minutes (left: publish a `.dmg`); projects with their tasks inside; a chat; Libretto easy for
-   newcomers; Codex as second agent. Ideas: `bocetos/ideas.html`.
+1. Lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
+   5 minutes (left: publish a `.dmg`); Libretto easy for
+   newcomers; Codex as second agent.
 2. Last: end-to-end QA (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
 
 ## Untested with real data
@@ -32,6 +32,7 @@ below point at files on Pau's disk, not in the repo.
 - «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - `idle` (W1162): no real hook before a prompt.
+- Going back (W1542): a real Claude reading the note; queued messages.
 - A real MR's proof, `/libretto-pr` (W1440); a real Claude Code blocking via `hooks/hooks.json` (W1400); a real
   `worktree-cleanup` refusing a locked work (W1416).
 

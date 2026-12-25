@@ -11,8 +11,8 @@ import { fileURLToPath, URL } from 'node:url'
 export const FLOOR = 80
 export const REPORT = '.mutation/mutation.json'
 export const ALLOWLIST = '.agents/mutation-allowlist.md'
-// Helpers only tests import, and the Spanish catalog (words, no logic): mutating them measures nothing.
-const HELPERS = /(^|\/)(mockApi|test-helpers|i18n-es)\.tsx?$/
+// Helpers only tests import, the Spanish catalog (words, no logic) and the invented tasks of the photographs: mutating them measures nothing.
+const HELPERS = /(^|\/)(mockApi|test-helpers|i18n-es|jira\/fake)\.tsx?$/
 
 /** The files `pnpm mutate` looks at: non-test TypeScript under src that still exists. */
 export function mutable(paths, exists = existsSync) {

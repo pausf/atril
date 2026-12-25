@@ -95,6 +95,10 @@ it('the repos of a forge are listed', async () => {
   expect(await forgeRepos(store(), 'gitlab', down as never)).toMatchObject({ detail: 'TimeoutError', fix: 'retry' })
   const bare = served([], { readSecret: async () => null } as never)
   expect([await bare.repos('github'), await bare.repos('bitbucket')]).toEqual([{ unconnected: true }, { unconnected: true }])
+  const asked: string[] = []
+  const both = served([], { readSecret: async (f: string) => (asked.push(f), null) } as never)
+  for (const f of ['gitlab', 'github', 'bitbucket', null]) await both.repos(f)
+  expect(asked).toEqual(['gitlab', 'github'])
 })
 
 it('only the address of a repo is cloned', async () => {
@@ -105,6 +109,8 @@ it('only the address of a repo is cloned', async () => {
   const takes: [string, string][] = [
     [' https://github.com/acme/shop ', 'https github.com acme/shop'],
     ['https://github.com/acme/shop.git', 'https github.com acme/shop.git'],
+    ['https://gitlab.com//acme/shop//', 'https gitlab.com acme/shop'],
+    [' git@github.com:acme/shop ', 'ssh git@github.com acme/shop'],
     ['https://github.com/acme/shop/pull/3/files?w=1#top', 'https github.com acme/shop'],
     ['https://gitlab.com/acme/web/shop/-/tree/main/src', 'https gitlab.com acme/web/shop'],
     ['https://git.acme.dev:8443/acme/shop/', 'https git.acme.dev:8443 acme/shop'],
@@ -113,7 +119,7 @@ it('only the address of a repo is cloned', async () => {
     ['ssh://git.acme.dev/acme/shop', 'ssh git@git.acme.dev acme/shop']
   ]
   expect(takes.map(([raw]) => seen(raw))).toEqual(takes.map(([, a]) => a))
-  const refused = ['', 'shop', '/x/shop', 'http://github.com/acme/shop', 'file:///x/shop', 'ext::sh -c whoami', '--upload-pack=x', 'https://github.com/acme', 'https://ana:tok@github.com/acme/shop', 'https://tok@github.com/acme/shop', 'ssh://git:pw@h/acme/shop', 'https://h/acme/..', 'https://h/acme/a%20b', 'git@h:acme/$(x)', 'ssh://-oProxyCommand=x/acme/shop', '-oProxyCommand=x@h:acme/shop', '-x@h:acme/shop', 'git@-h:acme/shop']
+  const refused = ['', 'shop', '/x/shop', 'http://github.com/acme/shop', 'file:///x/shop', 'ext::sh -c whoami', '--upload-pack=x', 'https://github.com/acme', 'https://ana:tok@github.com/acme/shop', 'https://tok@github.com/acme/shop', 'ssh://git:pw@h/acme/shop', 'https://h/acme/..', 'https://h/acme/a%20b', 'git@h:acme/$(x)', 'ssh://-oProxyCommand=x/acme/shop', '-oProxyCommand=x@h:acme/shop', '-x@h:acme/shop', 'git@-h:acme/shop', 'git@h:acme/..', 'git@h:../shop', 'git@h:acme/shop\nx', 'https://a$(x)/acme/shop', 'ssh://a$(x)@h/acme/shop', 'ssh://a$(x)/acme/shop']
   expect(refused.map(seen)).toEqual(refused.map(() => null))
 
   const s = served()
@@ -145,6 +151,9 @@ it('a repo is cloned once and opened', async () => {
   repoAt(join(code, 'web'), 'git@github.com:acme/web.git')
   expect(await s.clone('https://github.com/acme/web')).toEqual({ id: 'web' })
   expect(s.clones()).toHaveLength(1)
+
+  // The same name in another place is another repo.
+  expect(await s.clone('https://gitlab.com/acme/shop')).toMatchObject({ error: `La carpeta ${join(code, 'shop')} ya existe y no es este repo: elige otro sitio.` })
 
   // SSH does not let the person in, HTTPS does; and to the folder main proposes, with none picked.
   const free = served([])
@@ -192,6 +201,25 @@ it('clones at once do not mix', async () => {
   expect(ids().sort()).toEqual(['one', 'shop', 'shop-2', 'three', 'two'])
 }, 60_000)
 
+it('each clone waits only for those it could clash with', async () => {
+  for (const name of ['acme/slow', 'acme/fast']) remote(name)
+  reach('https://github.com/')
+  const other = tmp()
+  let slow: () => void = () => undefined
+  const held = new Promise<void>((ok) => (slow = ok))
+  const s = served([code, other], {}, async (cmd, args, opts) => {
+    if (args.some((a) => a.endsWith('acme/slow'))) await held
+    return run(cmd, args, opts)
+  })
+  const first = s.clone('https://github.com/acme/slow')
+  // Another ends meanwhile, and does not make the first one forgotten: asked again, elsewhere, it is not cloned twice.
+  expect(await s.clone('https://github.com/acme/fast')).toEqual({ id: 'fast' })
+  const again = s.clone('https://github.com/acme/slow', other)
+  slow()
+  expect([await first, await again]).toEqual([{ id: 'slow' }, { id: 'slow' }])
+  expect([s.clones().length, readdirSync(other)]).toEqual([2, []])
+}, 60_000)
+
 it('a folder once offered is good for a retry', async () => {
   const s = served([])
   const { folder } = await s.places()
@@ -223,14 +251,14 @@ it('a clone that fails leaves nothing behind', async () => {
   expect([t.clones(), ids()]).toEqual([[], ['none']])
 
   // git itself does not work: that, and not the repo, is what is said.
-  const broken = served([code], {}, async () => ({ code: 127, stdout: '', stderr: 'spawn git ENOENT' }))
-  expect(await broken.clone('https://github.com/acme/other')).toMatchObject({ error: 'git no funciona en este Mac.', detail: expect.stringContaining('ENOENT') })
+  const broken = served([code], {}, async () => ({ code: 127, stdout: '', stderr: ` ${'x'.repeat(700)}spawn git ENOENT\n` }))
+  expect(await broken.clone('https://github.com/acme/other')).toMatchObject({ error: 'git no funciona en este Mac.', detail: ['https://github.com/', 'ssh://git@github.com/'].map((h) => `${h}acme/other\n${'x'.repeat(600 - 16)}spawn git ENOENT`).join('\n\n') })
   // Cloned, but not added: the folder is the person's now, and the next try adds it.
   remote('acme/kept')
   const unlisted = served([code], {}, async (cmd, args, opts) => (args.includes('--show-toplevel') ? { code: 1, stdout: '', stderr: '' } : run(cmd, args, opts)))
   expect(await unlisted.clone('https://github.com/acme/kept')).toMatchObject({ error: `Clonado en ${join(code, 'kept')}, pero no se ha podido añadir a Atril.` })
   expect([existsSync(join(code, 'kept', '.git')), await s.clone('https://github.com/acme/kept')]).toEqual([true, { id: 'kept' }])
-  expect(await broken.clone('https://github.com/acme/api')).toMatchObject({ error: 'git no funciona en este Mac.' })
+  expect(await broken.clone('https://github.com/acme/api')).toMatchObject({ error: 'git no funciona en este Mac.', detail: `${'x'.repeat(700)}spawn git ENOENT` })
 
   // The disk says no: what happened and the command, which a shell takes whatever the folder is called.
   const locked = join(tmp(), "Pau's code")
