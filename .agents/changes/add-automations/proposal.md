@@ -1,7 +1,6 @@
 # add-automations
 
 Tracker: none
-Queued: 2026-12-18
 Targets: automations
 Also: `spec-avisos.md`, `spec-settings.md`
 Durable decisions: the ones in Prior decisions below
@@ -146,9 +145,12 @@ The checks say what they could not read: a check that fails in silence reads as 
 
 ## Checklist
 
-- [ ] the free checks at their time, their runs and their notice, with the screen to make them · Closes: AU1, AU2, AU4, AU5, AU8, AU17, V26, S37
-- [ ] requests with the plan, behind the switch and the limit · waits on box 1 · Closes: AU6, AU7, AU9, AU10
-- [ ] after an event · waits on box 1 · Closes: AU3
+- [x] the free checks at their time, their runs and their notice, with the screen to make them · Closes: AU1, AU2, AU4, AU5, AU8, AU17, V26, S37
+  Evidence: the free checks, their runs and their notice driven in the real app at 1240x800, 900x700 and 900x520, both themes; pnpm check green · Mutation: automations-checks.ts 100.0% (199/199), automations-start.ts 100.0% (114/114), automations.ts 100.0% (552/552), avisos.ts 92.6% (25/27), cleanup.ts 100.0% (10/10), openmr.ts 100.0% (23/23), notify.ts 100.0% (22/22), trust.ts 100.0% (7/7), tune.ts 100.0% (6/6), workspaces.ts 100.0% (30/30), App.tsx 95.2% (40/42), AutomationDialog.tsx 99.5% (193/194), Automations.tsx 99.2% (360/363), when.ts 100.0% (109/109), Avisos.tsx 100.0% (30/30), Rail.tsx 100.0% (4/4), items.ts 100.0% (4/4), Notifications.tsx 100.0% (0/0), notifyTypes.ts 100.0% (22/22) · the wiring of `src/main/index.ts` and `src/preload/index.ts` has no test and stays at 0 %
+- [x] requests with the plan, behind the switch and the limit · waits on box 1 · Closes: AU6, AU7, AU9, AU10
+  Evidence: the work it opens and the limit driven in the real app with a fake `claude`; pnpm check green · Mutation: in box 1, the same files
+- [x] after an event · waits on box 1 · Closes: AU3
+  Evidence: an event told by hand in the tests, no real forge; pnpm check green · Mutation: in box 1, the same files
 
 ## Review findings
 
@@ -164,3 +166,7 @@ Cold work-reviewer, 2026-12-24: 9 findings, all fixed, each red first; one lesso
 - nit: editing one that is on said that it starts turned off. Fixed.
 - nit: «Guardar y probar ahora» on one that was running kept the change and showed an error. Fixed: nothing is kept.
 - Question: reading a CI failure needs the person's own `gh` or `glab`. The request now asks to say what is missing.
+
+### After the reviews
+
+The mutation run left some 380 survivors; most pointed at spare code (optional props every caller gave, guards a catch already covered, two ways to say one thing), which went away. No behaviour of a criterion changed.

@@ -384,13 +384,14 @@ it('its notice opens the run', async () => {
     return undefined as never
   }
   onTestFinished(() => void (Element.prototype.scrollIntoView = had))
-  const { user, notice, area, a } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { avisos: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
+  const { user, notice, area, a, set } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { avisos: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
   await area.findByRole('list', { name: 'Automatizaciones' })
   const lit = (): string | null | undefined => document.querySelector('.auto-list .lit b')?.textContent
   await notice('b')
   expect(area.getByRole('tab', { name: 'Ejecuciones' }).getAttribute('aria-selected')).toBe('true')
   expect([lit(), document.querySelectorAll('.auto-list .lit').length, seen]).toEqual(['A b', 1, [['A b', { block: 'center' }]]])
   // What comes later does not move the page again.
+  set({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] })
   await pushed(a)
   expect(seen).toHaveLength(1)
   // From another screen too; and coming back by the rail begins at the list.
