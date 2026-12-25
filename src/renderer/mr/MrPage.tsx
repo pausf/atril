@@ -8,11 +8,14 @@ import { Draft, LensDrafts, useDrafts } from './LensDrafts'
 import { MergeConfirm } from './MergeConfirm'
 import { RevisarMenu, type Level } from './RevisarMenu'
 import { SideCards } from './SideCards'
-import { Thread, type ReplyState } from './Thread'
+import { Talk } from './Talk'
+import { Box, Thread, type BoxActions, type ReplyState } from './Thread'
 
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 type Loaded = PageData | { rejected: true }
+/** M65: the box at the end of the conversation, among the threads' boxes. */
+const NEW = 'new'
 
 /**
  * M43: one MR as a page across the screen: its line, title and header, Código and Conversación, and the side cards.
@@ -32,7 +35,7 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
   const [mergeError, setMergeError] = useState<Exclude<MrMergeResult, { merged: true }> | null>(null)
   const [data, setData] = useState<Loaded | null>(null)
   const [threads, setThreads] = useState<MrThreads | null>(null)
-  const [tab, setTab] = useState<'code' | 'talk'>('code')
+  const [tab, setTab] = useState<'code' | 'talk'>('talk')
   const [replies, setReplies] = useState<Record<string, ReplyState>>({})
   const lens = useDrafts(m)
 
@@ -46,13 +49,13 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
 
   useEffect(() => {
     let live = true
-    setTab('code')
+    setTab('talk')
     setReplies({})
     void load().then((d) => live && setData(d))
     void window.atril.mr.threads(m.url).then((d) => live && setThreads(d))
     void window.atril.mr.workFor(m.url).then((w) => live && setWork(w))
-    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-thread photographs the Conversación tab.
-    void window.atril.snapshotView().then((v) => live && v === 'mr-thread' && setTab('talk'))
+    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs the Código tab.
+    void window.atril.snapshotView().then((v) => live && v === 'mr-lens' && setTab('code'))
     return () => {
       live = false
     }
@@ -75,16 +78,53 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
 
   const reply = (id: string): ReplyState => replies[id] ?? { text: '' }
   const patch = (id: string, p: Partial<ReplyState>): void => setReplies((r) => ({ ...r, [id]: { ...(r[id] ?? { text: '' }), ...p } }))
-  const send = async (th: MrThread): Promise<void> => {
-    const body = reply(th.id).text
+  const failure = (): { error: string } => ({ error: t('Atril could not do it. Try again.') })
+  const send = async (id: string): Promise<void> => {
+    const body = reply(id).text
     if (!body.trim()) return
     // M21: a click is a discrete event, so React disables Enviar before a second click lands.
-    patch(th.id, { sending: true })
-    const r = await window.atril.mr.reply(m.url, th.id, body)
-    if ('error' in r) return patch(th.id, { sending: false, error: r.error })
-    patch(th.id, { sending: false, error: '', text: '' })
+    patch(id, { sending: true })
+    const to = id === NEW ? 'general' : id
+    const r = await window.atril.mr.reply(m.url, to, body).catch(failure)
+    if ('error' in r) return patch(id, { sending: false, error: r.error })
+    setReplies((all) => ({ ...all, [id]: { text: '' } }))
     // The reply is yours: the last word is no longer someone else's.
-    setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => (x.id === th.id ? { ...x, comments: [...x.comments, r.comment], yourTurn: false } : x)) } : d))
+    setThreads((d) => {
+      if (!d || 'error' in d) return d
+      if (!d.threads.some((x) => x.id === to)) return { ...d, threads: [...d.threads, { id: to, forge: m.forge, comments: [r.comment], yourTurn: false }] }
+      return { ...d, threads: d.threads.map((x) => (x.id === to ? { ...x, comments: [...x.comments, r.comment], yourTurn: false } : x)) }
+    })
+  }
+  // M64: Claude writes in the box; what was typed is its hint, and one press away.
+  const suggest = async (id: string): Promise<void> => {
+    const mine = reply(id).text
+    patch(id, { writing: true, error: '' })
+    const r = await window.atril.mr.suggest(m.url, id, mine).catch(failure)
+    if ('error' in r) return patch(id, { writing: false, error: r.error })
+    patch(id, { writing: false, text: r.text, ...(mine.trim() && { mine }) })
+  }
+  const resolve = async (id: string, resolved: boolean): Promise<void> => {
+    patch(id, { sending: true, error: '' })
+    const r = await window.atril.mr.resolve(m.url, id, resolved).catch(failure)
+    patch(id, { sending: false, ...('error' in r && { error: r.error }) })
+    if ('resolved' in r) setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => (x.id === id ? { ...x, resolved: r.resolved } : x)) } : d))
+  }
+  const fix = async (id: string): Promise<void> => {
+    patch(id, { sending: true, error: '', sentTo: '', alone: false })
+    const r = await window.atril.mr.fixThread(m.url, id).catch(failure)
+    patch(id, { sending: false, ...('sent' in r ? { sentTo: r.sent } : { error: r.error, alone: 'none' in r }) })
+  }
+  const box = (id: string): BoxActions => ({
+    onType: (text) => patch(id, { text }),
+    onSend: () => void send(id),
+    onSuggest: () => void suggest(id),
+    onMine: () => setReplies((all) => ({ ...all, [id]: { text: all[id]!.mine!, open: 1 } }))
+  })
+  // M65: a quote goes to the box at the end, under what is there.
+  const quote = (body: string): void => {
+    const { text: was, open = 0 } = reply(NEW)
+    patch(NEW, { text: `${was.trim() ? `${was.trimEnd()}\n\n` : ''}${body.trim().replace(/^/gm, '> ')}\n\n`, open: open + 1 })
+    setTab('talk')
   }
 
   const retry = (): void => void load().then(setData)
@@ -118,7 +158,11 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
             label: lens.data?.stale ? t('Comment again') : t('Comment'),
             sub: t('drafts per lens, on their line'),
             ...(reviewed && !lens.data?.stale && { disabled: t('Already commented on this commit') }),
-            run: () => void lens.review()
+            run: () => {
+              // Its drafts sit on their lines.
+              setTab('code')
+              void lens.review()
+            }
           }
         ]
       : []),
@@ -131,12 +175,26 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
   const files = data && 'files' in data ? data.files : []
   const all = threads && 'threads' in threads ? threads.threads : []
   const placed = place(files, all, lens.data?.drafts ?? [])
-  const inCode = all.filter((th) => !placed.talk.some((x) => x.th === th))
-  const label = (name: string, shown: MrThread[]): string => {
-    const yours = shown.filter((x) => x.yourTurn).length
-    return `${name} ${shown.length}${yours > 0 ? ` · ${t('your turn {n}', { n: yours })}` : ''}`
-  }
-  const thread = (th: MrThread, note?: string, onLine?: boolean) => <Thread key={th.id} th={th} {...(note && { note })} onLine={onLine} reply={reply(th.id)} onType={(text) => patch(th.id, { text })} onSend={() => void send(th)} />
+  const gone = new Set(placed.talk.filter((x) => x.gone).map((x) => x.th.id))
+  const yours = all.filter((x) => x.yourTurn).length
+  const thread = (th: MrThread, onLine?: boolean) => (
+    <Thread
+      key={th.id}
+      th={th}
+      author={m.author}
+      note={gone.has(th.id) ? t('That line is no longer in the diff') : undefined}
+      onLine={!!onLine}
+      state={reply(th.id)}
+      on={{
+        ...box(th.id),
+        onOpen: () => patch(th.id, { open: 1 }),
+        onResolve: (resolved) => void resolve(th.id, resolved),
+        onFix: mine && th.file ? () => void fix(th.id) : undefined,
+        onWork: work?.kind === 'continue' ? () => void openWork() : undefined,
+        onQuote: quote
+      }}
+    />
+  )
   const draft = (d: MrDraft) => (
     <div key={d.id} className="mr-onl">
       <Draft d={d} s={lens} />
@@ -203,29 +261,29 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
           </p>
         )}
         <div className="mr-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>
-            {label(t('Code'), inCode)}
-          </button>
           <button type="button" role="tab" aria-selected={tab === 'talk'} className={tab === 'talk' ? 'on' : ''} onClick={() => setTab('talk')}>
-            {label(t('Conversation'), placed.talk.map((x) => x.th))}
+            {`${t('Conversation')} ${all.reduce((n, th) => n + th.comments.length, 0)}${yours > 0 ? ` · ${t('your turn {n}', { n: yours })}` : ''}`}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>
+            {`${t('Code')} ${files.length}`}
           </button>
         </div>
+        {failed && (
+          <Problem
+            what={failed.error}
+            cant={t("I cannot show you this MR's code.")}
+            fix={fixLabel(t, failed.fix ?? 'retry')}
+            onFix={failed.fix === 'settings' ? openSettings : retry}
+            {...(failed.fix && failed.fix !== 'retry' && { alt: t('Check again'), onAlt: retry })}
+            detail={failed.detail ?? ''}
+          />
+        )}
         {tab === 'code' ? (
           <div role="tabpanel" className="mr-pane">
             <LensDrafts s={lens} drafts={placed.top} />
             {data === null && <div className="empty">{t('Loading the code…')}</div>}
-            {failed && (
-              <Problem
-                what={failed.error}
-                cant={t("I cannot show you this MR's code.")}
-                fix={fixLabel(t, failed.fix ?? 'retry')}
-                onFix={failed.fix === 'settings' ? openSettings : retry}
-                {...(failed.fix && failed.fix !== 'retry' && { alt: t('Check again'), onAlt: retry })}
-                detail={failed.detail ?? ''}
-              />
-            )}
             {data && 'cut' in data && data.cut && <p className="f-note">{t('Too large to show here: open it in {forge}', { forge: NAME[m.forge] })}</p>}
-            <CodeView forge={m.forge} files={files} placed={placed} thread={(th) => thread(th, undefined, th.line !== undefined)} draft={draft} />
+            <CodeView forge={m.forge} files={files} placed={placed} thread={(th) => thread(th, th.line !== undefined)} draft={draft} />
           </div>
         ) : (
           <div role="tabpanel" className="mr-pane">
@@ -235,14 +293,23 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
               </p>
             )}
             {threads && 'threads' in threads && threads.more && <p className="f-note">{t('There are more on {forge}: “Your turn to reply” may be incomplete', { forge: NAME[m.forge] })}</p>}
-            {threads && 'threads' in threads && placed.talk.length === 0 && placed.talkDrafts.length === 0 && <div className="empty">{t('No comments.')}</div>}
-            {placed.talk.map(({ th, gone }) => thread(th, gone ? t('That line is no longer in the diff') : undefined))}
-            {placed.talkDrafts.map(draft)}
+            <Talk m={m} about={data && 'files' in data ? data.about : undefined} threads={all} thread={thread} onQuote={quote}>
+              {threads && 'threads' in threads && all.length === 0 && placed.talkDrafts.length === 0 && <p className="f-note">{t('No comments.')}</p>}
+              {placed.talkDrafts.map(draft)}
+              <section className="mr-new" aria-label={t('Write a comment')}>
+                <Box label={t('Write a comment')} send={t('Comment')} write={t('Let the AI write it')} state={reply(NEW)} on={box(NEW)} />
+                {reply(NEW).error && (
+                  <p className="mr-score-error" role="alert">
+                    {reply(NEW).error}
+                  </p>
+                )}
+              </section>
+            </Talk>
           </div>
         )}
       </section>
       {asking && <MergeConfirm title={m.title} target={m.target ?? ''} busy={merging} onYes={() => void merge()} onNo={() => setAsking(false)} />}
-      <SideCards m={m} list={list} score={score} onScore={onScore} page={data && !('rejected' in data) ? data : null} onRetry={retry} />
+      <SideCards m={m} list={list} score={score} onScore={onScore} page={data && !('rejected' in data) ? data : null} threads={all} onRetry={retry} />
     </>
   )
 }

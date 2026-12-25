@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WorkspaceView } from '../../preload/api'
+import type { MrThread, MrThreads, WorkspaceView } from '../../preload/api'
 import type { SecretStore } from '../credentials/store'
 import { setLang } from '../lang'
 import type { Runner } from '../run'
@@ -23,7 +23,7 @@ beforeEach(() => setLang('es'))
 afterEach(() => setLang('es'))
 
 /** The real `sendText` over a fake runner: what tmux would be told, keyed by the workspace's pane. */
-function setup(workspaces: WorkspaceView[], target: (url: string) => ScoreTarget | undefined = (u) => failing[u]) {
+function setup(workspaces: WorkspaceView[], target: (url: string) => ScoreTarget | undefined = (u) => failing[u], threads?: (url: string) => Promise<MrThreads>) {
   const tmux: string[][] = []
   const run: Runner = async (cmd, args) => {
     if (cmd === 'git') {
@@ -34,7 +34,7 @@ function setup(workspaces: WorkspaceView[], target: (url: string) => ScoreTarget
     return { code: 0, stdout: '', stderr: '' }
   }
   const send = vi.fn(async (id: string, text: string) => ((await sendText(workspaces.find((w) => w.id === id)!.paneId, text, run)) ? ('sent' as const) : ('gone' as const)))
-  const l = createLenses({ store: {} as SecretStore, run, target, listed: () => true, post: async () => ({ error: 'x' }), send, workspaces: async () => workspaces })
+  const l = createLenses({ store: {} as SecretStore, run, target, listed: () => true, post: async () => ({ error: 'x' }), send, workspaces: async () => workspaces, ...(threads && { threads }) })
   return { l, tmux, send }
 }
 
@@ -110,5 +110,55 @@ describe('fix ci with claude (M30, M32)', () => {
     // Asking types nothing.
     expect(s.tmux).toEqual([])
     expect(s.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('a thread for the agent (M61)', () => {
+  const c = (author: string, body: string) => ({ id: author, author, at: '', body })
+  const TH: MrThread = { id: '11', forge: 'github', file: 'src/envio.ts', line: 42, comments: [c('eva', '¿Y Canarias?\n\nAllí es otro.'), c('leo', 'Cierto')], yourTurn: true }
+  const FILE: MrThread = { id: '12', forge: 'github', file: 'src/ui.ts', comments: [c('eva', 'Sobra')], yourTurn: true }
+  const read = (...threads: MrThread[]) => async (): Promise<MrThreads> => ({ threads, more: false })
+  const any = (u: string): ScoreTarget | undefined => (u === GH_URL ? { ...failing[GH_URL]!, ci: 'pass' } : undefined)
+  const api = [ws('api', 'feat/x', '%3')]
+
+  it('a thread is handed to the agent once', async () => {
+    const s = setup(api, any, read(TH, FILE))
+    expect(await s.l.fixThread(GH_URL, '11')).toEqual({ sent: 'feat/x' })
+    expect(s.tmux).toEqual([
+      ['send-keys', '-t', '%3', '-l', '--', 'En la revisión de esta MR han dicho esto en src/envio.ts:42. Arréglalo, pasa las pruebas y avísame antes de subir nada. eva: «¿Y Canarias? Allí es otro.» leo: «Cierto»'],
+      ['send-keys', '-t', '%3', 'Enter']
+    ])
+    await s.l.fixThread(GH_URL, '12')
+    expect(s.tmux[2]!.at(-1)).toContain('han dicho esto en src/ui.ts. Arréglalo')
+
+    // Too long: the oldest are left out and the request stays whole.
+    const long = setup(api, any, read({ ...TH, comments: [c('eva', 'viejo '.repeat(700)), c('leo', 'nuevo')] }))
+    await long.l.fixThread(GH_URL, '11')
+    expect(long.tmux[0]!.at(-1)).toMatch(/antes de subir nada\. leo: «nuevo»$/)
+    const one = setup(api, any, read({ ...TH, comments: [c('eva', 'a'.repeat(9000))] }))
+    await one.l.fixThread(GH_URL, '11')
+    expect(one.tmux[0]!.at(-1)!.split('nada. ')[1]).toHaveLength(3999)
+
+    // No agent of its own, or two: nothing typed, and the window can offer another way.
+    for (const list of [[], [...api, ws('api2', 'feat/x', '%5')]]) expect(await setup(list, any, read(TH)).l.fixThread(GH_URL, '11')).toEqual({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })
+    // Out of the listing is no reason to look for an agent.
+    expect(await setup(api, () => undefined, read(TH)).l.fixThread(GH_URL, '11')).toEqual({ error: 'Esta MR ya no está en la lista: actualiza' })
+    expect(await s.l.fixThread(GH_URL, '99')).toEqual({ error: 'Ese hilo no es de esta MR' })
+    expect(await setup(api, any).l.fixThread(GH_URL, '11')).toEqual({ error: 'Ese hilo no es de esta MR' })
+    expect(await setup(api, any, async () => ({ error: 'GitHub no contesta.' })).l.fixThread(GH_URL, '11')).toEqual({ error: 'GitHub no contesta.' })
+    s.send.mockResolvedValueOnce('gone')
+    expect(await s.l.fixThread(GH_URL, '11')).toEqual({ error: 'No se pudo enviar: ese trabajo ya no está' })
+
+    // While one is on its way the same thread is refused, another is not.
+    const twice = setup(api, any, read(TH, FILE))
+    let release!: () => void
+    twice.send.mockImplementationOnce(() => new Promise((r) => (release = () => r('sent'))))
+    const first = twice.l.fixThread(GH_URL, '11')
+    expect(await twice.l.fixThread(GH_URL, '11')).toEqual({ error: 'Ya se está enviando a ese trabajo' })
+    await vi.waitFor(() => expect(twice.send).toHaveBeenCalled())
+    expect(await twice.l.fixThread(GH_URL, '12')).toEqual({ sent: 'feat/x' })
+    release()
+    expect(await first).toEqual({ sent: 'feat/x' })
+    expect(await twice.l.fixThread(GH_URL, '11')).toEqual({ sent: 'feat/x' })
   })
 })

@@ -1,41 +1,135 @@
+import { useEffect, useRef, useState } from 'react'
 import type { MrThread } from '../../preload/api'
-import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
+import { Comment } from './Comment'
 
 export interface ReplyState {
   text: string
+  /** «Contestar» or «Citar» was pressed, this many times: each one takes the focus to the box. */
+  open?: number
   sending?: boolean
+  /** Claude is writing in the box (M64). */
+  writing?: boolean
+  /** What was typed before Claude wrote over it. */
+  mine?: string
   error?: string
+  /** M61: the branch it was sent to, or that there is no agent to send it to. */
+  sentTo?: string
+  alone?: boolean
 }
 
-/** M21: one thread, its comments oldest first as plain text, and its reply box. */
-/** `onLine`: it sits under the line it points at, so the forge's copy of that line is not repeated. */
-export function Thread({ th, title, note, onLine, reply, onType, onSend }: { th: MrThread; title?: string; note?: string; onLine?: boolean; reply: ReplyState; onType: (text: string) => void; onSend: () => void }) {
+/** What a person can do in a box, shared by the threads and the one at the end. */
+export interface BoxActions {
+  onType: (text: string) => void
+  onSend: () => void
+  onSuggest: () => void
+  onMine: () => void
+}
+export interface ThreadActions extends BoxActions {
+  onOpen: () => void
+  onResolve: (resolved: boolean) => void
+  /** Only in Mías, on a thread with a file. */
+  onFix?: (() => void) | undefined
+  /** M34's way to an agent, when main found none. */
+  onWork?: (() => void) | undefined
+  onQuote: (body: string) => void
+}
+
+/** M64, M65: the text, who writes it and the press that sends it. */
+export function Box({ label, send, write, state, on }: { label: string; send: string; write: string; state: ReplyState; on: BoxActions }) {
   const t = useT()
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (state.open) box.current?.focus()
+  }, [state.open])
+  const busy = !!(state.sending || state.writing)
   return (
-    <article className={`mr-thread${th.yourTurn ? ' you' : ''}`} aria-labelledby={`th-${th.id}`}>
+    <div className="mr-box">
+      <textarea ref={box} aria-label={label} placeholder={label} rows={state.text ? 4 : 2} value={state.text} disabled={!!state.writing} readOnly={!!state.sending} onChange={(e) => on.onType(e.target.value)} />
+      <div className="mr-acts">
+        <button type="button" className="btn p" onClick={on.onSend} disabled={!state.text.trim() || busy}>
+          {send}
+        </button>
+        <button type="button" className="btn" onClick={on.onSuggest} disabled={busy}>
+          {state.writing ? t('Writing…') : write}
+        </button>
+        {state.mine !== undefined && !state.writing && (
+          <button type="button" className="linklike" onClick={on.onMine}>
+            {t('Back to mine')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** M21, M64, M67, M68: one thread, its comments oldest first, and what can be done with it. `onLine`: it sits under the line it points at, so the forge's copy of that line is not repeated. */
+export function Thread({ th, author, note, onLine, state, on }: { th: MrThread; author: string; note?: string | undefined; onLine?: boolean; state: ReplyState; on: ThreadActions }) {
+  const t = useT()
+  const [unfolded, setUnfolded] = useState(false)
+  // Resolving folds it, wherever it was.
+  useEffect(() => setUnfolded(false), [th.resolved])
+  const place = th.line === undefined ? (th.file ?? t('General')) : `${th.file}:${th.line}`
+  const folded = th.resolved === true && !unfolded && !state.text
+  const failed = state.error && (
+    <p className="mr-score-error" role="alert">
+      {state.error}{' '}
+      {state.alone && on.onWork && (
+        <button type="button" className="btn" onClick={on.onWork}>
+          {t('Continue in Atril')}
+        </button>
+      )}
+    </p>
+  )
+  return (
+    <article className={`mr-thread${th.yourTurn ? ' you' : ''}${folded ? ' folded' : ''}`} aria-labelledby={`th-${th.id}`}>
       <h4 id={`th-${th.id}`}>
-        {title ?? (th.id === 'general' ? t('General') : th.line === undefined ? th.file : `${th.file}:${th.line}`)}
-        {th.resolved !== undefined && <span className="tag">{th.resolved ? t('Resolved') : t('Unresolved')}</span>}
+        {th.resolved ? (
+          <button type="button" className="mr-fold" aria-expanded={!folded} onClick={() => setUnfolded(folded)}>
+            <span>{place}</span> <small>{th.comments[0]?.author}</small>
+          </button>
+        ) : (
+          <span>{place}</span>
+        )}
+        {th.resolved !== undefined && <span className={`tag${th.resolved ? '' : ' open'}`}>{th.resolved ? t('Resolved') : t('Unresolved')}</span>}
         {th.yourTurn && <span className="tag your-turn">{t('Your turn to reply')}</span>}
       </h4>
-      {note && <p className="f-note">{note}</p>}
-      {th.code && !onLine && <pre className="mr-code">{th.code}</pre>}
-      {th.comments.map((cm) => (
-        <div key={cm.id} className="mr-comment">
-          <span className="who">{cm.author}</span> <span className="age">{ago(t, Date.parse(cm.at) / 1000, Date.now())}</span>
-          <p>{cm.body}</p>
-        </div>
-      ))}
-      <textarea aria-label={t('Reply')} rows={2} value={reply.text} onChange={(e) => onType(e.target.value)} />
-      {reply.error && (
-        <p className="mr-score-error" role="alert">
-          {reply.error}
-        </p>
+      {folded ? (
+        failed
+      ) : (
+        <>
+          {note && <p className="f-note">{note}</p>}
+          {th.code && !onLine && <pre className="mr-code">{th.code}</pre>}
+          {th.comments.map((c) => (
+            <Comment key={c.id} c={c} author={author} onQuote={() => on.onQuote(c.body)} />
+          ))}
+          {(state.open || state.text || state.writing) && <Box label={t('Reply')} send={t('Send')} write={t('Let the AI write it')} state={state} on={on} />}
+          {failed}
+          <div className="mr-acts">
+            {!(state.open || state.text || state.writing) && (
+              <>
+                <button type="button" className="btn" onClick={on.onOpen}>
+                  {t('Reply@@verb')}
+                </button>
+                <button type="button" className="btn" onClick={on.onSuggest}>
+                  {t('Let the AI reply')}
+                </button>
+              </>
+            )}
+            {on.onFix && (
+              <button type="button" className="btn" onClick={on.onFix} disabled={!!state.sending}>
+                {t('Let the AI fix it')}
+              </button>
+            )}
+            {th.resolved !== undefined && (
+              <button type="button" className="linklike" onClick={() => on.onResolve(!th.resolved)} disabled={!!state.sending}>
+                {th.resolved ? t('Reopen@@again') : t('Resolve')}
+              </button>
+            )}
+            {state.sentTo && <span role="status">{t('Sent to {rama}', { rama: state.sentTo })}</span>}
+          </div>
+        </>
       )}
-      <button type="button" className="btn" onClick={onSend} disabled={!reply.text.trim() || reply.sending}>
-        {t('Send')}
-      </button>
     </article>
   )
 }
