@@ -117,6 +117,10 @@ describe('while you were away', () => {
     await pick(user, 'PF-1')
     await act(turn)
     expect(card()).toBeNull()
+    // Nor does the one it showed before come back with its work.
+    await pick(user, 'PF-2')
+    await act(turn)
+    expect(card()).toBeNull()
   })
 
   it('a late summary for a work left meanwhile never shows', async () => {
@@ -129,14 +133,17 @@ describe('while you were away', () => {
           ? new Promise((r) => {
               release = r
             })
-          : Promise.resolve(null)
+          : Promise.resolve(summary({ asked: 1 }))
     })
     render(createElement(App))
     await pick(user, 'PF-1')
     await pick(user, 'PF-2')
+    await waitFor(() => expect(card()).not.toBeNull())
+    const mine = card()!.textContent
     release(summary({ boxes: ['late'] }))
     await act(turn)
-    expect(card()).toBeNull()
+    // It does not take the place of the one on screen either.
+    expect(card()?.textContent).toBe(mine)
   })
 
   it('the card scrolls inside itself', () => {

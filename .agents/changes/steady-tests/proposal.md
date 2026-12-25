@@ -17,7 +17,13 @@ Mutation, yes. Deterministic tests, mostly: 41 places in the tests wait a fixed 
 ### Session 2026-12-25
 - Q: one change over every branch in flight, or from main? → A: from main; each branch above meets the rule when main reaches it, and fixes its own waits then (assumed)
 - Q: an absence with a real folder watcher has no signal: macOS never says «no more events». Forbid it or name it? → A: name it: `still(ms, why)`, and a list in the rule's test of the files that may use it (assumed)
-- Q: put a longer limit on every wait? → A: yes, one default of 15 s: a limit is only reached when something is broken, so a long one costs nothing when green (assumed)
+- Q: put a longer limit on every wait? → A: on `until`, 15 s: a limit is only reached when something is broken, so a long one costs nothing when green. Testing Library's 5 s and `untilWatched`'s (W1324, W1328) stay (assumed)
+- Q: (spec-reviewer) An absence that hangs neither on a promise nor on a folder watcher has no form? → A: it has a signal: a follower that reads every so often has done a whole round when its clock waits again, and a stopped one leaves no clock; a saved answer is quiet once asking costs no process. `still` is for `flow/watch.test.ts`, `subagents.test.ts` and `untilWatched` alone (assumed)
+- Q: (spec-reviewer) F8 and F11 promise one second and a held clock measures none? → A: it measures the watcher's own second better: once the event is in, 1000 ms of its clock must leave nothing waiting. The delay of macOS itself is not ours to promise; their words do not change (assumed)
+- Q: (spec-reviewer) How does a held clock know that every event came? → A: it need not: a late one only starts a wait that never ends, as nobody moves the clock again (assumed)
+- Q: (spec-reviewer) Does the rule catch a resolver wrapped in a function, or `timers/promises`? → A: the second, yes; the first is a double that answers late, whose test moves the clock (assumed)
+- Q: (spec-reviewer) The rules cannot be seen failing? → A: a planted case is read by both (assumed)
+- Q: (spec-reviewer) What if `read` throws? → A: it goes up at once: a wait never hides an error (assumed)
 
 ## Outcomes
 
@@ -50,8 +56,9 @@ Mutation, yes. Deterministic tests, mostly: 41 places in the tests wait a fixed 
 
 ## Verification criteria
 
-- **W1561** If a test file (`*.test.ts` or `*.test.tsx` under `src/`, `scripts/`, `evals/` or `test/`) or `src/main/test-helpers.ts` hands a promise's resolver straight to `setTimeout`, then `pnpm check` shall fail naming the file and the line.
+- **W1561** If a test file (`*.test.ts` or `*.test.tsx` under `src/`, `scripts/`, `evals/` or `test/`), a `test/*harness.ts` or `src/main/test-helpers.ts` hands a promise's resolver straight to `setTimeout` or takes a timer from `node:timers/promises`, then `pnpm check` shall fail naming the file and the line.
   Proof: src/main/rules.test.ts «no test waits a fixed time»
+  Proof: src/main/rules.test.ts «a planted fixed wait is seen»
 - **W1562** If a file that is not on the rule's list calls `still`, then `pnpm check` shall fail naming the file.
   Proof: src/main/rules.test.ts «only folder watchers wait for nothing»
 - **W1563** When what `until` reads satisfies its condition, `until` shall answer that reading.
@@ -74,6 +81,7 @@ vitest 2 projects (`unit`, `slow`), Testing Library with jsdom, real tmux, git a
 ### The approach
 
 - `until(read, done?, { ms = 15000, every = 25 })`: reads, returns the first reading that satisfies `done` (truthy when left out), and throws with the last one. It keeps the real `setTimeout` it finds when the file loads, so a test can hold the clock and still wait for a real event.
+- A `read` that throws is not tried again.
 - `turn()`: one turn of the event loop, by which every promise already resolved has run what hangs from it. In the window's tests it goes inside `act`.
 - `still(ms, why)`: a fixed wait that says why there is no signal.
 - Fixed waits after a promise is resolved become `turn()`. Hand-written loops become `until`. A runner that slowed a call with a timer to show an overlap waits on a gate instead.
@@ -106,5 +114,5 @@ None.
 
 ## Checklist
 
-- [ ] The helpers, the two rules, and the window's tests · Closes: W1563, W1564, W1565
-- [ ] Main's tests, scripts and evals, with the rules on · Closes: W1561, W1562
+- [ ] The helpers, and the window's tests on them · Closes: W1563, W1564, W1565
+- [ ] Every other test on them, each changed one seen red with its code broken, and the rules that keep it so · Closes: W1561, W1562
