@@ -1,7 +1,6 @@
 # chat-media
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -109,9 +108,12 @@ None.
 
 ## Checklist
 
-- [ ] main tells a message's pictures and gives one of them, or a file of the work · Closes: W1462, W1463, W1504, W1505, W1506
-- [ ] the captures show under their message and open large · waits on box 1 · Closes: W1507, W1508
-- [ ] the files a message names show under it · waits on box 2 · Closes: W1509
+- [x] main tells a message's pictures and gives one of them, or a file of the work · Closes: W1462, W1463, W1504, W1505, W1506
+  Evidence: media.test.ts and chat.test.ts green · Mutation: chat.ts 95.4% (227/238, floor 80), media.ts 90.3% (139/154), transcript.ts 95.6% (87/91), survivors in the allowlist; preload/index.ts 0% (0/4), wiring with no unit test
+- [x] the captures show under their message and open large · waits on box 1 · Closes: W1507, W1508
+  Evidence: renderer/media.test.ts green; driven in the real app and recorded · Mutation: Shots.tsx 94.4% (268/284, floor 80), Chat.tsx 100% (18/18), survivors in the allowlist
+- [x] the files a message names show under it · waits on box 2 · Closes: W1509
+  Evidence: renderer/media.test.ts green; a capture and a video of the work in the recording · Mutation: the same Shots.tsx run, 94.4%
 
 ## Review findings
 
