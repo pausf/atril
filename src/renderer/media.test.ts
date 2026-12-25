@@ -22,11 +22,14 @@ beforeEach(() => {
     'IntersectionObserver',
     class {
       private el: Element | undefined
-      constructor(private readonly tell: (e: { isIntersecting: boolean }[]) => void) {}
+      constructor(private readonly tell: (e: { isIntersecting: boolean }[]) => void, options: unknown) {
+        expect(options).toEqual({ rootMargin: '400px' })
+      }
       observe(el: Element): void {
         this.el = el
         this.tell([{ isIntersecting: false }])
-        seen.set(el, () => this.tell([{ isIntersecting: true }]))
+        // One notice may tell of several moments: near in any of them is near.
+        seen.set(el, () => this.tell([{ isIntersecting: false }, { isIntersecting: true }]))
       }
       disconnect(): void {
         if (this.el) seen.delete(this.el)
@@ -73,7 +76,7 @@ describe('pictures in the conversation', () => {
     expect([off(thumbs()[2]!), screen.queryByRole('dialog')]).toEqual([true, null])
     await near([thumbs()[2]!])
     expect(vi.mocked(api.chat.shot).mock.calls).toEqual([['aaaaaaa1', '1:0:2']])
-    expect(off(thumbs()[2]!)).toBe(false)
+    expect([off(thumbs()[2]!), thumbs()[3]!.querySelector('img')]).toEqual([false, null])
     expect(thumbs()[2]!.querySelector('img')!.getAttribute('src')).toBe(src(2))
 
     // One that is not there leaves, and the rest count without it.
@@ -85,6 +88,37 @@ describe('pictures in the conversation', () => {
     // One the window cannot draw leaves too.
     fireEvent.error(thumbs()[0]!.querySelector('img')!)
     expect(names()).toHaveLength(4)
+  })
+
+  it('a message whose captures are all gone keeps no room for them', async () => {
+    const did = (shots: string[]): ChatMessage => ({ id: '2', at, kind: 'did', steps: [], shots })
+    const { user, api } = await open([did(['1:0:0'])], { shots: { '1:0:1': src(1) } })
+    await near()
+    expect(document.querySelector('.shots')).toBeNull()
+    // One comes later, and never takes the focus by itself.
+    act(() => (document.activeElement as HTMLElement).blur())
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [did(['1:0:0', '1:0:1'])] }))
+    expect([names(), document.activeElement]).toEqual([['Captura 1 de 1'], document.body])
+    // Alone, it has nowhere to go; not drawn yet, its large view waits for it.
+    let release: (src: string | null) => void = () => undefined
+    vi.mocked(api.chat.shot).mockImplementation(() => new Promise((r) => (release = r)))
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [did(['1:0:1', '1:0:2'])] }))
+    await near([thumbs()[0]!])
+    await act(async () => release(src(1)))
+    await user.click(thumbs()[0]!)
+    await user.keyboard('{ArrowRight}')
+    const dialog = screen.getByRole('dialog')
+    expect([dialog.querySelector('img'), !!dialog.querySelector('.shot-wait'), dialog.getAttribute('tabindex')]).toEqual([null, true, '-1'])
+    await act(async () => release(src(2)))
+    expect([dialog.querySelector('img')!.getAttribute('src'), dialog.querySelector('.shot-wait')]).toEqual([src(2), null])
+    // Its picture turns out not to draw: the large view goes with it, and the one left opens with no arrows.
+    fireEvent.error(thumbs()[1]!.querySelector('img')!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(thumbs()[0]!)
+    expect(within(screen.getByRole('dialog')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Cerrar'])
+    // A conversation left behind asks for nothing more.
+    cleanup()
+    expect(seen.size).toBe(0)
   })
 
   it('the hidden captures show when asked for', async () => {
@@ -114,6 +148,11 @@ describe('pictures in the conversation', () => {
     expect(shown()[0]).toBe('Captura 2 de 7')
     await user.keyboard('{Escape}')
     expect(document.activeElement).toBe(document.querySelector('.shots .shot'))
+    // Seen large and then drawn small, each is asked for once.
+    await user.click(screen.getByRole('button', { name: '3 más' }))
+    await near()
+    const asked = vi.mocked(api.chat.shot).mock.calls.map((c) => c[1])
+    expect(asked.slice().sort()).toEqual([...refs, '1:0:6'])
   })
 
   it('a capture opens large and gives the focus back', async () => {
@@ -134,6 +173,7 @@ describe('pictures in the conversation', () => {
     expect([off(press('Anterior')), off(press('Siguiente'))]).toEqual([true, false])
     await user.click(press('Siguiente'))
     expect(shown()[0]).toBe('Captura 2 de 3')
+    expect([off(press('Anterior')), off(press('Siguiente'))]).toEqual([false, false])
     await user.click(press('Anterior'))
     expect(shown()[0]).toBe('Captura 1 de 3')
 
@@ -156,14 +196,19 @@ describe('pictures in the conversation', () => {
       [
         { id: '1', at, kind: 'agent', text: 'Mira `fotos/a.png`, ![la otra](b.JPG), `v.mp4`, `g.mov`, `no-esta.png` y otra vez `fotos/a.png`.' },
         { id: '2', at, kind: 'agent', text: 'Nada en `src/a.ts`.' },
-        { id: '3', at, kind: 'person', text: 'mira `fotos/a.png`' }
+        { id: '3', at, kind: 'person', text: 'mira `fotos/a.png`' },
+        { id: '4', at, kind: 'agent', text: 'Solo `tampoco.png`.' }
       ],
       { media }
     )
+    const rooms = (): boolean[] => [...document.querySelectorAll<HTMLElement>('.shots')].map((s) => s.hidden === true)
     expect(api.chat.media).not.toHaveBeenCalled()
+    // The room is there until it is known that nothing goes in it.
+    expect(rooms()).toEqual([false, false])
     await near()
-    await near()
-    expect(vi.mocked(api.chat.media).mock.calls.map((c) => c[1])).toEqual(['fotos/a.png', 'b.JPG', 'v.mp4', 'g.mov', 'no-esta.png'])
+    expect(rooms()).toEqual([false, true])
+    expect(vi.mocked(api.chat.media).mock.calls.map((c) => c[1])).toEqual(expect.arrayContaining(['fotos/a.png', 'b.JPG', 'v.mp4', 'g.mov', 'no-esta.png', 'tampoco.png']))
+    expect(api.chat.media).toHaveBeenCalledTimes(6)
     expect(names()).toEqual(['fotos/a.png', 'b.JPG'])
     const video = document.querySelector('video')!
     expect([video.controls, video.autoplay, video.getAttribute('src'), video.getAttribute('aria-label')]).toEqual([true, false, 'data:video/mp4;base64,v', 'v.mp4'])
@@ -175,11 +220,22 @@ describe('pictures in the conversation', () => {
     expect(mediaNames('`https://example.com/a.png` `file:///a.png` ![x](http://example.com/b.gif) `a.svg` `png` fotos/c.png')).toEqual([])
     expect(mediaNames('```\n`en-bloque.png`\n```\ny `fuera.webp`')).toEqual(['fuera.webp'])
     expect(mediaNames('```\n`sin-cerrar.png`')).toEqual([])
+    // What opens and what closes a block of code, and what only looks like it.
+    for (const inside of ['```js\n`a.png`\n```', '```\nuno ```\n`a.png`\n```', '```\n```js\n`a.png`\n```', '```\nuno\n\n`a.png`', '~~~\n`a.png`\n~~~']) expect(mediaNames(inside), inside).toEqual([])
+    for (const outside of ['uno ```js\n`a.png`', '`a.png`\nuno', '~uno\n`a.png`', '```\nuno\n````\n`a.png`']) expect(mediaNames(outside), outside).toEqual(['a.png'])
+    expect(mediaNames('`fotos/a:b.png`')).toEqual(['fotos/a:b.png'])
     expect(mediaNames('`/abs/a b.webm` ` x.jpeg `')).toEqual(['/abs/a b.webm', 'x.jpeg'])
     expect(mediaNames(Array.from({ length: 30 }, (_, i) => `\`${i}.png\``).join(' '))).toHaveLength(8)
     // What cannot be drawn leaves, and so does the room for it.
     await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
     act(() => document.querySelectorAll('.shots img, .shots video').forEach((el) => fireEvent.error(el)))
     expect(document.querySelectorAll('.shots img, .shots video')).toHaveLength(0)
+
+    // The message goes on being written, and names another.
+    vi.mocked(api.chat.media).mockResolvedValue({ kind: 'image', src: src('c') })
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [{ id: '4', at, kind: 'agent', text: 'Solo `tampoco.png`. Y `c.png`.' }] }))
+    await near()
+    expect(names()).toContain('c.png')
   })
 })
