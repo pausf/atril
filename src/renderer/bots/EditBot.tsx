@@ -21,15 +21,16 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const [read, setRead] = useState<{ text: string } | { error: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; detail?: string; rules: boolean } | null>(null)
-  const profile = { name, title, description }
   /** What OpenBot and Atril already have, as it was sent. */
-  const saved = useRef({ icon: bot.icon, profile: JSON.stringify({ name: bot.name, title: '', description: '' }) })
+  const saved = useRef({ icon: bot.icon, name: bot.name, title: '', description: '' })
 
   const load = (): Promise<void> =>
     window.atril.bots
       .instructions(bot.id)
       .catch(() => ({ error: t('OpenBot does not answer.') }))
       .then((r) => {
+        // Read once, a later failure keeps what is typed.
+        if ('error' in r && read && 'text' in read) return setFailed({ ...r, rules: true })
         setRead(r)
         if ('text' in r) setText(r.text)
         setFailed(null)
@@ -49,9 +50,11 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
         if (!(await go(window.atril.bots.setIcon(bot.id, icon)))) return false
         saved.current.icon = icon
       }
-      if (JSON.stringify(profile) !== saved.current.profile) {
-        if (!(await go(window.atril.bots.profile(bot.id, profile)))) return false
-        saved.current.profile = JSON.stringify(profile)
+      const now = { name, title, description }
+      const news = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== saved.current[k as keyof typeof now]))
+      if (Object.keys(news).length > 0) {
+        if (!(await go(window.atril.bots.profile(bot.id, news)))) return false
+        Object.assign(saved.current, now)
       }
       return !read || 'error' in read || text === read.text || go(window.atril.bots.instruct(bot.id, text, read.text), true)
     }

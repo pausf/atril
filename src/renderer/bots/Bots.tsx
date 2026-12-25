@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { BotResult, Bots as Data } from '../../preload/api'
+import type { Bot, BotResult, Bots as Data } from '../../preload/api'
 import { Markdown } from '../chat/Markdown'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -19,7 +19,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
   const [failed, setFailed] = useState<{ error: string; detail?: string; inOpenBot?: true } | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<Bot | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -106,6 +106,8 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
         </div>
       )}
       {data?.state === 'error' && <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, you cannot see your bots here.')} fix={t('Open OpenBot')} onFix={openBot} detail={data.detail} />}
+      {/* Apart from `bot`: a look at OpenBot that fails must not take away what is being typed. */}
+      {editing && <EditBot bot={editing} onClose={() => setEditing(null)} />}
       {bot && (
         <div className={listed ? 'bots-in listed' : 'bots-in'}>
           {!listed && <nav aria-label={t('Your bots')}>
@@ -123,7 +125,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
             <header>
               <BotFace bot={bot} />
               <h2>{bot.name}</h2>
-              <button type="button" className="btn" onClick={() => setEditing(true)}>
+              <button type="button" className="btn" onClick={() => setEditing(bot)}>
                 {t('Edit@@action')}
               </button>
             </header>
@@ -170,7 +172,6 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
                 </button>
               </div>
             </form>
-            {editing && <EditBot bot={bot} onClose={() => setEditing(false)} />}
           </section>
         </div>
       )}

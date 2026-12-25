@@ -219,8 +219,9 @@ export type BotWait =
   | { id: string; kind: 'ask'; questions: BotQuestion[]; inOpenBot?: false }
   | { id: string; kind: 'allow'; what: string; command?: string; cwd?: string; reason?: string; writes?: string; permissions?: string; inOpenBot?: false }
   | { id: string; kind: 'there'; inOpenBot: true }
+/** BT13: only what the person changed. */
 export interface BotProfile {
-  name: string
+  name?: string
   title?: string
   description?: string
 }

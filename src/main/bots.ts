@@ -349,17 +349,18 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       })
       return { ok: true }
     },
-    /** BT13: only what is written and is new. */
+    /** BT13: only what is written. */
     profile: async (botId: unknown, raw: unknown): Promise<BotResult> => {
-      const bot = seen.find((b) => b.id === botId)
-      if (!bot) return gone()
+      const id = known(botId)
+      if (!id) return gone()
       const d = obj(raw)
-      const [name, title, description] = ['name', 'title', 'description'].map((k) => str(d[k])?.trim() ?? '') as [string, string, string]
-      if (name === '' || name.length > SHORT || title.length > SHORT || description.length > LONG) return { error: t('The name cannot be empty nor pass {short} characters, the title {short} nor the description {long}.', { short: SHORT, long: LONG }) }
-      const body = { ...(name !== bot.name && { name }), ...(title && { title }), ...(description && { description }) }
+      const name = str(d['name'])?.trim()
+      const [title, description] = ['title', 'description'].map((k) => str(d[k])?.trim() ?? '') as [string, string]
+      if (name === '' || (name && name.length > SHORT) || title.length > SHORT || description.length > LONG) return { error: t('The name cannot be empty nor pass {short} characters, the title {short} nor the description {long}.', { short: SHORT, long: LONG }) }
+      const body = { ...(name && { name }), ...(title && { title }), ...(description && { description }) }
       if (Object.keys(body).length === 0) return { ok: true }
       try {
-        await call(at(bot.id, 'profile'), body)
+        await call(at(id, 'profile'), body)
       } catch (err) {
         return said(err)
       }

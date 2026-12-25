@@ -56,7 +56,7 @@ it('a bot gets its name', async () => {
   await user.type(name, 'Vigía')
   await user.type(title, 'Guardia')
   await user.click(save)
-  expect(b.profile).toHaveBeenLastCalledWith('ada', { name: ' Vigía', title: 'Guardia', description: '' })
+  expect(b.profile).toHaveBeenLastCalledWith('ada', { name: ' Vigía', title: 'Guardia' })
   expect(b.setIcon).not.toHaveBeenCalled()
   expect(onClose).toHaveBeenCalledTimes(1)
   // Each of the three alone is something to save; none is nothing.
@@ -87,8 +87,14 @@ it('its instructions are changed', async () => {
   expect(b.profile).toHaveBeenCalledTimes(1)
   await user.type(dialog.getByLabelText('Puesto'), 's')
   await user.click(save)
-  expect(b.profile).toHaveBeenLastCalledWith('ada', { name: 'Ada', title: 'Guardias', description: '' })
-  // The way out: what OpenBot has now.
+  expect(b.profile).toHaveBeenLastCalledWith('ada', { title: 'Guardias' })
+  // The way out: what OpenBot has now. While it cannot be read, what is typed stays and is not taken as saved.
+  b.instructions.mockResolvedValue({ error: 'OpenBot no responde.' })
+  await user.click(within(dialog.getByRole('alert')).getByRole('button', { name: 'Traer lo de OpenBot' }))
+  await within(dialog.getByRole('alert')).findByText('OpenBot no responde.')
+  expect([rules.value, rules.disabled]).toEqual(['Mira la CI. Y avisa.', false])
+  await user.click(save)
+  expect([b.instruct.mock.calls.length, onClose.mock.calls.length]).toEqual([4, 0])
   b.instructions.mockResolvedValue({ text: 'Lo nuevo.' })
   await user.click(within(dialog.getByRole('alert')).getByRole('button', { name: 'Traer lo de OpenBot' }))
   await waitFor(() => expect(rules.value).toBe('Lo nuevo.'))

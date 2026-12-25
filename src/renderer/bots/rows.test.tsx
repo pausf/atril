@@ -51,6 +51,14 @@ it('the bots are in the sidebar', async () => {
   expect(screen.queryByRole('navigation', { name: 'Tus bots' })).toBeNull()
   expect(within(talk).getByRole('heading', { name: 'Ada' })).toBeTruthy()
   expect(within(talk).getByRole('button', { name: 'Editar' })).toBeTruthy()
+  // What is being typed outlives a look at OpenBot that fails.
+  await user.click(within(talk).getByRole('button', { name: 'Editar' }))
+  await user.type(screen.getByLabelText('Puesto'), 'Guardia')
+  await set({ state: 'off' })
+  expect(screen.getByLabelText<HTMLInputElement>('Puesto').value).toBe('Guardia')
+  await set({ state: 'ok', bots: [ada] })
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Skills' }))
   expect(row('Ada').getAttribute('aria-current')).toBeNull()
   for (const none of [{ state: 'off' as const }, { state: 'ok' as const, bots: [] }]) {
