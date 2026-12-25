@@ -37,7 +37,8 @@ it('a bot gets its face', async () => {
   const { user, b, onClose, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
   const group = (name: string) => within(dialog.getByRole('radiogroup', { name }))
   const on = (): (string | null)[] => ['Personaje', 'Color'].flatMap((g) => group(g).getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label')))
-  for (const [g, all] of [['Personaje', NAMES], ['Color', COLOURS]] as const) expect(group(g).getAllByRole('radio').map((e) => [e.getAttribute('aria-label'), e.title])).toEqual(all.map((n) => [n, n]))
+  for (const [g, all] of [['Personaje', NAMES], ['Color', COLOURS]] as const) expect(group(g).getAllByRole('radio').map((e) => [e.getAttribute('aria-label'), e.closest('label')!.title, (e as HTMLInputElement).name])).toEqual(all.map((n) => [n, n, g === 'Color' ? 'colour' : 'character']))
+  // One name per group: the arrows move inside it, the browser's own way.
   expect(on()).toEqual(['Fantasma', 'Rojo'])
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
   // Each character shows in the colour chosen.

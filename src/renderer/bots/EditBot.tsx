@@ -123,16 +123,18 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
           {unread && <p role="alert">{t('Atril cannot read that file as a picture.')}</p>}
           <div className="bot-pick" role="radiogroup" aria-label={t('Character')}>
             {CHARACTERS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={face.character === c} aria-label={characterName(t)[c]} title={characterName(t)[c]} onClick={() => wear({ character: c })}>
+              <label key={c} title={characterName(t)[c]}>
+                <input type="radio" name="character" aria-label={characterName(t)[c]} checked={face.character === c} onChange={() => wear({ character: c })} />
                 <Drawn face={{ character: c, colour: face.colour }} state="awake" size={34} />
-              </button>
+              </label>
             ))}
           </div>
           <div className="bot-pick" role="radiogroup" aria-label={t('Colour')}>
             {FACE_COLOURS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={face.colour === c} aria-label={colourName(t)[c]} title={colourName(t)[c]} onClick={() => wear({ colour: c })}>
+              <label key={c} title={colourName(t)[c]}>
+                <input type="radio" name="colour" aria-label={colourName(t)[c]} checked={face.colour === c} onChange={() => wear({ colour: c })} />
                 <span className={`bot-dot face-${c}`} />
-              </button>
+              </label>
             ))}
           </div>
           <label>

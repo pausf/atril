@@ -9476,20 +9476,31 @@ button.skct[aria-pressed='true'] {
 .bot-pick:has(.bot-dot) {
   display: flex;
 }
-.bot-pick button {
+.bot-pick label {
+  position: relative;
+  margin: 0;
   display: grid;
   place-items: center;
   padding: 5px;
   border: 2px solid transparent;
   border-radius: 12px;
-  background: none;
   cursor: pointer;
 }
-.bot-pick button:hover {
+.bot-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bot-pick label:hover {
   background: var(--hover);
 }
-.bot-pick button[aria-checked='true'] {
+.bot-pick label:has(:checked) {
   border-color: var(--ring);
+}
+.bot-pick label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .bot-dot {
   width: 24px;

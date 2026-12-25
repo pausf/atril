@@ -96,3 +96,7 @@ None.
 - [ ] every bot with its character and colour, chosen or worked out · Closes: BT12, BT17
 - [ ] how it is, on its face · waits on box 1 · Closes: BT16
 - [ ] an image of one's own · waits on box 1 · Closes: BT15
+
+## Review findings
+
+A cold reader ran the six proofs (green) and found two nits, both fixed: the two pickers did not answer to the arrows (now native radios), and the user map still said «icon».
