@@ -91,8 +91,9 @@ it('an automation is made from a template and turned on', async () => {
   expect(a.save).toHaveBeenLastCalledWith({ name: 'Mía', kind: 'ask', repoId: 'shop', when: { on: 'merged' }, text: 'Mira' }, false)
 
   // The list, as main says it changes.
+  const items = [auto('a'), auto('b', { kind: 'stuck', repoId: undefined, when: { every: 'weekdays', at: 8 }, on: false }), auto('c', { kind: 'ask', text: 'Mira', when: { every: 'week', day: 5, at: 10 } }), auto('d', { when: { on: 'ci' } })]
   set({
-    items: [auto('a'), auto('b', { kind: 'stuck', repoId: undefined, when: { every: 'weekdays', at: 8 }, on: false }), auto('c', { kind: 'ask', text: 'Mira', when: { every: 'week', day: 5, at: 10 } }), auto('d', { when: { on: 'ci' } })],
+    items,
     runs: [run('x', 'found', { automationId: 'a', lines: ['Red', 'Clash'] }), run('old', 'fine', { automationId: 'a' }), run('y', 'running', { automationId: 'd' })]
   })
   await pushed(a)
@@ -103,6 +104,10 @@ it('an automation is made from a template and turned on', async () => {
     ['Usa tu plan', 'Cada viernes a las 10:00', 'shop', 'Sin estrenar'],
     ['Gratis', 'Cuando el CI pase a rojo', 'shop', 'Ejecutándose…']
   ])
+  // One that did not start, or could not finish, says why there and then; what one found is a press away.
+  set({ items, runs: [run('n', 'skipped', { automationId: 'c', lines: ['Llevas un 60 %', 'otra'] }), run('f', 'failed', { automationId: 'b', lines: ['Sin red'] }), run('x', 'found', { automationId: 'a', lines: ['Red'] }), run('y', 'running', { automationId: 'd' })] })
+  await pushed(a)
+  expect([...document.querySelectorAll('.auto-list > li')].map((r) => r.querySelector('.auto-why')?.textContent)).toEqual([undefined, 'Sin red', 'Llevas un 60 %', undefined])
   expect(area.getByText('3 activas')).toBeTruthy()
   const off = area.getByRole('switch', { name: 'A b' })
   expect([off.getAttribute('aria-checked'), area.getByRole('switch', { name: 'A a' }).getAttribute('aria-checked')]).toEqual(['false', 'true'])
