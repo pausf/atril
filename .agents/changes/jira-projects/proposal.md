@@ -1,7 +1,6 @@
 # jira-projects
 
 Tracker: none
-Queued: 2026-12-24
 Targets: work-inbox
 Durable decisions: the ones in Prior decisions below
 
@@ -127,5 +126,7 @@ None.
 
 ## Checklist
 
-- [ ] main knows where each task goes and keeps what is chosen · Closes: I41, I42
-- [ ] Tareas shows it, asks for it and filters by it · waits on box 1 · Closes: I43, I44, I45
+- [x] main knows where each task goes and keeps what is chosen · Closes: I41, I42, I20, I21, W1315
+  Evidence: the proofs of the five criteria pass, each seen red · Mutation: place.ts 100% (56/56), start.ts 100% (1/1), floor 80; jira/inbox.ts 50% (1/2), one equivalent; repos.ts 0% (0/1), a mutant Stryker cannot switch, broken by hand and 3 tests fail; index.ts and preload wiring 0%, driven in the app
+- [x] Tareas shows it, asks for it and filters by it · waits on box 1 · Closes: I43, I44, I45, I4
+  Evidence: the proofs of the four criteria pass, each seen red; driven in the real app at 1240 and 900 px, both themes, with invented tasks · Mutation: Inbox.tsx 99.4% (154/155), TaskRow.tsx 97.6% (83/85), App.tsx 95.5% (21/22), repoOption.ts 100% (12/12), floor 80, survivors equivalent and in the allowlist
