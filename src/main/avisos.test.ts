@@ -427,6 +427,15 @@ describe('a feed that stays small', () => {
     // A stuck agent's notice takes the place too.
     await a.onAgent(ws('w1'), 'stuck', 'Atascado en pnpm test')
     expect((await a.list()).map((n) => [n.workspaceId, n.kind])).toEqual([['w1', 'stuck'], ['w1', 'stopped'], ['w2', 'ask']])
+    // A reminder keeps the words of the question it stands for, and of nothing else.
+    const asked = 'Te pregunta: Claude needs your permission to use Bash'
+    await a.onAgent(ws('w2'), 'ask', asked)
+    for (const m of [15, 30]) await a.onAgent(ws('w2'), 'idle', undefined, { m })
+    await a.onAgent(ws('w3'), 'done', 'Claude dice: listo.')
+    await a.onAgent(ws('w3'), 'idle', undefined, { m: 15 })
+    const words = async (id: string) => (await a.list()).filter((n) => n.workspaceId === id).map((n) => [n.kind, n.detail])
+    expect(await words('w2')).toEqual([['idle', asked]])
+    expect(await words('w3')).toEqual([['idle', undefined]])
     // Once read, a new question is a new notice.
     await a.markRead('all')
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿C?')

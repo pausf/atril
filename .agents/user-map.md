@@ -90,6 +90,10 @@ Selectors:
 - `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
 - `getByRole('button', { name: 'Marcar todo leído' })`
 
+## Coming back (any screen)
+
+- After 10 minutes with the window away and something new: `getByRole('region', { name: 'Mientras no estabas' })` (`.sumup`), top right. Groups «Te esperan», «Ha fallado», «Ha terminado»; each row (`.sumup-r`) opens its work, QA or MR; «Ver avisos», «Entendido». Opening a work can show its own card with the same title (`main.center .away`).
+
 ## Skills (`skills`)
 
 Reach: rail click, palette «Skills».

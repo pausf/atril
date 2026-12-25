@@ -103,6 +103,8 @@ describe('cdp-record', () => {
     expect(opts.detached).toBe(true)
     const env = opts.env
     expect(env['ATRIL_HOME']).toBe(got.home)
+    // A recording is published: the skills and conversations of whoever records are never in it.
+    expect(env['ATRIL_CLAUDE_DIR']).toBe(join(got.home, 'claude'))
     expect(got.home.startsWith(realpathSync(tmpdir()))).toBe(true)
     expect(env['ATRIL_TMUX_SOCKET']).toMatch(/^atril-rec-/)
     const port = Number(env['ATRIL_CDP_PORT'])

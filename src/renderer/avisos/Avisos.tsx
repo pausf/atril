@@ -51,7 +51,8 @@ export function avisoTarget(n: Aviso): AvisoTarget | null {
 }
 
 /** W1196: a permission arrives as an `ask` whose stored detail is Claude Code's own permission line (as activity-i18n reads it). */
-const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith('Te pregunta: Claude needs your permission') ?? false) // i18n-ignore: matches the stored hook text, never shown
+export const PERMISSION = 'Te pregunta: Claude needs your permission' // i18n-ignore: matches the stored hook text, never shown
+const isPermission = (n: Aviso): boolean => n.kind === 'ask' && (n.detail?.startsWith(PERMISSION) ?? false)
 
 /** V14: a work's notice reads as a sentence about it; an MR's shows its title. */
 function line(t: T, n: Aviso): string {
@@ -81,32 +82,35 @@ function line(t: T, n: Aviso): string {
   }
 }
 
+/** What each kind is called, here and in the card of an absence (V23). */
+export const labels = (t: T): Record<AvisoKind, string> => ({
+  review: t('Review requested'),
+  comment: t('New comment'),
+  ci: t('CI is failing'),
+  following: t('New MR in what you follow'),
+  opened: t('You opened an MR'),
+  gone: t('No longer open'),
+  agent: t('Agent'),
+  cipass: t('CI passes again'),
+  merged: t('MR merged'),
+  closed: t('MR closed'),
+  ask: t('Asks you something'),
+  done: t('Finished its turn'),
+  stuck: t('Stuck'),
+  stopped: t('Has stopped'),
+  idle: t('Waiting for you'),
+  radar: t('Clashes with another work'),
+  qa: t('QA finished'),
+  quota: t('Claude quota')
+})
+
 /** `open` answers with what to say when the notice's MR or workspace is gone, else null. */
 export function Avisos({ avisos, open }: { avisos: AvisosState; open: (to: AvisoTarget) => string | null }) {
   const t = useT()
   const [filter, setFilter] = useState<AvisoKind | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const [closable, setClosable] = useState<Record<string, string>>({})
-  const label: Record<AvisoKind, string> = {
-    review: t('Review requested'),
-    comment: t('New comment'),
-    ci: t('CI is failing'),
-    following: t('New MR in what you follow'),
-    opened: t('You opened an MR'),
-    gone: t('No longer open'),
-    agent: t('Agent'),
-    cipass: t('CI passes again'),
-    merged: t('MR merged'),
-    closed: t('MR closed'),
-    ask: t('Asks you something'),
-    done: t('Finished its turn'),
-    stuck: t('Stuck'),
-    stopped: t('Has stopped'),
-    idle: t('Waiting for you'),
-    radar: t('Clashes with another work'),
-    qa: t('QA finished'),
-    quota: t('Claude quota')
-  }
+  const label = labels(t)
   // V15: main says which merged or closed MR still has a work open on its branch.
   const ends = avisos.items
     .filter((n) => n.kind === 'merged' || n.kind === 'closed')

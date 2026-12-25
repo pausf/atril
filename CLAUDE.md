@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`skills-room` (K45): skills in two tabs
+`while-away` (V22): a summary on return
 
 ## Next
 

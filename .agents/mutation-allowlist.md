@@ -153,6 +153,11 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Effort.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
 - src/renderer/components/Effort.tsx | EqualityOperator | b.at < at + 0.001 — the bars are 1/48 apart: none falls on the thousandth
 - src/renderer/inbox/startWith.ts | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
+- src/renderer/avisos/Back.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, an id no notice has, and a list read only when there is an absence; equivalent mutants
+- src/renderer/avisos/Back.tsx | BlockStatement | {} — the clean-up of listeners that live as long as the window: React ignores what they set afterwards; an equivalent mutant
+- src/renderer/avisos/Back.tsx | StringLiteral | "" — the names of the listeners taken off, the same clean-up; and `workspace`, the way `openAviso` takes when it is none of the others; equivalent mutants
+- src/renderer/avisos/Back.tsx | ObjectLiteral | {} — the first value of a ref written again in the same render; an equivalent mutant
+- src/renderer/avisos/Back.tsx | OptionalChaining | (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]')).focus — every screen has its place in the rail, so there is always one to focus; an equivalent mutant
 - src/main/skills/trash.ts | ArrowFunction | () => undefined — not there is `undefined` instead of `false`, and only its truth is read; an equivalent mutant
 - src/main/skills/trash.ts | StringLiteral | "Stryker was here!" — the ending taken off a skill's folder: no folder ends in those words; an equivalent mutant
 - src/main/skills/write.ts | StringLiteral | "" — the encoding of a settings file: `JSON.parse`, `RegExp.test` and `writeFile` take the bytes as they take the text; an equivalent mutant

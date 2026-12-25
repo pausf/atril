@@ -1735,6 +1735,23 @@ Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
 Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
 
+## 2026-12-24 · while-away · 6→7
+Class: blocks · always · sticks
+
+A new class named with a common word (`.back`) took over two buttons that already used it. Searching the stylesheet for `.back {` was not enough: the uses were `.mr-page .back` and plain `className="back"`. Search the name in the components too.
+Check: src/renderer/avisos/back.test.tsx «the card fits a small window»
+
+## 2026-12-24 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+
+What floats over every screen has to be tried with a dialog open, with the keyboard and with its subject opened by another way: the card failed the three.
+Check: src/renderer/avisos/back.test.tsx «a row opens its work and understood marks all as read»
+
+## 2026-12-24 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+
+A reminder that replaces a question must not say less than the question did.
+Check: src/main/avisos.test.ts «one unread agent notice per workspace»
 ## 2026-12-25 · steady-tests · 6→7
 Class: should-fix · always · sticks
 A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
@@ -1774,6 +1791,15 @@ Class: should-fix · rare · self-heals
 A test ended when the work left the list, and its history line, written a moment later, fell in the next test's folder. A test ends when everything it started has ended: it waits for the last thing told, not for the first one seen.
 Check: src/main/cleanup.test.ts «works opened before the lock are locked at start»
 
+## 2026-12-25 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+A test that nothing had changed counted the groups of a list, and one row more in a group it already had went unseen. «Nothing changed» compares the whole answer with the one before, never how many parts it has.
+Check: src/renderer/avisos/back.test.tsx «a long absence is summed up on coming back»
+
+## 2026-12-25 · while-away · 6→7
+Class: blocks · rare · sticks
+A recording that passed through Skills showed the real skills of the person recording, and one such video was already public. What gets published starts from empty folders by default, not from the ones of the computer that records.
+Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
 ## 2026-12-25 · skills-room · 6→7
 Class: should-fix · rare · sticks
 A copy lost the line that closes its header when that line was indented: it read as one more line of the name above it. What a pattern rewrites ends before the mark that closes it, and the test writes the mark in every shape the reader takes.

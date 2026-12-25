@@ -24,6 +24,7 @@ import { Libretto } from './libretto/Libretto'
 import { QaScreen } from './qa/QaScreen'
 import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
+import { Back, useAbsence } from './avisos/Back'
 import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
@@ -209,6 +210,7 @@ function Shell() {
   const next = useNextUp()
   const mrs = useMrs()
   const avisos = useAvisos()
+  const [absence, closeAbsence] = useAbsence(avisos.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
@@ -554,6 +556,20 @@ function Shell() {
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}
         </TopBar>
+        <Back
+          absence={absence}
+          opened={screen === 'work' ? (selected ?? null) : null}
+          items={avisos.items}
+          workspaces={workspaces}
+          states={states}
+          onOpen={openAviso}
+          onRead={avisos.markRead}
+          onAll={() => {
+            closeAbsence()
+            setScreen('avisos')
+          }}
+          onClose={closeAbsence}
+        />
         <div className="shell">
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
