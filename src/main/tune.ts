@@ -23,16 +23,11 @@ interface Mark {
   resetsAt: string | null
 }
 export const permanentFile = (session: string): string => join(atrilHome(), 'permanent', session)
-const readMark = async (session: string): Promise<Partial<Mark> | null> => {
-  try {
-    return JSON.parse(await readFile(permanentFile(session), 'utf8')) as Partial<Mark>
-  } catch {
-    return null
-  }
-}
+const readMark = (session: string): Promise<Partial<Mark> | undefined> =>
+  readFile(permanentFile(session), 'utf8').then((s) => JSON.parse(s) as Partial<Mark>).catch(() => undefined)
 async function writeMark(session: string, mark: Mark): Promise<void> {
   await mkdir(join(atrilHome(), 'permanent'), { recursive: true })
-  await writeFile(permanentFile(session), JSON.stringify(mark) + '\n')
+  await writeFile(permanentFile(session), JSON.stringify(mark))
 }
 
 const change = async (id: string, next: (r: WorkspaceRecord) => WorkspaceRecord): Promise<void> => writeRecords((await readRecords()).map((r) => (r.id === id ? next(r) : r)))
@@ -40,8 +35,8 @@ const week = (u: UsageResult): { pct: number; resetsAt: string | null } | null =
 
 /** W1530, W1531, W1533: stores the choice; a live agent takes the new flags once it waits at its prompt (`retune`). */
 export async function tuneWorkspace(id: string, raw: unknown, usage: UsageResult, run: Runner = defaultRun): Promise<{ ok: true } | { error: string }> {
-  const { model = 'default', effort: asked = 'default', permanent, all } = (raw ?? {}) as Partial<Tune>
-  if (!MODELS.includes(model)) return { error: t('«{model}» is not an available model', { model: String(model) }) }
+  const { model, effort: asked, permanent, all } = (raw ?? {}) as Partial<Tune>
+  if (!MODELS.includes(model!)) return { error: t('«{model}» is not an available model', { model: String(model) }) }
   const wrong = effortError(asked)
   if (wrong !== null) return { error: wrong }
   if (permanent !== undefined && !SHARES.includes(permanent)) return { error: t('That share of the week is not one of the choices.') }
@@ -77,10 +72,10 @@ export const booted = async (id: string): Promise<void> => starting.get(id)
 
 /** Until the pane says the same twice, or ten seconds. */
 async function drawn(paneId: string, run: Runner): Promise<void> {
-  let last = ''
+  let last: string | undefined
   for (let i = 0; i < 25; i++) {
     await new Promise((done) => setTimeout(done, 400))
-    const text = (await paneText(paneId, run).catch(() => '')).trim()
+    const text = (await paneText(paneId, run)).trim()
     if (text && text === last) return
     last = text
   }
@@ -118,7 +113,7 @@ async function replace(id: string, run: Runner, prompt?: string): Promise<string
   let rec: WorkspaceRecord = before
   await change(id, (r) => ((rec = r), without(r, 'tuning')))
   await respawn(rec.paneId, rec.path, agentArgv({ model: rec.model, effort: rec.effort, resume, prompt, lessons }), run).catch(() => undefined)
-  if (prompt !== undefined) await writeFile(join(atrilHome(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'working', at: Math.floor(Date.now() / 1000), blocks: 0 }) + '\n')
+  if (prompt !== undefined) await writeFile(join(atrilHome(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'working', at: Math.floor(Date.now() / 1000), blocks: 0 }))
   return rec.paneId
 }
 
@@ -131,7 +126,7 @@ export async function spentShares(usage: UsageResult): Promise<WorkspaceRecord[]
     if (rec.permanent === undefined) continue
     const mark = await readMark(rec.session)
     // The same week's end comes rounded differently between readings.
-    const another = !!mark?.resetsAt && !!now.resetsAt && Math.abs(Date.parse(mark.resetsAt) - Date.parse(now.resetsAt)) > HOUR
+    const another = Math.abs(Date.parse(String(mark?.resetsAt)) - Date.parse(String(now.resetsAt))) > HOUR
     const from = another ? 0 : (mark?.from ?? now.pct)
     if (now.pct - from >= rec.permanent || now.pct >= 100) {
       await rm(permanentFile(rec.session), { force: true })
