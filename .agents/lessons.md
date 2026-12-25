@@ -1785,3 +1785,8 @@ Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one brackete
 Class: should-fix · always · sticks
 Two waits held the same line, the few seconds after typing and the turn that ends later, and the test only met both at once: either could go. Two guards of one thing get a case each, where only that one holds.
 Check: src/main/tune.test.ts «words sent around a change reach the agent»
+
+## 2026-12-25 · effort-bar · 6→7
+Class: should-fix · rare · self-heals
+A test ended when the work left the list, and its history line, written a moment later, fell in the next test's folder. A test ends when everything it started has ended: it waits for the last thing told, not for the first one seen.
+Check: src/main/cleanup.test.ts «works opened before the lock are locked at start»
