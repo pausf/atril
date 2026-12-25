@@ -9,17 +9,17 @@ const POLL_MS = 2000
 const nameOf = (e: SubagentEntry): string => e.description || e.type
 
 /** W1525: asked while somebody looks, and again while any runs; behind the large code, CSS hides `box`. */
-export function useTeam(view: SubView | null, on: boolean, box: RefObject<HTMLElement | null>): Record<string, TeamMember> {
+export function useTeam(view: SubView, on: boolean, box: RefObject<HTMLElement | null>): Record<string, TeamMember> {
   const [team, setTeam] = useState<Record<string, TeamMember>>({})
-  const id = view?.workspaceId
-  const list = view?.entries.map((e) => `${e.id} ${e.endedAt}`).join()
-  const running = view !== null && !view.cut && view.entries.some((e) => e.endedAt === undefined)
+  const id = view.workspaceId
+  const list = view.entries.map((e) => `${e.id} ${e.endedAt}`).join()
+  const running = !view.cut && view.entries.some((e) => e.endedAt === undefined)
   useEffect(() => {
-    if (!on || id === undefined) return
+    if (!on) return
     let live = true
     const read = (): void => void window.atril.subagents.team(id).then((all) => live && setTeam(Object.fromEntries(all.map((m) => [m.id, m]))), () => undefined)
     read()
-    const timer = running ? setInterval(() => box.current?.checkVisibility?.() !== false && read(), POLL_MS) : undefined
+    const timer = running ? setInterval(() => box.current!.checkVisibility?.() !== false && read(), POLL_MS) : undefined
     return () => {
       live = false
       clearInterval(timer)
@@ -125,7 +125,7 @@ export function TeamCard({ view, on, onOpen }: { view: SubView; on: boolean; onO
 }
 
 /** W1526: one subagent told whole, in the right panel. */
-export function TeamTab({ view, on, chosen, onChoose, ask, onAsked }: { view: SubView; on: boolean; chosen: string; onChoose: (id: string) => void; /** W1527: the one that takes the focus, once. */ ask: string | null; onAsked: () => void }) {
+export function TeamTab({ view, on, chosen, onChoose, ask, onAsked }: { view: SubView; on: boolean; chosen: string | undefined; onChoose: (id: string) => void; /** W1527: the one that takes the focus, once. */ ask: string | null; onAsked: () => void }) {
   const t = useT()
   const short = useShort()
   const time = useTime(view)

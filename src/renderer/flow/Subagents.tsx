@@ -21,7 +21,7 @@ export interface SubView {
 }
 
 /** The selected workspace's subagents and the 1 s clock that ticks while any runs (F27). */
-export function useSubagentView(workspaceId: string | null, stopped = false): SubView | null {
+export function useSubagentView(workspaceId: string | null, stopped: boolean): SubView | null {
   const t = useT()
   const entries = useSubagents(workspaceId ? [workspaceId] : [])[workspaceId ?? ''] ?? []
   // F27: a stopped work's unended subagents were cut; no clock runs for them.

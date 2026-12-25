@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`see-spend` (W1516): what the tokens went on
+`see-subagents` (W1522): who works for the agent
 
 ## Next
 
