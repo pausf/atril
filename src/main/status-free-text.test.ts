@@ -90,6 +90,39 @@ describe('free-text answers', () => {
     expect(sent[1]).toEqual(typed(a.paneId, 'x'.repeat(2000)))
   }, 30_000)
 
+  it("a message never lands on a question's options", async () => {
+    const { answerAgent, composeAgent, waitOf } = await import('./status')
+    const a = await open(['cat'], 'feat/free-compose')
+    const { run, sent } = await probe()
+    const FIRST = { error: 'Contesta antes a su pregunta.' }
+    // W1572: pasted over the selector, its Enter would choose an option.
+    wait(a.session, { at: 10, kind: 'question', questions: ASK })
+    expect(await composeAgent(a.id, 'hola', run)).toEqual(FIRST)
+    expect(await answerAgent(a.id, { option: 0, question: 0 }, run)).toEqual({ ok: true })
+    expect(await composeAgent(a.id, 'hola', run)).toEqual(FIRST)
+    // W642: a prompt with previews takes only its options, on the screen and here.
+    const shown = [{ ...ONE[0]!, options: [{ label: 'A', description: '', preview: 'a\n b' }, { label: 'B', description: '' }] }]
+    wait(a.session, { at: 11, kind: 'question', questions: shown })
+    expect((await waitOf(a.session))?.questions).toEqual(shown)
+    sent.length = 0
+    expect(await composeAgent(a.id, 'hola', run)).toEqual(FIRST)
+    expect(await answerAgent(a.id, { question: 0, other: '1 de cada' }, run)).toEqual({ error: 'Esa pregunta solo se contesta con una de sus opciones.' })
+    expect(sent).toEqual([])
+    // Every question answered, one with nothing to press, another kind of wait, or none: written as always.
+    for (const file of [
+      { at: 12, kind: 'question', questions: [q('¿Cuáles?', ['A', 'B'], true)] },
+      { at: 13, kind: 'question', questions: [q('¿Hago push?', [])] },
+      { at: 14, kind: 'turn-end', questions: ONE },
+      { at: 15, state: 'working', questions: ONE }
+    ]) {
+      wait(a.session, file)
+      expect(await composeAgent(a.id, 'hola', run)).toEqual({ ok: true })
+    }
+    wait(a.session, { at: 16, kind: 'question', questions: ONE })
+    expect(await answerAgent(a.id, { option: 1, question: 0 }, run)).toEqual({ ok: true })
+    expect(await composeAgent(a.id, 'hola', run)).toEqual({ ok: true })
+  }, 30_000)
+
   it('a free-text answer lands like an option', async () => {
     // W643: ok once the agent left the prompt; the call's last question reads working (W460), an earlier one does not.
     const { answerLanded, answerAgent, agentState, waitOf } = await import('./status')

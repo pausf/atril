@@ -13,6 +13,7 @@ import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
+import { takesText } from '../preload/takes-text'
 import { kindOf } from './avisos'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
 import { stageOf } from './flow/stage'
@@ -78,7 +79,7 @@ function questionsOf(file: HookFile): WaitQuestion[] {
     return file.questions.map((q: Record<string, unknown>) => ({
       question: str(q?.['question']),
       header: str(q?.['header']),
-      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o?.['label']), description: str(o?.['description']) })) : [],
+      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o?.['label']), description: str(o?.['description']), ...(str(o?.['preview']) && { preview: str(o['preview']) }) })) : [],
       multiSelect: q?.['multiSelect'] === true
     }))
   if (!Array.isArray(file.options) && file.multiSelect !== true) return []
@@ -352,6 +353,7 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
     const line = oneLine(choice.other)
     if (line === '') return { error: t('There is nothing to send.') }
     if (line.length > MAX_ANSWER) return { error: t('That answer is too long.') }
+    if (!takesText(q)) return { error: t('That question is only answered with one of its options.') }
     // W650/W651: only a line main typed itself, for this wait and question, and can see again is confirmed with Enter alone.
     const before = typed.get(ws.session)
     typed.set(ws.session, { at: file.at, question: choice.question, line })
@@ -414,6 +416,10 @@ export async function composeAgent(id: string, text: string, run: Runner = defau
   if (!line) return { error: t('There is nothing to send.') }
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
+  // W1572: pasted over a selector, its Enter would choose an option.
+  const wait = await waitOf(ws.session)
+  const q = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
+  if (q && !q.multiSelect && q.options.length > 0) return { error: t('Answer its question first.') }
   return (await say(ws, line, run)) ? { ok: true } : gone()
 }
 

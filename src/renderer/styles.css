@@ -1615,6 +1615,12 @@ kbd {
   margin-top: 4px;
   cursor: pointer;
 }
+.ask-opt.picked {
+  border-color: var(--you);
+}
+.ask-opt.faded {
+  opacity: 0.45;
+}
 .ask-opt:hover:not(:disabled) {
   border-color: color-mix(in oklch, var(--you) 60%, var(--line));
 }
@@ -1627,9 +1633,13 @@ kbd {
   color: var(--sub);
   border: 1px solid var(--line);
   border-radius: 4px;
-  min-width: 18px;
+  min-width: 20px;
   text-align: center;
-  padding: 0 3px;
+  padding: 0 2px;
+}
+.ask-opt kbd svg {
+  display: block;
+  margin: auto;
 }
 /* W200–W202: the card says what the agent waits for. */
 .ask:focus-visible {
@@ -1653,12 +1663,80 @@ kbd {
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.ask-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+}
+.ask-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.ask-step i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.ask-step i:first-of-type {
+  margin-left: 4px;
+}
+.ask-step i.on {
+  background: var(--you);
+}
+/* W1569: the options at one side, what the agent sent of the one shown at the other. */
+.ask-cmp {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) minmax(0, 5fr);
+  gap: 12px;
+  align-items: start;
+}
+.ask-cmp .ask-opt[aria-pressed='true'] {
+  border-color: var(--you);
+}
+.ask-see {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+/* Over what it shows, so a short window never scrolls it away. */
+.ask-see .ask-desc {
+  flex: 1 1 0;
+  margin: 0;
+}
+.ask-see .btn {
+  margin-left: auto;
+}
+.ask-see pre {
+  width: 100%;
+  margin: 0;
+  max-height: 22vh;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--term-edge);
+  border-radius: 8px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font: 12px/1.45 ui-monospace, Menlo, monospace;
+}
+.ask-see pre:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
 .ask-head {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--sub);
-  margin: 0 0 2px;
+  margin: 0;
 }
 .ask-text {
   display: flex;
@@ -1668,6 +1746,7 @@ kbd {
   min-width: 0;
 }
 .ask-label {
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .ask-rec {
@@ -1732,26 +1811,54 @@ kbd {
   color: var(--sub);
   margin: 6px 0 0;
 }
-/* W337: a tall card scrolls inside the strip instead of squeezing the terminal under it (issue #6); one option stays in view. */
+/* W1567: the question sits on the message box and reads as one with it. */
+/* W337: a tall card scrolls inside its place instead of squeezing the terminal over it (issue #6); one option stays in view. */
 .term-ask {
+  flex: 0 1 auto;
   min-height: 64px;
-  max-height: 32vh;
+  max-height: 44vh;
   overflow-y: auto;
+  /* The column's gap: nothing between the question and the box. */
+  margin-bottom: -12px;
+  border: 1px solid color-mix(in oklch, var(--you) 45%, var(--line));
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--card);
 }
-/* W337: in the strip an option's description sits on its label's line, so a question leaves the terminal in view. */
-.term-ask .ask-desc {
-  flex-basis: auto;
+/* W337: the terminal's 180 px and its header; the card scrolls before it covers them. */
+.panes:has(+ .term-ask .ask) {
+  min-height: 222px;
 }
-/* Above the terminal the card stands alone, not joined to a row. */
+.term-ask:not(:has(.ask)) {
+  display: none;
+}
 .term-ask .ask {
-  border-top: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
-  border-radius: var(--r);
-  margin: 0 0 8px;
+  border: 0;
+  background: none;
+  padding: 12px 14px;
 }
-/* W337: a long command scrolls in its own box, so the buttons and a problem stay in view under it. */
+.term-ask:has(.ask) + .composer > .composer-row:first-child {
+  border-color: color-mix(in oklch, var(--you) 45%, var(--line));
+  border-top-color: var(--line);
+  border-radius: 0 0 14px 14px;
+}
 .term-ask .ask-q {
+  font-size: 15px;
+  font-weight: 600;
+  /* W337: a long command scrolls in its own box, so the buttons and a problem stay in view under it. */
   max-height: 8lh;
   overflow-y: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .term-ask .ask {
+    animation: ask-in 0.18s ease-out;
+  }
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 /* W204: «Escribe al agente», under the terminal. */
 .composer {
@@ -4211,6 +4318,9 @@ kbd {
 }
 .ov-subs {
   color: var(--run-text);
+}
+.ov-card .ask-cmp {
+  grid-template-columns: 1fr;
 }
 .ov-card .ask {
   border: 0;
@@ -6812,12 +6922,9 @@ button.skct[aria-pressed='true'] {
 .away:has(~ .review) {
   max-height: 15vh;
 }
-/* A waiting work also shows its question above the terminal (.term-ask, 64 px at least). */
+/* A waiting work also shows its question, under the terminal. */
 .review.waiting {
   max-height: 25vh;
-}
-.review.waiting ~ .panes {
-  min-height: 286px;
 }
 .away:has(~ .review.waiting) {
   display: none;
@@ -6938,8 +7045,11 @@ button.skct[aria-pressed='true'] {
 }
 /* W1435: in a short window the terminal gives way to the card: its agent is stopped, waiting for that answer. */
 @media (max-height: 799px) {
-  .pane:has(.term-ask .ask) .xterm-host {
+  .panes:has(+ .term-ask .ask) .xterm-host {
     min-height: 96px;
+  }
+  .panes:has(+ .term-ask .ask) {
+    min-height: 138px;
   }
 }
 /* W1467: the conversation, in the place of the terminal. */
@@ -6970,7 +7080,7 @@ button.skct[aria-pressed='true'] {
   display: none;
 }
 /* The centre reads as one column, the box to write included. */
-.center > :is(.away, .review, .composer) {
+.center > :is(.away, .review, .term-ask, .composer) {
   width: calc(100% - 48px);
   max-width: 720px;
   margin-inline: auto;
@@ -7682,6 +7792,9 @@ button.skct[aria-pressed='true'] {
   .center:has(.pane.talk) {
     gap: 6px;
     padding-bottom: 10px;
+  }
+  .center:has(.pane.talk) > .term-ask {
+    margin-bottom: -6px;
   }
   .center:has(.pane.talk) .ws-radar.ids {
     display: none;
