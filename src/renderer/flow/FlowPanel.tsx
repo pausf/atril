@@ -42,16 +42,15 @@ interface PanelProps {
   reportAsk?: number
   code?: CodeProps
   /** W1527: each new `n` shows the «Subagents» tab on that one. */
-  subAsk?: SubAsk
+  subAsk: SubAsk
   /** W1525: false while the panel is hidden. */
-  shown?: boolean
+  shown: boolean
 }
 
 export interface SubAsk {
   n: number
   id: string
 }
-const NO_SUB: SubAsk = { n: 0, id: '' }
 
 /** W1502: each new `n` shows the «Code» tab, on a file if it names one; with `back`, it leaves it when it is the one in sight. */
 export interface CodeAsk {
@@ -105,7 +104,7 @@ function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A
   return { busy, answer, ask }
 }
 
-export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE, subAsk = NO_SUB, shown = true }: PanelProps) {
+export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE, subAsk, shown }: PanelProps) {
   const t = useT()
   const subs = useSubagentView(workspaceId, stopped)
   const TABS = tabsOf(t, subs !== null)
@@ -116,7 +115,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     if (chosen === 'subs') {
       setTab('libretto')
       // The one that had the focus is gone: it goes to the tab that took its place.
-      if (document.activeElement === document.body) tabs.current['libretto']?.focus()
+      if (document.activeElement === document.body) tabs.current['libretto']!.focus()
     }
   }, [subs])
   // W1497: kept only while its tab and its work are.
@@ -147,7 +146,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     tabs.current[next]?.focus()
   }, [code.ask])
 
-  const [sub, setSub] = useState('')
+  const [sub, setSub] = useState<string>()
   const [subFocus, setSubFocus] = useState<string | null>(null)
   const openSub = (id: string): void => {
     go('subs')
@@ -215,7 +214,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; onSub: (id: string) => void; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
+function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'subAsk' | 'shown' | 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; onSub: (id: string) => void; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
   const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.

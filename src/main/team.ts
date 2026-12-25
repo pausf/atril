@@ -7,7 +7,7 @@ const MAX_ARG = 80
 const MAX_STEPS = 200
 
 type Obj = Record<string, unknown>
-const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
+const obj = (v: unknown): Obj => (v ?? {}) as Obj
 
 /** W1522: a subagent's transcript told in five fields; the format is internal, so each one is checked by type. */
 export function memberOf(id: string, text: string): TeamMember {
@@ -23,16 +23,16 @@ export function memberOf(id: string, text: string): TeamMember {
       continue
     }
     const message = obj(line['message'])
-    const content = message['content']
-    const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : Array.isArray(content) ? content.map(obj) : []
     const byAgent = line['type'] === 'assistant'
-    if (byAgent && typeof message['model'] === 'string') model = message['model']
-    for (const b of blocks as Obj[]) {
+    if (typeof message['model'] === 'string') model = message['model']
+    // One text alone, or a list of blocks.
+    for (const c of [message['content']].flat()) {
+      const b = typeof c === 'string' ? { type: 'text', text: c } : obj(c)
       if (b['type'] === 'text' && typeof b['text'] === 'string' && b['text'].trim()) {
         if (byAgent) said = b['text']
         else ask ||= b['text'].slice(0, MAX_ASK)
       } else if (b['type'] === 'tool_use') steps.set(String(b['id']), { name: String(b['name']), arg: toolArg(b['input'], MAX_ARG) ?? '', failed: false })
-      else if (b['type'] === 'tool_result' && b['is_error'] === true) {
+      else if (b['is_error'] === true) {
         const step = steps.get(String(b['tool_use_id']))
         if (step) step.failed = true
       }
