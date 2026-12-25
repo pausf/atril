@@ -26,6 +26,21 @@ Durable decisions: the ones in Prior decisions below
 - Q: names → A: names of Atril's own; no game's name, logo or picture in the repository, which is public (assumed)
 - Q: do the state colours change? → A: yes, and the four stay apart from each other in every theme, as on the page he liked
 
+- Q: the sheets are not in the repository; where do the values live? → A: in this table, and then in the stylesheet (from the spec reviewer)
+
+| Theme | Spanish | Side | Four colours of its sheet | Main button |
+|---|---|---|---|---|
+| Vaudeville | Vodevil | light | #C82834 #2E5B9A #F4DFB0 #1D1B1A | red |
+| Nocturne | Nocturno | dark | #E4EAF0 #5B7F9E #1F344D #DF7E2E | blue |
+| Meadow | Pradera | light | #7DA65D #3778B5 #C69D48 #DDE8D0 | blue |
+| Voxel | Vóxel | dark | #5D9B3A #8B5A2B #7444C4 #E57A28 | green |
+| Harvest | Cosecha | light | #E8AD32 #4D8E34 #9E3E22 #2A4E85 | green |
+| Sumi | Sumi | light | #2E9BE6 #C43628 #E5DCC7 #1C1915 | vermilion |
+| Lagoon | Laguna | dark | #CBF5EE #2FA9B3 #1B5D55 #F0B85A | teal |
+| Dune | Duna | light | #D8A267 #BF6736 #9E2B25 #F3E4CE | crimson |
+| Fog | Niebla | dark | #E4E4E4 #969696 #4A4A4A #090909 | white |
+| Heist | Golpe | dark | #E21836 #EE96A4 #FAF7F2 #0C0708 | red |
+
 ## Outcomes
 
 - Settings, Appearance shows twelve cards: Original, Graphite and ten themes, each drawn in its own colours. One press wears it.
@@ -65,16 +80,22 @@ Out:
   Proof: src/renderer/themes.test.ts every theme keeps its texts readable
 - **W1590** In each of the ten themes `--run`, `--you`, `--ok` and `--bad` shall be four colours at least 0.08 apart from each other in OKLab, and each shall reach 3:1 on `--win`, `--card` and `--rail`.
   Proof: src/renderer/themes.test.ts the four states stay apart in every theme
-- **W1591** Settings, Appearance shall show a group «Theme» with twelve buttons, Original and Graphite first, each carrying its own `data-palette` and the `data-theme` it is worn with; when one is pressed the window shall wear it at once, `ui.set` shall get `{ palette }`, and it shall survive a restart.
+- **W1591** Settings, Appearance shall show a group «Theme» with twelve buttons, Original and Graphite first, each drawing a small window (sidebar with the three marks, sheet with its main button) from its own tokens and carrying its own `data-palette` and the `data-theme` it is worn with; when one is pressed the window shall wear it at once, `ui.set` shall get `{ palette }`, and it shall survive a restart.
   Proof: src/renderer/themes.test.ts a theme is worn on one press and remembered
-- **W1592** While a one-sided theme is worn, the window's `data-theme` shall be that theme's side whatever the light and dark choice and the Mac say, and Appearance shall say «{theme} is always light» or «{theme} is always dark» in place of the Light, Dark and Auto buttons.
+- **W1592** While a one-sided theme is worn, the window's `data-theme` shall be that theme's side whatever the light and dark choice and the Mac say, and Appearance shall say «{theme} is always light» or «{theme} is always dark» in place of the Light, Dark and Auto buttons, whose group is now named «Light or dark».
   Proof: src/renderer/themes.test.ts a one-sided theme ignores light and dark
 - **W1593** When light, dark or auto is asked for from the command palette while a one-sided theme is worn, Atril shall go back to Original with that choice, in one `ui.set` call.
   Proof: src/renderer/themes.test.ts light and dark from the palette leave a one-sided theme
-- **W1594** The main button (`.btn.p`) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite.
+- **W1594** The filled buttons (`.btn.p`, the chat's `.send` and the code panel's) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite.
   Proof: src/renderer/themes.test.ts the main button wears the theme
-- **W73** (amended) Ajustes → Apariencia shall offer «Original» and «Grafito» among the themes of W1591 as pressed-state buttons, above the light and dark choice; the choice sets `data-palette` in the click itself and is kept in `ui.json`.
+- **W73** (amended) Ajustes → Apariencia shall offer «Original» and «Grafito» among the themes of W1591 as pressed-state buttons, above the light and dark choice; the choice sets `data-palette` in the click itself and is kept in `ui.json`, and main reads an unknown stored value as Original.
   Proof: src/renderer/theme.test.ts the palette is chosen in appearance and remembered
+- **W35** (amended) The colour blocks are `:root` (answering also to `[data-theme='light']`), `[data-theme='dark']`, Grafito's two and one per theme of W1589; Light, Dark and Auto are offered while the theme worn has both sides (W1592).
+  Proof: src/renderer/theme.test.ts theme follows the choice and the system
+- **W1305** (amended) A selector list made only of the token selectors is a token block too.
+  Proof: src/renderer/theme.test.ts colour literals live only in the token blocks
+- **W742** (amended) The light, dark and auto items call `ui.set({ theme })`; while a one-sided theme is worn they add `palette: 'original'` (W1593), which is what Settings offers there by its cards (W57).
+  Proof: src/renderer/palette/palette.test.ts theme palette and language items set their value
 
 ## Approach
 
@@ -117,5 +138,9 @@ None.
 
 ## Checklist
 
-- [ ] the ten themes, readable and with their states apart · Closes: W1589, W1590, W1594
-- [ ] the cards, the choice kept and the one-sided rule · waits on box 1 · Closes: W1591, W1592, W1593, W73
+- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W35, W73, W742, W1305
+
+## Spec review
+
+Cold spec-reviewer, 2026-12-25: seven findings, all taken: the table of sheets, W35, W1305, W742 and W73 amended, the group renamed,
+what a card draws said, and the two boxes made one, because the first could not be used without the second.
