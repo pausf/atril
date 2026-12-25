@@ -153,3 +153,16 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Effort.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
 - src/renderer/components/Effort.tsx | EqualityOperator | b.at < at + 0.001 — the bars are 1/48 apart: none falls on the thousandth
 - src/renderer/inbox/startWith.ts | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
+- src/main/skills/trash.ts | ArrowFunction | () => undefined — not there is `undefined` instead of `false`, and only its truth is read; an equivalent mutant
+- src/main/skills/trash.ts | StringLiteral | "Stryker was here!" — the ending taken off a skill's folder: no folder ends in those words; an equivalent mutant
+- src/main/skills/write.ts | StringLiteral | "" — the encoding of a settings file: `JSON.parse`, `RegExp.test` and `writeFile` take the bytes as they take the text; an equivalent mutant
+- src/main/skills/write.ts | ArrayDeclaration | ["Stryker was here"] — the warnings of a read nobody sees: they are thrown away; an equivalent mutant
+- src/main/skills/brings.ts | ArrowFunction | () => undefined — not there is `undefined` instead of `false`, and only its truth is read; an equivalent mutant
+- src/main/skills/brings.ts | StringLiteral | "" — the encodings: `JSON.parse`, `RegExp.test` and `writeFile` take the bytes as they take the text; an equivalent mutant
+- src/main/skills/brings.ts | StringLiteral | `` — the words of an error that is always caught: nobody reads them
+- src/main/skills/brings.ts | ConditionalExpression | false — a source or a path that is not text makes `join` throw, and a rejection gives the same «unknown»; an equivalent mutant
+- src/main/skills/brings.ts | ObjectLiteral | {} — each of the three counts is written before it is read; an equivalent mutant
+- src/renderer/skills/Skills.tsx | StringLiteral | "" — the code of a catalog that fails some other way: only `missing` is told apart, so any other word shows the same; an equivalent mutant
+- src/renderer/skills/Skills.tsx | OptionalChaining | search.current.focus — the search box is always there while the screen is; once it is gone the error is caught and changes nothing; an equivalent mutant
+- src/renderer/skills/Skills.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
+- src/renderer/skills/SkillDetail.tsx | ConditionalExpression | true — React ignores what is set on a detail that is gone; an equivalent mutant

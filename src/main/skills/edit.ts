@@ -12,7 +12,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const invalid = (): Error => new Error(t('Invalid request.'))
 
 /** K20: the listed personal or project item whose `path` is exactly the one asked for, under the folders Claude reads. */
-async function locate(req: SkillFileRef, repos: () => Promise<RepoList>, libretto: string): Promise<SkillItem> {
+export async function locate(req: SkillFileRef, repos: () => Promise<RepoList>, libretto: string): Promise<SkillItem> {
   if (!isObject(req) || typeof req.path !== 'string' || (req.repoId !== undefined && typeof req.repoId !== 'string')) throw invalid()
   const { items } = await listSkills(req.repoId, repos, libretto)
   const item = items.find((i) => (i.origin === 'personal' || i.origin === 'project') && i.path === req.path)

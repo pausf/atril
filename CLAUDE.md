@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`effort-bar` (W1528): model and effort in the bar
+`skills-room` (K45): skills in two tabs
 
 ## Next
 

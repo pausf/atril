@@ -2,6 +2,7 @@ import type { PluginActionResult, PluginCatalog, PluginCatalogResult, PluginFail
 import { inTerminal } from '../doctor'
 import { t } from '../lang'
 import type { RunResult, Runner } from '../run'
+import { describe } from './brings'
 import { listSkills, repoDirOf, type RepoList } from './read'
 
 const CLI_MS = 120_000
@@ -83,7 +84,9 @@ export function createPlugins({ run, repos, libretto }: { run: Runner; repos: ()
 
   async function readCatalog(cwd: string | undefined): Promise<PluginCatalogResult> {
     const o = outcome(await run('claude', ['plugin', 'list', '--available', '--json'], { cwd, timeoutMs: CLI_MS }), false)
-    return 'json' in o ? { catalog: toCatalog(o.json) } : o
+    if (!('json' in o)) return o
+    const { installed, available } = toCatalog(o.json)
+    return { catalog: { installed, available: await describe(available, new Set(installed.map((i) => i.pluginId))) } }
   }
 
   /** K28 validation, shared with K31: the args after `claude plugin`, without `--json`. */

@@ -66,7 +66,7 @@ describe('one screen header', () => {
       ['Libretto', 'Libretto', ['Actualizar'], 'La cola de ideas'],
       ['QA', 'QA', [], 'Prueba en vivo lo que construye cada trabajo'],
       [/^Avisos/, 'Avisos', ['Marcar todo leído'], 'Lo que ha cambiado en tus MR'],
-      ['Skills', /^Skills\d+$/, [], 'Las skills y los comandos'],
+      ['Skills', /^Skills y comandos\d+$/, [], 'Las skills y los comandos'],
       ['Ajustes', 'Ajustes', [], 'Tus tokens']
     ]
     for (const [rail_, title, buttons, lead] of cases) {

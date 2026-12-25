@@ -40,9 +40,8 @@ import { createClashWatch, radar } from './radar'
 import { changeFolders } from './flow/stage'
 import { nextUp } from './nextup'
 import { readFile, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createSecretStore, openKeychain } from './credentials/store'
 import { installCrashHooks } from './crash/hooks'
 import { createCrash, OFFICIAL_REPO } from './crash/send'
@@ -53,17 +52,13 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { createToJira } from './flow/tojira'
-import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, SkillRef, SkillSet, SkillFileRef, SkillSave, SkillCreate, PluginRequest } from '../preload/api'
+import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, CreateRepoRequest, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { inboxGroups } from './jira/board'
 import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
 import type { Agent, AgentState, Effort, InboxGroup, InboxResult, JiraIssue, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
-import { createSkill, readSkillFile, saveSkill } from './skills/edit'
-import { createPlugins } from './skills/plugins'
-import { listSkills } from './skills/read'
-import { createUsage as createSkillUsage } from './skills/usage'
-import { revealFile, setSkill } from './skills/write'
+import { registerSkills } from './skills/ipc'
 import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
 import { createRefiner } from './refine'
@@ -627,23 +622,7 @@ app.whenReady().then(async () => {
   // W208: beside the queue, not in it; its own one-at-a-time.
   const refiner = createRefiner({ run })
   ipcMain.handle('atril:refine:ask', (_e, text: unknown) => refiner.ask(text))
-  ipcMain.handle('atril:skills:list', (_e, repoId: unknown) => listSkills(typeof repoId === 'string' ? repoId : undefined, readRepos, librettoDir()))
-  const skillUsage = createSkillUsage()
-  ipcMain.handle('atril:skills:usage', () => skillUsage.read())
-  ipcMain.handle('atril:skills:set', (_e, req: unknown) => setSkill(req as SkillSet, readRepos, librettoDir()))
-  ipcMain.handle('atril:skills:read', (_e, req: unknown) => readSkillFile(req as SkillFileRef, readRepos, librettoDir()))
-  ipcMain.handle('atril:skills:save', (_e, req: unknown) => saveSkill(req as SkillSave, readRepos, librettoDir()))
-  ipcMain.handle('atril:skills:create', (_e, req: unknown) => createSkill(req as SkillCreate, readRepos, librettoDir()))
-  const plugins = createPlugins({ run, repos: readRepos, libretto: librettoDir() })
-  ipcMain.handle('atril:skills:catalog', (_e, repoId: unknown) => plugins.catalog(typeof repoId === 'string' ? repoId : undefined))
-  ipcMain.handle('atril:skills:plugin', (_e, req: unknown) => plugins.action(req as PluginRequest))
-  ipcMain.handle('atril:skills:marketplace', (_e, req: unknown) => plugins.marketplace(req as { source: string; repoId?: string }))
-  ipcMain.handle('atril:skills:plugin-terminal', (_e, req: unknown) => plugins.terminal(req as PluginRequest))
-  ipcMain.handle('atril:skills:reveal', async (_e, ref: unknown) => {
-    const file = await revealFile(ref as SkillRef, readRepos)
-    if (existsSync(file)) shell.showItemInFolder(file)
-    else void shell.openPath(dirname(file))
-  })
+  registerSkills({ ipcMain, shell, run, repos: readRepos })
   ipcMain.handle('atril:mr:score', (_e, url: unknown): Promise<MrScoreState> =>
     scorer.score(typeof url === 'string' ? url : '')
   )

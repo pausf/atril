@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useT } from '../ui'
 
-/** K16: the first time Atril writes to Claude Code's settings it says which file, key and value. */
-export function SkillWriteDialog({ file, keyName, value, onYes, onNo }: { file: string; keyName: string; value: string; onYes: (never: boolean) => void; onNo: () => void }) {
+/** K16/K52: the first time Atril writes to Claude Code's settings it says which files, keys and values. */
+export type Change = { file: string; key: string; value: string }
+export function SkillWriteDialog({ changes, onYes, onNo }: { changes: Change[]; onYes: (never: boolean) => void; onNo: () => void }) {
   const t = useT()
   const yes = useRef<HTMLButtonElement>(null)
   const [never, setNever] = useState(false)
@@ -19,18 +20,22 @@ export function SkillWriteDialog({ file, keyName, value, onYes, onNo }: { file: 
       <div className="skw" role="dialog" aria-modal="true" aria-label={t('Atril is going to change your Claude Code settings')}>
         <h2>{t('Atril is going to change your Claude Code settings')}</h2>
         <dl>
-          <dt>{t('File')}</dt>
-          <dd>
-            <code>{file}</code>
-          </dd>
-          <dt>{t('Key')}</dt>
-          <dd>
-            <code>{keyName}</code>
-          </dd>
-          <dt>{t('Value')}</dt>
-          <dd>
-            <code>{value}</code>
-          </dd>
+          {changes.map(({ file, key, value }) => (
+            <Fragment key={file}>
+              <dt>{t('File')}</dt>
+              <dd>
+                <code>{file}</code>
+              </dd>
+              <dt>{t('Key')}</dt>
+              <dd>
+                <code>{key}</code>
+              </dd>
+              <dt>{t('Value')}</dt>
+              <dd>
+                <code>{value}</code>
+              </dd>
+            </Fragment>
+          ))}
         </dl>
         <label>
           <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} />

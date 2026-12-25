@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { SkillItem, SkillsList, SkillState, SkillUse } from '../../preload/api'
+import type { SkillCopied, SkillItem, SkillsList, SkillState, SkillTrashed, SkillUse } from '../../preload/api'
 import { Problem } from '../components/Problem'
 import { useLocale, useT } from '../ui'
 import { fullName, originLabel, stateLabel } from './SkillRow'
@@ -53,6 +53,8 @@ export function SkillDetail({
   onDirty,
   onSaving,
   onSaved,
+  onTrashed,
+  onCopied,
   autoEdit
 }: {
   item: SkillItem
@@ -68,6 +70,11 @@ export function SkillDetail({
   onDirty: (dirty: boolean) => void
   onSaving: (saving: boolean) => void
   onSaved: (list: SkillsList, repoId: string | undefined) => void
+  /** K49: `undo` when there is a way back. */
+  onTrashed: (r: SkillTrashed, repoId: string | undefined) => void
+  /** K50 */
+  /** `here`: the detail that asked is still the one on screen. */
+  onCopied: (r: SkillCopied, repoId: string | undefined, here: boolean) => void
   /** K25: a skill just created opens straight in «Editar». */
   autoEdit?: boolean
 }) {
@@ -145,15 +152,60 @@ export function SkillDetail({
       if (live.current) setSaving(false)
     }
   }
+  const [deleting, setDeleting] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [bad, setBad] = useState<{ what: string; detail: string } | null>(null)
+  const deleteBtn = useRef<HTMLButtonElement>(null)
+  /** K49/K50: `onSaving` holds the repo still until the answer lands. */
+  const act = async <R,>(what: string, call: () => Promise<R>, then: (r: R) => void): Promise<void> => {
+    setBad(null)
+    setWorking(true)
+    onSaving(true)
+    try {
+      then(await call())
+    } catch (e) {
+      if (live.current) setBad({ what, detail: msg(e) })
+    } finally {
+      onSaving(false)
+      if (live.current) {
+        setWorking(false)
+        setDeleting(false)
+      }
+    }
+  }
+  const remove = (): Promise<void> =>
+    act(
+      t('I could not delete it.'),
+      () => window.atril.skills.trash({ path: item.path, repoId }),
+      (r) => {
+        dropDraft(item.path)
+        onTrashed(r, repoId)
+      }
+    )
+  const copy = (): void =>
+    guard(() => {
+      leaveEdit()
+      void act(
+        t('I could not make the copy.'),
+        () => window.atril.skills.copy({ path: item.path, repoId }),
+        (r) => onCopied(r, repoId, live.current)
+      )
+    })
   const closeBtn = useRef<HTMLButtonElement>(null)
   useEffect(() => closeBtn.current?.focus(), [item])
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      if (deleting) keep()
+      else onClose()
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  }, [onClose, deleting])
+  const keep = (): void => {
+    setDeleting(false)
+    deleteBtn.current!.focus()
+  }
   const yes = (b: boolean): string => (b ? t('yes') : t('no'))
   const fields: [string, string | undefined][] = [
     [t('When to use it'), item.whenToUse],
@@ -204,14 +256,42 @@ export function SkillDetail({
           ))}
       </dl>
       {use !== undefined && <UseBars use={use} />}
-      {editable && !edit && (
-        <p>
-          <button type="button" className="btn" onClick={() => void startEdit()}>
+      {!editable && !item.broken && (
+        <p className="where">{t('It updates with {who}, so it is not edited. Want to change it? Make your own copy.', { who: item.origin === 'atril' ? 'Libretto' : t('the plugin') })}</p>
+      )}
+      <div className="skd-do">
+        {editable && !edit && (
+          <button type="button" className="btn" disabled={working} onClick={() => void startEdit()}>
             {t('Edit@@action')}
           </button>
-          {saved && <span role="status"> {t('Saved.')}</span>}
-        </p>
+        )}
+        {!item.broken && (
+          <button type="button" className="btn" disabled={working || saving} onClick={copy}>
+            {editable ? t('Duplicate') : t('Make my copy')}
+          </button>
+        )}
+        {editable && (
+          <button ref={deleteBtn} type="button" className="btn" aria-expanded={deleting} disabled={working || saving} onClick={() => (deleting ? keep() : setDeleting(true))}>
+            {t('Delete')}
+          </button>
+        )}
+        {saved && <span role="status">{t('Saved.')}</span>}
+      </div>
+      {deleting && (
+        <div className="skd-ask" role="alert">
+          <p>
+            <b>{t('Delete {name}?', { name })}</b> {t('It goes to the Mac’s Trash, in case you change your mind.')}
+            {item.origin === 'project' && ` ${t('It is in the repo: your team has it too.')}`}
+          </p>
+          <button type="button" className="btn" disabled={working} onClick={() => void remove()}>
+            {t('Delete')}
+          </button>
+          <button type="button" className="btn" disabled={working} onClick={keep}>
+            {t('Cancel')}
+          </button>
+        </div>
       )}
+      {bad && <Problem what={bad.what} detail={bad.detail} onClose={() => setBad(null)} />}
       {readFail !== null && (
         <Problem
           what={readFail.includes(t('It is too big to edit here.')) ? t('It is too big to edit here.') : t('I could not open the skill to edit it.')}

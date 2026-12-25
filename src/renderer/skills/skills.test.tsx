@@ -45,7 +45,7 @@ const open = async (): Promise<HTMLElement> => {
   return screen.findByRole('region', { name: 'Skills' })
 }
 const cards = (): string[] => screen.queryAllByRole('button', { name: /^\// }).map((b) => b.getAttribute('aria-label') ?? '')
-/** The Todas/Activas/Apagadas buttons, apart from the tiles that share their names. */
+/** Todo, Skills or Comandos. */
 const seg = (s: HTMLElement, name: string): HTMLElement => within(within(s).getByRole('group', { name: 'Filtro' })).getByRole('button', { name })
 const tileOf = (s: HTMLElement, name: string): HTMLElement => within(within(s).getByRole('group', { name: 'Resumen' })).getByRole('button', { name })
 /** Unfolds a folded group by its header (K40). */
@@ -63,7 +63,7 @@ describe('skills screen', () => {
     expect(names.indexOf('Skills')).toBe(names.findIndex((n) => n.startsWith('Avisos')) + 1)
     const s = await open()
     expect(window.atril.skills.list).toHaveBeenCalledWith('shop-web')
-    expect(within(s).getByRole('heading', { level: 1 }).textContent).toBe(`Skills${ITEMS.length}`)
+    expect(within(s).getByRole('heading', { level: 1 }).textContent).toBe(`Skills y comandos${ITEMS.length}`)
     expect(s.textContent).toContain('Las skills y los comandos / que tu Claude Code tiene a mano en cada trabajo. Los lee de sus carpetas, sin gastar cuota.')
     expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).value).toBe('shop-web')
 
@@ -82,14 +82,15 @@ describe('skills screen', () => {
     const header = (name: string): HTMLElement => within(group(name)).getByRole('button', { expanded: true })
     expect(header('Personal').textContent).toMatch(/^Personal.*5$/)
     expect(header('Proyecto (shop-web)').textContent).toMatch(/3$/)
-    expect(within(group('Plugins')).getByRole('button', { name: 'Añadir plugin' })).toBeTruthy()
+    // Libretto comes first.
+    expect(within(s).getAllByRole('group').map((g) => g.getAttribute('aria-label')).filter((n) => /^(Libretto|Personal|Proyecto|estilo|release)/.test(n ?? ''))).toEqual(['Libretto', 'Personal', 'Proyecto (shop-web)', 'estilo@acme', 'release@acme'])
     expect(group('estilo@acme').textContent).toContain('estilo@acme · 1 skills · apagado entero')
     expect(group('release@acme').textContent).toContain('release@acme · 1 skills · activo')
-    const atril = group('Atril')
+    const atril = group('Libretto')
     expect(atril.textContent).toContain('solo lectura')
     expect(within(atril).getByRole('button', { expanded: false })).toBeTruthy()
     await unfold(s, 'estilo@acme')
-    await unfold(s, 'Atril')
+    await unfold(s, 'Libretto')
 
     const text = (name: string, i = 0): string => screen.getAllByRole('button', { name: new RegExp(`^${name}( |$)`) })[i]!.textContent ?? ''
     const dim = (name: string): boolean => screen.getAllByRole('button', { name: new RegExp(`^${name}( |$)`) })[0]!.closest('li')!.classList.contains('off')
@@ -145,7 +146,7 @@ describe('skills screen', () => {
     render(createElement(App))
     const s = await open()
     const user = userEvent.setup()
-    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o descripción…' })
+    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o por lo que hace' })
     await user.type(search, 'DIFF')
     expect(cards()).toEqual(['/revisar-cambios'])
     await user.clear(search)
@@ -153,9 +154,9 @@ describe('skills screen', () => {
     expect(cards()).toEqual(['/revisar-cambios'])
 
     await user.clear(search)
-    await user.click(seg(s, 'Apagadas'))
+    await user.click(tileOf(s, 'Apagadas'))
     expect(cards().sort()).toEqual(['/estilo:formatear', '/explicar-sql'])
-    await user.click(seg(s, 'Activas'))
+    await user.click(tileOf(s, 'Activas'))
     expect(cards().sort()).toEqual(['/release:changelog', '/deploy', '/libretto:evidence', '/mal', '/revisar-cambios', '/sembrar'].sort())
 
     await user.type(search, 'zzz')
@@ -164,7 +165,17 @@ describe('skills screen', () => {
     await user.click(within(s).getByRole('button', { name: 'Borrar la búsqueda' }))
     expect((search as HTMLInputElement).value).toBe('')
     expect(cards()).toHaveLength(6)
-    await user.click(seg(s, 'Todas'))
+    await user.click(tileOf(s, 'Activas'))
+    // By kind, alone and with a tile.
+    await user.click(seg(s, 'Comandos'))
+    expect(cards()).toEqual(['/deploy'])
+    await user.click(tileOf(s, 'Activas'))
+    expect(within(s).getByText('No tienes ninguna activa.')).toBeTruthy()
+    await user.click(seg(s, 'Skills'))
+    expect(cards()).toHaveLength(6)
+    await user.click(tileOf(s, 'Activas'))
+    expect(cards()).toHaveLength(ITEMS.length - 1)
+    await user.click(seg(s, 'Todo'))
     // Not narrowed: the two plugin groups and Atril are folded again (K40).
     expect(cards()).toHaveLength(ITEMS.length - 3)
 
@@ -174,15 +185,18 @@ describe('skills screen', () => {
     const e = await open()
     await within(e).findByRole('button', { name: /^\/apagada/ })
     expect(within(e).getByText('shop-web aún no tiene skills propias.')).toBeTruthy()
-    await user.click(seg(e, 'Activas'))
+    await user.click(tileOf(e, 'Activas'))
     expect(within(e).getByText('No tienes ninguna activa.')).toBeTruthy()
     cleanup()
     mockApi({ repos: [repo('shop-web')], skills: { 'shop-web': list([item('encendida', 'personal')]) } })
     render(createElement(App))
     const s2 = await open()
     await within(s2).findByRole('button', { name: /^\/encendida/ })
-    await user.click(seg(s2, 'Apagadas'))
+    await user.click(tileOf(s2, 'Apagadas'))
     expect(within(s2).getByText('No tienes ninguna apagada.')).toBeTruthy()
+    await user.click(tileOf(s2, 'Apagadas'))
+    await user.click(seg(s2, 'Comandos'))
+    expect(within(s2).getByText('No tienes ninguna.')).toBeTruthy()
   })
 
   it('a late reply for the previous repo is dropped', async () => {
@@ -307,12 +321,15 @@ describe('skills screen', () => {
     expect(tile.getAttribute('aria-pressed')).toBe('false')
     // estilo and Atril stay folded; release was unfolded above.
     expect(cards()).toHaveLength(ITEMS.length - 2)
+    // Of the kind picked; its number is of every kind.
     await user.click(tile)
-    await user.click(seg(s, 'Todas'))
-    expect(tile.getAttribute('aria-pressed')).toBe('false')
-    expect(cards()).toHaveLength(ITEMS.length - 2)
+    await user.click(seg(s, 'Comandos'))
+    expect(cards()).toEqual([])
+    expect(tile.textContent).toMatch(/^3/)
+    await user.click(seg(s, 'Todo'))
     await user.click(tile)
-    await user.click(seg(s, 'Activas'))
+    await user.click(tile)
+    await user.click(tileOf(s, 'Activas'))
     expect(tile.getAttribute('aria-pressed')).toBe('false')
     expect(cards()).toHaveLength(6)
 
@@ -457,7 +474,7 @@ describe('skills screen', () => {
     expect(d.textContent).toContain('Lo fija .claude/settings.local.json')
     await user.keyboard('{Escape}')
     // An Atril item has no control at all.
-    await unfold(s, 'Atril')
+    await unfold(s, 'Libretto')
     await unfold(s, 'estilo@acme')
     await user.click(within(s).getByRole('button', { name: /^\/libretto:evidence/ }))
     expect(within(screen.getByRole('complementary', { name: '/libretto:evidence' })).queryByRole('radiogroup')).toBeNull()
@@ -586,7 +603,7 @@ describe('skills editor', () => {
     ])
     // Plugin and Atril items are read-only.
     await unfold(s, 'estilo@acme')
-    await unfold(s, 'Atril')
+    await unfold(s, 'Libretto')
     await user.click(within(s).getByRole('button', { name: /^\/estilo:formatear/ }))
     expect(within(panel('/estilo:formatear')).queryByRole('button', { name: 'Editar' })).toBeNull()
     await user.click(within(s).getByRole('button', { name: /^\/libretto:evidence/ }))
@@ -714,6 +731,8 @@ describe('skills editor', () => {
     await stay()
     await user.click(within(within(s).getByRole('group', { name: /^Personal/ })).getByRole('button', { name: 'Nueva skill' }))
     await stay()
+    await user.click(within(s).getByRole('tab', { name: /Por instalar/ }))
+    await stay()
     expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).value).toBe('shop-web')
     // Only «Descartar cambios» leaves, and the text is gone for good.
     await user.click(within(d()).getByRole('button', { name: 'Descartar' }))
@@ -835,64 +854,72 @@ describe('skills editor', () => {
     })
     render(createElement(App))
     const s = await open()
-    await user.click(within(within(s).getByRole('group', { name: 'Plugins' })).getByRole('button', { name: 'Añadir plugin' }))
-    const dlg = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    expect(dlg.getAttribute('aria-modal')).toBe('true')
+    await user.click(await within(s).findByRole('tab', { name: 'Por instalar 2' }))
+    const dlg = s
     expect(window.atril.skills.catalog).toHaveBeenCalledWith('shop-web')
 
-    // Not-installed plugins by marketplace, each with name, description and «Instalar».
-    const mk = (name: string): HTMLElement => within(dlg).getByRole('group', { name })
-    expect(within(mk('acme')).getAllByRole('listitem')).toHaveLength(1)
-    expect(mk('acme').textContent).toContain('release')
-    expect(mk('acme').textContent).toContain('Escribe el changelog')
-    expect(mk('otros').textContent).toContain('lint')
-    expect(within(dlg).queryByText('estilo')).toBeNull()
-    expect(within(dlg).getAllByRole('button', { name: 'Instalar' })).toHaveLength(2)
+    // Not-installed plugins as cards, each with name, marketplace, description and «Instalar».
+    expect(within(s).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['releaseacmeEscribe el changelogHasta instalarlo no puedo ver qué trae.Instalar', 'lintotrosPasa el linterHasta instalarlo no puedo ver qué trae.Instalar'])
 
-    // The search box filters by name or description.
-    const search = within(dlg).getByRole('searchbox', { name: 'Buscar plugin' })
-    expect(document.activeElement).toBe(search)
+    // The screen's search filters by name or description.
+    const search = within(s).getByRole('searchbox')
     await user.type(search, 'linter')
-    expect(within(dlg).queryByText('release')).toBeNull()
-    expect(within(dlg).getByText('lint')).toBeTruthy()
+    expect(within(s).getAllByRole('listitem')).toHaveLength(1)
+    await user.clear(search)
+    await user.type(search, 'zzz')
+    expect(within(s).getByText('Nada se llama «zzz».')).toBeTruthy()
     await user.clear(search)
     await user.type(search, 'changelog')
-    expect(within(dlg).queryByText('lint')).toBeNull()
 
     // «Instalar» offers both scopes with a repo.
-    await user.click(within(dlg).getByRole('button', { name: 'Instalar' }))
+    await user.click(within(dlg).getByRole('button', { name: 'Instalar release' }))
     expect(within(dlg).getByRole('button', { name: 'Solo para mí en shop-web' })).toBeTruthy()
     await user.click(within(dlg).getByRole('button', { name: 'Para mí, en todos los repos' }))
     expect(plugin).toHaveBeenCalledWith({ action: 'install', plugin: 'release@acme', scope: 'user', repoId: 'shop-web' })
 
     // While it runs every plugin button and the repo selector are disabled.
     expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).disabled).toBe(true)
-    for (const b of within(dlg).getAllByRole('button')) if (b.textContent !== 'Cancelar') expect((b as HTMLButtonElement).disabled).toBe(true)
+    for (const b of within(dlg).getAllByRole('button')) expect((b as HTMLButtonElement).disabled).toBe(true)
+    // What the CLI answers once it is installed.
+    catalog.installed.push({ pluginId: 'release@acme', scope: 'user' })
     release({ list: after })
 
-    // On success the dialog closes, the list updates and the note shows.
+    // On success its card goes, the list updates and the note shows.
     expect(await screen.findByText('Instalado. Las sesiones nuevas de Claude Code ya lo cargan.')).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    // The new plugin's group arrives folded (K40), counting its one skill.
-    expect(within(within(s).getByRole('group', { name: 'release@acme' })).getByRole('button', { expanded: false }).textContent).toMatch(/1$/)
+    await user.clear(search)
+    await waitFor(() => expect(within(s).getAllByRole('listitem')).toHaveLength(1))
     expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).disabled).toBe(false)
 
-    // The local scope names the repo; «Añadir marketplace» reloads the catalog.
-    await user.click(within(within(s).getByRole('group', { name: 'Plugins' })).getByRole('button', { name: 'Añadir plugin' }))
-    const dlg2 = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    await user.click(within(dlg2).getAllByRole('button', { name: 'Instalar' })[0]!)
+    // The local scope names the repo; «Añadir marketplace» reloads the catalog and empties its field.
+    await user.click(within(s).getByRole('button', { name: 'Instalar lint' }))
     plugin.mockResolvedValueOnce({ list: after })
-    await user.click(within(dlg2).getByRole('button', { name: 'Solo para mí en shop-web' }))
-    expect(plugin).toHaveBeenLastCalledWith({ action: 'install', plugin: expect.any(String), scope: 'local', repoId: 'shop-web' })
-    await user.click(await within(s).findByRole('button', { name: 'Añadir plugin' }))
-    const dlg3 = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    await user.type(within(dlg3).getByRole('textbox', { name: 'owner/repo o URL' }), 'acme/tools')
-    await user.click(within(dlg3).getByRole('button', { name: 'Añadir' }))
+    await user.click(within(s).getByRole('button', { name: 'Solo para mí en shop-web' }))
+    expect(plugin).toHaveBeenLastCalledWith({ action: 'install', plugin: 'lint@otros', scope: 'local', repoId: 'shop-web' })
+    const source = within(s).getByRole('textbox', { name: 'owner/repo o URL' }) as HTMLInputElement
+    await waitFor(() => expect((within(s).getByRole('combobox', { name: 'Repo del proyecto' }) as HTMLSelectElement).disabled).toBe(false))
+    await user.type(source, 'acme/tools')
+    await user.click(within(s).getByRole('button', { name: 'Añadir' }))
     expect(marketplace).toHaveBeenCalledWith({ source: 'acme/tools', repoId: 'shop-web' })
-    expect(await within(dlg3).findByText('nuevo')).toBeTruthy()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await within(s).findByText('nuevo')).toBeTruthy()
+    expect(source.value).toBe('')
+
+    // Back in the list, the new plugin's group arrives folded (K40), counting its one skill.
+    await user.click(within(s).getByRole('tab', { name: 'Instaladas 1' }))
+    expect(within(within(s).getByRole('group', { name: 'release@acme' })).getByRole('button', { expanded: false }).textContent).toMatch(/1$/)
+
+    // Many come 48 at a time.
+    cleanup()
+    const many = Array.from({ length: 50 }, (_, i) => ({ pluginId: `p${i}@acme`, name: `p${i}`, marketplace: 'acme' }))
+    mockApi({ repos: [] }, undefined, { skills: { catalog: vi.fn(async () => ({ catalog: { installed: [], available: many } })) } })
+    render(createElement(App))
+    const m = await open()
+    await user.click(await within(m).findByRole('tab', { name: 'Por instalar 50' }))
+    expect(within(m).getAllByRole('listitem')).toHaveLength(48)
+    await user.click(within(m).getByRole('button', { name: 'Ver más' }))
+    expect(within(m).getAllByRole('listitem')).toHaveLength(50)
+    expect(within(m).queryByRole('button', { name: 'Ver más' })).toBeNull()
   })
+
   it('update and remove a plugin from its bar', async () => {
     const user = userEvent.setup()
     const items = [
@@ -922,7 +949,7 @@ describe('skills editor', () => {
     expect(within(ajeno).queryByRole('button', { name: 'Actualizar' })).toBeNull()
     expect(within(ajeno).queryByRole('button', { name: 'Quitar' })).toBeNull()
     expect(ajeno.textContent).toContain('Instalado en otro ámbito: se gestiona fuera de Atril.')
-    expect(within(within(s).getByRole('group', { name: 'Atril' })).queryByRole('button', { name: /Actualizar|Quitar/ })).toBeNull()
+    expect(within(within(s).getByRole('group', { name: 'Libretto' })).queryByRole('button', { name: /Actualizar|Quitar/ })).toBeNull()
 
     // «Actualizar» acts on the install the screen can see: user, or local for this repo.
     await user.click(within(estilo).getByRole('button', { name: 'Actualizar' }))
@@ -993,32 +1020,35 @@ describe('skills editor', () => {
 
     // A marketplace that fails to add shows the problem on the screen, without Terminal.
     marketplace.mockResolvedValueOnce({ error: 'No es un marketplace', code: 'failed' })
-    await user.click(within(s).getByRole('button', { name: 'Añadir plugin' }))
-    const dlg = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    await user.type(within(dlg).getByRole('textbox', { name: 'owner/repo o URL' }), 'acme/mal')
-    await user.click(within(dlg).getByRole('button', { name: 'Añadir' }))
+    await user.click(within(s).getByRole('tab', { name: 'Por instalar 1' }))
+    await user.type(within(s).getByRole('textbox', { name: 'owner/repo o URL' }), 'acme/mal')
+    await user.click(within(s).getByRole('button', { name: 'Añadir' }))
     const added = await within(s).findByRole('alert')
     expect(added.textContent).toContain('No he podido completar la operación del plugin.')
     expect(added.textContent).toContain('No es un marketplace')
     expect(within(added).queryByRole('button', { name: 'Hacerlo en Terminal' })).toBeNull()
-    expect(screen.queryByRole('dialog')).toBeNull()
 
-    // A catalog that cannot be read: its own problem in the dialog, «Volver a intentar» loads it again.
+    // A catalog that cannot be read: no number, its own problem in the tab, «Volver a intentar» loads it again.
+    cleanup()
     cat.mockResolvedValueOnce({ error: 'boom', code: 'failed' } as never)
-    await user.click(within(s).getByRole('button', { name: 'Añadir plugin' }))
-    const dlg2 = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    const bad = await within(dlg2).findByRole('alert')
+    render(createElement(App))
+    const s2 = await open()
+    await within(s2).findByRole('group', { name: 'estilo@acme' })
+    expect(within(s2).queryByRole('alert')?.textContent ?? '').not.toContain('marketplaces')
+    await user.click(within(s2).getByRole('tab', { name: 'Por instalar' }))
+    const bad = await within(s2).findByRole('alert')
     expect(bad.textContent).toContain('No he podido leer los marketplaces.')
     await user.click(within(bad).getByRole('button', { name: 'Volver a intentar' }))
-    expect(await within(dlg2).findByText('otro')).toBeTruthy()
-    expect(within(dlg2).queryByRole('alert')).toBeNull()
-    await user.keyboard('{Escape}')
+    expect(await within(s2).findByText('otro')).toBeTruthy()
+    expect(within(s2).queryByRole('alert')).toBeNull()
 
     // …or Claude Code missing there.
+    cleanup()
     cat.mockResolvedValueOnce({ error: 'x', code: 'missing' } as never)
-    await user.click(within(s).getByRole('button', { name: 'Añadir plugin' }))
-    const dlg3 = await screen.findByRole('dialog', { name: 'Añadir plugin' })
-    expect((await within(dlg3).findByRole('alert')).textContent).toContain('No encuentro Claude Code en este Mac.')
+    render(createElement(App))
+    const s3 = await open()
+    await user.click(within(s3).getByRole('tab', { name: 'Por instalar' }))
+    expect((await within(s3).findByRole('alert')).textContent).toContain('No encuentro Claude Code en este Mac.')
   })
 })
 
@@ -1034,7 +1064,7 @@ describe('skills dense list', () => {
     const s = await open()
     const user = userEvent.setup()
     await within(s).findByRole('button', { name: /^\/revisar-cambios/ })
-    expect(['Personal', 'Proyecto (shop-web)', 'estilo@acme', 'release@acme', 'Atril'].map((g) => expanded(s, g))).toEqual(['true', 'true', 'false', 'false', 'false'])
+    expect(['Personal', 'Proyecto (shop-web)', 'estilo@acme', 'release@acme', 'Libretto'].map((g) => expanded(s, g))).toEqual(['true', 'true', 'false', 'false', 'false'])
     expect(cards()).not.toContain('/release:changelog')
 
     // A header folds and unfolds its group; the fold holds across a repo pick.
@@ -1049,7 +1079,7 @@ describe('skills dense list', () => {
     expect(expanded(s, 'release@acme')).toBe('true')
 
     // Narrowed by a search: groups with a match open, the rest go, headers are disabled.
-    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o descripción…' })
+    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o por lo que hace' })
     await user.type(search, 'formatea')
     expect(cards()).toEqual(['/estilo:formatear'])
     expect(expanded(s, 'estilo@acme')).toBe('true')
@@ -1058,23 +1088,24 @@ describe('skills dense list', () => {
     expect(within(s).queryByRole('group', { name: 'Personal' })).toBeNull()
     expect(within(s).queryByRole('group', { name: 'release@acme' })).toBeNull()
     expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
-    expect(within(group(s, 'Plugins')).getByRole('button', { name: 'Añadir plugin' })).toBeTruthy()
-    // With no match at all the «Plugins» line still shows.
-    await user.clear(search)
-    await user.type(search, 'zzz')
-    expect(within(s).getByText('Nada se llama «zzz».')).toBeTruthy()
-    expect(within(group(s, 'Plugins')).getByRole('button', { name: 'Añadir plugin' })).toBeTruthy()
+    // The phases are not part of a search.
+    expect(within(s).queryByRole('list', { name: 'Las fases de una tarea' })).toBeNull()
 
     // A folded group with matches opens while narrowed by a filter too.
     await user.clear(search)
-    await user.click(seg(s, 'Apagadas'))
+    await user.click(tileOf(s, 'Apagadas'))
     expect(cards().sort()).toEqual(['/estilo:formatear', '/explicar-sql'])
     expect(expanded(s, 'Personal')).toBe('true')
     expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
 
     // Cleared: each group gets back the fold it had.
-    await user.click(seg(s, 'Todas'))
-    expect(['Personal', 'estilo@acme', 'release@acme', 'Atril'].map((g) => expanded(s, g))).toEqual(['false', 'false', 'true', 'false'])
+    await user.click(tileOf(s, 'Apagadas'))
+    // By kind it is narrowed too.
+    await user.click(seg(s, 'Skills'))
+    expect(expanded(s, 'Libretto')).toBe('true')
+    expect(within(s).queryByRole('button', { name: 'Nueva skill' })).toBeNull()
+    await user.click(seg(s, 'Todo'))
+    expect(['Personal', 'estilo@acme', 'release@acme', 'Libretto'].map((g) => expanded(s, g))).toEqual(['false', 'false', 'true', 'false'])
     expect(within(s).getAllByRole('button', { name: 'Nueva skill' })).toHaveLength(1)
   })
 
@@ -1124,30 +1155,26 @@ describe('skills dense list', () => {
     const user = userEvent.setup()
     await within(s).findByRole('button', { name: /^\/revisar-cambios/ })
     const pressed = (el: HTMLElement): string | null => el.getAttribute('aria-pressed')
-    const segs = (): (string | null)[] => ['Todas', 'Activas', 'Apagadas'].map((n) => pressed(seg(s, n)))
+    const all = ['Activas', 'Apagadas', 'Choques', 'Sin usar en 30 días']
+    const down = (): string[] => all.filter((n) => pressed(tileOf(s, n)) === 'true')
 
     await user.click(tileOf(s, 'Activas'))
-    expect(pressed(tileOf(s, 'Activas'))).toBe('true')
-    expect(segs()).toEqual(['false', 'true', 'false'])
+    expect(down()).toEqual(['Activas'])
     expect(cards()).toHaveLength(6)
     await user.click(tileOf(s, 'Activas'))
-    expect(pressed(tileOf(s, 'Activas'))).toBe('false')
-    expect(segs()).toEqual(['true', 'false', 'false'])
+    expect(down()).toEqual([])
     expect(cards()).toHaveLength(ITEMS.length - 3)
 
-    await user.click(seg(s, 'Apagadas'))
-    expect(pressed(tileOf(s, 'Apagadas'))).toBe('true')
     await user.click(tileOf(s, 'Apagadas'))
-    expect(segs()).toEqual(['true', 'false', 'false'])
-
     await user.click(tileOf(s, 'Choques'))
-    expect(pressed(tileOf(s, 'Choques'))).toBe('true')
-    expect(segs()).toEqual(['false', 'false', 'false'])
+    expect(down()).toEqual(['Choques'])
     expect(cards().sort()).toEqual(['/deploy', '/escribir-docs'])
-    await user.click(seg(s, 'Todas'))
-    expect(pressed(tileOf(s, 'Choques'))).toBe('false')
-    await user.click(tileOf(s, 'Sin usar en 30 días'))
-    expect(segs()).toEqual(['false', 'false', 'false'])
+    // The kind goes with it, and stays when it is let go.
+    await user.click(seg(s, 'Comandos'))
+    expect(cards()).toEqual(['/deploy'])
+    await user.click(tileOf(s, 'Choques'))
+    expect(down()).toEqual([])
+    expect(cards()).toEqual(['/deploy'])
 
     cleanup()
     mockApi({ repos: [repo('shop-web')], skills: { 'shop-web': list([item('sola', 'personal')]) } })
@@ -1165,7 +1192,7 @@ describe('skills dense list', () => {
     const s = await open()
     const user = userEvent.setup()
     const row = async (n: string): Promise<HTMLElement> => within(s).findByRole('button', { name: n })
-    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o descripción…' })
+    const search = within(s).getByRole('searchbox', { name: 'Buscar por nombre o por lo que hace' })
 
     // From the search box, ↓ goes to the first row; then across groups, stopping at both ends.
     search.focus()
