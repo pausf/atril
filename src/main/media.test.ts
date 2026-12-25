@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, realpathSync, symlinkSync, truncateSync, utime
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, ChatPage } from '../preload/api'
-import { chatPage } from './chat'
+import { chatPage, serveChat } from './chat'
 import { serveMedia, shot, typeOf, workMedia } from './media'
 import { LONGEST } from './transcript'
 import { cleanTmp, tmp } from './test-helpers'
@@ -54,12 +54,13 @@ describe('pictures of a conversation', () => {
       user('sin fotos'),
       // Not a person's, not a picture shown here, not base64.
       user([image('RERE')], { origin: { kind: 'system' } }),
-      user([{ type: 'text', text: 'raras' }, image('PHN2Zz4=', 'image/svg+xml'), image('https://example.com/a.png', 'image/png', 'url'), { type: 'image' }]),
+      user([{ type: 'text', text: 'raras' }, image('PHN2Zz4=', 'image/svg+xml'), image('https://example.com/a.png', 'image/png', 'url'), { type: 'image' }, { ...image('RERE'), type: 'document' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 5 } }]),
       agent(use('t1'), use('t2')),
       gave('t1', { type: 'text', text: 'ya' }, image('RUVF', 'image/gif')),
       agent(use('t3')),
       gave('t2', image('RkZG'), image('R0dH')),
       gave('t3'),
+      user([{ type: 'tool_result', content: [image('RERE')] }]),
       agent({ type: 'text', text: 'listo' })
     )
     const all = await messages()
@@ -95,6 +96,13 @@ describe('pictures of a conversation', () => {
     expect(last.messages).toHaveLength(60)
     const older = await messages(last.cursor)
     expect(await seen(shots(older[0]!))).toEqual(['data:image/png;base64,SEhI'])
+    // A page's place carries only what has no tool in it, and not without end.
+    const texts = Array.from({ length: 60 }, (_, i) => agent({ type: 'text', text: `t${i}` }))
+    const carried = async (): Promise<string[]> => Object.keys(JSON.parse(ok(await chatPage('w1')).cursor).shots)
+    write(user('uno'), ...texts, agent(use('t')), gave('t', image('QUFB')), user([image('QUFB')]), gave('old', image('QUFB')), agent({ type: 'text', text: 'fin' }))
+    expect(await carried()).toEqual(['old'])
+    write(user('uno'), ...texts, ...Array.from({ length: 510 }, (_, i) => gave(`f${i}`, image('QUFB'))), agent({ type: 'text', text: 'fin' }))
+    expect(await carried()).toHaveLength(500)
   })
 
   it('pictures do not leave a page short', async () => {
@@ -103,6 +111,12 @@ describe('pictures of a conversation', () => {
     // Twelve captures of 1 MB: past the 4 MB of a page, and all on it.
     write(...Array.from({ length: 12 }, (_, i) => user([image(mb(1))]) + words(i)))
     expect([(await messages()).length, ok(await chatPage('w1')).more]).toEqual([24, false])
+    // The same when a tool gave them.
+    write(...Array.from({ length: 12 }, (_, i) => agent(use(`p${i}`)) + gave(`p${i}`, image(mb(1))) + words(i)))
+    expect([(await messages()).length, ok(await chatPage('w1')).more]).toEqual([24, false])
+    // Words that long do count.
+    write(...Array.from({ length: 12 }, (_, i) => user('x'.repeat(1024 * 1024)) + words(i)))
+    expect(ok(await chatPage('w1')).more).toBe(true)
     // Past 32 MB it stops, and goes on when asked.
     write(...Array.from({ length: 12 }, (_, i) => user([image(mb(4))]) + words(i)))
     const last = ok(await chatPage('w1'))
@@ -118,8 +132,19 @@ describe('pictures of a conversation', () => {
     expect(await shot('w1', ref)).toBe('data:image/png;base64,QkJC')
     const [ino, from] = ref.split(':')
     // Inside a line, past the end, another picture, another file, or no reference at all.
-    for (const bad of [`${ino}:${Number(from) + 1}:0`, `${ino}:${Number(from) - 1}:0`, `${ino}:999999999:0`, `${ino}:${from}:1`, `1:${from}:0`, `${ino}:${from}`, `${ino}:-1:0`, '', 'x', `${ref}:0`]) expect(await shot('w1', bad), bad).toBeNull()
+    for (const bad of [`${ino}:${Number(from) + 1}:0`, `${ino}:${Number(from) - 1}:0`, `${ino}:999999999:0`, `${ino}:${from}:1`, `1:${from}:0`, `${ino}:${from}`, `${ino}:-1:0`, '', 'x', `${ref}:0`, `x${ref}`]) expect(await shot('w1', bad), bad).toBeNull()
     expect(await shot('otro', ref)).toBeNull()
+    // The eleventh of a line; a line that ends right where a block of 1 MB does; what is not a line's start, though it reads well.
+    write(user(Array.from({ length: 11 }, (_, i) => image(`QUF${i}`))))
+    expect(await shot('w1', `${ino}:0:10`)).toBe('data:image/png;base64,QUF10')
+    const MB = 1024 * 1024
+    const edge = (n: number): string => user([image('A'.repeat(n))])
+    write(edge(MB - (Buffer.byteLength(edge(1000)) - 1001)))
+    expect((await shot('w1', `${ino}:0:0`))?.slice(0, 26)).toBe('data:image/png;base64,AAAA')
+    for (const [text, from] of [[' ' + user([image('QUFB')]), 1], ['\n' + user([image('QUFB')]), 0], ['no es json\n', 0]] as const) {
+      write(text)
+      expect(await shot('w1', `${ino}:${from}:0`), text.slice(0, 12)).toBeNull()
+    }
     // The work went on to another conversation.
     const next = join(home, 'n.jsonl')
     copyFileSync(file, next)
@@ -176,12 +201,16 @@ describe('pictures of a conversation', () => {
 
     const kinds: [string | null, string][] = [
       ['image/jpeg', '\xff\xd8\xff\xe0'], ['image/gif', 'GIF87a'], ['image/gif', 'GIF89a'], ['image/webp', 'RIFF\x01\x02\n\x04WEBP'], ['video/webm', '\x1a\x45\xdf\xa3\x9fB\x82\x84webm'], [null, '\x1a\x45\xdf\xa3\x9fB\x82\x88matroska'], ['video/mp4', '\0\0\0 ftypqt  '], ['video/mp4', '\0\0\0 ftypmp42'],
-      [null, '\0\0\0 ftypheic'], [null, '\0\0\0 ftypavif'], [null, '\0\0\0 ftypM4A '], [null, 'GIF88a'], [null, 'RIFF1234WAVE'], [null, '%PDF-1.7'], [null, '<svg xmlns='], [null, ' GIF89a'], [null, 'xx\0\0\0 ftypisom'], [null, 'xRIFF1234WEBP']
+      [null, '\0\0\0 ftypheic'], [null, '\0\0\0 ftypavif'], [null, '\0\0\0 ftypM4A '], [null, 'GIF88a'], [null, 'RIFF1234WAVE'], [null, '%PDF-1.7'], [null, '<svg xmlns='], [null, ' GIF89a'], [null, 'xx\0\0\0 ftypisom'], [null, 'xRIFF1234WEBP'], [null, 'a webm']
     ]
     for (const [type, head] of kinds) expect(typeOf(Buffer.from(head, 'latin1')), head).toBe(type)
 
     const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
-    serveMedia({ handle: (name, fn) => void handlers.set(name, fn as never) })
+    const handle = (name: string, fn: unknown): void => void handlers.set(name, fn as never)
+    serveChat({ on: () => undefined, handle } as never, async () => undefined)
+    expect([...handlers.keys()]).toEqual(expect.arrayContaining(['atril:chat:shot', 'atril:chat:media']))
+    handlers.clear()
+    serveMedia({ handle } as never)
     find.mockImplementation(async (id: string) => (id === 'w1' ? { path: root } : undefined))
     const ask = (id: unknown, name: unknown): Promise<unknown> => handlers.get('atril:chat:media')!(null, id, name)
     expect(await ask('w1', 'fotos/a.png')).toEqual(png)
