@@ -140,3 +140,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/prices.ts | ObjectLiteral | {} — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, cost.test.ts «usage is totalled once per message and priced by model» goes red
 - src/main/history.ts | ObjectLiteral | {} — the closing only asks for sums, and nothing asked that way is told to a window; `emit` is there for the type
 - src/renderer/Spend.tsx | ArrayDeclaration | ["Stryker was here"] — an effect whose dependency never changes runs once all the same; an equivalent mutant
+- src/main/team.ts | ArrowFunction | () => undefined — the arrow is built once at import (Stryker marks it static), so no test run can switch it on; broken by hand, team.test.ts «a subagent tells what it was asked, did, said and used» goes red
+- src/main/subagents.ts | StringLiteral | "Stryker was here!" — a transcript that cannot be read gives text that is no line of one, and that tells nothing either; an equivalent mutant
+- src/renderer/App.tsx | StringLiteral | "Stryker was here!" — no subagent is asked for until `n` moves, so the first `id` is never read; an equivalent mutant

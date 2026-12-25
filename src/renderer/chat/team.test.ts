@@ -5,8 +5,9 @@ import { createElement } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ChatMessage, SubagentEntry, TeamMember, UiState } from '../../preload/api'
+import type { ChatMessage, FlowBoxes, SubagentEntry, TeamMember, UiState } from '../../preload/api'
 import { App } from '../App'
+import { Chat } from './Chat'
 import { plain } from './Team'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -50,15 +51,17 @@ interface Opts {
   stopped?: boolean
   team?: TeamMember[]
   ui?: UiState
+  boxes?: FlowBoxes
 }
-async function open({ entries = E, messages = [said('uno', 100), said('dos', 80), said('tres', 20)], more = false, stopped = false, team = TEAM, ui }: Opts = {}) {
+async function open({ entries = E, messages = [said('uno', 100), said('dos', 80), said('tres', 20)], more = false, stopped = false, team = TEAM, ui, boxes }: Opts = {}) {
   cleanup()
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
   const api = mockApi(
     {
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2', false)],
       states: { aaaaaaa1: stopped ? 'stopped' : 'working' },
-      flow: { stage: 'entrada', others: [] },
+      flow: boxes ? { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'la caja' } } : { stage: 'entrada', others: [] },
+      ...(boxes && { boxes, boxDiff: '@@ -1 +1 @@\n-uno\n+dos\n' }),
       chat: { aaaaaaa1: { messages, more, cursor: 'c' }, aaaaaaa2: { messages: [said('otro', 1)], more: false, cursor: '' } },
       subagents: { aaaaaaa1: entries },
       team: { aaaaaaa1: team }
@@ -83,9 +86,10 @@ const picked = (): (string | null)[] => within(screen.getByRole('group', { name:
 
 describe('the subagents', () => {
   it('the card sits where they started and says how many work', async () => {
-    const { api } = await open()
+    // One said while the others were still being called.
+    const { api } = await open({ messages: [said('uno', 100), said('dos', 80), said('medio', 55), said('tres', 20)] })
     // The message of that very second goes before.
-    expect(order()).toEqual(['uno', 'dos', 'TEAM', 'tres'])
+    expect(order()).toEqual(['uno', 'dos', 'TEAM', 'medio', 'tres'])
     expect(title()).toBe('2 subagentes a la vez42,1 mil tokens')
     expect(card()!.getAttribute('aria-label')).toBe('2 subagentes a la vez')
     act(() => api.pushSubagents('aaaaaaa1', [E[0]!, ended(E[1]!)]))
@@ -107,6 +111,23 @@ describe('the subagents', () => {
     expect(title()).toBe('Subagentes cortados42,1 mil tokens')
     await open({ stopped: true, entries: E.map(ended) })
     expect(title()).toBe('Los subagentes han terminado42,1 mil tokens')
+
+    // With a run of the tests in the same conversation, each in its place; in the same one, the subagents first.
+    const both = async (ago: number): Promise<string[]> => {
+      const { api: mock } = await open()
+      act(() => mock.setReport('aaaaaaa1', { at: (NOW - ago) * 1000, criteria: [{ id: 'W1', text: 'Entra' }], entries: [{ id: 'W1', status: 'pass', note: '', steps: [] }] } as never))
+      await settle(3000)
+      return [...document.querySelectorAll('.ch-in > :is(.md, .team, .qrun)')].map((e) => (e.className === 'team' ? 'TEAM' : e.classList.contains('qrun') ? 'QA' : e.textContent!))
+    }
+    expect(await both(90)).toEqual(['uno', 'QA', 'dos', 'TEAM', 'tres'])
+    expect(await both(70)).toEqual(['uno', 'dos', 'TEAM', 'QA', 'tres'])
+    expect(await both(10)).toEqual(['uno', 'dos', 'TEAM', 'tres', 'QA'])
+
+    // On its own, with nothing told of a run or of a stop.
+    cleanup()
+    render(createElement(Chat, { id: 'aaaaaaa1', doing: null, sent: [], onSub: () => undefined, onLanded: () => undefined, onTerminal: () => undefined }))
+    await settle()
+    expect(title()).toBe('2 subagentes a la vez42,1 mil tokens')
   })
 
   it('each row says what it does now, and then what it answered', async () => {
@@ -117,16 +138,20 @@ describe('the subagents', () => {
       ['Probar Safari', 'tester', 'Prueba lista', '45 s900'],
       ['mute', 'Ha terminado', '5 s']
     ])
-    expect(card()!.querySelectorAll('.tm-run').length).toBe(2)
+    const looks = (): (string | boolean)[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [r.className, r.querySelector('.tm-face')!.className, r.querySelector('.tm-run') !== null])
+    expect(looks()).toEqual([['tm-row live', 'tm-face f0', true], ['tm-row live', 'tm-face f1', true], ['tm-row', 'tm-face f2 ok', false], ['tm-row', 'tm-face f0 ok', false]])
     // The colour and the tick, in words for a screen reader.
     const heard = (): string[] => [...card()!.querySelectorAll('.tm-name .sr-only')].map((e) => e.textContent ?? '')
     expect(heard()).toEqual([', trabajando', ', trabajando', ', ha terminado', ', ha terminado'])
-    expect(['1. Uno', '2) Dos', '+ Tres', '* Cuatro', '> Cinco', '\n## **Seis**', '10 siete', ''].map(plain)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', '10 siete', undefined])
+    expect(['1. Uno', '2) Dos', '+ Tres', '* Cuatro', '> Cinco', '\n## **Seis**', '10 siete', '', '12. Doce', '  suelto ', 'uno - dos', 'uno- dos'].map(plain)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', '10 siete', undefined, 'Doce', 'suelto', 'uno - dos', 'uno- dos'])
     await settle(1000)
     expect(rows()[0]![3]).toBe('1 min 21 s41,2 mil')
     await open({ stopped: true })
     expect(rows().map((r) => r.slice(-2))).toEqual([['cortado', 'cortado41,2 mil'], ['cortado', 'cortado'], ['Prueba lista', '45 s900'], ['Ha terminado', '5 s']])
-    expect(card()!.querySelectorAll('.tm-run').length).toBe(0)
+    expect(looks()).toEqual([['tm-row', 'tm-face f0 cut', false], ['tm-row', 'tm-face f1 cut', false], ['tm-row', 'tm-face f2 ok', false], ['tm-row', 'tm-face f0 ok', false]])
+    // Before anything is known of one that ended, and a step that names nothing.
+    await open({ entries: [ended(E[1]!), E[0]!], team: [member('a1', { steps: [step('Grep')] })] })
+    expect(rows().map((r) => r[r.length - 2])).toEqual(['Ha terminado', 'Grep'])
   })
 
   it('the team is asked only while somebody looks', async () => {
@@ -144,6 +169,11 @@ describe('the subagents', () => {
     expect(await calls(6000)).toBe(0)
     await user.click(screen.getByRole('button', { name: 'Trabajo' }))
     expect(await calls(6000)).toBeGreaterThanOrEqual(3)
+    // One of the two ends: asked right away.
+    asked.mockClear()
+    act(() => api.pushSubagents('aaaaaaa1', [E[0]!, ended(E[1]!), ...E.slice(2)]))
+    await settle()
+    expect(asked).toHaveBeenCalledTimes(1)
     // The last one ends: once more, and never again.
     asked.mockClear()
     act(() => api.pushSubagents('aaaaaaa1', E.map(ended)))
@@ -161,6 +191,9 @@ describe('the subagents', () => {
     again.asked.mockClear()
     await settle(4000)
     expect([both, again.asked.mock.calls.length]).toEqual([4, 2])
+    await again.user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
+    await again.user.click(screen.getByRole('button', { name: 'Skills' }))
+    expect(await (async () => (again.asked.mockClear(), await settle(4000), again.asked.mock.calls.length))()).toBe(0)
 
     const still = await open({ stopped: true })
     still.asked.mockClear()
@@ -186,6 +219,14 @@ describe('the subagents', () => {
     expect(hid.asked).toHaveBeenCalledTimes(2)
     Reflect.deleteProperty(Element.prototype, 'checkVisibility')
 
+    // Nor behind the enlarged code of a box.
+    const under = await open({ entries: [E[0]!], boxes: { total: 1, boxes: [{ index: 0, text: 'la caja', state: 'current', files: [{ path: 'a.ts', status: 'M', added: 1, removed: 1 }] }] } })
+    await under.user.click(await screen.findByRole('button', { name: 'Ampliar' }))
+    await screen.findByRole('region', { name: 'Código ampliado' })
+    under.asked.mockClear()
+    await settle(6000)
+    expect(under.asked).not.toHaveBeenCalled()
+
     // An answer older than the one on screen says nothing.
     const late = await open({ entries: [E[0]!] })
     let answer: (all: TeamMember[]) => void = () => undefined
@@ -210,6 +251,10 @@ describe('the subagents', () => {
     // The newest running one, though newer ones have ended.
     expect(picked()).toEqual(['Plan'])
     expect(lines()).toEqual(['Aún no ha hecho nada', 'Detalles', 'Tipo', 'Plan', 'Tiempo', expect.stringMatching(/^1 min 1\d s$/)])
+    // It ends without anybody having chosen: it stays, though another still runs.
+    act(() => api.pushSubagents('aaaaaaa1', [E[0]!, ended(E[1]!), ...E.slice(2)]))
+    expect(picked()).toEqual(['Plan'])
+    act(() => api.pushSubagents('aaaaaaa1', E))
     const pick = within(screen.getByRole('group', { name: 'Elegir un subagente' }))
     expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['EBuscar la cookie, trabajando', 'PPlan, trabajando', 'Probar Safari, ha terminado', 'mute, ha terminado'])
     await user.click(pick.getByRole('button', { name: /^Buscar la cookie/ }))
@@ -226,6 +271,10 @@ describe('the subagents', () => {
     expect(lines()[0]).toBe('Sin registro de este subagente')
     act(() => api.pushSubagents('aaaaaaa1', E.slice(0, 3).map(ended)))
     expect(picked()).toEqual(['Probar Safari'])
+    // The one taken in its place is kept as well.
+    act(() => api.pushSubagents('aaaaaaa1', [...E.slice(0, 3).map(ended), { ...E[3]!, id: 'a5', type: 'late', endedAt: undefined } as never]))
+    expect(picked()).toEqual(['Probar Safari'])
+    act(() => api.pushSubagents('aaaaaaa1', E.slice(0, 3).map(ended)))
     expect(panel().querySelector('h2, h3 + .md strong, .md strong')!.textContent).toBe('Prueba')
 
     // Four tabs in a narrow panel stay on one line.
@@ -241,6 +290,20 @@ describe('the subagents', () => {
     await user.click(screen.getByRole('tab', { name: /Código/ }))
     act(() => api.pushSubagents('aaaaaaa1', []))
     expect(screen.getByRole('tab', { name: /Código/ }).getAttribute('aria-selected')).toBe('true')
+
+    // Whoever writes meanwhile keeps the focus.
+    act(() => api.pushSubagents('aaaaaaa1', E))
+    await user.click(tab()!)
+    const writing = screen.getByRole('textbox', { name: /mensaje|agente/i })
+    act(() => writing.focus())
+    act(() => api.pushSubagents('aaaaaaa1', []))
+    expect(document.activeElement).toBe(writing)
+
+    // Only its last step is the one of now.
+    const one = await open({ entries: [E[0]!], team: [member('a1', { steps: [step('Read', 'a.ts'), step('Grep')] })] })
+    await one.user.click(tab()!)
+    await settle()
+    expect([...panel().querySelectorAll('.tm-steps li')].map((l) => l.className)).toEqual(['', 'now'])
 
     const cut = await open({ stopped: true })
     await cut.user.click(tab()!)
@@ -270,6 +333,7 @@ describe('the subagents', () => {
     // Another row, with the tab already open.
     await user.click(within(card()!).getByRole('button', { name: /Buscar la cookie/ }))
     expect(picked()).toEqual(['Buscar la cookie'])
+    expect(document.activeElement?.getAttribute('title')).toBe('Buscar la cookie')
 
     await user.click(screen.getByRole('tab', { name: 'Libretto' }))
     await user.click(within(screen.getByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^Probar Safari/ }))
