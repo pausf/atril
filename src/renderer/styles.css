@@ -7216,9 +7216,17 @@ button.skct[aria-pressed='true'] {
 .wnotes:not(:has(*)) {
   display: none;
 }
+/* The centre reads as one column, the box to write included; W1575: wider with each bar hidden. */
+.body {
+  --talk: 720px;
+}
+.body:is(.no-side, .no-panel) {
+  --talk: 880px;
+}
+.body.no-side.no-panel {
+  --talk: 1040px;
+}
 .center > :is(.away, .review, .term-ask, .composer) {
-  width: calc(100% - 48px);
-  max-width: var(--talk);
   width: calc(100% - 48px);
   max-width: var(--talk);
   margin-inline: auto;
