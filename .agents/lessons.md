@@ -1883,3 +1883,8 @@ Check: src/main/skills/trash.test.ts «a copy changes the name in the header and
 Class: should-fix · rare · self-heals
 A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
 Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
+
+## 2026-12-25 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+An address was checked for its host and its path, not for its user, and all three end in a command the person pastes in a shell. What goes into a command is checked as it is written there, whole.
+Check: src/main/open-project.test.ts «only the address of a repo is cloned»

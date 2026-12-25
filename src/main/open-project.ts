@@ -72,15 +72,18 @@ interface Address {
   scp?: true
 }
 
-const SEGMENTS = /^[\w.~-]+(\/[\w.~-]+)+$/
+/** They end in the command the person pastes in a shell: nothing there but names. */
+const PLACE = /^(\w[\w.-]*@)?[a-z0-9][\w.-]*(:\d+)?$/i
+const NAMES = /^[\w.-]+(\/[\w.-]+)+$/
 
 /** W1545: the repo an address names, whatever page of it was copied; null when it is none. */
 export function addressOf(raw: string): Address | null {
-  const scp = /^([\w.-]+)@([\w.-]+):(?!\/)(.+)$/.exec(raw.trim())
+  const text = raw.trim()
+  const scp = /^([\w.-]+)@([\w.-]+):(?!\/)(.+)$/.exec(text)
   let a: Omit<Address, 'dot'>
   if (scp) a = { protocol: 'ssh', at: `${scp[1]}@${scp[2]}`, host: scp[2]!, path: scp[3]!, scp: true }
   else {
-    const url = URL.canParse(raw.trim()) ? new URL(raw.trim()) : null
+    const url = URL.canParse(text) ? new URL(text) : null
     if (!url?.hostname || url.password || !['https:', 'ssh:'].includes(url.protocol)) return null
     const ssh = url.protocol === 'ssh:'
     // A user in an HTTPS address is half a credential, and may be a token.
@@ -92,7 +95,7 @@ export function addressOf(raw: string): Address | null {
   path = path.split('/-/')[0]!
   const dot = path.endsWith('.git') ? '.git' : ''
   if (dot) path = path.slice(0, -4)
-  if (!SEGMENTS.test(path) || path.split('/').some((s) => !validRepoName(s)) || !/^[a-z0-9][\w.-]*$/i.test(a.host) || a.at.startsWith('-')) return null
+  if (!PLACE.test(a.at) || !NAMES.test(path) || path.split('/').some((s) => !validRepoName(s))) return null
   return { ...a, host: a.host.toLowerCase(), path, dot }
 }
 
@@ -106,7 +109,7 @@ const same = (a: Address, b: Address | null): boolean => b !== null && a.host ==
 async function originOf(path: string, run: Runner): Promise<Address | null> {
   const r = await run('git', ['-C', path, 'config', '--get', 'remote.origin.url'])
   // Refused in what is pasted, a user is fine in what git already has.
-  return r.code === 0 ? addressOf(r.stdout.trim().replace(/^https:\/\/[^/@]*@/, 'https://')) : null
+  return addressOf(r.stdout.replace(/https:\/\/[^/@]*@/, 'https://'))
 }
 
 const byHand = (a: Address, dest: string): string => `git clone ${written(a)} '${dest.replace(/'/g, "'\\''")}'`
@@ -119,7 +122,7 @@ async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnsw
   if (existsSync(dest)) {
     const top = await run('git', ['-C', dest, 'rev-parse', '--show-prefix'])
     if (gitBroken(top)) return { error: t('git does not work on this Mac.'), detail: top.stderr.trim(), command }
-    if (top.code !== 0 || top.stdout.trim() !== '' || !same(a, await originOf(dest, run))) return { error: t('The folder {detail} already exists and is not this repo: choose another place.', { detail: dest }), command }
+    if (top.stdout.trim() !== '' || !same(a, await originOf(dest, run))) return { error: t('The folder {detail} already exists and is not this repo: choose another place.', { detail: dest }), command }
   } else {
     await mkdir(folder, { recursive: true })
     // Hidden and with a name of its own: cut halfway, it is never taken for the repo.
@@ -175,11 +178,9 @@ export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, pic
     // None: sent before the window was told where it goes.
     const into = folder ?? (await offer())
     if (typeof into !== 'string' || !(picked(into) || offered.has(into))) return { error: t('Choose the folder where it goes.') }
-    const twin = going.find((g) => same(a, g.a))
-    if (twin) return twin.answer
     const dest = join(into, basename(a.path))
-    // Another repo on its way to the same folder goes first; this one then finds the folder taken.
-    const before = going.filter((g) => g.dest.toLowerCase() === dest.toLowerCase()).map((g) => g.answer)
+    // The same repo on its way goes first, and this one finds it there; another to the same folder too, and this one finds it taken.
+    const before = going.filter((g) => same(a, g.a) || g.dest.toLowerCase() === dest.toLowerCase()).map((g) => g.answer)
     const answer = Promise.all(before)
       .then(() => clone(a, into, run))
       .catch((err: unknown): CloneAnswer => ({ error: t('I could not save {name} in {folder}.', { name: a.path, folder: into }), detail: err instanceof Error ? err.message : String(err), command: byHand(a, dest) }))

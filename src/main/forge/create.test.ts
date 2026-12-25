@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSecretStore, type Encryptor } from '../credentials/store'
 import { run, type Runner } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
-import { cloneAndRegister, createRepo } from './create'
+import { cloneAndRegister, createRepo, serveCreate } from './create'
+import { createForgeGuards } from './guards'
 
 const TOKEN = 'ghp_super-secret-forge-token'
 const enc: Encryptor = {
@@ -146,5 +147,62 @@ describe('create repo', () => {
     const r = await cloneAndRegister({ url: 'https://x/pau/atril-x', sshUrl: origin(), path: 'atril-x' }, folder, runner)
     expect(r).toMatchObject({ cloneError: `La carpeta ${join(folder, 'atril-x')} ya existe: no se ha clonado.` })
     expect(calls.some((c) => c.startsWith('git clone'))).toBe(false)
+  })
+
+  it('git gets what it and ssh need and nothing else, and what cannot be added is said', async () => {
+    vi.stubEnv('LANG', 'es_ES.UTF-8')
+    vi.stubEnv('USER', 'pau')
+    vi.stubEnv('TMPDIR', tmp())
+    vi.stubEnv('SSH_AUTH_SOCK', '/x/agent')
+    const envs: (NodeJS.ProcessEnv | undefined)[] = []
+    const by: Runner = async (cmd, args, opts) => {
+      if (args.includes('clone')) envs.push(opts?.env)
+      return args.includes('--show-toplevel') ? { code: 1, stdout: '', stderr: '' } : run(cmd, args, opts)
+    }
+    const folder = tmp()
+    const created = { url: '', sshUrl: origin(), path: 'kept' }
+    expect(await cloneAndRegister(created, folder, by)).toEqual({
+      cloneError: `Clonado en ${join(folder, 'kept')}, pero no se ha podido añadir a Atril.`,
+      cloneCommand: `git clone ${created.sshUrl} ${join(folder, 'kept')}`
+    })
+    vi.stubEnv('SSH_AUTH_SOCK', undefined)
+    await cloneAndRegister({ ...created, path: 'again' }, folder, by)
+    const { PATH, HOME, TMPDIR } = process.env
+    const some = { GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: expect.stringMatching(/^ssh -o BatchMode=yes /), PATH, HOME, USER: 'pau', LANG: 'es_ES.UTF-8', TMPDIR }
+    expect(envs).toEqual([{ ...some, SSH_AUTH_SOCK: '/x/agent' }, some])
+    expect(Object.keys(envs[1]!)).not.toContain('SSH_AUTH_SOCK')
+    vi.unstubAllEnvs()
+  })
+
+  it('a name that gives no id is added as repo', async () => {
+    expect(await cloneAndRegister({ url: '', sshUrl: origin(), path: '___' }, tmp(), run)).toEqual({ registered: 'repo' })
+  })
+
+  it('the window creates only what it asks for in full, and clones only where the person said', async () => {
+    const store = await connected()
+    const sent = json(201, { html_url: 'https://github.com/pau/new', ssh_url: origin(), name: 'new' })
+    vi.stubGlobal('fetch', sent)
+    const guards = createForgeGuards()
+    let ask: (...a: unknown[]) => Promise<unknown> = async () => undefined
+    serveCreate({ handle: (name, fn) => void (name === 'atril:forge:create' && (ask = fn as never)) }, { run, store, guards })
+    const create = (...a: unknown[]) => ask(null, ...a)
+    const bad = { error: 'Nombre de repo no válido' }
+    expect([await create(null), await create(undefined), await create({ forge: 'bitbucket', name: 'x' }), await create({ forge: 'github' }), await create({ forge: 'github', name: 7 })]).toEqual([bad, bad, bad, bad, bad])
+    expect(await create({ forge: 'github', name: 'new', public: true, confirmPublic: 'yes' })).toEqual({ error: 'Un repo público necesita tu confirmación.' })
+    expect(sent).not.toHaveBeenCalled()
+
+    const body = (n: number) => JSON.parse((sent.mock.calls[n] as unknown as [URL, { body: string }])[1].body)
+    const created = { url: 'https://github.com/pau/new', sshUrl: expect.any(String), path: 'new' }
+    const folder = tmp()
+    // A folder nobody picked is not cloned into; what is not true is not public.
+    expect(await create({ forge: 'github', name: 'new', description: 7, public: 'yes' }, folder)).toEqual(created)
+    expect(body(0)).toMatchObject({ description: '', private: true })
+    expect([guards.openable('https://github.com/pau/new'), existsSync(join(folder, 'new'))]).toEqual([true, false])
+    guards.picked(folder)
+    expect(await create({ forge: 'github', name: 'new', description: 'd', public: true, confirmPublic: true }, folder)).toEqual({ ...created, registered: 'new' })
+    expect(body(1)).toMatchObject({ description: 'd', private: false })
+    await create({ forge: 'gitlab', name: 'new' })
+    expect(String((sent.mock.calls[2] as unknown as [URL])[0])).toContain('git.example.com')
+    vi.unstubAllGlobals()
   })
 })
