@@ -108,7 +108,7 @@ it('what a bot asks is answered', async () => {
   await notice('ada')
   const allow = within(await area.findByRole('region', { name: 'Ada te pide permiso' }))
   expect(allow.getByText('rm -rf dist').tagName).toBe('PRE')
-  expect([...document.querySelectorAll('.bot-wait dl > div')].map((e) => e.textContent)).toEqual(['Tipocommand', 'Carpeta/x', 'Escribe en/y', 'Motivolimpiar', 'Permisosred'])
+  expect([...document.querySelectorAll('.bot-wait dl > div')].map((e) => e.textContent)).toEqual(['TipoEjecutar una orden', 'Carpeta/x', 'Escribe en/y', 'Motivolimpiar', 'Permisosred'])
   await user.click(allow.getByRole('button', { name: 'Denegar' }))
   expect(b.allow).toHaveBeenLastCalledWith('ada', 'a', false)
   b.allow.mockResolvedValueOnce({ error: 'Esa solo se contesta en OpenBot.', inOpenBot: true })

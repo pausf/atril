@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
 import { t } from './lang'
-import { standing } from '../preload/standing'
+import { permissionKind, standing } from '../preload/standing'
 import { atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -199,7 +199,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       const fresh = waiting.filter(({ w }) => !told.includes(w.id))
       // On disk before it is told, or the next Atril would tell it again.
       if (fresh.length > 0) await change((s) => (s.told = waiting.map(({ w }) => w.id)))
-      for (const { b, w } of fresh) tell(b, w.kind === 'ask' ? w.questions[0]!.question : w.kind === 'allow' ? t('It asks for your permission: {what}', { what: w.command ?? w.what }) : t('It waits for you in OpenBot.'))
+      for (const { b, w } of fresh) tell(b, w.kind === 'ask' ? w.questions[0]!.question : w.kind === 'allow' ? t('It asks for your permission: {what}', { what: w.command ?? permissionKind(t, w.what) }) : t('It waits for you in OpenBot.'))
       await follow()
     } catch (err) {
       seen = []

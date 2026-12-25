@@ -1944,6 +1944,8 @@ export const ES: Record<string, string> = {
   'Tell a bot': 'Avisar a un bot',
   'None@@bot': 'Ninguno',
   'What to ask it': 'Qué pedirle',
+  'Run a command': 'Ejecutar una orden',
+  'Change files': 'Cambiar ficheros',
   'The look is free. When it finds something new it wakes {name}, which uses its own plan.': 'Mirar es gratis. Cuando encuentra algo nuevo despierta a {name}, que gasta de su plan.',
   'Uses your bot\'s plan': 'Usa el plan de tu bot',
   'See the bot': 'Ver al bot'

@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { permissionKind } from '../preload/standing'
+import { t } from './lang'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { startFake, type Fake } from '../../test/fake-openbot.mjs'
 import type { Bot, Bots } from '../preload/api'
@@ -197,6 +199,8 @@ it('one that does not answer is not waited for', async () => {
 })
 
 it('what waits for the person is asked for', async () => {
+  // One OpenBot adds some day is shown as it says it.
+  expect(['command', 'file-change', 'otra'].map((k) => permissionKind(t, k))).toEqual(['Ejecutar una orden', 'Cambiar ficheros', 'otra'])
   const f = await openbot()
   let clock = 0
   const { b, tell } = set(() => clock)

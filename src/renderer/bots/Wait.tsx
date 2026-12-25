@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Bot, BotQuestion, BotResult, BotWait } from '../../preload/api'
+import { permissionKind } from '../../preload/standing'
 import { useT } from '../ui'
 
 type Go = (call: Promise<BotResult>) => Promise<boolean>
@@ -57,9 +58,9 @@ export function Wait({ bot, wait, go, onOpen }: { bot: Bot; wait: BotWait; go: G
     return (
       <section className="bot-wait" aria-label={t('{name} asks for your permission', { name: bot.name })}>
         <b>{t('{name} asks for your permission', { name: bot.name })}</b>
-        <pre tabIndex={0}>{wait.command ?? wait.what}</pre>
+        <pre tabIndex={0}>{wait.command ?? permissionKind(t, wait.what)}</pre>
         <dl>
-          {[...(wait.command ? [[t('Kind'), wait.what] as const] : []), ...rows].map(([k, v]) => (
+          {[...(wait.command ? [[t('Kind'), permissionKind(t, wait.what)] as const] : []), ...rows].map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
               <dd>{v}</dd>
