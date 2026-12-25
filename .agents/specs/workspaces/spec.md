@@ -771,6 +771,12 @@ One rule says when a split is complete, and the window and main both read it.
 - The strip at the bottom says how much is left of the 5 hours and of the week, and today's tokens in the works.
 - Pressing today's tokens opens a card: today or 7 days, on what they went, by work, and what they would cost loose.
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- While the agent has subagents, the conversation shows one card: how many work at once, and a row for each with its name,
+  what it was asked, what it does now, how long and how many tokens. When one ends, its row says its answer.
+- Pressing a row opens the right panel on it: what it was asked, its steps, its answer, its model, time and tokens.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1635,6 +1641,13 @@ Out: videos of a run (none is recorded today); history of past runs; retesting s
 **In:** `Footer.tsx`, a new `src/renderer/Spend.tsx`, `src/main/cost.ts`, `src/main/history.ts`, `src/main/prices.ts`, a new `src/main/spend.ts`, `CostApi`, styles, texts, the tutorial's quota step if its text names the bars.
 **Out:** Claude used outside Atril; a budget or a stop at a figure; alerts; a chart per day; the money anywhere but the card (W94 and W96 stand); Codex.
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+In: reading each subagent's transcript in main; the card; the tab; removing the modal.
+
+Out (named): stopping subagents; subagents of subagents shown as a tree; subagents of earlier turns; the pictures a
+subagent took; the tokens of a subagent in money (the spending card counts them already); marking which message each came from.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2297,6 +2310,13 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 - No Claude call. No conversation text leaves `cost.ts`, only counts.
 - `src/main/index.ts` stays at or under 1106 lines. Colours only as tokens; texts through `t()`.
 - Nothing is told by colour alone; the card works with the keyboard.
+
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- A transcript is read only from the path the hook stored (W68); the window asks by work and subagent id. Its format is
+  internal: each field is checked by type.
+- What a subagent wrote is text from a model: it is drawn with the conversation's own `Markdown`, never as HTML.
+- Colours are tokens; movement stops with «reduce motion»; `src/main/index.ts` does not grow past its line budget.
 
 ## Prior decisions
 
@@ -5758,6 +5778,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) Two boxes by layer? → A: one box; main's days alone show nothing to anybody.
 - Q: (spec-reviewer) `index.ts` has one line left → A: the two `atril:cost:*` handlers move to `serveSpend` with the new one.
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- The entries, their order and their end come from the hooks (W62–W64), as F27 and W66 read them.
+- F41's peek and `subagents.log` stay as they are.
+- `Chat` places the test run by time (W1513); the card follows the same rule.
+- One reader of a subagent (this change): the tab. A second view would drift from it.
+- ponytail: every reading reads the whole transcript of each subagent listed (at most 20) while the card or the tab is on
+  screen and any runs, every 2 s; reading only what was added is the way out once one weighs several MB. The same ceiling is
+  already named in `subagents.log`.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep the modal and enrich it | It covers the conversation the person is following |
+| Take the answer from SubagentStop's `last_assistant_message` | The hook promises never to keep the prompt or the last message; the transcript already has it |
+| Push the team from main as it changes | A watcher per transcript for something seen a few seconds; polling while looked at is enough |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: where does the card go? → A: in the conversation, after the last message said before the first of them started (assumed: the end of the conversation would push it away from what it belongs to)
+- Q: which subagents? → A: the ones Atril already lists: those running and those finished since the person last wrote (W64). Older turns keep the line of steps they have (assumed)
+- Q: what opens on press? → A: a tab of the right panel, «Subagentes», as in the sketch; the modal of F28 goes away and the branches of the Libretto tab open the same tab (assumed: one place to read a subagent, not two)
+- Q: a percentage? → A: none, nobody knows how much is left; a moving line says it is alive (assumed)
+- Q: stopping one, or all? → A: not here. Claude Code only does it from its own keyboard screen, and pressing those keys blind can hit something else; «Pausar» already stops the turn (assumed: a button comes the day it is tried on a real Claude Code)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7750,3 +7795,20 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/footer.test.ts a work in the card opens it
 - **W1521** The price table shall hold `claude-opus-5-6` (4 / 20 $, cache read 0.20) and `claude-sonnet-5-6` (2 / 10 $, cache read 0.10), with its date.
   Proof: src/main/cost.test.ts usage is totalled once per message and priced by model
+
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; and `model`, the last one named; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens` and a null `model`. One test holds a case per field.
+  Proof: src/main/team.test.ts a subagent tells what it was asked, did, said and used
+- **W1523** While the selected work has listed subagents and its conversation is shown, the conversation shall show one card after the last message whose time is not later than the second the first of them started, by W1513's rule (before all of them when there is none, and not at all while that message is in an earlier page not yet asked for); its title shall be «{n} subagentes a la vez» («1 subagente trabajando») while any runs, «Los subagentes han terminado» («El subagente ha terminado») when none does, and «Subagentes cortados» while the work is stopped and any had not ended, with the total of tokens beside it when it is above 0. One test holds a case per title and place.
+  Proof: src/renderer/chat/team.test.ts the card sits where they started and says how many work
+- **W1524** Each row of the card shall show its description (or its type), its type when the description is shown, its time as F27 writes it («cortado» instead when it was cut), its tokens when above 0, and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. One test holds a case per line.
+  Proof: src/renderer/chat/team.test.ts each row says what it does now, and then what it answered
+- **W1525** While the card or the subagents' tab can be seen (the work's screen in front and, for the tab, the panel neither folded nor a closed drawer), the window shall ask for the team when it appears and each time a subagent starts, ends or leaves the list, so once more after the last one ends, and every 2 s while any runs and the work is not stopped, and an answer for another work shall be ignored; one that cannot be seen shall not ask. One test counts the calls in each case.
+  Proof: src/renderer/chat/team.test.ts the team is asked only while somebody looks
+- **W1526** While the selected work has listed subagents, the right panel shall have a fourth tab, «Subagentes», with a button per subagent (the pressed one marked) and, for the chosen one, «Le ha pedido» with its `ask`, «Lo que hace» or, once ended or cut, «Lo que ha hecho» with its steps, failed ones said as such, «Le ha contestado» with what it said once it ended, and its model, time and tokens, each part left out when empty, and «Aún no ha hecho nada» or, once ended or cut, «Sin registro de este subagente» when its ask, steps and answer all are; with none chosen, the one that was the newest running, or the newest, when the tab opened, kept while it is listed. When the list becomes empty the tab shall go and, if it was the one in sight, the panel shall show «Libretto». One test holds a case per part.
+  Proof: src/renderer/chat/team.test.ts the tab tells one subagent whole
+- **W1527** When a row of the card or a branch (F27) is pressed, the right panel shall open (also when it was hidden) on the subagents' tab with that subagent chosen and the focus on its button. One test presses both, one of them with the panel hidden.
+  Proof: src/renderer/chat/team.test.ts a row and a branch open the same place
+
+And in `spec-flow-status.md`: F28 (amended).
