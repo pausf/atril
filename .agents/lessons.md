@@ -1826,3 +1826,7 @@ Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind�
 Class: nit · rare · sticks
 A tool that does not run was read as its answer being no. Ask first whether it ran.
 Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
