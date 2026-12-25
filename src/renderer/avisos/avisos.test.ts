@@ -255,7 +255,10 @@ describe('avisos kinds', () => {
         aviso('7', 'cipass', 'Envío con IVA', 7, { url: GH }),
         aviso('8', 'merged', 'Cola de pagos', 8, { url: GONE }),
         aviso('9', 'closed', 'Filtro nuevo', 9, { url: GONE }),
-        aviso('10', 'review', 'Revisa esto', 10, { url: GH })
+        aviso('10', 'review', 'Revisa esto', 10, { url: GH }),
+        aviso('11', 'following', 'La sigues', 11, { url: GH }),
+        aviso('12', 'gone', 'Se fue', 12, { url: GONE }),
+        aviso('13', 'quota', '80', 13)
       ]
     })
     const user = userEvent.setup()
@@ -271,7 +274,10 @@ describe('avisos kinds', () => {
       expect.stringMatching(/La CI vuelve a pasar.*Envío con IVA/),
       expect.stringMatching(/MR fusionada.*Cola de pagos/),
       expect.stringMatching(/MR cerrada.*Filtro nuevo/),
-      expect.stringMatching(/Te piden revisión.*Revisa esto/)
+      expect.stringMatching(/Te piden revisión.*Revisa esto/),
+      expect.stringMatching(/MR nueva en lo que sigues.*La sigues/),
+      expect.stringMatching(/Ya no está abierta.*Se fue/),
+      expect.stringMatching(/Cuota de Claude.*80 %/)
     ])
     // Only the kinds stored, each once.
     const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
@@ -285,8 +291,11 @@ describe('avisos kinds', () => {
       'QA terminada',
       'Te piden revisión',
       'La CI vuelve a pasar',
+      'MR nueva en lo que sigues',
       'MR fusionada',
-      'MR cerrada'
+      'MR cerrada',
+      'Ya no está abierta',
+      'Cuota de Claude'
     ])
     await user.click(within(filters).getByRole('button', { name: 'MR cerrada' }))
     expect(rows()).toEqual([expect.stringMatching(/Filtro nuevo/)])
@@ -296,16 +305,19 @@ describe('avisos kinds', () => {
     mockApi({
       avisos: [
         aviso('p', 'ask', 'WEB-1', 1, { workspaceId: 'w1', detail: 'Te pregunta: Claude needs your permission to use Bash' }),
-        aviso('q', 'ask', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Te pregunta: ¿Uso la tabla del BOE?' })
+        aviso('q', 'ask', 'WEB-2', 2, { workspaceId: 'w2', detail: 'Te pregunta: ¿Uso la tabla del BOE?' }),
+        aviso('r', 'ask', 'WEB-3', 3, { workspaceId: 'w3' }),
+        // The reminder keeps the question's words, and is still a reminder.
+        aviso('s', 'idle', 'WEB-4', 4, { workspaceId: 'w4', detail: 'Te pregunta: Claude needs your permission to use Bash' })
       ]
     })
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
     const tags = [...feed().querySelectorAll('.tag')].map((t) => t.textContent)
-    expect(tags).toEqual(['Te pide permiso', 'Te pregunta algo'])
+    expect(tags).toEqual(['Te pide permiso', 'Te pregunta algo', 'Te pregunta algo', 'Te espera'])
     const filters = screen.getByRole('group', { name: 'Filtrar por tipo' })
-    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Te pregunta algo'])
+    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Te pregunta algo', 'Te espera'])
   })
 
   it('a merged MR offers to close its work', async () => {
