@@ -303,7 +303,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
     </QaRun>
   )
 
-  // One flat list, so a run that changes place moves instead of starting again; the move itself drops the focus.
+  // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
   const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
   const cards: [number | null, ReactNode][] = [
     [runAt, run],
@@ -311,11 +311,6 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
   ]
   // From the end, so one does not move the other's place; in the same place the subagents go first.
   for (const [at, card] of cards.sort((a, b) => (b[0] ?? 0) - (a[0] ?? 0))) if (at !== null) rows.splice(at + 1, 0, card)
-  const focused = document.activeElement
-  const held = focused instanceof HTMLElement && focused.closest('.ch-in :is(.qrun, .team)') ? focused : null
-  useLayoutEffect(() => {
-    if (held?.isConnected && document.activeElement === document.body) held.focus({ preventScroll: true })
-  })
 
   const [, tick] = useState(0)
   useEffect(() => {

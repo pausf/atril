@@ -6,6 +6,7 @@ import { cleanTmp, git, tmp, workThatMergedMain } from './test-helpers'
 import { clock, closeQuiet, openWatchers } from './flow/quiet'
 import { createClashWatch, radar } from './radar'
 import type { RadarHit } from '../preload/api'
+import { until } from '../../test/wait'
 
 let home: string
 const realNow = clock.now
@@ -64,8 +65,6 @@ const rec = (id: string, repoId: string, branch: string, path: string, baseCommi
   session: `atril-${id}`,
   paneId: '%1'
 })
-
-const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300))
 
 /** shop: a commits src/cart.ts, b edits it and src/other.ts uncommitted, c adds c.ts; a review edits src/cart.ts; ops edits src/cart.ts. */
 function three(): void {
@@ -175,11 +174,12 @@ describe('the radar', () => {
     const s = spy()
     const first = await radar(s.run)
     expect(s.spawns()).toBeGreaterThan(0)
-    // git's own index rewrite after a first compute may cost one compute more.
-    await settle()
-    await radar(s.run)
-    await settle()
-    s.reset()
+    // Making the works leaves events still on their way: quiet is when an answer costs nothing.
+    await until(async () => {
+      s.reset()
+      await radar(s.run)
+      return s.spawns() === 0
+    })
     t += 29_000
     expect(await radar(s.run)).toEqual(first)
     expect(s.spawns()).toBe(0)

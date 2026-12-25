@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentState, FlowDocs, FlowStage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { turn } from '../../../test/wait'
 
 const PROPOSAL = '# add-x\n\n## Outcomes\n- a\n\n## Verification criteria\n- **X1** shall\n\n## Approach\nplan v1\n'
 const docs = (proposal = PROPOSAL): FlowDocs => ({
@@ -71,7 +72,7 @@ describe('flow documents', () => {
     await user.type(editor(), ' mío')
     vi.mocked(api.flowApi.docs).mockResolvedValue(docs(PROPOSAL.replace('plan v1', 'plan v3')))
     act(() => api.pushFlow('aaaaaaa1', plan))
-    await new Promise((r) => setTimeout(r, 50))
+    await act(turn)
     expect(editor().value).toContain('plan v2')
     expect(editor().value).toContain(' mío')
   })
