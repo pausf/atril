@@ -7,6 +7,7 @@ import { detectQa, launchQa, qaLive, qaStatus, stopQa } from './qa'
 import { runFix } from './qa-fix'
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
+import { turn } from '../../test/wait'
 
 /** A temp folder holding exactly these files; a value of null makes a directory. */
 function project(files: Record<string, string | null>): string {
@@ -102,7 +103,7 @@ describe('launchQa', () => {
       if (f.missing.has(cmd) || (cmd === 'xcrun' && args[1] === 'mcpbridge' && f.missing.has('mcpbridge'))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
       if (cmd === 'tmux' && args.includes('split-window')) {
         f.splits.push(args)
-        await new Promise((r) => setTimeout(r, 5))
+        await turn()
         const pane = `%${40 + f.splits.length}`
         f.panes.push(pane)
         return { code: 0, stdout: `${pane}\n`, stderr: '' }

@@ -754,6 +754,18 @@ One rule says when a split is complete, and the window and main both read it.
 
 - What the agent sees and what it records is seen in the conversation, without opening Finder.
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- A test that waits for something waits for that thing, and says what it last saw when it does not come.
+- A test that checks nothing happens first lets everything already under way finish, or says in words why it can only wait.
+- No test fails because the Mac is busy: none compares the clock with a limit near the time the work takes.
+- A new fixed wait turns `pnpm check` red, naming its line.
+
+### Every QA run in one list (qa-list, 25 dic 2026)
+
+- The person sees at the end of a turn what was tested and what fails, with its steps and captures, and has it fixed from there.
+- One screen answers «what fails across all my tasks» without opening them one by one.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1603,6 +1615,16 @@ Out: editing; choosing the editor; comparing two commits; colouring by language;
 In: the captures under a message, the large view, video with its own controls.
 Out: a live browser; before and after side by side; attaching images to a message; SVG, which is a document and not a picture; files from the web.
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+**In:** `test/wait.ts` and its test (new); every test file with a fixed wait or a tight clock limit; `src/main/rules.test.ts`; `src/main/test-helpers.ts` (`untilWatched`).
+**Out:** the app's own code; the waits of branches not merged yet; the tests' random names (they only keep files and sockets apart); the 4 s ceilings of `markdown.test.ts` and the 5 s one of `run.test.ts`, thousands of times over the work they guard.
+
+### Every QA run in one list (qa-list, 25 dic 2026)
+
+In: the card in the conversation, the list, its filters.
+Out: videos of a run (none is recorded today); history of past runs; retesting several works at once; tests in code.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2248,6 +2270,17 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 - A conversation's page stays light: a message carries references, never the picture.
 - The transcript and the names in it are untrusted. The window's policy lets in `data:` only.
 - 25 MB per file of the work, 16 MB per line of the transcript (the longest seen on a real Mac, 2026-12-24, among 6,784 with a picture: 6.2 MB). No Claude call.
+
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- No test is removed, and none checks less than it did.
+- No new dependency.
+
+### Every QA run in one list (qa-list, 25 dic 2026)
+
+- Reading reports calls no Claude. Fixing and testing again do, only on a press.
+- report.json is a model's text: main already validates it (W114) and nothing else is read.
+- Captures come from W113's answer, 12 per work: they are asked for only for a work with a test unfolded.
 
 ## Prior decisions
 
@@ -5640,6 +5673,52 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: a live browser inside the chat? → A: not here: `point-and-ask` brings the page of the work; here its captures (assumed; if wrong, that change goes first)
 - Q: a file outside the work's folder? → A: never read, whatever the message says (assumed)
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- What only hangs on promises needs one turn of the event loop, not milliseconds: `turn()`.
+- A debounce is proved with the clock held still: the events are real, and the time moves only when the test says.
+- `still(ms, why)` is the one fixed wait left. Ceiling: an event later than `ms` is missed; what replaces it is a watcher that says it is up to date.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Retrying a red test | It hides a real race, like the one found in `project-sidebar` |
+| Only longer waits | Slower, and an absence would still be checked by luck |
+| An ESLint rule of our own | The repo already reads its files in `rules.test.ts`; a plugin for two lines is more to keep |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: one change over every branch in flight, or from main? → A: from main; each branch above meets the rule when main reaches it, and fixes its own waits then (assumed)
+- Q: an absence with a real folder watcher has no signal: macOS never says «no more events». Forbid it or name it? → A: name it: `still(ms, why)`, and a list in the rule's test of the files that may use it (assumed)
+- Q: put a longer limit on every wait? → A: on `until`, 15 s: a limit is only reached when something is broken, so a long one costs nothing when green. Testing Library's 5 s and `untilWatched`'s (W1324, W1328) stay (assumed)
+- Q: (spec-reviewer) An absence that hangs neither on a promise nor on a folder watcher has no form? → A: it has a signal: a follower that reads every so often has done a whole round when its clock waits again, and a stopped one leaves no clock; a saved answer is quiet once asking costs no process. `still` is for `flow/watch.test.ts`, `subagents.test.ts` and `untilWatched` alone (assumed)
+- Q: (spec-reviewer) F8 and F11 promise one second and a held clock measures none? → A: it measures the watcher's own second better: once the event is in, 1000 ms of its clock must leave nothing waiting. The delay of macOS itself is not ours to promise; their words do not change (assumed)
+- Q: (spec-reviewer) How does a held clock know that every event came? → A: it need not: a late one only starts a wait that never ends, as nobody moves the clock again (assumed)
+- Q: (spec-reviewer) Does the rule catch a resolver wrapped in a function, or `timers/promises`? → A: the second, yes; the first is a double that answers late, whose test moves the clock (assumed)
+- Q: (spec-reviewer) The rules cannot be seen failing? → A: a planted case is read by both (assumed)
+- Q: (spec-reviewer) What if `read` throws? → A: it goes up at once: a wait never hides an error (assumed)
+
+### Every QA run in one list (qa-list, 25 dic 2026)
+
+- One component draws a run in both places.
+- «Sin probar» is never a pass: it is counted apart and says why.
+- A report does not say where it was tested, and the chosen target may have changed since: the run does not say it either.
+- A run is a report with at least one entry; its time is the report's.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a new screen beside QA | two doors to the same thing |
+| the card always at the end | after ten more messages it would read as today's result |
+| asking for every capture of every work at once | up to 24 MB per work every 3 s |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: a screen of its own for the list, or the QA one? → A: the QA screen opens on the list; each work's own view stays one press away (assumed)
+- Q: where in the conversation? → A: after the last message said before the tests ended, so it reads in the order it happened (assumed)
+- Q: test all the failing works again with one button? → A: no: each run is an agent and spends quota, so it is per work (assumed; the sketch had it)
+- Q: works never tested? → A: named together under the rest, never counted (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6203,7 +6282,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/projects.test.ts the header holds what left the row
 ### QA screen (qa-screen, 11 nov 2026)
 
-- **W113** Atril shall show a «QA» screen in the rail between Libretto and Avisos and in ⌘K, with a card per live workspace naming its chosen target («Chrome», «Safari», «Android», «iOS») or «sin detectar», the picked one pressed; for the picked workspace, its current change's criteria (each `- **ID**` line under `## Verification criteria`, id and text), each with «Pasa», «Falla» or «Sin probar» from the report (last entry per id; absent → «Sin probar») and a summary «{p} pasan · {f} fallan · {u} sin probar»; «Este trabajo no tiene criterios que probar» when there are none; «Todas las capturas», the 12 newest of its QA folder, each at most 2 MB, as data URLs; W123's tabs and W126's lines; and «Probar en vivo» or «Detener QA» as W84. One test holds a case per clause.
+- **W113** Atril shall show a «QA» screen in the rail between Libretto and Avisos and in ⌘K, opening on every test (W1511) or, on arriving from a notice, on its work; a work's view shall have a first card «Todas las pruebas», which goes back, and one per live workspace naming its chosen target («Chrome», «Safari», «Android», «iOS») or «sin detectar», the picked one pressed; for the picked workspace, its current change's criteria (each `- **ID**` line under `## Verification criteria`, id and text), each with «Pasa», «Falla» or «Sin probar» from the report (last entry per id; absent → «Sin probar») and a summary «{p} pasan · {f} fallan · {u} sin probar»; «Este trabajo no tiene criterios que probar» when there are none; «Todas las capturas», the 12 newest of its QA folder, each at most 2 MB, as data URLs; W123's tabs and W126's lines; and «Probar en vivo» or «Detener QA» as W84. One test holds a case per clause.
   Proof: src/renderer/qa-screen.test.ts the QA screen reports each criterion
 - **W114** Main shall read `$ATRIL_HOME/qa/<id>/report.json` and answer only entries whose id is a criterion of the
   workspace's change, whose status is pass, fail or untested, with `note` and step texts cut to 400 characters, at
@@ -7587,3 +7666,33 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
 - **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, one after another, for the first 8 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a file the agent names is shown under its message
+
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- **W1561** If a test file (`*.test.ts` or `*.test.tsx` under `src/`, `scripts/`, `evals/` or `test/`), a `test/*harness.ts` or `src/main/test-helpers.ts` hands a promise's resolver straight to `setTimeout` or takes a timer from `node:timers/promises`, then `pnpm check` shall fail naming the file and the line.
+  Proof: src/main/rules.test.ts no test waits a fixed time
+  Proof: src/main/rules.test.ts a planted fixed wait is seen
+- **W1562** If a file that is not on the rule's list calls `still`, then `pnpm check` shall fail naming the file.
+  Proof: src/main/rules.test.ts only folder watchers wait for nothing
+- **W1563** When what `until` reads satisfies its condition, `until` shall answer that reading.
+  Proof: test/wait.test.ts until answers what it was waiting for
+- **W1564** If what `until` reads does not satisfy its condition within its limit, 15 s unless the caller names another, then `until` shall throw an error with the limit and the last reading.
+  Proof: test/wait.test.ts until says what it last saw
+- **W1565** While the test's clock is a fake one, `until` and `turn` shall still go on by the real one.
+  Proof: test/wait.test.ts a held clock does not hold a wait
+
+### Every QA run in one list (qa-list, 25 dic 2026)
+
+- **W1510** A run shall show «{p} de {n} pasan» and when; and one row per criterion of the change, in its order, with «Pasa», «Falla» or «Sin probar» told by an icon with that name, its text and the time its steps took; pressing a row unfolds its numbered steps, its note (for one untested with no note, «QA no ha llegado a probarlo») and its steps' captures, which open large as in W1508 among those of that row; a failing one is unfolded from the start. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts a run shows what was tested and how
+- **W1511** «Todas las pruebas» shall show one run per live workspace that has one, the ones with a failure first and then the newest first, each under its work's title and project, with «Abrir el chat» and «Ver su QA» (W113's view of that work); above, «{p} de {n} pasan · {w} tareas» over them all; and below, by name and with «Ver su QA», the works with no run. With no run at all, it shall say «Todavía no se ha probado nada» above them. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts every run is in one list
+- **W1512** The list shall offer as filters «Todas», «Fallan», «Sin probar» and «Pasan», each with its count, and one per project when there are two or more; the one chosen shall leave only the rows that match and the runs that have any, and the works with no run only under «Todas»; with none left it shall say «Ninguna prueba así». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts the list is filtered
+- **W1513** While a work's conversation is shown and it has a run, the run shall be in it as a card after the last message said before the run's time, or before the first one shown when all are later and there are none earlier to load; when the first one shown is later and there are earlier ones to load, it shall not show. The card shall add «Ver todas las pruebas», which opens the list. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts the run is in the conversation where it happened
+- **W1514** In both places a run with a failure shall offer «Que lo arregle», which sends the work's agent, in one message, each failing criterion with its note and steps, and then says «Enviado al agente», in both places and after changing view, until a newer run comes or Atril is closed; and every run «Volver a probar», W116's «Reprobar todo», the button and the run's first line saying «Probando…» while W116 waits, its rows as they were. An error of either shall show in the run with «Ver su QA», where its fix is (W126), and neither shall be sent twice by a second press while it is on its way. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts a failing run can be fixed and tested again
+- **W1515** While the list or any work's conversation is on screen, the window shall ask for the reports of its works every 3 s, the next time only after the last answer, and not while the window is hidden; a work whose report fails to come shall keep what it had. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/qa-list.test.ts the runs keep up
+  Proof: src/renderer/qa-list.test.ts a first run shows in the conversation that is open

@@ -7,6 +7,7 @@ import { parseSubagentLog } from './subagent-log'
 import { createSubagents } from './subagents'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 import { openWorktree, removeWorkspace } from './workspaces'
+import { still, until } from '../../test/wait'
 
 let sock: string
 let home: string
@@ -29,12 +30,6 @@ afterEach(() => {
 const write = (session: string, body: object): void => {
   mkdirSync(join(home, 'subagents'), { recursive: true })
   writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify(body))
-}
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-async function until(done: () => boolean, ms = 5000): Promise<void> {
-  const end = Date.now() + ms
-  while (!done() && Date.now() < end) await wait(50)
-  if (!done()) throw new Error(`nothing after ${ms} ms`)
 }
 // W1328: the watcher only emits on a registered workspace's change, so the probe is a workspace of its own.
 const PROBE = 'aaaaaaa9'
@@ -77,7 +72,7 @@ describe('subagents', () => {
     // The same content again is not news.
     emit.mockClear()
     write('atril-aaaaaaa1', { entries: [ended], pending: [{ type: 'x', description: 'y', at: 2 }] })
-    await wait(600)
+    await still(600, 'a watcher that must stay silent')
     expect(emit).not.toHaveBeenCalled()
     sub.stop()
 

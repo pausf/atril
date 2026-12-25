@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkReview } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { turn } from '../../test/wait'
 
 vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => createElement('div', { 'data-testid': 'term' }, id) }))
 
@@ -47,7 +48,7 @@ const pick = async (user: User, branch: string): Promise<void> => {
   await user.click([...document.querySelectorAll('.ws-branch')].find((b) => b.textContent === branch)!.closest('button')!)
 }
 const card = (): HTMLElement | null => document.querySelector('main.center .review')
-const settle = (): Promise<void> => act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+const settle = (): Promise<void> => act(turn)
 const boot = async (o: Options = {}) => {
   const user = userEvent.setup()
   const api = mockApi({ workspaces: works, states: { [A]: 'done', [B]: 'working' }, reviews: { [A]: review() }, ...o })
