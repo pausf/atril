@@ -26,6 +26,12 @@ states, with no extra forge request.
 
 - A permission request in Avisos is tagged «Te pide permiso», as the sidebar row says it.
 
+### While you were away (while-away, 25 dic 2026)
+
+- Back after lunch with three works running, the person reads in one place who waits, what failed and what is finished, and
+  goes to each with one press.
+- A short look at the browser and back says nothing. Nor does an absence in which nothing changed.
+
 ## Scope boundaries
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -52,6 +58,14 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 **Out:** the kind filter's labels; the row's detail line («Te pregunta: ¿Puede usar …?», shared with the feed); main's notice kinds.
 
+### While you were away (while-away, 25 dic 2026)
+
+**In:** `src/renderer/avisos/Back.tsx` (new) with its test, `Avisos.tsx` (its labels exported), `App.tsx` (one mount),
+`styles.css`, `i18n-es.ts`, the user map.
+
+**Out:** any new event or file on disk; anything in main; a summary written by Claude; telling an absence with the window in
+front (someone who leaves with Atril in front and the Mac unlocked); changes to W890–W896.
+
 ## Constraints
 
 ### Avisos (add-avisos, 9 nov 2026)
@@ -72,6 +86,11 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
 - The permission is read from the stored detail's prefix `Te pregunta: Claude needs your permission`, the one `src/preload/activity-i18n.ts` already reads; texts through `t()`.
+
+### While you were away (while-away, 25 dic 2026)
+
+- Notices muted in Ajustes are not stored (V7), so they are not here either.
+- Colour only by token; the group is said by its heading, never by colour alone. Below 900 px it fits the window.
 
 ## Prior decisions
 
@@ -152,6 +171,31 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 - 2026-12-16: only the row's tag changes; the `ask` filter keeps «Te pregunta algo» (QA pulido 13) (assumed).
 
+### While you were away (while-away, 25 dic 2026)
+
+- 2026-12-24 · The summary reads the stored notices and the works' state now: a notice says that something happened, the state
+  says whether it still matters. (assumed)
+- 2026-12-24 · Notices of clashes, quota and MRs that only appeared or went away are not summarised: they
+  stay in Avisos, one press away. (assumed)
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A summary built in main, with commits and boxes of every work | Git for each work on every return; the card of one work already tells that on opening it |
+| A screen or a dialog | It stops the person; what waits is one press away already |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: what is a real absence? → A: the window without the focus for 10 minutes or more, the same time as the card of one work
+  (W891) (assumed). If wrong: the constant.
+- Q: extend today's card, how? → A: today's card tells one work in full (boxes, commits, questions); this one names the works
+  and MRs in one line each, and pressing a work opens it, where today's card tells the rest. Same title, same look (assumed)
+- Q: after closing Atril and opening it again? → A: no summary: nobody was collecting events meanwhile (assumed)
+- Q: where? → A: over the top right corner of any screen, without taking the focus or stopping anything (assumed). If wrong: CSS.
+
+- Q: (cold review) fourteen points → A: settled above: the state names the row, ties, order, permissions, what «Entendido» marks
+  (only what the card showed) and what V6 answers when an MR is gone (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -182,7 +226,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
   Proof: src/main/avisos.test.ts ci fail and pass count the last settled state across running
 - **V17** When an URL that was in Mías is in no list after a listing, Atril shall add «MR fusionada» (`merged`) or «MR cerrada» (`closed`) as W184 answers, or «Ya no está abierta» (`gone`) when it answers nothing.
   Proof: src/main/avisos.test.ts an MR leaving Mías is merged, closed or gone
-- **V18** When Atril adds an `ask`, `done`, `idle` or `stuck` notice for a workspace that already has an unread `ask`, `done`, `idle`, `stuck` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice.
+- **V18** When Atril adds an `ask`, `done`, `idle` or `stuck` notice for a workspace that already has an unread `ask`, `done`, `idle`, `stuck` or legacy `agent` notice, it shall replace that notice (new kind, title, detail and time, unread, moved to the top) instead of adding another, so a workspace never holds more than one unread agent notice. An `idle` that replaces an `ask`, or an `idle` that did, shall keep its detail.
   Proof: src/main/avisos.test.ts one unread agent notice per workspace
 - **V19** Avisos shall drop read notices older than 7 days and, past 300 stored notices, the oldest read ones first, whenever it writes.
   Proof: src/main/avisos.test.ts old read notices are dropped
@@ -228,3 +272,14 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 - **W1196** When an `ask` notice's `detail` starts with `Te pregunta: Claude needs your permission`, its row's tag shall read «Te pide permiso»; any other `ask` keeps «Te pregunta algo», and the filter button for `ask` keeps «Te pregunta algo». Ceiling: one test holds a case per clause.
   Proof: src/renderer/avisos/avisos.test.ts a permission notice is tagged as a permission
+
+### While you were away (while-away, 25 dic 2026)
+
+- **V22** When the window gets the focus back 10 minutes or more after losing it, the app shall show, on any screen and without moving the focus, a card titled «Mientras no estabas» with «desde {ago}» (the activity feed's `ago` of the moment it lost the focus) and the rows of V23, made from the notices stored by then, not read, whose `at` is at or after that moment; with less than 10 minutes, or no row, it shall show nothing. With the card still open, a new absence of 10 minutes shall add its notices and keep the first «desde».
+  Proof: src/renderer/avisos/back.test.tsx a long absence is summed up on coming back
+- **V23** The card shall group its rows under «Te esperan», «Ha fallado» and «Ha terminado», in that order, each with its number and only when it has rows. A work (its state as the sidebar says it, W313) with any notice of kind `ask`, `agent`, `done`, `idle`, `stuck`, `stopped` or `qa` in the card shall have one row at most, by the first of these that holds now: `needs-you` → «Te esperan», «Te pide permiso» when one of its notices is a permission (W1196), else «Te pregunta algo»; `stopped` → «Ha fallado», «Se ha parado»; its last `qa` notice with `f` above 0 → «Ha fallado», «{f} fallan» («1 falla»); `working` with a `stuck` notice → «Ha fallado», «Atascado»; `done` or `idle` → «Ha terminado», «Ha terminado su turno», or «QA terminada» when its only notice is `qa`; else none. An MR (its `url`) shall have one, by its last notice of the kinds `review` and `comment` → «Te esperan»; `ci` → «Ha fallado»; `cipass` and `merged` → «Ha terminado», said with Avisos' label for that kind; of two at the same moment, the first in that order. A work that is gone, and the kinds `radar`, `quota`, `following`, `opened`, `closed` and `gone`, shall give no row. Within a group the one with the newest notice goes first. «Last» and «only» are said of the card's notices. The heading's number counts every row of the group. Past 6 rows, the card shall show the first 6 and «y {n} más». One test holds a case per clause.
+  Proof: src/renderer/avisos/back.test.tsx each work and MR has one row, by how it is now
+- **V24** When a row is pressed, the app shall open its work — or its QA, when the row speaks of QA — or its MR as V6 does, and mark read that work's or MR's notices in the card; when V6 has something to say instead («Esta MR ya no está en la lista»), the card shall say it and mark nothing. A row shall stay while its notices are unread and V23 gives it one: read in Avisos, answered, or its work opened by any other way, which marks its row's notices read as pressing it does, it goes; the card goes with its last row. «Entendido» shall mark read the notices of every row, those past the sixth too, and close it; «Ver avisos» («y {n} más» too) shall open Avisos and close it, marking nothing; Escape in the card shall close it the same way. When it goes with the focus in it, the focus shall go to the current screen's button in the rail.
+  Proof: src/renderer/avisos/back.test.tsx a row opens its work and understood marks all as read
+- **V25** The card shall stay inside the window at 900 × 600, take at most 70 % of the window's height and scroll inside itself, and each row shall be one button named by its work or MR and what happened. It shall go under any dialog, be reached by keyboard before the screen's own controls, and be told to a screen reader when it shows. Ceiling: the test reads the stylesheet; the size is seen in the real app.
+  Proof: src/renderer/avisos/back.test.tsx the card fits a small window
