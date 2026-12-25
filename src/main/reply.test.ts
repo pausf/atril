@@ -88,9 +88,9 @@ describe('reply', () => {
     const { removeWorkspace } = await import('./workspaces')
     const a = await open('feat/na')
     const b = await open('feat/nb')
-    const asked = (ws: WorkspaceView, options?: string[]): void => {
+    const asked = (ws: WorkspaceView, options?: string[], at = 1): void => {
       mkdirSync(join(home, 'state'), { recursive: true })
-      writeFileSync(join(home, 'state', `${ws.session}.json`), JSON.stringify({ state: 'needs-you', at: 1, text: 'Te pregunta: ¿?', ...(options && { options }) }))
+      writeFileSync(join(home, 'state', `${ws.session}.json`), JSON.stringify({ state: 'needs-you', at, text: 'Te pregunta: ¿?', ...(options && { options }) }))
     }
     asked(a, ['Sí', 'No', 'Quizá'])
     asked(b)
@@ -115,6 +115,13 @@ describe('reply', () => {
     sent.length = 0
     expect(await replyFromNotice(b.id, '1', run)).toBe('sent')
     expect(sent[0]).toEqual(['-L', sock, 'send-keys', '-t', b.paneId, '-l', '--', '1'])
+    // The first and the last too, and each work by its own question.
+    for (const [at, text] of [[2, '1'], [3, '3']] as const) {
+      asked(b, ['Sí', 'No', 'Quizá'], at)
+      sent.length = 0
+      expect(await replyFromNotice(b.id, text, run)).toBe('sent')
+      expect(sent[0]).toEqual(['-L', sock, 'send-keys', '-t', b.paneId, text])
+    }
     // Empty: nothing; gone: nothing, and the caller says so.
     sent.length = 0
     expect(await replyFromNotice(a.id, '  ', run)).toBe('ignored')

@@ -136,5 +136,5 @@ it('the conversation takes the room of a hidden bar', () => {
   const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
   const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
   expect(['.body', '.body:is(.no-side, .no-panel)', '.body.no-side.no-panel'].map((s) => /--talk: (\d+)px/.exec(css.slice(css.indexOf('W1575')).split(`\n${s} {`)[1] ?? '')?.[1])).toEqual(['720', '880', '1040'])
-  for (const sel of ['.center > :is(.away, .review, .composer)', '.ch-in']) expect(rule(sel)).toContain('max-width: var(--talk)')
+  for (const sel of ['.center > :is(.away, .review, .term-ask, .composer)', '.ch-in']) expect(rule(sel)).toContain('max-width: var(--talk)')
 })
