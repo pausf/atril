@@ -800,6 +800,12 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 - With several questions the card says which one this is.
 - What is written in the box while a question waits is its answer, never a text pasted over the agent's selector.
 
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- A person who wants the room presses one button, or ⌘B, and the projects go; the conversation takes their place. The same
+  button, in the same place, brings them back.
+- Asking for the sidebar, or for something that is only there, brings it back by itself. Who waits is still said in the top bar.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1699,6 +1705,11 @@ In: the card in «Uno» (`Workspace.tsx`, `AgentCard.tsx`, `Composer.tsx`, `styl
 Out: answering a multiSelect question by pressing (main has no keys for it); asking agents to send previews; the questions
 answered earlier in the call.
 
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+In: the sidebar on every screen, its button, its shortcut, its memory.
+Out: changing its width by dragging; hiding the rail of screens; a shortcut that hides the right panel (⌘J goes to it).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2392,6 +2403,11 @@ its ceiling of lines.
 - Colours only as tokens; texts through `t()`. A preview is an agent's text: shown as text, never as HTML.
 - W339, W340, W648–W651 (an answer lands, or says it did not) stay as they are.
 - The terminal keeps its floor (W337, W1435).
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- The sidebar is unmounted, as focus mode does (W77): nothing in it can be reached with Tab while hidden.
+- `src/main/index.ts` does not grow.
 
 ## Prior decisions
 
@@ -5983,6 +5999,23 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: free text on a question with previews? → A: refused. Claude Code draws that prompt in another way and nobody has seen whether its number for free text exists there: typed blind, a digit in the text could choose an option (assumed; if a real one takes it, the refusal goes)
 - Q: what is written while it asks for a permission, or a question of several answers? → A: it takes the prompt's place: Escape first, then the text. Until now its Enter could say yes (assumed; from the work reviewer)
 
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- The projects are always beside other screens in a wide window (W1483). This change makes that the default, not a rule.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Hide it with CSS, still mounted | Its rows would keep their timers and need `inert`; focus mode already unmounts it |
+| A thin strip that opens on hover | Opens by accident, and the rail is already a strip |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: which are «TAB izquierda y derecha»? → A: the two side bars, not the tabs of the panel (assumed; if wrong, W1573 stays useful and the tabs are another change)
+- Q: where is its button? → A: in the window's top bar, before «Atril», where it never moves (assumed)
+- Q: does it stay hidden? → A: yes, across screens and restarts, like the panel (assumed)
+- Q: with the left bar hidden the question goes from side to side and the conversation does not → A: one column for all, and it widens with each bar hidden, up to a line one can still read (assumed), from the person's «si se esconde la barra izquierda las preguntas salen full wih pero el chat no»
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6366,9 +6399,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Focus mode (focus-mode, 10 nov 2026)
 
-- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
+- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them, the sidebar unless the person has it hidden (W1573); the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
   Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
-  Proof: src/renderer/chat.test.ts focus mode keeps the chat
 - **W78** While the setting «Respetar el modo foco» is on, focus mode is on and the Atril window is focused (`isFocused()` at that moment; minimised, hidden or on another Space is not focused), main shall show no Mac notification of any type, keeping the notice in Avisos, and that notice shall not reach the Mac later; while the setting is off, focus mode shall not quiet anything. One test holds the eight combinations of setting on/off, focus on/off and window focused/not, through `route()`, for an `ask`, a `stopped` and a `ci`.
   Proof: src/main/focus.test.ts focus quiets every type only in front
 - **W79** While focus is on, the window shall show «{name} te necesita», named as W1451 says, (plus «+{n}») for every needs-you
@@ -6624,7 +6656,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts terminal opens only a known folder, quoted
 - **W135** When a close is refused, the workspace row shall show it as a problem whose title is main's sentence, with «{branch} sigue en la lista.» under it, the button «Abrir en Terminal» or «Quitar de la lista igualmente» by its `fix`, the detail folded, and a «Cerrar aviso» button that hides it.
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
-- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
+- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click. When that question is answered or cancelled, the window shall go on as it was: only the question leaves (PR #96, landed without its sentence).
   Proof: src/renderer/closework.test.ts closing a live agent asks first
 ### Model and effort (model-pick, 11 nov 2026)
 
@@ -7745,7 +7777,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/rows.test.ts a row that needs you says since when
 - **W1427** When the window asks main for a work's step, main shall answer it and send every later change of it, whichever other works are asked for or selected after, until that work is closed or forgotten.
   Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
-- **W1426** The sidebar shall show under the Jira line the projects with no section title or introductory sentence around them, and at its foot, always on screen, «Open project» and «New task».
+- **W1426** The sidebar shall show under the Jira line the projects with no section title or introductory sentence around them, and at its foot, on screen while the sidebar is, «Open project» and «New task».
   Proof: src/renderer/rows.test.ts the projects start at once and the foot stays
 ### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
 
@@ -7824,7 +7856,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts a long list can be filtered
 - **W1460** When the panel button is pressed at 1240 px or more, or in focus mode at that width, the Libretto panel shall leave the grid and the tab order and the centre take its room, or come back, remembered as any folded section (W28, id `panel`); ⌘J shall land on the panel's first tab. Ceiling: one test holds a case per clause; the room is measured in the real window.
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
-- **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; asked while the sidebar is away, it shall show when it is back.
+- **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; a hidden sidebar shall come back for it (W1574).
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
 - **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
   Proof: src/renderer/projects.test.ts the close button never moves a row
@@ -7867,7 +7899,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1482** The rail shall be 52 px wide and draw each screen as an icon whose button keeps the screen's name as its accessible name and as its `title`.
   Proof: src/renderer/look.test.ts the rail shows icons that keep their names
-- **W1483** While the window is at least 1240 px wide and a screen other than Trabajo is open, the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses.
+- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo is open and the sidebar is not
+  hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the
+  person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the
+  hidden case is W1573's.
   Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
 - **W1491** While the sidebar is beside Ajustes, it shall show every list of repos Ajustes shows, so one added or removed there is added or removed beside it.
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
@@ -8085,3 +8120,23 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1572** When a text is composed (W204), or written in the Mac's notice (N3), for a workspace whose wait is an unanswered question with options, main shall never write it over the options: for one that is not multiSelect, the notice's text shall go as its answer (W642) and the composed one be refused with «Contesta antes a su pregunta.»; for a multiSelect one, and for a permission, main shall press Escape, wait until the pane changes and write it then, or write nothing and answer «La respuesta no llegó al agente: su pregunta sigue en pantalla.» if it does not in 2 s. Over a permission the box shall say «O dile qué hacer en su lugar…  ⌘↩ envía». Ceiling: one test holds a case per clause; Claude Code closing its prompt with Escape and taking the text after is untested with a real one.
   Proof: src/main/status-free-text.test.ts a message never lands on a question's options
   Proof: src/main/status-free-text.test.ts a message takes the place of a permission and of a question of several answers
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- **W1573** The window's top bar shall hold, before «Atril», a button «Sidebar» with `aria-expanded` saying whether the
+  sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall
+  hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts;
+  pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on
+  (W77), on a screen other than Trabajo below 1240 px (W1484), with the tutorial open or with a list of works that cannot be read (W148), the button shall be
+  disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as
+  the class and its CSS rules, and by eye in the app.
+  Proof: src/renderer/foldside.test.ts the sidebar hides and stays hidden
+- **W1575** The conversation, the box to write and what is shown between them shall share one column, 720 px wide at most,
+  880 px with one bar hidden and 1040 px with both.
+  Proof: src/renderer/foldside.test.ts the conversation takes the room of a hidden bar
+- **W1574** While the sidebar is hidden, when the person goes to it (⌘L) where W1573's button is on, presses «está listo» of a
+  cloned project (W1549), or asks from outside its row to close a work (W1500), the window shall bring it back and keep it, a close leaving
+  focus mode too, for its question to be seen; a clone that ends on its own shall not. While the tutorial is open, or the list of works cannot be read (W148), which is told there, the sidebar shall be on screen where focus mode and the
+  width allow it, without changing the choice. One test holds a case per clause.
+  Proof: src/renderer/foldside.test.ts what needs the sidebar brings it back
+  Proof: src/renderer/openproject.test.tsx a clone goes on in the background

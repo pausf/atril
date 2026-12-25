@@ -201,6 +201,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | `CmdOrCtrl+Alt+Left` | Atrás | leaves focus mode back to the previous work |
 | `CmdOrCtrl+K` | Buscar… | opens the command palette |
 | `CmdOrCtrl+L` | Ir a la barra lateral | moves keyboard focus to the sidebar |
+| `CmdOrCtrl+B` | Mostrar u ocultar la barra lateral | as the button before «Atril» (`.side-toggle`, «Barra lateral»); remembered; `.body.no-side` while hidden |
 | `CmdOrCtrl+J` | Ir al panel de Libretto | shows the panel if it is hidden and focuses it; the panel button hides it at any width |
 | `CmdOrCtrl+<n>` (n = 1…9) | Trabajo {n} | selects the n-th work (disabled past the work count) |
 

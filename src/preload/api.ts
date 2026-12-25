@@ -1405,6 +1405,7 @@ export type MenuAction =
   | { kind: 'select'; index: number }
   | { kind: 'tutorial' }
   | { kind: 'palette' }
+  | { kind: 'sidebar' }
   | { kind: 'focusMode' }
   | { kind: 'back' }
   | { kind: 'overview' }
