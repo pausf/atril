@@ -94,6 +94,16 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --face-blue: #3b82e0;
+  --face-orange: #d9741a;
+  --face-green: #1f9d63;
+  --face-pink: #d646a5;
+  --face-violet: #8b5cf6;
+  --face-red: #e0483f;
+  --face-teal: #16958a;
+  --face-brown: #8b5e3c;
+  --face-asleep: #8a8d94;
+  --face-eye: #fff;
   /* The ring of light of a working agent. */
   --glow-1: #4aa8ff;
   --glow-2: #8b6cff;
