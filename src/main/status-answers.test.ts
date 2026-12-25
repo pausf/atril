@@ -93,7 +93,7 @@ describe('answers', () => {
     const { run, sent } = await spied()
 
     // A pane that takes no keys: nothing on screen moves and the hook stays put, so the answer did not arrive.
-    const deaf = await open(['sh', '-c', 'stty -echo; sleep 300'], 'feat/deaf')
+    const deaf = await open(['sh', '-c', 'stty -echo; exec sleep 300'], 'feat/deaf')
     await until(() => tmuxOut(sock, 'display', '-p', '-t', deaf.paneId, '#{pane_current_command}'), (c) => c.trim() === 'sleep')
     wait(deaf.session, perm)
     expect(await answerLanded(deaf.id, { allow: true }, run, fast)).toEqual({ error: 'La respuesta no llegó al agente: su pregunta sigue en pantalla.' })
@@ -164,7 +164,7 @@ describe('answers', () => {
     // W462: the pane takes no keys, so nothing moved and the prompt is still there.
     const { answerLanded, agentState, waitOf } = await import('./status')
     const { run } = await spied()
-    const deaf = await open(['sh', '-c', 'stty -echo; sleep 300'], 'feat/ans-deaf')
+    const deaf = await open(['sh', '-c', 'stty -echo; exec sleep 300'], 'feat/ans-deaf')
     await until(() => tmuxOut(sock, 'display', '-p', '-t', deaf.paneId, '#{pane_current_command}'), (c) => c.trim() === 'sleep')
     wait(deaf.session, { at: 20, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } })
     expect(await answerLanded(deaf.id, { allow: true }, run, FAST)).toEqual({ error: 'La respuesta no llegó al agente: su pregunta sigue en pantalla.' })
@@ -403,7 +403,7 @@ describe('answers', () => {
       const notify = vi.fn()
       const status = createStatus({ onChange: () => {}, notify })
       // W620: the idle reminder (the third message) leaves no activity line, so wait on the state file every message writes.
-      const written = await until(async () => existsSync(join(home, 'state', `${ws.session}.json`)), (w) => w, 10_000)
+      const written = await until(async () => existsSync(join(home, 'state', `${ws.session}.json`)), (w) => w)
       expect(written).toBe(true)
       await status.refresh()
       const shown = [

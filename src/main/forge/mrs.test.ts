@@ -3,6 +3,7 @@ import type { MrItem } from '../../preload/api'
 import { createSecretStore, type Encryptor } from '../credentials/store'
 import { cleanTmp, tmp } from '../test-helpers'
 import { ciGithub, ciGitlab, listMrs, networkText, statusText } from './mrs'
+import { turn } from '../../../test/wait'
 
 const TOKEN = 'ghp_super-secret-forge-token'
 const GL = 'https://git.example.com'
@@ -294,7 +295,7 @@ describe('mr lists', () => {
         peak[detail] = Math.max(peak[detail] ?? 0, inFlight[detail]!)
       }
       try {
-        await new Promise((r) => setTimeout(r, 1))
+        await turn()
         return await base(input, init)
       } finally {
         if (detail) inFlight[detail]!--

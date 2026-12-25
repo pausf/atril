@@ -12,6 +12,7 @@ import { agentSpy, cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from 
 import { updateClaudeConfig, withTrust } from './trust'
 import { start } from './jira/start'
 import { openWorktree, removeWorkspace } from './workspaces'
+import { until } from '../../test/wait'
 
 describe('agentArgv', () => {
   it('the flow prompt is the last argument, after every flag', () => {
@@ -282,8 +283,7 @@ describe('automatic mode', () => {
       argv: ['sh', '-c', `${steps.join('; ')}; touch '${join(dir, 'done')}'; sleep 300`]
     })
     if (!('workspace' in r)) throw new Error(r.error)
-    const end = Date.now() + 15000
-    while (!existsSync(join(dir, 'done')) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 25))
+    await until(() => existsSync(join(dir, 'done')))
     return cases.map((_, i) => readFileSync(join(dir, `out-${i}`), 'utf8'))
   }
 
