@@ -1,41 +1,43 @@
-import { open, readFile, stat, type FileHandle } from 'node:fs/promises'
+import { open, type FileHandle } from 'node:fs/promises'
 import type { IpcMain, IpcMainEvent } from 'electron'
 import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
-import { transcriptsFile } from './cost'
 import { readNew } from './jsonl'
 import { toolArg } from './subagent-log'
-import { sessionName } from './tmux'
+import { serveMedia } from './media'
+import { LONGEST, list, newest, obj, picturesOf, type Obj, type Picture } from './transcript'
 
 const PAGE = 60
 const BLOCK = 256 * 1024
 /** The longest line, and the longest `did`, read whole. */
 const HELD = 4 * 1024 * 1024
+/** The same with the lines that carry a picture: five captures are past `HELD`, and a page of five messages is no page. */
+const PICTURED = 32 * 1024 * 1024
 const MAX_ARG = 200
-const MAX_FAILED = 500
+/** Results kept from page to page for tools further back. */
+const MAX_ORPHANS = 500
 
 type Part =
-  | { kind: 'person'; text: string; asked?: string; queued?: true }
+  | { kind: 'person'; text: string; asked?: string; queued?: true; shots?: number[]; /** Tells its pictures apart from others'. */ print?: string }
   | { kind: 'agent'; text: string }
   | { kind: 'use'; tool: string; name: string; arg: string }
   | { kind: 'failed'; tool: string }
+  | { kind: 'shot'; tool: string; n: number }
   | { kind: 'cut' }
 /** What one line of the transcript gives; `from` is its byte offset. */
 interface Entry {
   from: number
+  ino: number
   id: string
   at: string
   parts: Part[]
 }
-type Obj = Record<string, unknown>
-
-const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {})
-const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
 
 /** Lines Claude Code writes as the person's that nobody typed. */
 const NOT_SAID = /^\s*(\[Request interrupted by user|<(task-notification|local-command|bash-|command-))/
 const tag = (text: string, name: string): string => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]!.trim() ?? ''
 
-function person(text: string): Part[] {
+type Person = Extract<Part, { kind: 'person' }>
+function person(text: string): Person[] {
   if (/^\s*<command-(name|message)>/.test(text)) {
     const command = tag(text, 'command-name')
     if (command) return [{ kind: 'person', text: `${command} ${tag(text, 'command-args')}`.trim() }]
@@ -45,14 +47,23 @@ function person(text: string): Part[] {
 
 const byPerson = (origin: unknown): boolean => origin === undefined || origin === null || obj(origin)['kind'] === 'human'
 
+/** What the person sent: its text, with the pictures pasted in it. */
+function sent(blocks: Obj[], pictures: Picture[]): Person[] {
+  const text = blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
+  const shots = pictures.flatMap((p, n) => (p.tool === undefined ? [n] : []))
+  const said = person(text)
+  return shots.length ? [{ ...(said[0] ?? { kind: 'person', text: '' }), shots, print: pictures.map((p) => p.data.length + p.data.slice(-64)).join() }] : said
+}
+
 function userParts(line: Obj): Part[] {
   const content = obj(line['message'])['content']
   if (typeof content === 'string') return byPerson(line['origin']) ? person(content) : []
   const blocks = list(content)
   const failed = blocks.flatMap((b): Part[] => (b['type'] === 'tool_result' && b['is_error'] === true && typeof b['tool_use_id'] === 'string' ? [{ kind: 'failed', tool: b['tool_use_id'] }] : []))
   const answers = Object.entries(obj(obj(line['toolUseResult'])['answers'])).flatMap(([asked, a]): Part[] => (typeof a === 'string' && a.trim() ? [{ kind: 'person', text: a, asked }] : []))
-  const text = blocks.flatMap((b) => (b['type'] === 'text' && typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
-  return [...failed, ...answers, ...(byPerson(line['origin']) ? person(text) : [])]
+  const pictures = picturesOf(line)
+  const shown = pictures.flatMap((p, n): Part[] => (p.tool === undefined ? [] : [{ kind: 'shot', tool: p.tool, n }]))
+  return [...failed, ...shown, ...answers, ...(byPerson(line['origin']) ? sent(blocks, pictures) : [])]
 }
 
 function agentParts(line: Obj): Part[] {
@@ -72,8 +83,9 @@ function partsOf(line: Obj): Part[] {
   if (line['type'] !== 'attachment') return []
   // What was sent while the agent was busy is written here, and only sometimes as a `user` line too.
   const a = obj(line['attachment'])
-  if (a['type'] !== 'queued_command' || a['isMeta'] === true || obj(a['origin'])['kind'] !== 'human' || typeof a['prompt'] !== 'string') return []
-  return person(a['prompt']).map((p) => ({ ...p, queued: true }) as Part)
+  if (a['type'] !== 'queued_command' || a['isMeta'] === true || obj(a['origin'])['kind'] !== 'human') return []
+  const said = typeof a['prompt'] === 'string' ? person(a['prompt']) : sent(list(a['prompt']), picturesOf(line))
+  return said.map((p) => ({ ...p, queued: true }))
 }
 
 interface Placed {
@@ -82,14 +94,32 @@ interface Placed {
   to: number
 }
 
-function messagesOf(entries: Entry[], failed: Set<string>): { placed: Placed[]; orphans: string[] } {
+/** What results say of tools: which failed, and the pictures each gave. */
+interface Results {
+  failed: string[]
+  shots: Record<string, string[]>
+}
+const NOTHING: Results = { failed: [], shots: {} }
+
+const said = (p: Person): string => p.text + (p.print ?? '')
+/** By their place in the file, whatever page each result came in. */
+const inOrder = (a: string, b: string): number => {
+  const [, from = 0, n = 0] = a.split(':').map(Number)
+  const [, from2 = 0, n2 = 0] = b.split(':').map(Number)
+  return from - from2 || n - n2
+}
+
+function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orphans: Results } {
   const placed: Placed[] = []
-  const steps = new Map<string, ChatStep>()
-  const bad = new Set(failed)
+  const steps = new Map<string, { step: ChatStep; of: ChatMessage & { kind: 'did' } }>()
+  const bad = new Set(older.failed)
+  const shots = new Map(Object.entries(older.shots))
   let queued: string | null = null
   for (const e of entries) {
     e.parts.forEach((p, i) => {
+      const ref = (n: number): string => `${e.ino}:${e.from}:${n}`
       if (p.kind === 'failed') return void bad.add(p.tool)
+      if (p.kind === 'shot') return void shots.set(p.tool, [...(shots.get(p.tool) ?? []), ref(p.n)])
       const last = placed.at(-1)
       const echo = queued
       queued = null
@@ -97,30 +127,33 @@ function messagesOf(entries: Entry[], failed: Set<string>): { placed: Placed[]; 
       const add = (message: ChatMessage): void => void placed.push({ message, from: e.from, to: e.from })
       if (p.kind === 'use') {
         const step = { name: p.name, arg: p.arg, failed: false }
-        steps.set(p.tool, step)
-        if (last?.message.kind === 'did') {
-          last.message.steps.push(step)
-          last.to = e.from
-        } else add({ ...base, kind: 'did', steps: [step] })
+        const did = last?.message.kind === 'did' ? last.message : { ...base, kind: 'did' as const, steps: [] }
+        did.steps.push(step)
+        steps.set(p.tool, { step, of: did })
+        if (last?.message === did) last.to = e.from
+        else add(did)
       } else if (p.kind === 'person') {
-        if (p.queued) queued = p.text
-        if (last && echo === p.text && !p.queued) last.to = e.from
-        else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }) })
+        if (p.queued) queued = said(p)
+        if (last && echo === said(p) && !p.queued) last.to = e.from
+        else add({ ...base, kind: 'person', text: p.text, ...(p.asked !== undefined && { asked: p.asked }), ...(p.shots && { shots: p.shots.map(ref) }) })
       } else add(p.kind === 'agent' ? { ...base, kind: 'agent', text: p.text } : { ...base, kind: 'cut' })
     })
   }
   for (const id of bad) {
-    const step = steps.get(id)
-    if (step) step.failed = true
+    const it = steps.get(id)
+    if (it) it.step.failed = true
   }
-  return { placed, orphans: [...bad].filter((id) => !steps.has(id)) }
+  for (const [id, refs] of shots) {
+    const it = steps.get(id)
+    if (it) it.of.shots = [...(it.of.shots ?? []), ...refs].sort(inOrder)
+  }
+  const left = [...shots].filter(([id]) => !steps.has(id))
+  return { placed, orphans: { failed: [...bad].filter((id) => !steps.has(id)).slice(0, MAX_ORPHANS), shots: Object.fromEntries(left.slice(0, MAX_ORPHANS)) } }
 }
 
-interface Cursor {
+interface Cursor extends Results {
   ino: number
   at: number
-  /** Failed results already read whose tool is older. */
-  failed: string[]
 }
 
 function cursorOf(raw: string, ino: number, size: number): Cursor | null {
@@ -128,7 +161,8 @@ function cursorOf(raw: string, ino: number, size: number): Cursor | null {
     const c = obj(JSON.parse(raw))
     const at = c['at'] as number
     if (c['ino'] !== ino || !Number.isInteger(at) || at < 0 || at > size) return null
-    return { ino, at, failed: Array.isArray(c['failed']) ? c['failed'].filter((f) => typeof f === 'string') : [] }
+    const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [])
+    return { ino, at, failed: texts(c['failed']), shots: Object.fromEntries(Object.entries(obj(c['shots'])).map(([tool, refs]) => [tool, texts(refs)])) }
   } catch {
     return null
   }
@@ -150,7 +184,7 @@ async function backwards(fh: FileHandle, end: number, each: (lines: { text: stri
     // The last byte ends the last line; a line starts after any other break.
     const first = from === 0 ? 0 : whole.indexOf(10) + 1
     if (first === whole.length) {
-      skip = whole.length > HELD
+      skip = whole.length > LONGEST
       tail = skip ? Buffer.alloc(0) : whole
       continue
     }
@@ -166,10 +200,12 @@ async function backwards(fh: FileHandle, end: number, each: (lines: { text: stri
 }
 
 /** The lines that say something, as entries, and whether any line was a transcript's. */
-function entriesOf(block: { text: string; from: number }[]): { entries: Entry[]; known: boolean } {
+function entriesOf(block: { text: string; from: number }[], ino: number): { entries: Entry[]; known: boolean; pictures: number } {
   const entries: Entry[] = []
   let known = false
+  let pictures = 0
   for (const { text, from } of block) {
+    if (text.length > LONGEST) continue
     let line: Obj
     try {
       line = obj(JSON.parse(text))
@@ -178,9 +214,10 @@ function entriesOf(block: { text: string; from: number }[]): { entries: Entry[];
     }
     if (typeof line['type'] === 'string') known = true
     const parts = partsOf(line)
-    if (parts.length) entries.push({ from, id: typeof line['uuid'] === 'string' ? line['uuid'] : `@${from}`, at: typeof line['timestamp'] === 'string' ? line['timestamp'] : '', parts })
+    if (parts.some((p) => p.kind === 'shot' || (p.kind === 'person' && p.shots))) pictures += text.length
+    if (parts.length) entries.push({ from, ino, id: typeof line['uuid'] === 'string' ? line['uuid'] : `@${from}`, at: typeof line['timestamp'] === 'string' ? line['timestamp'] : '', parts })
   }
-  return { entries, known }
+  return { entries, known, pictures }
 }
 
 /** Where message `i`, or the first one after it that shares no line with the one before, starts. */
@@ -205,51 +242,38 @@ async function readPage(file: string, raw?: string): Promise<Read> {
     // What was before a place in another file is not in this one; following it brings the new page.
     if (raw && !cursor) return { page: EMPTY, entries: [], next: size, ino }
     const end = cursor?.at ?? size
-    const failed = new Set(cursor?.failed)
+    const older = cursor ?? NOTHING
     let entries: Entry[] = []
     let start: number | null = null
     let next: number | null = null
     let known = false
+    let pictures = 0
     await backwards(fh, end, (block) => {
       const last = block.at(-1)!
       next ??= last.from + Buffer.byteLength(last.text) + 1
-      const older = entriesOf(block)
-      known ||= older.known
-      entries = [...older.entries, ...entries]
-      const { placed } = messagesOf(entries, failed)
+      const read = entriesOf(block, ino)
+      known ||= read.known
+      pictures += read.pictures
+      entries = [...read.entries, ...entries]
+      const { placed } = messagesOf(entries, older)
       const [one] = placed
-      if (!one || (placed.length <= PAGE && end - block[0]!.from <= HELD)) return false
+      const far = end - block[0]!.from
+      if (!one || (placed.length <= PAGE && far <= PICTURED && far - pictures <= HELD)) return false
       // The oldest message may go on further back: it is left for the older page, unless it is all there is.
       start = boundary(placed, Math.max(1, placed.length - PAGE)) ?? (one.to - one.from > HELD ? one.from : null)
       return start !== null
     })
     const from: number = start ?? 0
     entries = entries.filter((e) => e.from >= from)
-    const { placed, orphans } = messagesOf(entries, failed)
+    const { placed, orphans } = messagesOf(entries, older)
     const page: ChatPage =
       next !== null && !known && !cursor
         ? { unreadable: 'no known line' }
-        : { messages: placed.map((p) => p.message), more: from > 0, cursor: JSON.stringify({ ino, at: from, failed: orphans.slice(0, MAX_FAILED) } satisfies Cursor) }
+        : { messages: placed.map((p) => p.message), more: from > 0, cursor: JSON.stringify({ ino, at: from, ...orphans } satisfies Cursor) }
     return { page, entries, next: next ?? 0, ino }
   } finally {
     await fh.close()
   }
-}
-
-/** W1462: a session gone back to is not listed again, so the newest is the one written last, not the last line. */
-async function newest(id: string): Promise<{ file: string; ino: number } | { missing: string } | null> {
-  const raw = await readFile(transcriptsFile(sessionName(id)), 'utf8').catch(() => '')
-  let best: { file: string; ino: number; at: number } | null = null
-  let missing: string | null = null
-  for (const file of raw.split('\n').filter((p) => p.endsWith('.jsonl'))) {
-    try {
-      const { mtimeMs: at, ino } = await stat(file)
-      if (!best || at >= best.at) best = { file, ino, at }
-    } catch (e) {
-      missing = String(e)
-    }
-  }
-  return best ?? (missing === null ? null : { missing })
 }
 
 const EMPTY: ChatPage = { messages: [], more: false, cursor: '' }
@@ -307,8 +331,8 @@ export function followChat(id: string, emit: (news: ChatNews) => void, every = P
       return line
     })
     on.next = more.next
-    on.entries.push(...entriesOf(lines).entries)
-    const { placed } = messagesOf(on.entries, new Set())
+    on.entries.push(...entriesOf(lines, on.ino).entries)
+    const { placed } = messagesOf(on.entries, NOTHING)
     const news = placed.map((p) => p.message).filter((m) => on!.sent.get(m.id) !== mark(m))
     for (const m of news) on.sent.set(m.id, mark(m))
     if (placed.length > KEPT * 2) {
@@ -359,6 +383,7 @@ export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (ur
     if (typeof id === 'string') stops.set(sender.id, followChat(id, (news) => sender.isDestroyed() || sender.send('atril:chat:news', id, news)))
   })
   ipc.handle('atril:chat:page', (_e, id: unknown, cursor: unknown) => chatPage(String(id), String(cursor)))
+  serveMedia(ipc)
   ipc.handle('atril:chat:open', async (_e, url: unknown) => {
     const web = webAddress(url)
     if (web) await openExternal(web)

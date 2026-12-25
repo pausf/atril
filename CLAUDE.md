@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`see-code` (W1493): the code beside the chat
+`chat-media` (W1504): pictures in the chat
 
 ## Next
 

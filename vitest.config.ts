@@ -7,6 +7,7 @@ export const SLOW = [
   'evals/run.test.ts',
   'scripts/build-libretto-bin.test.ts',
   'src/main/code.test.ts',
+  'src/main/media.test.ts',
   'scripts/cdp-record.test.ts',
   'scripts/check.test.ts',
   'scripts/land.test.ts',

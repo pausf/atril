@@ -108,6 +108,8 @@ export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, to
   let exited = null
   child.on('exit', (code) => (exited = code ?? 'a signal'))
   let page = null
+  // 300 MB each: what a drive wants to keep it copies out before `stop()`. Atril may still be writing as it goes.
+  const clean = () => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   const stop = async () => {
     await page?.context().browser()?.close().catch(() => undefined)
     try {
@@ -117,14 +119,20 @@ export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, to
     }
     exec('pkill', ['-f', `${root}/node_modules`])
     exec('tmux', ['-L', socket, 'kill-server'])
+    clean()
   }
   const until = Date.now() + timeoutMs
   let last
   while (!page) {
-    if (exited !== null) throw new Error(`dev Atril exited with code ${exited} before a page answered:\n${tail(log)}`)
+    if (exited !== null) {
+      const said = tail(log)
+      clean()
+      throw new Error(`dev Atril exited with code ${exited} before a page answered:\n${said}`)
+    }
     if (Date.now() > until) {
+      const said = tail(log)
       await stop()
-      throw new Error(`no page carried this launch's token after ${timeoutMs} ms: ${last?.message ?? ''}\n${tail(log)}`)
+      throw new Error(`no page carried this launch's token after ${timeoutMs} ms: ${last?.message ?? ''}\n${said}`)
     }
     try {
       page = await attach(port, token)
