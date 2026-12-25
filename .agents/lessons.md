@@ -1786,3 +1786,7 @@ Check: src/renderer/inbox/projects.test.tsx «the filters show the tasks of one 
 Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
