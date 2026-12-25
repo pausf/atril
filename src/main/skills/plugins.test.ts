@@ -153,6 +153,11 @@ describe('plugins', () => {
     expect(await b.plugins.action({ ...req, action: 'update' })).toMatchObject({ list: expect.anything() })
   })
 
+  it('a catalog that fails says why', async () => {
+    const { plugins } = setup(() => ({ code: 127, stdout: '', stderr: '' }))
+    expect(await plugins.catalog()).toEqual({ error: 'No encuentro Claude Code en este Mac.', code: 'missing' })
+  })
+
   it('doing it in terminal runs the same command visibly', async () => {
     const { plugins, calls, repo } = setup(() => ({ code: 0, stdout: '', stderr: '' }))
     const req = { action: 'update', plugin: 'a@mk', scope: 'user' } as const
@@ -191,7 +196,12 @@ describe('plugins', () => {
       { name: 'mapa', source: './p/solo', commands: { ir: { content: 'x' } } },
       { name: 'roto', source: './p/roto' },
       { name: 'ya', source: './p/solo' },
-      'basura' as never
+      { name: 'raiz', source: './', author: 7 },
+      { name: 'sola', source: './p/sola', skills: ['./una'], author: '' },
+      { name: 'lista', source: './p/lista' },
+      { name: 'espacio', source: './p/espacio' },
+      'basura' as never,
+      null as never
     ]
     for (const n of ['hooks', 'bin', 'monitors']) entries.push({ name: n, source: `./p/${n}` })
     for (const n of ['mcp', 'lsp', 'ajustes', 'hondo']) entries.push({ name: n, source: `./p/${n}` })
@@ -202,6 +212,12 @@ describe('plugins', () => {
     put('p/suyo/.claude-plugin/plugin.json', { commands: ['./extra/'] })
     put('p/suyo/extra/a.md')
     put('p/tapado/skills/a/SKILL.md', '---\nname: a\nhooks:\n  Stop: []\n---\n')
+    // A line that only ends like one with hooks is not one; a space before the colon is.
+    put('p/sola/una/SKILL.md', '---\nname: una\nwebhooks: no\n---\n')
+    put('p/lista/.claude-plugin/plugin.json', '[]')
+    put('p/espacio/agents/a.md', '---\nhooks : {}\n---\n')
+    // Skills sit one folder down, no deeper.
+    put('p/solo/skills/grupo/tres/SKILL.md')
     put('p/raro-dentro/.claude-plugin/plugin.json', { mcpServers: {} })
     put('p/roto/.claude-plugin/plugin.json', '{')
     const real = tmp()
@@ -212,7 +228,7 @@ describe('plugins', () => {
     put('p/ajustes/settings.json', '{}')
     put('p/hondo/commands/git/subir.md', '---\nhooks:\n---\n')
 
-    const names = entries.flatMap((e) => (typeof e === 'object' ? [e['name'] as string] : []))
+    const names = entries.flatMap((e) => (typeof e === 'object' && e ? [e['name'] as string] : []))
     const reply = { installed: [{ pluginId: 'ya@mk', scope: 'user' }], available: [...names, 'nadie'].map((n) => ({ pluginId: `${n}@mk` })) }
     const { plugins } = setup(() => ok(reply))
     const known = (json: unknown): void => put('plugins/known_marketplaces.json', json as object, process.env['ATRIL_CLAUDE_DIR'])
@@ -233,8 +249,11 @@ describe('plugins', () => {
     expect(got['hondo']!.brings).toEqual(says(0, 1, 0, true))
     expect(got['raro']!.brings).toEqual(says(2, 1, 0, true))
     expect(got['tapado']!.brings).toEqual(says(1, 0, 0, true))
+    expect(got['raiz']).toEqual({ brings: says(0, 0, 0, false), by: undefined, page: undefined })
+    expect(got['sola']).toEqual({ brings: says(1, 0, 0, false), by: undefined, page: undefined })
+    expect(got['espacio']!.brings).toEqual(says(0, 0, 1, true))
     // Unknown rather than guessed.
-    for (const n of ['fuera', 'enlace', 'no-esta', 'sale', 'mapa', 'roto', 'remoto', 'nadie', 'ya']) expect([n, got[n]!.brings]).toEqual([n, undefined])
+    for (const n of ['lista', 'fuera', 'enlace', 'no-esta', 'sale', 'mapa', 'roto', 'remoto', 'nadie', 'ya']) expect([n, got[n]!.brings]).toEqual([n, undefined])
     expect(got['remoto']!.page).toBe('https://acme.dev/remoto')
 
     // Nothing unreadable fails the catalog.
@@ -247,6 +266,8 @@ describe('plugins', () => {
     expect((await read())['solo']!.brings).toBeUndefined()
     // A marketplace with its own root for sources: the folder is not guessed.
     put('.claude-plugin/marketplace.json', { metadata: { pluginRoot: './otra' }, plugins: entries })
-    expect((await read())['solo']!.brings).toBeUndefined()
+    expect((await read())['solo']).toEqual({ brings: undefined, by: 'Ana', page: 'https://acme.dev/solo' })
+    put('.claude-plugin/marketplace.json', { metadata: { description: 'd' }, plugins: entries })
+    expect((await read())['solo']!.brings).toEqual(says(2, 1, 0, false))
   })
 })

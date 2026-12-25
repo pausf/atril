@@ -73,7 +73,8 @@ export function SkillDetail({
   /** K49: `undo` when there is a way back. */
   onTrashed: (r: SkillTrashed, repoId: string | undefined) => void
   /** K50 */
-  onCopied: (r: SkillCopied, repoId: string | undefined) => void
+  /** `here`: the detail that asked is still the one on screen. */
+  onCopied: (r: SkillCopied, repoId: string | undefined, here: boolean) => void
   /** K25: a skill just created opens straight in «Editar». */
   autoEdit?: boolean
 }) {
@@ -187,7 +188,7 @@ export function SkillDetail({
       void act(
         t('I could not make the copy.'),
         () => window.atril.skills.copy({ path: item.path, repoId }),
-        (r) => onCopied(r, repoId)
+        (r) => onCopied(r, repoId, live.current)
       )
     })
   const closeBtn = useRef<HTMLButtonElement>(null)
@@ -203,7 +204,7 @@ export function SkillDetail({
   }, [onClose, deleting])
   const keep = (): void => {
     setDeleting(false)
-    deleteBtn.current?.focus()
+    deleteBtn.current!.focus()
   }
   const yes = (b: boolean): string => (b ? t('yes') : t('no'))
   const fields: [string, string | undefined][] = [
@@ -274,7 +275,7 @@ export function SkillDetail({
             {t('Delete')}
           </button>
         )}
-        {saved && !edit && <span role="status">{t('Saved.')}</span>}
+        {saved && <span role="status">{t('Saved.')}</span>}
       </div>
       {deleting && (
         <div className="skd-ask" role="alert">
