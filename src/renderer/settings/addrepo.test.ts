@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AddRepoResult, RepoView } from '../../preload/api'
 import { mockApi } from '../mockApi'
 import { AddRepo } from './AddRepo'
+import { turn } from '../../../test/wait'
 
 afterEach(cleanup)
 
@@ -113,7 +114,7 @@ describe('adding a repo', () => {
       expect(addPath).toHaveBeenLastCalledWith('/ab')
       if (late === 'answers') old.ok({ repo: repo('a'), path: '/a' })
       else old.no(new Error('late'))
-      await new Promise((r) => setTimeout(r, 20))
+      await act(turn)
       expect(onAdded).not.toHaveBeenCalled()
       expect(screen.queryByRole('alert')).toBeNull()
     }
