@@ -1,21 +1,24 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { useT } from '../ui'
+import { useCallback, useEffect, useState } from 'react'
+import { useT, useUi } from '../ui'
 import { Repos } from './Repos'
 import { Fallos } from '../crash/Fallos'
 import { Diagnostico } from './Diagnostico'
 import { Appearance } from '../components/Appearance'
+import { Icon, type IconName } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
-import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
+import { Language } from './Language'
+import { Notifications } from './Notifications'
+import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type OnSaved } from './Connection'
 import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus, RepoView } from '../../preload/api'
 import { rejection } from '../components/Problem'
 
 type Phase = 'idle' | 'checking'
 
 export type ConnectionId = 'jira' | 'github' | 'gitlab'
-/** `n` changes each time the palette asks for a row, so asking again reopens a folded one. */
+/** A connection's row or a whole section; `n` changes each time it is asked for, so asking again reopens a folded one. */
 export interface Reveal {
-  card: ConnectionId
+  card: ConnectionId | SectionId
   n: number
 }
 
@@ -106,7 +109,7 @@ function BoardField({ board, onPicked }: { board?: JiraBoard; onPicked: () => Pr
   )
 }
 
-function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }) {
+function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: boolean; onSaved?: OnSaved }) {
   const t = useT()
   const [status, setStatus] = useState<JiraSettingsStatus | null>(null)
   const [open, setOpen] = useState(startOpen)
@@ -123,14 +126,16 @@ function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await window.atril.settings.jira.status())
+      const r = await window.atril.settings.jira.status()
+      setStatus(r)
+      onSaved?.('jira', r.saved)
     } catch (err) {
       setStatus({ saved: false })
       // W658: the sentence is ours; the rejection goes folded.
       setError(t("I couldn't read your Jira connection."))
       setDetail(rejection(err))
     }
-  }, [])
+  }, [onSaved])
 
   useEffect(() => {
     void refresh()
@@ -226,33 +231,82 @@ function JiraCard({ reveal, startOpen }: { reveal?: number; startOpen: boolean }
   )
 }
 
-export function Ajustes({ children, reveal, jiraOpen = false, onRepos }: { children?: ReactNode; onRepos?: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
+const SECTIONS = ['connections', 'repos', 'notices', 'look', 'help'] as const
+export type SectionId = (typeof SECTIONS)[number]
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'avisos', look: 'look', help: 'help' }
+const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
+
+/** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
+export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos?: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
+  const { ui } = useUi()
+  const [section, setSection] = useState<SectionId>(reveal ? sectionOf(reveal.card) : 'connections')
+  // S52: asked for again from outside, also on another section; settled before painting, so the tutorial measures it in place.
+  const [asked, setAsked] = useState(reveal?.n)
+  if (reveal && reveal.n !== asked) {
+    setAsked(reveal.n)
+    setSection(sectionOf(reveal.card))
+  }
+  const [saved, setSaved] = useState<Partial<Record<ConnectionId, boolean>>>({})
+  const [repos, setRepos] = useState<number | null>(null)
+  const [mac, setMac] = useState<{ n: number; total: number } | null>(null)
+  const onSaved = useCallback<OnSaved>((id, on) => setSaved((s) => ({ ...s, [id]: on })), [])
+  const onMac = useCallback((n: number, total: number) => setMac({ n, total }), [])
+  const listed = (r: RepoView[]): void => {
+    setRepos(r.length)
+    onRepos?.(r)
+  }
+
+  const known = Object.values(saved)
+  const theme = { light: t('Light'), dark: t('Dark'), auto: t('Auto') }
+  const language = { es: 'Español', en: 'English', system: t('System') } // i18n-ignore
+  const entries: Record<SectionId, { name: string; state: string | null }> = {
+    connections: { name: t('Connections'), state: known.length === 3 ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
+    repos: { name: t('Repos'), state: repos === null ? null : repos === 1 ? t('1 repo') : t('{n} repos', { n: repos }) },
+    notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
+    look: { name: t('Appearance and language'), state: ui && `${theme[ui.theme ?? 'auto']} · ${language[ui.language ?? 'system']}` },
+    help: { name: t('Help'), state: t('Failures and diagnostics') }
+  }
+  const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)
   return (
     <main className="tasks-screen ajustes">
-      <ScreenHeader
-        title={t('Settings')}
-        lead={
-          <>
-            {t("Your tokens are stored encrypted in your Mac's Keychain.")} <b>{t('Once saved they cannot be seen again')}</b>
-            {t(': only replace or delete. Your agents never receive them.')}
-          </>
-        }
-      />
-      <div className="ajustes-col">
-        <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
-          <h3 id="conns-h">{t('Connections')}</h3>
-          <JiraCard reveal={reveal?.card === 'jira' ? reveal.n : undefined} startOpen={jiraOpen} />
-          <ForgeCard forge="github" reveal={reveal?.card === 'github' ? reveal.n : undefined} />
-          <ForgeCard forge="gitlab" reveal={reveal?.card === 'gitlab' ? reveal.n : undefined} />
-        </section>
-        <Repos onList={onRepos} />
-        <Fallos />
-      </div>
-      <div className="ajustes-col">
-        <Appearance />
-        {children}
-        <Diagnostico />
+      <ScreenHeader title={t('Settings')} />
+      <div className="set-body">
+        <nav className="set-index" aria-label={t('Settings sections')}>
+          {SECTIONS.map((id) => (
+            <button key={id} type="button" aria-current={section === id ? 'true' : undefined} onClick={() => setSection(id)}>
+              <Icon name={ICONS[id]} size={18} />
+              <span className="set-name">{entries[id].name}</span>
+              {entries[id].state && <span className="set-state">{entries[id].state}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="set-section" hidden={section !== 'connections'}>
+          <section className="scard conns" aria-labelledby="conns-h" data-tour="connections">
+            <h3 id="conns-h">{t('Connections')}</h3>
+            <p className="hint2">
+              {t("Your tokens are stored encrypted in your Mac's Keychain.")} <b>{t('Once saved they cannot be seen again')}</b>
+              {t(': only replace or delete. Your agents never receive them.')}
+            </p>
+            <JiraCard reveal={revealed('jira')} startOpen={jiraOpen} onSaved={onSaved} />
+            <ForgeCard forge="github" reveal={revealed('github')} onSaved={onSaved} />
+            <ForgeCard forge="gitlab" reveal={revealed('gitlab')} onSaved={onSaved} />
+          </section>
+        </div>
+        <div className="set-section" hidden={section !== 'repos'}>
+          <Repos onList={listed} />
+        </div>
+        <div className="set-section" hidden={section !== 'notices'}>
+          <Notifications onMac={onMac} />
+        </div>
+        <div className="set-section" hidden={section !== 'look'}>
+          <Appearance />
+          <Language />
+        </div>
+        <div className="set-section" hidden={section !== 'help'}>
+          <Fallos />
+          <Diagnostico />
+        </div>
       </div>
     </main>
   )

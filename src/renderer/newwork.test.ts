@@ -155,7 +155,7 @@ describe('new work dialog', () => {
       if (refusal.fix === 'settings') expect(openSettings).toHaveBeenCalledTimes(settingsCalls)
       else expect(installTool).toHaveBeenLastCalledWith('git')
     }
-    const withNav = (el: ReturnType<typeof createElement>) => createElement(NavigationContext.Provider, { value: { openSettings, openWorkspace: () => undefined } }, el)
+    const withNav = (el: ReturnType<typeof createElement>) => createElement(NavigationContext.Provider, { value: { openSettings: () => undefined, openRepos: openSettings, openWorkspace: () => undefined } }, el)
     const issue: JiraIssue = { key: 'PF-1', summary: 'x', type: 'Task', status: 'To Do', statusId: '1', project: 'PF', components: [], group: 'todo' }
 
     let settingsCalls = 0

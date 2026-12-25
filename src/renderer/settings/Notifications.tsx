@@ -377,7 +377,7 @@ function When({ st, onTest, said }: { st: NotifyState; onTest: () => void; said:
 }
 
 /** S37–S46: Ajustes → Notificaciones, and «Cuándo» beside it. */
-export function Notifications() {
+export function Notifications({ onMac }: { /** S53: how many kinds go to the Mac, of how many. */ onMac?: (mac: number, all: number) => void }) {
   const t = useT()
   const { s, save, failed } = useNotifySettings()
   const [cur, setCur] = useState<NotifyType>('ask')
@@ -386,6 +386,11 @@ export function Notifications() {
   const [shot, setShot] = useState(0)
   const check = (): void => void window.atril.notify.permission().then(setPerm, () => setPerm('unknown'))
   useEffect(check, [])
+  useEffect(() => {
+    if (!s) return
+    const routes = Object.values(s.types)
+    onMac?.(routes.filter((r) => r === 'mac').length, routes.length)
+  }, [s, onMac])
   if (!s) return null
   const st: NotifyState = { s, save, cur, setCur }
   const groups = typeGroups(t, s.idleMinutes)

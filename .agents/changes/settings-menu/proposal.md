@@ -54,8 +54,8 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
   crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx one section at a time
 - **S52** When a connection is asked for from outside (the palette, or «Conectar» on a screen that needs it), Ajustes shall
-  show «Conexiones», also when it was already open on another section; when what asks is a repo's folder that is missing or is
-  not a git repo, it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
+  show «Conexiones», also when it was already open on another section; when what asks is about a repo (one to add, or whose folder is
+  missing or is not a git repo), it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
   shall be the one shown, so that the step points at the card itself. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx what is asked for from outside opens its section
 - **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of
@@ -71,7 +71,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 - **S47** (amended) Ajustes shall show the «Fallos» card (crash R6) in «Ayuda», before the diagnostics.
   Proof: src/renderer/crash/crash.test.tsx "the Fallos card asks before sending and shows the last send"
 
-- **W1024** (amended) its card's place: the last one of «Ayuda». The rest of the criterion stays as it is.
+- **W1024** (amended) its card shall be the last one of «Ayuda». The rest of the criterion stays as it is.
   Proof: src/renderer/settings/diagnostics.test.ts the card copies and says so
 
 ## Approach

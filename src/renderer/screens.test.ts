@@ -67,7 +67,7 @@ describe('one screen header', () => {
       ['QA', 'QA', [], 'Prueba en vivo lo que construye cada trabajo'],
       [/^Avisos/, 'Avisos', ['Marcar todo leído'], 'Lo que ha cambiado en tus MR'],
       ['Skills', /^Skills y comandos\d+$/, [], 'Las skills y los comandos'],
-      ['Ajustes', 'Ajustes', [], 'Tus tokens']
+      ['Ajustes', 'Ajustes', [], '']
     ]
     for (const [rail_, title, buttons, lead] of cases) {
       await user.click(within(rail).getByRole('button', { name: rail_ }))
@@ -78,7 +78,7 @@ describe('one screen header', () => {
       expect(box.querySelectorAll('h1'), String(rail_)).toHaveLength(1)
       expect(h.querySelector('h1 button'), String(rail_)).toBeNull()
       expect(actions(h), String(rail_)).toEqual(buttons)
-      expect(h.querySelector('p.lead')?.textContent, String(rail_)).toContain(lead)
+      expect(h.querySelector('p.lead')?.textContent ?? '', String(rail_)).toContain(lead)
     }
   })
 

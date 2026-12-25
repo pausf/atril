@@ -94,6 +94,7 @@ describe('damaged state files', () => {
     mockApi({ reposProblem: REPOS })
     render(createElement(App))
     await user.click(rail(/Ajustes/))
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(2)')!)
     const card = await screen.findByRole('region', { name: 'Repos' })
     const alert = await within(card).findByRole('alert')
     expect(alert.querySelector('b')!.textContent).toBe(REPOS.error)

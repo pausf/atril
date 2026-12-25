@@ -22,7 +22,7 @@ const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disa
 
 export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Props) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const dialog = useRef<HTMLDivElement>(null)
   const lastRepo = useRef<string | undefined>(undefined)
   const [repos, setRepos] = useState<RepoView[] | null>(null)
@@ -206,7 +206,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
             cant={t("I haven't created the work.")}
             fix={fixLabel(t, problem.fix)}
             busy={busy}
-            onFix={() => sharedFix(problem.fix, openSettings) || void (problem.fix === 'worktree' ? submit(true) : problem.fix === 'reveal' ? window.atril.revealState(problem.file ?? 'repos') : openTerminal())}
+            onFix={() => sharedFix(problem.fix, () => (onClose(), openRepos())) || void (problem.fix === 'worktree' ? submit(true) : problem.fix === 'reveal' ? window.atril.revealState(problem.file ?? 'repos') : openTerminal())}
             detail={problem.detail ?? ''}
           />
         )}

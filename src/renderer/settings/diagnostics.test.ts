@@ -15,7 +15,7 @@ function open(copy: () => Promise<Copy>) {
   mockApi()
   const fn = vi.fn(copy)
   window.atril.diagnostics.copy = fn
-  render(createElement(UiProvider, null, createElement(Ajustes)))
+  render(createElement(UiProvider, null, createElement(Ajustes, { reveal: { card: 'help', n: 1 } })))
   return fn
 }
 
@@ -25,7 +25,7 @@ describe('Diagnostico card', () => {
     const copy = open(() => new Promise<Copy>((resolve) => (finish = resolve)))
     const card = await screen.findByRole('region', { name: 'Diagnóstico' })
     expect(within(card).getByText(/Nunca lleva tokens, direcciones, correos ni nombres de cuenta\./)).toBeTruthy()
-    expect(card.closest('.ajustes-col')).toBe(document.querySelectorAll('.ajustes-col')[1])
+    expect([...card.closest('.set-section')!.querySelectorAll('h3')].at(-1)?.textContent).toBe('Diagnóstico')
     const button = within(card).getByRole('button', { name: 'Copiar diagnóstico' })
     expect(within(card).queryByRole('status')).toBeNull()
 

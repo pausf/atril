@@ -2172,21 +2172,77 @@ kbd {
 .ajustes > .screen-head {
   margin-bottom: 0;
 }
-.ajustes-col {
+/* S31, S51: the index beside the section chosen; in a narrow window, a row over it. */
+.set-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  justify-content: center;
+  align-items: start;
+  gap: 28px;
+}
+.set-index {
+  position: sticky;
+  top: 62px;
+  display: grid;
+  gap: 2px;
+}
+.set-index button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 11px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  text-align: left;
+}
+.set-index button:hover {
+  background: var(--chip);
+}
+.set-index button[aria-current] {
+  background: var(--chip);
+  color: var(--text);
+}
+.set-index button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.set-name {
+  color: var(--text);
+  font-weight: 500;
+}
+.set-state {
+  grid-column: 2;
+  color: var(--sub);
+  font-size: 12px;
+}
+.set-section {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
-/* S31: side by side once the window has room for two readable columns. */
-@media (min-width: 1100px) {
-  .ajustes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-    align-content: start;
+.set-section[hidden] {
+  display: none;
+}
+@media (max-width: 999px) {
+  .set-body {
+    grid-template-columns: minmax(0, 760px);
+    gap: 14px;
   }
-  .ajustes > .screen-head {
-    grid-column: 1 / -1;
+  .set-index {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+  }
+  .set-index button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .set-state {
+    display: none;
   }
 }
 .scard {
