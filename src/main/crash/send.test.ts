@@ -6,6 +6,7 @@ import { cleanTmp, tmp } from '../test-helpers'
 import { patchUi, readUi } from '../ui'
 import { buildReport, type RawCrash } from './report'
 import { createCrash } from './send'
+import { turn } from '../../../test/wait'
 
 const TOKEN = 'ghp_fakeTokenForCrashTests0001'
 const enc: Encryptor = {
@@ -212,7 +213,7 @@ describe('crash send', () => {
       expect(last.error).toBe(('Resource not accessible by personal access token ' + 'x'.repeat(300)).slice(0, 200))
       expect(sent().failed).toEqual({ [sig]: T0 })
       expect(refused.calls).toHaveLength(2)
-      await new Promise((r) => setTimeout(r, 20))
+      await turn()
       expect(rejections).toEqual([])
     } finally {
       process.off('unhandledRejection', onRejection)

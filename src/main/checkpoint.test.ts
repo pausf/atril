@@ -64,7 +64,7 @@ describe('checkpoints', () => {
     const ws = await work(['sh', '-c', [1, 2, 3].map(gate).join('; ') + '; sleep 300'])
     const fire = async (n: number): Promise<string> => {
       writeFileSync(join(home, `go${n}`), '')
-      await until(() => existsSync(join(home, `end${n}`)), Boolean, 15_000)
+      await until(() => existsSync(join(home, `end${n}`)))
       return readFileSync(join(home, `out${n}`), 'utf8')
     }
     put(ws, 'a.txt', 'staged\n')
@@ -126,10 +126,15 @@ describe('checkpoints', () => {
     const given: (number | undefined)[] = []
     const slow: Runner = async (cmd, args, opts) => {
       given.push(opts?.timeoutMs)
-      await new Promise((ok) => setTimeout(ok, 60))
+      late += 60
       return run(cmd, args, opts)
     }
+    // Each command takes 60 ms of the clock.
+    const start = Date.now()
+    let late = 0
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start + late)
     await expect(checkpoint(ws.path, slow, 2000, 100)).rejects.toThrow()
+    clock.mockRestore()
     expect(given.every((ms) => ms !== undefined && ms > 0 && ms <= 100)).toBe(true)
     expect(refs(ws)).not.toContain('2000')
   }, 60_000)
@@ -188,7 +193,9 @@ describe('checkpoints', () => {
     await back.move(ws.id, '1000')
     const first = (await back.list(ws.id)).undo
     put(ws, 'a.txt', 'by hand\n')
-    await new Promise((ok) => setTimeout(ok, 5))
+    // Each is named by its moment.
+    const then = Date.now()
+    await until(() => Date.now() > then)
     await back.move(ws.id, first)
     expect(all()).toEqual(agents)
     await back.move(ws.id, (await back.list(ws.id)).undo)
@@ -387,21 +394,29 @@ describe('checkpoints', () => {
 
   it('while the files move nobody speaks to the agent, and while someone does they do not move', async () => {
     const ws = await work()
+    const free = await open(SLEEP, 'feat/free')
+    setHook(free.session, 'done')
     const { composeAgent, whileAtRest } = await import('./status')
     let release = (): void => undefined
     const slow = whileAtRest(ws, run, () => new Promise<string>((ok) => (release = () => ok('moved'))))
     const back = await api()
     expect(await back.look(ws.id, '1000')).toEqual({ error: 'Los ficheros ya se están moviendo: espera un momento.' })
-    let sent = false
-    const words = composeAgent(ws.id, 'hola', run).then((r) => ((sent = true), r))
-    await new Promise((ok) => setTimeout(ok, 300))
-    expect(sent).toBe(false)
+    const typed: string[][] = []
+    const spy: Runner = (cmd, args, opts) => {
+      if (args.includes(ws.paneId) && args.some((x) => x === 'paste-buffer' || x === 'send-keys')) typed.push(args)
+      return run(cmd, args, opts)
+    }
+    const words = composeAgent(ws.id, 'hola', spy)
+    // The same words to another work, asked after, get there: these would be on their way too.
+    expect(await composeAgent(free.id, 'hola', run)).toEqual({ ok: true })
+    expect(typed).toEqual([])
     const BUSY = { error: 'El agente está trabajando en estos ficheros: vuelve atrás cuando pare.' }
     release()
     expect(await slow).toBe('moved')
     // Typed, or being typed: its hook has not said so yet.
     expect(await back.look(ws.id, '1000')).toEqual(BUSY)
     expect(await words).toEqual({ ok: true })
+    expect(typed.length).toBeGreaterThan(0)
     expect(await back.look(ws.id, '1000')).toEqual(BUSY)
     const later = Date.now() + 5_100
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => later)
@@ -451,7 +466,7 @@ describe('checkpoints', () => {
     turn(ws)
     expect(await (await api()).move(ws.id, '1000')).toHaveProperty('files')
     writeFileSync(join(home, 'go'), '')
-    await until(() => existsSync(join(home, 'end')), Boolean, 15_000)
+    await until(() => existsSync(join(home, 'end')))
     const [tool, one, two] = [1, 2, 3].map((k) => readFileSync(join(home, `out${k}`), 'utf8'))
     expect([tool, two]).toEqual(['', ''])
     const said = JSON.parse(one!) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } }

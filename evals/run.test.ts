@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { confirm, plan, runOnce } from './run.mjs'
+import { until } from '../test/wait'
 
 const ids = ['add-coupon', 'fix-rounding', 'add-stock-check']
 const ok = (argv: string[], isTTY = true) => {
@@ -159,8 +160,14 @@ describe('evals one attempt', () => {
     expect(r.checks.files.ok).toBe(false)
     // The child the fake claude started must be gone too.
     const pid = Number(readFileSync(files.child, 'utf8'))
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(() => process.kill(pid, 0)).toThrow(/ESRCH/)
+    const gone = (): boolean => {
+      try {
+        return !process.kill(pid, 0)
+      } catch (e) {
+        return (e as NodeJS.ErrnoException).code === 'ESRCH'
+      }
+    }
+    await until(gone)
   })
 
   it("a missing or failing claude is a scored failure, not a thrown stack", async () => {

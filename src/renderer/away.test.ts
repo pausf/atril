@@ -2,12 +2,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { cleanup, render, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AwaySummary } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { turn } from '../../test/wait'
 
 vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => createElement('div', { 'data-testid': 'term' }, id) }))
 
@@ -114,7 +115,11 @@ describe('while you were away', () => {
     // Another work with nothing new: the card of the one left goes with it.
     news = false
     await pick(user, 'PF-1')
-    await new Promise((r) => setTimeout(r, 20))
+    await act(turn)
+    expect(card()).toBeNull()
+    // Nor does the one it showed before come back with its work.
+    await pick(user, 'PF-2')
+    await act(turn)
     expect(card()).toBeNull()
   })
 
@@ -128,14 +133,17 @@ describe('while you were away', () => {
           ? new Promise((r) => {
               release = r
             })
-          : Promise.resolve(null)
+          : Promise.resolve(summary({ asked: 1 }))
     })
     render(createElement(App))
     await pick(user, 'PF-1')
     await pick(user, 'PF-2')
+    await waitFor(() => expect(card()).not.toBeNull())
+    const mine = card()!.textContent
     release(summary({ boxes: ['late'] }))
-    await new Promise((r) => setTimeout(r, 20))
-    expect(card()).toBeNull()
+    await act(turn)
+    // It does not take the place of the one on screen either.
+    expect(card()?.textContent).toBe(mine)
   })
 
   it('the card scrolls inside itself', () => {

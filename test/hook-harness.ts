@@ -5,6 +5,7 @@ import { afterEach, beforeEach } from 'vitest'
 import { hooksSettings } from '../src/main/agent'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../src/main/test-helpers'
 import { openWorktree } from '../src/main/workspaces'
+import { until } from './wait'
 
 export let sock: string
 export let home: string
@@ -72,8 +73,7 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }
   writeFileSync(gate, '')
-  const end = Date.now() + 15000
-  while (!existsSync(join(dir, 'done')) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 25))
+  await until(() => existsSync(join(dir, 'done')))
   const path = join(home, 'subagents', `${session}.json`)
   const outs = events.map((_, i) => (existsSync(join(dir, `out-${i}`)) ? readFileSync(join(dir, `out-${i}`), 'utf8') : ''))
   return { session, file: existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined, outs }

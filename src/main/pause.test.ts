@@ -5,6 +5,7 @@ import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
 import type { Runner } from './run'
+import { until } from '../../test/wait'
 
 let sock: string
 let home: string
@@ -58,23 +59,13 @@ const hookSteps = (...groups: string[][]): string[] => [
     )
     .join('; ') + '; sleep 300'
 ]
-const stepDone = (i: number): Promise<string> => until(() => String(existsSync(join(home, `step-${i}`))), (v) => v === 'true', 10000)
+const stepDone = (i: number): Promise<string> => until(() => String(existsSync(join(home, `step-${i}`))), (v) => v === 'true')
 const stateOf = (ws: WorkspaceView): string => {
   try {
     return readFileSync(join(home, 'state', `${ws.session}.json`), 'utf8')
   } catch {
     return ''
   }
-}
-
-async function until(read: () => string, done: (s: string) => boolean, ms = 3000): Promise<string> {
-  const end = Date.now() + ms
-  let v = read()
-  while (!done(v) && Date.now() < end) {
-    await new Promise((r) => setTimeout(r, 50))
-    v = read()
-  }
-  return v
 }
 
 /** Runner that records every tmux send-keys so "nothing was sent" is observed, not assumed. */

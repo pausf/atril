@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RadarHit } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { turn } from '../../test/wait'
 
 beforeEach(() => {
   mockSystemTheme(false)
@@ -103,7 +104,7 @@ describe('the collision radar', () => {
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')], radar: { aaaaaaa1: [], aaaaaaa2: [] } })
     render(createElement(App))
     await screen.findByText('PF-2')
-    await new Promise((r) => setTimeout(r, 50))
+    await act(turn)
     expect(line('PF-1')).toBeNull()
     expect(line('PF-2')).toBeNull()
     expect(row('PF-1').textContent).not.toContain('Choca')
