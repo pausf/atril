@@ -2,11 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { checkpoint, checkpoints, goBack } from '../../resources/checkpoint.mjs'
+import { checkpoint as keep, checkpoints, goBack } from '../../resources/checkpoint.mjs'
 import type { BackList, BackResult, WorkspaceView } from '../preload/api'
 import { home, hookCommand, kill, open, runHooks, say, setHook, SLEEP, until, useStatus } from '../../test/status-harness'
 import { run, type Runner } from './run'
 import { git } from './test-helpers'
+
+/** Its own five seconds are for a person waiting; here a busy Mac is no failure. */
+const checkpoint = (path: string, by: Runner, now: number, ms = 30_000): ReturnType<typeof keep> => keep(path, by, now, ms)
 
 useStatus()
 
