@@ -22,7 +22,7 @@ const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.open
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<Exclude<WorkspaceResult, { workspace: WorkspaceView }> | null>(null)
   const reopen = (more: boolean): void => {
@@ -51,7 +51,7 @@ function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: 
           cant={t('Its agent does not go on until you reopen it.')}
           fix={fixLabel(t, refusal.fix)}
           onFix={() =>
-            sharedFix(refusal.fix, openSettings) ||
+            sharedFix(refusal.fix, openRepos) ||
             void (refusal.fix === 'forget'
               ? onForget(ws.id)
               : refusal.fix === 'reveal'

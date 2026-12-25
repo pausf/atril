@@ -66,6 +66,7 @@ describe('the new look', () => {
     const projects = (): (string | null)[] => [...document.querySelectorAll('.col.left .proj')].map((p) => p.getAttribute('data-project'))
     await waitFor(() => expect(projects()).toEqual(['web', 'cms']))
     await user.click(within(rail()).getByRole('button', { name: 'Ajustes' }))
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(2)')!)
     const card = await screen.findByRole('region', { name: 'Repos' })
     await user.click(within(card).getAllByRole('button', { name: /^Quitar/ })[1]!)
     await waitFor(() => expect(projects()).toEqual(['web']))

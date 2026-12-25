@@ -92,13 +92,15 @@ function placeTip(r: Box, h: number, vw: number, vh: number): { left: number; to
 interface Props {
   screen: Screen
   goTo: (s: Screen) => void
+  /** Told with each move, so what the step points at is on screen when it is measured (S52). */
+  onStep: (target: string) => void
   /** Skipped or finished: either way the tutorial is done. */
   onClose: () => void
   /** Dev snapshots open on a given step. */
-  startAt?: number
+  startAt: number
 }
 
-export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
+export function Tour({ screen, goTo, onStep, onClose, startAt }: Props) {
   const t = useT()
   const STEPS = useMemo(() => stepsOf(t), [t])
   // -1 is the welcome card.
@@ -117,13 +119,18 @@ export function Tour({ screen, goTo, onClose, startAt = -1 }: Props) {
     setGone(new Set(STEPS.filter((s) => s.optional && s.screen === 'work' && !present(s.target)).map((s) => s.target)))
     setI(0)
   }
+  const move = (to: number): void => {
+    setI(to)
+    onStep(STEPS[to]!.target)
+  }
   const next = (): void => {
     if (last) onClose()
-    else setI(hop(STEPS, i, 1, gone))
+    else move(hop(STEPS, i, 1, gone))
   }
-  const prev = (): void => {
-    if (i > 0) setI(hop(STEPS, i, -1, gone))
-  }
+  const prev = (): void => move(hop(STEPS, i, -1, gone))
+
+  // A dev snapshot opens on a step no move led to.
+  useEffect(() => void (step && onStep(step.target)), [])
 
   useEffect(() => {
     if (step && step.screen !== screen) goTo(step.screen)

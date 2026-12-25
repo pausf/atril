@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`fold-sidebar` (W1573): the left bar hides
+`settings-menu` (S51): Settings in five sections
 
 ## Next
 

@@ -21,7 +21,7 @@ type Loaded = PageData | { rejected: true }
  */
 export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onRelist, dirty, escape }: { m: MrItem; list: MrListName; pos?: { i: number; n: number } | undefined; score: MrScoreState; onScore: () => void; onLeave: () => void; onMerged: (r: Extract<MrMergeResult, { merged: true }>) => void; onRelist: () => void; dirty: MutableRefObject<boolean>; escape: MutableRefObject<(() => boolean) | null> }) {
   const t = useT()
-  const { openSettings, openWorkspace } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings, openWorkspace } = useContext(NavigationContext)
   const [work, setWork] = useState<MrWork | null>(null)
   const [opening, setOpening] = useState(false)
   const [workError, setWorkError] = useState<string | null>(null)
@@ -183,7 +183,7 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
         {work?.kind === 'none' && (
           <p className="f-note mr-none">
             {work.reason}{' '}
-            <button type="button" className="linklike" onClick={openSettings}>
+            <button type="button" className="linklike" onClick={openRepos}>
               {t('Settings → Repos')}
             </button>
           </p>

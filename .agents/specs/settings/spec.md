@@ -96,6 +96,11 @@ In Ajustes → Repos each healthy repo row has a «Carried files» button. It op
 
 - In Ajustes → Repos the button that removes a repo is the last and the least prominent of its row.
 
+### The sections of Settings (settings-menu, 25 dic 2026)
+
+- On opening Settings the person sees five sections and how each stands, without scrolling; one press shows it.
+- What is half typed in a section is there on coming back to it.
+
 ## Scope boundaries
 
 **In:** storing, checking, replacing and deleting the Jira token, through a store and a card
@@ -202,6 +207,11 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 **Never scoped out:** the button is a native, labelled `<button>`; a refusal is a `Problem` with its detail folded.
 
+### The sections of Settings (settings-menu, 25 dic 2026)
+
+In: how Settings is laid out, its index, what the index says.
+Out: any setting's behaviour or text; new settings; a search box in Settings (the palette, ⌘K, finds them).
+
 ## Constraints
 
 - Electron `safeStorage` (macOS Keychain-backed key) encrypts each token; the ciphertext lives
@@ -277,6 +287,12 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
 - The window never receives the report: it only asks main to copy it.
+
+### The sections of Settings (settings-menu, 25 dic 2026)
+
+- Every section stays mounted, hidden with `hidden`: a token half typed must not be lost, and must not be reachable with Tab.
+- No new call to the forges or to Jira: the index says what the cards already read. They do not know whether a saved token
+  still works, so the index does not say it either.
 
 ## Prior decisions
 
@@ -510,6 +526,24 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 - 2026-12-13: the card sits last in the second column, after «Cuándo»; «Copiado» stays until the next press (assumed).
 
+### The sections of Settings (settings-menu, 25 dic 2026)
+
+- Settings opens where it is asked for (the palette, «Conectar» on an empty screen, the tutorial). That stays.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| One long page with an index that scrolls to each part | The notifications fill the window and more: the index would jump over a wall |
+| Tabs (`role="tablist"`) | Arrow keys would leave a section while a radio group inside it uses them too; plain buttons are enough |
+| Mount only the section chosen | A half-typed token would be lost, which is why it is `hidden` |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: what does «curratelo» ask for? → A: a menu worth the name: sections, each with its icon and how it stands, and the content with room (assumed)
+- Q: which sections? → A: Conexiones, Repos, Avisos del Mac, Apariencia e idioma, Ayuda (assumed)
+- Q: the tutorial's steps for the repos and the appearance point at cards now hidden → A: the step opens their section (assumed)
+- Q: one long page with an index, or one section at a time? → A: one at a time; the notifications alone are taller than the window (assumed)
+
 ## Task breakdown
 
 - Encrypted store with save / exists / delete.
@@ -629,8 +663,11 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
   comprobar» is disabled only while a check runs («Comprobando…») and, if a field is empty, says which
   next to that field without calling main. One test holds a case per clause.
   Proof: src/renderer/settings/connections.test.ts connect guides in three steps
-- **S31** Ajustes shall group Conexiones and Repos in a left column and Apariencia, Idioma, Notificaciones, Cuándo and Diagnóstico in a right one, and `.ajustes` shall show them side by side while the window is at least 1100 px wide and as one column, left first, below that.
-  Proof: src/renderer/settings/connections.test.ts settings use two columns when wide
+- **S31** `.ajustes` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
+  while the window is at least 1000 px wide; below that the index shall be a row over the section, with its icons and names
+  and without how they stand, which scrolls sideways if it does not fit. Its rows shall not move when how each stands is read,
+  and the one under the pointer shall not look like the one chosen.
+  Proof: src/renderer/settings/menu.test.tsx the index is beside the section, or a row over it in a narrow window
 ### Plain errors (plain-errors, 11 nov 2026)
 
 - **S32** If the Jira check's request throws (an HTTP status or a malformed address keep their own sentences), then Ajustes shall say what failed by cause — host not found (`ENOTFOUND`, `EAI_AGAIN`): «No encuentro {host}.»; a certificate code (starting `CERT_`, `ERR_TLS_`, `SELF_SIGNED`, `UNABLE_TO_`, `DEPTH_ZERO`): «El certificado de {host} no es válido.»; a timeout: «Jira no ha respondido en 10 s.»; anything else: «No responde nada en {origin}.» — each followed by «Revisa la dirección: la de tu Jira suele ser https://tuempresa.atlassian.net.», never with the exception name in the sentence, and under a folded «Ver detalle» the code read from `err.cause.code` when it matches `^[A-Z0-9_]+$`, else the exception's name.
@@ -679,9 +716,8 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 ### Crash reports (crash-reports, 26 nov 2026)
 
-- **S47** Ajustes shall show the «Fallos» card (crash R6) in the first column, after «Repos».
+- **S47** Ajustes shall show the «Fallos» card (crash R6) in «Ayuda», before the diagnostics.
   Proof: src/renderer/crash/crash.test.tsx "the Fallos card asks before sending and shows the last send"
-
 ### English source language (english-source, 26 nov 2026)
 
 - **S48** The `translate` function shall return, for language `es`, the entry of `ES` for the key (with its `{placeholders}` replaced), and for `en` the key itself without any context suffix; a key with no `ES` entry shall show as the English text, suffix stripped, in either language.
@@ -726,6 +762,24 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
-- **W1024** Ajustes shall show a «Diagnostics» card (Spanish «Diagnóstico») as the last section of the second column, with the button «Copy diagnostics» (Spanish «Copiar diagnóstico») and the line «Un informe en texto plano para quien te ayude: versiones, qué herramientas responden, las sesiones de tus trabajos, qué servicios tienes conectados (sí o no) y tu idioma y tema. Nunca lleva tokens, direcciones, correos ni nombres de cuenta.»; pressing the button shall call `diagnostics.copy()` once, be disabled and show no «Copied» meanwhile, and on `{ copied: true }` show «Copied» (Spanish «Copiado») in a `role="status"`; on `{ error, detail }` it shall show a `Problem` with that error and the detail folded, and on a rejection the same Problem with «I could not copy the diagnostics.» and the rejection's message (`rejection(err)`) as detail, in both cases with «Try again» (the one button, which calls `copy()` again) and no «Copied»; pressing the button again clears the last answer. Ceiling: one test holds the card and success, one the two failures.
+- **W1024** its card shall be the last one of «Ayuda». The rest of the criterion stays as it is.
   Proof: src/renderer/settings/diagnostics.test.ts the card copies and says so
-  Proof: src/renderer/settings/diagnostics.test.ts a refusal and a rejection show a problem with the detail folded
+
+### The sections of Settings (settings-menu, 25 dic 2026)
+
+- **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos»,
+  «Avisos del Mac», «Apariencia e idioma» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden:
+  the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the
+  crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
+  Proof: src/renderer/settings/menu.test.tsx one section at a time
+- **S52** When a connection is asked for from outside (the palette, or «Conectar» on a screen that needs it), Ajustes shall
+  show «Conexiones», also when it was already open on another section; when what asks is about a repo (one to add, or whose folder is
+  missing or is not a git repo), it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
+  shall be the one shown, so that the step points at the card itself. One test holds a case per clause.
+  Proof: src/renderer/settings/menu.test.tsx what is asked for from outside opens its section
+- **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of
+  the three are connected; the repos, how many; the appearance, the theme
+  and the language chosen; the notifications, how many kinds the person has set to
+  «Mac», whatever macOS then lets through; the help, «Fallos y diagnóstico». Until it is
+  read, or if it could not be, nothing. One test holds a case per clause.
+  Proof: src/renderer/settings/menu.test.tsx the index says how each stands
