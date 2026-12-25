@@ -330,6 +330,14 @@ describe('skills write', () => {
     await refuses({ origin: 'project', name: 'escribir-docs', repoId: 'shop-web', state: 'off' }, /settings\.local\.json/)
     rmSync(local)
 
+    // There but not readable: the file, and why.
+    rmSync(user)
+    mkdirSync(user)
+    const unread = await setSkill(base, r, libretto).catch((e: unknown) => e as Error)
+    expect(unread).toMatchObject({ message: expect.stringContaining(user) as string, cause: { code: 'EISDIR' } })
+    rmSync(user, { recursive: true })
+    await refuses(null as never, /Petición no válida/)
+
     // Atril and plugin items are not switched one by one; a bad state is not a state.
     put(claude, 'settings.json', '{"a":1}')
     await refuses({ ...base, origin: 'atril' }, /./)
@@ -516,6 +524,7 @@ describe('skills edit', () => {
       await expect(many([off, bad])).rejects.toThrow()
       same()
     }
+    await expect(many([null])).rejects.toThrow('Petición no válida')
     for (const bad of [[], undefined, Array.from({ length: 1201 }, () => off)]) await expect(many(bad)).rejects.toThrow('Petición no válida')
     same()
     const shared = put(repo, '.claude/settings.json', '{"skillOverrides":{"sin-nombre":"on"}}')
@@ -529,11 +538,20 @@ describe('skills edit', () => {
     vi.mocked(rename).mockImplementation(real)
     same()
     expect([...readdirSync(claude), ...readdirSync(dirname(team))].filter((f) => f.endsWith('.tmp'))).toEqual([])
+    // Files that were not there are not there again.
+    rmSync(mine)
+    rmSync(team)
+    vi.mocked(rename).mockImplementation(async (a, b) => (b === team ? Promise.reject(new Error('fijo')) : real(a, b)))
+    await expect(many([off, { origin: 'project', name: 'probar', state: 'on' }])).rejects.toThrow('fijo')
+    vi.mocked(rename).mockImplementation(real)
+    expect([existsSync(mine), existsSync(team)]).toEqual([false, false])
+    writeFileSync(mine, before[0]!)
     writeFileSync(team, '[]')
     before[1] = '[]'
     await expect(many([off, { origin: 'project', name: 'probar', state: 'on' }])).rejects.toThrow('settings.local.json')
     same()
     rmSync(team)
+    expect(find((await many([off])).items, 'personal', 'sin-nombre')!.state).toBe('off')
     expect(find((await many(Array.from({ length: 1200 }, () => off))).items, 'personal', 'sin-nombre')!.state).toBe('off')
   })
 })
