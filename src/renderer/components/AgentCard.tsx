@@ -15,7 +15,7 @@ interface Props {
   activityAt: number | undefined
   /** Tells the row whether the card is there, so it can join it and drop its own cut line. */
   onShown?: (shown: boolean) => void
-  /** W1567: over the message box, which takes the answers in writing. Told the question that takes one, or `pick` when only an option will do; an end of turn hands it the focus (W202). */
+  /** W1567: over the message box, which takes the answers in writing. Told the question that takes one, `pick` when only an option will do, or `instead` when words take the place of a permission; an end of turn hands it the focus (W202). */
   onAsks?: (question: Asks) => void
   /** W82: a card in «Todos» shows no multiSelect question. */
   skipMultiSelect?: boolean
@@ -39,7 +39,7 @@ export function useAsking(): [Set<string>, (id: string, shown: boolean) => void]
 }
 
 export const composerId = (workspaceId: string): string => `composer-${workspaceId}`
-export type Asks = number | 'pick' | null
+export type Asks = number | 'pick' | 'instead' | null
 const ANSWERED = 'atril-answered'
 /** An answer went: every card of that work reads its wait again. */
 export const tellAnswered = (workspaceId: string): void => void window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
@@ -165,7 +165,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   }, [turnEnd, over, workspaceId])
 
   const due = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
-  const asks: Asks = !wait || !due || due.multiSelect || due.options.length === 0 ? null : takesText(due) ? wait.next : 'pick'
+  const asks: Asks = wait?.kind === 'permission' ? 'instead' : !wait || !due || due.multiSelect || due.options.length === 0 ? null : takesText(due) ? wait.next : 'pick'
   useEffect(() => {
     onAsks?.(asks)
     return () => onAsks?.(null)
@@ -298,7 +298,6 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
                   disabled={busy}
                   aria-label={b.label}
                   aria-pressed={compare ? i === looked : undefined}
-                  onFocus={compare ? () => setLook(i) : undefined}
                   onClick={() => (compare ? setLook(i) : press(b.choice))}
                 >
                   <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>

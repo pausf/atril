@@ -58,3 +58,19 @@ them, see and pause what they watch, and turn a finding into a task.
 ## To check before the contract
 
 - Against a real OpenBot: it is not installed on this Mac. Until then only a double that follows its documentation.
+
+## Read again on 2026-12-25 (v0.96.4, its source and docs; nothing run)
+
+What this corrects above:
+
+- **A schedule does not always wake the model.** A routine can have a check script; when its last line is
+  `{"wakeAgent": false}` there is no turn. It works with Atril closed, but only the agent can set it, not this API. So
+  Atril's own look stays, and the check script is what to offer for watching with Atril closed.
+- **A routine's result can be read here**: running one answers a delivery id, and the delivery has `status`, `answer` (it
+  can be `null`) and `error`.
+- **«Only Atril starts it» is not true**: the person, or any script with the token, can too.
+- **A routine run has no key against repeats** (`clientMessageId` is only for messages, and for 24 h): Atril never retries
+  one by itself.
+- There is no stream of events: Atril asks. Questions left some ten minutes may be detached.
+- For the double and the tests: `OPENBOT_AUTOMATION_DIR` points its tools at another folder.
+- The daily cap is gone: the person does not want one. A wait between wakes and once per failure stay.

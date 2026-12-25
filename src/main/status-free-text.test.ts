@@ -108,9 +108,8 @@ describe('free-text answers', () => {
     expect(await composeAgent(a.id, 'hola', run)).toEqual(FIRST)
     expect(await answerAgent(a.id, { question: 0, other: '1 de cada' }, run)).toEqual({ error: 'Esa pregunta solo se contesta con una de sus opciones.' })
     expect(sent).toEqual([])
-    // Every question answered, one with nothing to press, another kind of wait, or none: written as always.
+    // Every question answered, nothing to press, another kind of wait, or none: written as always.
     for (const file of [
-      { at: 12, kind: 'question', questions: [q('¿Cuáles?', ['A', 'B'], true)] },
       { at: 13, kind: 'question', questions: [q('¿Hago push?', [])] },
       { at: 14, kind: 'turn-end', questions: ONE },
       { at: 15, state: 'working', questions: ONE }
@@ -121,6 +120,41 @@ describe('free-text answers', () => {
     wait(a.session, { at: 16, kind: 'question', questions: ONE })
     expect(await answerAgent(a.id, { option: 1, question: 0 }, run)).toEqual({ ok: true })
     expect(await composeAgent(a.id, 'hola', run)).toEqual({ ok: true })
+  }, 30_000)
+
+  it('a message takes the place of a permission and of a question of several answers', async () => {
+    const { composeAgent, replyFromNotice } = await import('./status')
+    const a = await open(['cat'], 'feat/free-instead')
+    const { run, sent } = await probe()
+    // W1572: the prompt goes first, or the message's Enter would say yes.
+    for (const file of [
+      { at: 10, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } },
+      { at: 11, kind: 'question', questions: [q('¿Cuáles?', ['A', 'B'], true)] }
+    ]) {
+      wait(a.session, file)
+      sent.length = 0
+      expect(await composeAgent(a.id, 'mejor de otra forma', run)).toEqual({ ok: true })
+      expect(sent[0]).toEqual(key(a.paneId, 'Escape'))
+      expect(sent.slice(1).flat()).toContain('Enter')
+    }
+    // N3: from the Mac's notice, the same; and words for a question are its answer, or are refused.
+    wait(a.session, { at: 12, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } })
+    sent.length = 0
+    expect(await replyFromNotice(a.id, 'no', run)).toBe('sent')
+    expect(sent[0]).toEqual(key(a.paneId, 'Escape'))
+    wait(a.session, { at: 13, kind: 'question', questions: ONE })
+    sent.length = 0
+    expect(await replyFromNotice(a.id, 'ni una', run)).toBe('sent')
+    expect(sent.slice(0, 2)).toEqual([key(a.paneId, '3'), typed(a.paneId, 'ni una')])
+    wait(a.session, { at: 14, kind: 'question', questions: [{ ...ONE[0]!, options: [{ label: 'A', description: '', preview: 'a' }] }] })
+    sent.length = 0
+    expect(await replyFromNotice(a.id, '2 de tres', run)).toEqual({ error: 'Esa pregunta solo se contesta con una de sus opciones.' })
+    expect(sent).toEqual([])
+    // One that does not close: nothing is written over it.
+    const deaf = await deafPane('feat/free-deaf')
+    wait(deaf.session, { at: 15, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } })
+    expect(await composeAgent(deaf.id, 'hola', run)).toEqual(DID_NOT_ARRIVE)
+    expect(sent).toEqual([key(deaf.paneId, 'Escape')])
   }, 30_000)
 
   it('a free-text answer lands like an option', async () => {

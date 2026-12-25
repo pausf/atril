@@ -59,13 +59,14 @@ describe('question box', () => {
     for (const w of [
       asking(0, ask('¿Cuáles?', opts('A', 'B'), true)),
       asking(0, ask('¿Push?', [])),
-      { kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false } satisfies AgentWait,
       { ...asking(0, ask('¿Cómo?', opts('A', 'B'))), kind: 'turn-end' } satisfies AgentWait
     ]) {
       await open(w)
       expect(box().placeholder).toBe(WRITE)
       expect(box().disabled).toBe(false)
     }
+    await open({ kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false })
+    await waitFor(() => expect(box().placeholder).toBe('O dile qué hacer en su lugar…  ⌘↩ envía'))
     // Only an option will do: nothing to write that would be refused.
     await open(asking(0, ask('¿Cuál?', [{ label: 'A', description: '', preview: 'a' }, ...opts('B')])))
     await waitFor(() => expect(box().placeholder).toBe('Elige una de las opciones de arriba'))
@@ -99,6 +100,29 @@ describe('question box', () => {
     expect(answer).toHaveBeenCalledWith('aaaaaaa1', { question: 1, other: 'la tercera' })
     await waitFor(() => expect(box().value).toBe(''))
 
+    // What is typed while it goes stays for later.
+    let done!: (r: QuickAnswer) => void
+    answer.mockImplementationOnce(() => new Promise<QuickAnswer>((res) => (done = res)))
+    await user.type(box(), 'ahora{Meta>}{Enter}{/Meta}')
+    await user.type(box(), ' y luego')
+    await act(async () => done({ ok: true }))
+    expect(box().value).toBe('y luego')
+    await user.clear(box())
+
+    // An answer that failed is never offered for the question after it.
+    await open(two(0))
+    await waitFor(() => expect(box().placeholder).toBe(ANSWER))
+    answer.mockResolvedValueOnce({ error: 'La respuesta no llegó.' })
+    await user.type(box(), 'para la primera{Meta>}{Enter}{/Meta}')
+    const failed = await screen.findByRole('alert')
+    // Under the box, so the question still touches it.
+    expect(failed.closest('.composer')?.firstElementChild?.className).toBe('composer-row')
+    wait = two(1)
+    await user.click(within(card()).getByRole('button', { name: 'A' }))
+    await within(card()).findByText('¿Segunda?')
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(box().value).toBe('para la primera')
+
     // Another kind of wait is a message, as always.
     answer.mockClear()
     await open({ kind: 'turn-end', questions: [], next: 0, idle: false })
@@ -123,11 +147,16 @@ describe('question box', () => {
     expect(see().querySelector('.ask-desc')!.textContent).toBe('el largo')
     expect(card().querySelectorAll('.ask-desc')).toHaveLength(1)
     expect(option('Dos').getAttribute('aria-pressed')).toBe('true')
-    // Pressing or focusing shows and sends nothing.
+    // Pressing shows and sends nothing.
     await user.click(option('Uno'))
     expect(see().querySelector('pre')!.textContent).toBe('+--+\n|<b>1</b>|')
     expect(see().querySelector('b')).toBeNull()
-    act(() => option('Tres').focus())
+    // Going past the others with the keyboard keeps the one chosen.
+    await user.tab()
+    await user.tab()
+    expect(document.activeElement).toBe(option('Tres'))
+    expect(option('Uno').getAttribute('aria-pressed')).toBe('true')
+    await user.keyboard('{Enter}')
     expect(see().querySelector('pre')).toBeNull()
     expect(see().textContent).toContain('sin nada')
     expect(answer).not.toHaveBeenCalled()

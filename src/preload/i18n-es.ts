@@ -105,6 +105,7 @@ export const ES: Record<string, string> = {
   'Answer its question first.': 'Contesta antes a su pregunta.',
   'Or write your answer…  ⌘↩ sends': 'O escribe tu respuesta…  ⌘↩ envía',
   'Pick one of the options above': 'Elige una de las opciones de arriba',
+  'Or say what to do instead…  ⌘↩ sends': 'O dile qué hacer en su lugar…  ⌘↩ envía',
   'Pick this one': 'Elegir esta',
   'What {label} looks like': 'Cómo es {label}',
   '{n} of {total}': '{n} de {total}',
