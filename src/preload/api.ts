@@ -177,7 +177,8 @@ export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 
 
 export interface AutomationsApi {
   get(): Promise<Automations>
-  save(draft: AutomationDraft): Promise<AutomationResult>
+  /** `andRun`: once kept, it runs there and then, as with `run`. */
+  save(draft: AutomationDraft, andRun?: boolean): Promise<AutomationResult>
   turn(id: string, on: boolean): Promise<AutomationResult>
   remove(id: string): Promise<AutomationResult>
   /** Now, whatever its time. */

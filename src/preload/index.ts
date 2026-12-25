@@ -211,7 +211,7 @@ const api: AtrilApi = {
   },
   automations: {
     get: () => ipcRenderer.invoke('atril:auto:get'),
-    save: (draft) => ipcRenderer.invoke('atril:auto:save', draft),
+    save: (draft, andRun) => ipcRenderer.invoke('atril:auto:save', draft, andRun),
     turn: (id, on) => ipcRenderer.invoke('atril:auto:turn', id, on),
     remove: (id) => ipcRenderer.invoke('atril:auto:remove', id),
     run: (id) => ipcRenderer.invoke('atril:auto:run', id),

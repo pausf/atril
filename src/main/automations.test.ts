@@ -166,6 +166,28 @@ it('each one runs at its time and once', async () => {
   await settled(a)
 })
 
+it('one can be tried as it is kept', async () => {
+  // AU17: new or old, on or off; nothing runs when it is refused or when it is only kept.
+  const { a, s, checked, opened, last } = set()
+  expect(await a.save(repo)).toEqual({ ok: true })
+  expect(await a.save({ ...repo, name: ' ' }, true)).toMatchObject({ field: 'name' })
+  expect(await a.save({ ...repo, name: 'No' }, 'yes')).toEqual({ ok: true })
+  await settled(a)
+  expect([checked, (await a.get()).runs]).toEqual([[], []])
+  expect(await a.save({ ...ask, name: 'Nueva' }, true)).toEqual({ ok: true })
+  await settled(a)
+  expect([opened.map((x) => x.name), (await last()).state]).toEqual([['Nueva'], 'started'])
+  const first = (await a.get()).items[0]!
+  expect(await a.save({ ...repo, id: first.id, name: 'Otra' }, true)).toEqual({ ok: true })
+  await settled(a)
+  expect(checked).toEqual(['Otra'])
+  // The limit holds here too.
+  s.week = 80
+  await a.save({ ...ask, name: 'Cara' }, true)
+  await settled(a)
+  expect([opened.length, (await last()).state]).toEqual([1, 'skipped'])
+})
+
 it('an event runs those of its project', async () => {
   const { a, checked } = set()
   for (const [name, repoId, when] of [['ci', 'shop', { on: 'ci' }], ['merged', 'shop', { on: 'merged' }], ['other', 'api', { on: 'ci' }], ['hour', 'shop', { every: 'hour' }], ['off', 'shop', { on: 'ci' }]] as const) await a.save({ ...repo, name, repoId, when })
@@ -289,7 +311,7 @@ it('the window reaches each action', async () => {
   const handlers: Record<string, (...a: unknown[]) => unknown> = {}
   const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
   serveAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, a as never)
-  for (const [name, args] of [['get', []], ['save', [repo]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
+  for (const [name, args] of [['get', []], ['save', [repo, true]], ['turn', ['x', true]], ['remove', ['x']], ['run', ['x']], ['limit', [25]]] as const) {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
   }
