@@ -11,6 +11,7 @@ import { useBoxes, useFlow } from './flow/useFlow'
 import { Footer } from './components/Footer'
 import { Rail, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
+import { SideButton } from './components/SideButton'
 import { TopBar } from './components/TopBar'
 import { useTuned } from './components/Effort'
 import { Workspace } from './components/Workspace'
@@ -172,6 +173,9 @@ function Shell() {
   const [panelOpen, setPanelOpen] = useState(false)
   const wide = useWide()
   const [panelFolded, togglePanel] = useFolded('panel', false)
+  // W1573: hidden by the person; the tutorial, which points at it, shows it meanwhile (W1574).
+  const [sideFolded, toggleSide] = useFolded('sidebar', false)
+  const sideHidden = sideFolded && !tourOpen
   const showPanel = (): void => {
     if (!wide) setPanelOpen(true)
     else if (panelFolded) togglePanel()
@@ -313,6 +317,7 @@ function Shell() {
           setSelected(to.id)
           setAll(false)
           setScreen('work')
+          setFolded('sidebar', false)
           return askClose(to.id)
         }
         if (to.kind === 'fixCi') requestFix(to.url)
@@ -362,7 +367,18 @@ function Shell() {
     setAll(false)
   }
   // The projects stay beside every other screen while the window has room for both.
-  const beside = screen !== 'work' && wide
+  const beside = screen !== 'work' && wide && !sideHidden
+  /** There is a place for it, and nothing else decides about it. */
+  const sideFits = !focused && !tourOpen && (screen === 'work' || wide)
+  const flipSide = (): void => {
+    if (!sideFits) return
+    const inside = document.activeElement?.closest('.col.left')
+    flushSync(toggleSide)
+    if (inside) document.querySelector<HTMLElement>('.side-toggle')?.focus()
+  }
+  const showSide = (): void => {
+    if (sideFolded) flushSync(toggleSide)
+  }
   const overviewAvailable = screen === 'work' && workspaces.length > 0
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
 
@@ -391,7 +407,10 @@ function Shell() {
         return null
       }
       openWorkspace(to.id)
-      if (to.kind === 'close') askClose(to.id)
+      if (to.kind === 'close') {
+        showSide()
+        askClose(to.id)
+      }
       return null
     }
     const r = mrs.result
@@ -452,6 +471,7 @@ function Shell() {
       if (overviewAvailable) showAll(!all)
       return
     }
+    if (a.kind === 'sidebar') return flipSide()
     if (a.kind === 'tutorial') setTourOpen(true)
     else {
       // ponytail: flushSync, not an effect: a folded panel takes no focus until it is on screen.
@@ -459,6 +479,7 @@ function Shell() {
         flushSync(() => {
           showPanel()
         })
+      else if (sideFits) showSide()
       focusRegion(a.target)
     }
   })
@@ -471,6 +492,7 @@ function Shell() {
   }
 
   const showProject = (id: string): void => {
+    showSide()
     flushSync(() => setFolded(`project:${id}`, false))
     document.getElementById(headingId(id))?.focus()
   }
@@ -561,7 +583,7 @@ function Shell() {
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
+        <TopBar start={<SideButton open={!focused && !sideHidden && (screen === 'work' || wide)} fits={sideFits} onClick={flipSide} />} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
           ) : (
@@ -587,8 +609,8 @@ function Shell() {
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
-            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
-              {!focused && (
+            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
+              {!focused && !sideHidden && (
                 <Sidebar
                   workspaces={workspaces}
                   problem={wsProblem}

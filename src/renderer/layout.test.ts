@@ -77,7 +77,7 @@ describe('the work screen layout (responsive-work-layout)', () => {
   it('the right panel grows with the window from a floor of 330 px', () => {
     // W520: the last track is clamp(330px, 26vw, 560px) in the normal grid and in focus mode.
     expect(decl('.body')['grid-template-columns']).toBe('288px 1fr clamp(330px, 26vw, 560px)')
-    expect(decl('.body.focus')['grid-template-columns']).toBe('1fr clamp(330px, 26vw, 560px)')
+    expect(decl('.body.no-side')['grid-template-columns']).toBe('1fr clamp(330px, 26vw, 560px)')
   })
 
   it('the work header keeps its tools on one line', () => {
@@ -96,7 +96,7 @@ describe('the work screen layout (responsive-work-layout)', () => {
   it('below 1240 px the right panel leaves the grid and opens over the centre', () => {
     // W521, and W77's folded clause. The aside is a child of .uno (display: contents), so the selectors are descendants.
     expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '288px 1fr', position: 'relative' })
-    expect(decl('.body.focus', NARROW)['grid-template-columns']).toBe('1fr')
+    expect(decl('.body.no-side', NARROW)['grid-template-columns']).toBe('1fr')
     expect(decl('.body .col.right', NARROW).display).toBe('none')
     expect(decl('.body.panel-open .col.right', NARROW)).toMatchObject({ display: 'block', position: 'absolute', width: 'min(330px, 100%)', inset: '48px 0 0 auto' })
     expect(Number(decl('.body.panel-open .col.right', NARROW)['z-index'])).toBeGreaterThan(0)

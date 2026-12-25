@@ -677,11 +677,12 @@ export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boole
   return {
     setDark(v) {
       isDark = v
-      listeners.forEach((cb) => cb({ matches: v } as MediaQueryListEvent))
+      // A copy, as a browser does: xterm.js takes its own off and on again while it is told.
+      Array.from(listeners).forEach((cb) => cb({ matches: v } as MediaQueryListEvent))
     },
     setWide(v) {
       wide = v
-      listeners.forEach((cb) => cb({ matches: isDark } as MediaQueryListEvent))
+      Array.from(listeners).forEach((cb) => cb({ matches: isDark } as MediaQueryListEvent))
     }
   }
 }
