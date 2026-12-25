@@ -3,7 +3,7 @@ import { useT, useUi } from '../ui'
 import { Repos } from './Repos'
 import { Fallos } from '../crash/Fallos'
 import { Diagnostico } from './Diagnostico'
-import { Appearance } from '../components/Appearance'
+import { Appearance, themeName } from '../components/Appearance'
 import { Icon, type IconName } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
@@ -11,6 +11,7 @@ import { Language } from './Language'
 import { Notifications } from './Notifications'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type OnSaved } from './Connection'
 import type { BoardSearchResult, CredentialFix, JiraBoard, JiraSettingsStatus, RepoView } from '../../preload/api'
+import { sideOf } from '../../preload/themes'
 import { rejection } from '../components/Problem'
 
 type Phase = 'idle' | 'checking'
@@ -260,12 +261,13 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos
 
   const known = [saved.jira, saved.github, saved.gitlab]
   const theme = { light: t('Light'), dark: t('Dark'), auto: t('Auto') }
+  const palette = ui?.palette ?? 'original'
   const language = { es: 'Español', en: 'English', system: t('System') } // i18n-ignore
   const entries: Record<SectionId, { name: string; state: string | null }> = {
     connections: { name: t('Connections'), state: known.every((on) => on !== undefined) ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
     repos: { name: t('Repos'), state: repos === null ? null : repos === 1 ? t('1 repo') : t('{n} repos', { n: repos }) },
     notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
-    appearance: { name: t('Appearance and language'), state: ui && `${theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
+    appearance: { name: t('Appearance and language'), state: ui && `${sideOf(palette) ? themeName(t)[palette] : theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }
   const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)

@@ -230,7 +230,9 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
     },
     /** AU3: whether an event is worth asking the forge about. */
     waitsFor: async (on: 'merged' | 'ci'): Promise<boolean> => (await read()).items.some((a) => a.on && 'on' in a.when && a.when.on === on),
+    /** AU19: read after what is being written, so a run seen as finished can be run again. */
     get: async (): Promise<Automations> => {
+      await queue
       const { items, runs, limit } = await read()
       return { items, runs, limit, week: week(), ...(aside && { aside }) }
     },

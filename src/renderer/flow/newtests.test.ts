@@ -84,7 +84,7 @@ describe('new tests', () => {
     expect(rule('.rg.red')).toMatch(/background:\s*var\(--bad\)/)
     expect(rule('.rg.both')).toMatch(/var\(--bad\) 50%, var\(--ok\) 50%/)
     expect((css.match(/\n\s+--ok:/g) ?? []).length).toBe((css.match(/\n\s+--bad:/g) ?? []).length)
-    expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(4)
+    expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(14)
   })
 
   it('there is no section without files, outside the flow or before construir', async () => {

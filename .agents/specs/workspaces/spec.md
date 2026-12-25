@@ -806,6 +806,12 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
   button, in the same place, brings them back.
 - Asking for the sidebar, or for something that is only there, brings it back by itself. Who waits is still said in the top bar.
 
+### Ten themes (themes, 25 dic 2026)
+
+- Settings, Appearance shows twelve cards: Original, Graphite and ten themes, each drawn in its own colours. One press wears it.
+- The choice is kept, and the whole window wears it, main buttons included.
+- A theme that is only light or only dark says so instead of offering a choice that would do nothing.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1710,6 +1716,16 @@ answered earlier in the call.
 In: the sidebar on every screen, its button, its shortcut, its memory.
 Out: changing its width by dragging; hiding the rail of screens; a shortcut that hides the right panel (⌘J goes to it).
 
+### Ten themes (themes, 25 dic 2026)
+
+In: ten sets of colour tokens, the cards, the token of the main button, what the light and dark commands do with a one-sided theme.
+
+Out:
+- Pictures, textures, fonts or sounds.
+- Themes made by the person, and a different theme by day and by night.
+- The document editor and Jira's colours, the same in all.
+- A command per theme in the command palette: the cards show what a name cannot.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2408,6 +2424,12 @@ its ceiling of lines.
 
 - The sidebar is unmounted, as focus mode does (W77): nothing in it can be reached with Tab while hidden.
 - `src/main/index.ts` does not grow.
+
+### Ten themes (themes, 25 dic 2026)
+
+- Colours live only in token blocks (W1305). A theme only overrides tokens that exist.
+- Every pair of W72's contrast proof reaches 4.5:1 in every theme.
+- `Palette` is stored in `ui.json`: a value an older Atril does not know falls back to Original there, as today.
 
 ## Prior decisions
 
@@ -6016,6 +6038,42 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: does it stay hidden? → A: yes, across screens and restarts, like the panel (assumed)
 - Q: with the left bar hidden the question goes from side to side and the conversation does not → A: one column for all, and it widens with each bar hidden, up to a line one can still read (assumed), from the person's «si se esconde la barra izquierda las preguntas salen full wih pero el chat no»
 
+### Ten themes (themes, 25 dic 2026)
+
+- A theme is a palette with one side. It is the `data-palette` that exists already, not a second mechanism beside it.
+- A card wears its theme by carrying `data-palette` and `data-theme` itself, so a preview can never differ from the theme.
+- `--main` and `--on-main` are the main button's colours. In Original and Graphite they are `--text` and `--on-text`, as before.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A day theme and a night theme | twice the choices, and he asked for these ten |
+| Values worked out in the window with `color-mix` | contrast could not be proved by reading the file |
+| A drawn thumbnail per theme | it would age apart from the theme |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: replace the two palettes, or join them? → A: join them: «Original» and «Grafito» stay (assumed)
+- Q: does each theme have a light and a dark side? → A: no, each sheet is one ground; its theme is always light or always dark (assumed)
+- Q: names → A: names of Atril's own; no game's name, logo or picture in the repository, which is public (assumed)
+- Q: do the state colours change? → A: yes, and the four stay apart from each other in every theme, as on the page he liked
+
+- Q: the sheets are not in the repository; where do the values live? → A: in this table, and then in the stylesheet (from the spec reviewer)
+
+| Theme | Spanish | Side | Four colours of its sheet | Main button |
+|---|---|---|---|---|
+| Vaudeville | Vodevil | light | #C82834 #2E5B9A #F4DFB0 #1D1B1A | red |
+| Nocturne | Nocturno | dark | #E4EAF0 #5B7F9E #1F344D #DF7E2E | blue |
+| Meadow | Pradera | light | #7DA65D #3778B5 #C69D48 #DDE8D0 | blue |
+| Voxel | Vóxel | dark | #5D9B3A #8B5A2B #7444C4 #E57A28 | green |
+| Harvest | Cosecha | light | #E8AD32 #4D8E34 #9E3E22 #2A4E85 | green |
+| Sumi | Sumi | light | #2E9BE6 #C43628 #E5DCC7 #1C1915 | vermilion |
+| Lagoon | Laguna | dark | #CBF5EE #2FA9B3 #1B5D55 #F0B85A | teal |
+| Dune | Duna | light | #D8A267 #BF6736 #9E2B25 #F3E4CE | crimson |
+| Fog | Niebla | dark | #E4E4E4 #969696 #4A4A4A #090909 | white |
+| Heist | Golpe | dark | #E21836 #EE96A4 #FAF7F2 #0C0708 | red |
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6123,11 +6181,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts claude keeps the person's own skills
 - **W34** Where the person picks a model in Start or in "Nuevo trabajo", Atril shall launch Claude with `--model <alias>` (`opus`, `sonnet`, `haiku`; no flag for "Por defecto"), store it in the workspace record, and show it on the workspace row; the effort picker beside it offers Por defecto, Bajo, Medio, Alto and Muy alto (`low`, `medium`, `high`, `xhigh`). Fable is not offered.
   Proof: src/main/agent.test.ts chosen model reaches claude and the record
-- **W35** Atril shall offer three themes in Ajustes — Claro, Oscuro and Automático (default,
-  follows macOS); the choice persists across restarts, Automático switches live when the system
-  appearance changes, and every theme keeps text contrast at 4.5:1 or more; colours shall live only in
-  the token blocks — `:root`, `[data-theme='dark']` and their two `[data-palette='grafito']` overrides,
-  whose keys all exist in the base blocks.
+- **W35** The colour blocks are `:root` (answering also to `[data-theme='light']`), `[data-theme='dark']`, Grafito's two and one per theme of W1589; Light, Dark and Auto are offered while the theme worn has both sides (W1592).
   Proof: src/renderer/theme.test.ts theme follows the choice and the system
 - **W36** If the main checkout of an in-place workspace is no longer on that workspace's
   branch when it is closed, then Atril shall refuse, say which branch it is on, and move
@@ -6374,12 +6428,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   chroma at most 0.13 (an `rgba()` token judged by its colour); and every text pair `theme.test.ts`
   checks shall keep at least 4.5:1 in the Grafito palette in both themes. One test holds both.
   Proof: src/renderer/theme.test.ts the grafito palette has one accent and keeps contrast
-- **W73** Ajustes → Apariencia shall offer «Original» and «Grafito» as a pressed-state group named
-  «Paleta»; choosing one shall set `data-palette` on the document (`original` or `grafito`) in the same
-  click and keep it across restarts; main shall read an unknown stored value as Original, the default.
-  One test holds a case per clause.
+- **W73** Ajustes → Apariencia shall offer «Original» and «Grafito» among the themes of W1591 as pressed-state buttons, above the light and dark choice; the choice sets `data-palette` in the click itself and is kept in `ui.json`, and main reads an unknown stored value as Original.
   Proof: src/renderer/theme.test.ts the palette is chosen in appearance and remembered
-
 ### Quick replies (quick-replies, 10 nov 2026)
 
 - **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description, preview? }], multiSelect }`, labels and descriptions whole with whitespace collapsed, and `preview` only when it is a non-blank string, as it came and cut at 8000 characters; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you. Ceiling: one test holds a case per clause.
@@ -7270,7 +7320,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/palette/palette.test.ts the palette lists settings actions
 - **W741** When the box holds words of an item's label in either language, whichever language the window speaks, the palette shall keep the item: «oscuro» and «dark» keep the dark-theme action, «idioma» and «language» the three language actions, «tasks» and «tareas» the Tareas screen and «jira» the Connect Jira action; every typed word must still match: «dark claro» keeps no item, because no item's text holds both. Ceiling: one test holds a case per clause.
   Proof: src/renderer/palette/palette.test.ts the palette finds actions in both languages
-- **W742** Running the theme, palette or language items shall call `ui.set` with the chosen value (`{ theme: 'dark' }`, `{ theme: 'light' }`, `{ theme: 'auto' }`, `{ palette: 'grafito' }`, `{ palette: 'original' }`, `{ language: 'en' }`, `{ language: 'es' }`, `{ language: 'system' }`), through the same functions Settings' controls call. Ceiling: one test holds a case per clause.
+- **W742** The light, dark and auto items call `ui.set({ theme })`; while a one-sided theme is worn they add `palette: 'original'` (W1593), which is what Settings offers there by its cards (W57).
   Proof: src/renderer/palette/palette.test.ts theme palette and language items set their value
 - **W743** Running Connect Jira, Connect GitHub or Connect GitLab shall show Settings with that connection's row expanded (its `aria-expanded` true once its status has loaded) and leave every other row as it was, both from another screen and when Settings is already open with the row folded.
   Proof: src/renderer/palette/palette.test.ts connect items open their settings row
@@ -7658,7 +7708,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/harness.test.ts the commit-msg hook refuses a non-conventional or attributed message
 - **W1304** Where the private work-identifier list exists, `.githooks/pre-push` shall refuse a push to a remote whose URL is a network URL (`scheme://` or `user@host:`; an ssh host alias counts as not GitHub) and not `github.com` `pausf/atril` (with or without `.git`); local path remotes and `pausf/atril` over https or ssh shall pass.
   Proof: src/main/harness.test.ts the pre-push hook refuses a remote other than pausf/atril
-- **W1305** `src/renderer/styles.css` shall hold colour literals (`#hex`, `rgb(`, `rgba(`, `hsl(`, `hsla(`) only inside rules whose innermost selector is `:root` or made only of `[data-theme=…]`/`[data-palette=…]` (at-rules are descended into); non-test `src/**/*.{ts,tsx}` shall hold no `#hex` colour string except `src/main/index.ts` `#fbfbfd` and `src/renderer/components/Terminal.tsx` `#16161a`, `#d1d1d6`.
+- **W1305** A selector list made only of the token selectors is a token block too.
   Proof: src/renderer/theme.test.ts colour literals live only in the token blocks
 - **W1306** No non-test `src/renderer/**/*.tsx` shall hold JSX text with a Unicode letter, or a string-literal `placeholder`, `title`, `aria-label`, `alt` or `label` attribute with a letter, except the names Atril, Jira, Claude, Libretto, Worktree, In-place, `tmux ·` and the sample inputs `https://gitlab.com`, `.env`, `~/code/my-repo`, `pnpm run dev`.
   Proof: src/preload/i18n.test.ts no bare jsx text or label skips t
@@ -8140,3 +8190,22 @@ And in `spec-flow-status.md`: F28 (amended).
   width allow it, without changing the choice. One test holds a case per clause.
   Proof: src/renderer/foldside.test.ts what needs the sidebar brings it back
   Proof: src/renderer/openproject.test.tsx a clone goes on in the background
+
+### Ten themes (themes, 25 dic 2026)
+
+- **W1589** The stylesheet shall hold one token block for each of the ten themes vaudeville, nocturne, meadow, voxel, harvest, sumi, lagoon, dune, fog and heist, which overrides only tokens of `:root`, and every text and background pair of W72's proof, plus `--on-main` on `--main`, shall reach 4.5:1 in it.
+  Proof: src/renderer/themes.test.ts every theme keeps its texts readable
+- **W1590** In each of the ten themes `--run`, `--you`, `--ok` and `--bad` shall be four colours at least 0.08 apart from each other in OKLab, and each shall reach 3:1 on `--win`, `--card` and `--rail`.
+  Proof: src/renderer/themes.test.ts the four states stay apart in every theme
+- **W1591** Settings, Appearance shall show a group «Theme» with twelve buttons, Original and Graphite first, each drawing a small window (sidebar with the three marks, sheet with its main button) from its own tokens and carrying its own `data-palette` and the `data-theme` it is worn with; when one is pressed the window shall wear it at once, `ui.set` shall get `{ palette }`, and it shall survive a restart.
+  Proof: src/renderer/themes.test.ts a theme is worn on one press and remembered
+- **W1592** While a one-sided theme is worn, the window's `data-theme` shall be that theme's side whatever the light and dark choice and the Mac say, and Appearance shall say «{theme} is always light» or «{theme} is always dark» in place of the Light, Dark and Auto buttons, whose group is now named «Light or dark».
+  Proof: src/renderer/themes.test.ts a one-sided theme ignores light and dark
+- **W1593** When light, dark or auto is asked for from the command palette while a one-sided theme is worn, Atril shall go back to Original with that choice, in one `ui.set` call.
+  Proof: src/renderer/themes.test.ts light and dark from the palette leave a one-sided theme
+- **W1594** The filled buttons (`.btn.p`, the chat's `.send` and the code panel's) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite; `.btn.p` has its border in `--main` too.
+  Proof: src/renderer/themes.test.ts the main button wears the theme
+- **W1595** The count of lines changed and the letter of each file, in the Libretto panel and in Code, shall be written with `--ok-text`, `--you-text` and `--bad-text`, readable on every theme; the big view of the code, dark in all, keeps the editor's own.
+  Proof: src/renderer/themes.test.ts the counts of a change are read on light themes
+- **W1596** While a theme card has the keyboard's focus, its outline shall take the colour of the theme worn, not the card's own.
+  Proof: src/renderer/themes.test.ts the focus on a card is drawn in the colour of the window

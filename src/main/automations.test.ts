@@ -466,3 +466,25 @@ it('what one told its bot is not taken as told by another', async () => {
   }
   expect(woken).toHaveLength(2)
 })
+
+it('what is read is already kept', async () => {
+  const { a, s, checked, one } = set()
+  await a.save(repo)
+  const { id } = await one()
+  // Something else is still being written when it starts.
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  void a.turn(id, true)
+  await a.run(id)
+  expect((await a.get()).runs).toEqual([expect.objectContaining({ state: 'running' })])
+  await vi.waitFor(() => expect(checked).toHaveLength(1))
+  end(fine)
+  s.answer = async () => fine
+  // Read as finished, it can be run again at once.
+  for (let n = 2; n <= 20; n++) {
+    await settled(a)
+    expect(await a.run(id)).toEqual({ ok: true })
+  }
+  await settled(a)
+  expect(checked).toHaveLength(20)
+})
