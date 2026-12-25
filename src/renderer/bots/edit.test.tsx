@@ -4,9 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Bot, BotResult } from '../../preload/api'
 import { mockApi } from '../mockApi'
+import { CHARACTERS, FACE_COLOURS, faceOf } from '../../preload/bot-faces'
+import shapes from './bot-shapes.json'
 import { EditBot } from './EditBot'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 const ada: Bot = { id: 'ada', name: 'Ada', waits: [], turns: [] }
 async function open(bot: Bot = ada, read: { text: string } | { error: string } | Error = { text: 'Mira la CI.' }) {
@@ -22,35 +28,89 @@ async function open(bot: Bot = ada, read: { text: string } | { error: string } |
   return { user: userEvent.setup(), b, onClose, dialog, rules, save: dialog.getByRole<HTMLButtonElement>('button', { name: 'Guardar' }) }
 }
 
-it('a bot gets its icon', async () => {
-  const { user, b, onClose, dialog, save } = await open({ ...ada, icon: 'mr' })
-  const icons = within(dialog.getByRole('radiogroup', { name: 'Icono' }))
-  const on = (): (string | null)[] => icons.getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label'))
-  expect(icons.getAllByRole('radio').map((e) => e.getAttribute('aria-label'))).toEqual(['Su inicial', 'Robot', 'Lupa', 'Campana', 'Ramas', 'Llave', 'Candado', 'Libro', 'Terminal'])
-  expect(on()).toEqual(['Ramas'])
-  expect(icons.getAllByRole('radio').map((e) => e.title)).toEqual(['Su inicial', 'Robot', 'Lupa', 'Campana', 'Ramas', 'Llave', 'Candado', 'Libro', 'Terminal'])
-  // The initial is of the name as it is written, if there is one.
-  const initial = icons.getByRole('radio', { name: 'Su inicial' })
-  const name = dialog.getByLabelText('Nombre')
-  await user.clear(name)
-  expect(initial.textContent).toBe('')
-  await user.type(name, ' vigía')
-  expect(initial.textContent).toBe('V')
-  await user.clear(name)
-  await user.type(name, 'Ada')
-  await user.click(icons.getByRole('radio', { name: 'Lupa' }))
-  expect(on()).toEqual(['Lupa'])
-  expect(b.setIcon).not.toHaveBeenCalled()
+const NAMES = ['Círculo', 'Piedra', 'Cápsula', 'Triángulo', 'Hexágono', 'Nube', 'Gota', 'Cuadrado', 'Rombo', 'Pentágono', 'Fantasma', 'Pulpo']
+const COLOURS = ['Azul', 'Naranja', 'Verde', 'Rosa', 'Violeta', 'Rojo', 'Turquesa', 'Marrón']
+const large = (): HTMLElement => document.querySelector('.bot-look .bot-face')!
+const drawing = (): (string | null | undefined)[] => [large().querySelector('path')?.getAttribute('d'), large().querySelector('svg')?.getAttribute('class')]
+
+it('a bot gets its face', async () => {
+  const { user, b, onClose, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  const group = (name: string) => within(dialog.getByRole('radiogroup', { name }))
+  const on = (): (string | null)[] => ['Personaje', 'Color'].flatMap((g) => group(g).getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label')))
+  for (const [g, all] of [['Personaje', NAMES], ['Color', COLOURS]] as const) expect(group(g).getAllByRole('radio').map((e) => [e.getAttribute('aria-label'), e.title])).toEqual(all.map((n) => [n, n]))
+  expect(on()).toEqual(['Fantasma', 'Rojo'])
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
+  // Each character shows in the colour chosen.
+  await user.click(group('Color').getByRole('radio', { name: 'Verde' }))
+  expect([...document.querySelectorAll('.bot-pick svg')].map((x) => x.getAttribute('class'))).toEqual(NAMES.map(() => 'face-green'))
+  await user.click(group('Personaje').getByRole('radio', { name: 'Pulpo' }))
+  expect(on()).toEqual(['Pulpo', 'Verde'])
+  expect(drawing()).toEqual([shapes.shapes.octopus.d, 'face-green'])
+  expect(b.setFace).not.toHaveBeenCalled()
+  // At random, among them all.
+  const dice = vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.999)
+  await user.click(dialog.getByRole('button', { name: 'Ponerle uno al azar' }))
+  expect(on()).toEqual(['Círculo', 'Marrón'])
+  dice.mockRestore()
   await user.click(save)
-  expect(b.setIcon).toHaveBeenLastCalledWith('ada', 'a-search')
+  expect(b.setFace.mock.calls).toEqual([['ada', { character: 'circle', colour: 'brown' }]])
   expect(onClose).toHaveBeenCalledTimes(1)
   // Nothing else was touched.
   expect([b.profile.mock.calls.length, b.instruct.mock.calls.length]).toEqual([0, 0])
   cleanup()
-  const again = await open({ ...ada, icon: 'mr' })
-  await again.user.click(again.dialog.getByRole('radio', { name: 'Su inicial' }))
-  await again.user.click(again.save)
-  expect(again.b.setIcon).toHaveBeenLastCalledWith('ada', undefined)
+
+  // Never dressed: the worked-out one shows chosen, and leaving it keeps nothing.
+  const bare = await open()
+  const { character, colour } = faceOf('ada')
+  expect(['Personaje', 'Color'].map((g) => within(bare.dialog.getByRole('radiogroup', { name: g })).getByRole('radio', { checked: true }).getAttribute('aria-label'))).toEqual([NAMES[CHARACTERS.indexOf(character)], COLOURS[FACE_COLOURS.indexOf(colour)]])
+  await bare.user.click(bare.save)
+  expect(bare.onClose).toHaveBeenCalledTimes(1)
+  expect(bare.b.setFace).not.toHaveBeenCalled()
+})
+
+it('a bot wears an image of its own', async () => {
+  const draw = vi.fn()
+  vi.stubGlobal('createImageBitmap', async (f: Blob) => {
+    if (f.size === 0) throw new Error('not a picture')
+    return { width: 400, height: 200 }
+  })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw } as unknown as null)
+  const seen: number[][] = []
+  const url = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
+    seen.push([this.width, this.height])
+    return 'data:image/webp;base64,AAAA'
+  })
+  const { user, b, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red' } })
+  const input = dialog.getByLabelText<HTMLInputElement>('Imagen')
+  const pressed = vi.spyOn(input, 'click')
+  await user.click(dialog.getByRole('button', { name: 'Poner una imagen…' }))
+  expect([pressed.mock.calls.length, input.accept, dialog.queryByRole('button', { name: 'Quitar la imagen' })]).toEqual([1, 'image/*', null])
+
+  // Not a picture: it says so and the face stays.
+  await user.upload(input, new File([], 'a.png', { type: 'image/png' }))
+  expect((await dialog.findByRole('alert')).textContent).toBe('Atril no puede leer ese archivo como imagen.')
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
+  fireEvent.change(input, { target: { files: [] } })
+  expect(dialog.getByRole('alert')).toBeTruthy()
+
+  const photo = new File(['x'], 'b.png', { type: 'image/png' })
+  await user.upload(input, photo)
+  await waitFor(() => expect(large().querySelector('img')?.getAttribute('src')).toBe('data:image/webp;base64,AAAA'))
+  expect([dialog.queryByRole('alert'), input.value]).toEqual([null, ''])
+  // The middle, 128 × 128.
+  expect(draw.mock.calls[0]!.slice(1)).toEqual([100, 0, 200, 200, 0, 0, 128, 128])
+  expect([seen, url.mock.calls[0]]).toEqual([[[128, 128]], ['image/webp', 0.9]])
+  // Taken off, by its button or by choosing: what was under it is back.
+  await user.click(dialog.getByRole('button', { name: 'Quitar la imagen' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
+  await user.upload(input, photo)
+  await dialog.findByRole('button', { name: 'Quitar la imagen' })
+  await user.click(dialog.getByRole('radio', { name: 'Azul' }))
+  expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
+  await user.upload(input, photo)
+  await dialog.findByRole('button', { name: 'Quitar la imagen' })
+  await user.click(save)
+  expect(b.setFace).toHaveBeenLastCalledWith('ada', { character: 'ghost', colour: 'blue', image: 'data:image/webp;base64,AAAA' })
 })
 
 it('a bot gets its name', async () => {
@@ -68,7 +128,7 @@ it('a bot gets its name', async () => {
   await user.type(title, 'Guardia')
   await user.click(save)
   expect(b.profile).toHaveBeenLastCalledWith('ada', { name: ' Vigía', title: 'Guardia' })
-  expect(b.setIcon).not.toHaveBeenCalled()
+  expect(b.setFace).not.toHaveBeenCalled()
   expect(onClose).toHaveBeenCalledTimes(1)
   // Each of the three alone is something to save; none is nothing.
   for (const [label, value] of [['Nombre', 'Ada2'], ['Puesto', 'x'], ['Descripción', 'y'], [null, '']] as const) {
@@ -130,9 +190,9 @@ it('what cannot be read or saved is said', async () => {
   await dialog.findByText('OpenBot no responde.')
   expect([rules.disabled, rules.value, dialog.queryByRole('alert'), screen.getByRole('dialog').tabIndex]).toEqual([true, '', null, -1])
   // The rest is saved, one part after another; the first that fails stops there.
-  await user.click(dialog.getByRole('radio', { name: 'Robot' }))
+  await user.click(dialog.getByRole('radio', { name: 'Fantasma' }))
   await user.type(dialog.getByLabelText('Puesto'), 'x')
-  b.setIcon.mockRejectedValueOnce(new Error('roto'))
+  b.setFace.mockRejectedValueOnce(new Error('roto'))
   await user.click(save)
   expect((await dialog.findByRole('alert')).textContent).toContain('No he podido guardar los cambios.')
   expect(within(dialog.getByRole('alert')).queryByRole('button', { name: 'Traer lo de OpenBot' })).toBeNull()
@@ -143,7 +203,7 @@ it('what cannot be read or saved is said', async () => {
   expect(onClose).not.toHaveBeenCalled()
   await user.click(save)
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-  expect([b.setIcon.mock.calls.length, b.profile.mock.calls.length, b.instruct.mock.calls.length]).toEqual([2, 2, 0])
+  expect([b.setFace.mock.calls.length, b.profile.mock.calls.length, b.instruct.mock.calls.length]).toEqual([2, 2, 0])
   cleanup()
   const cut = await open(ada, new Error('roto'))
   await cut.dialog.findByText('OpenBot no responde.')

@@ -1,19 +1,38 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Bot, BotResult } from '../../preload/api'
-import { BOT_ICONS, type BotIcon } from '../../preload/bot-icons'
-import { Icon } from '../components/Icon'
+import { CHARACTERS, FACE_COLOURS, faceOf, type BotFace, type Character, type FaceColour } from '../../preload/bot-faces'
 import { Problem, rejection } from '../components/Problem'
 import { useModalKeys } from '../flow/modalKeys'
 import { useT, type T } from '../ui'
+import { Drawn } from './BotFace'
+import { crop } from './crop'
 
-const iconName = (t: T): Record<BotIcon, string> => ({ bots: t('Robot'), 'a-search': t('Magnifier'), avisos: t('Bell'), mr: t('Branches'), 'a-tool': t('Wrench'), lock: t('Padlock'), 'a-read': t('Book'), 'a-run': t('Terminal@@view') })
+const characterName = (t: T): Record<Character, string> => ({
+  circle: t('Circle'),
+  pebble: t('Pebble'),
+  capsule: t('Capsule'),
+  triangle: t('Triangle'),
+  hexagon: t('Hexagon'),
+  cloud: t('Cloud'),
+  drop: t('Drop'),
+  square: t('Square'),
+  diamond: t('Diamond'),
+  pentagon: t('Pentagon'),
+  ghost: t('Ghost'),
+  octopus: t('Octopus')
+})
+const colourName = (t: T): Record<FaceColour, string> => ({ blue: t('Blue'), orange: t('Orange'), green: t('Green'), pink: t('Pink'), violet: t('Violet'), red: t('Red'), teal: t('Teal'), brown: t('Brown') })
+const same = (a: BotFace, b: BotFace): boolean => a.character === b.character && a.colour === b.colour && a.image === b.image
 
 /** BT12–BT14: what a bot is called, looks like and has to do. */
 export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)
-  const [icon, setIcon] = useState(bot.icon)
+  const worn = bot.face ?? faceOf(bot.id)
+  const [face, setFace] = useState<BotFace>(worn)
+  const [unread, setUnread] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(bot.name)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -22,7 +41,24 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; detail?: string; rules: boolean } | null>(null)
   /** What OpenBot and Atril already have, as it was sent. */
-  const saved = useRef({ icon: bot.icon, name: bot.name, title: '', description: '' })
+  const saved = useRef({ face: worn, name: bot.name, title: '', description: '' })
+
+  /** BT15: what is chosen takes the picture off. */
+  const wear = (to: Partial<BotFace>): void => {
+    setUnread(false)
+    setFace(({ character, colour }) => ({ character, colour, ...to }))
+  }
+  const random = (): void => {
+    const one = <X,>(all: readonly X[]): X => all[Math.floor(Math.random() * all.length)]!
+    wear({ character: one(CHARACTERS), colour: one(FACE_COLOURS) })
+  }
+  const picture = async (input: HTMLInputElement): Promise<void> => {
+    const [picked] = input.files ?? []
+    if (!picked) return
+    await crop(picked).then((image) => wear({ image }), () => setUnread(true))
+    // The same file can be picked again.
+    input.value = ''
+  }
 
   const load = (): Promise<void> =>
     window.atril.bots
@@ -46,9 +82,9 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
       return !('error' in r)
     }
     const all = async (): Promise<boolean> => {
-      if (icon !== saved.current.icon) {
-        if (!(await go(window.atril.bots.setIcon(bot.id, icon)))) return false
-        saved.current.icon = icon
+      if (!same(face, saved.current.face)) {
+        if (!(await go(window.atril.bots.setFace(bot.id, face)))) return false
+        saved.current.face = face
       }
       const now = { name, title, description }
       const news = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== saved.current[k as keyof typeof now]))
@@ -67,10 +103,35 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
       <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="bot-title" tabIndex={-1} ref={dialog}>
         <h3 id="bot-title">{t('Edit {name}', { name: bot.name })}</h3>
         <form onSubmit={(e) => void save(e)}>
-          <div className="bot-icons" role="radiogroup" aria-label={t('Icon')}>
-            {[undefined, ...BOT_ICONS].map((i) => (
-              <button key={String(i)} type="button" role="radio" aria-checked={icon === i} aria-label={i ? iconName(t)[i] : t('Its initial')} title={i ? iconName(t)[i] : t('Its initial')} onClick={() => setIcon(i)}>
-                {i ? <Icon name={i} size={18} /> : [...name.trim()][0]?.toUpperCase()}
+          <div className="bot-look">
+            <Drawn face={face} state="awake" size={84} />
+            <div>
+              <button type="button" className="btn" onClick={random}>
+                {t('Give it one at random')}
+              </button>
+              <button type="button" className="btn" onClick={() => file.current?.click()}>
+                {t('Use a picture…')}
+              </button>
+              {face.image && (
+                <button type="button" className="linklike" onClick={() => wear({})}>
+                  {t('Remove the picture')}
+                </button>
+              )}
+              <input ref={file} type="file" accept="image/*" hidden aria-label={t('Picture')} onChange={(e) => void picture(e.target)} />
+            </div>
+          </div>
+          {unread && <p role="alert">{t('Atril cannot read that file as a picture.')}</p>}
+          <div className="bot-pick" role="radiogroup" aria-label={t('Character')}>
+            {CHARACTERS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={face.character === c} aria-label={characterName(t)[c]} title={characterName(t)[c]} onClick={() => wear({ character: c })}>
+                <Drawn face={{ character: c, colour: face.colour }} state="awake" size={34} />
+              </button>
+            ))}
+          </div>
+          <div className="bot-pick" role="radiogroup" aria-label={t('Colour')}>
+            {FACE_COLOURS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={face.colour === c} aria-label={colourName(t)[c]} title={colourName(t)[c]} onClick={() => wear({ colour: c })}>
+                <span className={`bot-dot face-${c}`} />
               </button>
             ))}
           </div>

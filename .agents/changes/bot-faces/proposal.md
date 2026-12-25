@@ -54,6 +54,7 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
   Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`, with its own eyes in each and its own movement: a blink while `awake`, eyes that look around while `busy`, a hop of the whole face while `waits`. An image shall hop as a face does and show nothing else. It shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing, off or does not answer, a cloud in grey shall sleep over the explanation. While reduced motion is asked for, nothing of it shall move. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx a face says how its bot is
+  Proof: src/renderer/bots/face.test.tsx nobody home sleeps
 - **BT17** Every character shall have its own drawing and every colour its token (`--face-blue`, `orange`, `green`, `pink`, `violet`, `red`, `teal`, `brown`), on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx the characters are told apart
 
