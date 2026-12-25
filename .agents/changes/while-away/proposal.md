@@ -122,3 +122,5 @@ A cold reviewer read cf27e71 on 2026-12-24; six findings, all fixed:
 6. should-fix · always · sticks: nothing told a screen reader, and the focus was lost → a live region, Escape, and the focus to the rail.
 
 From the mutation run: nothing said that the card leaves the focus where it was, that a screen reader hears it, that only Escape closes it, or that «Entendido» closes when the notices cannot be marked. All four have their test now.
+
+While recording it: the recorder read the real `~/.claude` of whoever records, so Skills showed it. It starts from an empty one now (W1138).

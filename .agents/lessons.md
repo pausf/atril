@@ -1795,3 +1795,8 @@ Check: src/main/cleanup.test.ts «works opened before the lock are locked at sta
 Class: should-fix · sometimes · sticks
 A test that nothing had changed counted the groups of a list, and one row more in a group it already had went unseen. «Nothing changed» compares the whole answer with the one before, never how many parts it has.
 Check: src/renderer/avisos/back.test.tsx «a long absence is summed up on coming back»
+
+## 2026-12-25 · while-away · 6→7
+Class: blocks · rare · sticks
+A recording that passed through Skills showed the real skills of the person recording, and one such video was already public. What gets published starts from empty folders by default, not from the ones of the computer that records.
+Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
