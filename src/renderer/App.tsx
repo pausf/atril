@@ -748,7 +748,8 @@ function Shell() {
             <Board
               works={inOrder(repos ?? [], workspaces)}
               inbox={inbox}
-              mrs={mrs}
+              states={states}
+              refreshMrs={() => void mrs.refresh()}
               kept={board}
               keep={setBoard}
               onStart={(i) => beginStart(i, false, true)}
@@ -790,6 +791,7 @@ function Shell() {
       {starting && (
         <StartDialog
           issue={starting}
+          stay={screen === 'board'}
           onClose={() => setStarting(null)}
           onStarted={async (ws) => {
             await started(ws)

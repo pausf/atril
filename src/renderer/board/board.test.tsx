@@ -334,3 +334,75 @@ it('the columns scroll and the page does not', () => {
   const rule = (selector: string): string => css.slice(css.indexOf(`\n${selector} {`)).split('}')[0]!
   expect([/overflow: hidden/.test(rule('.board-screen')), /overflow-x: auto/.test(rule('.bd-cols')), /grid-template-columns: repeat\(4, minmax\(240px, 1fr\)\)/.test(rule('.bd-cols'))]).toEqual([true, true, true])
 })
+
+it('a start that asks first stays on the board too', async () => {
+  const { user } = await open({ issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1', note: 'That branch exists.' } })
+  await waitFor(() => expect(titles('Tareas')).toHaveLength(1))
+  await user.click(press('Resumen de PF-1', 'Empezar'))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(await within(dialog).findByRole('button', { name: /^Empezar/ }))
+  await waitFor(() => expect(window.atril.jira.start).toHaveBeenCalled())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(column('Tareas')).toBeTruthy()
+})
+
+it('one step at a time', async () => {
+  let done: (r: { ok: true }) => void = () => undefined
+  const { user } = await open({ workspaces: [work('bad', 'Bad')], qaReports: { bad: report([entry('W2', 'fail')]) } }, () => {
+    window.atril.qa.bug = vi.fn(() => new Promise<{ ok: true }>((r) => (done = r)))
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Bad']))
+  drag('Bad', 'En progreso')
+  await waitFor(() => expect(window.atril.qa.bug).toHaveBeenCalledTimes(1))
+  drag('Bad', 'En progreso')
+  expect(window.atril.qa.bug).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('status', { name: 'Tablero' }).textContent).toBe('Espera a que acabe el paso anterior.')
+  await act(async () => done({ ok: true }))
+  await user.click(press('Bad', 'Devolver al agente'))
+  expect(window.atril.qa.bug).toHaveBeenCalledTimes(2)
+})
+
+it('a merge asks the forge again and keeps the project chosen meanwhile', async () => {
+  let merged: (r: { merged: true }) => void = () => undefined
+  let mrs: MrItem[] = []
+  const { user } = await open({ workspaces: [work('a', 'Alone'), work('b', 'Other', { repoId: 'api' })], qaReports: { a: report([entry('W1', 'pass')]) }, qaMrs: { a: { url: 'https://forge/1' } } }, () => {
+    window.atril.mr.list = vi.fn(async () => ({ mine: mrs, review: [], following: [], errors: [] })) as never
+    window.atril.mr.merge = vi.fn(() => new Promise<{ merged: true }>((r) => (merged = r)))
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Alone']))
+  // Opened by the agent a moment ago: the list of five minutes ago does not have it.
+  mrs = [mine()]
+  await user.click(press('Alone', 'Fusionar…'))
+  await user.click(await within(card('Alone')).findByRole('button', { name: 'Fusionar' }))
+  await user.click(screen.getByRole('button', { name: 'shop' }))
+  await act(async () => merged({ merged: true }))
+  await waitFor(() => expect(titles('Completado')).toEqual(['Alone']))
+  expect(screen.getByRole('button', { name: 'shop' }).getAttribute('aria-pressed')).toBe('true')
+})
+
+it('a work is read once though its agent is known late', async () => {
+  await open({ workspaces: [work('a', 'Alone', { alive: true })], states: { a: 'done' } })
+  await act(async () => undefined)
+  expect(window.atril.qa.status).toHaveBeenCalledTimes(1)
+})
+
+it('a start that breaks can be tried again from its card', async () => {
+  const { user } = await open({ issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
+    window.atril.jira.start = vi.fn(async () => Promise.reject(new Error('ipc')))
+  })
+  await waitFor(() => expect(titles('Tareas')).toHaveLength(1))
+  await user.click(press('Resumen de PF-1', 'Empezar'))
+  await user.click(await within(card('Resumen de PF-1')).findByRole('button', { name: 'Volver a intentar' }))
+  await waitFor(() => expect(window.atril.jira.start).toHaveBeenCalledTimes(2))
+  expect(column('Tareas')).toBeTruthy()
+})
+
+it('a card that moves while it is held is let go', async () => {
+  const { api } = await open({ workspaces: [work('bad', 'Bad')], qaReports: { bad: report([entry('W2', 'fail')]) }, qaBug: { ok: true } })
+  await waitFor(() => expect(titles('Test')).toEqual(['Bad']))
+  fireEvent.dragStart(card('Bad'), { dataTransfer: { setData: vi.fn() } })
+  await act(async () => api.pushState('bad', 'working'))
+  expect(COLUMNS.filter((c) => column(c).classList.contains('can'))).toEqual([])
+  fireEvent.drop(column('Test'))
+  expect(window.atril.qa.launch).not.toHaveBeenCalled()
+})

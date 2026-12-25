@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { HistoryEntry, JiraIssue, QaReport, WorkspaceView } from '../../preload/api'
-import { stateOf, useAgentStates, useFlows, useLatestActivity } from '../agents'
+import type { AgentState, HistoryEntry, JiraIssue, QaReport, WorkspaceView } from '../../preload/api'
+import { stateOf, useFlows, useLatestActivity } from '../agents'
 import { AgentCard, useAsking } from '../components/AgentCard'
 import { type Failed, Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -8,7 +8,6 @@ import { StateLabel } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
 import { stagesOf } from '../flow/stages'
 import type { InboxState } from '../inbox/Inbox'
-import type { MrsState } from '../mr/useMrs'
 import { nameOf } from '../projects'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
@@ -57,9 +56,11 @@ interface Props {
   /** In the sidebar's order. */
   works: WorkspaceView[]
   inbox: InboxState
-  mrs: MrsState
+  /** The App's, which had them before the board opened: each work is read once (W1587). */
+  states: Record<string, AgentState>
+  refreshMrs: () => void
   kept: BoardKept
-  keep: (k: BoardKept) => void
+  keep: (change: (was: BoardKept) => BoardKept) => void
   /** Starts it and stays here; answers what went wrong. */
   onStart: (i: JiraIssue) => Promise<string | Failed | null>
   onOpen: (id: string) => void
@@ -69,10 +70,11 @@ interface Props {
   onMr: (url: string) => void
 }
 
+const taskId = (i: JiraIssue): string => `task ${i.key}`
 const failed = (r: QaReport | null | undefined) => r?.entries.filter((e) => e.status === 'fail') ?? []
 
 /** W1576: every task and work, each in the column where it is. */
-export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, onNewTask, onQa, onMr }: Props) {
+export function Board({ works, inbox, states, refreshMrs, kept, keep, onStart, onOpen, onTask, onNewTask, onQa, onMr }: Props) {
   const t = useT()
   const { openSettings, openJiraSettings } = useContext(NavigationContext)
   const COLUMNS: { id: Column; name: string; sub: string }[] = [
@@ -84,7 +86,6 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
   const own = works.filter((w) => w.mode !== 'review')
   const isMerged = (w: WorkspaceView): boolean => w.merged === true || kept.merged.includes(w.id)
   const going = own.filter((w) => !isMerged(w))
-  const states = useAgentStates()
   const flows = useFlows(own.map((w) => w.id))
   const latest = useLatestActivity()
   const [asking, markAsking] = useAsking()
@@ -98,12 +99,13 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
   const [why, setWhy] = useState<Record<string, Why | undefined>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [sure, setSure] = useState<{ id: string; url: string; title: string } | null>(null)
-  const [held, setHeld] = useState<Card | null>(null)
+  const [holding, setHeld] = useState<Card | null>(null)
   const [said, setSaid] = useState('')
   const no = useRef<HTMLButtonElement>(null)
   useEffect(() => no.current?.focus(), [sure])
 
   const run = async (id: string, step: () => Promise<Why | void>): Promise<void> => {
+    if (busy !== null) return setSaid(t('Wait for the last step to end.'))
     setBusy(id)
     setSaid('')
     setSure(null)
@@ -121,7 +123,7 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
   const start = async (i: JiraIssue): Promise<Why | void> => {
     if (!i.repoId) return { what: t('This task has no project yet.'), fix: t('Choose its project'), onFix: () => onTask(i.key) }
     const e = await onStart(i)
-    if (e) return typeof e === 'string' ? { what: e } : e
+    if (e) return typeof e === 'string' ? { what: e } : { what: e.what, detail: e.detail, fix: t('Try again'), onFix: () => void run(taskId(i), () => start(i)) }
   }
   const test = async (w: WorkspaceView): Promise<Why | void> => {
     const qa = { fix: t('Open QA'), onFix: () => onQa(w.id) }
@@ -138,8 +140,9 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
     if ('error' in r) return { what: r.error, fix: t('Open the work'), onFix: () => onOpen(w.id) }
   }
   const askMerge = async (w: WorkspaceView): Promise<Why | void> => {
-    const url = (await window.atril.qa.mrFor(w.id))?.url
-    const m = mrs.result?.mine.find((x) => x.url === url)
+    // Asked again: the agent may have just opened it, or its CI gone green.
+    const [mr, lists] = await Promise.all([window.atril.qa.mrFor(w.id), window.atril.mr.list()])
+    const m = lists.mine.find((x) => x.url === mr?.url)
     if (!m) return { what: t("I can't find an open request of yours with this work's branch."), fix: t('Open the work'), onFix: () => onOpen(w.id) }
     if (!m.mergeable) return { what: t('«{title}» cannot be merged yet.', { title: m.title }), fix: t('Open the request'), onFix: () => onMr(m.url) }
     setSure({ id: w.id, url: m.url, title: m.title })
@@ -147,8 +150,8 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
   const merge = async (id: string, url: string): Promise<Why | void> => {
     const r = await window.atril.mr.merge(url, true)
     if ('error' in r) return { what: r.error, detail: r.detail, fix: t('Open the request'), onFix: () => onMr(url) }
-    keep({ ...kept, merged: [...kept.merged, id] })
-    void mrs.refresh()
+    keep((was) => ({ ...was, merged: [...was.merged, id] }))
+    refreshMrs()
   }
 
   const lineOf = (w: WorkspaceView): ReactNode => {
@@ -185,7 +188,7 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
     ...groups
       .flatMap((g) => g.keys.flatMap((k) => issues.get(k) ?? []))
       .filter((i) => !i.workspaceId && !carried.has(i.key))
-      .map((i): Card => ({ id: `task ${i.key}`, at: 'todo', project: i.repoId, tag: i.key, name: i.summary, open: () => onTask(i.key), steps: [{ label: t('Start'), to: 'doing', main: true, run: () => start(i) }] })),
+      .map((i): Card => ({ id: taskId(i), at: 'todo', project: i.repoId, tag: i.key, name: i.summary, open: () => onTask(i.key), steps: [{ label: t('Start'), to: 'doing', main: true, run: () => start(i) }] })),
     ...own
       .map((w): Card => {
         const state = stateOf(states, w)
@@ -202,6 +205,8 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
   // A project whose last card went away is no longer a choice.
   const only = kept.only !== null && projects.includes(kept.only) ? kept.only : null
   const shown = cards.filter((c) => only === null || c.project === only)
+  // One that moved by itself while it was held is let go: its steps are others now.
+  const held = shown.find((c) => c.id === holding?.id && c.at === holding.at)
 
   const drop = (c: Card, to: Column): void => {
     setHeld(null)
@@ -220,7 +225,7 @@ export function Board({ works, inbox, mrs, kept, keep, onStart, onOpen, onTask, 
       {projects.length > 1 && (
         <div className="task-only" role="group" aria-label={t('Filter by project')}>
           {[null, ...projects].map((p) => (
-            <button key={p} type="button" aria-pressed={only === p} onClick={() => keep({ ...kept, only: p })}>
+            <button key={p} type="button" aria-pressed={only === p} onClick={() => keep((was) => ({ ...was, only: p }))}>
               {p ?? t('All')}
             </button>
           ))}

@@ -2042,3 +2042,38 @@ Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or
 Class: nit · always · self-heals
 Props marked optional «just in case» that every caller gave, and two names for one section with code between them: a third of the survivors. What is always given is required, and one thing has one name.
 Check: scripts/mutate.mjs
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · sometimes · sticks
+«Start» left the board when the start had to ask first (a branch that exists, a project not known). The promise was kept by one caller and lost in the dialog it opens: a rule about where the person ends must reach every way in and out.
+Check: src/renderer/board/board.test.tsx «a start that asks first stays on the board too»
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · sometimes · sticks
+A drop went on while another step was still running, so the agent got its report twice. A disabled button guards the button, not the action: a second way in needs the guard inside the action.
+Check: src/renderer/board/board.test.tsx «one step at a time»
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · rare · sticks
+A merge that ended late wrote over what had changed meanwhile: another merge, or the project chosen. State kept above a screen is changed from what it is at that moment, never from what a slow call saw when it began.
+Check: src/renderer/board/board.test.tsx «a merge asks the forge again and keeps the project chosen meanwhile»
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · always · self-heals
+Each work was read twice on opening: once with a made-up state, once with the real one. A hook that begins empty makes a first change that is none: what the window already holds is passed down, not asked for again.
+Check: src/renderer/board/board.test.tsx «a work is read once though its agent is known late»
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · always · sticks
+«Tablero» was not in the palette, though the user map said so. A new screen is also a line in the palette.
+Check: src/renderer/palette/palette.test.ts «the palette filters by every word»
+
+## 2026-12-25 · board · 6→7
+Class: should-fix · sometimes · self-heals
+«Merge…» judged by the list of five minutes ago: a request just opened was said not to exist. Before saying that something cannot be done, look again.
+Check: src/renderer/board/board.test.tsx «a merge asks the forge again and keeps the project chosen meanwhile»
+
+## 2026-12-25 · board · 6→7
+Class: nit · rare · self-heals
+A start that broke lost its «Try again» on the card. Two shapes for the same failure lose a field at the border: map it by hand.
+Check: src/renderer/board/board.test.tsx «a start that breaks can be tried again from its card»

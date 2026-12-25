@@ -141,3 +141,17 @@ None.
 - [ ] the board with its columns, its cards and its filter · Closes: W1576, W1577, W1578, W1579, W1584, W1585, W1586, W1587, W1588
 - [ ] the steps by button, and the question answered there · waits on box 1 · Closes: W1580, W1581, W1582
 - [ ] the same steps by dragging · waits on box 2 · Closes: W1583
+
+## Review findings
+
+Cold work-reviewer, 2026-12-25: 7 findings, all fixed, each red first; one lesson each.
+
+- should-fix · sometimes · sticks: «Start» left the board when the start had to ask first (a branch that exists, a project not known). Fixed; «a start that asks first stays on the board too».
+- should-fix · sometimes · sticks: A drop went on while another step was still running, so the agent got its report twice. Fixed; «one step at a time».
+- should-fix · rare · sticks: A merge that ended late wrote over what had changed meanwhile: another merge, or the project chosen. Fixed; «a merge asks the forge again and keeps the project chosen meanwhile».
+- should-fix · always · self-heals: Each work was read twice on opening: once with a made-up state, once with the real one. Fixed; «a work is read once though its agent is known late».
+- should-fix · always · sticks: «Tablero» was not in the palette, though the user map said so. Fixed; «the palette filters by every word».
+- should-fix · sometimes · self-heals: «Merge…» judged by the list of five minutes ago: a request just opened was said not to exist. Fixed; «a merge asks the forge again and keeps the project chosen meanwhile».
+- nit · rare · self-heals: A start that broke lost its «Try again» on the card. Fixed; «a start that breaks can be tried again from its card».
+
+Its two questions: a card that moves by itself while it is dragged is now let go («a card that moves while it is held is let go»); a closed work whose issue is still open shows both, on purpose: the issue is a task to start, the closed work is history.

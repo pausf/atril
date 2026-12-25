@@ -197,6 +197,7 @@ export const ES: Record<string, string> = {
   "«{title}» can't go to {column}: nothing has changed.": '«{title}» no puede ir a {column}: no ha cambiado nada.',
   'Everything in progress, each thing where it is. The cards move by themselves; drag one, or press its button, to take the next step.': 'Todo lo que está en marcha, cada cosa donde va. Las tarjetas se mueven solas; arrastra una, o pulsa su botón, para dar el siguiente paso.',
   'Connect Jira to see your open tasks here.': 'Conecta Jira para ver aquí tus tareas abiertas.',
+  'Wait for the last step to end.': 'Espera a que acabe el paso anterior.',
   'Answer in Work': 'Contestar en Trabajo',
   'Merge «{title}»?': '¿Fusionar «{title}»?',
   'Tasks': 'Tareas',

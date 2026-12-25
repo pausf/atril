@@ -56,6 +56,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
   const screens: [Screen, Say1][] = [
     ['work', (t) => t('Work')],
     ['tasks', (t) => t('Tasks')],
+    ['board', (t) => t('Board')],
     ['mr', (t) => t('MR')],
     ['libretto', (t) => t('Libretto')],
     ['qa', (t) => t('QA')],
