@@ -440,7 +440,7 @@ describe('checkpoints', () => {
     const { atRest, composeAgent, whileAtRest } = await import('./status')
     const file = (of: object): void => writeFileSync(join(home, 'state', `${ws.session}.json`), JSON.stringify(of))
     const question = (options: object[]) => ({ question: '¿?', header: '', options, multiSelect: false })
-    const rest = (sure = true) => atRest(ws, run, sure)
+    const rest = () => atRest(ws, run, true)
     mkdirSync(join(home, 'subagents'), { recursive: true })
     mkdirSync(join(home, 'paused'), { recursive: true })
     const subs = join(home, 'subagents', `${ws.session}.json`)
@@ -473,7 +473,7 @@ describe('checkpoints', () => {
     expect(await composeAgent(ws.id, 'uno', run)).toEqual({ ok: true })
     ended(start - 60_000)
     now = start + 5_000
-    expect([await rest(), await rest(false)]).toEqual([false, true])
+    expect([await rest(), await atRest(ws, run)]).toEqual([false, true])
     now = start + 5_001
     expect(await rest()).toBe(true)
     ended(start + 10_000)

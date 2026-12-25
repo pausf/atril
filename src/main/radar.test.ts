@@ -126,6 +126,26 @@ describe('the radar', () => {
     expect(told).toHaveLength(1)
   }, 90_000)
 
+  it('a file shared with a work closed in the meantime is told to nobody', async () => {
+    three()
+    const told: unknown[][] = []
+    const file = join(home, 'workspaces.json')
+    const all = readFileSync(file, 'utf8')
+    const { workspaces } = JSON.parse(all) as { workspaces: { path: string }[] }
+    // The work goes once git has already told what it changed.
+    const closing: Runner = async (cmd, args, opts) => {
+      const r = await run(cmd, args, opts)
+      if (r.stdout.includes('src/other.ts') && args.includes(workspaces[2]!.path)) writeFileSync(file, JSON.stringify({ workspaces: workspaces.slice(0, 2) }))
+      return r
+    }
+    let ask: () => Promise<unknown> = async () => undefined
+    serveRadar({ handle: (name, fn) => void (name === 'atril:radar:get' && (ask = fn as never)) }, closing, (...of) => void told.push(of))
+    await ask()
+    put(workspaces[2]!.path, 'src/other.ts', 'c\n')
+    expect(await until(ask, (r) => JSON.stringify(r).includes('src/other.ts'))).toMatchObject({ aaaa0003: [{ id: 'aaaa0002' }] })
+    expect(told).toEqual([])
+  }, 90_000)
+
   it("a work that merged origin's default branch clashes only on its own files", async () => {
     const w = workThatMergedMain(3, 2)
     // b starts from the newer main and edits main.txt, which w only has through the merge, and own.txt, which w wrote.
