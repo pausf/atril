@@ -77,6 +77,12 @@ A branch proposed from the text keeps whole words: it is never cut in the middle
 - The person renames, moves criteria, adds and removes sub-tasks; Atril says what is still missing and does not let an incomplete split through.
 - Only on «Crear en Jira» do the sub-tasks appear in Jira, under the task and assigned to the person, and then in Tareas.
 
+### The project of each task (jira-projects, 25 dic 2026)
+
+Each open task of Tareas says which project it goes to, on the row. I choose it once for each Jira project and component;
+the rest of those tasks take it, and a line says how many. If one goes elsewhere, I change only that one. The filters above
+show the tasks of one project, or those without.
+
 ## Scope boundaries
 
 **In:** reading tasks, the Jira→repo memory, Start, the In Progress transition.
@@ -148,6 +154,12 @@ the dialog.
 **In:** `subtask` on each task of the inbox (`src/main/jira/inbox.ts`), work-inbox's scope line that says creating is only W108 and W118, `src/main/jira/split.ts` (new: read the task, ask Claude, create), `src/preload/split.ts` and `src/renderer/inbox/SplitDialog.tsx` (new), the row in `Inbox.tsx`, the API in `src/preload/`, the IPC wiring, Spanish texts, styles, the user map.
 **Out (named):** opening works, stacked branches and one PR each (`stack-sub-tasks`); changing the parent task or its status; editing or deleting sub-tasks once created; splitting a sub-task (Jira has no third level); reading the repo's code to decide the split; attachments, images and comments of the task.
 
+### The project of each task (jira-projects, 25 dic 2026)
+
+In: the project on the row, its choice, the filters, the row in two lines with the state of its work.
+Out: guessing; undoing a choice back to «no project» (another can be chosen); a choice per epic or label; asking Jira for
+more fields (priority, due date); changing the group's project in one go once it is placed.
+
 ## Constraints
 
 - The Jira REST API with the site, email and token saved in Ajustes (`.agents/specs/settings/spec.md`):
@@ -202,6 +214,12 @@ the dialog.
 - The token stays in main. Claude receives the task's title and text and nothing else, and its text is data: the call has no tools (as W208).
 - Nothing is written to Jira before «Crear en Jira».
 - Jira Cloud (read 22 Dec in Atlassian's OpenAPI file): `POST /rest/api/3/issue` creates a sub-task when `issuetype` is one whose `subtask` is true and `parent.key` is given, in the parent's own project; 400 when the project has sub-tasks turned off. `GET /rest/api/3/issue/createmeta/{project}/issuetypes` lists the types with their `subtask`.
+
+### The project of each task (jira-projects, 25 dic 2026)
+
+- `repos.json` is written whole and atomically, and keeps what it already holds; older files stay readable.
+- No new call to Jira on choosing: the answer uses the list already read.
+- Colours only as tokens; every text through `t()`.
 
 ## Prior decisions
 
@@ -368,6 +386,28 @@ the dialog.
 - Q: how is a sub-task never created twice? → A: main reads the task's own sub-tasks from Jira before writing and takes one with the same title as made (assumed; since the review, only if this Atril made it or it says the same criteria). Rejected: remembering in the window what was made, which is lost when it closes and is wrong after a request that timed out but arrived
 - Q: what if Claude forgets a criterion? → A: the person adds it in the dialog (assumed)
 
+### The project of each task (jira-projects, 25 dic 2026)
+
+- **A task's own project beats its group's** (2026-12-24): `jiraRepos` in `repos.json` holds both, `PF|checkout` for the group and `PF-12` for one task. A Jira key has no `|`, so they never collide.
+- **What is placed is moved one by one** (2026-12-24, assumed): the first choice places the group; every later one, from the row or from the start dialog, only its task. A wrong first choice is mended task by task; ceiling: with many, a «move them all» button.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A table in Settings | one more screen; the row already has the question |
+| The window works out where each task goes | two copies of the rule: start and row would disagree |
+| Reading Jira again after choosing | seconds of waiting for what is already known |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: what does «Empezar» do on a task with no project? → A: it is disabled and says why, as in the sketch; the question is beside it in the same row. The palette and «Qué me toca» keep opening the dialog, which asks for the repo (assumed)
+- Q: and when the project is not in Atril yet, or there is none? → A: the list ends with «Abrir otro proyecto…», the same dialog as in the sidebar, and the task goes to the one opened (assumed)
+- Q: starting a task with another repo in the dialog? → A: it follows the same rule as the row: the first one places its group, a later change only that task. Until now the last start moved the whole group (assumed)
+- Q: which approach (the fork)? → A: the choices in `repos.json`, beside the ones that are there, and main puts the project on each task. Lost: a table in Settings (Jira project → repo), one more screen for what the row already asks; guessing from the branches or the text, which would place wrongly in silence (assumed)
+
+- Q: (cold review) seven points → A: settled in the criteria: «had» means the two choices kept, not the work's repo; I4, I20 and I21 amended; the state is the agent's; a repo that is gone cannot be picked; Start proved twice; the origin's format; no «Sin proyecto 0». Not taken: one box for main and window, which no smaller cut makes better (assumed)
+
 ## Task breakdown
 
 - Jira reader: run the query, parse the raw JSON, map errors to messages.
@@ -386,8 +426,7 @@ the dialog.
   Proof: src/main/jira/inbox.test.ts parses issues from raw json
 - **I3** If no Jira token is saved, then the inbox shall show W726's sentence and its «Conecta Jira» button (never a token field), and a saved token the API rejects follows I29.
   Proof: src/renderer/inbox/inbox.test.ts inbox without a jira token links to ajustes
-- **I4** When the person starts a task whose project and component have no remembered repo,
-  Atril shall ask for one and remember it for the next task of that project and component.
+- **I4** When the person starts a task whose project and component have no repo chosen (I42), Atril shall keep the one of that start for the next tasks of that project and component; when they have another, for that task alone.
   Proof: src/main/jira/start.test.ts remembers the repo per project and component
 - **I5** When the dialog opens, Atril shall propose the issue key exactly as Jira gives it
   (`WEB-3535`) as the branch name.
@@ -445,14 +484,10 @@ the dialog.
 
 ### Next up (add-next-up, 9 nov 2026)
 
-- **I20** When the person clicks Empezar on a task whose project and component have a remembered
-  repo and whose proposed branch is free, Atril shall start it without the dialog and without a
-  `--model` flag.
+- **I20** When the person clicks Empezar on a task that has a project (I41) and whose proposed branch is free, Atril shall start it without the dialog and without a `--model` flag.
   Proof: src/renderer/nextup.test.ts one click starts a remembered task
-- **I21** When the person ⌥-clicks Empezar, or the project has no remembered repo, or the
-  proposed branch is taken, Atril shall open the Start dialog.
+- **I21** When the person ⌥-clicks Empezar, or starts from the palette or «Qué me toca» a task with no project, or the proposed branch is taken, Atril shall open the Start dialog.
   Proof: src/renderer/nextup.test.ts option click or unknown project opens the dialog
-
 ### Own tasks (add-own-tasks, 9 nov 2026)
 
 - **I22** When the person writes a task in «Nueva tarea», picks a repo and presses Empezar, Atril
@@ -544,3 +579,16 @@ the dialog.
   Proof: src/renderer/inbox/split.test.ts dividing a task shows what Claude proposes
 - **I40** While the dialog shows pieces, each title shall be an input, and each criterion shall have a select «Mover a…» with the other pieces not yet made and «Sin asignar»; «Quitar» on a piece leaves its criteria under «Sin asignar», where they have the same select; «Añadir subtarea» adds an empty piece, up to 6; «Añadir criterio» adds the text written beside it under «Sin asignar», up to 20. Under them one line shall say each W1434 problem in words, and «Crear {n} subtareas en Jira» shall be disabled while there is any. Pressing it shall call `split.create` once, and until the answer the dialog's controls are disabled and it does not close. When every piece is made and the split has no problem it shall show each key and «Listo», which closes it and refreshes Tareas. If it failed part way, the `Problem` says why and how many Jira has confirmed, the pieces already made show their key and no control, and the same button, counting only the rest, calls `split.create` again with the whole split; closing then refreshes Tareas too. Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/split.test.ts the person edits the split and creates it
+
+### The project of each task (jira-projects, 25 dic 2026)
+
+- **I41** Each task main gives the window shall carry in `repoId` its work's repo, or, without a work, the first of these that is a registered repo: the one chosen for that task, the one chosen for its Jira project and first component; and none when there is none.
+  Proof: src/main/jira/place.test.ts each task carries the project it goes to
+- **I42** When the window sends a task's project, or Start opens the work of a task in a repo, main shall write it for the task's Jira project and first component if neither choice of I41 gave the task a registered repo, for that task alone if they gave another, and nothing if they gave the same; and shall refuse, writing nothing, a key that is not Jira's or a repo that is not registered. The window gets the last list read, with its projects as they are now. Ceiling: one test holds a case per clause.
+  Proof: src/main/jira/place.test.ts the first choice places the group and a later one only its task
+- **I43** Each row of Tareas without a work shall have a select «Proyecto de {KEY}» with the registered repos, those whose folder is gone or is not git disabled and said so as W1192 does, and «Abrir otro proyecto…», on «¿De qué proyecto es?» while the task has none, and then «Empezar» shall be disabled with the title «Elige antes el proyecto»; a row with a work shall say its repo instead, and the state of its agent in the sidebar's words, «Fusionada» once merged and none if Atril does not list the work. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it
+- **I44** When a project is chosen in a row, the screen shall say in a `status` line «Las tareas de {origen} irán a {repo}.» for a task that had none, followed by «También he colocado {n} más.» when others took it («1 más» in the singular), and «Solo {KEY} pasa a {repo}.» for one that had; if it is refused or main does not answer, shall say so in an `alert` and leave the task as it was. {origen} is the Jira project, followed by « · » and the first component when there is one. «Abrir otro proyecto…» shall open the dialog that opens a project and choose the one opened. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/projects.test.tsx choosing a project says what it placed
+- **I45** Where the open tasks go to two or more projects, or some have none and some do, Tareas shall show the filters «Todas», one per project with tasks and «Sin proyecto {n}» while n is not 0, one pressed; a filter shall leave only its tasks, with the sections left empty gone and each count its own, and when no task is left in it the screen shall go back to «Todas». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/inbox/projects.test.tsx the filters show the tasks of one project
