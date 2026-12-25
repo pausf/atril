@@ -127,7 +127,7 @@ Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, p
 - An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
 - «Conexiones» card: Jira, GitHub, GitLab; each with «Conectar» / «Gestionar», «Guardar y comprobar», «Reemplazar», «Borrar»; Jira also «Tablero: {name}» with «Cambiar».
 - «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
-- «Apariencia»: Paleta (Original / Grafito), Tema (Claro / Oscuro / Automático).
+- «Apariencia»: Tema, doce tarjetas (`.th-card`): Original, Grafito y diez de un solo lado; con los dos primeros, además Claro / Oscuro / Automático.
 - «Idioma» (Sistema / Español / English), «Notificaciones» (switches, quiet hours), «Diagnóstico» («Copiar diagnóstico»), «Fallos» (switch, consent dialog).
 - Snapshot views `settings-board`, `create-repo`, `ajustes-fallos`, `ajustes-harness`.
 Selectors:
