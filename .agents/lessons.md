@@ -1944,3 +1944,7 @@ Check: src/main/talk.test.ts «a talk opens once and can only read»
 Class: should-fix · sometimes · self-heals
 The fix for the stopped talk was green in main and still failed in the app: the window called it stopped for two seconds more and the box took no focus. Drive the fix, not only its test.
 Check: src/renderer/talk.test.tsx «a talk that was stopped opens ready to write in»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»

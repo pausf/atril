@@ -1,8 +1,15 @@
 import { afterAll } from 'vitest'
 import { killMine } from '../src/main/test-helpers'
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+// Whatever a test file leaves in the temp folder goes with it: thousands of runs had filled the disk (25 dec).
+// The first folder is remembered, as a worker that runs a second file would nest one in the other.
+process.env['ATRIL_TEST_TMP'] ??= tmpdir()
+const scratch = mkdtempSync(join(process.env['ATRIL_TEST_TMP'], 'atril-test-'))
+process.env['TMPDIR'] = scratch
+afterAll(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 3 }))
 
 // One Claude config per test file: parallel files writing trust into a shared file raced (review, 9 nov).
 process.env['ATRIL_CLAUDE_JSON'] = join(tmpdir(), `atril-test-claude-${process.pid}-${Math.random().toString(36).slice(2)}.json`)

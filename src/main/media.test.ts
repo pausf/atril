@@ -97,6 +97,18 @@ describe('pictures of a conversation', () => {
     expect(await seen(shots(older[0]!))).toEqual(['data:image/png;base64,SEhI'])
   })
 
+  it('pictures do not leave a page short', async () => {
+    const mb = (n: number): string => 'QUJD'.repeat(256 * 1024 * n)
+    const words = (n: number): string => agent({ type: 'text', text: `t${n}` })
+    // Twelve captures of 1 MB: past the 4 MB of a page, and all on it.
+    write(...Array.from({ length: 12 }, (_, i) => user([image(mb(1))]) + words(i)))
+    expect([(await messages()).length, ok(await chatPage('w1')).more]).toEqual([24, false])
+    // Past 32 MB it stops, and goes on when asked.
+    write(...Array.from({ length: 12 }, (_, i) => user([image(mb(4))]) + words(i)))
+    const last = ok(await chatPage('w1'))
+    expect([last.messages.length > 12, last.messages.length < 24, last.more]).toEqual([true, true, true])
+  })
+
   it('a picture is read again from its place', async () => {
     const wide = 'QUJD'.repeat(1024 * 700)
     write(user('hola, ñandú'), user([image('QUFB'), image(wide)]), user([image('QkJC')]))

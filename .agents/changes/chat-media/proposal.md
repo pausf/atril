@@ -48,6 +48,9 @@ Out: a live browser; before and after side by side; attaching images to a messag
 
 - **W1463** (amended) Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
   Proof: src/main/chat.test.ts only what was said and done becomes messages
+- **W1462** (amended) When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
+  Proof: src/main/chat.test.ts a conversation is read from its end
+  Proof: src/main/media.test.ts pictures do not leave a page short
 - **W1504** A message of the person's, sent while the agent was busy or not, shall carry in `shots`, in order, one reference per image of its content, also when it has no text, and a stretch of tools one per image of its tools' results, whichever page the result is in; both only for PNG, JPEG, GIF and WebP written as base64, in a line of 16 MB or less. A message with none shall carry no `shots`, and none shall carry a picture. Ceiling: one test holds a case per clause.
   Proof: src/main/media.test.ts a message tells its pictures without carrying them
 - **W1505** When the window asks for a picture by its reference, main shall answer it as a `data:` address of its type; for a reference that is malformed, of another file than the work's newest transcript, of a place where no whole line of 16 MB or less starts, or of an image that line does not have, null. Ceiling: one test holds a case per clause.
@@ -106,7 +109,7 @@ None.
 
 ## Checklist
 
-- [ ] main tells a message's pictures and gives one of them, or a file of the work · Closes: W1463, W1504, W1505, W1506
+- [ ] main tells a message's pictures and gives one of them, or a file of the work · Closes: W1462, W1463, W1504, W1505, W1506
 - [ ] the captures show under their message and open large · waits on box 1 · Closes: W1507, W1508
 - [ ] the files a message names show under it · waits on box 2 · Closes: W1509
 
@@ -118,3 +121,4 @@ asked again for what it had; results of two pages came out of order; a line over
 two pictures with no words sent one after the other were taken for one; a message whose files do not exist kept a gap;
 twenty files of 25 MB were asked for at once. A video named while it is still being written shows what there was, and is
 not asked for again until the conversation is reopened: accepted, the agent names it when it is done.
+The recording of the proof found one more: with captures of 1 MB the conversation opened on its last message alone.
