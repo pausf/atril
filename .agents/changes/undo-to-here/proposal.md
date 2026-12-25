@@ -1,7 +1,6 @@
 # undo-to-here
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -175,4 +174,5 @@ undone when the files are those of a message. Each has its test now. A name that
 
 ## Checklist
 
-- [ ] go back to a message's files, seen before and undone after · Closes: W1537–W1542, W1566
+- [x] go back to a message's files, seen before and undone after · Closes: W1537–W1542, W1566
+  Evidence: the proofs of the seven criteria pass, each seen red; driven in the real app at 1240 and 900 px, both themes, with real worktrees and the real hook script · Mutation: checkpoint.ts 97.2% (103/106), GoBack.tsx 98.4% (179/182), Chat.tsx 94.7% (18/19), radar.ts 93.3% (14/15), workspaces.ts 91.7% (11/12), status.ts 100% (87/87), run.ts 80% (8/10), floor 80, survivors equivalent and in the allowlist; index.ts and preload wiring 0%, driven in the app; by hand, resources/checkpoint.mjs 93.2% (397/426), what survives only spares work or names temporary folders

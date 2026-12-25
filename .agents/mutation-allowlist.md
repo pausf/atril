@@ -180,3 +180,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/GoBack.tsx | ArrayDeclaration | [] — the chat is mounted anew for each work, so its id never changes while it lives; an equivalent mutant
 - src/renderer/chat/GoBack.tsx | OptionalChaining | (open ? panel : button).current.focus — one of the two is always there when its effect runs; an equivalent mutant
 - src/renderer/chat/GoBack.tsx | ArrayDeclaration | ["Stryker was here"] — the files of an answer with an error are never drawn; an equivalent mutant
+- src/main/run.ts | StringLiteral | "" — with no name of an encoding Node decodes as UTF-8, the same; an equivalent mutant

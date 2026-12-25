@@ -25,7 +25,7 @@ const gitIn = (path, run, end, env = process.env, input = undefined) => async (.
 const lines = (out) => out.split('\0').filter(Boolean)
 const nul = (paths) => paths.map((p) => `${p}\0`).join('')
 /** Which of `paths` git ignores; by `./`, as it would take a name that starts with `:` for an order. */
-const ignoredOf = async (paths, gitWith) => lines(await gitWith(nul(paths.map((p) => `./${p}`)))('check-ignore', '--no-index', '-z', '--stdin')).map((p) => p.slice(2))
+const ignoredOf = async (paths, gitWith) => lines(await gitWith(nul(paths.map((p) => `./${p}`)))('check-ignore', '--no-index', '-z', '--stdin'))
 
 /** The folder's files as a tree, and git over the index that matches it; `drop` when done. */
 export async function snapshot(path, run, ms) {
