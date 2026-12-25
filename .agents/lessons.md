@@ -1956,7 +1956,51 @@ Check: src/main/automations.test.ts «an event runs those of its project»
 Class: nit · rare · sticks
 An action made of two steps kept the first and then said no to the second, so Cancel looked like it threw away what was already saved. What can refuse is asked before anything is kept.
 Check: src/main/automations.test.ts «one can be tried as it is kept»
+## 2026-12-25 · question-box · 6→7
+Class: blocks · sometimes · sticks
+A comparator that changed what it showed on focus made Tab choose: going to «Elegir esta» passed over every option, and it sent the last one. Focus is a place, not a choice: only a press changes what will be sent.
+Check: src/renderer/components/questionbox.test.tsx «options with something to see are compared»
+
+## 2026-12-25 · question-box · 6→7
+Class: blocks · rare · sticks
+A box that empties itself when the answer lands also emptied what had been typed meanwhile, now that landing takes seconds. What clears a field takes away what was sent, not what is there.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · sometimes · sticks
+Guarding one kind of prompt left the same Enter live over two others: a permission, where it says yes, and a question of several answers. A guard against writing over a prompt is asked of every kind of prompt and every way in (the box, the Mac's notice).
+Check: src/main/status-free-text.test.ts «a message takes the place of a permission and of a question of several answers»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · rare · sticks
+The error of an answer outlived its question, and its button sent the old words as the next one's answer. An error with a button belongs to what it was about, and goes with it.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · sometimes · sticks
+Two criteria gave the same box two heights in a short window, and the more specific rule won without either saying so. When a rule moves to a new selector, the criteria that share its element are read together.
+Check: src/renderer/quickreplies.test.ts «in a short window the terminal gives way to the card»
+
+## 2026-12-25 · question-box · 6→7
+Class: nit · sometimes · sticks
+An error drawn between two parts joined by CSS parted them. What comes and goes is drawn outside the join.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · always · sticks
+The example of an option was dark on dark in the light theme: a text put on the terminal's background with the page's ink. Found only in the photo of the light theme.
+Check: src/renderer/quickreplies.test.ts «the question card reads in every theme»
 ## 2026-12-25 · scroll-crash · 6→7
 Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
 Check: src/renderer/closework.test.ts «closing a live agent asks first»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · always · sticks
+The drawing of an option was read out as part of its button's name, box lines and all. What illustrates a button describes it, with `aria-describedby`, and never names it.
+Check: src/renderer/components/questionbox.test.tsx «options with something to see are compared»
+
+## 2026-12-25 · question-box · 6→7
+Class: nit · rare · sticks
+A tab in what an option shows counted as one column and moved everything after it. Text that is laid out by columns has its tabs opened first.
+Check: src/renderer/components/wireframe.test.ts «a preview comes out of its fence»
