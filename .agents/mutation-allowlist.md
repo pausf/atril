@@ -67,3 +67,34 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Markdown.tsx | UpdateOperator | c.k-- — keys that only have to differ from each other; an equivalent mutant
 - src/renderer/chat/Markdown.tsx | Regex | /(\S+)/ — split by the words instead of by the blanks, with both kept: the same pieces in the same order; an equivalent mutant
 - src/renderer/chat/Markdown.tsx | Regex | /(\s)/ — each blank on its own, and the empty pieces between them draw nothing; an equivalent mutant
+- src/main/code.ts | ConditionalExpression | false — a deleted file has nothing to stat, so its `at` is undefined either way; and a missing file is never the place where it should be, so the next check answers the same null; equivalent mutants
+- src/main/code.ts | StringLiteral | "" — the same `D`: a deleted file has nothing to stat; an equivalent mutant
+- src/main/code.ts | OptionalChaining | (await lstat(join(path, f.path)).catch(() => null)).mtimeMs — a file that goes between git's list and the stat: a race no test can hold still
+- src/main/code.ts | ArrowFunction | () => undefined — read with `?.` on the same line; an equivalent mutant
+- src/main/code.ts | ConditionalExpression | true — a `git ls-files` that fails prints no name, so the list has not the file; an equivalent mutant
+- src/main/code.ts | Regex | /\d+ blob / — only a deleted folder with « blob » after a number in its own name tells them apart, and it would show an empty file
+- src/main/code.ts | OptionalChaining | now.lines — git gives a header for every deleted file, so there is always a first one; the check is for the types; an equivalent mutant
+- src/main/code.ts | ArrayDeclaration | ["Stryker was here"] — the lines when git gave no file, which does not happen for a deleted one; an equivalent mutant
+- src/main/code.ts | StringLiteral | "Stryker was here!" — the name of no file: git lists neither; an equivalent mutant
+- src/renderer/code/Code.tsx | EqualityOperator | i <= lines.length — past the end nothing is near a change and the slice is empty; an equivalent mutant
+- src/renderer/code/Code.tsx | ArrayDeclaration | ["Stryker was here"] — an opened fold no line has, and the lines before a file is read, which are not drawn; equivalent mutants
+- src/renderer/code/Code.tsx | OptionalChaining | box.current.querySelector — the box is mounted once there is a file shown; the check is for the types; an equivalent mutant
+- src/renderer/code/Code.tsx | OptionalChaining | box.current?.querySelector<HTMLElement>(`[data-ask="${unfold.current}"]`).focus — before the first unfold the box is not mounted, and after one its line is; an equivalent mutant
+- src/renderer/code/Code.tsx | OptionalChaining | box.current.querySelectorAll — the keys come from inside the box; an equivalent mutant
+- src/renderer/code/Code.tsx | StringLiteral | "Stryker was here!" — the missing half of a row's key: any fixed word tells them apart as well; an equivalent mutant
+- src/renderer/code/Code.tsx | StringLiteral | "" — the icon of the size button, whose name says what it does, and one of the two names of the same mark, which stands in for the other
+- src/renderer/code/useCode.ts | ConditionalExpression | false — it only saves drawing the same again; an equivalent mutant
+- src/renderer/code/useCode.ts | Regex | /(.+):(\d+)$/ — a greedy `.+` starts at the first character of a one-line text anyway; an equivalent mutant
+- src/renderer/code/useCode.ts | ArrayDeclaration | ["Stryker was here"] — the first piece of a match is not read; an equivalent mutant
+- src/renderer/chat/Markdown.tsx | MethodExpression | code — the reader of Markdown already takes the blanks around a name; an equivalent mutant
+- src/renderer/components/Composer.tsx | OptionalChaining | boxes.get(workspaceId)(text) — said only to the work on screen, once its box is mounted; the check is for the types
+- src/renderer/components/Composer.tsx | ArrowFunction | () => undefined — a box that is gone and stays in the map is never spoken to: the next one of its work takes its place
+- src/renderer/components/Composer.tsx | ArrayDeclaration | [] — the box is keyed by its work, so the id never changes in one; an equivalent mutant
+- src/renderer/components/Composer.tsx | OptionalChaining | box.current.focus — the box is mounted when its effect runs; the check is for the types; an equivalent mutant
+- src/renderer/components/Composer.tsx | OptionalChaining | box.current.setSelectionRange — the same box; an equivalent mutant
+- src/renderer/flow/FlowPanel.tsx | UpdateOperator | --picks.current — a number that only has to be another one; an equivalent mutant
+- src/renderer/flow/FlowPanel.tsx | ConditionalExpression | true — choosing no file is what no choice is: the newest shows; an equivalent mutant
+- src/renderer/flow/FlowPanel.tsx | OptionalChaining | tabs.current[next].focus — both tabs are mounted; the check is for the types; an equivalent mutant
+- src/renderer/App.tsx | ObjectLiteral | {} — the count of asks before the first one, which only has to be another number; an equivalent mutant
+- src/renderer/App.tsx | ArithmeticOperator | was.n - 1 — the same count going down; an equivalent mutant
+- src/renderer/App.tsx | ConditionalExpression | true — a line of code is only on screen with a work chosen; the check is for the types; an equivalent mutant

@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CodeChange, MrPageLine, WorkFile } from '../preload/api'
+import type { CodeChange, FlowBoxes, FlowStage, MrPageLine, WorkFile } from '../preload/api'
 import { App } from './App'
 import { folded } from './code/Code'
 import { named } from './code/useCode'
@@ -35,10 +35,11 @@ const codeFiles: Record<string, WorkFile> = {
 }
 
 /** The app on its first work; what it has changed can grow between ticks. */
-async function boot({ wide = true, code = files, said = 'hola' }: { wide?: boolean; code?: CodeChange[]; said?: string } = {}) {
+async function boot({ wide = true, code = files, said = 'hola', more = {} }: { wide?: boolean; code?: CodeChange[]; said?: string; more?: Parameters<typeof mockApi>[0] } = {}) {
   mockSystemTheme(false, wide)
   const changed: Record<string, CodeChange[]> = { aaaaaaa1: code }
   const api = mockApi({
+    ...more,
     workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')],
     states: { aaaaaaa1: 'working', aaaaaaa2: 'done' },
     code: changed,
@@ -345,6 +346,13 @@ describe('the code of a work', () => {
     key()
     expect([seen(), document.querySelector('.body.no-panel')]).toEqual(['Código 3', null])
 
+    // Out of the work, the key does nothing there nor on coming back.
+    await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+    await user.click(press('Ajustes'))
+    key()
+    await user.click(press(/^PF-1/))
+    expect(seen()).toBe('Libretto')
+
     const sent = vi.fn()
     const item = (bigAvailable?: boolean) =>
       (menuTemplate({ selected: null, count: 0, nextEnabled: false, focusOn: false, focusAvailable: false, overviewAvailable: false, ...(bigAvailable !== undefined && { bigAvailable }), send: sent })[2]!.submenu as { label: string; accelerator?: string; enabled?: boolean; click(): void }[]).find((i) => i.accelerator === 'CmdOrCtrl+E')!
@@ -392,6 +400,18 @@ describe('the code of a work', () => {
     // The line itself is not a button.
     await user.click(screen.getByText('sameSite: "lax"'))
     expect(box().value).toBe('auth/session.ts:13 ¿por qué? auth/session.ts:14 ')
+
+    // With a part's code enlarged there is no message box: the conversation comes back first.
+    cleanup()
+    const flow: FlowStage = { stage: 'construir', change: 'pay', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'one' } }
+    const boxes: FlowBoxes = { boxes: [{ index: 0, text: 'one', state: 'current', files: [{ path: 'a.ts', status: 'M', added: 1, removed: 0 }] }], total: 1 }
+    const big = await boot({ more: { flows: { aaaaaaa1: flow }, boxes, boxDiff: '--- a/a.ts\n+++ b/a.ts\n@@ -0,0 +1 @@\n+x\n' } })
+    await waitFor(() => expect(document.querySelector('.dadd')).not.toBeNull())
+    act(() => big.api.menu({ kind: 'bigCode' }))
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Escribe al agente' })).toBeNull())
+    await big.user.click(tab())
+    await big.user.click(await screen.findByRole('button', { name: 'Pedir algo sobre la línea 13' }))
+    expect(box().value).toBe('auth/session.ts:13 ')
 
     cleanup()
     const narrow = await boot({ wide: false })
