@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, QaEntry, QaReport } from '../preload/api'
 import { App } from './App'
+import { Chat } from './chat/Chat'
+import { QaScreen } from './qa/QaScreen'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
@@ -103,7 +105,7 @@ describe('every QA run', () => {
     // The one that failed is open, and has none.
     await settle()
     // A step with no time leaves the row with none.
-    expect(row('Con una').querySelector('small')!.textContent).toBe('')
+    expect(['Con una', 'Sin ninguna'].map((x) => row(x).querySelector('small')!.textContent)).toEqual(['', ''])
     const open = async (text: string, on = true): Promise<void> => {
       row(text).open = on
       fireEvent(row(text), new Event('toggle'))
@@ -428,6 +430,12 @@ describe('every QA run', () => {
     // From the rail, all of them.
     await user.click(screen.getByRole('button', { name: 'QA' }))
     expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
+
+    // One that was closed since opens on all of them too.
+    cleanup()
+    const none = (): void => undefined
+    render(createElement(QaScreen, { workspaces: works, start: { id: 'aaaaaaa9' }, onChat: none, pending: {}, setPending: none, openSettings: none }))
+    expect(await screen.findByRole('region', { name: 'Ficha' })).toBeTruthy()
   })
 
   it('a first run shows in the conversation that is open', async () => {
@@ -436,5 +444,12 @@ describe('every QA run', () => {
     vi.mocked(api.qaApi.report).mockResolvedValue({ ...reports()[W(2)]!, at: Date.now() })
     await settle(3000)
     expect(order()).toEqual(['antes', 'luego', 'después', 'QA'])
+
+    // A conversation with no runs to show asks for none.
+    cleanup()
+    vi.mocked(api.qaApi.report).mockClear()
+    render(createElement(Chat, { id: W(2), doing: null, sent: [], onLanded: () => undefined, onTerminal: () => undefined }))
+    await settle(3000)
+    expect(api.qaApi.report).not.toHaveBeenCalled()
   })
 })
