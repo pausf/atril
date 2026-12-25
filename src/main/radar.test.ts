@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { run, type Runner } from './run'
 import { cleanTmp, git, tmp, workThatMergedMain } from './test-helpers'
 import { clock, closeQuiet, openWatchers } from './flow/quiet'
-import { createClashWatch, radar } from './radar'
+import { createClashWatch, radar, serveRadar } from './radar'
 import type { RadarHit } from '../preload/api'
 import { until } from '../../test/wait'
 
@@ -109,6 +109,41 @@ describe('the radar', () => {
       aaaa0003: [],
       oooo0001: []
     })
+  }, 90_000)
+
+  it('a file two works newly share is told once, with both', async () => {
+    three()
+    const told: unknown[][] = []
+    let ask: () => Promise<unknown> = async () => undefined
+    serveRadar({ handle: (name, fn) => void (name === 'atril:radar:get' && (ask = fn as never)) }, run, (a, b, c) => void told.push([a.id, b.id, c.file]))
+    const { workspaces } = JSON.parse(readFileSync(join(home, 'workspaces.json'), 'utf8')) as { workspaces: { path: string }[] }
+    expect(await ask()).toMatchObject({ aaaa0003: [] })
+    expect(told).toEqual([])
+    put(workspaces[2]!.path, 'src/other.ts', 'c\n')
+    expect(await until(ask, (r) => JSON.stringify(r).includes('src/other.ts'))).toMatchObject({ aaaa0003: [{ id: 'aaaa0002' }] })
+    expect(told).toEqual([['aaaa0002', 'aaaa0003', 'src/other.ts']])
+    await ask()
+    expect(told).toHaveLength(1)
+  }, 90_000)
+
+  it('a file shared with a work closed in the meantime is told to nobody', async () => {
+    three()
+    const told: unknown[][] = []
+    const file = join(home, 'workspaces.json')
+    const all = readFileSync(file, 'utf8')
+    const { workspaces } = JSON.parse(all) as { workspaces: { path: string }[] }
+    // The work goes once git has already told what it changed.
+    const closing: Runner = async (cmd, args, opts) => {
+      const r = await run(cmd, args, opts)
+      if (r.stdout.includes('src/other.ts') && args.includes(workspaces[2]!.path)) writeFileSync(file, JSON.stringify({ workspaces: workspaces.slice(0, 2) }))
+      return r
+    }
+    let ask: () => Promise<unknown> = async () => undefined
+    serveRadar({ handle: (name, fn) => void (name === 'atril:radar:get' && (ask = fn as never)) }, closing, (...of) => void told.push(of))
+    await ask()
+    put(workspaces[2]!.path, 'src/other.ts', 'c\n')
+    expect(await until(ask, (r) => JSON.stringify(r).includes('src/other.ts'))).toMatchObject({ aaaa0003: [{ id: 'aaaa0002' }] })
+    expect(told).toEqual([])
   }, 90_000)
 
   it("a work that merged origin's default branch clashes only on its own files", async () => {

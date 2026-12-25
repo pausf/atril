@@ -16,3 +16,10 @@ describe('runner', () => {
     expect(Date.now() - started).toBeLessThan(5_000)
   })
 })
+
+it('a letter cut between two pieces of a long answer arrives whole', async () => {
+  const long = `x${'ñ'.repeat(200_000)}`
+  const say = `process.stdout.write('x' + 'ñ'.repeat(200_000)); process.stderr.write('x' + 'ñ'.repeat(200_000))`
+  const r = await run(process.execPath, ['-e', say])
+  expect([r.stdout === long, r.stderr === long]).toEqual([true, true])
+})
