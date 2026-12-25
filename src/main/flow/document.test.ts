@@ -6,6 +6,7 @@ import { run } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
 import { readDocs, saveDoc } from './document'
 import { watchFlow, type FlowWatcher } from './watch'
+import { until } from '../../../test/wait'
 
 let watcher: FlowWatcher | undefined
 afterEach(() => {
@@ -34,8 +35,7 @@ describe('flow documents', () => {
     watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => seen.push(s) })
     // Same stage (plan) before and after: only the text moves.
     writeFileSync(join(dir, 'proposal.md'), '# add-x\n\n## Verification criteria\n- a\n\n## Approach\nplan v2\n')
-    const t0 = Date.now()
-    while (seen.length === 0 && Date.now() - t0 < 1000) await new Promise((r) => setTimeout(r, 25))
+    await until(() => seen.length > 0)
     expect(seen.at(-1)?.stage).toBe('plan')
   })
 

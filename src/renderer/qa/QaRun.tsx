@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { QaCriterion, QaEntry, QaReport } from '../../preload/api'
 import { Large } from '../chat/Shots'
 import { ago } from '../flow/ActivityFeed'
@@ -94,21 +94,18 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
   const rows = all.filter((x) => !only || x.status === only)
   const hasShots = (x: Tested): boolean => x.entry?.steps.some((s) => s.shot) === true
   const [wanted, setWanted] = useState(false)
-  const want = wanted || rows.some((x) => x.status === 'fail' && hasShots(x))
-  const mounted = useRef(true)
+  // A row that starts open, a failing one, also says that it opened.
   useEffect(() => {
-    mounted.current = true
+    if (!wanted) return
+    let live = true
+    void window.atril.qa.status(id).then((s) => live && setShots(new Map(s?.shots.map((x) => [x.name, x.src]))), () => undefined)
     return () => {
-      mounted.current = false
+      live = false
     }
-  }, [])
-  useEffect(() => {
-    if (!want) return
-    void window.atril.qa.status(id).then((s) => mounted.current && setShots(new Map(s?.shots.map((x) => [x.name, x.src]))), () => undefined)
-  }, [want, id, report.at])
+  }, [wanted, id, report.at])
 
   const testing = isWaiting(pending, id)
-  const fixing = failing.length > 0 && sentFor === report.at
+  const fixing = sentFor === report.at
   const act = async (send: () => Promise<object>, done: () => void): Promise<void> => {
     if (asked.get(id)?.busy) return
     setAsked(id, { busy: true, error: null })
