@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AddRepoResult, PathProblem, RepoView, StateProblem } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
+import { turn } from '../../../test/wait'
 
 const repos: RepoView[] = [
   { id: 'web', path: '/w', mode: 'worktree', reason: 'worktree: no signal found', health: 'ok' },
@@ -220,8 +221,7 @@ describe('repos card', () => {
       await user.click(addBtn(card))
       await user.type(field(card), 'b')
       release(refused('No hay ninguna carpeta en /nope.'))
-      await held
-      await new Promise((resolve) => setTimeout(resolve, 30))
+      await act(turn)
       expect(within(card).queryByRole('alert')).toBeNull()
       expect(field(card).value).toBe('ab')
     })

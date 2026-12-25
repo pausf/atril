@@ -1627,6 +1627,25 @@ Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
 Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
 
+## 2026-12-25 · steady-tests · 6→7
+Class: should-fix · always · sticks
+A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
+Check: src/main/status.test.ts «a burst of hook writes refreshes once» · src/main/activity.test.ts «a burst of activity writes refreshes once»
+
+## 2026-12-25 · steady-tests · 6→7
+Class: should-fix · sometimes · sticks
+One turn of the event loop was too short to show two sweeps that overlap: it caught half. That two things do not overlap is seen in what the second one asks for first, not in how long the first one takes.
+Check: src/main/cleanup.test.ts «sweeps queue one after another»
+
+## 2026-12-25 · steady-tests · 5→6
+Class: should-fix · always · sticks
+Four waits looked for a command the pane never shows, gave up after 3 s without a word and their tests passed by luck. A wait that ends without what it waited for fails, and says what it last saw.
+Check: test/wait.test.ts «until says what it last saw»
+
+## 2026-12-25 · steady-tests · 5→6
+Class: should-fix · rare · self-heals
+A test waited for a state file to be there, and it is there from birth as idle: under load it read that one. A wait names the value it wants, not that there is one.
+Check: src/main/activity.test.ts «stop quotes the last thing claude said»
 ## 2026-12-25 · chat-media · 6→7
 Class: should-fix · always · self-heals
 A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.

@@ -13,7 +13,7 @@ describe('free-text answers', () => {
   const key = (pane: string, k: string): string[] => ['send-keys', '-t', pane, k]
   const typed = (pane: string, text: string): string[] => ['send-keys', '-t', pane, '-l', '--', text]
   const deafPane = async (branch: string): Promise<WorkspaceView> => {
-    const deaf = await open(['sh', '-c', 'stty -echo; sleep 300'], branch)
+    const deaf = await open(['sh', '-c', 'stty -echo; exec sleep 300'], branch)
     await until(() => tmuxOut(sock, 'display', '-p', '-t', deaf.paneId, '#{pane_current_command}'), (c) => c.trim() === 'sleep')
     return deaf
   }

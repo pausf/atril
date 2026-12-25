@@ -7,6 +7,7 @@ import { launchQa, qaPrompt } from './qa'
 import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
 import type { Runner } from './run'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
+import { until } from '../../test/wait'
 
 const PROPOSAL = [
   '# add-x',
@@ -335,16 +336,6 @@ describe('a bug', () => {
       killTmux(sock)
       delete process.env['ATRIL_TMUX_SOCKET']
     })
-    const until = async (read: () => string, done: (s: string) => boolean, ms = 4000): Promise<string> => {
-      const end = Date.now() + ms
-      let v = read()
-      while (!done(v) && Date.now() < end) {
-        await new Promise((r) => setTimeout(r, 50))
-        v = read()
-      }
-      return v
-    }
-
     it('a bug reaches the agent pane as one bracketed paste', async () => {
       makeRegisteredRepo(home)
       const { openWorktree } = await import('./workspaces')
