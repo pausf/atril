@@ -1,7 +1,6 @@
 # see-spend
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the two in Prior decisions below
 
@@ -118,7 +117,8 @@ None.
 
 ## Checklist
 
-- [ ] the strip says what is left and its card what the tokens went on · Closes: W1516, W1517, W1518, W1519, W1520, W1521, W1153
+- [x] the strip says what is left and its card what the tokens went on · Closes: W1516, W1517, W1518, W1519, W1520, W1521, W1153
+  Evidence: spend.test.ts, cost.test.ts, footer.test.ts and tutorial.test.ts green; driven in the real app and recorded · Mutation: Spend.tsx 99.2% (127/128, floor 80), Footer.tsx 100% (38/38), spend.ts 100% (47/47), cost.ts 94.4% (68/72), history.ts 94.4% (17/18), Tour.tsx 100% (5/5), survivors in the allowlist; prices.ts 0% (0/3), constants read at load, each broken by hand and seen red; one line of wiring in main and one in the preload, no unit test
 
 ## Review findings
 
@@ -130,3 +130,5 @@ One cold reviewer, 2026-12-24: every cited proof passed; 1 should-fix and 3 nits
 - Neither the refill text hidden at little width nor the window's question had a test. Both have one now.
 - Found, not fixed: a conversation of a closed work resumed by hand inside another work counts twice in the 7 days, because the
   history keeps the sums and not the messages. ponytail: keep the transcript's path in the history line if it is ever seen.
+- The mutation run found keys other than Escape, going back to today, and hand-written history lines without a test. They have
+  one. Guards that React and the browser already give are gone.

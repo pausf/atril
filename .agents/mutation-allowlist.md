@@ -139,3 +139,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/prices.ts | StringLiteral | "" — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, cost.test.ts «usage is totalled once per message and priced by model» goes red
 - src/main/prices.ts | ObjectLiteral | {} — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, cost.test.ts «usage is totalled once per message and priced by model» goes red
 - src/main/history.ts | ObjectLiteral | {} — the closing only asks for sums, and nothing asked that way is told to a window; `emit` is there for the type
+- src/renderer/Spend.tsx | ArrayDeclaration | ["Stryker was here"] — an effect whose dependency never changes runs once all the same; an equivalent mutant
