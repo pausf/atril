@@ -142,7 +142,7 @@ None.
 
 ## Checklist
 
-- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W1595, W1596, W35, W73, W742, W1305
+- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W1595, W1596, AU19, W35, W73, W742, W1305
 
 ## Spec review
 
@@ -158,3 +158,5 @@ Cold work-reviewer, 2026-12-25: three findings, all fixed, the two of the styles
 - nit · rare · sticks: No test kept a new theme in `ui.json`. Added; «keeps the palette and reads an unknown one as the original».
 
 Found by driving the app: the counts of a change were pale on every light theme, Original too (W1595).
+
+Found by the gates: automations read a run as finished before it was kept, a race already in main (AU19, `spec-automations.md`). Red first, fixed with one line.

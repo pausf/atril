@@ -2098,3 +2098,8 @@ Check: src/renderer/themes.test.ts «the main button wears the theme»
 Class: nit · rare · sticks
 A new value of a stored choice needs a test on the real file: the window's double keeps anything it is given.
 Check: src/main/ui.test.ts «keeps the palette and reads an unknown one as the original»
+
+## 2026-12-25 · themes · 6→7
+Class: should-fix · rare · self-heals
+A state changed in memory before it is written is seen by whoever reads meanwhile: a run read as finished still refused to run. Reading waits for the queue of writes.
+Check: src/main/automations.test.ts «what is read is already kept»
