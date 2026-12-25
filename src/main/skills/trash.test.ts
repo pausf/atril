@@ -1,11 +1,16 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import { cp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { IpcMain, Shell } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerSkills } from './ipc'
 import { createBin } from './trash'
+
+vi.mock('node:fs/promises', async (real) => {
+  const all = await real<typeof import('node:fs/promises')>()
+  return { ...all, cp: vi.fn(all.cp) }
+})
 
 const MB = 1024 * 1024
 const made: string[] = []
@@ -199,5 +204,90 @@ describe('skills trash', () => {
     await expect(own('vueltas')).rejects.toThrow()
     await expect(own('gorda')).rejects.toThrow('50 MB')
     expect(names()).toEqual(before)
+  })
+  it('what comes back is what was there, or nothing is written', async () => {
+    const b = bin()
+    // The first delete makes its own folder; links come back as they were, even one that leads nowhere.
+    vi.stubEnv('ATRIL_HOME', join(home, 'nueva'))
+    const path = put(claude, 'skills/uno/SKILL.md', 'x')
+    symlinkSync('SKILL.md', join(claude, 'skills/uno/ref.md'))
+    symlinkSync('no-esta', join(claude, 'skills/uno/roto.md'))
+    const r = await b.trash({ path })
+    await b.untrash(r.undo!)
+    expect(readlinkSync(join(claude, 'skills/uno/ref.md'))).toBe('SKILL.md')
+    expect(readlinkSync(join(claude, 'skills/uno/roto.md'))).toBe('no-esta')
+    vi.stubEnv('ATRIL_HOME', home)
+
+    // A copy that fails half way is not kept, and nothing can be undone with it.
+    const shut = put(claude, 'skills/uno/z/cerrado', 'x')
+    chmodSync(shut, 0)
+    const half = await b.trash({ path })
+    expect(half).not.toHaveProperty('undo')
+    expect(deleted()).toEqual([])
+    await expect(b.untrash(undefined as unknown as string)).rejects.toThrow('Ya no puedo deshacerlo.')
+
+    // Something takes its place while it comes back: it stays, and nothing half made does.
+    const { cp: real } = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+    const late = async (target: string, during: () => void) => {
+      const { undo } = await b.trash({ path: target })
+      vi.mocked(cp).mockImplementationOnce(async (from, to, o) => (await real(from, to, o), during()))
+      await expect(b.untrash(undo!)).rejects.toThrow(/EEXIST|ENOTEMPTY/)
+      expect(readdirSync(claude).filter((f) => f.startsWith('.'))).toEqual([])
+    }
+    const cmd = put(claude, 'commands/ir.md', 'antes')
+    await late(cmd, () => writeFileSync(cmd, 'otro'))
+    expect(readFileSync(cmd, 'utf8')).toBe('otro')
+    const dos = put(claude, 'skills/dos/SKILL.md', 'antes')
+    await late(dos, () => put(claude, 'skills/dos/SKILL.md', 'otro'))
+    expect(readFileSync(dos, 'utf8')).toBe('otro')
+
+    // What stops it is what is told, with the place it was going to.
+    const again = await b.trash({ path: cmd })
+    writeFileSync(cmd, 'otro')
+    await expect(b.untrash(again.undo!)).rejects.toThrow(cmd)
+    rmSync(join(claude, 'commands'), { recursive: true })
+    writeFileSync(join(claude, 'commands'), '')
+    await expect(b.untrash(again.undo!)).rejects.toThrow('EEXIST')
+  })
+
+  it('a copy changes the name in the header and not one byte more', async () => {
+    const b = bin()
+    const command = async (name: string, text: string | Buffer) => {
+      const path = join(claude, `commands/${name}.md`)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, text)
+      return readFileSync((await b.copy({ path })).path)
+    }
+    // No header: three dashes further down are text.
+    expect((await command('a', 'Texto\n---\nname: x\n---\n')).toString()).toBe('Texto\n---\nname: x\n---\n')
+    expect((await command('b', '--- \nnickname: z\nname: uno\n ---\n')).toString()).toBe('--- \nnickname: z\nname: b-copia\n ---\n')
+    // Not UTF-8, and with no name to change: as it was.
+    const latin = Buffer.from([0x61, 0xf1, 0x6f])
+    expect((await command('c', latin)).equals(latin)).toBe(true)
+
+    // A folder keeps its dots, a name does not end in a hyphen, and a linked folder is copied as a folder.
+    const out = tmp()
+    put(out, 'dentro.md', 'D')
+    symlinkSync(out, join(dirname(put(claude, 'skills/notas.md/SKILL.md', 'x')), 'enlace'))
+    const notas = await b.copy({ path: join(claude, 'skills/notas.md/SKILL.md') })
+    expect(notas.path).toBe(join(claude, 'skills/notas-md-copia/SKILL.md'))
+    expect(lstatSync(join(dirname(notas.path), 'enlace')).isSymbolicLink()).toBe(false)
+    expect(readFileSync(join(dirname(notas.path), 'enlace/dentro.md'), 'utf8')).toBe('D')
+    const rara = { path: put(claude, 'skills/rara!/SKILL.md', 'x') }
+    expect((await b.copy({ ...rara, repoId: 7 as never })).list.warnings).toEqual([])
+    expect(existsSync(join(claude, 'skills/rara-copia'))).toBe(true)
+
+    // Refused or cut short: said, and nothing half made stays.
+    await expect(b.copy(null as never)).rejects.toThrow('no está en tu lista')
+    const pipe = join(dirname(put(claude, 'skills/tubo/SKILL.md', 'x')), 'tubo')
+    symlinkSync('/dev/null', pipe)
+    await expect(b.copy({ path: join(claude, 'skills/tubo/SKILL.md') })).rejects.toThrow(`${pipe} no es un archivo que se pueda copiar`)
+    chmodSync(put(claude, 'skills/uno/z/cerrado', 'x'), 0)
+    await expect(b.copy({ path: put(claude, 'skills/uno/SKILL.md', 'x') })).rejects.toThrow('EACCES')
+    expect(readdirSync(claude).filter((f) => f.startsWith('.'))).toEqual([])
+    const theirs = put(repo, '.claude/commands/probar.md', 'x')
+    rmSync(join(claude, 'commands'), { recursive: true })
+    writeFileSync(join(claude, 'commands'), '')
+    await expect(b.copy({ path: theirs, repoId: 'shop-web' })).rejects.toThrow('EEXIST')
   })
 })

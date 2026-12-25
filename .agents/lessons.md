@@ -1773,3 +1773,13 @@ Check: src/main/tune.test.ts «words sent around a change reach the agent»
 Class: should-fix · rare · self-heals
 A test ended when the work left the list, and its history line, written a moment later, fell in the next test's folder. A test ends when everything it started has ended: it waits for the last thing told, not for the first one seen.
 Check: src/main/cleanup.test.ts «works opened before the lock are locked at start»
+
+## 2026-12-25 · skills-room · 6→7
+Class: should-fix · rare · sticks
+A copy lost the line that closes its header when that line was indented: it read as one more line of the name above it. What a pattern rewrites ends before the mark that closes it, and the test writes the mark in every shape the reader takes.
+Check: src/main/skills/trash.test.ts «a copy changes the name in the header and not one byte more»
+
+## 2026-12-25 · skills-room · 6→7
+Class: should-fix · rare · self-heals
+A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
+Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
