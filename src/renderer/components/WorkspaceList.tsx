@@ -56,7 +56,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
   const [confirming, setConfirming] = useState<string | null>(null)
   // W1158: on the last rows the confirmation would open under the footer.
   const confirmBox = useRef<HTMLDivElement>(null)
-  useEffect(() => confirmBox.current?.scrollIntoView?.({ block: 'nearest' }), [confirming])
+  useEffect(() => void confirmBox.current?.scrollIntoView({ block: 'nearest' }), [confirming])
   // No deps: a request waits for the list that owns its work, which may mount or load later.
   useEffect(() => {
     const take = (id: string | null): void => {

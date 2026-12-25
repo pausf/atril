@@ -1956,3 +1956,7 @@ Check: src/main/automations.test.ts «an event runs those of its project»
 Class: nit · rare · sticks
 An action made of two steps kept the first and then said no to the second, so Cancel looked like it threw away what was already saved. What can refuse is asked before anything is kept.
 Check: src/main/automations.test.ts «one can be tried as it is kept»
+## 2026-12-25 · scroll-crash · 6→7
+Class: blocks · always · sticks
+An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
+Check: src/renderer/closework.test.ts «closing a live agent asks first»
