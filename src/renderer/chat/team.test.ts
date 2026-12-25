@@ -167,9 +167,16 @@ describe('the subagents', () => {
       await settle(ms)
       return asked.mock.calls.length
     }
+    // The clock also runs by itself (`shouldAdvanceTime`), more on a busy Mac: calls for the time that did go by.
+    const beats = async (mock: { mockClear: () => unknown; mock: { calls: unknown[] } }, ms: number): Promise<number> => {
+      mock.mockClear()
+      const from = Date.now()
+      await settle(ms)
+      return (mock.mock.calls.length * 2000) / (Date.now() - from)
+    }
     expect(asked.mock.calls.every(([id]) => id === 'aaaaaaa1')).toBe(true)
     expect(await calls(1900)).toBeLessThanOrEqual(1)
-    expect(await calls(6000)).toBe(3)
+    expect(Math.abs((await beats(asked, 20_000)) - 1)).toBeLessThanOrEqual(0.15)
     // Another screen in front: nobody looks.
     await user.click(screen.getByRole('button', { name: 'Skills' }))
     expect(await calls(6000)).toBe(0)
@@ -190,13 +197,10 @@ describe('the subagents', () => {
     // The tab asks too, but not with the panel folded.
     const again = await open({ entries: [E[0]!] })
     await again.user.click(tab()!)
-    again.asked.mockClear()
-    await settle(4000)
-    const both = again.asked.mock.calls.length
+    const both = await beats(again.asked, 20_000)
     await again.user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
-    again.asked.mockClear()
-    await settle(4000)
-    expect([both, again.asked.mock.calls.length]).toEqual([4, 2])
+    const one = await beats(again.asked, 20_000)
+    expect([Math.abs(both - 2) <= 0.25, Math.abs(one - 1) <= 0.15]).toEqual([true, true])
     await again.user.click(document.querySelector<HTMLElement>('.panel-toggle')!)
     await again.user.click(screen.getByRole('button', { name: 'Skills' }))
     expect(await (async () => (again.asked.mockClear(), await settle(4000), again.asked.mock.calls.length))()).toBe(0)

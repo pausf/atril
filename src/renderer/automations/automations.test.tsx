@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Automation, AutomationRun, Automations, NotifyTarget, RepoView } from '../../preload/api'
+import type { Automation, AutomationDraft, AutomationRun, Automations, NotifyTarget, RepoView } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -40,9 +40,17 @@ const pushed = async (a: { onChange: { mock: { calls: unknown[][] } } }): Promis
 it('an automation is made from a template and turned on', async () => {
   const { user, a, set, area } = await open()
   expect(area.getByText('0 activas')).toBeTruthy()
-  // The four, each saying what it costs.
+  // AU17: by what they are for, each saying what it costs.
   const templates = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.auto-tpls button')]
-  expect(templates().map((b) => [b.querySelector('b')!.textContent, b.querySelector('.tag')!.textContent])).toEqual([['Salud del repo', 'Gratis'], ['Trabajos atascados', 'Gratis'], ['Revisión diaria', 'Usa tu plan'], ['Resumen para publicar', 'Usa tu plan']])
+  const groups = [...document.querySelectorAll('#auto-panel section')].map((g) => [g.getAttribute('aria-label'), [...g.querySelectorAll('.auto-tpls b')].map((b) => b.textContent), new Set([...g.querySelectorAll('.tag')].map((x) => x.textContent))])
+  const paid = new Set(['Usa tu plan'])
+  expect(groups).toEqual([
+    ['Gratis', ['Salud del repo', 'Trabajos atascados'], new Set(['Gratis'])],
+    ['Revisar el código', ['Revisión diaria', 'Revisión de seguridad', 'Qué no tiene prueba', 'Qué va lento'], paid],
+    ['Publicar', ['Resumen para publicar', 'La semana en cinco líneas'], paid],
+    ['Mantenerlo al día', ['Dependencias por actualizar', 'Documentación desfasada', 'Código que nadie usa', 'Pendientes olvidados'], paid],
+    ['Cuando pasa algo', ['Por qué ha fallado el CI', 'Después de fusionar'], paid]
+  ])
   const form = () => within(screen.getByRole('dialog', { name: 'Nueva automatización' }))
   const save = (): Promise<void> => user.click(form().getByRole('button', { name: 'Guardar' }))
 
@@ -51,7 +59,7 @@ it('an automation is made from a template and turned on', async () => {
   expect(form().getByText('Gratis: lo hace Atril, sin Claude.')).toBeTruthy()
   await user.selectOptions(form().getByLabelText('Proyecto'), 'api')
   await save()
-  expect(a.save).toHaveBeenLastCalledWith({ name: 'Salud del repo', kind: 'repo', repoId: 'api', when: { every: 'weekdays', at: 9 } })
+  expect(a.save).toHaveBeenLastCalledWith({ name: 'Salud del repo', kind: 'repo', repoId: 'api', when: { every: 'weekdays', at: 9 } }, false)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
   // The one about works looks at all the projects and waits for no event.
@@ -60,9 +68,9 @@ it('an automation is made from a template and turned on', async () => {
   await user.selectOptions(form().getByLabelText('Cuándo'), 'Cada domingo')
   await user.selectOptions(form().getByLabelText('A las'), '18:00')
   await save()
-  expect(a.save).toHaveBeenLastCalledWith({ name: 'Trabajos atascados', kind: 'stuck', when: { every: 'week', day: 0, at: 18 } })
+  expect(a.save).toHaveBeenLastCalledWith({ name: 'Trabajos atascados', kind: 'stuck', when: { every: 'week', day: 0, at: 18 } }, false)
 
-  await user.click(templates()[3]!)
+  await user.click(area.getByRole('button', { name: /^Resumen para publicar/ }))
   expect((form().getByLabelText('Cuándo') as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('Cada viernes')
   expect(form().getByText(/^Usa tu plan de Claude/)).toBeTruthy()
   await user.click(form().getByRole('button', { name: 'Cancelar' }))
@@ -80,7 +88,7 @@ it('an automation is made from a template and turned on', async () => {
   await save()
   expect((await form().findByRole('alert')).textContent).toContain('No he podido guardar la automatización.')
   await save()
-  expect(a.save).toHaveBeenLastCalledWith({ name: 'Mía', kind: 'ask', repoId: 'shop', when: { on: 'merged' }, text: 'Mira' })
+  expect(a.save).toHaveBeenLastCalledWith({ name: 'Mía', kind: 'ask', repoId: 'shop', when: { on: 'merged' }, text: 'Mira' }, false)
 
   // The list, as main says it changes.
   set({
@@ -115,7 +123,7 @@ it('an automation is made from a template and turned on', async () => {
   await user.click(area.getByRole('button', { name: 'Editar «A c»' }))
   const edit = within(screen.getByRole('dialog', { name: 'Editar automatización' }))
   await user.click(edit.getByRole('button', { name: 'Guardar' }))
-  expect(a.save).toHaveBeenLastCalledWith({ id: 'c', name: 'A c', kind: 'ask', repoId: 'shop', when: { every: 'week', day: 5, at: 10 }, text: 'Mira' })
+  expect(a.save).toHaveBeenLastCalledWith({ id: 'c', name: 'A c', kind: 'ask', repoId: 'shop', when: { every: 'week', day: 5, at: 10 }, text: 'Mira' }, false)
   await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
   const again = within(screen.getByRole('dialog', { name: 'Editar automatización' }))
   await user.click(again.getByRole('button', { name: 'Borrar…' }))
@@ -132,7 +140,37 @@ it('an automation is made from a template and turned on', async () => {
   await pushed(a)
   await user.click(area.getByRole('button', { name: 'Editar «A z»' }))
   await user.click(within(screen.getByRole('dialog', { name: 'Editar automatización' })).getByRole('button', { name: 'Guardar' }))
-  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'z', repoId: 'shop' }))
+  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'z', repoId: 'shop' }), false)
+}, 30_000)
+
+it('every template can be kept and tried', async () => {
+  // AU17: each fills in a form main would take, and «Guardar y probar ahora» runs it there and then.
+  const { user, a } = await open()
+  const count = document.querySelectorAll('.auto-tpls button').length
+  const drafts: AutomationDraft[] = []
+  for (let i = 0; i < count; i++) {
+    await user.click(document.querySelectorAll<HTMLElement>('.auto-tpls button')[i]!)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar y probar ahora' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const [draft, andRun] = a.save.mock.lastCall!
+    expect(andRun).toBe(true)
+    drafts.push(draft)
+  }
+  expect(new Set(drafts.map((d) => d.name)).size).toBe(count)
+  for (const d of drafts) {
+    expect(d.name.length).toBeLessThanOrEqual(80)
+    if (d.kind === 'ask') expect(d.text!.length).toBeGreaterThan(40)
+  }
+  expect(drafts.map((d) => d.when)).toEqual([
+    { every: 'weekdays', at: 9 }, { every: 'hour' },
+    { every: 'weekdays', at: 8 }, { every: 'week', day: 1, at: 9 }, { every: 'week', day: 3, at: 10 }, { every: 'week', day: 4, at: 10 },
+    { every: 'week', day: 5, at: 10 }, { every: 'week', day: 5, at: 14 },
+    { every: 'week', day: 1, at: 10 }, { every: 'week', day: 2, at: 10 }, { every: 'week', day: 4, at: 9 }, { every: 'week', day: 2, at: 9 },
+    { on: 'ci' }, { on: 'merged' }
+  ])
+  // With nothing to do there is nothing to try.
+  await user.click(screen.getByRole('button', { name: 'Nueva automatización' }))
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar y probar ahora' })).toHaveProperty('disabled', true)
 }, 30_000)
 
 it('a run leads to its task', async () => {

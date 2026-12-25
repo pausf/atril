@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`jira-projects` (I41): tasks know their project
+`open-anywhere` (W1543): a project from a URL or a forge
 
 ## Next
 
