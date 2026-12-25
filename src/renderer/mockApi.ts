@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -78,6 +78,8 @@ interface Options {
   spend?: { today: Spend; week: Spend }
   /** What cost.context answers per workspace id; missing means no reading. */
   contexts?: Record<string, ContextReading | null>
+  /** W1538: what each work can go back to. */
+  back?: Record<string, BackList>
   /** What status.compact answers; missing means sent. */
   compact?: (id: string) => Promise<QuickAnswer>
   /** What history.list answers, newest first. */
@@ -455,6 +457,12 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         subagentListeners.add(cb)
         return () => subagentListeners.delete(cb)
       }
+    },
+    back: {
+      list: vi.fn(async (id: string) => o.back?.[id] ?? { at: [], undo: null }),
+      look: vi.fn(async (): Promise<BackResult> => ({ files: [], seen: 'now' })),
+      go: vi.fn(async (): Promise<BackResult> => ({ files: [], seen: 'now' })),
+      settle: vi.fn(async () => undefined)
     },
     code: {
       list: vi.fn(async (id: string) => o.code?.[id] ?? []),

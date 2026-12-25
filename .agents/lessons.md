@@ -1752,6 +1752,30 @@ Class: should-fix · sometimes · sticks
 
 A reminder that replaces a question must not say less than the question did.
 Check: src/main/avisos.test.ts «one unread agent notice per workspace»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: blocks · sometimes · sticks
+
+«Nothing changed» was worked out from what was left to do, and a file git had already taken away still counted as left. Before dropping the only copy of something, compare with how it was, and when that cannot be known, keep it.
+Check: src/main/checkpoint.test.ts «a file git took away and could not write again is kept»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: blocks · sometimes · sticks
+
+A snapshot without the ignored files reads as «they were not there» once the ignore rules change. What a snapshot leaves out has to be asked with the rules it was made with.
+Check: src/main/checkpoint.test.ts «what git ignored in either moment is neither moved nor lost»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+
+Looking at whether a path is free followed the links on its way: `lstat` only spares the last step. Look at each one.
+Check: src/main/checkpoint.test.ts «what git ignored in either moment is neither moved nor lost»
+
+## 2026-12-24 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+
+Two things that must not overlap were each checked before a wait and done after it. Say it first, then check: one of the two always sees the other.
+Check: src/main/checkpoint.test.ts «while the files move nobody speaks to the agent, and while someone does they do not move»
 ## 2026-12-25 · steady-tests · 6→7
 Class: should-fix · always · sticks
 A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
@@ -1809,3 +1833,13 @@ Check: src/main/skills/trash.test.ts «a copy changes the name in the header and
 Class: should-fix · rare · self-heals
 A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
 Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
+
+## 2026-12-25 · undo-to-here · 6→7
+Class: should-fix · always · sticks
+The file that moves the person's files was outside the mutation gate, which only looks at `src`, and what it promised about hooks, leftovers and undoing had no test. A script in `resources` that writes is mutated by hand before it lands.
+Check: src/main/checkpoint-git.test.ts «none of the repo's hooks runs, going or coming back»
+
+## 2026-12-25 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
+Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»

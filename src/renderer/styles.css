@@ -6964,6 +6964,100 @@ button.skct[aria-pressed='true'] {
   color: var(--sub);
   font-size: 12px;
 }
+.ch-back {
+  align-self: flex-end;
+  height: 20px;
+  margin: -10px 0 -12px;
+}
+.ch-back > button {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sub);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
+.ch-me:hover + .ch-back > button,
+.ch-back:hover > button,
+.ch-back > button:focus-visible {
+  opacity: 1;
+}
+.ch-back > button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ch-back.open,
+.ch-moved {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+}
+.ch-back.open {
+  width: min(85%, 440px);
+  height: auto;
+  margin: 0;
+  padding: 12px 14px;
+}
+.ch-back p {
+  margin: 0;
+}
+.ch-back .m {
+  color: var(--sub);
+}
+.ch-back ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-back li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.ch-back code {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The end of a path says more than its start. */
+  direction: rtl;
+}
+.ch-back li span {
+  flex: none;
+  color: var(--sub);
+}
+.ch-back-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.ch-moved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 8px 8px 14px;
+}
+.ch-moved span {
+  flex: 1 1 220px;
+}
+:is(.ch-back, .ch-moved) details {
+  margin-top: 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+:is(.ch-back, .ch-moved) details code {
+  overflow-wrap: anywhere;
+}
 .ch-did {
   border: 1px solid var(--line);
   border-radius: 10px;

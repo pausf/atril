@@ -1,7 +1,7 @@
 // Claude Code hook: ELECTRON_RUN_AS_NODE=1 <execPath> claude-hook.mjs <Event>.
 // Atril's own Electron is the Node here: a Finder-launched app has no node or jq on PATH.
 // The payload is read once and never written anywhere; only a short summary and the transcript's path leave this process.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { accessSync, closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, fstatSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -10,6 +10,7 @@ import process from 'node:process'
 import { Buffer } from 'node:buffer'
 import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
+import { checkpoint } from './checkpoint.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
 // W59: pushes and request creation in an automatic workspace need the person.
@@ -153,6 +154,26 @@ const QUESTION = (q) => ({
   options: Array.isArray(q?.options) ? q.options.map((o) => ({ label: text(o?.label), description: text(o?.description) })) : [],
   multiSelect: q?.multiSelect === true
 })
+const run = (cmd, args, { env, timeoutMs }) =>
+  new Promise((done) =>
+    execFile(cmd, args, { env: { ...env, PATH: `${env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin` }, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (e, stdout, stderr) => done({ code: e ? 1 : 0, stdout, stderr }))
+  )
+
+/** W1537: only where the folder is the work's own; the person's is never copied nor moved. */
+async function keepFiles(home, session, now) {
+  const ws = JSON.parse(readFileSync(join(home, 'workspaces.json'), 'utf8')).workspaces?.find((w) => w.session === session)
+  if (ws?.mode === 'worktree' && typeof ws.path === 'string') await checkpoint(ws.path, run, now)
+}
+
+const MOVED = 'The person used Atril to move the files of this folder to an earlier moment, or back from it. What you remember of them may be wrong: read each file again before you edit it, and check `git status`.'
+/** W1542: said once, with the first message after the move. */
+function tellMoved(home, session) {
+  const mark = join(home, 'moved', session)
+  if (!existsSync(mark)) return
+  rmSync(mark, { force: true })
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: MOVED } }))
+}
+
 const PATHS = ['Edit', 'Write', 'MultiEdit']
 
 function toolOf(payload) {
@@ -210,6 +231,7 @@ function session(remember) {
   return { name: name.trim(), lastTool }
 }
 
+const started = Date.now()
 try {
   const event = process.argv[2] ?? ''
   if (!STATES[event] && !SUBAGENT_EVENTS.includes(event)) process.exit(0)
@@ -236,6 +258,13 @@ try {
   if (!STATES[event]) {
     trackSubagents(home, name, event, payload, at)
     process.exit(0)
+  }
+  if (event === 'UserPromptSubmit') {
+    try {
+      tellMoved(home, name)
+    } catch {
+      /* the word about the move never costs the state its write */
+    }
   }
   let blocked = null
   if (event === 'PreToolUse') {
@@ -351,6 +380,9 @@ try {
   } catch {
     /* the subagent list never costs the state its write */
   }
+
+  // Last, with the state already told: Claude Code starts when this process ends.
+  if (event === 'UserPromptSubmit') await keepFiles(home, name, started)
 
   // W45: past each 400-line threshold the hook only claims it; F25 offers the split to the person.
   claimSize({ home, session: name, event, tool: payload?.tool_name })

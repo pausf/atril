@@ -171,3 +171,13 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Skills.tsx | OptionalChaining | search.current.focus — the search box is always there while the screen is; once it is gone the error is caught and changes nothing; an equivalent mutant
 - src/renderer/skills/Skills.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/skills/SkillDetail.tsx | ConditionalExpression | true — React ignores what is set on a detail that is gone; an equivalent mutant
+- src/main/checkpoint.ts | StringLiteral | "Stryker was here!" — what is inside the mark of a move: the hook only looks whether the file is there; an equivalent mutant
+- src/main/checkpoint.ts | StringLiteral | "" — a reason with no name falls to the same words as `none`; an equivalent mutant
+- src/main/checkpoint.ts | ObjectLiteral | {} — no reason falls to the same words as `none`; an equivalent mutant
+- src/main/radar.ts | ArrayDeclaration | ["Stryker was here"] — a list with no work's id in it finds none, as the empty one; an equivalent mutant
+- src/main/workspaces.ts | ConditionalExpression | true — a work in the person's own folder never has anything kept to undo: only worktrees are moved; an equivalent mutant
+- src/renderer/chat/Chat.tsx | ArrayDeclaration | ["Stryker was here"] — what is not a message of the person's gets no button; an equivalent mutant
+- src/renderer/chat/GoBack.tsx | ArrayDeclaration | [] — the chat is mounted anew for each work, so its id never changes while it lives; an equivalent mutant
+- src/renderer/chat/GoBack.tsx | OptionalChaining | (open ? panel : button).current.focus — one of the two is always there when its effect runs; an equivalent mutant
+- src/renderer/chat/GoBack.tsx | ArrayDeclaration | ["Stryker was here"] — the files of an answer with an error are never drawn; an equivalent mutant
+- src/main/run.ts | StringLiteral | "" — with no name of an encoding Node decodes as UTF-8, the same; an equivalent mutant

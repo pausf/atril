@@ -473,14 +473,48 @@ async function waitsForTune(ws: WorkspaceView): Promise<boolean> {
 const takesTune = async (ws: WorkspaceView, run: Runner, prompt?: string): Promise<boolean> =>
   (await waitsForTune(ws)) && Date.now() > (held.get(ws.id) ?? 0) && (await retune(ws.id, run, prompt))
 
+/** W1541: works whose files are being moved, until they are; what is said to their agent waits for it. */
+const moves = new Map<string, Promise<unknown>>()
+/** Works with words on their way: none of their files move. */
+const typing = new Map<string, number>()
+/** W1541: `act` with the agent at rest and nothing said to it meanwhile; else why not. */
+export async function whileAtRest<R>(ws: WorkspaceView, run: Runner, act: () => Promise<R>): Promise<R | 'moving' | 'busy'> {
+  if (moves.has(ws.id)) return 'moving'
+  // Told before it is asked: whoever types from here on waits, and whoever was typing is seen.
+  const doing = (async () => (!typing.get(ws.id) && (await atRest(ws, run, true)) ? act() : ('busy' as const)))()
+  moves.set(ws.id, doing.catch(() => undefined))
+  return doing.finally(() => moves.delete(ws.id))
+}
+
 /** W1535: words for the agent: the first message of a process about to change, else typed once its prompt is there. */
 async function say(ws: WorkspaceView, text: string, run: Runner, type = pasteText): Promise<boolean> {
+  while (moves.has(ws.id)) await moves.get(ws.id)
+  typing.set(ws.id, (typing.get(ws.id) ?? 0) + 1)
+  try {
+    return await sayNow(ws, text, run, type)
+  } finally {
+    typing.set(ws.id, typing.get(ws.id)! - 1)
+  }
+}
+async function sayNow(ws: WorkspaceView, text: string, run: Runner, type: typeof pasteText): Promise<boolean> {
   // A leading dash would read as a flag.
   if (ws.tuning && (await takesTune(ws, run, text.startsWith('-') ? ` ${text}` : text))) return true
   held.set(ws.id, Math.max(held.get(ws.id) ?? 0, Date.now() + (/^\/compact\b/.test(text) ? COMPACTING_MS : TYPED_MS)))
   if ((await hookState(ws.session)) === 'working') queued.add(ws.id)
   await booted(ws.id)
   return type(ws.paneId, text, run)
+}
+
+/** W1538: nothing of the agent's can touch its files; `sure` also waits for what was just typed to reach a hook. */
+export async function atRest(ws: WorkspaceView, run: Runner, sure = false): Promise<boolean> {
+  if (!ws.alive || (await paneListedDead(ws.paneId, run))) return true
+  if ((await readSubagents(ws.session))?.some((e) => e.endedAt === undefined)) return false
+  const file = await hookFile(ws.session)
+  if (file.waiting === 'shell') return false
+  const state = await hookState(ws.session)
+  const prose = state === 'needs-you' && kindOfWait(file) === 'question' && questionsOf(file).every((q) => q.options.length === 0)
+  if (!(state === 'paused' || prose || (await atPrompt(ws, state)))) return false
+  return !sure || (Date.now() > (held.get(ws.id) ?? 0) && !(queued.has(ws.id) && Date.now() - (file.at ?? 0) * 1000 < TYPED_MS))
 }
 
 /** W913: `/compact` typed into an agent that waits at its prompt; never on its own. */

@@ -142,6 +142,12 @@ const api: AtrilApi = {
     file: (id, path) => ipcRenderer.invoke('atril:code:file', id, path),
     edit: (id, path) => ipcRenderer.invoke('atril:code:edit', id, path)
   },
+  back: {
+    list: (id) => ipcRenderer.invoke('atril:back:list', id),
+    look: (id, to) => ipcRenderer.invoke('atril:back:look', id, to),
+    go: (id, to, seen) => ipcRenderer.invoke('atril:back:go', id, to, seen),
+    settle: (id) => ipcRenderer.invoke('atril:back:settle', id)
+  },
   chat: {
     follow: (id) => ipcRenderer.send('atril:chat:follow', id),
     shot: (id, ref) => ipcRenderer.invoke('atril:chat:shot', id, ref),

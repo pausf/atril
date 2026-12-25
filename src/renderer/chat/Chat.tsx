@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
@@ -6,6 +6,7 @@ import { useT, type T } from '../ui'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { useReports, type Pending } from '../qa/useReports'
+import { backTo, GoBack, Moved, useBack } from './GoBack'
 import { Named, Shots } from './Shots'
 import { TeamCard } from './Team'
 import { useSubagentView } from '../flow/Subagents'
@@ -228,6 +229,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
     wasState.current = state
   }, [state])
 
+  const [back, askBack] = useBack(id, state)
   const toBox = useCallback((): void => box.current?.focus({ preventScroll: true }), [])
   const toEnd = useCallback((): void => {
     const el = box.current
@@ -244,7 +246,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
       el.scrollTop = el.scrollHeight - hold.current
       hold.current = null
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
-  }, [messages, sent, doing, openDid, ended, arriving])
+  }, [messages, sent, doing, openDid, ended, arriving, back])
 
   /** The person just folded or unfolded something: what they look at stays, even when that leaves the end behind. */
   const unfolded = useRef(false)
@@ -305,7 +307,13 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
   )
 
   // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
-  const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
+  const ways = backTo(messages ?? [], back.at)
+  const rows: ReactNode[] = (messages ?? []).map((m) => (
+    <Fragment key={m.id}>
+      <Message of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />
+      {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
+    </Fragment>
+  ))
   const cards: [number, ReactNode][] = []
   if (runAt !== null) cards.push([runAt, run])
   if (teamAt !== null) cards.push([teamAt, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
@@ -363,6 +371,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
                   {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
                 </div>
               ))}
+              {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />

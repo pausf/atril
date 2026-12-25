@@ -1,6 +1,7 @@
+import type { IpcMain } from 'electron'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { RadarHit } from '../preload/api'
+import type { RadarHit, WorkspaceRecord } from '../preload/api'
 import { listChanges } from './flow/changes'
 import { quietly } from './flow/quiet'
 import type { Runner } from './run'
@@ -78,4 +79,19 @@ export function createClashWatch(): (answer: Record<string, RadarHit[]>) => Clas
     prev = now
     return out
   }
+}
+
+/** W182: the window asks every 10 s; a file two works newly share is one notice per pair. */
+export function serveRadar(ipc: Pick<IpcMain, 'handle'>, run: Runner, clash: (a: WorkspaceRecord, b: WorkspaceRecord, c: Clash) => void): void {
+  const clashes = createClashWatch()
+  ipc.handle('atril:radar:get', async () => {
+    const answer = await radar(run)
+    const news = clashes(answer)
+    const recs = news.length ? await readRecordsOrNone() : []
+    for (const c of news) {
+      const [a, b] = [c.a, c.b].map((id) => recs.find((r) => r.id === id))
+      if (a && b) clash(a, b, c)
+    }
+    return answer
+  })
 }

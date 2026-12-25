@@ -6,6 +6,7 @@ import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
 import { serveCode } from './code'
+import { serveBack } from './checkpoint'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { serveSpend } from './spend'
@@ -36,7 +37,7 @@ import { createQaHosting, splice } from './forge/qa-hosting'
 import { createProofCheck } from './flow/proof'
 import { forgetPlans } from './flow/boxes'
 import { closeQuiet } from './flow/quiet'
-import { createClashWatch, radar } from './radar'
+import { serveRadar } from './radar'
 import { changeFolders } from './flow/stage'
 import { nextUp } from './nextup'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -1031,6 +1032,7 @@ app.whenReady().then(async () => {
   void activity.start()
   const subagents = createSubagents({ emit: (id, entries) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:subagents:changed', id, entries)) })
   serveCode(ipcMain, codeOf, run)
+  serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
   const fakeSubs = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'subagents'
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
@@ -1043,21 +1045,7 @@ app.whenReady().then(async () => {
   })
   serveSpend(ipcMain, cost)
   cost.start()
-  // W182: the window asks every 10 s; a file two works newly share is one notice per pair.
-  const clashes = createClashWatch()
-  ipcMain.handle('atril:radar:get', async () => {
-    const answer = await radar(run)
-    const news = clashes(answer)
-    if (news.length) {
-      const recs = await readRecordsOrNone()
-      for (const c of news) {
-        const a = recs.find((r) => r.id === c.a)
-        const b = recs.find((r) => r.id === c.b)
-        if (a && b) tell(avisos.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more }))
-      }
-    }
-    return answer
-  })
+  serveRadar(ipcMain, run, (a, b, c) => tell(avisos.onAgent(a, 'radar', undefined, { b: workName(b), file: c.file, more: c.more })))
   ipcMain.handle('atril:status:list', () => status.states())
   ipcMain.handle('atril:status:wait', async (_e, id: unknown) => {
     const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)

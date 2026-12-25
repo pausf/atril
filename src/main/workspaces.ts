@@ -11,6 +11,7 @@ import { readState, StateError, stateBlock, stateProblem, statePath } from './st
 import { run as defaultRun, type Runner, type RunResult } from './run'
 import { trustFolder } from './trust'
 import { hasPane, hasSession, killSession, newSession, paneDead, sessionListed, sessionName } from './tmux'
+import { checkpoints } from '../../resources/checkpoint.mjs'
 import { atrilHome } from './paths'
 import { appendHistory, historyEntry } from './history'
 import { t } from './lang'
@@ -468,6 +469,9 @@ export async function removeWorkspace(id: string, run: Runner = defaultRun): Pro
     const changes = dirty.length === 1 ? t('1 change') : t('{n} changes', { n: dirty.length })
     return { error: t('{branch} has {changes} uncommitted: I will not close it so they are not lost.', { branch, changes }), detail: dirty.slice(0, 20).join('\n'), fix: 'terminal' }
   }
+
+  // W1540: a folder can look clean because its files went back; what there was is only kept with it.
+  if (rec.mode === 'worktree' && (await checkpoints(rec.path, run)).undo.length > 0) return { error: t('{branch} went back to earlier files and what it had since is only kept here. In its chat, press «Undo» or «Leave them like this» first.', { branch }) }
 
   if (rec.mode === 'in-place') {
     // The main checkout is shared with the person: never switch them off a branch they chose by hand.
