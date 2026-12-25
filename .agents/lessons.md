@@ -2103,3 +2103,8 @@ Check: src/main/ui.test.ts «keeps the palette and reads an unknown one as the o
 Class: should-fix · rare · self-heals
 A state changed in memory before it is written is seen by whoever reads meanwhile: a run read as finished still refused to run. Reading waits for the queue of writes.
 Check: src/main/automations.test.ts «what is read is already kept»
+
+## 2026-12-26 · themes · gates
+Class: nit · rare · self-heals
+A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
+Check: test/wait.test.ts «until says what it last saw»
