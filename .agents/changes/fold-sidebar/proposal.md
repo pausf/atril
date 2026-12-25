@@ -121,7 +121,8 @@ None.
 
 ## Checklist
 
-- [ ] hide and bring back the sidebar · Closes: W136, W1575, W1573, W1574, W1483, W77, W1426, W1500
+- [x] hide and bring back the sidebar · Closes: W136, W1575, W1573, W1574, W1483, W77, W1426, W1500
+  Evidence: the tests of the bar green, each red first; driven in the real app at 1600x900, 1440x900, 1240x700 and 960x640 in both themes: the button never moves, chat, question and box share one width (720, 880, 1040 px), nothing overflows · Mutation: menu.ts 100.0% (6/6), App.tsx 97.9% (95/97), SideButton.tsx 100.0% (5/5), floor 80, every survivor justified in the allowlist
 
 ## Review findings
 
