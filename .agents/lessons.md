@@ -1919,3 +1919,7 @@ Check: src/main/line.test.ts «the end of the line is told once»
 Class: nit · always · sticks
 A test matched the row's name and its button and skipped what was between them, the state. A pattern with `.*` names what it jumps over.
 Check: src/renderer/automations/line.test.tsx «a task is left in line and the line started»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
