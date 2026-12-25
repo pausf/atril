@@ -242,8 +242,8 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyRoute> = {
   following: 'list',
   opened: 'list',
   quota: 'mac',
-  auto: 'mac',
-  bot: 'mac'
+  bot: 'mac',
+  auto: 'mac'
 }
 const ROUTES: readonly NotifyRoute[] = ['mac', 'list', 'mute']
 const WEEKDAYS: readonly Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']

@@ -59,6 +59,7 @@ describe('tutorial', () => {
   })
 
   it('first launch runs the tutorial over every element', async () => {
+    expect(stepsOf((k) => k)[0]).toMatchObject({ target: 'rail', screen: 'work' })
     const user = userEvent.setup()
     // Seeded so every optional target that can exist does: the agent waits, the flow builds, an MR is listed, a tool is missing.
     mockApi(

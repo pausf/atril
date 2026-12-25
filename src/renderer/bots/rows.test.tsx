@@ -32,7 +32,7 @@ const side = (): HTMLElement | null => document.querySelector('.side-bots')
 const row = (name: string): HTMLElement => within(side()!).getByRole('button', { name: new RegExp(`^${name}`) })
 
 it('the bots are in the sidebar', async () => {
-  const ada = bot('Ada', { icon: 'mr' })
+  const ada = bot('Ada', { icon: 'mr', turns: [{ id: 'd', at: 0, by: 'me', text: 'x', state: 'completed' }] })
   const { user, set } = await open({ state: 'ok', bots: [ada, bot('Otto', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] }), bot('Vera', { turns: [{ id: 't', at: 0, by: 'me', text: 'x', state: 'running' }] })] })
   await waitFor(() => expect(side()).not.toBeNull())
   // Under what scrolls, over the foot.

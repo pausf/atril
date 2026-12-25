@@ -128,7 +128,7 @@ it('its instructions are changed', async () => {
 it('what cannot be read or saved is said', async () => {
   const { user, b, onClose, dialog, rules, save } = await open(ada, { error: 'OpenBot no responde.' })
   await dialog.findByText('OpenBot no responde.')
-  expect([rules.disabled, rules.value]).toEqual([true, ''])
+  expect([rules.disabled, rules.value, dialog.queryByRole('alert'), screen.getByRole('dialog').tabIndex]).toEqual([true, '', null, -1])
   // The rest is saved, one part after another; the first that fails stops there.
   await user.click(dialog.getByRole('radio', { name: 'Robot' }))
   await user.type(dialog.getByLabelText('Puesto'), 'x')

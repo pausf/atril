@@ -221,3 +221,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/bots/Routines.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
 - src/renderer/automations/AutomationDialog.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
 - src/renderer/automations/AutomationDialog.tsx | StringLiteral | "Stryker was here!" — the bot of one that names none: no bot has that id either, and the list shows its first line; an equivalent mutant
+- src/main/bots.ts | ArrowFunction | () => undefined — whether the bot is still there when it cannot be asked: undefined reads as no, the same as false; an equivalent mutant
