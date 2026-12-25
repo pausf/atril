@@ -45,6 +45,16 @@ describe('libretto panel when there is nothing to list', () => {
     await vi.waitFor(() => expect(fresh.textContent).toContain('Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.'))
   })
 
+  it('a work whose change has landed says where to look', async () => {
+    const line = 'Este trabajo no tiene ningún cambio de Libretto abierto. Lo que ha tocado está en «Código».'
+    const panel = await boot({ stage: 'aterrizado', others: [] })
+    await vi.waitFor(() => expect(panel.textContent).toBe(line))
+    cleanup()
+    const reviewing = await boot({ stage: 'terminado', change: 'add-cart', others: [] })
+    await vi.waitFor(() => expect(reviewing.textContent).toContain('add-cart'))
+    expect(reviewing.textContent).not.toContain(line)
+  })
+
   it('with no work chosen the panel says what will appear', async () => {
     mockApi({ workspaces: [] })
     render(createElement(App))

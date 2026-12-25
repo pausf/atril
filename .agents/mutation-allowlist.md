@@ -145,3 +145,11 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/App.tsx | StringLiteral | "Stryker was here!" — no subagent is asked for until `n` moves, so the first `id` is never read; an equivalent mutant
 - src/renderer/chat/Team.tsx | ConditionalExpression | false — with nobody asked for, no button takes the focus and «nobody» is told again; an equivalent mutant
 - src/renderer/chat/Team.tsx | OptionalChaining | buttons.current[ask].focus — the one asked for is listed when it is pressed; kept for one that leaves the list in between
+- src/main/tune.ts | StringLiteral | "" — `readFile` with an empty encoding gives bytes that `JSON.parse` reads the same, and a reading that failed has no `sevenDay` either way; equivalent mutants
+- src/main/tune.ts | ConditionalExpression | true — `permanent: undefined` is written to the file as no key at all; an equivalent mutant
+- src/main/tune.ts | EqualityOperator | i <= 25 — one look more after the ten seconds nobody waits for
+- src/main/tune.ts | OptionalChaining | before.tuning — a work that is gone rejects, and the caller reads that as «not started», the same answer
+- src/main/workspaces.ts | ConditionalExpression | true — `effort: undefined` is written to the file as no key at all; an equivalent mutant
+- src/renderer/components/Effort.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
+- src/renderer/components/Effort.tsx | EqualityOperator | b.at < at + 0.001 — the bars are 1/48 apart: none falls on the thousandth
+- src/renderer/inbox/startWith.ts | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one

@@ -251,7 +251,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
         )}
         {question?.header && <p className="ask-head">{question.header}</p>}
         <p className="ask-q">{head}</p>
-        {(wait.why === 'cap' || wait.why === 'stuck') && wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
+        {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
         {buttons.map((b, i) => (
           <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
             <kbd aria-hidden="true">{b.key ?? i + 1}</kbd>

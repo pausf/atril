@@ -167,6 +167,12 @@ describe('subagents', () => {
     render(createElement(App))
     await userEvent.setup().click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
     expect(within(await screen.findByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^explorer/ })).toBeTruthy()
+    // A review session has no flow at all.
+    cleanup()
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, subagents: { aaaaaaa1: [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }] } })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    expect(within(await screen.findByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^explorer/ })).toBeTruthy()
   })
 
   it("a branch opens the subagents' tab", async () => {
