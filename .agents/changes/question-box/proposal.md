@@ -143,7 +143,8 @@ None.
 
 ## Checklist
 
-- [ ] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
+- [x] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
+  Evidence: 42 tests of the question green, each red first; driven in the real app at 1440x900, 1440x860, 960x700 and 1240x640 in both themes: the card touches the box and nothing overflows · Mutation: status.ts 98.9% (92/93), AgentCard.tsx 99.3% (135/136), Composer.tsx 100% (69/69), takes-text.ts 100% (17/17), Workspace.tsx 93.3% (14/15), floor 80, the three survivors justified in the allowlist; the hook by hand, 3 of 3 red
 
 ## Review findings
 
