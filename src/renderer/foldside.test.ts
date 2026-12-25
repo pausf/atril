@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import type { MenuItemConstructorOptions } from 'electron'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
@@ -128,4 +130,11 @@ it('what needs the sidebar brings it back', async () => {
   const again = await open(true, { sidebar: true }, damaged)
   expect(await screen.findByText(damaged.error)).toBeTruthy()
   expect([button().disabled, again.saved()]).toEqual([true, []])
+})
+
+it('the conversation takes the room of a hidden bar', () => {
+  const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
+  const rule = (sel: string): string => css.split(`\n${sel} {`)[1]?.split('}')[0] ?? ''
+  expect(['.body', '.body:is(.no-side, .no-panel)', '.body.no-side.no-panel'].map((s) => /--talk: (\d+)px/.exec(css.slice(css.indexOf('W1575')).split(`\n${s} {`)[1] ?? '')?.[1])).toEqual(['720', '880', '1040'])
+  for (const sel of ['.center > :is(.away, .review, .composer)', '.ch-in']) expect(rule(sel)).toContain('max-width: var(--talk)')
 })

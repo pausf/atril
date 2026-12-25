@@ -19,6 +19,7 @@ header and stays hidden (W1460). The left one, with the projects and their works
 - Q: which are «TAB izquierda y derecha»? → A: the two side bars, not the tabs of the panel (assumed; if wrong, W1573 stays useful and the tabs are another change)
 - Q: where is its button? → A: in the window's top bar, before «Atril», where it never moves (assumed)
 - Q: does it stay hidden? → A: yes, across screens and restarts, like the panel (assumed)
+- Q: with the left bar hidden the question goes from side to side and the conversation does not → A: one column for all, and it widens with each bar hidden, up to a line one can still read (assumed), from the person's «si se esconde la barra izquierda las preguntas salen full wih pero el chat no»
 
 ## Outcomes
 
@@ -54,6 +55,9 @@ Out: changing its width by dragging; hiding the rail of screens; a shortcut that
   disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as
   the class and its CSS rules, and by eye in the app.
   Proof: src/renderer/foldside.test.ts the sidebar hides and stays hidden
+- **W1575** The conversation, the box to write and what is shown between them shall share one column, 720 px wide at most,
+  880 px with one bar hidden and 1040 px with both.
+  Proof: src/renderer/foldside.test.ts the conversation takes the room of a hidden bar
 - **W1574** While the sidebar is hidden, when the person goes to it (⌘L) where W1573's button is on, presses «está listo» of a
   cloned project (W1549), or asks from outside its row to close a work (W1500), the window shall bring it back and keep it, a close leaving
   focus mode too, for its question to be seen; a clone that ends on its own shall not. While the tutorial is open, or the list of works cannot be read (W148), which is told there, the sidebar shall be on screen where focus mode and the
@@ -115,7 +119,7 @@ None.
 
 ## Checklist
 
-- [ ] hide and bring back the sidebar · Closes: W1573, W1574, W1483, W77, W1426, W1500
+- [ ] hide and bring back the sidebar · Closes: W1575, W1573, W1574, W1483, W77, W1426, W1500
 
 ## Review findings
 

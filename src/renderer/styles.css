@@ -7082,10 +7082,19 @@ button.skct[aria-pressed='true'] {
 .wnotes:not(:has(*)) {
   display: none;
 }
-/* The centre reads as one column, the box to write included. */
+/* The centre reads as one column, the box to write included; W1575: wider with each bar hidden. */
+.body {
+  --talk: 720px;
+}
+.body:is(.no-side, .no-panel) {
+  --talk: 880px;
+}
+.body.no-side.no-panel {
+  --talk: 1040px;
+}
 .center > :is(.away, .review, .composer) {
   width: calc(100% - 48px);
-  max-width: 720px;
+  max-width: var(--talk);
   margin-inline: auto;
 }
 .center > :is(.panes, .bigcode) {
@@ -7115,7 +7124,7 @@ button.skct[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 720px;
+  max-width: var(--talk);
   margin: 0 auto;
   padding: 12px 0;
   font-size: 14px;
