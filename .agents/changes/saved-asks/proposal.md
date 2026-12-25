@@ -57,17 +57,17 @@ Out: editing in place (use it, change it, save it with the same name), folders, 
 ## Verification criteria
 
 - **W1550** WHEN the person saves the text of a box under a name THE SYSTEM shall keep it in `ui.json` under that name, trimmed, up to 60 characters of name and 4000 of text, and WHEN the name exists shall replace its text; an empty text shall delete it, one past those limits shall change nothing (the panel says so instead of offering to save), and no other setting shall change.
-  Proof: src/main/ui.test.ts «saved requests merge by name and an empty one goes»
+  Proof: src/main/ui.test.ts saved requests merge by name and an empty one goes
 - **W1551** WHEN `ui.json` cannot be parsed and a setting is about to be written THE SYSTEM shall first keep the damaged file beside it as `ui.damaged-<ms>.json`; IF it is there and cannot be read THEN it shall write nothing and say it failed.
-  Proof: src/main/ui.test.ts «a damaged file is kept before it is written over»
+  Proof: src/main/ui.test.ts a damaged file is kept before it is written over
 - **W1552** WHEN the person picks a saved request without blanks, in the message box or in the new-task dialog, THE SYSTEM shall add its text at the end of what the box holds, on a line of its own if it held something, close the panel, leave the focus in the box and send nothing; a new task that goes past its 2000 characters shall keep it all and say so, with «Start» disabled. While the agent is stopped the message box and this button are both disabled.
-  Proof: src/renderer/asks/asks.test.tsx «a saved request fills the box»
+  Proof: src/renderer/asks/asks.test.tsx a saved request fills the box
 - **W1553** WHEN it has blanks THE SYSTEM shall show one field per different `{{word}}` (letters, digits, spaces, `_` and `-`; anything else between braces is text), labelled with the word, keep «Use» disabled until every field has text, and put the text with each blank filled as written.
-  Proof: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+  Proof: src/renderer/asks/asks.test.tsx a saved request asks for its blanks
 - **W1554** WHEN the box holds text THE SYSTEM shall offer to save it with a name, say «Replace» when that name exists, and IF the settings cannot be written THEN say so in the panel and keep what was typed.
-  Proof: src/renderer/asks/asks.test.tsx «what is written is saved with a name»
+  Proof: src/renderer/asks/asks.test.tsx what is written is saved with a name
 - **W1555** WHEN the panel is open THE SYSTEM shall close it, and only it, with Escape, a click outside or the keyboard leaving it, keep the keyboard inside while it is open, giving the focus back to its button after Escape, and shall ask before deleting a request.
-  Proof: src/renderer/asks/asks.test.tsx «the panel closes alone and asks before deleting»
+  Proof: src/renderer/asks/asks.test.tsx the panel closes alone and asks before deleting
 
 ## Approach
 
