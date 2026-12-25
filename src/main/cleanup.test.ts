@@ -245,15 +245,20 @@ describe('merged cleanup', () => {
     const a = await mergedWork('feat/qa')
     const b = await mergedWork('feat/qb')
     const log: string[] = []
+    // What it asks git about the second work: a sweep that does not wait for the first asks before the first is done.
+    const spy: Runner = (cmd, args, o) => {
+      if (args.includes(b.path)) log.push('asks for b')
+      return run(cmd, args, o)
+    }
     let afters = 0
     const sweep = createSweeper(async (id) => {
       log.push(`start ${id}`)
       await turn()
       log.push(`end ${id}`)
       return { ok: true }
-    }, () => afters++)
+    }, () => afters++, spy)
     await Promise.all([sweep(a.id), sweep(b.id)])
-    expect(log).toEqual([`start ${a.id}`, `end ${a.id}`, `start ${b.id}`, `end ${b.id}`])
+    expect(log.filter((l, i) => l !== log[i - 1])).toEqual([`start ${a.id}`, `end ${a.id}`, 'asks for b', `start ${b.id}`, `end ${b.id}`])
     expect(afters).toBe(2)
     // A sweep that throws still lets the next one run and still calls `after`.
     const failing = createSweeper(async () => {

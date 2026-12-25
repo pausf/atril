@@ -15,7 +15,10 @@ const tests = (): string[] =>
   [...['src', 'scripts', 'evals', 'test'].flatMap((d) => files(`${d}/**/*.test.{ts,tsx}`)), ...files('test/*harness.ts'), 'src/main/test-helpers.ts'].filter((f) => !/^evals\/(sample|tasks)\//.test(f))
 /** W1561: a resolver handed to a timer is a wait by the clock; each comes as `line: text`. */
 const fixedWaits = (code: string): string[] =>
-  code.split('\n').flatMap((l, i) => (/\bsetTimeout\(\s*[\w$]+\s*,|node:timers\/promises/.test(l) ? [`${i + 1}: ${l.trim()}`] : []))
+  [...code.matchAll(/\bsetTimeout\(\s*(?:[\w$]+|\(\)\s*=>\s*[\w$]+\(\))\s*,|node:timers\/promises/g)].map((m) => {
+    const line = code.slice(0, m.index).split('\n').length
+    return `${line}: ${code.split('\n')[line - 1]!.trim()}`
+  })
 const waitsForNothing = (code: string): boolean => /\bstill\(/.test(code)
 const isTest = (f: string): boolean => /\.test\.tsx?$/.test(f)
 
@@ -196,6 +199,9 @@ describe('rules', () => {
     const timer = 'setTime' + 'out'
     expect(fixedWaits(`a\n  await new Promise((r) => ${timer}(r, 20))\nb\n${timer}(resolve,\n`)).toEqual([`2: await new Promise((r) => ${timer}(r, 20))`, `4: ${timer}(resolve,`])
     expect(fixedWaits(`import { ${timer} as sleep } from 'node:${'timers'}/promises'`)).toHaveLength(1)
+    // Nor does a function around it, or another line, hide it.
+    expect(fixedWaits(`${timer}(() => r(), 20)`)).toHaveLength(1)
+    expect(fixedWaits(`${timer}(\n  r,\n  20)`)).toEqual([`1: ${timer}(`])
     // A mock that answers late is not a wait: its test moves the clock.
     expect(fixedWaits(`${timer}(() => ok(DIFF), 8000)`)).toEqual([])
     expect(['still(5)', 'await still(600, "x")', 'standstill(5)', 'be still'].map(waitsForNothing)).toEqual([true, true, false, false])

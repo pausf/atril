@@ -12,7 +12,7 @@ import { listChanges } from './flow/changes'
 import { run } from './run'
 import type { WorkspaceView } from '../preload/api'
 import { hooksSettings } from './agent'
-import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
+import { cleanTmp, git, heldBursts, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 import { until } from '../../test/wait'
 
 let sock: string
@@ -233,8 +233,8 @@ describe('activity', () => {
     const ws = await open(fire([['Stop', { transcript_path: path }]]), 'feat/s')
     const got = await until(() => lines(ws.session), (l) => l.length === 1)
     expect(got[0]?.text).toBe('Claude dice: Tests en verde, todo listo.')
-    // The hook writes the activity line before the state file: wait for the state's own write.
-    const state = await until(() => stateFile(ws.session), (f) => f !== undefined)
+    // The hook writes the activity line before the state file, which is there from the start as idle.
+    const state = await until(() => stateFile(ws.session), (f) => f !== undefined && f.state !== 'idle')
     expect(state).toMatchObject({ state: 'done', text: 'Claude dice: Tests en verde, todo listo.' })
   })
 
@@ -348,28 +348,27 @@ describe('activity', () => {
     // Its own look every 2 s is not what is counted here.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     await activity.start()
+    let free = (): void => undefined
     try {
       const refresh = vi.spyOn(activity, 'refresh')
       await untilWatched(activityDir(), () => refresh.mock.calls.length)
       refresh.mockClear()
       // The events are real and the clock is held: each one that comes pushes the 200 ms, and nothing runs until it is moved.
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-      const pass = async (ms: number): Promise<void> => {
-        await until(() => vi.getTimerCount() > 0)
-        vi.advanceTimersByTime(ms)
-      }
       const write = (i: number): void => writeFileSync(join(activityDir(), 'atril-burst.jsonl'), `${JSON.stringify({ at: i, kind: 'tool', text: `paso ${i}` })}\n`, { flag: 'a' })
-      for (let i = 0; i < 10; i++) write(i)
-      await pass(200)
+      const held = heldBursts()
+      free = held.free
+      await held.step(() => {
+        for (let i = 0; i < 10; i++) write(i)
+      }, 200)
       expect(refresh).toHaveBeenCalledTimes(1)
       // Events that never stop still refresh at least once a second.
       refresh.mockClear()
       for (let i = 0; i < 14; i++) {
-        write(100 + i)
-        await pass(100)
+        await held.step(() => write(100 + i), 100)
       }
       expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(1)
     } finally {
+      free()
       vi.useRealTimers()
       activity.stop()
     }

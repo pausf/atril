@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceView } from '../preload/api'
 import type { Runner } from './run'
-import { tmp, tmuxOut, untilWatched } from './test-helpers'
+import { heldBursts, tmp, tmuxOut, untilWatched } from './test-helpers'
 import { home, hookCommand, kill, open, runHooks, say, setHook, settle, SLEEP, sock, until, useStatus } from '../../test/status-harness'
 
 useStatus()
@@ -151,27 +151,26 @@ describe('status', () => {
     // Its own look every 2 s is not what is counted here.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     await status.start()
+    let free = (): void => undefined
     try {
       const refresh = vi.spyOn(status, 'refresh')
       await untilWatched(join(home, 'state'), () => refresh.mock.calls.length)
       refresh.mockClear()
       // The events are real and the clock is held: each one that comes pushes the 200 ms, and nothing runs until it is moved.
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-      const pass = async (ms: number): Promise<void> => {
-        await until(() => vi.getTimerCount() > 0)
-        vi.advanceTimersByTime(ms)
-      }
-      for (let i = 0; i < 10; i++) setHook(ws.session, i % 2 ? 'working' : 'needs-you')
-      await pass(200)
+      const held = heldBursts()
+      free = held.free
+      await held.step(() => {
+        for (let i = 0; i < 10; i++) setHook(ws.session, i % 2 ? 'working' : 'needs-you')
+      }, 200)
       expect(refresh).toHaveBeenCalledTimes(1)
       // Events that never stop still refresh at least once a second.
       refresh.mockClear()
       for (let i = 0; i < 14; i++) {
-        setHook(ws.session, i % 2 ? 'working' : 'needs-you')
-        await pass(100)
+        await held.step(() => setHook(ws.session, i % 2 ? 'working' : 'needs-you'), 100)
       }
       expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(1)
     } finally {
+      free()
       vi.useRealTimers()
       status.stop()
     }

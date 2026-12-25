@@ -114,5 +114,15 @@ None.
 
 ## Checklist
 
-- [ ] The helpers, and the window's tests on them · Closes: W1563, W1564, W1565
-- [ ] Every other test on them, each changed one seen red with its code broken, and the rules that keep it so · Closes: W1561, W1562
+- [x] The helpers, and the window's tests on them · Closes: W1563, W1564, W1565
+  Evidence: wait.test.ts green; the late answers of AddRepo, HarnessCard, ReviewCard and App, the board search's clock and the documents' drafts each seen red with their guard removed · Mutation: not run — no app code changed
+- [x] Every other test on them, each changed one seen red with its code broken, and the rules that keep it so · Closes: W1561, W1562
+  Evidence: rules.test.ts green with a planted case; the project lock, the sweep queue, the pool, the QA start, the subagent list, the chat's follower, both bursts, the folder watcher and the quiet answers each seen red with the code broken; three passes of the 424 slow tests under a load of 15 to 24, green · Mutation: not run — no app code changed
+
+## Review findings
+
+One cold work reviewer, 2026-12-25: every proof passed; two proofs had got weaker and one gap in the rule, all fixed.
+The check of a refresh at least once a second passed with the limit at three: its clock moved before the event came; now
+each step waits for an event of its own. The one that sweeps do not overlap missed half of the overlaps: now it looks at
+what the second one asks git, which starts at once when it does not wait. The rule missed `() => r()` and a resolver on
+the next line. Running them again under load, one more: a test took the state every work is born with for the hook's.

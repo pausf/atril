@@ -3,7 +3,8 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Runner } from './run'
-import { still } from '../../test/wait'
+import { vi } from 'vitest'
+import { still, until } from '../../test/wait'
 
 const made: string[] = []
 export const tmp = (): string => {
@@ -151,5 +152,27 @@ export async function untilWatched(dir: string, calls: () => number, poke?: (n: 
     if (n === 10) throw new Error(`the watcher in ${dir} never went quiet`)
     last = calls()
     await still(400, 'the end of a burst')
+  }
+}
+
+/**
+ * Real folder events on a held clock. A step does `write`, waits until an event of its own has started a burst's wait
+ * again (W164: 200 ms or less), and only then moves the clock: a clock moved sooner would pass for a quiet folder.
+ */
+export function heldBursts(): { step: (write: () => void, ms: number) => Promise<void>; free: () => void } {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  const timers = vi.spyOn(globalThis, 'setTimeout')
+  const waits = (): number => timers.mock.calls.filter(([, ms]) => ms !== undefined && ms <= 200).length
+  return {
+    step: async (write, ms) => {
+      const had = waits()
+      write()
+      await until(() => waits() > had)
+      vi.advanceTimersByTime(ms)
+    },
+    free: () => {
+      timers.mockRestore()
+      vi.useRealTimers()
+    }
   }
 }
