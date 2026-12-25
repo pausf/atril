@@ -1,7 +1,6 @@
 # open-anywhere
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -133,4 +132,5 @@ the person is given to paste. Refused now. And creating a repo from the window, 
 
 ## Checklist
 
-- [ ] a folder nearby, a pasted URL or a repo of a forge opens as a project · Closes: W1543, W1544, W1545, W1546, W1547, W1548, W1549
+- [x] a folder nearby, a pasted URL or a repo of a forge opens as a project · Closes: W1543, W1544, W1545, W1546, W1547, W1548, W1549
+  Evidence: red first, then green; driven in the real app at 1240 and 900 px, both themes, cloning real repos; cold review, 8 findings fixed · Mutation: open-project.ts 98.6 %, OpenProject.tsx 98.3 %, Cloning.tsx 98.1 %, create.ts 96.5 %, App.tsx 94.7 %, AddRepo.tsx and guards.ts 100 %, each survivor in the allowlist; repos.ts 62.5 % (three arrows made on load, broken by hand and red); wiring in index.ts and preload 0 %, no unit test
