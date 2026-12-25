@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`steady-tests` (W1561): no test waits a fixed time
+`qa-list` (W1510): every QA run in one list
 
 ## Next
 
