@@ -119,8 +119,10 @@ None.
 
 ## Checklist
 
-- [ ] the index and its sections · Closes: S51, S52, S31, S47, W1024
-- [ ] how each section stands · waits on box 1 · Closes: S53
+- [x] the index and its sections · Closes: S51, S52, S31, S47, W1024
+  Evidence: the four tests of the menu green, each red first; driven in the real app at 1440x900, 1240x700 and 960x640 in both themes: no overflow, nothing cut, the rows do not move when read · Mutation: App.tsx 98.0% (49/50), Problem.tsx 100.0% (20/20), Setup.tsx 100.0% (4/4), StartDialog.tsx 100.0% (6/6), Libretto.tsx 100.0% (8/8), Ajustes.tsx 97.6% (120/123), Forges.tsx 100.0% (4/4), Notifications.tsx 100.0% (11/11), Tour.tsx 90.9% (10/11), OwnTaskDialog.tsx 100.0% (8/8), floor 80, every survivor justified in the allowlist
+- [x] how each section stands · waits on box 1 · Closes: S53
+  Evidence: «the index says how each stands» green in both languages, with a read that failed and one that had not come · Mutation: in the box above
 
 ## Review findings
 
