@@ -128,6 +128,12 @@ describe('the subagents', () => {
     render(createElement(Chat, { id: 'aaaaaaa1', doing: null, sent: [], onSub: () => undefined, onLanded: () => undefined, onTerminal: () => undefined }))
     await settle()
     expect(title()).toBe('2 subagentes a la vez42,1 mil tokens')
+    // They may be known before the conversation is.
+    cleanup()
+    vi.mocked(window.atril.chat.follow).mockImplementation(() => undefined)
+    render(createElement(Chat, { id: 'aaaaaaa1', doing: null, sent: [], onSub: () => undefined, onLanded: () => undefined, onTerminal: () => undefined }))
+    await settle()
+    expect(card()).toBeNull()
   })
 
   it('each row says what it does now, and then what it answered', async () => {

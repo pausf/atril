@@ -1,7 +1,6 @@
 # The subagents in the conversation
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -132,9 +131,12 @@ None.
 
 ## Checklist
 
-- [ ] main tells what each subagent was asked, did, said and used · Closes: W1522
-- [ ] the card in the conversation · waits on box 1 · Closes: W1523, W1524, W1525
-- [ ] the tab in place of the modal, opened from the card and the branches · waits on box 2 · Closes: W1526, W1527, F28
+- [x] main tells what each subagent was asked, did, said and used · Closes: W1522
+  Evidence: team.test.ts (main) green · Mutation: team.ts 98.7% (76/77, floor 80), subagents.ts 92.9% (13/14), cost.ts 100% (9/9), survivors in the allowlist; wiring in main and the preload, no unit test
+- [x] the card in the conversation · waits on box 1 · Closes: W1523, W1524, W1525
+  Evidence: team.test.ts (chat) green; driven in the real app and recorded · Mutation: Team.tsx 99.2% (262/264), Chat.tsx 97.6% (41/42, the last one covered by a case written after the run), App.tsx 89.7% (26/29), survivors in the allowlist
+- [x] the tab in place of the modal, opened from the card and the branches · waits on box 2 · Closes: W1526, W1527, F28
+  Evidence: team.test.ts (chat) and flow/subagents.test.ts green; in the recording · Mutation: FlowPanel.tsx 100% (55/55), Subagents.tsx 100% (7/7), Branches.tsx, Boxes.tsx, Workspace.tsx and Tour.tsx no survivor
 
 ## Review findings
 
@@ -144,3 +146,5 @@ None.
 - fixed: the proof of a late answer passed without its guard; it now answers out of order.
 - fixed: numbered lists and «+» kept their mark in a row's one line.
 - fixed: the focus was lost when the tab went away; it goes to the «Libretto» tab.
+- fixed: the mutation run found that with two running and two ended, a count could not tell one kind from the other; each row is
+  looked at now. Also without a test until then: a run beside the card, the enlarged code of a box, and a work without Libretto.

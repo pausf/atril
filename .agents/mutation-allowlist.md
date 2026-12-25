@@ -143,3 +143,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/team.ts | ArrowFunction | () => undefined — the arrow is built once at import (Stryker marks it static), so no test run can switch it on; broken by hand, team.test.ts «a subagent tells what it was asked, did, said and used» goes red
 - src/main/subagents.ts | StringLiteral | "Stryker was here!" — a transcript that cannot be read gives text that is no line of one, and that tells nothing either; an equivalent mutant
 - src/renderer/App.tsx | StringLiteral | "Stryker was here!" — no subagent is asked for until `n` moves, so the first `id` is never read; an equivalent mutant
+- src/renderer/chat/Team.tsx | ConditionalExpression | false — with nobody asked for, no button takes the focus and «nobody» is told again; an equivalent mutant
+- src/renderer/chat/Team.tsx | OptionalChaining | buttons.current[ask].focus — the one asked for is listed when it is pressed; kept for one that leaves the list in between
