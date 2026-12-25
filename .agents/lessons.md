@@ -2062,3 +2062,8 @@ Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or
 Class: nit · always · self-heals
 Props marked optional «just in case» that every caller gave, and two names for one section with code between them: a third of the survivors. What is always given is required, and one thing has one name.
 Check: scripts/mutate.mjs
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · self-heals
+The first mutation run came after everything else and left 380 survivors in one go, most of them on guards nobody needed. Run it as each box closes: a survivor on fresh code is a line to delete, on old code it is an afternoon.
+Check: scripts/mutate.mjs
