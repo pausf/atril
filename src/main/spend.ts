@@ -15,7 +15,7 @@ const isDay = (d: unknown): d is DaySpend => {
 /** W1517: what the works of Atril used, the open ones and those closed since. */
 export async function spendOf(cost: Pick<Cost, 'daysFor'>, now = new Date()): Promise<{ today: Spend; week: Spend }> {
   const from: { id?: string; name: string; days: Record<string, DaySpend> }[] = []
-  for (const ws of await readRecordsOrNone()) from.push({ id: ws.id, name: ws.title ?? ws.branch, days: (await cost.daysFor(ws.session).catch(() => null)) ?? {} })
+  for (const ws of await readRecordsOrNone()) from.push({ id: ws.id, name: ws.title ?? ws.branch, days: (await cost.daysFor(ws.session).catch(() => undefined)) ?? {} })
   for (const e of await readHistory()) from.push({ name: e.change ?? e.branch, days: e.days ?? {} })
   const over = (span: string[]): Spend => {
     const all = noSpend()

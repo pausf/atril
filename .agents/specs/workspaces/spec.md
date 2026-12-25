@@ -766,6 +766,11 @@ One rule says when a split is complete, and the window and main both read it.
 - The person sees at the end of a turn what was tested and what fails, with its steps and captures, and has it fixed from there.
 - One screen answers «what fails across all my tasks» without opening them one by one.
 
+### What the tokens went on (see-spend, 25 dic 2026)
+
+- The strip at the bottom says how much is left of the 5 hours and of the week, and today's tokens in the works.
+- Pressing today's tokens opens a card: today or 7 days, on what they went, by work, and what they would cost loose.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1625,6 +1630,11 @@ Out: a live browser; before and after side by side; attaching images to a messag
 In: the card in the conversation, the list, its filters.
 Out: videos of a run (none is recorded today); history of past runs; retesting several works at once; tests in code.
 
+### What the tokens went on (see-spend, 25 dic 2026)
+
+**In:** `Footer.tsx`, a new `src/renderer/Spend.tsx`, `src/main/cost.ts`, `src/main/history.ts`, `src/main/prices.ts`, a new `src/main/spend.ts`, `CostApi`, styles, texts, the tutorial's quota step if its text names the bars.
+**Out:** Claude used outside Atril; a budget or a stop at a figure; alerts; a chart per day; the money anywhere but the card (W94 and W96 stand); Codex.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2281,6 +2291,12 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 - Reading reports calls no Claude. Fixing and testing again do, only on a press.
 - report.json is a model's text: main already validates it (W114) and nothing else is read.
 - Captures come from W113's answer, 12 per work: they are asked for only for a work with a test unfolded.
+
+### What the tokens went on (see-spend, 25 dic 2026)
+
+- No Claude call. No conversation text leaves `cost.ts`, only counts.
+- `src/main/index.ts` stays at or under 1106 lines. Colours only as tokens; texts through `t()`.
+- Nothing is told by colour alone; the card works with the keyboard.
 
 ## Prior decisions
 
@@ -5719,6 +5735,29 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: test all the failing works again with one button? → A: no: each run is an agent and spends quota, so it is per work (assumed; the sketch had it)
 - Q: works never tested? → A: named together under the rest, never counted (assumed)
 
+### What the tokens went on (see-spend, 25 dic 2026)
+
+- W93: one message counts once by id, priced message by message. This change adds its day, from the line's `timestamp`.
+- Money is an equivalent at API prices, never a bill, and always said so.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Reading all of `~/.claude/projects` | It would count private work outside Atril, and thousands of files. |
+| A ledger file written every minute | A second truth beside the transcripts; the history line already exists at the only moment they are lost. |
+| Pushing the spending from main | A minute's delay is fine; a poll is one line. |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: «today or this week»: the calendar week, the plan's week, or the last 7 days? → A: the last 7 local calendar days, today included, labelled «7 días»: it never empties on a Monday (assumed). If wrong: another first day in one line.
+- Q: Which conversations count? → A: only the works Atril opened, said in the card; Claude used outside Atril is not read, though it does count in the plan's percentage (assumed). If wrong: a sweep of `~/.claude/projects`.
+- Q: A work closed today? → A: its days are written to its history line, so today's figure stays (assumed). A review and a forgotten work leave no history line (W95) and their tokens go with them; the ceiling, named: a line of their own if it is ever missed (assumed).
+- Q: Used or left? → A: left, as in the sketch: it is the question a person asks of it (assumed).
+- Q: The table has no Claude Opus 5.6 nor Sonnet 5.6, the models in use? → A: added at their published price, with the table's date: Opus 5.6 at 4 / 20 $ per million and cache read 0.20, Sonnet 5.6 at 2 / 10 and 0.10 (assumed).
+- Q: (spec-reviewer) The tutorial speaks of the bars → A: W1153 is amended with the new text.
+- Q: (spec-reviewer) Two boxes by layer? → A: one box; main's days alone show nothing to anybody.
+- Q: (spec-reviewer) `index.ts` has one line left → A: the two `atril:cost:*` handlers move to `serveSpend` with the new one.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7252,7 +7291,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/reopen.test.ts a reopen on a reused pane id attaches a new terminal
 - **W1152** The tutorial's first step shall read «A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
   Proof: src/renderer/tutorial.test.ts the first step names the eight screens and skills has its step
-- **W1153** While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.» instead of its text about the bars; with the bars shown, its text stays.
+- **W1153** While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.»; otherwise «Abajo ves cuánto te queda de Claude ahora y esta semana, y cuándo se recarga. Pulsa los tokens de hoy para ver en qué se han ido.».
   Proof: src/renderer/tutorial.test.ts the quota step says why when the quota cannot be read
 - **W1154** The footer's «Ver detalle» (`.foot-err summary`) shall be coloured `var(--sub)` and underlined, never `var(--faint)`. Ceiling: the rule is read from `styles.css`; the contrast is seen in the photo.
   Proof: src/renderer/footer.test.ts the detail link reads like the rest of the line
@@ -7696,3 +7735,18 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1515** While the list or any work's conversation is on screen, the window shall ask for the reports of its works every 3 s, the next time only after the last answer, and not while the window is hidden; a work whose report fails to come shall keep what it had. Ceiling: one test holds a case per clause.
   Proof: src/renderer/qa-list.test.ts the runs keep up
   Proof: src/renderer/qa-list.test.ts a first run shows in the conversation that is open
+
+### What the tokens went on (see-spend, 25 dic 2026)
+
+- **W1516** Main shall count each message of W93 in the local calendar day of the `timestamp` of its first line, a message without a readable one in no day; and per work and day hold the tokens re-read (cache read), read new (input and cache write) and written (output), and their price, by W93's rules, over the messages whose model has one.
+  Proof: src/main/spend.test.ts each message counts in its own day by what it was
+- **W1517** When the window asks for the spending, main shall answer two spans, today and the last 7 local calendar days with today, each with those three counts, the price (null when no message in it has one), whether some message had none, and its works from most to least tokens, those with none left out: the live ones by id, and each closed one on its own, by the change, else the branch, of its history line. When a work is closed, its history line shall carry its days of the last 7; a line without them (from an older Atril) adds nothing.
+  Proof: src/main/spend.test.ts today and the week add up the open works and the closed ones
+- **W1518** While the quota is known, the footer shall show for «Ahora» (the 5 hours) and «Semana» a meter (`role="meter"`, 0 to 100) with what is left, 100 less what is used and never under 0, as «Queda {n} %», «Solo queda {n} %» at 25 or less (class `low`) and «¡Queda {n} %!» at 10 or less (class `bad`), and when it refills, as «se recarga {hoy 17:20 | mañana 09:00 | el jueves 12:00}», which at a window of 1100 px or less is only in the meter's title; the age of old data (W37) and the error with its button (W20) stay as they are.
+  Proof: src/renderer/footer.test.ts the strip says what is left and when it refills
+- **W1519** The footer shall show a button «Hoy {n} tokens» with today's tokens shortened to one decimal («4,2 M», «720 mil»), read on mounting and every 60 s, also while the quota shows its error, and not shown before the first answer. When pressed, a dialog «En qué se han ido los tokens» shall open above it, read again, with «Hoy» and «7 días» («Hoy» first), the total, the price as «{usd} $ si los pagaras sueltos; con tu plan ya están pagados», without it when there is none, and with «sin contar los modelos que no sé cuánto cuestan» when part had none; the three counts named «Repasar la conversación», «Leer cosas nuevas» and «Escribir», each with a sentence of what it is; the works with their tokens, the first five and «El resto» for the others; and that only Atril's works count. Escape, a press outside or the button again shall close it, Escape returning the focus to the button. With no tokens in the span it shall say «Nada todavía».
+  Proof: src/renderer/footer.test.ts the card tells what the tokens went on
+- **W1520** When a live work's name in the card is pressed, Atril shall open that work and close the card; a closed work, and one no longer in the sidebar, shall be plain text.
+  Proof: src/renderer/footer.test.ts a work in the card opens it
+- **W1521** The price table shall hold `claude-opus-5-6` (4 / 20 $, cache read 0.20) and `claude-sonnet-5-6` (2 / 10 $, cache read 0.10), with its date.
+  Proof: src/main/cost.test.ts usage is totalled once per message and priced by model

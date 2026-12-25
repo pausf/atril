@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`qa-list` (W1510): every QA run in one list
+`see-spend` (W1516): what the tokens went on
 
 ## Next
 

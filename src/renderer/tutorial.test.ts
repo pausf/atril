@@ -280,6 +280,8 @@ describe('tutorial', () => {
     cleanup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
     expect(await reach()).toMatch(/^Abajo ves cuánto te queda de Claude/)
+    // Told with the works behind, not on an empty window.
+    expect(document.querySelector('nav [aria-current="page"]')?.textContent).toBe('Trabajo')
   })
 
   it('the welcome chain stays on one line', () => {
