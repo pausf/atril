@@ -1902,3 +1902,18 @@ Check: src/main/run.test.ts «a letter cut between two pieces of a long answer a
 Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
 Check: src/renderer/closework.test.ts «closing a live agent asks first»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · always · sticks
+A walk over the screens asked each header to contain its sentence, and for the one that must have none it asked for the empty text, which everything contains. What must not be there is asked as null.
+Check: src/renderer/screens.test.ts «every screen uses the shared header»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · rare · sticks
+What a move of the tutorial does was not done when it opened straight on a step. What follows a state is done also for the first one.
+Check: none — only a dev snapshot opens the tutorial on a step
+
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · rare · sticks
+A dialog drawn outside the provider of the navigation got its default, which does nothing: its button to open Settings was dead, and its test gave it a provider of its own. A button that crosses screens is tested from the whole window.
+Check: src/renderer/settings/menu.test.tsx «what is asked for from outside opens its section»

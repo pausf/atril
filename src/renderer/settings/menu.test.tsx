@@ -40,10 +40,14 @@ it('one section at a time', async () => {
   // What is half typed stays there while another section is looked at.
   await user.click(within(screen.getByRole('region', { name: 'GitHub' })).getByRole('button', { name: 'Conectar' }))
   await user.type(screen.getByLabelText('Token'), 'ghp_half')
+  // Each one opens from its top, however far down the last one was.
+  const top = vi.fn()
+  document.querySelector('main')!.scrollTo = top
   for (const [i, name] of NAMES.entries()) {
     await user.click(entry(name))
     expect([chosen(), headings()]).toEqual([[name], HEADINGS[i]])
   }
+  expect(top.mock.calls).toEqual(NAMES.map(() => [{ top: 0 }]))
   expect(document.querySelectorAll('.set-section')).toHaveLength(5)
   await user.click(entry('Conexiones'))
   expect((screen.getByLabelText('Token') as HTMLInputElement).value).toBe('ghp_half')

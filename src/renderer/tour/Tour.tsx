@@ -131,6 +131,9 @@ export function Tour({ screen, goTo, onStep, onClose, startAt = -1 }: Props) {
     if (i > 0) move(hop(STEPS, i, -1, gone))
   }
 
+  // A dev snapshot opens on a step no move led to.
+  useEffect(() => void (step && onStep?.(step.target)), [])
+
   useEffect(() => {
     if (step && step.screen !== screen) goTo(step.screen)
   }, [step, screen, goTo])

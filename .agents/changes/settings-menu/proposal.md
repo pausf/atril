@@ -49,7 +49,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 ## Verification criteria
 
 - **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos»,
-  «Avisos del Mac», «Apariencia e idioma» and «Ayuda», and beside it only the section chosen, the others mounted and hidden:
+  «Avisos del Mac», «Apariencia e idioma» and «Ayuda», and beside it only the section chosen, from its top, the others mounted and hidden:
   the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the
   crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx one section at a time
@@ -120,3 +120,9 @@ None.
 
 - [ ] the index and its sections · Closes: S51, S52, S31, S47, W1024
 - [ ] how each section stands · waits on box 1 · Closes: S53
+
+## Review findings
+
+Cold spec-reviewer, 2026-12-25: 7 findings, settled in the criteria before the code. Cold work-reviewer, same day: 2 findings (a
+proof that could not fail, the tutorial opened on a step by a dev snapshot) and one question (where a section opens after a long
+one), all fixed.

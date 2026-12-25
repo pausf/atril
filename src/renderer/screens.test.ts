@@ -60,14 +60,14 @@ describe('one screen header', () => {
     const user = userEvent.setup()
     render(createElement(App))
     const rail = await screen.findByRole('navigation', { name: 'Pantallas' })
-    const cases: [RegExp | string, RegExp | string, (string | null)[], string][] = [
+    const cases: [RegExp | string, RegExp | string, (string | null)[], string | null][] = [
       ['Tareas', 'Tareas2', ['Actualizar', 'Nueva tarea'], 'Tus tareas abiertas de Jira en todos los proyectos.'],
       ['MR', 'MR', ['Actualizar'], 'Tus MR abiertas'],
       ['Libretto', 'Libretto', ['Actualizar'], 'La cola de ideas'],
       ['QA', 'QA', [], 'Prueba en vivo lo que construye cada trabajo'],
       [/^Avisos/, 'Avisos', ['Marcar todo leído'], 'Lo que ha cambiado en tus MR'],
       ['Skills', /^Skills y comandos\d+$/, [], 'Las skills y los comandos'],
-      ['Ajustes', 'Ajustes', [], '']
+      ['Ajustes', 'Ajustes', [], null]
     ]
     for (const [rail_, title, buttons, lead] of cases) {
       await user.click(within(rail).getByRole('button', { name: rail_ }))
@@ -78,7 +78,7 @@ describe('one screen header', () => {
       expect(box.querySelectorAll('h1'), String(rail_)).toHaveLength(1)
       expect(h.querySelector('h1 button'), String(rail_)).toBeNull()
       expect(actions(h), String(rail_)).toEqual(buttons)
-      expect(h.querySelector('p.lead')?.textContent ?? '', String(rail_)).toContain(lead)
+      expect(h.querySelector('p.lead')?.textContent?.includes(lead ?? '') ?? null, String(rail_)).toBe(lead && true)
     }
   })
 

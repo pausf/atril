@@ -274,7 +274,7 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos?: (repo
       <div className="set-body">
         <nav className="set-index" aria-label={t('Settings sections')}>
           {SECTIONS.map((id) => (
-            <button key={id} type="button" aria-current={section === id ? 'true' : undefined} onClick={() => setSection(id)}>
+            <button key={id} type="button" aria-current={section === id ? 'true' : undefined} onClick={(e) => (setSection(id), e.currentTarget.closest('main')!.scrollTo?.({ top: 0 }))}>
               <Icon name={ICONS[id]} size={18} />
               <span className="set-name">{entries[id].name}</span>
               {entries[id].state && <span className="set-state">{entries[id].state}</span>}
