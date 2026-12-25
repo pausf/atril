@@ -1651,6 +1651,36 @@ Check: src/renderer/chat/team.test.ts «each row says what it does now, and then
 Class: should-fix · rare · sticks
 The proof that a late answer is ignored unmounted the component, so it passed without the guard: make the old answer land after a newer one, in the same place.
 Check: src/renderer/chat/team.test.ts «the team is asked only while somebody looks»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: blocks · always · sticks
+A level moved from the refused list to the allowed one, and a test in another folder still listed it as refused. The narrow run did not reach it: when a closed list changes, search every test that names its values.
+Check: src/main/jira/start.test.ts «an unknown effort is refused before anything runs»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: blocks · sometimes · sticks
+A message sent while the agent's process was about to be replaced was typed into the old one, or into one still drawing its prompt, and was lost. Everything Atril types now goes through one function that knows of the change.
+Check: src/main/tune.test.ts «words sent around a change reach the agent»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+The state shown was used to decide whether to restart: a merged work reads «done» whatever its agent does, so a permission could be cut. A decision about the process reads the hook's own state.
+Check: src/main/tune.test.ts «what is not a wait is never cut»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+A paused agent with a command in the background, a choice made while the process was being replaced, and a dead pane were three ways to cut, lose or freeze a change.
+Check: src/main/tune.test.ts «what is not a wait is never cut»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · sometimes · sticks
+The card compared with the work as it was on closing, not on opening: only looking could arm a spent «Permanent» again. And Escape did nothing after a press on its text, nor did the focus leaving close it.
+Check: src/renderer/effort.test.ts «every way out asks once, and looking asks nothing»
+
+## 2026-12-24 · effort-bar · 6→7
+Class: should-fix · always · sticks
+The notice of a spent share, the head of a stuck stop and the reopening at the top level had no test: the code was right and nothing would have said otherwise.
+Check: src/main/notify.test.ts «every type is titled by what it is about»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
@@ -1693,3 +1723,13 @@ Check: src/main/media.test.ts «pictures do not leave a page short»
 Class: should-fix · always · sticks
 A test wrote by hand a state the app reads as another one, so the line it was for never ran and it passed. A case of «this one is let through» is seen red with the exception removed.
 Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one bracketed paste»
+
+## 2026-12-25 · effort-bar · 6→7
+Class: should-fix · always · sticks
+Two waits held the same line, the few seconds after typing and the turn that ends later, and the test only met both at once: either could go. Two guards of one thing get a case each, where only that one holds.
+Check: src/main/tune.test.ts «words sent around a change reach the agent»
+
+## 2026-12-25 · effort-bar · 6→7
+Class: should-fix · rare · self-heals
+A test ended when the work left the list, and its history line, written a moment later, fell in the next test's folder. A test ends when everything it started has ended: it waits for the last thing told, not for the first one seen.
+Check: src/main/cleanup.test.ts «works opened before the lock are locked at start»

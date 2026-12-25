@@ -3,6 +3,8 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const MAX_BLOCKS = 5
+/** W1532: a permanent agent's own ends; Claude Code cuts at 8 in a row without a tool call. */
+export const PERMANENT = { blocks: 100, dry: 6, same: 2 }
 const BOX = /^\s*[-*]\s+\[ \]/
 
 function repoRoot(cwd) {
@@ -127,10 +129,11 @@ export const reason = (open) =>
   `Not done yet: ${open.map((c) => `.agents/changes/${c.change}/proposal.md has ${c.open} open box${c.open === 1 ? '' : 'es'} under ## Checklist`).join('; ')}. ` +
   'Keep going with the next open box. If a box cannot be done, or you need the person, ask with AskUserQuestion instead of stopping.'
 
-/** W217, W218, W225: block, fall back to a turn end, or leave it to W219/W220 (`undefined`). */
-export function decideStop({ open, active, blocks, paused }) {
+/** W217, W218, W225, W1532: block, fall back to a turn end, or leave it to W219/W220 (`undefined`). */
+export function decideStop({ open, active, blocks, paused, permanent, dry, same }) {
   const prior = active === false ? 0 : Number.isInteger(blocks) ? blocks : 0
   if (open.length === 0) return { outcome: undefined, blocks: prior }
-  if (paused || prior >= MAX_BLOCKS) return { outcome: 'turn-end', blocks: prior, cap: !paused }
+  const round = permanent && (prior >= PERMANENT.blocks || dry >= PERMANENT.dry || same >= PERMANENT.same)
+  if (paused || round || (!permanent && prior >= MAX_BLOCKS)) return { outcome: 'turn-end', blocks: prior, ...(!paused && { why: round ? 'stuck' : 'cap' }) }
   return { outcome: 'block', blocks: prior + 1 }
 }

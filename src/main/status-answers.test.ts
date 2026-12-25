@@ -320,6 +320,8 @@ describe('answers', () => {
     expect(await waitOf(ws.session)).toMatchObject({ why: 'loop', said: 'Espero la suite.' })
     wait(ws.session, { kind: 'turn-end', text: 'Claude dice: x', said: 'Sigo.', repeat: 0, why: 'cap', box: 'Apply the coupon' })
     expect(await waitOf(ws.session)).toMatchObject({ why: 'cap', box: 'Apply the coupon', said: 'Sigo.' })
+    wait(ws.session, { kind: 'turn-end', text: 'Claude dice: x', said: 'Sigo.', repeat: 2, why: 'stuck', box: 'Apply the coupon' })
+    expect(await waitOf(ws.session)).toMatchObject({ why: 'stuck', box: 'Apply the coupon', said: 'Sigo.' })
     wait(ws.session, { kind: 'turn-end', text: 'Claude dice: x', said: 'Sigo.' })
     const plain = await waitOf(ws.session)
     expect(plain).toMatchObject({ said: 'Sigo.' })

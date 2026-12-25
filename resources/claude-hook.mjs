@@ -278,14 +278,22 @@ try {
   const shell = event === 'Stop' && !pending && shellsRunning(tail)
   if (shell) state = 'working'
   const asked = shell ? '' : proseQuestion(lastText(tail))
+  // W1532: stops in a row without a tool call between them, and stops in a row that said the same.
+  const words = event === 'Stop' ? lastSentence(lastText(tail)) : ''
+  const count = (n) => (Number.isInteger(n) ? n : 0)
+  let dry = event === 'PreToolUse' || event === 'UserPromptSubmit' ? 0 : count(prev.dry)
+  let same = count(prev.same)
+  if (event === 'UserPromptSubmit') same = 0
+  else if (event === 'Stop') same = words && words === prev.lastStop?.said ? same + 1 : 0
   // W291: the cap's fallback says which box the agent is on.
   let cap
   if (event === 'Stop' && !asked && !pending && !shell) {
     const open = openBoxes(payload?.cwd)
-    const stop = decideStop({ open, active: payload?.stop_hook_active, blocks, paused: existsSync(join(home, 'paused', name)) })
+    const stop = decideStop({ open, active: payload?.stop_hook_active, blocks, paused: existsSync(join(home, 'paused', name)), permanent: existsSync(join(home, 'permanent', name)), dry, same })
     blocks = stop.blocks
-    if (stop.cap) cap = { why: 'cap', ...(boxOf(open) && { box: boxOf(open) }) }
+    if (stop.why) cap = { why: stop.why, ...(boxOf(open) && { box: boxOf(open) }) }
     if (stop.outcome === 'block') {
+      dry++
       state = 'working'
       process.stdout.write(JSON.stringify({ decision: 'block', reason: reason(open) }))
       // W1166: a Stop sent back to work did not finish anything.
@@ -312,14 +320,14 @@ try {
   let repeat = Number.isInteger(prev.repeat) ? prev.repeat : 0
   let said = ''
   if (event === 'Stop') {
-    said = lastSentence(lastText(tail))
+    said = words
     repeat = (said && said === lastStop?.said) || (fail && fail === lastStop?.fail) ? repeat + 1 : 0
     lastStop = { said, ...(fail && { fail }) }
     fail = undefined
   }
   // W930: the same failing command in a row, carried across every other event.
   const stuck = stuckAfter(prev.stuck && typeof prev.stuck === 'object' ? prev.stuck : undefined, event, payload, at)
-  const memory = { ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(said && { said }), ...cap, ...(stuck && { stuck }) }
+  const memory = { ...(fail && { fail }), ...(lastStop && { lastStop }), repeat, ...(dry && { dry }), ...(same && { same }), ...(said && { said }), ...cap, ...(stuck && { stuck }) }
 
   // W87: Atril's pause mark goes when the person types or the agent waits; a late tool event keeps it.
   // Claude Code's idle reminder after a minute at the prompt is not a question: a pause survives it (W87).

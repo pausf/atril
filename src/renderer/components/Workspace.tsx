@@ -12,6 +12,7 @@ import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
 import { AgentCard } from './AgentCard'
 import { ContextLine } from './Compact'
+import { EffortButton } from './Effort'
 import { Composer } from './Composer'
 import { StuckLine } from './StuckLine'
 
@@ -39,7 +40,7 @@ function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: 
       <button type="button" className="btn p" disabled={busy} onClick={() => reopen(false)}>
         {t('Reopen')}
       </button>
-      {ws.effort !== 'xhigh' && (
+      {ws.effort !== 'xhigh' && ws.effort !== 'max' && (
         <button type="button" className="btn" disabled={busy} onClick={() => reopen(true)}>
           {t('Go on with more effort')}
         </button>
@@ -211,7 +212,12 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />} />}
+      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={
+        <>
+          {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
+          {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
+        </>
+      } />}
     </main>
   )
 }

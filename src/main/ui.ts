@@ -1,7 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CrashLast, Palette, Theme, UiState } from '../preload/api'
+import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
+import { EFFORTS, MODELS } from './agent'
 import { atrilHome } from './paths'
 
 export const DEFAULT_UI: UiState = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
@@ -18,6 +19,12 @@ function crashLast(v: unknown): CrashLast | undefined {
   return undefined
 }
 
+function startWith(v: unknown): UiState['startWith'] {
+  const { model, effort } = (v ?? {}) as { model?: unknown; effort?: unknown }
+  const known = MODELS.includes(model as Model) && (effort === 'default' || EFFORTS.includes(effort as Effort))
+  return known ? { model: model as Model, effort: effort as Effort } : undefined
+}
+
 /** The entries of a stored map that pass; anything that is not a map has none. */
 const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record<string, V> => Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, V] => ok(e[1], e[0])))
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
@@ -30,6 +37,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const last = crashLast(r['crashLast'])
+  const start = startWith(r['startWith'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
     theme: THEMES.includes(r['theme'] as Theme) ? (r['theme'] as Theme) : DEFAULT_UI.theme,
@@ -43,7 +51,8 @@ function clean(raw: unknown): UiState {
     ...(ok && { assumedOk: ok }),
     ...(reviewed && { reviewed }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
-    ...(last ? { crashLast: last } : {})
+    ...(last ? { crashLast: last } : {}),
+    ...(start && { startWith: start })
   }
 }
 

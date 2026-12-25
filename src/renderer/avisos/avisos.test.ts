@@ -80,6 +80,13 @@ describe('avisos', () => {
     expect(screen.queryByText(/^Aún no hay nada/)).toBeNull()
   })
 
+  it('a quota notice that says nothing more is the general one', async () => {
+    mockApi({ avisos: [aviso('q', 'quota', '', 1)] })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Avisos/ }))
+    expect(within(feed()).getByRole('button', { name: /Cuota de Claude al 80/ })).toBeTruthy()
+  })
+
   it('a notice opens what it is about', async () => {
     const api = mockApi({
       mrs: lists({ review: [mr(GH, { title: 'Envío con IVA' })] }),
@@ -90,7 +97,8 @@ describe('avisos', () => {
         aviso('a', 'agent', 'feat/envio', 3, { workspaceId: 'w1' }),
         aviso('x', 'agent', 'feat/borrada', 4, { workspaceId: 'w9' }),
         aviso('q', 'qa', 'WEB-9', 5, { workspaceId: 'w1', vars: { p: 1, f: 0 } }),
-        aviso('z', 'quota', '', 6, { vars: { window: 'fiveHour', pct: 82, resetsAt: null } })
+        aviso('z', 'quota', '', 6, { vars: { window: 'fiveHour', pct: 82, resetsAt: null } }),
+        aviso('s', 'quota', '', 7, { workspaceId: 'w1', vars: { work: 'Envío', share: 20 } })
       ]
     })
     const user = userEvent.setup()
@@ -134,6 +142,12 @@ describe('avisos', () => {
     expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['a'])
     expect(api.menuApi.setState).toHaveBeenLastCalledWith('w1', 1)
     expect(screen.queryByRole('list', { name: 'Avisos' })).toBeNull()
+
+    // A share that is spent opens its work.
+    await user.click(screen.getByRole('button', { name: /^Avisos/ }))
+    await user.click(within(feed()).getByRole('button', { name: /Envío ha gastado su parte de la semana/ }))
+    expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['s'])
+    expect(await screen.findByRole('button', { name: /^Modelo y esfuerzo/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Trabajo' }).getAttribute('aria-current')).toBe('page')
   })
 })

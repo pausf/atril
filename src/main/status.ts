@@ -5,6 +5,7 @@ import type { AgentState, AgentWait, QuickAnswer, QuickChoice, QuickReplies, Wai
 import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { CONTROL, hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
+import { booted, dropTuning, retune } from './tune'
 import { readSubagents } from './subagents'
 import type { AgentSnapshot } from './nextup'
 import { listWorkspaces, readRecords } from './workspaces'
@@ -209,11 +210,12 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
 
 /** W293: why a turn end shows, read from the hook's W291–W292 fields. */
 function reasonOf(file: HookFile): Pick<AgentWait, 'why' | 'box' | 'said'> {
+  const stuck = file.why === 'stuck'
   const loop = Number.isInteger(file.repeat) && (file.repeat as number) >= 1
-  const cap = !loop && file.why === 'cap'
+  const cap = stuck || (!loop && file.why === 'cap')
   return {
     ...(loop && { why: 'loop' as const }),
-    ...(cap && { why: 'cap' as const, ...(str(file.box) && { box: str(file.box) }) }),
+    ...(cap && { why: stuck ? ('stuck' as const) : ('cap' as const), ...(str(file.box) && { box: str(file.box) }) }),
     ...(str(file.said) && { said: str(file.said) })
   }
 }
@@ -296,7 +298,7 @@ export async function replyToAgent(id: string, text: string, run: Runner = defau
   const ws = await actingWorkspace(id, run)
   const plan = planReply(text, ws, ws ? await paneDead(ws.paneId, run) : true)
   if (plan.kind !== 'send') return plan.kind === 'gone' ? 'gone' : 'ignored'
-  return (await sendText(plan.paneId, plan.text, run)) ? 'sent' : 'gone'
+  return ws && (await say(ws, plan.text, run, sendText)) ? 'sent' : 'gone'
 }
 
 /** The question due now, as the row's options (W74); multiSelect offers nothing. */
@@ -337,7 +339,7 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
   const waits = file.state === 'needs-you' || (await finished(ws.session, file))?.early === true
   if (!waits || isAnswered(ws.session, file)) return { error: t('That agent is no longer waiting for an answer.') }
   const sent = (ok: boolean): QuickAnswer => (ok ? { ok: true } : gone())
-  if ('continue' in choice) return sent(await pasteText(ws.paneId, CONTINUE, run))
+  if ('continue' in choice) return sent(await say(ws, CONTINUE, run))
   if ('allow' in choice || 'deny' in choice) {
     if (kindOfWait(file) !== 'permission') return noOption
     // «1» is «Sí» in Claude Code's permission prompt; Escape refuses it.
@@ -412,7 +414,7 @@ export async function composeAgent(id: string, text: string, run: Runner = defau
   if (!line) return { error: t('There is nothing to send.') }
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
-  return (await pasteText(ws.paneId, line, run)) ? { ok: true } : gone()
+  return (await say(ws, line, run)) ? { ok: true } : gone()
 }
 
 export async function liveWorkspace(id: string, run: Runner): Promise<WorkspaceView | undefined> {
@@ -443,9 +445,42 @@ export async function resumeAgent(id: string, run: Runner = defaultRun): Promise
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
   if ((await hookState(ws.session)) !== 'paused') return { error: t('That agent is not paused.') }
-  if (!(await sendText(ws.paneId, t('Carry on where you left off.'), run))) return gone()
+  if (!(await say(ws, t('Carry on where you left off.'), run, sendText))) return gone()
   await rm(pauseFile(ws.session), { force: true })
   return { ok: true }
+}
+
+const atPrompt = async (ws: WorkspaceView, state: AgentState | null): Promise<boolean> => state === 'done' || state === 'idle' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
+
+/** W1535: until when what Atril typed may still be on its way to a hook; no hook says that a `/compact` ended. */
+const held = new Map<string, number>()
+const TYPED_MS = 5_000
+const COMPACTING_MS = 120_000
+/** Works with something typed while the agent worked: its next turn starts by itself just after this one ends. */
+const queued = new Set<string>()
+
+/** W1535: read from the hook, not from the state shown: a merged work reads `done` whatever its agent does. */
+async function waitsForTune(ws: WorkspaceView): Promise<boolean> {
+  const file = await hookFile(ws.session)
+  const state = await hookState(ws.session)
+  if (file.waiting === 'shell' || !(state === 'paused' || (await atPrompt(ws, state)))) return false
+  if (!queued.has(ws.id)) return true
+  if (Date.now() - (file.at ?? 0) * 1000 < TYPED_MS) return false
+  queued.delete(ws.id)
+  return true
+}
+/** W1535: a work whose agent waits takes its new model and effort; false while it cannot. */
+const takesTune = async (ws: WorkspaceView, run: Runner, prompt?: string): Promise<boolean> =>
+  (await waitsForTune(ws)) && Date.now() > (held.get(ws.id) ?? 0) && (await retune(ws.id, run, prompt))
+
+/** W1535: words for the agent: the first message of a process about to change, else typed once its prompt is there. */
+async function say(ws: WorkspaceView, text: string, run: Runner, type = pasteText): Promise<boolean> {
+  // A leading dash would read as a flag.
+  if (ws.tuning && (await takesTune(ws, run, text.startsWith('-') ? ` ${text}` : text))) return true
+  held.set(ws.id, Math.max(held.get(ws.id) ?? 0, Date.now() + (/^\/compact\b/.test(text) ? COMPACTING_MS : TYPED_MS)))
+  if ((await hookState(ws.session)) === 'working') queued.add(ws.id)
+  await booted(ws.id)
+  return type(ws.paneId, text, run)
 }
 
 /** W913: `/compact` typed into an agent that waits at its prompt; never on its own. */
@@ -455,9 +490,8 @@ export async function compactAgent(id: string, run: Runner = defaultRun): Promis
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
   const state = await hookState(ws.session)
-  const atPrompt = state === 'done' || state === 'idle' || (state === 'needs-you' && kindOfWait(await hookFile(ws.session)) === 'turn-end')
-  if (!atPrompt) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
-  return (await sendText(ws.paneId, '/compact', run)) ? { ok: true } : gone()
+  if (!(await atPrompt(ws, state))) return { error: t('That agent is not waiting at its prompt: compact it when its turn ends.') }
+  return (await say({ ...ws, tuning: undefined }, '/compact', run, sendText)) ? { ok: true } : gone()
 }
 
 export interface StatusOptions {
@@ -518,6 +552,9 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       const states = await Promise.all(list.map((ws) => agentState(ws, run)))
       for (const [i, ws] of list.entries()) {
         const next = await automatic(ws, states[i]!)
+        // In Automático, `working` over a wait is its «Sigue» on the way.
+        if (ws.tuning && (!ws.alive || (await paneListedDead(ws.paneId, run)))) await dropTuning(ws.id)
+        else if (ws.tuning && next !== 'working') await takesTune(ws, run)
         const prev = known.get(ws.id)
         const going = next === 'working' ? stuckOf(ws.session, await hookFile(ws.session)) : null
         if (going && streaks.get(ws.id) !== going.streak) {
@@ -599,8 +636,12 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       decidedListeners.forEach((cb) => cb())
       return 'working'
     }
-    if (kind === 'turn-end' && a.count < 3) {
-      if ('error' in (await answerAgent(ws.id, { continue: true }, run))) return state
+    // W1532: one that goes round is for the person: «Sigue» would start the round again.
+    if (kind === 'turn-end' && file.why !== 'stuck' && a.count < 3) {
+      // W1535: its «Sigue» is the first message of the new process, never typed in one that starts.
+      if (ws.tuning) {
+        if (!(await takesTune(ws, run, CONTINUE))) return 'working'
+      } else if ('error' in (await answerAgent(ws.id, { continue: true }, run))) return state
       a.count++
       a.answered = file.at
       return 'working'

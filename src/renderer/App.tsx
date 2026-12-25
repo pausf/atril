@@ -12,6 +12,7 @@ import { Footer } from './components/Footer'
 import { Rail, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
+import { useTuned } from './components/Effort'
 import { Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
@@ -106,6 +107,7 @@ function Shell() {
     setWorkspaces(r)
     return r
   }
+  useTuned(workspaces, () => void listWorkspaces())
   const [repos, setRepos] = useState<RepoView[] | null>(null)
   const listRepos = (): Promise<void> => window.atril.repos.list().then((r) => setRepos(Array.isArray(r) ? r : null), () => undefined)
   /** False until listed: the setup card must not flash before the real list arrives. */

@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'rea
 import type { Effort, JiraIssue, Model, RepoView, StartProposal, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { effortOptions, modelOptions } from '../components/models'
+import { useStartWith } from './startWith'
 import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { ModePicker } from './ModePicker'
@@ -29,6 +30,10 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
   const [branch, setBranch] = useState('')
   const [model, setModel] = useState<Model>('default')
   const [effort, setEffort] = useState<Effort>('default')
+  useStartWith((s) => {
+    setModel(s.model)
+    setEffort(s.effort)
+  })
   const [auto, setAuto] = useState(false)
   const [proposal, setProposal] = useState<StartProposal | null>(null)
   const [error, setError] = useState<string | null>(null)

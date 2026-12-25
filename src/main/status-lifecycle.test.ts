@@ -55,6 +55,40 @@ describe('automatic', () => {
     expect(notify.mock.calls.map((c) => [c[0].branch, c[1]])).toEqual([['feat/manual-q', 'ask'], ['feat/auto-q', 'ask']])
   }, 30_000)
 
+  it('automatic goes on in the new process', async () => {
+    const { createStatus } = await import('./status')
+    const { tuneWorkspace } = await import('./tune')
+    const { readRecords } = await import('./workspaces')
+    const a = await openAuto('feat/auto-tune')
+    const { run, sent } = await spied()
+    const started: string[] = []
+    const watched: Runner = (cmd, args, opts) => {
+      const cut = args.indexOf('claude')
+      if (!args.includes('respawn-pane') || cut < 0) return run(cmd, args, opts)
+      started.push(args.slice(cut).join(' '))
+      return run(cmd, [...args.slice(0, cut), ...SLEEP], opts)
+    }
+    const status = createStatus({ run: watched, onChange: () => {}, notify: () => {} })
+    working(a.session, 1)
+    await status.refresh()
+    await tuneWorkspace(a.id, { model: 'opus', effort: 'low' }, { error: '', detail: '', fix: 'retry' }, watched)
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    const subs = (more: object): void => writeFileSync(join(home, 'subagents', `${a.session}.json`), JSON.stringify({ entries: [{ id: 'x', type: 'Explore', startedAt: 1, ...more }] }))
+    subs({})
+    wait(a.session, { at: 2, kind: 'turn-end', text: 'Claude dice: listo' })
+    await status.refresh()
+    // A subagent still runs: neither the new process nor «Sigue».
+    expect([started, sent.length, status.states()[a.id]]).toEqual([[], 0, 'working'])
+    subs({ endedAt: 2 })
+    await status.refresh()
+    expect(started).toHaveLength(1)
+    expect(started[0]).toMatch(/--model opus --effort low .*Sigue con el plan; no hagas nada que no esté en él\.$/)
+    expect((await readRecords())[0]).not.toHaveProperty('tuning')
+    // It is told once, and nothing is typed in a process that starts.
+    await status.refresh()
+    expect([started.length, sent.length, status.states()[a.id]]).toEqual([1, 0, 'working'])
+  }, 60_000)
+
   it('automatic keeps going on its own and stops where it must', async () => {
     const { createStatus } = await import('./status')
     const a = await openAuto('feat/auto-t')
@@ -96,6 +130,13 @@ describe('automatic', () => {
     expect(notify).toHaveBeenCalledTimes(2)
     // 30 s working: the count restarts and the next end of turn goes on by itself.
     await work(30_000)
+    // W1532: one that goes round is left to the person, and spends none of the three.
+    wait(a.session, { at: at++, kind: 'turn-end', text: 'Claude dice: listo', why: 'stuck' })
+    await status.refresh()
+    expect(pastes()).toBe(3)
+    expect(status.states()[a.id]).toBe('needs-you')
+    notify.mockClear()
+    await work(1000)
     await turn()
     expect(pastes()).toBe(4)
     expect(status.states()[a.id]).toBe('working')

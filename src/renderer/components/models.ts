@@ -14,5 +14,6 @@ export const effortOptions = (t: T): ReadonlyArray<{ value: Effort; label: strin
   { value: 'low', label: t('Low@@masc') },
   { value: 'medium', label: t('Medium@@masc') },
   { value: 'high', label: t('High@@masc') },
-  { value: 'xhigh', label: t('Very high') }
+  { value: 'xhigh', label: t('Extra@@effort') },
+  { value: 'max', label: t('Maximum@@effort') }
 ]

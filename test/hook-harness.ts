@@ -32,7 +32,7 @@ export interface Entry { id: string; type: string; description?: string; transcr
 
 export interface Pending { type: string; description: string; at: number }
 
-export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; noState?: true }
+export interface Seed { entries?: Entry[]; pending?: Pending[]; state?: object; paused?: true; permanent?: true; noState?: true }
 
 export const NOW = (): number => Math.floor(Date.now() / 1000)
 
@@ -64,7 +64,11 @@ export async function fireIn(events: [string, object][], seed?: Seed): Promise<{
     mkdirSync(join(home, 'paused'), { recursive: true })
     writeFileSync(join(home, 'paused', session), '1')
   }
-  if (seed && !seed.state && !seed.paused && !seed.noState) {
+  if (seed?.permanent) {
+    mkdirSync(join(home, 'permanent'), { recursive: true })
+    writeFileSync(join(home, 'permanent', session), '{}')
+  }
+  if (seed && !seed.state && !seed.paused && !seed.permanent && !seed.noState) {
     mkdirSync(join(home, 'subagents'), { recursive: true })
     writeFileSync(join(home, 'subagents', `${session}.json`), JSON.stringify({ entries: seed.entries ?? [], pending: seed.pending ?? [] }))
   }

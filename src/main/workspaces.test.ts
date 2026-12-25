@@ -742,6 +742,18 @@ describe('workspaces', () => {
         last = up.workspace.openedAt!
       }
       clock.mockRestore()
+      // W143: nothing above the last one, and nothing starts.
+      tmuxOut(sock, 'kill-session', '-t', `=${session}`)
+      await writeRecords([{ ...(await readRecords())[0]!, effort: 'max' }])
+      const starts = spy.argvs.length
+      expect(await reopenWorkspace(id, { more: true }, spy.run)).toEqual({ error: 'Ya está en el esfuerzo más alto.' })
+      expect(spy.argvs).toHaveLength(starts)
+      // W142, W1535: it opens again with it, and no change is left waiting.
+      await writeRecords([{ ...(await readRecords())[0]!, tuning: true }])
+      const top = await reopenWorkspace(id, {}, spy.run)
+      if (!('workspace' in top)) throw new Error(top.error)
+      expect(flag(spy.argvs.at(-1)!, '--effort')).toBe('max')
+      expect((await readRecords())[0]).not.toHaveProperty('tuning')
 
       // W16: the session alive but the agent's pane dead is stopped too; that session is ended first, never two.
       const deadPane = (await readRecords())[0]!.paneId
