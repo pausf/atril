@@ -12,6 +12,7 @@ async function openDialog() {
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(rail(/Ajustes/))
+  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(2)')!)
   const card = await screen.findByRole('region', { name: 'Repos' })
   await user.click(within(card).getByRole('button', { name: /Crear repo/ }))
   return { user, dialog: await screen.findByRole('dialog', { name: 'Crear repo' }) }

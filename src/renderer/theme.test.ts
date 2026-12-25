@@ -89,6 +89,7 @@ describe('theme', () => {
     const { unmount } = render(createElement(App))
     await screen.findByText('Atril')
     await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
 
     const pick = (name: string) => screen.getByRole('button', { name })
     const pressed = () => ['Claro', 'Oscuro', 'Automático'].filter((n) => pick(n).getAttribute('aria-pressed') === 'true')
@@ -183,6 +184,7 @@ describe('theme', () => {
     const { unmount } = render(createElement(App))
     await screen.findByText('Atril')
     await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+    await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(4)')!)
 
     const group = screen.getByRole('group', { name: 'Paleta' })
     const pick = (name: string) => within(group).getByRole('button', { name })

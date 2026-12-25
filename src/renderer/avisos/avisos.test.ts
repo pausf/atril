@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Aviso, MrItem, MrLists } from '../../preload/api'
@@ -58,6 +58,11 @@ describe('avisos', () => {
     api.pushAvisos([aviso('n', 'comment', 'Envío con IVA', 0, { url: GH }), ...(await api.avisosApi.list())])
     expect(await screen.findByRole('button', { name: 'Avisos: 4 sin leer' })).toBeTruthy()
     expect(rows()[0]).toMatch(/Comentario nuevo.*Envío con IVA.*ahora/)
+
+    // Only what an agent or an automation did tells its detail.
+    api.pushAvisos([aviso('d', 'qa', 'Envío con IVA', 0, { detail: 'a.ts' }), ...(await api.avisosApi.list())])
+    await waitFor(() => expect(rows()[0]).toMatch(/Envío con IVA.*ahora/))
+    expect(document.querySelector('.aviso .detail')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Marcar todo leído' }))
     expect(api.avisosApi.markRead).toHaveBeenCalledWith('all')
@@ -142,6 +147,8 @@ describe('avisos', () => {
     expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['a'])
     expect(api.menuApi.setState).toHaveBeenLastCalledWith('w1', 1)
     expect(screen.queryByRole('list', { name: 'Avisos' })).toBeNull()
+    // Only shown: nothing asks to close it.
+    expect(document.querySelector('.ws-confirm') === null).toBe(true)
 
     // A share that is spent opens its work.
     await user.click(screen.getByRole('button', { name: /^Avisos/ }))

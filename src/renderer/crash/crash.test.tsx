@@ -58,13 +58,12 @@ describe('Fallos card', () => {
     const m = mockApi()
     render(
       <UiProvider>
-        <Ajustes />
+        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
-    // S47: first column, after «Repos».
+    // S47: in «Ayuda», before the diagnostics.
     const card = await screen.findByRole('region', { name: 'Fallos' })
-    const firstCol = document.querySelector('.ajustes-col')!
-    expect([...firstCol.querySelectorAll(':scope > section > h3')].map((h) => h.textContent)).toEqual(['Conexiones', 'Repos', 'Fallos'])
+    expect([...card.closest('.set-section')!.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Fallos', 'Diagnóstico'])
     expect(within(card).getByText('Si Atril falla de una forma que no esperaba, puede abrir un PR en el proyecto con el error, sin tus datos.')).toBeTruthy()
     const sw = within(card).getByRole('switch', { name: 'Enviar los fallos a GitHub como PR' })
     await waitFor(() => expect(sw.getAttribute('aria-checked')).toBe('false'))
@@ -103,7 +102,7 @@ describe('Fallos card', () => {
     const sent = mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now() - 5 * 60_000, url: 'https://github.com/pausf/atril/pull/7' } } })
     render(
       <UiProvider>
-        <Ajustes />
+        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card2 = await screen.findByRole('region', { name: 'Fallos' })
@@ -119,7 +118,7 @@ describe('Fallos card', () => {
     mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now(), error: 'Not Found' } } })
     render(
       <UiProvider>
-        <Ajustes />
+        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card3 = await screen.findByRole('region', { name: 'Fallos' })

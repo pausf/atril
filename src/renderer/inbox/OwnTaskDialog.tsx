@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Effort, Model, RepoView, WorkRefusal, WorkspaceView } from '../../preload/api'
+import { NavigationContext } from '../settings/navigation'
 import { effortOptions, modelOptions } from '../components/models'
 import { repoOption } from './repoOption'
 import { useStartWith } from './startWith'
-import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection, startFix } from '../components/Problem'
 import { useT } from '../ui'
 import { slugBranch } from './branch'
 import { ModePicker } from './ModePicker'
@@ -14,8 +15,8 @@ import { SuggestLine } from './SuggestLine'
 /** Dev snapshot only: what the dialog opens with, its refine section open. */
 export interface OwnSeed {
   text: string
-  fixed: string[]
-  asked: Asked[]
+  fixed?: string[]
+  asked?: Asked[]
 }
 
 interface Props {
@@ -25,14 +26,15 @@ interface Props {
   /** W1457: the project it was asked from. */
   repo?: string
   onClose: () => void
-  onOpenSettings: () => void
   onStarted: (ws: WorkspaceView) => Promise<void>
 }
 
 const MAX_TEXT = 2000
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled)'
 
-export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, onOpenSettings, onStarted }: Props) {
+export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, onStarted }: Props) {
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
+  const toRepos = (): void => (onClose(), openRepos())
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const [repos, setRepos] = useState<RepoView[] | null>(null)
@@ -164,7 +166,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
         {repos?.length === 0 && (
           <div className="f-note">
             {t('Add a repo in Settings → Repos')}{' '}
-            <button type="button" className="linklike" onClick={onOpenSettings}>
+            <button type="button" className="linklike" onClick={toRepos}>
               {t('Go to Settings')}
             </button>
           </div>
@@ -216,7 +218,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
             cant={t("I haven't created the work.")}
             fix={fixLabel(t, problem.fix)}
             busy={busy}
-            onFix={() => sharedFix(problem.fix, onOpenSettings) || void (problem.fix === 'worktree' ? submit(true) : problem.fix === 'reveal' ? window.atril.revealState(problem.file ?? 'repos') : openTerminal())}
+            onFix={() => startFix(problem, { repos: toRepos, worktree: () => void submit(true), terminal: () => void openTerminal() })}
             detail={problem.detail ?? ''}
           />
         )}

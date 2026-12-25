@@ -848,7 +848,8 @@ export interface QuickReplies {
 export interface WaitQuestion {
   question: string
   header: string
-  options: { label: string; description: string }[]
+  /** `preview`: what the agent sent to compare it by, as it came (W74). */
+  options: { label: string; description: string; preview?: string }[]
   multiSelect: boolean
 }
 export type WaitKind = 'question' | 'permission' | 'turn-end'
@@ -1491,6 +1492,7 @@ export type MenuAction =
   | { kind: 'select'; index: number }
   | { kind: 'tutorial' }
   | { kind: 'palette' }
+  | { kind: 'sidebar' }
   | { kind: 'focusMode' }
   | { kind: 'back' }
   | { kind: 'overview' }

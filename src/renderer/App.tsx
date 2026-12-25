@@ -9,15 +9,16 @@ import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
 import { Footer } from './components/Footer'
-import { Rail, type Screen } from './components/Rail'
+import { Rail, SCREENS, type Screen } from './components/Rail'
 import { Sidebar } from './components/Sidebar'
+import { SideButton } from './components/SideButton'
 import { TopBar } from './components/TopBar'
 import { useTuned } from './components/Effort'
 import { Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
-import { Ajustes, type Reveal } from './settings/Ajustes'
+import { Ajustes, type ConnectionId, type Reveal, type SectionId } from './settings/Ajustes'
 import { Inbox, useInbox } from './inbox/Inbox'
 import { MrScreen } from './mr/MrScreen'
 import { Libretto } from './libretto/Libretto'
@@ -44,8 +45,6 @@ import { headingId } from './components/Projects'
 import { inOrder } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
-import { Language } from './settings/Language'
-import { Notifications } from './settings/Notifications'
 import { focusRegion } from './focus'
 import { Tour } from './tour/Tour'
 import { Palette } from './palette/Palette'
@@ -126,8 +125,8 @@ function Shell() {
   const [screen, setScreen] = useState<Screen>('work')
   // «Conecta Jira» in Tareas lands on Ajustes with the Jira row open; any other way out of Ajustes forgets it.
   const [jiraOpen, setJiraOpen] = useState(false)
-  /** V26: the run a notice asked for. */
-  const [autoRun, setAutoRun] = useState<{ id: string | null }>({ id: null })
+  /** V26: the run a notice asked for; the screen reads it once. */
+  const [autoRun, setAutoRun] = useState<{ id: string }>()
   /** V27: the bot a notice is about. */
   const [botShown, setBotShown] = useState<{ id: string | null }>({ id: null })
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
@@ -139,9 +138,11 @@ function Shell() {
     return window.atril.bots.onChange(load)
   }, [])
   useEffect(() => {
-    if (screen !== 'settings') setJiraOpen(false)
-    if (screen !== 'automations') setAutoRun({ id: null })
+    setAutoRun(undefined)
     if (screen !== 'bots') setBotShown({ id: null })
+    if (screen === 'settings') return
+    setJiraOpen(false)
+    setReveal(undefined)
   }, [screen])
   const showBot = (id: string): void => {
     setBotShown({ id })
@@ -199,6 +200,9 @@ function Shell() {
   const [panelOpen, setPanelOpen] = useState(false)
   const wide = useWide()
   const [panelFolded, togglePanel] = useFolded('panel', false)
+  // W1573: hidden by the person; the tutorial, which points at it, and a list that cannot be read, which is told in it, show it meanwhile (W1574).
+  const [sideFolded, toggleSide] = useFolded('sidebar', false)
+  const sideHidden = sideFolded && !tourOpen && wsProblem === null
   const showPanel = (): void => {
     if (!wide) setPanelOpen(true)
     else if (panelFolded) togglePanel()
@@ -266,11 +270,14 @@ function Shell() {
 
   useEffect(() => {
     void window.atril.snapshotView().then((v) => {
-      if (v === 'settings' || v === 'tasks' || v === 'work' || v === 'mr' || v === 'avisos' || v === 'libretto' || v === 'qa' || v === 'automations' || v === 'bots' || v === 'skills') setScreen(v)
+      const named = SCREENS.find((s) => s === v)
+      if (named) setScreen(named)
       if (v === 'skills-estado' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-uso') setScreen('skills')
       if (v === 'mr-score' || v === 'mr-thread' || v === 'mr-lens') setScreen('mr')
       if (v === 'tasks-board') setScreen('tasks')
-      if (v === 'settings-board' || v === 'create-repo' || v === 'ajustes-fallos' || v === 'ajustes-harness') setScreen('settings')
+      if (v === 'settings-board') connect()
+      if (v === 'create-repo' || v === 'ajustes-harness') connect('repos')
+      if (v === 'ajustes-fallos') connect('help')
       if (v === 'tasks-own' || v === 'tasks-refine') {
         setScreen('tasks')
         setDialog('task')
@@ -336,6 +343,12 @@ function Shell() {
     []
   )
 
+  // W1500, W1574: the question lives in the work's row, so the sidebar is there for it.
+  const closeFromOutside = (id: string): void => {
+    exitFocus()
+    setFolded('sidebar', false)
+    askClose(id)
+  }
   // W186, W187, W194: a Mac notification brings the window to what it was about.
   useEffect(
     () =>
@@ -347,7 +360,7 @@ function Shell() {
           setSelected(to.id)
           setAll(false)
           setScreen('work')
-          return askClose(to.id)
+          return closeFromOutside(to.id)
         }
         if (to.kind === 'fixCi') requestFix(to.url)
         setOpenUrl(to.url)
@@ -396,7 +409,18 @@ function Shell() {
     setAll(false)
   }
   // The projects stay beside every other screen while the window has room for both.
-  const beside = screen !== 'work' && wide
+  const beside = screen !== 'work' && wide && !sideHidden
+  /** There is a place for it, and nothing else decides about it. */
+  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || wide)
+  const flipSide = (): void => {
+    if (!sideFits) return
+    const inside = document.activeElement?.closest('.col.left')
+    flushSync(toggleSide)
+    if (inside) document.querySelector<HTMLElement>('.side-toggle')?.focus()
+  }
+  const showSide = (): void => {
+    if (sideFolded) flushSync(toggleSide)
+  }
   const overviewAvailable = screen === 'work' && workspaces.length > 0
   useEffect(() => window.atril.menu.setOverview(overviewAvailable), [overviewAvailable])
 
@@ -433,7 +457,7 @@ function Shell() {
         return null
       }
       openWorkspace(to.id)
-      if (to.kind === 'close') askClose(to.id)
+      if (to.kind === 'close') closeFromOutside(to.id)
       return null
     }
     const r = mrs.result
@@ -494,6 +518,7 @@ function Shell() {
       if (overviewAvailable) showAll(!all)
       return
     }
+    if (a.kind === 'sidebar') return flipSide()
     if (a.kind === 'tutorial') setTourOpen(true)
     else {
       // ponytail: flushSync, not an effect: a folded panel takes no focus until it is on screen.
@@ -501,6 +526,7 @@ function Shell() {
         flushSync(() => {
           showPanel()
         })
+      else if (sideFits) showSide()
       focusRegion(a.target)
     }
   })
@@ -513,6 +539,7 @@ function Shell() {
   }
 
   const showProject = (id: string): void => {
+    showSide()
     flushSync(() => setFolded(`project:${id}`, false))
     document.getElementById(headingId(id))?.focus()
   }
@@ -520,8 +547,9 @@ function Shell() {
   // W1549: it shows without taking the focus or the screen: the person is doing something else.
   const clones = useClones((id) => void listRepos().then(() => setFolded(`project:${id}`, false)))
 
-  const connect = (card: Reveal['card']): void => {
-    setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+  const reveals = (card?: string): void => setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+  const connect = (card?: ConnectionId | SectionId): void => {
+    reveals(card)
     setScreen('settings')
   }
 
@@ -595,15 +623,16 @@ function Shell() {
     <div className="win">
       <NavigationContext.Provider
         value={{
-          openSettings: () => setScreen('settings'),
+          openSettings: () => connect(),
+          openRepos: () => connect('repos'),
           openJiraSettings: () => {
             setJiraOpen(true)
-            setScreen('settings')
+            connect()
           },
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
       >
-        <TopBar problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
+        <TopBar start={<SideButton open={!focused && !sideHidden && (screen === 'work' || wide)} fits={sideFits} onClick={flipSide} />} problems={problems} screen={screen} openDoctor={openDoctor} onRecheck={check}>
           {focused ? (
             <FocusBar waiting={waiting} back={workspaces.find((w) => w.id === returnTo)} onJump={jump} onBack={() => void goBack()} onExit={exitFocus} />
           ) : (
@@ -629,8 +658,8 @@ function Shell() {
           <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
-            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
-              {!focused && (
+            <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
+              {!focused && !sideHidden && (
                 <Sidebar
                   workspaces={workspaces}
                   problem={wsProblem}
@@ -725,7 +754,7 @@ function Shell() {
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} />}
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'automations' && (
             <Automations
@@ -736,7 +765,7 @@ function Shell() {
               onOpenWorkspace={openWorkspace}
               onTask={(repoId, text) => {
                 setNewIn(repoId)
-                setOwnSeed({ text, fixed: ['', '', '', ''], asked: [] })
+                setOwnSeed({ text })
                 setDialog('task')
               }}
             />
@@ -748,20 +777,16 @@ function Shell() {
               onShown={setBotOn}
               onTask={(text) => {
                 setNewIn(undefined)
-                setOwnSeed({ text, fixed: ['', '', '', ''], asked: [] })
+                setOwnSeed({ text })
                 setDialog('task')
               }}
             />
           )}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos}>
-              <Language />
-              <Notifications />
-            </Ajustes>
+            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}
         </div>
-      </NavigationContext.Provider>
       {starting && (
         <StartDialog
           issue={starting}
@@ -782,10 +807,6 @@ function Shell() {
           repo={newIn}
           seed={ownSeed}
           onClose={closeTask}
-          onOpenSettings={() => {
-            closeTask()
-            setScreen('settings')
-          }}
           onStarted={async (ws) => {
             await started(ws)
             closeTask()
@@ -808,7 +829,8 @@ function Shell() {
         />
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}
-      {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onClose={closeTour} />}
+      {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
+      </NavigationContext.Provider>
       <Footer works={workspaces} onOpen={openWorkspace} />
     </div>
   )

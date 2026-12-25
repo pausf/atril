@@ -1,6 +1,7 @@
 // The app's own icon set (bocetos/iconos.html): 24px grid, 1.75 stroke, round caps. No dependency.
 const PATHS = {
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  check: '<path d="M5.5 12.5l4.2 4.2L18.5 7.5"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   enlarge: '<path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/>',
   shrink: '<path d="M13.5 5v5.5H19M10.5 19v-5.5H5M13.5 10.5l6-6M10.5 13.5l-6 6"/>',
@@ -16,6 +17,9 @@ const PATHS = {
   automations: '<path d="M12 5a7.5 7.5 0 1 1-6.8 4.3"/><path d="M4 4.5l1 5 5-1"/><path d="M12 9v4l2.5 1.5"/>',
   bots: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.500 12.5v1.500M14.500 12.5v1.500"/>',
   skills: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M13.5 8.5l-3 7"/>',
+  link: '<path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.9-2.9a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.9 2.9a4 4 0 0 0 5.7 5.7l1-1"/>',
+  look: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.7a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7M12 16.4v.1"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   working: '<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5" opacity=".35"/><path d="M3.5 12A8.5 8.5 0 0 1 12 3.5"/>',
   'needs-you':

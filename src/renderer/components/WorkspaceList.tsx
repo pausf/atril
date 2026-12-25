@@ -50,7 +50,7 @@ export const askClose = (id: string): void => {
 
 export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRemove, onForget, onAsked }: Props) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const [refusal, setRefusal] = useState<{ id: string; result: Exclude<RemoveResult, { ok: true }> } | null>(null)
   // W136: a live agent is only stopped after a second, explicit «Cerrar».
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -205,7 +205,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                 cant={t('{branch} is still in the list.', { branch: w.branch })}
                 fix={fixLabel(t, refusal.result.fix)}
                 onFix={() =>
-                  sharedFix(refusal.result.fix, openSettings) ||
+                  sharedFix(refusal.result.fix, openRepos) ||
                   (refusal.result.fix === 'forget'
                     ? close(w.id, onForget)
                     : refusal.result.fix === 'reveal'

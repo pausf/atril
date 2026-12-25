@@ -38,7 +38,7 @@ describe('settings screen', () => {
   it('saved token cannot be seen again', async () => {
     const api = mockApi({ saved: false })
     const user = userEvent.setup()
-    render(createElement(Ajustes))
+    render(createElement(Ajustes, { onRepos: () => undefined }))
 
     await user.click(await screen.findByRole('button', { name: 'Conectar' }))
     await user.type(screen.getByLabelText('Dirección'), 'https://x.atlassian.net')
@@ -50,13 +50,13 @@ describe('settings screen', () => {
     await screen.findByText('Conectado · Pau Sánchez · x.atlassian.net')
     expect(document.body.innerHTML).not.toContain(TOKEN)
     expect(screen.queryAllByDisplayValue(TOKEN)).toHaveLength(0)
-    // The saved row has no credential fields left; the board search and the Repos card's path field are the only inputs.
-    expect(document.querySelectorAll('input:not(#jira-board):not(#repo-path)')).toHaveLength(0)
+    // The saved row has no credential fields left; the board search is the only input.
+    expect(document.querySelectorAll('.conns input:not(#jira-board)')).toHaveLength(0)
     expect(within(screen.getByRole('region', { name: 'Jira' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gestionar', 'Reemplazar', 'Borrar'])
 
     // S5 (amended): a saved row opens with Gestionar, whose body offers only Reemplazar and Borrar.
     cleanup()
-    render(createElement(Ajustes))
+    render(createElement(Ajustes, { onRepos: () => undefined }))
     const row = screen.getByRole('region', { name: 'Jira' })
     await user.click(await within(row).findByRole('button', { name: 'Gestionar' }))
     expect(within(row.querySelector<HTMLElement>('#jira-body')!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Reemplazar', 'Borrar'])
@@ -71,7 +71,7 @@ describe('settings screen', () => {
     const api = mockApi({ saved: false })
     api.jira.save.mockResolvedValue({ error: 'No responde nada en https://127.0.0.1:9. Revisa la dirección.', detail: 'ECONNREFUSED' })
     const user = userEvent.setup()
-    render(createElement(Ajustes))
+    render(createElement(Ajustes, { onRepos: () => undefined }))
 
     await user.click(await screen.findByRole('button', { name: 'Conectar' }))
     await user.type(screen.getByLabelText('Dirección'), 'https://127.0.0.1:9')
@@ -102,7 +102,7 @@ describe('settings screen', () => {
   it('create token button opens the atlassian page', async () => {
     const api = mockApi({ saved: false })
     const user = userEvent.setup()
-    render(createElement(Ajustes))
+    render(createElement(Ajustes, { onRepos: () => undefined }))
 
     await user.click(await screen.findByRole('button', { name: 'Conectar' }))
     await user.click(screen.getByRole('button', { name: 'Crear token en Atlassian' }))
@@ -123,7 +123,7 @@ describe('board picker', () => {
       { id: 9, name: 'TEAM legacy', type: 'scrum' }
     ])
     const user = userEvent.setup()
-    render(createElement(Ajustes))
+    render(createElement(Ajustes, { onRepos: () => undefined }))
 
     // One letter is not a search; two letters are, once, 300 ms after the typing stops.
     await user.click(await screen.findByRole('button', { name: 'Gestionar' }))

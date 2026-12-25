@@ -2,14 +2,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { menuTemplate } from '../main/menu'
 import { App } from './App'
 import { issue, mockApi, mockSystemTheme, workspace } from './mockApi'
 import { translate } from '../preload/i18n'
-import { stepsOf } from './tour/Tour'
+import { stepsOf, Tour } from './tour/Tour'
 import iconUrl from '../../build/icon.svg?url'
 
 const STEPS = stepsOf((k) => translate('es', k))
@@ -149,6 +149,19 @@ describe('tutorial', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(again.stored.tutorialSeen).toBe(true)
+  })
+
+  it('the first step has none before it, and one opened on is told too', () => {
+    mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
+    const told: string[] = []
+    const at = (startAt: number): void => void render(createElement(Tour, { startAt, screen: 'work', goTo: () => undefined, onStep: (target: string) => told.push(target), onClose: () => undefined }))
+    at(-1)
+    expect(told).toEqual([])
+    cleanup()
+    at(0)
+    expect(told).toEqual(['rail'])
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    expect([...new Set(told)]).toEqual(['rail'])
   })
 
   it('tutorial works with the keyboard alone', async () => {

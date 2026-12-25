@@ -6,7 +6,7 @@ import { setLang } from '../lang'
 import { run, type Runner } from '../run'
 import { agentSpy, cleanTmp, git, killTmux, tmp, tmuxSock } from '../test-helpers'
 import { readRecords, writeRecords } from '../workspaces'
-import { createOpenMr, type MrEntry } from './openmr'
+import { createOpenMr, workOfNotice, type MrEntry } from './openmr'
 
 const MINE = 'https://github.com/acme/shop-web/pull/41'
 const REVIEW = 'https://github.com/acme/shop-web/pull/88'
@@ -80,6 +80,16 @@ describe('open an mr in atril', () => {
 
     // Only main's latest listing counts.
     expect(await mr.workFor('https://github.com/acme/shop-web/pull/999')).toEqual({ kind: 'none', reason: 'Esta MR ya no está en la lista: actualiza' })
+  })
+
+  it('a notice finds the work of its branch', async () => {
+    // W187, V15: by the project its repo names, and never the work that only reviews.
+    register([{ id: 'cms', path: repoWith({ origin: 'https://github.com/acme/cms-admin' }) }, { id: 'shop', path: repoWith({ origin: 'https://github.com/acme/shop-web' }) }])
+    await writeRecords([record('api', 'cms', 'feat/x', 'worktree'), record('look', 'shop', 'feat/x', 'review'), record('else', 'shop', 'feat/y', 'worktree'), record('mine', 'shop', 'feat/x', 'worktree')])
+    const notice = { id: 'n', kind: 'merged' as const, title: 't', at: 1, read: false, url: MINE, project: 'acme/shop-web', branch: 'feat/x' }
+    expect(await workOfNotice(run, notice)).toBe('mine')
+    expect(await workOfNotice(run, { ...notice, branch: 'feat/z' })).toBeUndefined()
+    expect([await workOfNotice(run, { ...notice, url: undefined }), await workOfNotice(run, { ...notice, project: undefined })]).toEqual([undefined, undefined])
   })
 
   it("an mr opens through libretto's own path", async () => {

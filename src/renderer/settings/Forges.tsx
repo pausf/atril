@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { CredentialFix, ForgeId, ForgeStatus } from '../../preload/api'
 import { useT } from '../ui'
-import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState } from './Connection'
+import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type OnSaved } from './Connection'
 
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** S20, S25, S29, S30: like Jira's row — the token goes in once and is never shown again. */
-export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }) {
+export function ForgeCard({ forge, reveal, onSaved }: { forge: ForgeId; reveal?: number; onSaved: OnSaved }) {
   const t = useT()
   const name = NAME[forge]
   const [status, setStatus] = useState<ForgeStatus | null>(null)
@@ -21,7 +21,11 @@ export function ForgeCard({ forge, reveal }: { forge: ForgeId; reveal?: number }
   const [checking, setChecking] = useState(false)
   const state = useConnectionState(status, forge === 'gitlab')
 
-  const refresh = useCallback(async () => setStatus(await window.atril.settings.forge.status(forge)), [forge])
+  const refresh = useCallback(async () => {
+    const r = await window.atril.settings.forge.status(forge)
+    setStatus(r)
+    onSaved(forge, r.saved)
+  }, [forge, onSaved])
   useEffect(() => void refresh(), [refresh])
   useEffect(() => {
     if (reveal) setOpen(true)

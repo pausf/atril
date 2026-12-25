@@ -387,8 +387,10 @@ describe('workspaces', () => {
     expect(alive()).toBe(true)
     expect((await readRecords()).map((w) => w.id)).toEqual([ws.id])
 
+    // The others stay in the list.
+    await writeRecords([{ ...ws, id: 'other' }, ...(await readRecords())])
     expect(await forgetWorkspace(ws.id)).toEqual({ ok: true })
-    expect(await readRecords()).toEqual([])
+    expect((await readRecords()).map((w) => w.id)).toEqual(['other'])
   })
 
   it('forgetting a broken work runs no git', async () => {
@@ -708,8 +710,11 @@ describe('workspaces', () => {
 
       // No session and no transcript: the same model and effort, from scratch, in the same folder.
       tmuxOut(sock, 'kill-session', '-t', `=${session}`)
+      await writeRecords([...(await readRecords()), { ...r.workspace, id: 'other' }])
       const plain = await reopenWorkspace(id, {}, spy.run)
       if (!('workspace' in plain)) throw new Error(plain.error)
+      expect((await readRecords()).map((w) => w.id)).toEqual([id, 'other'])
+      await writeRecords((await readRecords()).slice(0, 1))
       const fresh = spy.argvs.at(-1)!
       expect(fresh).not.toContain('--continue')
       expect(flag(fresh, '--model')).toBe('sonnet')

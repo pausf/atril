@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../preload/api'
-import { createAvisos, patchNotifySettings, typeOf } from './avisos'
-import { clickTarget, present } from './notify'
+import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, typeOf } from './avisos'
+import { clickTarget, example, present } from './notify'
 import { cleanTmp, tmp } from './test-helpers'
 
 const GH = (n: number): string => `https://github.com/acme/web/pull/${n}`
@@ -391,6 +391,10 @@ describe('agent notices', () => {
     expect(clickTarget(n!)).toEqual({ kind: 'auto', id: 'r1' })
     const [bare] = await a.onAuto({ ...run, repoId: undefined, lines: ['Red'] })
     expect(present(bare!)).toEqual({ title: 'Salud del repo', body: 'Red' })
+    expect(clickTarget({ ...bare!, vars: undefined } as typeof bare & object)).toEqual({ kind: 'auto', id: '' })
+    // Both reach the Mac until somebody says otherwise, and its trial says what one says.
+    expect([NOTIFY_DEFAULTS.auto, NOTIFY_DEFAULTS.quota]).toEqual(['mac', 'mac'])
+    expect(example('auto')).toMatchObject({ kind: 'auto', title: 'Salud del repo', detail: '1 dependencia tiene un fallo de seguridad grave (pnpm-lock.yaml)' })
   })
 
   it('a bot leaves its notice', async () => {

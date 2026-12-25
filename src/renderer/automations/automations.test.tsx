@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Automation, AutomationDraft, AutomationRun, Automations, NotifyTarget, RepoView } from '../../preload/api'
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import type { Automation, AutomationDraft, AutomationRun, Automations, Aviso, NotifyTarget, RepoView } from '../../preload/api'
 import { App } from '../App'
+import { SCREENS } from '../components/Rail'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 beforeEach(() => {
@@ -19,9 +20,9 @@ const repo = (id: string): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree'
 const auto = (id: string, more: Partial<Automation> = {}): Automation => ({ id, name: `A ${id}`, kind: 'repo', repoId: 'shop', when: { every: 'hour' }, on: true, since: 0, ...more })
 const run = (id: string, state: AutomationRun['state'], more: Partial<AutomationRun> = {}): AutomationRun => ({ id, automationId: id, name: `A ${id}`, repoId: 'shop', at: Date.now() - 12 * 60_000, ms: 12_400, state, lines: [], ...more })
 
-async function open(data: Partial<Automations> = {}) {
+async function open(data: Partial<Automations> = {}, over: { avisos?: Aviso[]; repos?: RepoView[] } = {}) {
   const user = userEvent.setup()
-  mockApi({ repos: [repo('shop'), repo('api')], workspaces: [workspace('w1', 'shop')] })
+  const api = mockApi({ repos: [repo('shop'), repo('api')], workspaces: [workspace('w1', 'shop')], ...over })
   const a = vi.mocked(window.atril.automations)
   const listeners: ((to: NotifyTarget) => void)[] = []
   window.atril.notify.onOpen = (cb) => (listeners.push(cb), () => undefined)
@@ -33,13 +34,16 @@ async function open(data: Partial<Automations> = {}) {
   const area = within(await waitFor(() => document.querySelector<HTMLElement>('.autos')!))
   await area.findByRole('heading', { name: 'Automatizaciones' })
   await waitFor(() => expect(area.getByText(/activas?$/)).toBeTruthy())
-  return { user, a, set, area, notice }
+  return { user, a, set, area, notice, api }
 }
 const pushed = async (a: { onChange: { mock: { calls: unknown[][] } } }): Promise<void> => act(async () => a.onChange.mock.calls.forEach(([cb]) => (cb as () => void)()))
 
 it('an automation is made from a template and turned on', async () => {
   const { user, a, set, area } = await open()
   expect(area.getByText('0 activas')).toBeTruthy()
+  expect(area.getByText('Lo que Atril hace solo mientras está abierto. Nunca fusiona, sube ni publica.')).toBeTruthy()
+  // With none there is no empty list, only where to begin.
+  expect([area.queryByRole('list'), area.getByRole('heading', { name: 'Empezar desde una plantilla' }) !== null]).toEqual([null, true])
   // AU17: by what they are for, each saying what it costs.
   const templates = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.auto-tpls button')]
   const groups = [...document.querySelectorAll('#auto-panel section')].map((g) => [g.getAttribute('aria-label'), [...g.querySelectorAll('.auto-tpls b')].map((b) => b.textContent), new Set([...g.querySelectorAll('.tag')].map((x) => x.textContent))])
@@ -118,7 +122,7 @@ it('an automation is made from a template and turned on', async () => {
   a.run.mockResolvedValueOnce({ error: 'Ya se está ejecutando.' }).mockRejectedValueOnce(new Error('pum'))
   await user.click(area.getByRole('button', { name: 'Ejecutar «A c» ahora' }))
   expect(a.run).toHaveBeenLastCalledWith('c')
-  expect((await area.findByRole('alert')).textContent).toContain('Ya se está ejecutando.')
+  expect((await area.findByRole('alert')).textContent).toBe('Ya se está ejecutando.Cerrar aviso')
   await user.click(area.getByRole('button', { name: 'Ejecutar «A c» ahora' }))
   await waitFor(() => expect(area.getByRole('alert').textContent).toContain('No he podido guardar la automatización.'))
   await user.click(area.getByRole('button', { name: 'Cerrar aviso' }))
@@ -147,6 +151,94 @@ it('an automation is made from a template and turned on', async () => {
   await user.click(within(screen.getByRole('dialog', { name: 'Editar automatización' })).getByRole('button', { name: 'Guardar' }))
   expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'z', repoId: 'shop' }), false)
 }, 30_000)
+
+it('each one says when it runs', async () => {
+  const { area } = await open({ items: [auto('a', { when: { on: 'merged' } }), auto('b', { when: { on: 'ci' } }), auto('c')] })
+  await waitFor(() => expect(area.getAllByRole('switch')).toHaveLength(3))
+  expect(['Al fusionar una MR', 'Cuando el CI pase a rojo', 'Cada hora'].map((x) => [...document.querySelectorAll('.auto-list .auto-meta')].findIndex((m) => m.textContent!.includes(x)))).toEqual([0, 1, 2])
+})
+
+it('each template says what it does', async () => {
+  await open()
+  expect([...document.querySelectorAll('.auto-tpls button')].map((b) => b.querySelector('span')!.textContent)).toEqual([
+    'Dependencias de npm y Composer con fallos de seguridad y MR tuyas en rojo, con conflictos o paradas',
+    'Agentes que te esperan, commits que solo están en este Mac y carpetas olvidadas',
+    'Busca fallos en lo fusionado desde el último día de trabajo',
+    'Secretos, permisos y datos que entran sin comprobar',
+    'Los tres sitios donde más vale una prueba',
+    'Consultas repetidas, cargas grandes y pantallas lentas',
+    'Qué entra en la próxima versión y qué riesgo tiene',
+    'Para contarla el viernes al equipo',
+    'Cuáles merecen la pena y qué rompe cada una',
+    'Lo que dice la documentación y el código ya no hace',
+    'Ficheros, funciones y dependencias que sobran',
+    'Los TODO del código, primero los que importan',
+    'Lee el fallo y dice qué cambiar',
+    'Qué vigilar y a quién avisar'
+  ])
+})
+
+it('the form says what is wrong and waits for its answer', async () => {
+  const { user, a, area, set } = await open()
+  const form = () => within(screen.getByRole('dialog'))
+  const save = (): HTMLButtonElement => form().getByRole('button', { name: 'Guardar' })
+  const texts = (el: HTMLElement): (string | null)[] => [...(el as HTMLSelectElement).options].map((o) => o.textContent)
+  await user.click(area.getByRole('button', { name: 'Nueva automatización' }))
+  expect(screen.getByRole('dialog').tabIndex).toBe(-1)
+  expect(form().getByText(/Usa tu plan/).textContent).toBe('Usa tu plan de Claude: se abre un agente en un trabajo aparte, lee y te cuenta. Empieza apagada.')
+  const days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map((d) => `Cada ${d}`)
+  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days, 'Al fusionar una MR', 'Cuando el CI pase a rojo'])
+  // Spaces are neither a name nor something to do.
+  await user.type(form().getByLabelText('Nombre'), ' ')
+  await user.type(form().getByLabelText('Qué tiene que hacer'), 'Mira')
+  expect(save().disabled).toBe(true)
+  await user.type(form().getByLabelText('Nombre'), 'Mía')
+  expect(save().disabled).toBe(false)
+  await user.clear(form().getByLabelText('Qué tiene que hacer'))
+  await user.type(form().getByLabelText('Qué tiene que hacer'), '  ')
+  expect(save().disabled).toBe(true)
+  await user.type(form().getByLabelText('Qué tiene que hacer'), 'Mira')
+
+  const invalid = (): (string | null)[] => ['Nombre', 'Qué tiene que hacer', 'Proyecto'].map((l) => form().getByLabelText(l).getAttribute('aria-invalid'))
+  for (const [field, marks] of [['name', ['true', null, null]], ['text', [null, 'true', null]], ['repoId', [null, null, 'true']]] as const) {
+    a.save.mockResolvedValueOnce({ error: 'No.', field })
+    await user.click(save())
+    await waitFor(() => expect(invalid()).toEqual(marks))
+  }
+  a.save.mockRejectedValueOnce(new Error('EACCES'))
+  await user.click(save())
+  await waitFor(() => expect(form().getByRole('alert').querySelector('code')?.textContent).toBe('EACCES'))
+  // While it is being saved nothing is said and nothing can be pressed twice; the page does not reload.
+  let end!: (r: { ok: true }) => void
+  a.save.mockReturnValueOnce(new Promise((r) => (end = r)))
+  let reloads = true
+  act(() => void (reloads = fireEvent.submit(document.querySelector('.auto-dlg form')!)))
+  expect([reloads, form().queryByRole('alert'), save().disabled]).toEqual([false, null, true])
+  await act(async () => end({ ok: true }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  // One of a second project keeps it, and what is deleted is named.
+  set({ items: [auto('a', { repoId: 'api' }), auto('s', { kind: 'stuck', repoId: undefined }), auto('q', { kind: 'ask', text: 'Mira' })] })
+  await pushed(a)
+  await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
+  await user.click(save())
+  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a', repoId: 'api' }), false)
+  await user.click(area.getByRole('button', { name: 'Editar «A s»' }))
+  expect(texts(form().getByLabelText('Cuándo'))).toEqual(['Cada hora', 'De lunes a viernes', ...days])
+  await user.click(form().getByRole('button', { name: 'Borrar…' }))
+  expect(form().getByRole('group', { name: '¿Borrar «A s»?' }).textContent).toContain('¿Borrarla? Lo que encontró se queda.')
+  await user.keyboard('{Escape}')
+  await user.click(area.getByRole('button', { name: 'Editar «A q»' }))
+  expect(form().getByText(/Usa tu plan/).textContent).toBe('Usa tu plan de Claude: se abre un agente en un trabajo aparte, lee y te cuenta.')
+}, 30_000)
+
+it('without projects the form still opens', async () => {
+  const { user, a, area } = await open({}, { repos: [] })
+  await user.click(area.getByRole('button', { name: /^Salud del repo/ }))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar' }))
+  // Main says which one is missing.
+  expect(a.save).toHaveBeenLastCalledWith({ name: 'Salud del repo', kind: 'repo', when: { every: 'weekdays', at: 9 } }, false)
+})
 
 it('every template can be kept and tried', async () => {
   // AU17: each fills in a form main would take, and «Guardar y probar ahora» runs it there and then.
@@ -218,36 +310,54 @@ it('a run leads to its task', async () => {
   const runs = [
     run('a', 'found', { lines: ['Red', 'Clash'] }),
     run('b', 'fine', { repoId: undefined, ms: 125_000 }),
-    run('c', 'started', { repoId: 'api', workspaceId: 'w1' }),
+    run('c', 'started', { repoId: 'api', workspaceId: 'w1', ms: 60_000 }),
     run('d', 'started', { workspaceId: 'gone' }),
     run('e', 'skipped', { lines: ['Llevas gastado un 60 %'] }),
     run('f', 'failed', { repoId: 'api', lines: ['pum'], ms: 100 }),
     run('g', 'running', { ms: undefined })
   ]
-  const { user, area } = await open({ runs })
+  const { user, area, api } = await open({ runs })
   const tab = (name: string): HTMLElement => area.getByRole('tab', { name })
   expect([tab('Automatizaciones').tabIndex, tab('Ejecuciones').tabIndex]).toEqual([0, -1])
   tab('Automatizaciones').focus()
-  await user.keyboard('{ArrowDown}{ArrowRight}')
-  expect([document.activeElement, tab('Ejecuciones').getAttribute('aria-selected')]).toEqual([tab('Ejecuciones'), 'true'])
-  await user.keyboard('{ArrowLeft}{ArrowLeft}')
-  expect(tab('Ejecuciones').getAttribute('aria-selected')).toBe('true')
+  const panel = (): (string | null)[] => [tab('Automatizaciones').getAttribute('aria-selected'), tab('Ejecuciones').getAttribute('aria-selected'), area.getByRole('tabpanel').getAttribute('aria-labelledby')]
+  const list = ['true', 'false', 'auto-tab-list']
+  const ran = ['false', 'true', 'auto-tab-runs']
+  expect(area.getByRole('tablist', { name: 'Automatizaciones' })).toBeTruthy()
+  await user.keyboard('{ArrowDown}')
+  expect(panel()).toEqual(list)
+  await user.keyboard('{ArrowRight}')
+  expect([document.activeElement?.id, ...panel()]).toEqual(['auto-tab-runs', ...ran])
+  // The templates belong to the other one.
+  expect(area.queryByText('Empezar desde una plantilla')).toBeNull()
+  await user.keyboard('{ArrowLeft}')
+  expect([document.activeElement?.id, ...panel()]).toEqual(['auto-tab-list', ...list])
+  // An arrow moves the tab and not the page.
+  let scrolls = true
+  act(() => void (scrolls = fireEvent.keyDown(tab('Automatizaciones'), { key: 'ArrowLeft' })))
+  expect([scrolls, ...panel()]).toEqual([false, ...ran])
 
   const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.auto-list.runs > li')]
   expect(rows().map((r) => [r.querySelector('.auto-mark')!.textContent, ...[...r.querySelectorAll('.auto-meta > span, .auto-what li, button')].map((e) => e.textContent)])).toEqual([
     ['!', '2 cosas que mirar', 'shop', 'hace 12 min', '12 s', 'Red', 'Clash', 'Crear tarea'],
     ['✓', 'todo bien', 'Todos los proyectos', 'hace 12 min', '2 min'],
-    ['·', 'su trabajo está abierto', 'api', 'hace 12 min', '12 s', 'Abrir'],
+    ['·', 'su trabajo está abierto', 'api', 'hace 12 min', '1 min', 'Abrir'],
     ['·', 'su trabajo está abierto', 'shop', 'hace 12 min', '12 s'],
     ['·', 'no ha empezado', 'shop', 'hace 12 min', '12 s', 'Llevas gastado un 60 %'],
     ['!', 'no ha podido acabar', 'api', 'hace 12 min', '1 s', 'pum'],
     ['·', 'Ejecutándose…', 'shop', 'hace 12 min']
   ])
+  expect(area.getByRole('list', { name: 'Ejecuciones' })).toBeTruthy()
+  // Red is only for what has to be looked at, and there is no list where nothing was said.
+  expect(rows().map((r) => [r.querySelector('.auto-mark')!.className, r.querySelector('.auto-meta > span')!.className, r.querySelector('.auto-what ul') !== null, r.className])).toEqual(
+    runs.map((r) => (['found', 'failed'].includes(r.state) ? ['auto-mark wrong', 'wrong', true, ''] : ['auto-mark', '', r.lines.length > 0, '']))
+  )
   const filters = within(area.getByRole('group', { name: 'Filtrar las ejecuciones' }))
   expect(filters.getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Con algo que mirar', 'shop', 'api'])
   const names = (): (string | null)[] => rows().map((r) => r.querySelector('b')!.textContent)
   await user.click(filters.getByRole('button', { name: 'Con algo que mirar' }))
   expect(names()).toEqual(['A a', 'A f'])
+  expect(filters.getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
   await user.click(filters.getByRole('button', { name: 'api' }))
   expect(names()).toEqual(['A c', 'A f'])
   await user.click(filters.getByRole('button', { name: 'Todas' }))
@@ -258,18 +368,42 @@ it('a run leads to its task', async () => {
   expect(within(task).getByDisplayValue(/A a:\s+- Red\s+- Clash/)).toBeTruthy()
   expect(within(task).getByDisplayValue('shop')).toBeTruthy()
   await user.click(within(task).getByRole('button', { name: 'Cancelar' }))
+  // The next task begins blank.
+  act(() => api.menu({ kind: 'palette' }))
+  await user.keyboard('nueva tarea{Enter}')
+  expect((await screen.findByRole('dialog', { name: 'Nueva tarea' })).textContent).not.toContain('Clash')
+  expect(within(screen.getByRole('dialog')).queryByDisplayValue(/Clash/)).toBeNull()
+  await user.keyboard('{Escape}')
   await user.click(area.getByRole('button', { name: 'Abrir' }))
   await waitFor(() => expect(document.querySelector('.autos')).toBeNull())
+})
+
+it('a long run fits in a task and a filter with nothing says so', async () => {
+  const { user, area, a, set } = await open({ runs: [run('a', 'found', { lines: ['x'.repeat(2500)] })] })
+  await user.click(area.getByRole('tab', { name: 'Ejecuciones' }))
+  await user.click(area.getByRole('button', { name: 'Crear tarea' }))
+  expect((within(await screen.findByRole('dialog')).getByDisplayValue(/^A a:/) as HTMLTextAreaElement).value).toHaveLength(2000)
+  await user.keyboard('{Escape}')
+  set({ runs: [run('b', 'fine')] })
+  await pushed(a)
+  expect(area.queryByText('Nada así.')).toBeNull()
+  await user.click(area.getByRole('button', { name: 'Con algo que mirar' }))
+  expect(area.getByText('Nada así.')).toBeTruthy()
+  // With no runs at all there is nothing to filter.
+  set({ runs: [] })
+  await pushed(a)
+  expect(area.queryByRole('group', { name: 'Filtrar las ejecuciones' })).toBeNull()
 })
 
 it('the limit of the week is in sight', async () => {
   const { user, a, set, area } = await open({ items: [auto('a')] })
   await area.findByRole('list', { name: 'Automatizaciones' })
   expect(area.queryByRole('combobox')).toBeNull()
-  set({ items: [auto('a', { kind: 'ask' })], limit: 75, week: 41 })
+  set({ items: [auto('a', { kind: 'ask' }), auto('b')], limit: 75, week: 41 })
   await pushed(a)
   const limit = (await area.findByLabelText('Las que usan tu plan se paran cuando tu semana llega al')) as HTMLSelectElement
   expect([limit.value, [...limit.options].map((o) => o.textContent), area.getByText(/Ahora va por el 41 %/) !== null]).toEqual(['75', ['25 %', '50 %', '75 %', '90 %'], true])
+  expect(document.querySelector('.auto-limit')!.textContent).toBe('Las que usan tu plan se paran cuando tu semana llega al 25 %50 %75 %90 % Ahora va por el 41 %.')
   await user.selectOptions(limit, '25 %')
   expect(a.limit).toHaveBeenCalledWith(25)
   set({ items: [auto('a', { kind: 'ask' })], week: null })
@@ -279,21 +413,63 @@ it('the limit of the week is in sight', async () => {
 
 it('its notice opens the run', async () => {
   const items = [auto('a')]
-  const { user, notice, area } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] })
+  const had = Element.prototype.scrollIntoView
+  const seen: unknown[] = []
+  Element.prototype.scrollIntoView = function (this: Element, how?: unknown) {
+    if (this.closest('.auto-list')) seen.push([this.querySelector('b')!.textContent, how])
+    return undefined as never
+  }
+  onTestFinished(() => void (Element.prototype.scrollIntoView = had))
+  const { user, notice, area, a } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { avisos: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
   await area.findByRole('list', { name: 'Automatizaciones' })
   const lit = (): string | null | undefined => document.querySelector('.auto-list .lit b')?.textContent
   await notice('b')
-  expect(lit()).toBe('A b')
+  expect(area.getByRole('tab', { name: 'Ejecuciones' }).getAttribute('aria-selected')).toBe('true')
+  expect([lit(), document.querySelectorAll('.auto-list .lit').length, seen]).toEqual(['A b', 1, [['A b', { block: 'center' }]]])
+  // What comes later does not move the page again.
+  await pushed(a)
+  expect(seen).toHaveLength(1)
   // From another screen too; and coming back by the rail begins at the list.
   await user.click(screen.getByRole('button', { name: 'Tareas' }))
   await notice('a')
   await waitFor(() => expect(lit()).toBe('A a'))
+  await waitFor(() => expect(seen.at(-1)).toEqual(['A a', { block: 'center' }]))
+  expect(seen).toHaveLength(2)
   await user.click(screen.getByRole('button', { name: 'Tareas' }))
   await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
   await waitFor(() => expect(document.querySelector('.auto-last')?.textContent).toContain('1 cosa que mirar'))
+  expect(document.querySelector('.auto-last')!.className).toBe('auto-last wrong')
+  expect([...document.querySelectorAll('.auto-acts .btn')].map((b) => b.textContent)).toEqual(['Ejecutar ahora', 'Editar'])
+  expect(area.getByText('1 activa')).toBeTruthy()
   // And from its row.
   await user.click(document.querySelector<HTMLElement>('button.auto-last')!)
   expect(lit()).toBe('A a')
+
+  // And from the list of notices, which says it in one line.
+  await user.click(screen.getByRole('button', { name: /^Avisos/ }))
+  const row = within(screen.getByRole('list', { name: 'Avisos' })).getByRole('button', { name: /Salud/ })
+  expect([row.textContent!.startsWith('Automatización'), row.textContent!.includes('Red · Clash')]).toEqual([true, true])
+  await user.click(row)
+  await waitFor(() => expect(lit()).toBe('A b'))
+  // A work an automation opens is in the sidebar at once.
+  window.atril.workspaces.list = async () => [workspace('w1', 'shop'), workspace('w9', 'auto-diaria')]
+  await pushed(a)
+  expect((await screen.findAllByText('auto-diaria')).length).toBeGreaterThan(0)
+})
+
+it('each screen can be opened by its name', async () => {
+  // The photographs ask for them so; each has its drawing in the rail.
+  for (const name of SCREENS) {
+    mockApi({ repos: [repo('shop')] })
+    window.atril.snapshotView = async () => name
+    render(<App />)
+    await waitFor(() => expect(document.querySelectorAll('.rail [aria-current="page"]')).toHaveLength(1))
+    const buttons = [...document.querySelectorAll('.rail button')]
+    await waitFor(() => expect(buttons.findIndex((b) => b.getAttribute('aria-current'))).toBe(SCREENS.indexOf(name)))
+    expect(buttons.map((b) => b.querySelector('svg')!.innerHTML.length > 10)).toEqual(SCREENS.map(() => true))
+    await act(async () => undefined)
+    cleanup()
+  }
 })
 
 it('a file that cannot be read is told', async () => {

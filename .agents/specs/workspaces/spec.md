@@ -793,6 +793,19 @@ folder's files as they were when I sent that message, and «Deshacer» brings ba
 I press «Abrir proyecto» and choose: a folder, one of my GitHub or GitLab repos, or a URL I paste. The repo I choose
 clones while I do something else, and shows in the sidebar when it is ready. If I already have it, it opens that one.
 
+### The question on the message box (question-box, 25 dic 2026)
+
+- An agent's question is right above where the person writes, in the chat and in the terminal view, as one box with it.
+- The options say what each one is at a glance, the recommended one stands out, and the one pressed is marked until the agent has it.
+- With several questions the card says which one this is.
+- What is written in the box while a question waits is its answer, never a text pasted over the agent's selector.
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- A person who wants the room presses one button, or ⌘B, and the projects go; the conversation takes their place. The same
+  button, in the same place, brings them back.
+- Asking for the sidebar, or for something that is only there, brings it back by itself. Who waits is still said in the top bar.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1684,6 +1697,19 @@ In: the four ways, the folder where it goes, the chip, the errors with their way
 Out: searching a forge beyond its 100 latest repos (the URL is for those); cancelling a clone; submodules, LFS and partial
 clones; other forges' lists (their URL works); the talk without a task (`project-talk`).
 
+### The question on the message box (question-box, 25 dic 2026)
+
+In: the card in «Uno» (`Workspace.tsx`, `AgentCard.tsx`, `Composer.tsx`, `styles.css`), the hook keeping `preview`
+(`resources/claude-hook.mjs`, `status.ts`), and the look of the same card in «Todos».
+
+Out: answering a multiSelect question by pressing (main has no keys for it); asking agents to send previews; the questions
+answered earlier in the call.
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+In: the sidebar on every screen, its button, its shortcut, its memory.
+Out: changing its width by dragging; hiding the rail of screens; a shortcut that hides the right panel (⌘J goes to it).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2371,6 +2397,17 @@ its ceiling of lines.
 - No credential in a command, its environment or a remote (W51). An `https://` address with a user, password or not, is refused: it may be a token.
 - What the window sends is checked in main: the URL's shape, the folder's origin (chosen in the picker, or the one main proposed).
 - Nothing there already is overwritten.
+
+### The question on the message box (question-box, 25 dic 2026)
+
+- Colours only as tokens; texts through `t()`. A preview is an agent's text: shown as text, never as HTML.
+- W339, W340, W648–W651 (an answer lands, or says it did not) stay as they are.
+- The terminal keeps its floor (W337, W1435).
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- The sidebar is unmounted, as focus mode does (W77): nothing in it can be reached with Tab while hidden.
+- `src/main/index.ts` does not grow.
 
 ## Prior decisions
 
@@ -5935,6 +5972,50 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: several clones at once? → A: one chip each; a failure stays until it is tried again or closed (assumed)
 - Q: which approach (the fork)? → A: `git clone` with the person's own git. Lost: `gh`/`glab`, one more tool to install and sign in; downloading with the API's token, which would leave a credential in the repo's remote (assumed)
 
+### The question on the message box (question-box, 25 dic 2026)
+
+- The question's own place is the message box (Pau, 2026-12-25).
+- The comparator shows what the agent sent in `preview`, and only then.
+- Free text is not typed into a prompt that has previews until a real one has been seen to take it.
+- Rejected: cards side by side, answers as the person's messages, and all the questions in one form (Pau chose the other two).
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Moving the options into `Composer` itself | «Todos» shows the same card with no box; two cards to keep alike |
+| Rendering the preview as Markdown | a drawing in plain characters loses its shape |
+| A list, and one drawing at its side | built first; the person found it very ugly: one option in sight at a time and two presses to answer |
+| The comparator always, with the description alone | hides two of three descriptions that fit on screen |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: which of the five? → A: «me gusta el comparador y En tu caja de escribir»
+- Q: when does the comparator show? → A: when an option brings a `preview`, a field Claude Code already has («mockups, code snippets, or visual comparisons»); Atril invents nothing to fill it. Without one every description is on screen at once, which compares better than one at a time (assumed; if wrong, it shows always, with the description alone)
+- Q: does pressing an option send it? → A: without previews yes, as today; in the comparator it shows it, and «Elegir esta» sends. The number keys send in both, as today (assumed)
+- Q: «Otra…»? → A: gone where the message box is right below; it stays in «Todos», which has no box (assumed)
+- Q: on seeing it: «Uhhh el diseño del comparador de preguntas es feísimo» → A: every option in sight as a card with its drawing, and one press chooses. It replaces the list with one drawing at its side and «Elegir esta» (assumed)
+- Q: on seeing that: «lo de comprador está como escrito en ASCII es super raro que tenga siempre diseño el comparador» → A: a drawing is drawn, not written; and only drawings are compared: code or words go in the plain list, and a question that brings nothing shows nothing (assumed)
+- Q: free text on a question with previews? → A: refused. Claude Code draws that prompt in another way and nobody has seen whether its number for free text exists there: typed blind, a digit in the text could choose an option (assumed; if a real one takes it, the refusal goes)
+- Q: what is written while it asks for a permission, or a question of several answers? → A: it takes the prompt's place: Escape first, then the text. Until now its Enter could say yes (assumed; from the work reviewer)
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- The projects are always beside other screens in a wide window (W1483). This change makes that the default, not a rule.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Hide it with CSS, still mounted | Its rows would keep their timers and need `inert`; focus mode already unmounts it |
+| A thin strip that opens on hover | Opens by accident, and the rail is already a strip |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: which are «TAB izquierda y derecha»? → A: the two side bars, not the tabs of the panel (assumed; if wrong, W1573 stays useful and the tabs are another change)
+- Q: where is its button? → A: in the window's top bar, before «Atril», where it never moves (assumed)
+- Q: does it stay hidden? → A: yes, across screens and restarts, like the panel (assumed)
+- Q: with the left bar hidden the question goes from side to side and the conversation does not → A: one column for all, and it widens with each bar hidden, up to a line one can still read (assumed), from the person's «si se esconde la barra izquierda las preguntas salen full wih pero el chat no»
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6301,13 +6382,13 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Quick replies (quick-replies, 10 nov 2026)
 
-- **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description }], multiSelect }`, labels and descriptions whole with whitespace collapsed; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you.
+- **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description, preview? }], multiSelect }`, labels and descriptions whole with whitespace collapsed, and `preview` only when it is a non-blank string, as it came and cut at 8000 characters; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/agent-hook-waits.test.ts the hook keeps every question and what a permission is for
+  Proof: src/main/agent-hook-waits.test.ts the hook keeps what an option shows
 - **W75** When the window asks `atril:status:answer(workspaceId, choice)`, main shall re-read that workspace's state and, while it is needs-you and its wait is not one whose answer landed (W460), act by the choice: `{ option: n, question: i }` for a stored question i with option n — type n plus one then Enter, and after the last question of the call also Enter to submit; `{ question: i, other: text }` under W640–W642, W648, W650 and W651; `{ allow: true }` while `kind` is `permission` — type `1` then Enter; `{ deny: true }` while `kind` is `permission` — press Escape; `{ continue: true }` — paste «Sigue con el plan; no hagas nada que no esté en él.» as a bracketed paste then Enter. Any other shape, a stale question index or option, or a state that is not needs-you, shall type nothing and answer «Ese agente ya no está esperando una respuesta.» or «Esa opción ya no existe.»; a gone workspace or pane answers W53's sentence. Main shall remember per session which question is next, starting at 0 on each entry into needs-you. Ceiling: one test holds a case per clause.
   Proof: src/main/status-answers.test.ts each answer shape sends its own keys
-- **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
-
-  Proof: src/main/status-answers.test.ts each answer shape sends its own keys
+- **W76** While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 - **W76** While a workspace is needs-you, the strip above its terminal shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 ### Atomic writes (atomic-records, 10 nov 2026)
@@ -6318,9 +6399,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Focus mode (focus-mode, 10 nov 2026)
 
-- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them; the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
+- **W77** When the person chooses Trabajo → Modo foco (⌘⇧F) with a workspace selected, the Trabajo screen shall hide the sidebar and «Qué me toca» and keep that workspace's chat or terminal, as chosen (W1470), and Libretto panel (folded behind its button below 1240 px, W521), showing «Salir del foco»; choosing it again, pressing «Salir del foco» or entering «Todos» (W81) shall restore them, the sidebar unless the person has it hidden (W1573); the menu item shall be disabled unless Trabajo is shown with a workspace selected; switching workspace keeps focus on the new one; focus shall not be stored across restarts. One test holds a case per clause. The clause about the folded panel is proved by W521's `.body.focus` case; this test is unchanged.
   Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
-  Proof: src/renderer/chat.test.ts focus mode keeps the chat
 - **W78** While the setting «Respetar el modo foco» is on, focus mode is on and the Atril window is focused (`isFocused()` at that moment; minimised, hidden or on another Space is not focused), main shall show no Mac notification of any type, keeping the notice in Avisos, and that notice shall not reach the Mac later; while the setting is off, focus mode shall not quiet anything. One test holds the eight combinations of setting on/off, focus on/off and window focused/not, through `route()`, for an `ask`, a `stopped` and a `ci`.
   Proof: src/main/focus.test.ts focus quiets every type only in front
 - **W79** While focus is on, the window shall show «{name} te necesita», named as W1451 says, (plus «+{n}») for every needs-you
@@ -6576,7 +6656,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts terminal opens only a known folder, quoted
 - **W135** When a close is refused, the workspace row shall show it as a problem whose title is main's sentence, with «{branch} sigue en la lista.» under it, the button «Abrir en Terminal» or «Quitar de la lista igualmente» by its `fix`, the detail folded, and a «Cerrar aviso» button that hides it.
   Proof: src/renderer/closework.test.ts a refused close shows its fix and can be dismissed
-- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click.
+- **W136** While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click. When that question is answered or cancelled, the window shall go on as it was: only the question leaves (PR #96, landed without its sentence).
   Proof: src/renderer/closework.test.ts closing a live agent asks first
 ### Model and effort (model-pick, 11 nov 2026)
 
@@ -6753,7 +6833,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W199** While a session is in `needs-you` with `kind` `turn-end`, or in `done`, and its subagents file holds an entry without `endedAt`, Atril shall show it as `working` with the activity «Esperando a un subagente» and add no notice; on the first poll after the last entry ends, the state counts as entering `needs-you` or `done` (W15). Background shells: W229, W290.
   Proof: src/main/status-answers.test.ts a turn end with a subagent still running is working
   Proof: src/main/status-answers.test.ts a done agent waits for its subagents too
-- **W200** For a `question`, the card shall show the next unanswered question, its header and each option as a button with its number, label and description, the option whose label ends «(Recommended)» or «(Recomendado)» marked «Recomendada» without that suffix, and — unless it is multiSelect — a last entry «Otra…» (W644); for `multiSelect` it shows the options without buttons and «Contesta por escrito abajo».
+- **W200** For a `question`, the card shall show the next unanswered question, its header and each option as a button with its number, label and description, the option whose label ends «(Recommended)» or «(Recomendado)» marked «Recomendada» without that suffix, and, in «Todos», a last entry «Otra…» as W644 says; for `multiSelect` it shows the options without buttons and «Contesta por escrito abajo». Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
 - **W201** For a `permission`, the card shall read «Quiere ejecutar {summary}» (or «Quiere usar {tool}», or «Quiere permiso para seguir» with no tool) with «Permitir», its key shown as `1`, and «Denegar», its key shown as `Esc`.
   Proof: src/renderer/components/agentcard.test.tsx a permission card allows or denies
@@ -6984,7 +7064,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 ### Card answer lands (card-answer-lands, 27 nov 2026)
 
-- **W337** The strip above the terminal (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 32vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px` except as W1435 says; inside the strip, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, so its buttons and a problem stay in view under it, and an option's description (`.term-ask .ask-desc`) shall sit on its label's line (`flex-basis: auto`). Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
+- **W337** The card's place (`.term-ask`) shall shrink down to `min-height: 64px`, grow at most to `max-height: 44vh`, and scroll with `overflow-y: auto`, and the terminal (`.xterm-host`) shall keep `min-height: 180px` except as W1435 says, its place (`.panes`) never under it and its header while a card shows (222 px); inside it, the card's question text (`.term-ask .ask-q`) shall scroll on its own past `max-height: 8lh`, and an option's description shall sit under its label. Ceiling: the proof reads the rules from `styles.css`; the layout they produce is watched in the real-app drive.
   Proof: src/renderer/quickreplies.test.ts a tall card scrolls inside itself and the terminal keeps its height
 - **W338** Main shall attach and resize an agent's read-only tmux client with at least 10 rows, whatever rows the window asks for; columns pass unchanged.
   Proof: src/main/pty.test.ts the tmux client never goes under ten rows
@@ -7120,8 +7200,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status-free-text.test.ts a free-text answer goes to the last entry of the selector
 - **W641** When main types a free-text answer, it shall type the trimmed text on one line, with each run of line breaks turned into one space and every control character except tab dropped, so nothing in the text can act before the Enter that confirms it.
   Proof: src/main/status-free-text.test.ts a free-text answer goes to the last entry of the selector
-- **W642** If a free-text answer's `other` is not a string, or its trimmed one-line text is empty or longer than 2000 characters, or its question index is stale, or the question is multiSelect, or the state is not `needs-you` (or its wait already answered, W460), then main shall type nothing and answer «Esa opción ya no existe.» for a bad shape, a stale index or a multiSelect question, «Ese agente ya no está esperando una respuesta.» for a state that is not waiting, «No hay nada que enviar.» for an empty text, and «Esa respuesta es demasiado larga.» for one past the cap; a text of 2000 characters is accepted and one of 2001 is refused.
+- **W642** If a free-text answer's `other` is not a string, or its trimmed one-line text is empty or longer than 2000 characters, or its question index is stale, or the question is multiSelect or has an option with a `preview`, or the state is not `needs-you` (or its wait already answered, W460), then main shall type nothing and answer «Esa opción ya no existe.» for a bad shape, a stale index or a multiSelect question, «Esa pregunta solo se contesta con una de sus opciones.» for one with a `preview`, «Ese agente ya no está esperando una respuesta.» for a state that is not waiting, «No hay nada que enviar.» for an empty text, and «Esa respuesta es demasiado larga.» for one past the cap; a text of 2000 characters is accepted and one of 2001 is refused. Ceiling: one test holds a case per clause.
   Proof: src/main/status-free-text.test.ts a free-text answer is refused unless it can land
+  Proof: src/main/status-free-text.test.ts a message never lands on a question's options
 - **W643** When the window answers with a free-text choice, `atril:status:answer` shall answer `{ ok: true }` only once the agent left the prompt (W339), shall read the work `working` until the hook writes again (W460) when it was the call's last question and not when it was an earlier one, and shall still refuse a second answer while one lands. Ceiling: one test holds a case per clause.
   Proof: src/main/status-free-text.test.ts a free-text answer lands like an option
 - **W648** If a free-text answer fails after main pressed any key (a key send fails, or the landing times out), then main shall leave that question as next, so the same choice is accepted again and not refused as stale, and shall remember the one-line text it typed for that wait and question until the answer lands or the wait changes. Ceiling: one test holds a case per clause.
@@ -7130,8 +7211,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/status-free-text.test.ts a retried free-text answer presses Enter when its text is on screen
 - **W651** When the window sends `{ question: i, other: text }` and nothing is remembered for it, or what is remembered differs from its one-line text, or the remembered text is not visible in the pane, main shall follow W640 whatever else is on the screen, so a text that happens to appear in the question or the options on a first attempt is never taken for a typed one, and a line is never typed twice into the field.
   Proof: src/main/status-free-text.test.ts a retried free-text answer types again when its text is not on screen
-- **W644** While a workspace's question card shows a question that has options and is not multiSelect, in the «Todos» card and the strip alike, the card shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). Ceiling: one test holds a case per clause.
+- **W644** While a workspace's card in «Todos» shows a question that takes free text (W1568), it shall end its buttons with «Otra…» numbered one past the last option; pressing it, by mouse or by that number key while the card has focus, shall open a text field with the focus, send nothing, and show «Enviar» (disabled while the text is blank) and «Cancelar»; Escape or «Cancelar» shall close the field without sending; and the field shall close and empty when the card moves to another question or the wait ends, and not when an answer failed (W648). In «Uno» there shall be no «Otra…», and that number key shall put the focus in the message box. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a question card ends with Other and opens a field
+  Proof: src/renderer/components/questionbox.test.tsx the question sits on the message box
 - **W649** While the field is open, digits typed in it shall never press an option, Enter shall send a non-blank text and nothing otherwise, and while «Sending…» is shown the entries, the field, «Enviar», «Cancelar» and Escape shall all be disabled. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx typing in the field never presses an option
 - **W645** When the person sends the field (Enter or «Enviar») with a non-blank text, the card shall answer `{ question: wait.next, other: text }` through the card's answer path, show «Sending…» until main answers, then «Sent»; if main answers an error, the card shall show it as the card's problem with «Try again», keep the field's text, and «Try again» shall send the same text again. Ceiling: one test holds a case per clause.
@@ -7246,7 +7328,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, as its fact, the next question's text for a `question`, «Asks for permission» for a `permission`, «Finished its turn» for any other kind, or «Sent» once every question of the call is answered, whole in its `title`; the row shall show no option, «Otra…», text field or answer button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
-- **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) in the strip above its terminal, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
+- **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) over its message box, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
 - **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis` and `color: var(--you-text)`. Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
   Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
@@ -7254,9 +7336,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
   Proof: src/renderer/screens.test.ts the shared header puts title, count, actions and description in that order
-- **W781** When the person opens Tareas, MR, Libretto, QA, Avisos, Skills or Ajustes from the rail, the screen's container shall carry the class `tasks-screen` and its first element child shall be the only `header.screen-head` in it, whose `h1` reads the screen's title (Tareas also its count while Jira is connected, Skills its count), whose `.screen-actions` holds exactly that screen's existing header buttons (Tareas «Actualizar» and «Nueva tarea» while Jira is connected, only «Nueva tarea» while not; MR «Actualizar» unless the lists answered with no forge connected (M7); Libretto «Actualizar»; Avisos «Marcar todo leído» while there are notices; none on QA, Skills and Ajustes), and whose `p.lead` holds the screen's existing description; no other `h1` shall be in the screen. Ceiling: one test walks the seven screens with a case each.
+- **W781** As it is, except that Ajustes has no description: its `header.screen-head` shall hold no `p.lead`, since
+  the sentence about the tokens belongs to its connections (S51).
   Proof: src/renderer/screens.test.ts every screen uses the shared header
-  Proof: src/renderer/screens.test.ts tareas without jira keeps only nueva tarea in the header
 - **W782** The seven screens shall share one box: a header from side to side, at least 48 px high, whose `h1` is 14 px and whose actions sit at the end of its line, and under it one centred column of 960 px at most with 24 px at each side; Ajustes and an opened MR (M43) use the whole width. A description that does not fit shall take a second line before it is cut. No other rule shall set their padding or width. Ceiling: read from `styles.css`; the layout is seen in the photos.
   Proof: src/renderer/screens.test.ts every screen shares one width and left edge
 ### Rows and welcome (rows-and-welcome, 9 dic 2026)
@@ -7695,7 +7777,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/rows.test.ts a row that needs you says since when
 - **W1427** When the window asks main for a work's step, main shall answer it and send every later change of it, whichever other works are asked for or selected after, until that work is closed or forgotten.
   Proof: src/main/flow/watch.test.ts every asked work keeps telling its step until it is forgotten
-- **W1426** The sidebar shall show under the Jira line the projects with no section title or introductory sentence around them, and at its foot, always on screen, «Open project» and «New task».
+- **W1426** The sidebar shall show under the Jira line the projects with no section title or introductory sentence around them, and at its foot, on screen while the sidebar is, «Open project» and «New task».
   Proof: src/renderer/rows.test.ts the projects start at once and the foot stays
 ### Up next on every screen, calmer controls (calmer-window, 22 dic 2026)
 
@@ -7719,7 +7801,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Answers in a short window (short-window-card, 23 dic 2026)
 
-- **W1435** While the window is under 800 px high and the strip holds a card (`.term-ask .ask`), the terminal's floor shall be `min-height: 96px`; at 800 px or more, or with no card, it shall not change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission is inside the strip.
+- **W1435** While the window is under 800 px high and the card's place holds a card, the terminal's floor shall be `min-height: 96px` and its place's `138px`; at 800 px or more, or with no card, it shall not change. Ceiling: jsdom has no layout; the test reads the rules from `styles.css`, and the drive measures at 960×700 that every answer of a question with three options and of a permission can be reached.
   Proof: src/renderer/quickreplies.test.ts in a short window the terminal gives way to the card
 ### Tidy cards and repo rows (tidy-all-and-repos, 23 dic 2026)
 
@@ -7748,9 +7830,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/ui.test.ts reviewed commits merge per work
 - **W1448** When «Devolver…» is pressed, a text box named «Qué falta» shall open, already holding «Falta la prueba de: «{text}», «{text}».» when some box has no proof, and otherwise empty; «Enviar» shall be disabled while it is blank or a send is out, and shall call `status.compose(id, 'Te devuelvo el trabajo. ' + text)` once; on `{ ok }` the box closes and «Enviado al agente» shows until the agent's state changes, when the card goes (W1446) and the work reads «trabajando»; on an error or a rejection the text stays and the composer's problem shows (W661), with «El trabajo sigue como estaba.». «Cancelar» and Escape close it and send nothing; closing it gives the focus back to «Devolver…». Ceiling: one test holds a case per clause.
   Proof: src/renderer/review.test.ts sending it back tells the agent what is missing
-- **W1449** The card's rules (`.review…`) shall use only colour tokens and give it `max-height: 45vh`, `overflow-y: auto`, `flex-shrink: 1` and `min-height: 64px`; while it shows, `.panes` shall keep `min-height: 216px` (W337's 180 px and the terminal's header) `.away` shall be at most `15vh`, and hidden when the window is 760 px high or less, as is the card of a waiting work (the answer comes first), and a waiting work's card shall be at most `25vh`, with `.panes` at `min-height: 286px` (the question strip's 64 px too) and no `.away` beside it, so in a 640 px high window the terminal keeps its 180 px and the card scrolls. Ceiling: jsdom has no layout; the test reads the rules, and the real window is measured at 640 px in the drive.
+- **W1449** The card's rules (`.review…`) shall use only colour tokens and give it `max-height: 45vh`, `overflow-y: auto`, `flex-shrink: 1` and `min-height: 64px`; while it shows, `.panes` shall keep `min-height: 216px` (W337's 180 px and the terminal's header) except as W1435 says, `.away` shall be at most `15vh`, and hidden when the window is 760 px high or less, as is the card of a waiting work (the answer comes first), and a waiting work's card shall be at most `25vh` with no `.away` beside it. Ceiling: jsdom has no layout; the test reads the rules, and the real window is measured at 640 px in the drive.
   Proof: src/renderer/review.test.ts the card leaves the terminal its room
-
 ### Sidebar by project (project-sidebar, 24 dic 2026)
 
 - **W1450** When a work is opened with a task text or from a Jira issue, main shall keep in its record as `title` the first non-blank line of the text, or the issue's summary, with its spaces collapsed and cut to 80 characters ending in «…» when longer; without either the record shall have no `title`.
@@ -7775,7 +7856,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts a long list can be filtered
 - **W1460** When the panel button is pressed at 1240 px or more, or in focus mode at that width, the Libretto panel shall leave the grid and the tab order and the centre take its room, or come back, remembered as any folded section (W28, id `panel`); ⌘J shall land on the panel's first tab. Ceiling: one test holds a case per clause; the room is measured in the real window.
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
-- **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; asked while the sidebar is away, it shall show when it is back.
+- **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; a hidden sidebar shall come back for it (W1574).
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
 - **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
   Proof: src/renderer/projects.test.ts the close button never moves a row
@@ -7818,7 +7899,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1482** The rail shall be 52 px wide and draw each screen as an icon whose button keeps the screen's name as its accessible name and as its `title`.
   Proof: src/renderer/look.test.ts the rail shows icons that keep their names
-- **W1483** While the window is at least 1240 px wide and a screen other than Trabajo is open, the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses.
+- **W1483** While the window is at least 1240 px wide, a screen other than Trabajo is open and the sidebar is not
+  hidden (W1573), the sidebar shall stay visible beside it, with the centre and the panel hidden and still mounted; when the
+  person presses a work's row in it, the window shall show that work in Trabajo, in «Uno». One test holds both clauses; the
+  hidden case is W1573's.
   Proof: src/renderer/look.test.ts the projects stay beside every screen when there is room
 - **W1491** While the sidebar is beside Ajustes, it shall show every list of repos Ajustes shows, so one added or removed there is added or removed beside it.
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
@@ -8016,4 +8100,43 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1548** «Abrir proyecto» shall have the tabs «Carpeta», «GitHub», «GitLab» and «Pegar URL», moved with the arrows. «Carpeta» is what W1458 shows with W1543's folders under its field, filtered by what is typed, each adding itself. A forge's tab shows its repos filtered by a search field, «Conecta {forge} en Ajustes» with its button when it is not connected, W1544's failure as a `Problem`, and when nothing matches a button to «Pegar URL». The last three say the folder where it will be cloned, with «Cambiar…». Ceiling: one test holds a case per clause.
   Proof: src/renderer/openproject.test.tsx a project is opened from four places
 - **W1549** When a repo is chosen or a URL sent, the dialog shall show W1545's refusal and stay, or close and the top bar show, on every screen and one per clone, «Clonando {name}…», the repo's own name with the whole one as its title, until main answers; then, without taking the focus or the screen, the sidebar shall list the project's group unfolded, the task it was opened from go to it, and the bar show for 10 s «{name} está listo», which goes to its group; and if it failed, «No se ha podido clonar {name}», which opens the dialog with a `Problem` holding W1547's answer, «Volver a intentar» and «Cerrar aviso». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/openproject.test.tsx a clone goes on in the background
+
+### The question on the message box (question-box, 25 dic 2026)
+
+- **W1567** While a workspace is needs-you, its card shall be between the conversation, or the terminal, and the message box, touching the box, and hidden with them while the code is large (F39); and with a question that takes free text, the box's placeholder shall be «O escribe tu respuesta…  ⌘↩ envía»; with one that has a `preview`, the box shall be disabled and say «Elige una de las opciones de arriba». Ceiling: jsdom has no layout; the test reads the order and the placeholder, and the drive measures the gap.
+  Proof: src/renderer/components/questionbox.test.tsx the question sits on the message box
+- **W1568** When the person sends the message box while the card shows a question that takes free text (it has options, no `preview`, and is not multiSelect), the box shall answer `{ question: next, other: text }` instead of composing, clear itself of what was sent, and only of it, and move the card on once main says ok, and keep the text and show the error under itself with «Volver a intentar» otherwise, which goes when the question changes; with any other wait it shall compose as W204 says. An answer is not a message: it shall not show in the chat as «Sending…» (W1474); while it is on its way the options stay live, and main refuses a second one (W339). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/questionbox.test.tsx what is written answers the question
+- **W1569** Where an option of a question that is not multiSelect brings a `preview`, the card, in «Uno» and in «Todos», shall show what each brings, never behind another press: a drawing of boxes made of letters as a sketch, with its strokes as lines with round corners, its words in the window's letter, `[Buy]` as a button and `░▒▓█` as shades; anything else (code, a tree of files, a table, words) as text with its line breaks, out of its code fence. When every `preview` is a drawing of at most 40 columns, the options shall be cards side by side, the drawing on top, in fewer columns when they do not fit; otherwise they shall be the plain list of any question, each with its own below. A question with no `preview` shall show none. What an option shows and says shall be read out with its name. Pressing one, or its number key, shall send it, as in any question (W76). Ceiling: one test holds a case per clause; the layout is seen in the real app.
+  Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared
+  Proof: src/renderer/components/wireframe.test.ts a drawing made of letters becomes a sketch
+  Proof: src/renderer/components/wireframe.test.ts what draws no box is not a sketch
+  Proof: src/renderer/quickreplies.test.ts the question card reads in every theme
+- **W1570** While an answer to a card is on its way or sent, the option pressed shall carry a check in place of its number and the others shall fade; if it fails, none shall. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/components/questionbox.test.tsx the option pressed is marked until it lands
+- **W1571** Where a call has more than one question, the card shall say «{n} de {total}» for the one due now, and nothing with one.
+  Proof: src/renderer/components/questionbox.test.tsx a call with several questions says which one this is
+- **W1572** When a text is composed (W204), or written in the Mac's notice (N3), for a workspace whose wait is an unanswered question with options, main shall never write it over the options: for one that is not multiSelect, the notice's text shall go as its answer (W642) and the composed one be refused with «Contesta antes a su pregunta.»; for a multiSelect one, and for a permission, main shall press Escape, wait until the pane changes and write it then, or write nothing and answer «La respuesta no llegó al agente: su pregunta sigue en pantalla.» if it does not in 2 s. Over a permission the box shall say «O dile qué hacer en su lugar…  ⌘↩ envía». Ceiling: one test holds a case per clause; Claude Code closing its prompt with Escape and taking the text after is untested with a real one.
+  Proof: src/main/status-free-text.test.ts a message never lands on a question's options
+  Proof: src/main/status-free-text.test.ts a message takes the place of a permission and of a question of several answers
+
+### The left bar, hidden (fold-sidebar, 25 dic 2026)
+
+- **W1573** The window's top bar shall hold, before «Atril», a button «Sidebar» with `aria-expanded` saying whether the
+  sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall
+  hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts;
+  pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on
+  (W77), on a screen other than Trabajo below 1240 px (W1484), with the tutorial open or with a list of works that cannot be read (W148), the button shall be
+  disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as
+  the class and its CSS rules, and by eye in the app.
+  Proof: src/renderer/foldside.test.ts the sidebar hides and stays hidden
+- **W1575** The conversation, the box to write and what is shown between them shall share one column, 720 px wide at most,
+  880 px with one bar hidden and 1040 px with both.
+  Proof: src/renderer/foldside.test.ts the conversation takes the room of a hidden bar
+- **W1574** While the sidebar is hidden, when the person goes to it (⌘L) where W1573's button is on, presses «está listo» of a
+  cloned project (W1549), or asks from outside its row to close a work (W1500), the window shall bring it back and keep it, a close leaving
+  focus mode too, for its question to be seen; a clone that ends on its own shall not. While the tutorial is open, or the list of works cannot be read (W148), which is told there, the sidebar shall be on screen where focus mode and the
+  width allow it, without changing the choice. One test holds a case per clause.
+  Proof: src/renderer/foldside.test.ts what needs the sidebar brings it back
   Proof: src/renderer/openproject.test.tsx a clone goes on in the background

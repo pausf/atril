@@ -199,3 +199,17 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/GoBack.tsx | OptionalChaining | (open ? panel : button).current.focus — one of the two is always there when its effect runs; an equivalent mutant
 - src/renderer/chat/GoBack.tsx | ArrayDeclaration | ["Stryker was here"] — the files of an answer with an error are never drawn; an equivalent mutant
 - src/main/run.ts | StringLiteral | "" — with no name of an encoding Node decodes as UTF-8, the same; an equivalent mutant
+- src/main/status.ts | EqualityOperator | i <= 8 — one look more, a quarter of a second later; the test of a prompt that does not close passes either way
+- src/renderer/components/AgentCard.tsx | OptionalChaining | document.getElementById(composerId(workspaceId)).focus — the message box is always under a card that is told it has one; without the `?.` only a box gone in the same instant would throw
+- src/renderer/components/wireframe.ts | ArrayDeclaration | ["Stryker was here"] — the walls of a row before any is found: a word is not before nor after any column, so the comparisons skip it; an equivalent mutant
+- src/renderer/components/wireframe.ts | EqualityOperator | w <= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
+- src/renderer/components/wireframe.ts | EqualityOperator | w >= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
+- src/renderer/components/AgentCard.tsx | StringLiteral | `` — the key of a shade or a word in a sketch that is drawn once and never reordered; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | document.activeElement.closest — a window with a body always has an active element; the check is for the types; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | document.querySelector<HTMLElement>('.side-toggle').focus — the button is in the top bar of every screen; the check is for the types; an equivalent mutant
+- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
+- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
+- src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
+- src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
+- src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
+- src/main/avisos.ts | StringLiteral | "" — the routes of `quota` and `auto`, read once as the module loads, before the mutant is on; «a notice of what an automation found» in avisos.test.ts goes red with either changed by hand

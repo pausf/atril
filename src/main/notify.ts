@@ -97,7 +97,7 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
       return { title: t('Two works touch the same file'), ...sub, body: more ? t('{text} and {n} more', { text: body, n: more }) : body }
     }
     case 'auto': {
-      const [first = '', ...more] = (n.detail ?? '').split('\n')
+      const [first, ...more] = str(n.detail).split('\n') as [string, ...string[]]
       return { title: work, ...sub, body: more.length ? t('{text} and {n} more', { text: first, n: more.length }) : first }
     }
     case 'bot':

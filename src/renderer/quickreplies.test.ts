@@ -32,14 +32,21 @@ describe('quick replies', () => {
     }
     for (const [name, set] of Object.entries(sets)) {
       expect(set['ask-bg'], `${name} defines --ask-bg`).toMatch(/^#[0-9a-f]{6}$/i)
+      // W1569: what an option shows is written on the chip's grey, in every theme.
+      expect(ratio(set['text']!, set['chip']!), `${name}: --text on --chip`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(set['card']!, set['sub']!), `${name}: --card on --sub`).toBeGreaterThanOrEqual(4.5)
       expect(ratio(set['text']!, set['ask-bg']!), `${name}: --text on --ask-bg`).toBeGreaterThanOrEqual(4.5)
     }
+    expect(css).toMatch(/^\.ask-look \{[^}]*color: var\(--text\);/m)
+    expect(css).toMatch(/^pre\.ask-look \{[^}]*background: var\(--chip\);/m)
+    expect(css).toMatch(/^\.ask-look \.sk-btn \{\s*fill: var\(--sub\);/m)
+    expect(css).toMatch(/^\.ask-look \.sk-on \{\s*fill: var\(--card\);/m)
     // Each theme and palette block owns its own tint.
     for (const b of [light, dark, grafito, grafitoDark]) expect(b['ask-bg']).toBeTruthy()
   })
 
   it('a tall card scrolls inside itself and the terminal keeps its height', () => {
-    // W337: in the column of `.pane`, the strip shrinks to one option and scrolls; the terminal never gives up its last rows (issue #6).
+    // W337: in the column of `.pane`, the card's place shrinks to one option and scrolls; the terminal never gives up its last rows (issue #6).
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
     const rule = (selector: string): Record<string, string> =>
       Object.assign(
@@ -48,9 +55,7 @@ describe('quick replies', () => {
           Object.fromEntries([...m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]))
         )
       )
-    expect(rule('.term-ask')).toMatchObject({ 'min-height': '64px', 'max-height': '32vh', 'overflow-y': 'auto' })
-    // An option's description sits on its label's line.
-    expect(rule('.term-ask .ask-desc')).toMatchObject({ 'flex-basis': 'auto' })
+    expect(rule('.term-ask')).toMatchObject({ 'min-height': '64px', 'max-height': '44vh', 'overflow-y': 'auto' })
     expect(rule('.xterm-host')).toMatchObject({ flex: '1', 'min-height': '180px' })
     // A 3 KB command scrolls in its own box, so «Permitir» and a problem stay in view under it.
     expect(rule('.term-ask .ask-q')).toMatchObject({ 'max-height': '8lh', 'overflow-y': 'auto' })
@@ -61,6 +66,10 @@ describe('quick replies', () => {
     const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
     const block = /@media \(max-height: 799px\) \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()])
-    expect(rules).toEqual([['.pane:has(.term-ask .ask) .xterm-host', 'min-height: 96px;']])
+    expect(rules).toEqual([
+      ['.panes:has(+ .term-ask .ask) .xterm-host', 'min-height: 96px;'],
+      ['.panes:has(+ .term-ask .ask)', 'min-height: 138px;']
+    ])
+    expect(css).toMatch(/^\.panes:has\(\+ \.term-ask \.ask\) \{\s*min-height: 222px;\s*\}/m)
   })
 })

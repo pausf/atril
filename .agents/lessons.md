@@ -1976,7 +1976,89 @@ Check: src/main/bots.test.ts «what a check found goes as data, and its answer i
 Class: should-fix · sometimes · sticks
 A screen that picks by itself what to show picked again after each answer and took the person elsewhere. What was picked for them stays until they pick.
 Check: src/renderer/bots/bots.test.tsx «what a bot asks is answered»
+## 2026-12-25 · question-box · 6→7
+Class: blocks · sometimes · sticks
+A comparator that changed what it showed on focus made Tab choose: going to «Elegir esta» passed over every option, and it sent the last one. Focus is a place, not a choice: only a press changes what will be sent.
+Check: src/renderer/components/questionbox.test.tsx «options with something to see are compared»
+
+## 2026-12-25 · question-box · 6→7
+Class: blocks · rare · sticks
+A box that empties itself when the answer lands also emptied what had been typed meanwhile, now that landing takes seconds. What clears a field takes away what was sent, not what is there.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · sometimes · sticks
+Guarding one kind of prompt left the same Enter live over two others: a permission, where it says yes, and a question of several answers. A guard against writing over a prompt is asked of every kind of prompt and every way in (the box, the Mac's notice).
+Check: src/main/status-free-text.test.ts «a message takes the place of a permission and of a question of several answers»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · rare · sticks
+The error of an answer outlived its question, and its button sent the old words as the next one's answer. An error with a button belongs to what it was about, and goes with it.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · sometimes · sticks
+Two criteria gave the same box two heights in a short window, and the more specific rule won without either saying so. When a rule moves to a new selector, the criteria that share its element are read together.
+Check: src/renderer/quickreplies.test.ts «in a short window the terminal gives way to the card»
+
+## 2026-12-25 · question-box · 6→7
+Class: nit · sometimes · sticks
+An error drawn between two parts joined by CSS parted them. What comes and goes is drawn outside the join.
+Check: src/renderer/components/questionbox.test.tsx «what is written answers the question»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · always · sticks
+The example of an option was dark on dark in the light theme: a text put on the terminal's background with the page's ink. Found only in the photo of the light theme.
+Check: src/renderer/quickreplies.test.ts «the question card reads in every theme»
 ## 2026-12-25 · scroll-crash · 6→7
 Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
 Check: src/renderer/closework.test.ts «closing a live agent asks first»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · always · sticks
+A walk over the screens asked each header to contain its sentence, and for the one that must have none it asked for the empty text, which everything contains. What must not be there is asked as null.
+Check: src/renderer/screens.test.ts «every screen uses the shared header»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · rare · sticks
+What a move of the tutorial does was not done when it opened straight on a step. What follows a state is done also for the first one.
+Check: src/renderer/tutorial.test.ts «the first step has none before it, and one opened on is told too»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · rare · sticks
+A dialog drawn outside the provider of the navigation got its default, which does nothing: its button to open Settings was dead, and its test gave it a provider of its own. A button that crosses screens is tested from the whole window.
+Check: src/renderer/settings/menu.test.tsx «what is asked for from outside opens its section»
+## 2026-12-25 · fold-sidebar · 6→7
+Class: should-fix · rare · sticks
+Hiding a place also hides the only spot where an error was told: the damaged list of works lived in the sidebar. Before hiding something, list what is only said there.
+Check: src/renderer/foldside.test.ts «what needs the sidebar brings it back»
+
+## 2026-12-25 · fold-sidebar · 6→7
+Class: should-fix · sometimes · self-heals
+A criterion amended for one way of being away (hidden) dropped what it said for the other (focus mode): the question of closing a work was not seen until focus ended.
+Check: src/renderer/foldside.test.ts «what needs the sidebar brings it back»
+
+## 2026-12-25 · fold-sidebar · 6→7
+Class: nit · always · sticks
+A simulated event told its listeners over the live list, and a listener that takes itself off and on again made the test run for ever. A simulated event tells a copy, as the browser does; and a DOM element never goes in `toEqual`, whose failure prints it whole.
+Check: src/renderer/foldside.test.ts «the sidebar hides and stays hidden»
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · always · sticks
+The drawing of an option was read out as part of its button's name, box lines and all. What illustrates a button describes it, with `aria-describedby`, and never names it.
+Check: src/renderer/components/questionbox.test.tsx «options with something to see are compared»
+
+## 2026-12-25 · question-box · 6→7
+Class: nit · rare · sticks
+A tab in what an option shows counted as one column and moved everything after it. Text that is laid out by columns has its tabs opened first.
+Check: src/renderer/components/wireframe.test.ts «a preview comes out of its fence»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · always · self-heals
+Each row of the index grew when its state was read, so the row pressed moved under the pointer; and the hover wore the colour of the chosen one. Both only seen in the video. What arrives late has its place kept.
+Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or a row over it in a narrow window»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · always · self-heals
+Props marked optional «just in case» that every caller gave, and two names for one section with code between them: a third of the survivors. What is always given is required, and one thing has one name.
+Check: scripts/mutate.mjs

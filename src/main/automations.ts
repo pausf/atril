@@ -19,7 +19,7 @@ interface Stored {
 }
 
 const file = (): string => join(atrilHome(), 'automations.json')
-const int = (v: unknown, from: number, to: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= from && v <= to
+const int = (v: unknown, from: number, to: number): v is number => Number.isInteger(v) && (v as number) >= from && (v as number) <= to
 
 function whenOf(raw: unknown): When | null {
   const w = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
@@ -50,8 +50,7 @@ export function draftOf(raw: unknown, repos: readonly string[]): AutomationDraft
 
 /** AU2: whether one of its times lies between `since` and `now`; an event has none. */
 export function due(when: When, since: number, now: number): boolean {
-  if ('on' in when) return false
-  if (when.every === 'hour') return now - since >= HOUR
+  if (!('at' in when)) return 'every' in when && now - since >= HOUR
   const d = new Date(now)
   d.setHours(when.at, 0, 0, 0)
   const fits = (): boolean => (when.every === 'week' ? d.getDay() === when.day : d.getDay() % 6 !== 0)
@@ -63,7 +62,7 @@ export function due(when: When, since: number, now: number): boolean {
 /** AU7: a run of that automation that ended, and was not skipped. */
 const ofThe = (id: string) => (r: AutomationRun): boolean => r.automationId === id && r.state !== 'skipped' && r.state !== 'running'
 /** The forges answer in no fixed order. */
-const same = (lines: string[]): string => [...lines].sort().join('\n')
+const same = (lines: string[]): string => JSON.stringify([...lines].sort())
 
 /** AU18: another bot, or another request, is another yes; none needs none. */
 const sameBot = (to: AutomationDraft, from: AutomationDraft): boolean => !to.bot || (to.bot.id === from.bot?.id && to.bot.ask === from.bot.ask)
@@ -74,8 +73,7 @@ interface Deps {
   check: (a: Automation) => Promise<Findings>
   /** BT7: sends a bot what was found. */
   wake: (botId: string, ask: string, lines: string[]) => Promise<{ ok: true } | { error: string }>
-  /** AU6: opens the work; its id, or why not. */
-  /** AU3: `url`, the MR of the event. */
+  /** AU6: opens the work; its id, or why not. AU3: `url`, the MR of the event. */
   open: (a: Automation, url?: string) => Promise<{ id: string } | { error: string }>
   /** Whether that work is still in the list. */
   isOpen: (workspaceId: string) => Promise<boolean>
@@ -101,16 +99,16 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
     const empty: Stored = { items: [], runs: [], limit: 50 }
     let raw: string
     try {
-      raw = await readFile(file(), 'utf8')
+      raw = String(await readFile(file()))
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return empty
       throw err
     }
     try {
       const s = JSON.parse(raw) as Partial<Stored>
-      if (!Array.isArray(s.items) || !Array.isArray(s.runs)) throw new Error('not a list')
+      if (!Array.isArray(s.items)) throw new SyntaxError()
       // AU7: nothing runs before the file is read, so what says it does was cut by closing Atril.
-      const runs = s.runs.map((r): AutomationRun => (r.state === 'running' ? { ...r, state: 'failed', lines: [t('Atril was closed while it ran.')] } : r))
+      const runs = s.runs!.map((r): AutomationRun => (r.state === 'running' ? { ...r, state: 'failed', lines: [t('Atril was closed while it ran.')] } : r))
       const out = { items: s.items, runs, limit: LIMITS.includes(s.limit!) ? s.limit! : empty.limit }
       const cut = runs.filter((r, i) => r !== s.runs![i])
       // On disk before it is told, or the next Atril would tell it again.
@@ -152,8 +150,7 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
     const spent = week()
     if (spent === null) return t("I can't read how much of your week is spent, so I did not start it.")
     if (spent >= s.limit) return t('{n} % of your week is spent and the limit is {limit} %.', { n: spent, limit: s.limit })
-    const work = s.items.find((i) => i.id === a.id)?.workspaceId
-    if (work && (await isOpen(work))) return t('The work of its last run is still open: close it and it will run again.')
+    if (a.workspaceId && (await isOpen(a.workspaceId))) return t('The work of its last run is still open: close it and it will run again.')
     return undefined
   }
 
@@ -190,7 +187,7 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
       const { sent, ...end } = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)], sent: a.sent ?? [] }))
       const done = { ...mine, ...end, ms: now() - at }
       const news = await change((s) => {
-        const before = s.runs.find((r) => r.id !== mine.id && ofThe(a.id)(r))
+        const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
         // One edited meanwhile may name another bot.

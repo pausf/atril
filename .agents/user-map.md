@@ -105,7 +105,7 @@ Selectors:
 ## Automations (`automations`)
 
 - Rail → «Automatizaciones». Tabs «Automatizaciones» and «Ejecuciones».
-- «Nueva automatización», the four templates («Empezar desde una plantilla») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Nueva automatización», the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
 - Each row: its switch, «Ejecutar ahora», and its last result, which opens that run.
 - «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
 - `.autos`, `.auto-list`, `.auto-tpls`
@@ -124,6 +124,7 @@ Reach: rail click, palette «Skills».
 ## Ajustes (`settings`)
 
 Reach: rail click (last item), session chip top right, «Ir a Ajustes» links, palette «Ajustes» or the «Conectar …» actions.
+- An index «Secciones de Ajustes» (`.set-index`, `aria-current`) shows one section (`.set-section:not([hidden])`) at a time: «Conexiones», «Repos», «Avisos del Mac», «Apariencia e idioma», «Ayuda» («Fallos», «Diagnóstico»); under 1000 px it is a row on top.
 - «Conexiones» card: Jira, GitHub, GitLab; each with «Conectar» / «Gestionar», «Guardar y comprobar», «Reemplazar», «Borrar»; Jira also «Tablero: {name}» with «Cambiar».
 - «Repos»: list with mode select, «Harness», «Archivos que se copian», «Quitar el repo»; buttons «＋ Añadir repo…», «＋ Crear repo…».
 - «Apariencia»: Paleta (Original / Grafito), Tema (Claro / Oscuro / Automático).
@@ -149,6 +150,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 ## Work view
 
 - Centre: header line (`.whead`), notes under it when there are any (`.wnotes`: stuck, clashes, files carried), switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) with a «Chat» / «Terminal» switch in the header (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the model and effort button (`.eff-chip`, `aria-label` «Modelo y esfuerzo: …»; its card `.eff-card`: models, the `.eff-rise input` slider 0–5, `.eff-stops`, «Dejarlo así en») and then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
+- A question of the agent sits on the message box (`.ask`): its options as buttons, or cards side by side with a drawing of each (`.ask-cmp`) when it brings previews; what is typed in the box is the answer.
 - «Por revisar» (`.review`, above the terminal): on a finished work, one row per part (`.review-points > li`) with its proof, unfolding to its criteria; «Aceptar», «Devolver…» (text box «Qué falta»). On a waiting work with every part closed it is folded: «Ver las partes».
 - Libretto panel (`aside#flow-panel`, `.col.right`): `h2` + tablist «Panel derecho» with tabs `#tab-libretto` («Libretto») and `#tab-activity` («Actividad»); steps group «Pasos de Libretto» (`[data-tour="stages"]`: Entrada, Spec, Plan, Construir, Revisar, Aterrizar; Spec and Plan open the document modal); checklist `[data-tour="flow-checklist"]` («Casillas»); subagents list `[data-tour="flow-subagents"]`; «Copiar informe»; «Publicar en {KEY}» (works with a Jira task: the contract as one comment on it); «Ver en Libretto»; big-branch warning with «Separar en MRs encadenadas» / «Dejarla así». Under each done box, once «✓ {n} casillas hechas» is open: `.fx-ev` «Prueba: …» and «Mutación: …».
 - Subagents: card `.team` in the conversation, one `.tm-row` each, which opens the panel's tab «Subagentes» (`.tm-tab`: group «Elegir un subagente»; what it was asked, did and answered), there while the work has any.
@@ -201,6 +203,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | `CmdOrCtrl+Alt+Left` | Atrás | leaves focus mode back to the previous work |
 | `CmdOrCtrl+K` | Buscar… | opens the command palette |
 | `CmdOrCtrl+L` | Ir a la barra lateral | moves keyboard focus to the sidebar |
+| `CmdOrCtrl+B` | Mostrar u ocultar la barra lateral | as the button before «Atril» (`.side-toggle`, «Barra lateral»); remembered; `.body.no-side` while hidden |
 | `CmdOrCtrl+J` | Ir al panel de Libretto | shows the panel if it is hidden and focuses it; the panel button hides it at any width |
 | `CmdOrCtrl+<n>` (n = 1…9) | Trabajo {n} | selects the n-th work (disabled past the work count) |
 

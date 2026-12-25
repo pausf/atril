@@ -30,6 +30,14 @@ describe('subagents hook', () => {
     expect(stateOf((await fireIn([ask([q]), ['PostToolUse', { tool_name: 'AskUserQuestion' }]])).session)).not.toHaveProperty('kind')
   }, 90000)
 
+  it('the hook keeps what an option shows', async () => {
+    // W74: a drawing keeps its line breaks and blanks; what is not a drawing leaves nothing.
+    const drawing = '+-----+\n|  a  |\n+-----+\n'
+    const options = [{ label: 'A', description: 'uno', preview: drawing }, { label: 'B', preview: ' \n ' }, { label: 'C', preview: 7 }, { label: 'D', preview: 'x'.repeat(8001) }]
+    const kept = stateOf((await fireIn([ask([{ question: '¿Cuál?', header: 'Vista', options }])])).session)['questions'] as { options: object[] }[]
+    expect(kept[0]!.options).toEqual([{ label: 'A', description: 'uno', preview: drawing }, { label: 'B', description: '' }, { label: 'C', description: '' }, { label: 'D', description: '', preview: 'x'.repeat(8000) }])
+  })
+
   it('the hook keeps every question and what a permission is for', async () => {
     const long = `Usar   la\nopción ${'larga '.repeat(12)}`
     const first = {

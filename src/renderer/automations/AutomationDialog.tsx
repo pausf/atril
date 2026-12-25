@@ -23,8 +23,8 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)
   const [name, setName] = useState(from.name)
-  const [text, setText] = useState(from.text ?? '')
-  const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id ?? '')
+  const [text, setText] = useState(from.text!)
+  const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id)
   const [kind, setKind] = useState(kindOf(from.when))
   const [at, setAt] = useState('at' in from.when ? from.when.at : 9)
   const [bots, setBots] = useState<{ id: string; name: string }[]>(from.bot ? [from.bot] : [])
@@ -49,7 +49,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
     onSaved()
   }
   const save = (andRun = false): Promise<void> => {
-    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && { repoId }), ...(from.kind === 'ask' && { text }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }
+    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && repoId && { repoId }), ...(from.kind === 'ask' && { text }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }
     return go(() => window.atril.automations.save(draft, andRun))
   }
   const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '') || (bot !== undefined && ask.trim() === '')

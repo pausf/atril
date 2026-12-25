@@ -301,6 +301,17 @@ a:focus-visible,
   background: var(--rail);
   -webkit-app-region: drag;
 }
+/* W1573: the panel's icon, looking at the other side. */
+.bar .side-toggle {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: -4px;
+  -webkit-app-region: no-drag;
+}
+.bar .side-toggle svg {
+  transform: scaleX(-1);
+}
 .bar .name {
   font-weight: 600;
   font-size: 12.5px;
@@ -1615,6 +1626,12 @@ kbd {
   margin-top: 4px;
   cursor: pointer;
 }
+.ask-opt.picked {
+  border-color: var(--you);
+}
+.ask-opt.faded {
+  opacity: 0.45;
+}
 .ask-opt:hover:not(:disabled) {
   border-color: color-mix(in oklch, var(--you) 60%, var(--line));
 }
@@ -1627,9 +1644,13 @@ kbd {
   color: var(--sub);
   border: 1px solid var(--line);
   border-radius: 4px;
-  min-width: 18px;
+  min-width: 20px;
   text-align: center;
-  padding: 0 3px;
+  padding: 0 2px;
+}
+.ask-opt kbd svg {
+  display: block;
+  margin: auto;
 }
 /* W200–W202: the card says what the agent waits for. */
 .ask:focus-visible {
@@ -1653,12 +1674,107 @@ kbd {
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.ask-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+}
+.ask-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.ask-step i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.ask-step i:first-of-type {
+  margin-left: 4px;
+}
+.ask-step i.on {
+  background: var(--you);
+}
+/* W1569: what an option shows. */
+.ask-look {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+}
+pre.ask-look {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--chip);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11.5px / 1.5 Menlo, ui-monospace, monospace;
+}
+.ask-opt:has(.ask-look) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  row-gap: 8px;
+}
+svg.ask-look {
+  justify-self: center;
+  overflow: visible;
+  font-size: 11.5px;
+}
+.ask-look path {
+  fill: none;
+  stroke: color-mix(in oklch, var(--sub) 55%, var(--chip));
+}
+.ask-look text {
+  fill: currentColor;
+}
+.ask-look .sk-shade {
+  fill: color-mix(in oklch, var(--sub) 45%, var(--chip));
+}
+.ask-look .sk-btn {
+  fill: var(--sub);
+}
+.ask-look .sk-on {
+  fill: var(--card);
+  font-weight: 600;
+  font-size: 10.5px;
+}
+/* All of them drawings: side by side, the drawing on top and all of a row as tall. */
+.ask-cmp .ask-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, calc(var(--w) * 5.4px + 32px))), 1fr));
+  gap: 8px;
+}
+.ask-cmp .ask-opt {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  grid-template-columns: auto minmax(0, 1fr);
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 6px 9px;
+  border-radius: 12px;
+}
+.ask-cmp .ask-opt > :is(kbd, .ask-text) {
+  grid-row: 2;
+}
+.ask-cmp .ask-look {
+  grid-row: 1;
+  align-self: center;
+  padding: 10px 8px;
+}
 .ask-head {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--sub);
-  margin: 0 0 2px;
+  margin: 0;
 }
 .ask-text {
   display: flex;
@@ -1668,12 +1784,13 @@ kbd {
   min-width: 0;
 }
 .ask-label {
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .ask-rec {
   font-size: 11px;
-  color: var(--text);
-  border: 1px solid color-mix(in oklch, var(--you) 60%, var(--line));
+  color: var(--sub);
+  background: var(--chip);
   border-radius: 4px;
   padding: 0 4px;
 }
@@ -1732,26 +1849,54 @@ kbd {
   color: var(--sub);
   margin: 6px 0 0;
 }
-/* W337: a tall card scrolls inside the strip instead of squeezing the terminal under it (issue #6); one option stays in view. */
+/* W1567: the question sits on the message box and reads as one with it. */
+/* W337: a tall card scrolls inside its place instead of squeezing the terminal over it (issue #6); one option stays in view. */
 .term-ask {
+  flex: 0 1 auto;
   min-height: 64px;
-  max-height: 32vh;
+  max-height: 44vh;
   overflow-y: auto;
+  /* The column's gap: nothing between the question and the box. */
+  margin-bottom: -12px;
+  border: 1px solid color-mix(in oklch, var(--you) 45%, var(--line));
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--card);
 }
-/* W337: in the strip an option's description sits on its label's line, so a question leaves the terminal in view. */
-.term-ask .ask-desc {
-  flex-basis: auto;
+/* W337: the terminal's 180 px and its header; the card scrolls before it covers them. */
+.panes:has(+ .term-ask .ask) {
+  min-height: 222px;
 }
-/* Above the terminal the card stands alone, not joined to a row. */
+.term-ask:not(:has(.ask)) {
+  display: none;
+}
 .term-ask .ask {
-  border-top: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
-  border-radius: var(--r);
-  margin: 0 0 8px;
+  border: 0;
+  background: none;
+  padding: 12px 14px;
 }
-/* W337: a long command scrolls in its own box, so the buttons and a problem stay in view under it. */
+.term-ask:has(.ask) + .composer > .composer-row:first-child {
+  border-color: color-mix(in oklch, var(--you) 45%, var(--line));
+  border-top-color: var(--line);
+  border-radius: 0 0 14px 14px;
+}
 .term-ask .ask-q {
+  font-size: 15px;
+  font-weight: 600;
+  /* W337: a long command scrolls in its own box, so the buttons and a problem stay in view under it. */
   max-height: 8lh;
   overflow-y: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .term-ask .ask {
+    animation: ask-in 0.18s ease-out;
+  }
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 /* W204: «Escribe al agente», under the terminal. */
 .composer {
@@ -2172,21 +2317,80 @@ kbd {
 .ajustes > .screen-head {
   margin-bottom: 0;
 }
-.ajustes-col {
+/* S31, S51: the index beside the section chosen; in a narrow window, a row over it. */
+.set-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  justify-content: center;
+  align-items: start;
+  gap: 28px;
+}
+.set-index {
+  position: sticky;
+  top: 62px;
+  display: grid;
+  gap: 2px;
+}
+.set-index button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  /* The line of how it stands has its place before it is read. */
+  grid-template-rows: auto 18px;
+  align-items: center;
+  column-gap: 11px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  text-align: left;
+}
+.set-index button:hover:not([aria-current]) {
+  background: color-mix(in srgb, var(--chip) 45%, transparent);
+}
+.set-index button[aria-current] {
+  background: var(--chip);
+  color: var(--text);
+}
+.set-index button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.set-name {
+  color: var(--text);
+  font-weight: 500;
+}
+.set-state {
+  grid-column: 2;
+  color: var(--sub);
+  font-size: 12px;
+}
+.set-section {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
-/* S31: side by side once the window has room for two readable columns. */
-@media (min-width: 1100px) {
-  .ajustes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-    align-content: start;
+.set-section[hidden] {
+  display: none;
+}
+@media (max-width: 999px) {
+  .set-body {
+    grid-template-columns: minmax(0, 760px);
+    gap: 14px;
   }
-  .ajustes > .screen-head {
-    grid-column: 1 / -1;
+  .set-index {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+  }
+  .set-index button {
+    flex: none;
+    grid-template-rows: auto;
+    white-space: nowrap;
+  }
+  .set-state {
+    display: none;
   }
 }
 .scard {
@@ -3435,8 +3639,8 @@ button.auto-last:hover {
   margin-left: auto;
 }
 
-/* Focus mode (W77–W79): no sidebar, a slim bar in place of «Qué me toca». */
-.body.focus {
+/* No sidebar: hidden by the person (W1573) or in focus mode, which puts a slim bar in place of «Qué me toca» (W77–W79). */
+.body.no-side {
   grid-template-columns: 1fr clamp(330px, 26vw, 560px);
 }
 .focusbar > b,
@@ -4367,6 +4571,9 @@ button.auto-last:hover {
 }
 .body.all .overview {
   grid-column: 2 / -1;
+}
+.body.no-side.all .overview {
+  grid-column: 1 / -1;
 }
 .whead .state {
   font-size: 12px;
@@ -6873,7 +7080,7 @@ button.skct[aria-pressed='true'] {
   .body.no-panel {
     grid-template-columns: 288px 1fr;
   }
-  .body.focus.no-panel {
+  .body.no-side.no-panel {
     grid-template-columns: 1fr;
   }
   .body.no-panel .col.right {
@@ -6885,7 +7092,7 @@ button.skct[aria-pressed='true'] {
     grid-template-columns: 288px 1fr;
     position: relative;
   }
-  .body.focus {
+  .body.no-side {
     grid-template-columns: 1fr;
   }
   .body .col.right {
@@ -7095,12 +7302,9 @@ button.skct[aria-pressed='true'] {
 .away:has(~ .review) {
   max-height: 15vh;
 }
-/* A waiting work also shows its question above the terminal (.term-ask, 64 px at least). */
+/* A waiting work also shows its question, under the terminal. */
 .review.waiting {
   max-height: 25vh;
-}
-.review.waiting ~ .panes {
-  min-height: 286px;
 }
 .away:has(~ .review.waiting) {
   display: none;
@@ -7221,8 +7425,11 @@ button.skct[aria-pressed='true'] {
 }
 /* W1435: in a short window the terminal gives way to the card: its agent is stopped, waiting for that answer. */
 @media (max-height: 799px) {
-  .pane:has(.term-ask .ask) .xterm-host {
+  .panes:has(+ .term-ask .ask) .xterm-host {
     min-height: 96px;
+  }
+  .panes:has(+ .term-ask .ask) {
+    min-height: 138px;
   }
 }
 /* W1467: the conversation, in the place of the terminal. */
@@ -7252,10 +7459,19 @@ button.skct[aria-pressed='true'] {
 .wnotes:not(:has(*)) {
   display: none;
 }
-/* The centre reads as one column, the box to write included. */
-.center > :is(.away, .review, .composer) {
+/* The centre reads as one column, the box to write included; W1575: wider with each bar hidden. */
+.body {
+  --talk: 720px;
+}
+.body:is(.no-side, .no-panel) {
+  --talk: 880px;
+}
+.body.no-side.no-panel {
+  --talk: 1040px;
+}
+.center > :is(.away, .review, .term-ask, .composer) {
   width: calc(100% - 48px);
-  max-width: 720px;
+  max-width: var(--talk);
   margin-inline: auto;
 }
 .center > :is(.panes, .bigcode) {
@@ -7285,7 +7501,7 @@ button.skct[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 720px;
+  max-width: var(--talk);
   margin: 0 auto;
   padding: 12px 0;
   font-size: 14px;
@@ -7966,6 +8182,9 @@ button.skct[aria-pressed='true'] {
     gap: 6px;
     padding-bottom: 10px;
   }
+  .center:has(.pane.talk) > .term-ask {
+    margin-bottom: -6px;
+  }
   .center:has(.pane.talk) .ws-radar.ids {
     display: none;
   }
@@ -7976,13 +8195,13 @@ button.skct[aria-pressed='true'] {
   .body:not(.no-panel):has([id='panel-code']) {
     grid-template-columns: 288px 1fr minmax(420px, 46%);
   }
-  .body.focus:not(.no-panel):has([id='panel-code']) {
+  .body.no-side:not(.no-panel):has([id='panel-code']) {
     grid-template-columns: 1fr minmax(420px, 46%);
   }
   .body:not(.no-panel, .all):has(.code.large) {
     grid-template-columns: 288px 1fr;
   }
-  .body.focus:not(.no-panel):has(.code.large) {
+  .body.no-side:not(.no-panel):has(.code.large) {
     grid-template-columns: 1fr;
   }
   .body:not(.no-panel):has(.code.large) .center {

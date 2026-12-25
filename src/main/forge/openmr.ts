@@ -44,7 +44,7 @@ export async function reposNaming(run: Runner, project: string, url: string): Pr
 
 /** W187, V15: the non-review work on that MR's branch whose repo's remote names the MR's project. */
 export async function workOfNotice(run: Runner, a: Aviso): Promise<string | undefined> {
-  if (!a.branch || !a.project || !a.url) return undefined
+  if (!a.project || !a.url) return undefined
   const ids = await reposNaming(run, a.project, a.url)
   return (await readRecordsOrNone()).find((r) => r.mode !== 'review' && r.branch === a.branch && ids.includes(r.repoId))?.id
 }
