@@ -18,6 +18,8 @@ Durable decisions: the ones in Prior decisions below
 
 On 2026-12-24, after agreeing to every proposal: «automatizaciones tb».
 
+On 2026-12-25: «muchas opciones de auotmatizaciones que pruebas probar».
+
 ## The reading
 
 A screen in the rail, «Automatizaciones», with two tabs: the automations and what each run found. Two checks that spend
@@ -39,6 +41,10 @@ nothing, run by Atril itself, and requests in the person's words that an agent d
 - Q: the same findings every hour? → A: one notice; another only when what it finds changes (assumed; same)
 - Q: which states has `stuck` in mind? → A: an agent that asks (`needs-you`) and one whose process ended (`stopped`); one that finished its turn or was paused is where the person left it (assumed; same)
 - Q: which approach (the fork)? → A: a tick in main while Atril is open. Lost: launchd, which would spend with nobody looking; cloud schedules, which are not this Mac's (assumed)
+
+### Session 2026-12-25
+
+- Q: «muchas opciones»: which? → A: fourteen templates in five groups, all but two requests that only read; and trying one when saving it (assumed)
 
 ## Outcomes
 
@@ -89,12 +95,15 @@ does not say per work (its tokens are in the work, as for any other).
   Proof: src/main/automations.test.ts a request spends only within the limit
 - **AU7** When a run ends (a check when it answers, a request when its work is open), main shall keep when it began, how long it took, what it found or why it did not run, and its work's id, the newest 200 and, however old, the last of each automation that was not skipped. A check that found something, or a run that failed, shall leave a notice, unless its last run said the same; one that did not start shall not. A check that could not look at a part and found nothing is failed. A run cut by closing Atril shall be kept as failed and told once.
   Proof: src/main/automations.test.ts every run is kept and only news is told
-- **AU8** The screen «Automatizaciones» shall list each with its switch, its name, «Gratis» or «Usa tu plan», its time, its project and its last run; run one now, on or off, within AU6; delete it after asking; and offer the four templates, which open the same form filled in. Ceiling: one test holds a case per clause.
+- **AU8** The screen «Automatizaciones» shall list each with its switch, its name, «Gratis» or «Usa tu plan», its time, its project and its last run; run one now, on or off, within AU6; delete it after asking; and offer the templates (AU17), which open the same form filled in. Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations.test.tsx an automation is made from a template and turned on
 - **AU9** The tab «Ejecuciones» shall list the runs, newest first, filtered by project and by those with something to look at; one of a check with findings shall offer «Crear tarea», which opens the new-task dialog with its project and what it found; one with a work, «Abrir». Ceiling: one test holds a case per clause.
   Proof: src/renderer/automations/automations.test.tsx a run leads to its task
 - **AU10** Where an automation uses the plan, the screen shall say the limit of the week, changeable between 25, 50, 75 and 90 %, and how much is spent now, or that it cannot be read and they wait.
   Proof: src/renderer/automations/automations.test.tsx the limit of the week is in sight
+- **AU17** The screen shall offer its templates by what they are for, the free ones first: at least twelve in all, each with its name, a line on what it does and what it costs; and the form shall have «Guardar y probar ahora», which keeps the automation and runs it once there and then as «Ejecutar ahora» would (AU6), and runs nothing when it is refused. Ceiling: one test holds a case per clause.
+  Proof: src/main/automations.test.ts one can be tried as it is kept
+  Proof: src/renderer/automations/automations.test.tsx every template can be kept and tried
 
 ## Approach
 
@@ -137,7 +146,7 @@ The checks say what they could not read: a check that fails in silence reads as 
 
 ## Checklist
 
-- [ ] the free checks at their time, their runs and their notice, with the screen to make them · Closes: AU1, AU2, AU4, AU5, AU8, V26, S37
+- [ ] the free checks at their time, their runs and their notice, with the screen to make them · Closes: AU1, AU2, AU4, AU5, AU8, AU17, V26, S37
 - [ ] requests with the plan, behind the switch and the limit · waits on box 1 · Closes: AU6, AU7, AU9, AU10
 - [ ] after an event · waits on box 1 · Closes: AU3
 

@@ -157,15 +157,20 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
               </p>
             )}
             <h2 className="auto-h">{t('Start from a template')}</h2>
-            <div className="auto-tpls">
-              {templates(t).map(({ about, ...draft }) => (
-                <button key={draft.name} type="button" onClick={() => setForm(draft)}>
-                  <b>{draft.name}</b>
-                  <span>{about}</span>
-                  {cost(draft.kind)}
-                </button>
-              ))}
-            </div>
+            {templates(t).map(({ title, items: some }) => (
+              <section key={title} aria-label={title}>
+                <h3 className="auto-g">{title}</h3>
+                <div className="auto-tpls">
+                  {some.map(({ about, ...draft }) => (
+                    <button key={draft.name} type="button" onClick={() => setForm(draft)}>
+                      <b>{draft.name}</b>
+                      <span>{about}</span>
+                      {cost(draft.kind)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
           </>
         )}
         {data && tab === 'runs' && (

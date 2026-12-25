@@ -197,6 +197,14 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     const at = now()
     await Promise.all((await read()).items.filter((a) => a.on && due(a.when, a.since, at) && !(a.kind === 'ask' && week() === null)).map(run))
   }
+  const launch = async (id: unknown): Promise<AutomationResult> => {
+    const a = (await read()).items.find((i) => i.id === id)
+    if (!a) return { error: t('That automation no longer exists.') }
+    if (running.has(a.id)) return { error: t('It is already running.') }
+    void run(a)
+    return { ok: true }
+  }
+
   return {
     tick,
     /** AU3: the project it happened in. */
@@ -209,23 +217,20 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
       const { items, runs, limit } = await read()
       return { items, runs, limit, week: week(), ...(aside && { aside }) }
     },
-    save: async (raw: unknown): Promise<AutomationResult> => {
+    save: async (raw: unknown, andRun?: unknown): Promise<AutomationResult> => {
       const d = draftOf(raw, await repos())
       if ('error' in d) return d
       const id = (raw as { id?: unknown }).id
-      if (id === undefined) return change((s) => (s.items.push({ ...d, id: randomUUID(), on: d.kind !== 'ask', since: now() }), { ok: true as const }))
-      // What it asks changed under a switch that was turned on for something else.
-      return only(id, (a, s) => void (s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask'), since: now(), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i))))
+      const fresh = randomUUID()
+      const kept = await (id === undefined
+        ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask', since: now() }), { ok: true as const }))
+        : // What it asks changed under a switch that was turned on for something else.
+          only(id, (a, s) => void (s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask'), since: now(), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i)))))
+      return andRun === true && 'ok' in kept ? launch(id ?? fresh) : kept
     },
     turn: (id: unknown, on: unknown): Promise<AutomationResult> => only(id, (a) => Object.assign(a, { on: on === true, since: now() })),
     remove: (id: unknown): Promise<AutomationResult> => only(id, (a, s) => void (s.items = s.items.filter((i) => i !== a))),
-    run: async (id: unknown): Promise<AutomationResult> => {
-      const a = (await read()).items.find((i) => i.id === id)
-      if (!a) return { error: t('That automation no longer exists.') }
-      if (running.has(a.id)) return { error: t('It is already running.') }
-      void run(a)
-      return { ok: true }
-    },
+    run: launch,
     limit: (n: unknown): Promise<AutomationResult> => change((s) => (LIMITS.includes(n as number) ? ((s.limit = n as number), { ok: true as const }) : { error: t('That limit is not one of the choices.') })),
     start: (): void => {
       timer = setInterval(() => void tick().catch(() => undefined), TICK_MS)
@@ -236,7 +241,7 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
 
 export function serveAutomations(ipc: Pick<IpcMain, 'handle'>, a: ReturnType<typeof createAutomations>): void {
   ipc.handle('atril:auto:get', () => a.get())
-  ipc.handle('atril:auto:save', (_e, draft: unknown) => a.save(draft))
+  ipc.handle('atril:auto:save', (_e, draft: unknown, andRun: unknown) => a.save(draft, andRun))
   ipc.handle('atril:auto:turn', (_e, id: unknown, on: unknown) => a.turn(id, on))
   ipc.handle('atril:auto:remove', (_e, id: unknown) => a.remove(id))
   ipc.handle('atril:auto:run', (_e, id: unknown) => a.run(id))

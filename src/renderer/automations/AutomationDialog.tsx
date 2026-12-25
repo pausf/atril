@@ -39,10 +39,11 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
     if ('error' in r) return setFailed(r)
     onSaved()
   }
-  const save = (): Promise<void> => {
+  const save = (andRun = false): Promise<void> => {
     const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && { repoId }), ...(from.kind === 'ask' && { text }) }
-    return go(() => window.atril.automations.save(draft))
+    return go(() => window.atril.automations.save(draft, andRun))
   }
+  const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '')
   const bad = (field: string): true | undefined => (failed?.field === field ? true : undefined)
 
   return (
@@ -127,7 +128,10 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               <button type="button" className="btn" onClick={onClose}>
                 {t('Cancel')}
               </button>
-              <button type="submit" className="btn p" disabled={busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '')}>
+              <button type="button" className="btn" disabled={blank} onClick={() => void save(true)}>
+                {t('Save and try it now')}
+              </button>
+              <button type="submit" className="btn p" disabled={blank}>
                 {t('Save')}
               </button>
             </div>
