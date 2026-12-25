@@ -1,7 +1,6 @@
 # see-code
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the four in Prior decisions below
 
@@ -115,9 +114,12 @@ None.
 
 ## Checklist
 
-- [ ] main tells a work's changed files and reads one of them safely · Closes: W1493, W1494, W1501, W1495
-- [ ] the «Code» tab shows them, follows the agent and can be seen large · waits on box 1 · Closes: W1496, W1497, W1498, W520, W521
-- [ ] the code is one press away from the conversation, and a line starts a message · waits on box 2 · Closes: W1499, W1502, W1503
+- [x] main tells a work's changed files and reads one of them safely · Closes: W1493, W1494, W1501, W1495
+  Evidence: `src/main/code.test.ts` green, 4 tests on real git repos · Mutation: code.ts 94.8% (182/192, floor 80), survivors justified in `.agents/mutation-allowlist.md`; the one line of `src/main/index.ts` and the three of the preload have no unit test
+- [x] the «Code» tab shows them, follows the agent and can be seen large · waits on box 1 · Closes: W1496, W1497, W1498, W520, W521
+  Evidence: `src/renderer/code.test.ts` green; seen in the real app at 1440, 1240, 1000 and 900 px, both themes · Mutation: Code.tsx 95.8% (299/312, floor 80), useCode.ts 95.7% (67/70), FlowPanel.tsx 94.3% (50/53), survivors justified
+- [x] the code is one press away from the conversation, and a line starts a message · waits on box 2 · Closes: W1499, W1502, W1503
+  Evidence: `src/renderer/code.test.ts` green; the functional video follows a file and starts a message from a line · Mutation: App.tsx 92.5% (37/40, floor 80), Composer.tsx 80.8% (21/26), Markdown.tsx 92.9% (13/14), menu.ts 100% (10/10), survivors justified
 
 ## Review findings
 
