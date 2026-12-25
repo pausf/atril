@@ -1626,3 +1626,8 @@ Check: src/renderer/screens.test.ts «every screen shares one width and left edg
 Class: blocks · rare · sticks
 A test that opens three works at once failed one run in several, and looked like load. Repeated alone with Atril's own git arguments, `git worktree add` failed too: it reads another's half-written data. An intermittent red is a finding until its cause is known.
 Check: src/main/workspaces.test.ts «several works at once make their folders one after another»
+
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
