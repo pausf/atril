@@ -1689,24 +1689,61 @@ kbd {
 .ask-step i.on {
   background: var(--you);
 }
-/* W1569: each option with its drawing, side by side; the letter shrinks, down to 9px, so that they all fit in one row. */
-.ask-cmp {
-  container-type: inline-size;
+/* W1569: what an option shows. */
+.ask-look {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  color: var(--text);
 }
-.ask-cmp .ask-list {
-  --letter: clamp(9px, calc(((100cqw - (var(--n) - 1) * 8px) / var(--n) - 32px) / (var(--w) * 0.602)), 11.5px);
+pre.ask-look {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--chip);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11.5px / 1.5 Menlo, ui-monospace, monospace;
+}
+.ask-opt:has(.ask-look) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, calc(var(--w) * 5.42px + 32px))), 1fr));
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  row-gap: 8px;
+}
+svg.ask-look {
+  justify-self: center;
+  overflow: visible;
+  font-size: 11.5px;
+}
+.ask-look path {
+  fill: none;
+  stroke: color-mix(in oklch, var(--sub) 55%, var(--chip));
+}
+.ask-look text {
+  fill: currentColor;
+}
+.ask-look .sk-shade {
+  fill: color-mix(in oklch, var(--sub) 45%, var(--chip));
+}
+.ask-look .sk-btn {
+  fill: var(--sub);
+}
+.ask-look .sk-on {
+  fill: var(--card);
+  font-weight: 600;
+  font-size: 10.5px;
+}
+/* All of them drawings: side by side, the drawing on top and all of a row as tall. */
+.ask-cmp .ask-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, calc(var(--w) * 5.4px + 32px))), 1fr));
   gap: 8px;
 }
-.ask-cmp.wide .ask-list {
-  --letter: 11.5px;
-  grid-template-columns: 1fr;
-}
 .ask-cmp .ask-opt {
-  display: grid;
   grid-row: span 2;
-  grid-template: subgrid / auto minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-template-columns: auto minmax(0, 1fr);
+  display: grid;
   align-items: start;
   gap: 8px;
   margin: 0;
@@ -1716,27 +1753,10 @@ kbd {
 .ask-cmp .ask-opt > :is(kbd, .ask-text) {
   grid-row: 2;
 }
-.ask-cmp pre {
-  grid-column: 1 / -1;
-  display: grid;
-  place-content: safe center;
-  height: 100%;
-  max-height: 260px;
-  margin: 0;
-  overflow: auto;
-  padding: 12px 9px;
-  border-radius: 8px;
-  background: var(--chip);
-  color: var(--text);
-  font: var(--letter) / 1.5 Menlo, ui-monospace, monospace;
-}
-/* The strokes of a drawing touch from one line to the next. */
-.ask-cmp pre.drawn {
-  line-height: 1.17;
-}
-.ask-cmp pre i {
-  font-style: normal;
-  color: color-mix(in oklch, var(--sub) 70%, var(--chip));
+.ask-cmp .ask-look {
+  grid-row: 1;
+  align-self: center;
+  padding: 10px 8px;
 }
 .ask-head {
   font-size: 11px;

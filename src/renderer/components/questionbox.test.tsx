@@ -139,28 +139,34 @@ describe('question box', () => {
   it('options with something to see are compared', async () => {
     const user = userEvent.setup()
     const shown = ask('¿Cuál?', [
-      { label: 'Uno', description: 'el corto', preview: '┌──┐\n│<b>1</b>│' },
-      { label: 'Dos (Recommended)', description: 'el largo', preview: '====\n  2' },
-      { label: 'Tres', description: 'sin nada' }
+      { label: 'Uno', description: 'el corto', preview: '```\n┌───────────┐\n│    <b>    │\n│ ░ [Ir]    │\n└───────────┘\n```' },
+      { label: 'Dos (Recommended)', description: '', preview: '┌┐\n└┘' },
+      { label: 'Tres', description: 'sin nada' },
+      { label: 'Cuatro', description: '' }
     ])
     await open(asking(0, shown))
     const option = (name: string): HTMLElement => within(card()).getByRole('button', { name })
-    const drawn = (name: string): string | undefined => option(name).querySelector('pre')?.textContent ?? undefined
-    // Every one in sight, as text with its line breaks and what is said of it.
-    expect(['Uno', 'Dos', 'Tres'].map(drawn)).toEqual(['┌──┐\n│<b>1</b>│', '====\n  2', undefined])
-    expect(['Uno', 'Dos', 'Tres'].map((n) => option(n).querySelector('.ask-desc')!.textContent)).toEqual(['el corto', 'el largo', 'sin nada'])
-    expect(card().querySelector('pre b')).toBeNull()
-    // The strokes of a drawing are apart from its words; one without them keeps the height of text.
-    expect([...option('Uno').querySelectorAll('pre i')].map((e) => e.textContent)).toEqual(['┌──┐', '│', '│'])
-    expect(card().querySelectorAll('pre i')).toHaveLength(3)
-    expect(['Uno', 'Dos'].map((n) => option(n).querySelector('pre')!.className)).toEqual(['drawn', ''])
-    // Laid by the widest line of them all and how many they are; past 40 letters, one under the other.
-    const laid = (): HTMLElement => card().querySelector<HTMLElement>('.ask-cmp')!
-    expect(['--w', '--n'].map((v) => laid().style.getPropertyValue(v))).toEqual(['10', '3'])
-    for (const [letters, wide] of [[40, false], [41, true]] as const) {
-      await open(asking(0, ask('¿Cuál?', [{ label: 'X', description: '', preview: 'x\n' + 'x'.repeat(letters) }, { label: 'Y', description: '' }])))
-      expect(laid().classList.contains('wide')).toBe(wide)
+    const laid = (): HTMLElement => card().querySelector<HTMLElement>('.ask-list')!.parentElement!
+    // Every one in sight, its drawing as a sketch: words where they were, a button as a button.
+    const svg = option('Uno').querySelector('svg.ask-look')!
+    expect([svg.getAttribute('viewBox'), (svg as SVGElement).style.maxWidth]).toEqual(['0 0 91 60', '104.65px'])
+    expect(svg.querySelector('path')!.getAttribute('d')).toMatch(/^M3\.5 15V10\.5Q/)
+    const put = (q: string, ...of: string[]): (string | null)[][] => [...svg.querySelectorAll(q)].map((e) => [...of.map((a) => e.getAttribute(a)), e.textContent])
+    expect(put('text', 'x', 'y', 'text-anchor', 'class')).toEqual([['45.5', '26.4', 'middle', null, '<b>'], ['42', '41.4', 'middle', 'sk-on', 'Ir']])
+    expect(put('rect', 'x', 'y', 'width', 'height', 'class')).toEqual([['14', '30', '7', '15', 'sk-shade', ''], ['28', '30.5', '28', '14', 'sk-btn', '']])
+    expect(svg.querySelector('.sk-shade')!.getAttribute('opacity')).toBe('0.25')
+    expect([laid().className, laid().style.getPropertyValue('--w')]).toEqual(['ask-cmp', '13'])
+    // What it shows and what is said of it are read out with its name.
+    const said = (name: string): (string | null)[] | undefined => option(name).getAttribute('aria-describedby')?.split(' ').map((x) => document.getElementById(x)!.textContent)
+    expect(['Uno', 'Dos', 'Tres', 'Cuatro'].map(said)).toEqual([['el corto', '<b>Ir'], [''], ['sin nada'], undefined])
+
+    // A drawing too wide, or something that is no drawing: the plain list, each with its own below.
+    const wide = (n: number): string => `┌${'─'.repeat(n - 2)}┐\n└${'─'.repeat(n - 2)}┘`
+    for (const [preview, cls, tag] of [[wide(40), 'ask-cmp', 'svg'], [wide(41), 'ask-opts', 'svg'], ['```ts\nconst a = 1\n```', 'ask-opts', 'PRE']] as const) {
+      await open(asking(0, ask('¿Cuál?', [{ label: 'X', description: '', preview }, { label: 'Y', description: '', preview: '┌┐\n└┘' }])))
+      expect([laid().className, option('X').lastElementChild!.tagName]).toEqual([cls, tag])
     }
+    expect(option('X').querySelector('pre')!.textContent).toBe('const a = 1')
     await open(asking(0, shown))
     expect(option('Dos').textContent).toContain('Recomendada')
     // One press sends, by mouse or by its number.
@@ -174,7 +180,7 @@ describe('question box', () => {
     // With nothing to see, or nothing to press, it is the plain list.
     for (const q of [ask('¿Cómo?', opts('A', 'B')), { ...shown, multiSelect: true }]) {
       await open(asking(0, q))
-      expect(card().querySelector('.ask-cmp, pre')).toBeNull()
+      expect(card().querySelector('.ask-cmp, .ask-look')).toBeNull()
       expect(card().querySelector('.ask-opts')).not.toBeNull()
     }
   })

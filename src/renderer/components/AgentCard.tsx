@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
 import { Icon } from './Icon'
+import { bare, CELL, wireframe, type Wireframe } from './wireframe'
 import { ReplyProblem } from './Problem'
 import { ApprovalModal } from './ApprovalModal'
 import { DocModal } from '../flow/DocModal'
@@ -101,16 +102,33 @@ function Waited({ since }: { since: number }) {
   return <span className="ws-wait">{ago(t, since, now)}</span>
 }
 
-/** W1569: a line with more letters than this is code or a table, not a drawing: one under the other. */
+/** W1569: a drawing with more letters than this in a line is laid one under the other. */
 const SIDE_BY_SIDE = 40
 
-/** W1569: what an option shows, its box-drawing strokes apart so that they can be dimmed. */
-function Drawing({ text }: { text: string }) {
-  const parts = text.split(/([\u2500-\u257f]+)/)
+/** W1569: what an option shows: a sketch when it is a drawing, else the text as it came. */
+function Look({ id, text, sketch }: { id: string; text: string; sketch: Wireframe | null }) {
+  if (!sketch)
+    return (
+      <pre id={id} className="ask-look">
+        {text}
+      </pre>
+    )
+  const { cols, rows, strokes, shades, words } = sketch
   return (
-    <pre className={parts.length > 1 ? 'drawn' : ''}>
-      <span>{parts.map((p, i) => (i % 2 ? <i key={i}>{p}</i> : p))}</span>
-    </pre>
+    <svg id={id} className="ask-look" viewBox={`0 0 ${cols * CELL.w} ${rows * CELL.h}`} style={{ maxWidth: cols * CELL.w * 1.15 }}>
+      {shades.map((s) => (
+        <rect key={`${s.x} ${s.y}`} className="sk-shade" x={s.x * CELL.w} y={s.y * CELL.h} width={CELL.w} height={CELL.h} opacity={s.dark} />
+      ))}
+      <path d={strokes} />
+      {words.map((w) => (
+        <Fragment key={`${w.x} ${w.y}`}>
+          {w.as === 'button' && <rect className="sk-btn" x={w.x * CELL.w} y={w.y * CELL.h + 0.5} width={w.cols * CELL.w} height={CELL.h - 1} rx={4} />}
+          <text className={w.as === 'button' ? 'sk-on' : undefined} x={(w.x + (w.as === 'start' ? 0 : w.cols / 2)) * CELL.w} y={(w.y + 0.76) * CELL.h} textAnchor={w.as === 'start' ? 'start' : 'middle'}>
+            {w.text}
+          </text>
+        </Fragment>
+      ))}
+    </svg>
   )
 }
 
@@ -119,6 +137,7 @@ const toBox = (workspaceId: string): void => document.getElementById(composerId(
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
 export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, compact }: Props) {
   const t = useT()
+  const id = useId()
   const [wait, setWait] = useState<AgentWait | null>(null)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
   // W644: the text of the open «Other…» field, null while it is closed.
@@ -252,8 +271,10 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const canOther = takesText(question)
   const write = (): void => (over ? toBox(workspaceId) : setOther((text) => text ?? ''))
   const chosen = busy ? JSON.stringify(result.choice) : undefined
-  // W1569: the widest line of what they show, which says how they are laid.
-  const widest = Math.max(0, ...buttons.flatMap((b) => (b.preview ?? '').split('\n').map((l) => l.length)))
+  // W1569: side by side only when all there is to see are drawings that fit so.
+  const looks = buttons.map((b) => (b.preview ? { text: bare(b.preview), sketch: wireframe(bare(b.preview)) } : null))
+  const drawn = looks.filter((l) => l !== null)
+  const widest = Math.max(0, ...drawn.map((l) => l.sketch?.cols ?? Infinity))
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
     if (busy || e.target instanceof HTMLInputElement) return
@@ -298,10 +319,11 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         )}
         <p className="ask-q">{head}</p>
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
-        <div className={widest > 0 ? `ask-cmp${widest > SIDE_BY_SIDE ? ' wide' : ''}` : question ? 'ask-opts' : 'ask-acts'} style={{ '--w': widest, '--n': buttons.length } as CSSProperties}>
+        <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
           <div className="ask-list">
             {buttons.map((b, i) => {
               const mine = chosen === JSON.stringify(b.choice)
+              const look = looks[i]
               return (
                 <button
                   key={i}
@@ -309,15 +331,16 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
                   className={`ask-opt${mine ? ' picked' : chosen ? ' faded' : ''}`}
                   disabled={busy}
                   aria-label={b.label}
+                  aria-describedby={[b.description && `${id}-${i}-about`, look && `${id}-${i}-look`].filter(Boolean).join(' ') || undefined}
                   onClick={() => press(b.choice)}
                 >
-                  {b.preview && <Drawing text={b.preview} />}
                   <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>
                   <span className="ask-text">
                     <span className="ask-label">{b.label}</span>
                     {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
-                    {b.description && <span className="ask-desc">{b.description}</span>}
+                    {b.description && <span className="ask-desc" id={`${id}-${i}-about`}>{b.description}</span>}
                   </span>
+                  {look && <Look id={`${id}-${i}-look`} {...look} />}
                 </button>
               )
             })}

@@ -34,9 +34,13 @@ describe('quick replies', () => {
       expect(set['ask-bg'], `${name} defines --ask-bg`).toMatch(/^#[0-9a-f]{6}$/i)
       // W1569: what an option shows is written on the chip's grey, in every theme.
       expect(ratio(set['text']!, set['chip']!), `${name}: --text on --chip`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(set['card']!, set['sub']!), `${name}: --card on --sub`).toBeGreaterThanOrEqual(4.5)
       expect(ratio(set['text']!, set['ask-bg']!), `${name}: --text on --ask-bg`).toBeGreaterThanOrEqual(4.5)
     }
-    expect(css).toMatch(/^\.ask-cmp pre \{[^}]*background: var\(--chip\);\s*color: var\(--text\);/m)
+    expect(css).toMatch(/^\.ask-look \{[^}]*color: var\(--text\);/m)
+    expect(css).toMatch(/^pre\.ask-look \{[^}]*background: var\(--chip\);/m)
+    expect(css).toMatch(/^\.ask-look \.sk-btn \{\s*fill: var\(--sub\);/m)
+    expect(css).toMatch(/^\.ask-look \.sk-on \{\s*fill: var\(--card\);/m)
     // Each theme and palette block owns its own tint.
     for (const b of [light, dark, grafito, grafitoDark]) expect(b['ask-bg']).toBeTruthy()
   })
