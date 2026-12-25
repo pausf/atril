@@ -214,7 +214,7 @@ export function Workspace({
       </div>
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={
         <>
-          {ws.mode !== 'review' && <EffortButton key={`effort ${ws.id}`} ws={ws} onChanged={() => void onReopened()} />}
+          {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
           {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
         </>
       } />}

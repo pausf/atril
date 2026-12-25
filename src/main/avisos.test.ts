@@ -497,3 +497,16 @@ describe('a feed that stays small', () => {
     expect(Math.max(...dropped.map((n) => n.at))).toBeLessThan(Math.min(...kept.filter((n) => n.read).map((n) => n.at)))
   })
 })
+
+describe('the quota', () => {
+  it('a quota notice keeps what it says and whose work it is', async () => {
+    const a = createAvisos()
+    const [plain, ...more] = await a.onQuota({ pct: 82 })
+    expect(more).toEqual([])
+    expect(plain).toMatchObject({ kind: 'quota', title: '', vars: { pct: 82 } })
+    expect(plain).not.toHaveProperty('workspaceId')
+    expect((await a.onQuota({ share: 20 }, 'w1'))[0]).toMatchObject({ workspaceId: 'w1', vars: { share: 20 } })
+    expect((await a.onQuota(undefined))[0]).not.toHaveProperty('vars')
+    expect((await a.list()).map((n) => n.kind)).toEqual(['quota', 'quota', 'quota'])
+  })
+})

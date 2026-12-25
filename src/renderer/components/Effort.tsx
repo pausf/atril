@@ -49,7 +49,7 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   const [draft, setDraft] = useState<Choice | null>(null)
   const [refused, setRefused] = useState<{ tune: Tune; what: string; detail: string } | null>(null)
   /** What it opened with: the work may change under an open card. */
-  const from = useRef('')
+  const from = useRef<string | undefined>(undefined)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const now = choiceOf(ws)
@@ -67,35 +67,33 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
   }
   const close = (): void => {
     setDraft(null)
-    if (!draft || from.current === '') return
-    const tune = tuneOf(draft)
     const was = from.current
     // Once per opening, whichever way out comes first.
-    from.current = ''
-    if (JSON.stringify(tune) !== was) ask(tune)
+    from.current = undefined
+    if (was && JSON.stringify(tuneOf(draft!)) !== was) ask(tuneOf(draft!))
   }
   // The listener reads the draft of the moment it is pressed.
   const closing = useRef(close)
   closing.current = close
   const open = draft !== null
   useEffect(() => {
-    if (!open) return
     const onDown = (e: MouseEvent): void => {
-      if (!root.current?.contains(e.target as Node)) closing.current()
+      if (!root.current!.contains(e.target as Node)) closing.current()
     }
     document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
-
-  // Another work picked from the keyboard takes the card away.
-  useEffect(() => () => closing.current(), [])
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      // Another work picked from the keyboard takes the card away.
+      closing.current()
+    }
+  }, [])
 
   return (
     <div
       className="eff"
       ref={root}
       onBlur={(e) => {
-        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close()
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close()
       }}
       onKeyDown={(e) => {
         if (!open || (e.key !== 'Escape' && !(e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT'))) return
@@ -103,7 +101,7 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
         e.preventDefault()
         e.stopPropagation()
         close()
-        button.current?.focus()
+        button.current!.focus()
       }}
     >
       <button
@@ -120,7 +118,6 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
             return setDraft(now)
           }
           close()
-          button.current?.focus()
         }}
       >
         <Marks stop={now.stop} />
@@ -146,7 +143,7 @@ function Marks({ stop }: { stop: number | null }) {
 function EffortCard({ names, draft, onDraft }: { names: readonly [string, string, string][]; draft: Choice; onDraft: (c: Choice) => void }) {
   const t = useT()
   const range = useRef<HTMLInputElement>(null)
-  useEffect(() => range.current?.focus(), [])
+  useEffect(() => range.current!.focus(), [])
   const own = draft.stop !== null
   const stop = draft.stop ?? 1
   const at = stop / PERMANENT

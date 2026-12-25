@@ -287,6 +287,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub,
           {flow.change ? t('No boxes yet: they appear once the plan has its checklist.') : t('This work has no Libretto change yet: the first step creates it.')}
         </p>
       )}
+      {flow?.stage === 'aterrizado' && <p className="fmeta">{t('This work has no Libretto change open. What it touched is in «Code».')}</p>}
       {lone && <p className="fmeta crow">{t('Subagents')}</p>}
       {subs && !hung && <Branches view={subs} onOpen={onSub} />}
       {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} onSub={onSub} />}
