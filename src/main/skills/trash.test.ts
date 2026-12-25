@@ -148,7 +148,8 @@ describe('skills trash', () => {
     await b.untrash(t3.undo!)
     expect(readFileSync(p3, 'utf8')).toBe('antes')
     // 5000 files, written and moved four times: slow on a busy disk.
-  }, 60_000)
+    // Some fifteen thousand files made and copied: seconds alone, a minute with every other test beside it.
+  }, 180_000)
 
   it("a copy is one's own and keeps the rest", async () => {
     const b = bin()
