@@ -13,6 +13,7 @@ import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
+import { takesText } from '../preload/takes-text'
 import { kindOf } from './avisos'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
 import { stageOf } from './flow/stage'
@@ -78,7 +79,7 @@ function questionsOf(file: HookFile): WaitQuestion[] {
     return file.questions.map((q: Record<string, unknown>) => ({
       question: str(q?.['question']),
       header: str(q?.['header']),
-      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o?.['label']), description: str(o?.['description']) })) : [],
+      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o['label']), description: str(o['description']), ...(str(o['preview']) && { preview: str(o['preview']) }) })) : [],
       multiSelect: q?.['multiSelect'] === true
     }))
   if (!Array.isArray(file.options) && file.multiSelect !== true) return []
@@ -278,10 +279,13 @@ export const fromAnswer = (r: { ok: true } | { error: string }): NoticeReply => 
 export async function replyFromNotice(id: string, text: string, run: Runner = defaultRun): Promise<NoticeReply> {
   const line = text.trim()
   if (line === '') return 'ignored'
-  if (/^\d+$/.test(line)) {
-    const rec = (await readRecords()).find((r) => r.id === id)
+  const rec = (await readRecords()).find((r) => r.id === id)
+  if (rec) {
     const n = Number(line)
-    if (rec && n >= 1 && n <= (await optionCount(rec.session))) return fromAnswer(await answerAgent(id, { option: n - 1, question: await dueQuestion(rec.session) }, run))
+    if (Number.isInteger(n) && n >= 1 && n <= (await optionCount(rec.session))) return fromAnswer(await answerAgent(id, { option: n - 1, question: await dueQuestion(rec.session) }, run))
+    const over = await overPrompt(rec.session)
+    if (over === 'question') return fromAnswer(await answerAgent(id, { question: await dueQuestion(rec.session), other: line }, run))
+    if (over) return fromAnswer(await composeAgent(id, line, run))
   }
   return replyToAgent(id, text, run)
 }
@@ -352,6 +356,7 @@ export async function answerAgent(id: string, choice: QuickChoice, run: Runner =
     const line = oneLine(choice.other)
     if (line === '') return { error: t('There is nothing to send.') }
     if (line.length > MAX_ANSWER) return { error: t('That answer is too long.') }
+    if (!takesText(q)) return { error: t('That question is only answered with one of its options.') }
     // W650/W651: only a line main typed itself, for this wait and question, and can see again is confirmed with Enter alone.
     const before = typed.get(ws.session)
     typed.set(ws.session, { at: file.at, question: choice.question, line })
@@ -408,12 +413,38 @@ export async function answerLanded(id: string, choice: QuickChoice, run: Runner 
   }
 }
 
+/**
+ * W1572: what stands where a message would land, whose Enter would choose for the person: a question answered another way
+ * (`question`), or one of several answers or a permission, which the message takes the place of (`refusable`).
+ */
+async function overPrompt(session: string): Promise<'question' | 'refusable' | null> {
+  const wait = await waitOf(session)
+  if (wait?.kind === 'permission') return 'refusable'
+  const q = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
+  if (!q || q.options.length === 0) return null
+  return q.multiSelect ? 'refusable' : 'question'
+}
+
+/** W1572: Escape closes that prompt; nothing is written until the pane shows it did. */
+async function stepAside(ws: WorkspaceView, run: Runner): Promise<boolean> {
+  const before = await paneText(ws.paneId, run)
+  await pressKey(ws.paneId, 'Escape', run)
+  for (let i = 0; i < 8; i++) {
+    await new Promise((done) => setTimeout(done, 250))
+    if ((await paneText(ws.paneId, run)) !== before) return true
+  }
+  return false
+}
+
 /** W204: the composer's trimmed text as a bracketed paste, then Enter, into that workspace's own pane. */
 export async function composeAgent(id: string, text: string, run: Runner = defaultRun): Promise<QuickAnswer> {
   const line = text.trim()
   if (!line) return { error: t('There is nothing to send.') }
   const ws = await liveWorkspace(id, run)
   if (!ws) return gone()
+  const over = await overPrompt(ws.session)
+  if (over === 'question') return { error: t('Answer its question first.') }
+  if (over === 'refusable' && !(await stepAside(ws, run))) return { error: t('The answer did not reach the agent: its prompt is still on screen.') }
   return (await say(ws, line, run)) ? { ok: true } : gone()
 }
 

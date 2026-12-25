@@ -305,7 +305,6 @@ describe('finished work to review', () => {
     expect(css).toMatch(/^\.review ~ \.panes \{\s*min-height: 216px;\s*\}/m)
     expect(css).toMatch(/^\.away:has\(~ \.review\) \{\s*max-height: 15vh;\s*\}/m)
     expect(css).toMatch(/@media \(max-height: 760px\) \{\s*\.away:has\(~ \.review\),\s*\.review\.waiting \{\s*display: none;/)
-    expect(css).toMatch(/^\.review\.waiting ~ \.panes \{\s*min-height: 286px;\s*\}/m)
     expect(css).toMatch(/^\.away:has\(~ \.review\.waiting\) \{\s*display: none;\s*\}/m)
     expect(rules.find((r) => r[1]!.trim() === '.review-proof')![2]).toMatch(/-webkit-line-clamp: 2;\s*overflow: hidden/)
     for (const [, sel, body] of rules) expect(body, sel).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)

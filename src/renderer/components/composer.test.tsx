@@ -35,6 +35,20 @@ afterEach(() => {
 const box = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escribe al agente' })
 
 describe('composer', () => {
+  it('a stopped agent and an answer are no message', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(createElement(Composer, { workspaceId: 'w1', stopped: true }))
+    expect([box().placeholder, box().disabled]).toEqual(['El agente está parado.', true])
+    unmount()
+    const answer = vi.fn(async (): Promise<QuickAnswer> => ({ ok: true }))
+    mockApi({}, undefined, { status: { compose, answer } })
+    const onSending = vi.fn()
+    render(createElement(Composer, { workspaceId: 'w1', stopped: false, asks: 0, onSending }))
+    await user.type(box(), 'azul{Meta>}{Enter}{/Meta}')
+    expect(answer).toHaveBeenCalledWith('w1', { question: 0, other: 'azul' })
+    expect([onSending.mock.calls, compose.mock.calls]).toEqual([[], []])
+  })
+
   it('the composer sends to the agent', async () => {
     const user = userEvent.setup()
     render(createElement(Composer, { workspaceId: 'w1', stopped: false }))
@@ -64,6 +78,7 @@ describe('composer', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
     const alert = await screen.findByRole('alert')
     expect(alert.querySelector('b')?.textContent).toBe('No se pudo enviar: ese trabajo ya no está')
+    expect(alert.textContent).toContain('Tu mensaje sigue en la caja.')
     expect(box().value).toBe('otra cosa')
     await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
     expect(compose).toHaveBeenLastCalledWith('w1', 'otra cosa')

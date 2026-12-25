@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FlowStage } from '../../preload/api'
 import { run } from '../run'
-import { cleanTmp, git, tmp } from '../test-helpers'
+import { cleanTmp, git, tmp, untilWatched } from '../test-helpers'
 import { readDocs, saveDoc } from './document'
 import { watchFlow, type FlowWatcher } from './watch'
 import { until } from '../../../test/wait'
@@ -33,9 +33,12 @@ describe('flow documents', () => {
     const { path, dir, base } = workspace()
     const seen: FlowStage[] = []
     watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => seen.push(s) })
+    // macOS arms the watch late: what is written before is told to nobody.
+    await untilWatched(dir, () => seen.length, undefined, 700)
+    const before = seen.length
     // Same stage (plan) before and after: only the text moves.
     writeFileSync(join(dir, 'proposal.md'), '# add-x\n\n## Verification criteria\n- a\n\n## Approach\nplan v2\n')
-    await until(() => seen.length > 0)
+    await until(() => seen.length > before)
     expect(seen.at(-1)?.stage).toBe('plan')
   })
 

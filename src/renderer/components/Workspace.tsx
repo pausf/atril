@@ -10,7 +10,7 @@ import { RadarLine } from './RadarLine'
 import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
-import { AgentCard } from './AgentCard'
+import { AgentCard, type Asks } from './AgentCard'
 import { ContextLine } from './Compact'
 import { EffortButton } from './Effort'
 import { Composer } from './Composer'
@@ -129,6 +129,8 @@ export function Workspace({
   const [sent, setSent] = useState<{ of: string; items: Sent[] }>({ of: '', items: [] })
   const serial = useRef(0)
   const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
+  // W1568: told by the card, which knows what the agent waits for.
+  const [asks, setAsks] = useState<Asks>(null)
   const id = ws?.id ?? ''
   const onSending = (text: string): (() => void) => {
     const key = ++serial.current
@@ -192,11 +194,6 @@ export function Workspace({
               onForget={onForget}
             />
           )}
-          {ws && stateOf(states, ws) === 'needs-you' && (
-            <div className="term-ask">
-              <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} focusComposer />
-            </div>
-          )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
             <Chat key={`chat ${ws.id}`} id={ws.id} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
@@ -212,7 +209,12 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={
+      {ws && !big && stateOf(states, ws) === 'needs-you' && (
+        <div className="term-ask">
+          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={setAsks} />
+        </div>
+      )}
+      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} asks={asks} onSending={onSending} tools={
         <>
           {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
           {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
