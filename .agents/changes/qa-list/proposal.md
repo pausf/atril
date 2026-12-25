@@ -1,7 +1,6 @@
 # qa-list
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 
@@ -108,9 +107,12 @@ None.
 
 ## Checklist
 
-- [ ] every run in one list, with its steps and captures · Closes: W113, W1510, W1511
-- [ ] the list is filtered · waits on box 1 · Closes: W1512
-- [ ] the run in the conversation, fixed and tested again from there · waits on box 1 · Closes: W1513, W1514, W1515
+- [x] every run in one list, with its steps and captures · Closes: W113, W1510, W1511
+  Evidence: qa-list.test.ts and qa-screen.test.ts green; driven in the real app and recorded · Mutation: QaRun.tsx 99.2% (237/239, floor 80), QaAll.tsx 100% (166/166), QaScreen.tsx 100% (23/23), App.tsx 91.3% (21/23), survivors in the allowlist
+- [x] the list is filtered · waits on box 1 · Closes: W1512
+  Evidence: qa-list.test.ts green; in the recording · Mutation: the same QaAll.tsx run, no survivor
+- [x] the run in the conversation, fixed and tested again from there · waits on box 1 · Closes: W1513, W1514, W1515
+  Evidence: qa-list.test.ts and qa-report.test.ts green; in the recording · Mutation: Chat.tsx 98.4% (62/63, floor 80), useReports.ts 93.2% (41/44), qa-report.ts 100% (8/8), survivors in the allowlist
 
 ## Review findings
 
@@ -124,3 +126,5 @@ None.
 - fixed: captures were asked for with no row that shows them.
 - fixed: no test opened a QA notice.
 - fixed: «Que lo arregle» with a permission or a question on screen would have answered it with its Enter; main refuses it and says why.
+- the mutation run found one more: the case of an agent whose turn is over wrote a state that Atril takes for finished, so
+  it never reached the line it was for. It writes a real one now. It also showed code that React already did; gone.

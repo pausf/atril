@@ -1650,3 +1650,8 @@ Check: src/main/activity.test.ts «stop quotes the last thing claude said»
 Class: should-fix · always · self-heals
 A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
 Check: src/main/media.test.ts «pictures do not leave a page short»
+
+## 2026-12-25 · qa-list · 6→7
+Class: should-fix · always · sticks
+A test wrote by hand a state the app reads as another one, so the line it was for never ran and it passed. A case of «this one is let through» is seen red with the exception removed.
+Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one bracketed paste»
