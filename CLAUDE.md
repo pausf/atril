@@ -20,7 +20,7 @@ below point at files on Pau's disk, not in the repo.
 ## Untested with real data
 
 - A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
-- Crash reports (real GitHub); plugin commands (real `claude` CLI); refine-request (real Claude).
+- Crash reports (real GitHub); a real OpenBot; plugin commands (real `claude` CLI); refine-request (real Claude).
 - Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and Atril's free-text delivery into it (W640, W650); a card reading Sent within 4 s (W339); Esc pausing cleanly; a real question with previews, Escape closing its prompt; "Pick up where you left off." read as a new message; a lens review reading the request.
 - Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; "Publish to KEY"; «Split…»; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.

@@ -128,18 +128,18 @@ function Shell() {
   /** V26: the run a notice asked for; the screen reads it once. */
   const [autoRun, setAutoRun] = useState<{ id: string }>()
   /** V27: the bot a notice is about. */
-  const [botShown, setBotShown] = useState<{ id: string | null }>({ id: null })
+  const [botShown, setBotShown] = useState<{ id?: string }>({})
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
   const [bots, setBots] = useState<Bot[]>([])
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {
-    const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => setBots([]))
+    const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => undefined)
     load()
     return window.atril.bots.onChange(load)
   }, [])
   useEffect(() => {
     setAutoRun(undefined)
-    if (screen !== 'bots') setBotShown({ id: null })
+    setBotShown({})
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)
@@ -776,7 +776,6 @@ function Shell() {
               listed={beside}
               onShown={setBotOn}
               onTask={(text) => {
-                setNewIn(undefined)
                 setOwnSeed({ text })
                 setDialog('task')
               }}

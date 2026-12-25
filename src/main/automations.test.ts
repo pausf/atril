@@ -381,7 +381,7 @@ const ADA = { id: 'ada', name: 'Ada', ask: 'Mira por qué' }
 it('a bot is named with what it is asked', async () => {
   const { a, one } = set()
   const bad = [{ ...ADA, id: 1 }, { ...ADA, name: undefined }, { ...ADA, ask: ' ' }, { ...ADA, ask: 'x'.repeat(2001) }, { ...ADA, ask: 3 }].map((bot) => ({ ...repo, bot }))
-  for (const d of [...bad, { ...ask, bot: ADA }]) expect(await a.save(d)).toMatchObject({ field: 'bot' })
+  for (const d of [...bad, { ...ask, bot: ADA }]) expect(await a.save(d)).toEqual({ error: 'Di qué pedirle al bot, en 2000 caracteres como mucho.', field: 'bot' })
   // Naming one is not the yes: its switch is.
   await a.save({ ...repo, bot: { ...ADA, ask: ' Mira por qué ', more: 1 } })
   expect(await one()).toMatchObject({ on: false, bot: ADA })
@@ -393,6 +393,7 @@ it('a bot is named with what it is asked', async () => {
     return (await one()).on
   }
   expect([await after(ADA), await after({ ...ADA, name: 'Ada 2' }), await after({ ...ADA, ask: 'otra' }), await after({ ...ADA, id: 'otto' }), await after(undefined), await after(ADA)]).toEqual([true, true, false, false, true, false])
+  expect(await a.save({ ...repo, id, bot: { ...ADA, ask: 'x'.repeat(2000) } })).not.toHaveProperty('error')
 })
 
 it('a bot is woken only by news', async () => {
@@ -452,4 +453,16 @@ it('the window reaches each action', async () => {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
   }
+})
+
+it('what one told its bot is not taken as told by another', async () => {
+  const { a, s, woken } = set()
+  s.answer = async () => ({ found: ['CI'], unread: [] })
+  await a.save({ ...repo, bot: ADA })
+  await a.save({ ...repo, name: 'Otra', bot: ADA })
+  for (const { id } of (await a.get()).items) {
+    await a.run(id)
+    await settled(a)
+  }
+  expect(woken).toHaveLength(2)
 })

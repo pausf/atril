@@ -154,20 +154,21 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
     return undefined
   }
 
-  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId' | 'botId'> & { sent: string[] }> {
+  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId' | 'botId'> & { sent?: string[] }> {
     if (a.kind === 'ask') {
       const why = await refusal(a)
-      if (why) return { state: 'skipped', lines: [why], sent: [] }
+      if (why) return { state: 'skipped', lines: [why] }
       const r = await open(a, url)
-      return 'error' in r ? { state: 'failed', lines: [r.error], sent: [] } : { state: 'started', lines: [], workspaceId: r.id, sent: [] }
+      return 'error' in r ? { state: 'failed', lines: [r.error] } : { state: 'started', lines: [], workspaceId: r.id }
     }
     const { found, unread } = await check(a)
     const lines = [...found, ...unread.map((what) => t('I could not look at {what}.', { what }))]
     const state = found.length ? 'found' : unread.length ? 'failed' : 'fine'
+    if (!a.bot) return { state, lines }
     const sent = a.sent ?? []
     // What went away is news when it is back; what could not be looked at may still be there.
     const still = unread.length ? sent : sent.filter((l) => found.includes(l))
-    if (!a.bot || found.every((l) => sent.includes(l))) return { state, lines, sent: still }
+    if (found.every((l) => sent.includes(l))) return { state, lines, sent: still }
     const r = await wake(a.bot.id, a.bot.ask, found)
     // Not sent is not told: the next run tries again.
     if ('error' in r) return { state, lines: [...lines, t('I could not tell {name}: {why}', { name: a.bot.name, why: r.error })], sent: still }
@@ -184,14 +185,14 @@ export function createAutomations({ repos, check, wake, open, isOpen, week, tell
         s.items = s.items.map((i) => (i.id === a.id ? { ...i, since: at } : i))
         s.runs.unshift(mine)
       })
-      const { sent, ...end } = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)], sent: a.sent ?? [] }))
+      const { sent, ...end } = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)], sent: undefined }))
       const done = { ...mine, ...end, ms: now() - at }
       const news = await change((s) => {
         const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
         // One edited meanwhile may name another bot.
-        if (a.bot) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) ? { ...i, sent } : i))
+        if (sent) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) ? { ...i, sent } : i))
         return before?.state !== done.state || same(before.lines) !== same(done.lines)
       })
       if (news && (done.state === 'found' || done.state === 'failed')) tell(done)

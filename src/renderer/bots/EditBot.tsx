@@ -30,9 +30,9 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
       .catch(() => ({ error: t('OpenBot does not answer.') }))
       .then((r) => {
         // Read once, a later failure keeps what is typed.
-        if ('error' in r && read && 'text' in read) return setFailed({ ...r, rules: true })
+        if ('error' in r) return read && 'text' in read ? setFailed({ ...r, rules: true }) : setRead(r)
         setRead(r)
-        if ('text' in r) setText(r.text)
+        setText(r.text)
         setFailed(null)
       })
   useEffect(() => void load(), [])
@@ -69,7 +69,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
         <form onSubmit={(e) => void save(e)}>
           <div className="bot-icons" role="radiogroup" aria-label={t('Icon')}>
             {[undefined, ...BOT_ICONS].map((i) => (
-              <button key={i ?? ''} type="button" role="radio" aria-checked={icon === i} aria-label={i ? iconName(t)[i] : t('Its initial')} title={i ? iconName(t)[i] : t('Its initial')} onClick={() => setIcon(i)}>
+              <button key={String(i)} type="button" role="radio" aria-checked={icon === i} aria-label={i ? iconName(t)[i] : t('Its initial')} title={i ? iconName(t)[i] : t('Its initial')} onClick={() => setIcon(i)}>
                 {i ? <Icon name={i} size={18} /> : [...name.trim()][0]?.toUpperCase()}
               </button>
             ))}

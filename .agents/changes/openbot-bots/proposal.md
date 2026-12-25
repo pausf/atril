@@ -183,3 +183,10 @@ Cold work-reviewer, 25 Dec 2026; each fixed, red first.
 - nit: the limit of 10 s had no test. It has.
 - Found driving the app: writing to a bot took the window down (the effect returned a promise), the screen jumped to another bot after an answer, and the routine's form was unstyled and pushed the message box out of a small window. Fixed.
 - Open question: whether OpenBot says that a `choice` takes only one. Its document does not.
+
+### The sidebar, the icon and the profile (BT11 to BT14), read cold on 25 Dec; each fixed, red first
+
+- blocks · sometimes · sticks: when a look at OpenBot failed with the dialog open, it closed and what was typed was lost.
+- should-fix · rare · sticks: «Guardar» could close without having sent the instructions that were still on screen.
+- nit · sometimes · sticks: saving again sent once more what was already saved, over a change made meanwhile in OpenBot.
+- nit · rare · sticks: the name was compared with the last one seen, not with the one the dialog opened with, so an untouched name undid a rename.

@@ -26,12 +26,12 @@ interface Stored {
   talks: Record<string, Turn[]>
   /** What waited and was already told. */
   told: string[]
-  icons: Record<string, BotIcon>
+  icons: Record<string, BotIcon | undefined>
 }
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
 /** No address to call, or nobody there: nothing was sent. */
 class Away extends Error {
@@ -47,19 +47,21 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
+const nothing = (): Stored => ({ talks: {}, told: [], icons: {} })
+const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
 function questionOf(q: Obj): BotQuestion {
   const text = str(q['question']) ?? ''
   const written = q['id'] === 'choice' && !Array.isArray(q['options']) ? [...text.matchAll(/^- (.+?)(?: \(([^()]*)\))?$/gm)] : []
   const options = written.length ? written.map((m) => ({ label: m[1]!, ...(m[2] && { description: m[2] }) })) : list(q['options']).flatMap((o) => (str(o['label']) ? [{ label: str(o['label'])!, ...(str(o['description']) && { description: str(o['description'])! }) }] : []))
-  return { id: str(q['id']) ?? '', question: written.length ? text.replace(/^- .+$\n?/gm, '').trim() : text, ...(str(q['detail']) && { detail: str(q['detail'])! }), options, several: q['multiSelect'] === true || written.length > 0 }
+  return { id: str(q['id']) ?? '', question: written.length ? text.replace(/^- .+\n?/gm, '').trim() : text, ...(str(q['detail']) && { detail: str(q['detail'])! }), options, several: q['multiSelect'] === true || written.length > 0 }
 }
 /** BT5: every request that waits, with all it came with. */
 export function waitsOf(raw: unknown): BotWait[] {
   const r = obj(raw)
   const there = (id: string): BotWait => ({ id, kind: 'there', inOpenBot: true })
-  const shown = (v: unknown): string | undefined => str(v) ?? (v === null || v === undefined || v === '' ? undefined : JSON.stringify(v, null, 2))
+  const shown = (v: unknown): string | undefined => str(v) ?? (v === null || v === '' ? undefined : JSON.stringify(v, null, 2))
   return [
     ...list(r['prompts']).map((p): BotWait => {
       const questions = list(p['questions']).map(questionOf)
@@ -76,7 +78,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 export function scheduleOf(raw: unknown): BotSchedule | undefined {
   const s = obj(raw)
   const time = str(s['time'])
-  const whole = (v: unknown, most: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= most
+  const whole = (v: unknown, most: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= most
   if (s['kind'] === 'hourly' && whole(s['minute'], 59)) return { kind: 'hourly', minute: s['minute'] }
   if (!time || !TIME.test(time)) return undefined
   if (s['kind'] === 'daily' || s['kind'] === 'weekdays') return { kind: s['kind'], time }
@@ -98,18 +100,18 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   let watched = false
 
   const read = (): Promise<Stored> =>
-    (state ??= readFile(file(), 'utf8').then(
+    (state ??= readFile(file()).then(
       async (raw) => {
         try {
-          const s = JSON.parse(raw) as Partial<Stored>
-          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : [], icons: obj(s.icons) as Stored['icons'] }
+          const s = JSON.parse(String(raw)) as Partial<Stored>
+          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, icons: obj(s.icons) as Stored['icons'] }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
-          return { talks: {}, told: [], icons: {} }
+          return nothing()
         }
       },
       (err: NodeJS.ErrnoException) => {
-        if (err.code === 'ENOENT') return { talks: {}, told: [], icons: {} }
+        if (err.code === 'ENOENT') return nothing()
         throw err
       }
     ).catch((err: unknown) => {
@@ -153,7 +155,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     try {
       json = JSON.parse(text)
     } catch {
-      json = undefined
+      // Not JSON: its status says it.
     }
     if (!r.ok) throw new Refused(r.status, clean(str(obj(json)['error']) ?? `HTTP ${r.status}`))
     return json
@@ -174,22 +176,23 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   /** BT3: what became of each message that had not ended. */
   async function follow(): Promise<void> {
     // One that lets nobody in any more keeps its turns as they were: it may come back.
-    const open = Object.entries((await read()).talks).filter(([id]) => known(id)).flatMap(([id, turns]) => turns.filter((x) => !ENDED.includes(x.state)).map((turn) => ({ id, turn })))
+    const { talks } = await read()
+    const open = seen.flatMap(({ id, name }) => going(talks[id]).map((turn) => ({ bot: { id, name }, turn })))
     const news = await Promise.all(
-      open.map(async ({ id, turn }) => {
-        const d = await call(at(id, 'deliveries', turn.delivery)).then(obj, (err: unknown): Obj => {
+      open.map(async ({ bot, turn }) => {
+        const d = await call(at(bot.id, 'deliveries', turn.delivery)).then(obj, (err: unknown): Obj => {
           if (err instanceof Refused && err.status === 404) return { status: 'lost' }
           if (err instanceof Refused && err.status === 403) return {}
           throw err
         })
         const to = d['status'] === 'starting' ? 'running' : d['status']
-        return { id, turn, to: (to === 'queued' || to === 'running' || ENDED.includes(String(to)) ? to : turn.state) as BotTurnState, answer: str(d['answer']), error: str(d['error']) }
+        return { bot, turn, to: (to === 'queued' || to === 'running' || ENDED.includes(String(to)) ? to : turn.state) as BotTurnState, answer: str(d['answer']), error: str(d['error']) }
       })
     )
     const moved = news.filter((n) => n.to !== n.turn.state)
     if (moved.length === 0) return
     await change(() => moved.forEach((n) => Object.assign(n.turn, { state: n.to }, n.answer && { answer: n.answer }, n.error && { error: n.error })))
-    for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell({ id: n.id, name: seen.find((b) => b.id === n.id)?.name ?? n.id }, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
+    for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell(n.bot, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
   }
 
   /** BT4: one look at everything. */
@@ -265,7 +268,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       return { ok: true }
     } catch (err) {
       if (err instanceof Refused && err.status === 409) return { error: t('That no longer waits for an answer.') }
-      if (err instanceof Refused && err.status === 403 && (await agents().catch(() => [])).some((b) => b.id === id)) return { error: t('That one is only answered in OpenBot.'), inOpenBot: true }
+      if (err instanceof Refused && err.status === 403 && (await agents().then((all) => all.some((b) => b.id === id), () => false))) return { error: t('That one is only answered in OpenBot.'), inOpenBot: true }
       return said(err)
     } finally {
       await lookAgain()
@@ -276,7 +279,8 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   let last = -Infinity
   /** BT4: every 5 s while it matters, every minute otherwise. */
   const tick = async (): Promise<void> => {
-    const busy = watched || Object.entries((await read()).talks).some(([id, turns]) => known(id) && turns.some((x) => !ENDED.includes(x.state)))
+    const { talks } = await read()
+    const busy = watched || seen.some((b) => going(talks[b.id]).length > 0)
     if (now() - last < (busy ? LOOK_MS : REST_MS)) return
     last = now()
     await lookOnce()
@@ -318,7 +322,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       const d = obj(raw)
       const schedule = scheduleOf(d['schedule'])
       const [name, instruction] = [str(d['name'])?.trim(), str(d['instruction'])?.trim()]
-      if (!name || !instruction || !schedule || name.length > 80 || instruction.length > MOST) return { error: t('Give it a name, what to do and when.') }
+      if (!name || !instruction || !schedule || name.length > SHORT || instruction.length > MOST) return { error: t('Give it a name, what to do and when.') }
       return call(at(id, 'routines'), { name, instruction, schedule }).then(() => ({ ok: true as const }), said)
     },
     turnRoutine: async (botId: unknown, routineId: unknown, on: unknown): Promise<BotResult> => {
@@ -344,8 +348,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       if (!id) return gone()
       const one = BOT_ICONS.find((x) => x === icon)
       await change((s) => {
-        if (one) s.icons[id] = one
-        else delete s.icons[id]
+        s.icons[id] = one
       })
       return { ok: true }
     },

@@ -1976,6 +1976,7 @@ Check: src/main/bots.test.ts «what a check found goes as data, and its answer i
 Class: should-fix · sometimes · sticks
 A screen that picks by itself what to show picked again after each answer and took the person elsewhere. What was picked for them stays until they pick.
 Check: src/renderer/bots/bots.test.tsx «what a bot asks is answered»
+
 ## 2026-12-25 · question-box · 6→7
 Class: blocks · sometimes · sticks
 A comparator that changed what it showed on focus made Tab choose: going to «Elegir esta» passed over every option, and it sent the last one. Focus is a place, not a choice: only a press changes what will be sent.
@@ -2067,3 +2068,18 @@ Check: scripts/mutate.mjs
 Class: should-fix · always · self-heals
 The first mutation run came after everything else and left 380 survivors in one go, most of them on guards nobody needed. Run it as each box closes: a survivor on fresh code is a line to delete, on old code it is an afternoon.
 Check: scripts/mutate.mjs
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: blocks · sometimes · sticks
+A dialog lived inside the row of a list that is read again every few seconds, so one failed read closed it with what the person had typed. A form that is open lives above the data it came from.
+Check: src/renderer/bots/edit.test.tsx «what cannot be read or saved is said»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: should-fix · rare · sticks
+A save skipped the part it could not read and still said yes. A save that leaves something out says so, or does not close.
+Check: src/renderer/bots/edit.test.tsx «what cannot be read or saved is said»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: nit · sometimes · sticks
+What was sent was worked out against the newest data and not against what the person saw, so untouched fields undid somebody else's change. An edit is the difference with what the form opened with.
+Check: src/renderer/bots/edit.test.tsx «a bot gets its name»

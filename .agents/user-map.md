@@ -12,7 +12,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
-- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded). Its number is how many wait for you.
+- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (icon, name, title, description, instructions). Its number is how many wait for you. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
 

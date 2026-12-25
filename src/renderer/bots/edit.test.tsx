@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Bot } from '../../preload/api'
+import type { Bot, BotResult } from '../../preload/api'
 import { mockApi } from '../mockApi'
 import { EditBot } from './EditBot'
 
 afterEach(cleanup)
 
 const ada: Bot = { id: 'ada', name: 'Ada', waits: [], turns: [] }
-async function open(bot: Bot = ada, read: { text: string } | { error: string } = { text: 'Mira la CI.' }) {
+async function open(bot: Bot = ada, read: { text: string } | { error: string } | Error = { text: 'Mira la CI.' }) {
   mockApi()
   const b = vi.mocked(window.atril.bots)
-  b.instructions.mockResolvedValue(read)
+  if (read instanceof Error) b.instructions.mockRejectedValue(read)
+  else b.instructions.mockResolvedValue(read)
   const onClose = vi.fn()
   render(<EditBot bot={bot} onClose={onClose} />)
   const dialog = within(await screen.findByRole('dialog', { name: `Editar ${bot.name}` }))
@@ -27,6 +28,16 @@ it('a bot gets its icon', async () => {
   const on = (): (string | null)[] => icons.getAllByRole('radio', { checked: true }).map((e) => e.getAttribute('aria-label'))
   expect(icons.getAllByRole('radio').map((e) => e.getAttribute('aria-label'))).toEqual(['Su inicial', 'Robot', 'Lupa', 'Campana', 'Ramas', 'Llave', 'Candado', 'Libro', 'Terminal'])
   expect(on()).toEqual(['Ramas'])
+  expect(icons.getAllByRole('radio').map((e) => e.title)).toEqual(['Su inicial', 'Robot', 'Lupa', 'Campana', 'Ramas', 'Llave', 'Candado', 'Libro', 'Terminal'])
+  // The initial is of the name as it is written, if there is one.
+  const initial = icons.getByRole('radio', { name: 'Su inicial' })
+  const name = dialog.getByLabelText('Nombre')
+  await user.clear(name)
+  expect(initial.textContent).toBe('')
+  await user.type(name, ' vigía')
+  expect(initial.textContent).toBe('V')
+  await user.clear(name)
+  await user.type(name, 'Ada')
   await user.click(icons.getByRole('radio', { name: 'Lupa' }))
   expect(on()).toEqual(['Lupa'])
   expect(b.setIcon).not.toHaveBeenCalled()
@@ -80,6 +91,7 @@ it('its instructions are changed', async () => {
   await user.click(save)
   const alert = within(await dialog.findByRole('alert'))
   expect(alert.getByText('OpenBot ha dicho que no: cambió')).toBeTruthy()
+  expect(alert.getByText('x').tagName).toBe('CODE')
   expect(onClose).not.toHaveBeenCalled()
   await user.click(save)
   expect(b.instruct.mock.calls).toEqual([['ada', 'Mira la CI. Y avisa.', 'Mira la CI.'], ['ada', 'Mira la CI. Y avisa.', 'Mira la CI.']])
@@ -92,6 +104,8 @@ it('its instructions are changed', async () => {
   b.instructions.mockResolvedValue({ error: 'OpenBot no responde.' })
   await user.click(within(dialog.getByRole('alert')).getByRole('button', { name: 'Traer lo de OpenBot' }))
   await within(dialog.getByRole('alert')).findByText('OpenBot no responde.')
+  expect(within(dialog.getByRole('alert')).getByRole('button', { name: 'Traer lo de OpenBot' })).toBeTruthy()
+  expect(within(dialog.getByRole('alert')).queryByText('Ver detalle')).toBeNull()
   expect([rules.value, rules.disabled]).toEqual(['Mira la CI. Y avisa.', false])
   await user.click(save)
   expect([b.instruct.mock.calls.length, onClose.mock.calls.length]).toEqual([4, 0])
@@ -101,15 +115,20 @@ it('its instructions are changed', async () => {
   expect(dialog.queryByRole('alert')).toBeNull()
   b.instruct.mockResolvedValue({ ok: true })
   await user.type(rules, ' Vale.')
-  await user.click(save)
+  let done!: (r: BotResult) => void
+  b.instruct.mockReturnValueOnce(new Promise((r) => (done = r)))
+  expect(fireEvent.submit(document.querySelector('form')!)).toBe(false)
+  expect(save.disabled).toBe(true)
+  await act(async () => done({ ok: true }))
   expect(b.instruct).toHaveBeenLastCalledWith('ada', 'Lo nuevo. Vale.', 'Lo nuevo.')
   expect(onClose).toHaveBeenCalledTimes(1)
+  expect(dialog.queryByRole('alert')).toBeNull()
 })
 
 it('what cannot be read or saved is said', async () => {
   const { user, b, onClose, dialog, rules, save } = await open(ada, { error: 'OpenBot no responde.' })
   await dialog.findByText('OpenBot no responde.')
-  expect(rules.disabled).toBe(true)
+  expect([rules.disabled, rules.value]).toEqual([true, ''])
   // The rest is saved, one part after another; the first that fails stops there.
   await user.click(dialog.getByRole('radio', { name: 'Robot' }))
   await user.type(dialog.getByLabelText('Puesto'), 'x')
@@ -118,12 +137,16 @@ it('what cannot be read or saved is said', async () => {
   expect((await dialog.findByRole('alert')).textContent).toContain('No he podido guardar los cambios.')
   expect(within(dialog.getByRole('alert')).queryByRole('button', { name: 'Traer lo de OpenBot' })).toBeNull()
   expect([b.profile.mock.calls.length, save.disabled]).toEqual([0, false])
+  b.profile.mockResolvedValueOnce({ error: 'no' })
+  await user.click(save)
+  expect(await dialog.findByText('no')).toBeTruthy()
+  expect(onClose).not.toHaveBeenCalled()
   await user.click(save)
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-  expect([b.setIcon.mock.calls.length, b.profile.mock.calls.length, b.instruct.mock.calls.length]).toEqual([2, 1, 0])
+  expect([b.setIcon.mock.calls.length, b.profile.mock.calls.length, b.instruct.mock.calls.length]).toEqual([2, 2, 0])
   cleanup()
-  const cut = await open()
-  cut.b.instructions.mockRejectedValue(new Error('roto'))
+  const cut = await open(ada, new Error('roto'))
+  await cut.dialog.findByText('OpenBot no responde.')
   await cut.user.click(cut.dialog.getByRole('button', { name: 'Cancelar' }))
   expect(cut.onClose).toHaveBeenCalledTimes(1)
 })

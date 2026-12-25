@@ -403,6 +403,10 @@ describe('agent notices', () => {
     expect(typeOf('bot')).toBe('bot')
     expect(present(n!)).toEqual({ title: 'Ada', body: '¿Cuál?' })
     expect(clickTarget(n!)).toEqual({ kind: 'bot', id: 'b1' })
+    expect(clickTarget({ ...n!, vars: undefined } as typeof n & object)).toEqual({ kind: 'bot', id: '' })
+    expect(present({ ...n!, detail: undefined } as typeof n & object)).toEqual({ title: 'Ada', body: '' })
+    expect(NOTIFY_DEFAULTS.bot).toBe('mac')
+    expect(example('bot')).toMatchObject({ id: 'test', kind: 'bot', title: 'Ada', detail: 'Te pide permiso: pnpm install' })
   })
 
   it('answered questions stop counting as unread', async () => {

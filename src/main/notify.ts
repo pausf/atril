@@ -101,7 +101,7 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
       return { title: work, ...sub, body: more.length ? t('{text} and {n} more', { text: first, n: more.length }) : first }
     }
     case 'bot':
-      return { title: n.title, body: n.detail ?? '' }
+      return { title: n.title, body: str(n.detail) }
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }

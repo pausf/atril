@@ -212,4 +212,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
 - src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
 - src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
-- src/main/avisos.ts | StringLiteral | "" — the routes of `quota` and `auto`, read once as the module loads, before the mutant is on; «a notice of what an automation found» in avisos.test.ts goes red with either changed by hand
+- src/main/avisos.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
+- src/main/bots.ts | ObjectLiteral | {} — the `cause` of an error whose words are all that is ever read; an equivalent mutant
+- src/main/bots.ts | ArrayDeclaration | ["Stryker was here"] — the bots seen after a look that failed: a string has no `id`, so nobody is found, the same as `[]`; an equivalent mutant
+- src/main/automations.ts | ArrayDeclaration | ["Stryker was here"] — what was told before the first run: a line no check ever says, dropped the same way; an equivalent mutant
+- src/renderer/bots/Bots.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/bots/EditBot.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/bots/Routines.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/automations/AutomationDialog.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/automations/AutomationDialog.tsx | StringLiteral | "Stryker was here!" — the bot of one that names none: no bot has that id either, and the list shows its first line; an equivalent mutant

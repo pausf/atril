@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { permissionKind } from '../preload/standing'
 import { t } from './lang'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { startFake, type Fake } from '../../test/fake-openbot.mjs'
 import type { Bot, Bots } from '../preload/api'
-import { createBots, openOpenBot, scheduleOf, serveBots, waitsOf } from './bots'
+import { createBots, openOpenBot, scheduleOf, serveBots, startBots, waitsOf } from './bots'
 import { cleanTmp, tmp } from './test-helpers'
 
 let home: string
@@ -22,6 +22,8 @@ beforeEach(() => {
 afterEach(async () => {
   await Promise.all(fakes.map((f) => f.stop()))
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
   cleanTmp()
 })
 const openbot = async (fail?: Parameters<typeof startFake>[0]['fail']): Promise<Fake> => {
@@ -35,6 +37,9 @@ const set = (now: () => number = Date.now) => {
   return { b: createBots({ tell, changed, now }), tell, changed }
 }
 const bots = (r: Bots): Bot[] => (r.state === 'ok' ? r.bots : [])
+/** One answer that OpenBot's stand-in would never give. */
+const once = (body: string, status = 200): void => void vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(body, { status }))
+const GONE = { error: 'Ese bot ya no deja entrar a Atril.' }
 const asked = (f: Fake, end: string): number => f.seen.filter((s) => s.url.endsWith(end)).length
 
 it('the bots are read or the reason is said', async () => {
@@ -51,13 +56,27 @@ it('the bots are read or the reason is said', async () => {
   expect(await b.get()).toEqual({ state: 'ok', bots: [{ id: 'agent-ada', name: 'Ada', waits: [], turns: [] }, { id: 'agent-otto', name: 'Otto', waits: [], turns: [] }] })
   await b.look()
   expect(changed).toHaveBeenCalledTimes(1)
+  // What was seen is what is said: asking again looks no more.
+  const looks = asked(f, '/v1/agents')
+  await b.get()
+  expect(asked(f, '/v1/agents')).toBe(looks)
   status = 500
   await b.look()
   expect(await b.get()).toMatchObject({ state: 'error', detail: 'no •••' })
+  once('<html>', 502)
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'error', detail: 'HTTP 502' })
   status = undefined
+  // One with no name goes by its id; one with no id is nobody.
+  f.agents.push({ ...f.agents[1]!, id: 'agent-x', name: '' }, { ...f.agents[1]!, id: '' })
+  await b.look()
+  expect(bots(await b.get()).map((x) => x.name)).toEqual(['Ada', 'Otto', 'agent-x'])
   f.agents.length = 0
   await b.look()
   expect(await b.get()).toEqual({ state: 'off' })
+  const none = asked(f, '/v1/agents')
+  await b.get()
+  expect(asked(f, '/v1/agents')).toBe(none)
   // Its files are there, and nobody answers.
   await f.stop()
   fakes = []
@@ -67,7 +86,7 @@ it('the bots are read or the reason is said', async () => {
   await b.look()
   expect(await b.get()).toEqual({ state: 'off' })
   // Only this Mac's.
-  for (const url of ['http://example.com', 'https://127.0.0.1:1', 'http://127.0.0.1:1@example.com', 'http://127.0.0.1:1/x']) {
+  for (const url of ['http://example.com', 'https://127.0.0.1:1', 'http://127.0.0.1:1@example.com', 'http://127.0.0.1:1/x', 'x http://127.0.0.1:1']) {
     writeFileSync(join(dir(), 'url'), url)
     await b.look()
     expect(await b.get()).toMatchObject({ state: 'error', detail: 'OpenBot da una dirección que no es de este Mac.' })
@@ -87,9 +106,12 @@ it('the token stays in main', async () => {
 it('a message is followed to its answer', async () => {
   let cuts = 1
   const f = await openbot((url) => (url.endsWith('/messages') && cuts-- > 0 ? 'cut' : undefined))
-  const { b, tell } = set()
+  const { b, tell, changed } = set()
   await b.look()
-  for (const bad of ['', '  ', 7, 'x'.repeat(100_001)]) expect(await b.send('agent-ada', bad)).toHaveProperty('error')
+  const looks = asked(f, '/v1/agents')
+  for (const bad of ['', '  ', 7, 'x'.repeat(100_001)]) expect(await b.send('agent-ada', bad)).toEqual({ error: 'Escribe algo, en 100000 caracteres como mucho.' })
+  // One already seen is not looked for.
+  expect(asked(f, '/v1/agents')).toBe(looks)
   expect(await b.send('nadie', 'hola')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
   expect(asked(f, '/messages')).toBe(0)
   // The line falls: once more, with the same key.
@@ -99,6 +121,12 @@ it('a message is followed to its answer', async () => {
   const turn = async () => bots(await b.get())[0]!.turns.at(-1)!
   expect(await turn()).toMatchObject({ by: 'me', text: 'hola', state: 'queued' })
   expect(await turn()).not.toHaveProperty('delivery')
+  // For nobody else on this Mac; and nothing is written while nothing moves.
+  expect(statSync(join(home, 'bots.json')).mode & 0o777).toBe(0o600)
+  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ told: [], icons: {} })
+  changed.mockClear()
+  await b.look()
+  expect(changed).not.toHaveBeenCalled()
   const one = [...f.deliveries.values()][0]!
   one.status = 'starting'
   await b.look()
@@ -143,7 +171,7 @@ it('a message is followed to its answer', async () => {
 })
 
 it('a no of OpenBot is said in words', async () => {
-  let status = 429
+  let status: number | 'cut' = 429
   await openbot((url) => (url.endsWith('/messages') ? status : undefined))
   const { b } = set()
   await b.look()
@@ -152,6 +180,14 @@ it('a no of OpenBot is said in words', async () => {
   expect(await b.send('agent-ada', 'x')).toMatchObject({ error: 'Ese bot ya no deja entrar a Atril.' })
   status = 409
   expect(await b.send('agent-ada', 'x')).toMatchObject({ error: 'OpenBot ha dicho que no: no •••' })
+  status = 'cut'
+  expect(await b.send('agent-ada', 'x')).toEqual({ error: 'OpenBot no responde.', detail: 'other side closed' })
+  // It took it and gave no number to follow it by.
+  once('{}')
+  expect(await b.send('agent-ada', 'x')).toEqual({ error: 'OpenBot no responde.', detail: '{}' })
+  // The longest there can be is not too long.
+  status = 409
+  expect(await b.send('agent-ada', 'x'.repeat(100_000))).toMatchObject({ error: 'OpenBot ha dicho que no: no •••' })
   await fakes.pop()!.stop()
   const closed = { error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' }
   expect(await b.send('agent-ada', 'x')).toEqual(closed)
@@ -176,6 +212,7 @@ it('one that lets nobody in any more leaves the others', async () => {
   const [ada] = f.agents.splice(0, 1)
   await b.look()
   expect(bots(await b.get()).map((x) => x.name)).toEqual(['Otto'])
+  expect(f.seen.some((s) => s.url.startsWith('/v1/agents/agent-ada/deliveries'))).toBe(false)
   expect(await b.send('agent-otto', 'hola')).toEqual({ ok: true })
   // Refused in the middle of a look, too; and what it was doing is there when it comes back.
   f.agents.unshift(ada!)
@@ -194,7 +231,7 @@ it('one that does not answer is not waited for', async () => {
   const { b } = set()
   const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new Error('late')))
   await b.look()
-  expect([limit.mock.calls[0], (await b.get()).state]).toEqual([[10_000], 'error'])
+  expect([limit.mock.calls[0], await b.get()]).toEqual([[10_000], { state: 'error', detail: 'late' }])
   limit.mockRestore()
 })
 
@@ -214,14 +251,29 @@ it('what waits for the person is asked for', async () => {
     return asked(f, 'agent-ada/pending') - from
   }
   expect(await looks(120_000)).toBe(2)
+  // Coming to look looks at once; going away does not.
+  let before = asked(f, '/v1/agents')
   b.watch(true)
+  await vi.waitFor(() => expect(asked(f, '/v1/agents')).toBe(before + 1))
   await b.look()
   expect(await looks(60_000)).toBeGreaterThanOrEqual(11)
+  before = asked(f, '/v1/agents')
   b.watch(false)
+  await b.routines('agent-ada')
+  await b.routines('agent-ada')
+  expect(asked(f, '/v1/agents')).toBe(before)
   await looks(60_000)
   expect(await looks(120_000)).toBe(2)
   // Something sent that has not ended counts as looking.
   await b.send('agent-ada', 'hola')
+  expect(await looks(60_000)).toBe(12)
+  // Also with others that ended; not when all have.
+  const [first] = [...f.deliveries.values()]
+  first!.status = 'completed'
+  await b.look()
+  await looks(60_000)
+  expect(await looks(120_000)).toBe(2)
+  await b.send('agent-ada', 'otra')
   expect(await looks(60_000)).toBe(12)
 
   f.pending.get('agent-ada')!.prompts.push(ASK)
@@ -246,24 +298,29 @@ it('every request is shown whole', () => {
   expect(waitsOf(null)).toEqual([])
   expect(
     waitsOf({
-      prompts: [ASK, { requestId: 's', requiresOpenBot: true, questions: [] }, { requestId: 'c', questions: [{ id: 'choice', question: 'Días:\n- Lunes (pronto)\n- Viernes', options: null }] }, { requestId: 't', questions: [{ id: 'q', question: 'Di', detail: 'más', options: null, multiSelect: true }] }],
-      approvals: [ALLOW, { requestId: 'a2', kind: 'file-change', grantRoot: '/y' }],
+      prompts: [ASK, { requestId: 's', requiresOpenBot: true, questions: ASK.questions }, { requestId: 'z', questions: [] }, { requestId: 'c', questions: [{ id: 'choice', question: 'Días - cuáles:\n- Lunes (pronto)\n- Viernes', options: null }] }, { requestId: 'd', questions: [{ id: 'choice', question: 'Di\n- uno', detail: '', options: [{ label: 'Sí' }, { label: '' }, {}] }, { id: 'q', question: 'Di\n- uno', options: null }, {}] }, { requestId: 't', questions: [{ id: 'q', question: 'Di', detail: 'más', options: null, multiSelect: true }] }],
+      approvals: [ALLOW, { requestId: 'a2', kind: 'file-change', grantRoot: '/y', reason: '' }, { requestId: 'a3' }],
       browserTakeovers: [{ requestId: 'b1' }]
     })
   ).toEqual([
     { id: 'p1', kind: 'ask', questions: [{ id: 'build', question: '¿Cuál?', options: [{ label: 'Debug', description: 'lenta' }, { label: 'Release' }], several: false }] },
     { id: 's', kind: 'there', inOpenBot: true },
-    { id: 'c', kind: 'ask', questions: [{ id: 'choice', question: 'Días:', options: [{ label: 'Lunes', description: 'pronto' }, { label: 'Viernes' }], several: true }] },
+    { id: 'z', kind: 'there', inOpenBot: true },
+    { id: 'c', kind: 'ask', questions: [{ id: 'choice', question: 'Días - cuáles:', options: [{ label: 'Lunes', description: 'pronto' }, { label: 'Viernes' }], several: true }] },
+    // Only a choice that comes with no options has them in its words.
+    { id: 'd', kind: 'ask', questions: [{ id: 'choice', question: 'Di\n- uno', options: [{ label: 'Sí' }], several: false }, { id: 'q', question: 'Di\n- uno', options: [], several: false }, { id: '', question: '', options: [], several: false }] },
     { id: 't', kind: 'ask', questions: [{ id: 'q', question: 'Di', detail: 'más', options: [], several: true }] },
     { id: 'a1', kind: 'allow', what: 'command', command: 'rm -rf dist', cwd: '/x', reason: 'limpiar', permissions: '{\n  "net": true\n}' },
     { id: 'a2', kind: 'allow', what: 'file-change', writes: '/y' },
+    { id: 'a3', kind: 'allow', what: '' },
     { id: 'b1', kind: 'there', inOpenBot: true }
   ])
 })
 
 it('an answer reaches the right request', async () => {
   let status: number | undefined
-  const f = await openbot((url) => (/answer|respond/.test(url) ? status : undefined))
+  let blind = false
+  const f = await openbot((url) => (blind && url === '/v1/agents' ? 500 : /answer|respond/.test(url) ? status : undefined))
   f.pending.get('agent-ada')!.prompts.push(ASK)
   f.pending.get('agent-ada')!.approvals.push(ALLOW)
   const { b } = set()
@@ -271,12 +328,20 @@ it('an answer reaches the right request', async () => {
   const waits = async (): Promise<string[]> => bots(await b.get())[0]!.waits.map((w) => w.id)
   status = 403
   expect(await b.allow('agent-ada', 'a1', true)).toEqual({ error: 'Esa solo se contesta en OpenBot.', inOpenBot: true })
+  status = 500
+  expect(await b.allow('agent-ada', 'a1', true)).toEqual({ error: 'OpenBot ha dicho que no: no •••', detail: 'no •••' })
+  // Refused, and there is no knowing whether the bot is still there.
+  status = 403
+  blind = true
+  expect(await b.allow('agent-ada', 'a1', true)).toEqual({ ...GONE, detail: 'no •••' })
+  blind = false
+  await b.look()
   status = undefined
   expect(await b.answer('agent-ada', 'p1', { build: ['Debug'], x: 3 })).toEqual({ ok: true })
   expect(f.seen.find((s) => s.url.endsWith('/prompts/p1/answer'))!.body).toEqual({ answers: { build: ['Debug'], x: [] } })
   expect(await waits()).toEqual(['a1'])
   expect(await b.allow('agent-ada', 'a1', 'yes')).toEqual({ ok: true })
-  expect(f.seen.filter((s) => s.url.endsWith('/approvals/a1/respond')).map((s) => s.body)).toEqual([{ decision: 'accept' }, { decision: 'decline' }])
+  expect(f.seen.filter((s) => s.url.endsWith('/approvals/a1/respond')).map((s) => s.body['decision'])).toEqual(['accept', 'accept', 'accept', 'decline'])
   expect(await b.allow('agent-ada', 'a1', true)).toEqual({ error: 'Eso ya no espera respuesta.' })
   expect(await waits()).toEqual([])
   expect(await b.allow('nadie', 'a1', true)).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
@@ -303,16 +368,38 @@ it('a routine is never run twice', async () => {
   no = undefined
   f.agents[0]!.routines[0]!.skip = 'usage limit'
   expect(await b.runRoutine('agent-ada', 'r-dep', 'Dependencias')).toEqual({ error: 'OpenBot no la ha lanzado: usage limit' })
+  once('{"status":"cancelled"}')
+  expect(await b.runRoutine('agent-ada', 'r-dep', 'Dependencias')).toEqual({ error: 'OpenBot no la ha lanzado: no dice por qué' })
+  // Launched, with nothing to follow it by.
+  once('{}')
+  expect(await b.runRoutine('agent-ada', 'r-dep', 'Dependencias')).toEqual({ ok: true })
+  expect(await b.runRoutine('agent-ada', 'zz', 'Otra')).toEqual({ ...GONE, detail: 'routine not found' })
   expect(bots(await b.get())[0]!.turns).toHaveLength(1)
   expect(await b.turnRoutine('agent-ada', 'r-dep', false)).toEqual({ ok: true })
   expect(f.agents[0]!.routines[0]!.active).toBe(false)
+  expect(await b.turnRoutine('agent-ada', 'r-dep', true)).toEqual({ ok: true })
+  expect(f.agents[0]!.routines[0]!.active).toBe(true)
   expect(await b.turnRoutine('agent-ada', 'zz', true)).toHaveProperty('error')
 
   const draft = { name: ' Cada hora ', instruction: 'Mira', schedule: { kind: 'hourly', minute: 5 } }
-  for (const bad of [null, { ...draft, name: ' ' }, { ...draft, name: 'x'.repeat(81) }, { ...draft, instruction: '' }, { ...draft, schedule: { kind: 'once' } }]) expect(await b.addRoutine('agent-otto', bad)).toEqual({ error: 'Ponle un nombre, qué hacer y cuándo.' })
-  expect(await b.addRoutine('agent-otto', draft)).toEqual({ ok: true })
+  for (const bad of [null, { ...draft, name: ' ' }, { ...draft, name: 'x'.repeat(81) }, { ...draft, instruction: ' ' }, { ...draft, instruction: 'x'.repeat(100_001) }, { ...draft, schedule: { kind: 'once' } }]) expect(await b.addRoutine('agent-otto', bad)).toEqual({ error: 'Ponle un nombre, qué hacer y cuándo.' })
+  expect(await b.addRoutine('agent-otto', { ...draft, name: 'x'.repeat(80), instruction: 'x'.repeat(100_000) })).toEqual({ ok: true })
+  expect(await b.addRoutine('agent-otto', { ...draft, instruction: ' Mira ' })).toEqual({ ok: true })
   expect(f.seen.at(-1)).toMatchObject({ url: '/v1/agents/agent-otto/routines', body: { name: 'Cada hora', instruction: 'Mira', schedule: { kind: 'hourly', minute: 5 } } })
   for (const r of [await b.routines('nadie'), await b.addRoutine('nadie', draft), await b.turnRoutine('nadie', 'x', true), await b.runRoutine('nadie', 'x', 'x')]) expect(r).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  // One that OpenBot tells by halves.
+  once(JSON.stringify([{ id: 'r' }, { name: 'nadie' }]))
+  expect(await b.routines('agent-otto')).toEqual([{ id: 'r', name: '', instruction: '', active: false }])
+  const good = [{ kind: 'hourly', minute: 0 }, { kind: 'hourly', minute: 59 }, { kind: 'weekly', weekday: 0, time: '09:00' }, { kind: 'weekly', weekday: 6, time: '09:00' }]
+  expect(good.map(scheduleOf)).toEqual(good)
+  // What another kind says of itself is not read as this one's.
+  expect(scheduleOf({ kind: 'daily', minute: 5, weekday: 1, time: '09:00' })).toEqual({ kind: 'daily', time: '09:00' })
+  expect([-1, 1.5, '5', null].flatMap((n) => [{ kind: 'hourly', minute: n }, { kind: 'weekly', weekday: n, time: '09:00' }]).map(scheduleOf)).toEqual(Array.from({ length: 8 }))
+  expect(scheduleOf({ kind: 'monthly', weekday: 1, time: '09:00' })).toBeUndefined()
+  await f.stop()
+  fakes = []
+  const closed = { error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' }
+  expect([await b.runRoutine('agent-ada', 'r-dep', 'x'), await b.routines('agent-ada')]).toEqual([closed, closed])
   expect([{ kind: 'daily', time: '23:59' }, { kind: 'daily', time: '24:00' }, { kind: 'daily' }, { kind: 'hourly', minute: 60 }, { kind: 'weekly', weekday: 7, time: '09:00' }, { kind: 'monthly', day: 1, time: '09:00' }].map(scheduleOf)).toEqual([{ kind: 'daily', time: '23:59' }, undefined, undefined, undefined, undefined, undefined])
 })
 
@@ -349,7 +436,7 @@ it('OpenBot is opened, or its page', async () => {
 })
 
 it('the window reaches each thing by its channel', async () => {
-  await openbot()
+  const f = await openbot()
   const { b } = set()
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const add = (name: string, fn: (...a: unknown[]) => unknown): void => void on.set(name.replace('atril:bots:', ''), fn)
@@ -369,7 +456,9 @@ it('the window reaches each thing by its channel', async () => {
   expect(await go('instruct', 'agent-otto', 'uno', '')).toEqual({ ok: true })
   expect(await go('instructions', 'agent-otto')).toEqual({ text: 'uno' })
   expect(await go('open')).toEqual({ error: 'x' })
+  const before = asked(f, '/v1/agents')
   go('watch', true)
+  await vi.waitFor(() => expect(asked(f, '/v1/agents')).toBe(before + 1))
 })
 
 it('the icon of a bot is kept', async () => {
@@ -403,6 +492,7 @@ it('a bot is renamed', async () => {
   for (const none of [undefined, { title: ' ', description: '' }]) expect(await b.profile('agent-ada', none)).toEqual({ ok: true })
   expect(sent()).toEqual([])
   expect(await b.profile('agent-ada', { name: 'x'.repeat(80), title: 'x'.repeat(80), description: 'x'.repeat(2000) })).toEqual({ ok: true })
+  expect(sent().at(-1)).toEqual({ name: 'x'.repeat(80), title: 'x'.repeat(80), description: 'x'.repeat(2000) })
   expect(await b.profile('agent-ada', { name: ' Vigía ', title: '', description: '' })).toEqual({ ok: true })
   expect(sent().at(-1)).toEqual({ name: 'Vigía' })
   expect(bots(await b.get())[0]!.name).toBe('Vigía')
@@ -425,6 +515,7 @@ it('the instructions are not written over another change', async () => {
   const { text } = read as { text: string }
   expect(await b.instruct('agent-ada', 'x'.repeat(32_001), text)).toEqual({ error: 'Las instrucciones pasan de 32000 caracteres.' })
   expect(await b.instruct('agent-ada', 7, text)).toHaveProperty('error')
+  expect(await b.instruct('agent-ada', 'x', 7)).toHaveProperty('error')
   expect(asked(f, '/instructions')).toBe(2)
   expect(await b.instruct('agent-ada', 'x'.repeat(32_000), text)).toEqual({ ok: true })
   expect(await b.instruct('agent-ada', 'encima', text)).toMatchObject({ error: 'OpenBot ha dicho que no: The file changed after you read it.' })
@@ -432,4 +523,53 @@ it('the instructions are not written over another change', async () => {
   await f.stop()
   fakes = []
   expect(await b.instructions('agent-ada')).toEqual({ error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' })
+})
+
+it('what became of a message that cannot be asked is not made up', async () => {
+  let status: number | undefined
+  await openbot((url) => (url.includes('/deliveries/') ? status : undefined))
+  const { b } = set()
+  await b.look()
+  await b.send('agent-ada', 'hola')
+  status = 500
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'error', detail: 'no •••' })
+  status = undefined
+  await b.look()
+  expect(bots(await b.get())[0]!.turns).toMatchObject([{ state: 'queued' }])
+})
+
+it('a file that cannot be read is said, and read again', async () => {
+  const f = await openbot()
+  const path = join(home, 'bots.json')
+  mkdirSync(path)
+  const { b, tell } = set()
+  await b.look()
+  expect(await b.get()).toMatchObject({ state: 'error', detail: expect.stringContaining('EISDIR') })
+  rmSync(path, { recursive: true })
+  // One from another day, with less in it.
+  writeFileSync(path, '{"told":3}')
+  f.pending.get('agent-ada')!.prompts.push(ASK)
+  await b.look()
+  expect(await b.get()).toMatchObject({ state: 'ok' })
+  expect(tell).toHaveBeenCalledTimes(1)
+})
+
+it('Atril looks by itself while it is open, except for a photograph', async () => {
+  const f = await openbot()
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const on = new Map<string, (...a: unknown[]) => unknown>()
+  const ipc = { handle: (n: string, fn: () => unknown) => void on.set(n, fn), on: () => undefined } as never
+  const push = vi.fn()
+  const run = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))
+  const start = (still: boolean) => startBots(ipc, { run, browse: async () => undefined, tell: () => undefined, push, still })
+  start(true)
+  vi.advanceTimersByTime(3000)
+  const b = start(false)
+  expect([vi.getTimerCount(), await on.get('atril:bots:open')!(), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
+  vi.advanceTimersByTime(1000)
+  await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(1))
+  expect(asked(f, '/v1/agents')).toBe(1)
+  b.stop()
+  expect(vi.getTimerCount()).toBe(0)
 })

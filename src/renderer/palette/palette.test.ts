@@ -182,6 +182,9 @@ describe('command palette', () => {
     await run('automatizaciones')
     expect(rail(/Automatizaciones/).getAttribute('aria-current')).toBe('page')
 
+    await run('bots')
+    expect(rail(/Bots/).getAttribute('aria-current')).toBe('page')
+
     // A workspace is selected on Trabajo.
     await run('feat festivos')
     expect(rail(/Trabajo/).getAttribute('aria-current')).toBe('page')

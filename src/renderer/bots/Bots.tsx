@@ -12,7 +12,7 @@ import { Routines } from './Routines'
 import { Wait } from './Wait'
 
 /** `shown`: V27, the bot a notice or its row in the sidebar is about; a new object each time. `listed`: BT11, the sidebar is beside it. */
-export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string | null }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
+export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
   const t = useT()
   const [data, setData] = useState<Data | null>(null)
   const [picked, setPicked] = useState(shown.id)
@@ -47,8 +47,8 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
     setPicked(bot.id)
     onShown(bot.id)
   }, [bot?.id])
-  const count = (bot?.turns.length ?? 0) + (bot?.waits.length ?? 0)
-  useEffect(() => void end.current?.scrollIntoView?.({ block: 'end' }), [bot?.id, count])
+  const count = bot ? bot.turns.length + bot.waits.length : 0
+  useEffect(() => void end.current?.scrollIntoView({ block: 'end' }), [bot?.id, count])
 
   /** Whether it went well; otherwise it says what happened. */
   const go = async (call: Promise<BotResult>): Promise<boolean> => {
@@ -56,7 +56,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string |
     setFailed('error' in r ? r : null)
     return !('error' in r)
   }
-  const text = bot ? (drafts[bot.id] ?? '') : ''
+  const text = (bot && drafts[bot.id]) ?? ''
   const send = async (): Promise<void> => {
     if (!bot || sending || text.trim() === '') return
     setSending(true)

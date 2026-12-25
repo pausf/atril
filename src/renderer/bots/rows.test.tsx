@@ -15,7 +15,7 @@ afterEach(() => {
 const bot = (name: string, more: Partial<Bot> = {}): Bot => ({ id: name.toLowerCase(), name, waits: [], turns: [], ...more })
 async function open(data: Bots, wide = true) {
   mockSystemTheme(false, wide)
-  mockApi({ workspaces: [workspace('w1', 'shop')] })
+  mockApi({ workspaces: [workspace('w1', 'shop')], avisos: [{ id: 'n', kind: 'bot', title: 'Ada', detail: 'Te pide permiso: ls', at: Date.now(), read: false, vars: { bot: 'ada' } }] })
   const b = vi.mocked(window.atril.bots)
   b.get.mockResolvedValue(data)
   render(<App />)
@@ -38,6 +38,10 @@ it('the bots are in the sidebar', async () => {
   // Under what scrolls, over the foot.
   expect([side()!.previousElementSibling!.className, side()!.nextElementSibling!.className]).toEqual(['side-scroll', 'side-foot'])
   expect(within(side()!).getAllByRole('button').map((e) => e.textContent)).toEqual(['Ada', 'OOttoTe necesita', 'VVeraTrabajando…'])
+  expect(within(side()!).getByRole('heading', { name: 'Bots' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Tus bots' })).toBe(side())
+  const face = (name: string): HTMLElement => row(name).querySelector<HTMLElement>('.bot-face')!
+  expect([face('Ada').style.width, face('Ada').style.height, face('Ada').querySelector('svg')!.getAttribute('width')]).toEqual(['22px', '22px', '14'])
   expect([row('Ada').querySelector('svg') !== null, row('Otto').querySelector('svg')]).toEqual([true, null])
   expect(within(side()!).getAllByRole('button').map((e) => e.getAttribute('aria-current'))).toEqual([null, null, null])
   // From any screen, to that bot.
@@ -49,6 +53,7 @@ it('the bots are in the sidebar', async () => {
   expect([row('Vera').getAttribute('aria-current'), row('Ada').getAttribute('aria-current')]).toEqual([null, 'true'])
   // The sidebar is beside it: the screen does not say the list again, and says whose the conversation is.
   expect(screen.queryByRole('navigation', { name: 'Tus bots' })).toBeNull()
+  expect(document.querySelector('.bots-in')!.className).toBe('bots-in listed')
   expect(within(talk).getByRole('heading', { name: 'Ada' })).toBeTruthy()
   expect(within(talk).getByRole('button', { name: 'Editar' })).toBeTruthy()
   // What is being typed outlives a look at OpenBot that fails.
@@ -70,9 +75,21 @@ it('the bots are in the sidebar', async () => {
 })
 
 it('with no room for the sidebar the list is in the screen', async () => {
-  const { user } = await open({ state: 'ok', bots: [bot('Ada'), bot('Otto')] }, false)
+  const { user, set } = await open({ state: 'ok', bots: [bot('Ada'), bot('Otto')] }, false)
   await user.click(screen.getByRole('button', { name: /^Bots/ }))
   const list = within(await screen.findByRole('navigation', { name: 'Tus bots' }))
   await user.click(list.getByRole('button', { name: /Otto/ }))
   expect(await screen.findByRole('region', { name: 'Otto' })).toBeTruthy()
+  expect(document.querySelector('.bots-in')!.className).toBe('bots-in')
+  await set({ state: 'ok', bots: [bot('Ada'), bot('Otto', { turns: [{ id: 't', at: 0, by: 'me', text: 'x', state: 'queued' }] }), bot('Vera', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] })] })
+  expect(list.getAllByRole('button').map((e) => [e.textContent, e.getAttribute('aria-current'), e.querySelector('small')!.className])).toEqual([['AAdaLibre', null, ''], ['OOttoTrabajando…', 'true', ''], ['VVeraTe necesita', null, 'waits']])
+})
+
+it('a notice of a bot is in the list and leads to it', async () => {
+  const { user } = await open({ state: 'ok', bots: [bot('Otto', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] }), bot('Ada')] })
+  await user.click(screen.getByRole('button', { name: /^Avisos/ }))
+  const line = within(await screen.findByRole('list', { name: 'Avisos' })).getByRole('button', { name: /Ada/ })
+  expect([line.textContent!.startsWith('Bot'), line.textContent!.includes('Te pide permiso: ls')]).toEqual([true, true])
+  await user.click(line)
+  expect(await screen.findByRole('region', { name: 'Ada' })).toBeTruthy()
 })
