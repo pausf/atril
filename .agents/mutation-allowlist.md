@@ -135,3 +135,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/qa/QaRun.tsx | ConditionalExpression | true — nothing is at `null` in the list the large capture is looked for in; an equivalent mutant
 - src/renderer/qa/useReports.ts | ConditionalExpression | false — an answer that comes after leaving is stored where nobody looks, and one equal to the last draws the same; equivalent mutants
 - src/renderer/qa/useReports.ts | ConditionalExpression | true — with nothing waiting there is nothing to settle; an equivalent mutant
+- src/main/cost.ts | ArrowFunction | () => undefined — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, spend.test.ts «each message counts in its own day by what it was» or «today and the week add up the open works and the closed ones» goes red
+- src/main/prices.ts | StringLiteral | "" — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, cost.test.ts «usage is totalled once per message and priced by model» goes red
+- src/main/prices.ts | ObjectLiteral | {} — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, cost.test.ts «usage is totalled once per message and priced by model» goes red
+- src/main/history.ts | ObjectLiteral | {} — the closing only asks for sums, and nothing asked that way is told to a window; `emit` is there for the type
