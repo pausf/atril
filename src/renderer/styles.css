@@ -2603,6 +2603,7 @@ button.auto-last:hover {
   font-size: 12.5px;
   color: var(--sub);
 }
+.bot-routines form :is(input, textarea, select),
 .auto-dlg :is(input, textarea, select) {
   width: 100%;
   font: inherit;
@@ -2621,11 +2622,13 @@ button.auto-last:hover {
   font-size: 12.5px;
   color: var(--sub);
 }
+.bot-when,
 .auto-two {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
 }
+.bot-when label,
 .auto-two label {
   flex: 1 1 110px;
 }
@@ -4144,7 +4147,11 @@ button.auto-last:hover {
 }
 /* Avisos: one line per notice, unread ones in bold with a dot. */
 .avisos-filter {
+  display: flex;
   flex-wrap: wrap;
+  padding: 0;
+  border: 0;
+  background: none;
   margin: 4px 0 14px;
 }
 .avisos-list {
@@ -8706,6 +8713,9 @@ button.skct[aria-pressed='true'] {
   border-radius: 10px;
   background: var(--card);
 }
+.bot-routines:has(form) {
+  max-height: 80%;
+}
 .bot-routines summary {
   cursor: pointer;
 }
@@ -8739,11 +8749,6 @@ button.skct[aria-pressed='true'] {
 .bot-routines form {
   gap: 10px;
   margin-top: 8px;
-}
-.bot-when {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 .bots .acts {
   display: flex;

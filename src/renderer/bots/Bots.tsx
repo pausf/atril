@@ -53,10 +53,13 @@ export function Bots({ shown, onTask }: { shown: { id: string | null }; onTask: 
   }, [shown])
 
   const bots = data?.state === 'ok' ? data.bots : []
-  // The one that waits for the person comes first, until one is chosen.
+  // The one that waits for the person comes first; once on screen it stays until another is chosen.
   const bot = bots.find((b) => b.id === picked) ?? bots.find((b) => b.waits.length > 0) ?? bots[0]
+  useEffect(() => {
+    if (bot) setPicked(bot.id)
+  }, [bot?.id])
   const count = (bot?.turns.length ?? 0) + (bot?.waits.length ?? 0)
-  useEffect(() => end.current?.scrollIntoView?.({ block: 'end' }), [bot?.id, count])
+  useEffect(() => void end.current?.scrollIntoView?.({ block: 'end' }), [bot?.id, count])
 
   /** Whether it went well; otherwise it says what happened. */
   const go = async (call: Promise<BotResult>): Promise<boolean> => {

@@ -84,9 +84,14 @@ it('what a bot asks is answered', async () => {
   const ask = { id: 'p', kind: 'ask' as const, questions: [{ id: 'one', question: '¿Cuál?', detail: 'Para hoy', options: [{ label: 'Debug', description: 'lenta' }, { label: 'Release' }], several: false }, { id: 'many', question: '¿Días?', options: [{ label: 'Lunes' }, { label: 'Viernes' }], several: true }, { id: 'free', question: 'Di', options: [], several: false }] }
   const { user, b, area, set, notice } = await open(ok(bot('Ada'), bot('Otto', { waits: [ask] })))
   // The one that waits comes first, and the rail says it.
-  const card = within(await area.findByRole('region', { name: 'Otto te pregunta' }))
+  await area.findByRole('region', { name: 'Otto te pregunta' })
   expect(screen.getByRole('button', { name: 'Bots: 1 te necesita' })).toBeTruthy()
   expect(area.getByRole('button', { name: /Otto/ }).textContent).toContain('Te necesita')
+  // Once on screen it stays: neither another that asks nor its own answer moves the person away.
+  await set(ok(bot('Ada', { waits: [ask] }), bot('Otto')))
+  expect(area.queryByRole('region', { name: 'Ada' })).toBeNull()
+  await set(ok(bot('Ada'), bot('Otto', { waits: [ask] })))
+  const card = within(area.getByRole('region', { name: 'Otto te pregunta' }))
   const reply = card.getByRole('button', { name: 'Contestar' })
   await user.click(card.getByRole('radio', { name: /Debug/ }))
   await user.click(card.getByRole('radio', { name: /Release/ }))
