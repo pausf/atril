@@ -54,7 +54,7 @@ async function readObject(file: string): Promise<{ text: string | null; obj: Rec
   try {
     parsed = JSON.parse(text)
   } catch {
-    parsed = undefined
+    // Refused below, as anything else that is not an object.
   }
   if (!isObject(parsed)) throw new Error(t('{file} is not a JSON object: I leave it alone.', { file }))
   return { text, obj: parsed }
@@ -87,8 +87,8 @@ async function write(targets: Target[], repoId: string | undefined, repos: () =>
     for (; done < ready.length; done++) await rename(ready[done]!.tmp, ready[done]!.file)
   } catch (e) {
     // All or none: what was already replaced says again what it said.
-    for (const { file, text } of ready.slice(0, done)) await (text === null ? rm(file, { force: true }) : writeFile(file, text))
-    for (const { tmp } of ready.slice(done)) await rm(tmp, { force: true })
+    for (const { file, text } of ready.slice(0, done)) await (text === null ? rm(file) : writeFile(file, text))
+    for (const { tmp } of ready) await rm(tmp, { force: true })
     throw e
   }
   return listSkills(repoId, repos, libretto)
@@ -106,7 +106,7 @@ export async function setMany(repoId: string | undefined, items: SkillTo[], repo
   const list = repos()
   const targets: Target[] = []
   for (const i of items) {
-    if (!isObject(i) || 'plugin' in i) throw new Error(t('Invalid request.'))
+    if (!isObject(i)) throw new Error(t('Invalid request.'))
     targets.push(await target({ origin: i.origin, name: i.name, state: i.state, repoId }, () => list))
   }
   return write(targets, repoId, repos, libretto)

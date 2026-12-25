@@ -273,19 +273,18 @@ export function Skills() {
     setUndoFail(null)
     setSaid({ text, undo, repo: repoId })
   }
-  const onTrashed = (r: SkillTrashed, forRepo: string | undefined): void => {
+  // By the time the answer lands another detail may be open: only the deleted one closes.
+  const onTrashed = (item: SkillItem, r: SkillTrashed, forRepo: string | undefined): void => {
     const undo = r.undo
-    if (open) say(t('{name} is in the Trash.', { name: fullName(open) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
+    say(t('{name} is in the Trash.', { name: fullName(item) }), undo === undefined ? undefined : () => window.atril.skills.untrash(undo))
     if (forRepo === repoNow.current) setData(r.list)
-    setOpen(null)
+    setOpen((prev) => (prev?.path === item.path ? null : prev))
     search.current?.focus()
   }
-  const undoSaid = async (): Promise<void> => {
-    if (!said?.undo) return
-    const { undo, repo: forRepo } = said
+  const undoSaid = async (undo: () => Promise<SkillsList>, forRepo: string | undefined): Promise<void> => {
     setSaid(null)
     setBusy(true)
-    search.current?.focus()
+    search.current!.focus()
     try {
       const d = await undo()
       if (forRepo === (repoNow.current || undefined)) setData(d)
@@ -296,12 +295,14 @@ export function Skills() {
     }
   }
   const saidGone = useCallback(() => setSaid(null), [])
-  const onCopied = (r: SkillCopied, forRepo: string | undefined): void => {
+  const onCopied = (r: SkillCopied, forRepo: string | undefined, here: boolean): void => {
     if (forRepo !== repoNow.current) return
     setData(r.list)
+    const made = r.list.items.find((i) => i.path === r.path) ?? null
+    if (!here) return made ? say(t('The copy is {name}.', { name: fullName(made) })) : undefined
     setNote(null)
     setAutoEdit(true)
-    setOpen(r.list.items.find((i) => i.path === r.path) ?? null)
+    setOpen(made)
   }
   /** K51/K52: all off in one go; «Deshacer» gives each the state it had. */
   const turnOff = async (all: SkillItem[]): Promise<void> => {
@@ -406,7 +407,7 @@ export function Skills() {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     const rows = [...(list.current?.querySelectorAll<HTMLButtonElement>('button.skr') ?? [])]
     // From a row's switch the arrows go on from its row (K47).
-    const at = rows.findIndex((b) => b === e.target || b.closest('li') === (e.target as Element).closest('li'))
+    const at = rows.findIndex((b) => b.closest('li') === (e.target as Element).closest('li'))
     if (e.target === search.current) {
       if (e.key !== 'ArrowDown' || rows.length === 0) return
       e.preventDefault()
@@ -500,7 +501,7 @@ export function Skills() {
           {note}
         </p>
       )}
-      {said && <Said key={said.text} text={said.text} onUndo={said.undo && (() => void undoSaid())} onGone={saidGone} />}
+      {said && <Said key={said.text} text={said.text} onUndo={said.undo && (() => void undoSaid(said.undo!, said.repo))} onGone={saidGone} />}
       {undoFail !== null && <Problem what={t('I could not undo it.')} detail={undoFail} onClose={() => setUndoFail(null)} />}
       {pluginNote && (
         <p className="notice" role="status">
@@ -653,7 +654,7 @@ export function Skills() {
           onDirty={onDirty}
           onSaving={setSaving}
           onSaved={onSaved}
-          onTrashed={onTrashed}
+          onTrashed={(r, forRepo) => onTrashed(open, r, forRepo)}
           onCopied={onCopied}
         />
       )}
