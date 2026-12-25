@@ -152,7 +152,7 @@ export interface Automation extends AutomationDraft {
   /** AU6: the work of its last request; it waits while that is open. */
   workspaceId?: string
   /** BT7: what its bot was last sent. */
-  sent?: string
+  sent?: string[]
 }
 export interface AutomationRun {
   id: string

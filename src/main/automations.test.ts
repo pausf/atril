@@ -30,12 +30,13 @@ function set() {
   const checked: string[] = []
   const opened: Automation[] = []
   const woken: unknown[][] = []
+  const urls: (string | undefined)[] = []
   const changed = vi.fn()
   const a = createAutomations({
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
     wake: async (...w) => (woken.push(w), s.wake),
-    open: async (x) => (opened.push(x), s.work),
+    open: async (x, url) => (opened.push(x), urls.push(url), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
     tell: (r) => void told.push(r),
@@ -44,7 +45,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, woken, changed, one, last }
+  return { s, a, told, checked, opened, urls, woken, changed, one, last }
 }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
 
@@ -183,6 +184,15 @@ it('one can be tried as it is kept', async () => {
   expect(await a.save({ ...repo, id: first.id, name: 'Otra' }, true)).toEqual({ ok: true })
   await settled(a)
   expect(checked).toEqual(['Otra'])
+  // While it runs, nothing of it changes: what is said is what is kept.
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(first.id)
+  await vi.waitFor(() => expect(checked).toHaveLength(2))
+  expect(await a.save({ ...repo, id: first.id, name: 'Tarde' }, true)).toEqual({ error: 'Ya se está ejecutando.' })
+  expect((await a.get()).items[0]!.name).toBe('Otra')
+  end(fine)
+  await settled(a)
   // The limit holds here too.
   s.week = 80
   await a.save({ ...ask, name: 'Cara' }, true)
@@ -191,17 +201,25 @@ it('one can be tried as it is kept', async () => {
 })
 
 it('an event runs those of its project', async () => {
-  const { a, checked } = set()
+  const { a, checked, opened, urls } = set()
   for (const [name, repoId, when] of [['ci', 'shop', { on: 'ci' }], ['merged', 'shop', { on: 'merged' }], ['other', 'api', { on: 'ci' }], ['hour', 'shop', { every: 'hour' }], ['off', 'shop', { on: 'ci' }]] as const) await a.save({ ...repo, name, repoId, when })
   await a.turn((await a.get()).items[4]!.id, false)
-  await a.event('ci', 'shop')
+  await a.event('ci', 'shop', 'https://x/1')
   expect(checked).toEqual(['ci'])
-  await a.event('merged', 'shop')
-  await a.event('merged', 'api')
+  await a.event('merged', 'shop', 'https://x/1')
+  await a.event('merged', 'api', 'https://x/1')
   expect(checked).toEqual(['ci', 'merged'])
   expect([await a.waitsFor('merged'), await a.waitsFor('ci')]).toEqual([true, true])
   await a.turn((await a.get()).items[1]!.id, false)
   expect(await a.waitsFor('merged')).toBe(false)
+  // The agent is told of which one; when somebody else starts it there is none.
+  await a.save({ ...ask, when: { on: 'merged' } })
+  const { id } = (await a.get()).items.at(-1)!
+  await a.turn(id, true)
+  await a.event('merged', 'shop', 'https://x/2')
+  await a.run(id)
+  await settled(a)
+  expect([opened.length, urls, (await a.get()).runs[0]!.state]).toEqual([1, ['https://x/2'], 'skipped'])
 })
 
 it('a request spends only within the limit', async () => {
@@ -339,7 +357,8 @@ it('a bot is woken only by news', async () => {
   await a.save({ ...repo, bot: ADA })
   expect(await go({ found: ['CI', 'Hueco'], unread: ['GitLab'] })).toMatchObject({ state: 'found', botId: 'ada' })
   expect(woken).toEqual([['ada', 'Mira por qué', ['CI', 'Hueco']]])
-  // The same in another order, or what could not be looked at, is no news.
+  // The same in another order, less of it, or what could not be looked at, is no news.
+  expect(await go({ found: ['Hueco'], unread: ['GitLab'] })).not.toHaveProperty('botId')
   expect(await go({ found: ['Hueco', 'CI'], unread: [] })).not.toHaveProperty('botId')
   await go({ found: [], unread: ['GitLab'] })
   s.answer = async () => Promise.reject(new Error('x'))
@@ -349,26 +368,30 @@ it('a bot is woken only by news', async () => {
   expect(woken).toHaveLength(1)
   // Another thing is, but one that did not arrive is tried again.
   s.wake = { error: 'cerrado' }
-  expect(await go({ found: ['CI'], unread: [] })).toMatchObject({ state: 'found', lines: ['CI', 'No he podido avisar a Ada: cerrado'] })
+  expect(await go({ found: ['Hueco', 'MR'], unread: [] })).toMatchObject({ state: 'found', lines: ['Hueco', 'MR', 'No he podido avisar a Ada: cerrado'] })
   s.wake = { ok: true }
-  await go({ found: ['CI'], unread: [] })
-  await go({ found: ['CI'], unread: [] })
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  // One that went away and is back is news; one that only could not be seen is not.
+  await go({ found: ['Hueco'], unread: [] })
   expect(woken).toHaveLength(3)
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  expect(woken).toHaveLength(4)
   // Once it was fine, the same again is news; and so it is for another bot.
   await go(fine)
   await go({ found: ['CI'], unread: [] })
-  expect(woken).toHaveLength(4)
+  expect(woken).toHaveLength(5)
   const { id } = await one()
   await a.save({ ...repo, id, name: 'Otro nombre', bot: ADA })
   await go({ found: ['CI'], unread: [] })
-  expect(woken).toHaveLength(4)
+  expect(woken).toHaveLength(5)
   await a.save({ ...repo, id, bot: { ...ADA, id: 'otto' } })
   await go({ found: ['CI'], unread: [] })
   expect(woken.at(-1)![0]).toBe('otto')
   // Without one, nobody.
   await a.save({ ...repo, id })
   await go({ found: ['Nuevo'], unread: [] })
-  expect(woken).toHaveLength(5)
+  expect(woken).toHaveLength(6)
   expect(told.length).toBeGreaterThan(0)
 })
 

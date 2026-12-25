@@ -71,7 +71,7 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 
 ## Verification criteria
 
-- **BT1** When the window asks for the bots, main shall read `url` and `token` from OpenBot's automation folder, ask `GET /v1/agents` with the token as a bearer and no `Origin`, and answer each agent's id, name and routines. It shall take only an address `http://127.0.0.1:<port>`, and answer `missing` when OpenBot's own data folder (the parent of `automation`) is not there, `off` when it is but `url` or `token` are not, nothing answers, or no agent comes (OpenBot takes those files away both when it closes and when no agent lets scripts in, so they cannot be told apart), and an error with its detail otherwise; a request without an answer shall end in 10 s. Ceiling: one test holds a case per clause.
+- **BT1** When the window asks for the bots, main shall read `url` and `token` from OpenBot's automation folder, ask `GET /v1/agents` with the token as a bearer and no `Origin`, and answer each agent's id and name. It shall take only an address `http://127.0.0.1:<port>`, and answer `missing` when OpenBot's own data folder (the parent of `automation`) is not there, `off` when it is but `url` or `token` are not, nothing answers, or no agent comes (OpenBot takes those files away both when it closes and when no agent lets scripts in, so they cannot be told apart), and an error with its detail otherwise; a request without an answer shall end in 10 s. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts the bots are read or the reason is said
 - **BT2** The token shall not be in what main answers the window, in its errors, nor in any file of Atril's.
   Proof: src/main/bots.test.ts the token stays in main
@@ -86,7 +86,7 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 - **BT6** The screen shall list a bot's routines with when they run and whether they are on; and run, pause, resume and make one (daily, Monday to Friday, weekly or every hour), each saying that it uses that bot's plan. A run shall be shown as in its queue until its delivery starts, and one OpenBot cancels as not run, with its reason. A run shall never be sent again by itself: with its answer lost it shall say «No sé si ha llegado: míralo en OpenBot». Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/bots.test.tsx its routines are run and paused
   Proof: src/main/bots.test.ts a routine is never run twice
-- **BT7** Where an automation that checks names a bot (AU18), when its run finds something that is not what that bot was last sent by it, main shall send the bot what was found, said to be data and not orders, after the person's request. What it could not look at is not a finding and wakes nobody; a run that finds nothing forgets what was sent, so the same thing coming back is news. A message that did not go (OpenBot closed, its limit reached) shall not count as sent, so the next run with the same finding tries again, and the run shall say why. The message and its answer shall be in the bot's conversation (BT3). Ceiling: one test holds a case per clause.
+- **BT7** Where an automation that checks names a bot (AU18), when its run finds something that bot was not sent by it, main shall send the bot what was found, said to be data and not orders, after the person's request. What it could not look at is not a finding and wakes nobody; a run that looked at everything and no longer finds something forgets it was sent, so the same thing coming back is news. A message that did not go (OpenBot closed, its limit reached) shall not count as sent, so the next run with the same finding tries again, and the run shall say why. The message and its answer shall be in the bot's conversation (BT3). Ceiling: one test holds a case per clause.
   Proof: src/main/automations.test.ts a bot is woken only by news
 - **BT10** «Bots» shall be a screen of the rail and of the palette, with its place in the tutorial's list of screens, and the map (`.agents/user-map.md`) shall name it.
   Proof: src/renderer/bots/bots.test.tsx a bot is talked to
@@ -140,3 +140,16 @@ The conversations are kept in Atril because OpenBot gives no history.
 - [ ] answer what it asks · waits on box 1 · Closes: BT4, BT5, V27, S37
 - [ ] its routines · waits on box 1 · Closes: BT6
 - [ ] an automation wakes a bot · waits on box 1 and on add-automations landed · Closes: BT7, AU18
+
+## Review findings
+
+Cold work-reviewer, 25 Dec 2026; each fixed, red first.
+
+- should-fix · sometimes · sticks: a bot that stopped letting Atril in with a message half way took every bot off the screen, for good. The stand-in answered 404 where the document says 403.
+- should-fix · sometimes · self-heals: with OpenBot closed, a run said that the bot did not let Atril in.
+- should-fix · sometimes · sticks: a woken bot that failed was told as having ended without a word.
+- should-fix · sometimes · sticks: a part that could not be looked at made the rest look new, and woke the bot again.
+- nit: AU18 asked the run to say that its bot is gone, and BT1 to answer the routines with the bots. The criteria say now what is done.
+- nit: the limit of 10 s had no test. It has.
+- Found driving the app: writing to a bot took the window down (the effect returned a promise), the screen jumped to another bot after an answer, and the routine's form was unstyled and pushed the message box out of a small window. Fixed.
+- Open question: whether OpenBot says that a `choice` takes only one. Its document does not.

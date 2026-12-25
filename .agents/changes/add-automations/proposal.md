@@ -84,7 +84,7 @@ does not say per work (its tokens are in the work, as for any other).
   Proof: src/main/automations.test.ts an automation is kept only when it is whole
 - **AU2** While Atril is open, main shall run each automation that is on once its time has passed since its last run or, with none, since it was saved or turned on, in local time, and once only however many were missed; one already running shall not start again. Ceiling: one test holds a case per kind of time.
   Proof: src/main/automations.test.ts each one runs at its time and once
-- **AU3** When a listing shows that one of the person's MRs was merged or that its CI turned red, main shall run the automations that are on for that event in the projects with a remote of the MR's repo, whether or not that notice is muted.
+- **AU3** When a listing shows that one of the person's MRs was merged or that its CI turned red, main shall run the automations that are on for that event in the projects with a remote of the MR's repo, one event after another and telling a request which MR it is, whether or not that notice is muted.
   Proof: src/main/automations.test.ts an event runs those of its project
   Proof: src/main/avisos.test.ts a muted notice is still an event
 - **AU4** When `repo` runs, main shall find, among the person's own open MRs of that project, each with red CI, with conflicts, or not touched for 3 days; and, with `pnpm-lock.yaml`, `package-lock.json` or `composer.lock` in its folder, how many dependencies its package manager's audit says are of high or critical severity; one line each. A part it could not read shall be said as such, never as fine: the MRs of a forge that is not connected, or of which the listing was cut, among them. Ceiling: one test holds a case per clause.
@@ -153,3 +153,14 @@ The checks say what they could not read: a check that fails in silence reads as 
 ## Review findings
 
 Cold work-reviewer, 2026-12-24: 9 findings, all fixed, each red first; one lesson each. Its open question (the order in which a forge lists) is settled too: a run compares its lines in any order.
+
+### The catalogue (AU17), read cold on 25 Dec
+
+- should-fix · always · sticks: «Daily review» asked for what was merged since yesterday, so on Mondays Friday's was never read. Fixed: since the last working day.
+- should-fix · always · sticks: «Security review» asked on Monday for this week. Fixed: the last seven days.
+- should-fix · sometimes · sticks: an event did not say which MR, and two at once ran only one. Fixed: one after another, and the request carries the MR's address.
+- should-fix · sometimes · sticks: «When CI fails» promised the first red pipeline too. Fixed in its words: when CI turns red.
+- nit: the health of a repo said dependencies and looks at npm's and Composer's. Fixed in its words.
+- nit: editing one that is on said that it starts turned off. Fixed.
+- nit: «Guardar y probar ahora» on one that was running kept the change and showed an error. Fixed: nothing is kept.
+- Question: reading a CI failure needs the person's own `gh` or `glab`. The request now asks to say what is missing.

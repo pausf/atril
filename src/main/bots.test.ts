@@ -151,12 +151,50 @@ it('a no of OpenBot is said in words', async () => {
   status = 409
   expect(await b.send('agent-ada', 'x')).toMatchObject({ error: 'OpenBot ha dicho que no: no •••' })
   await fakes.pop()!.stop()
-  expect(await b.send('agent-ada', 'x')).toEqual({ error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' })
+  const closed = { error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' }
+  expect(await b.send('agent-ada', 'x')).toEqual(closed)
+  // The same once it is known to be closed, and it is seen again before saying no.
+  await b.look()
+  expect(await b.wake('agent-ada', 'Mira', ['CI'])).toEqual(closed)
+  status = 500
+  const f = await openbot(() => status)
+  expect(await b.send('agent-ada', 'x')).toMatchObject({ error: 'OpenBot no responde.', detail: 'no •••' })
+  expect(asked(f, '/messages')).toBe(0)
   expect(existsSync(join(home, 'bots.json'))).toBe(false)
 })
 
 const ASK = { requestId: 'p1', requiresOpenBot: false, questions: [{ id: 'build', question: '¿Cuál?', options: [{ label: 'Debug', description: 'lenta' }, { label: 'Release' }] }] }
 const ALLOW = { requestId: 'a1', kind: 'command', command: 'rm -rf dist', cwd: '/x', reason: 'limpiar', grantRoot: null, permissions: { net: true } }
+
+it('one that lets nobody in any more leaves the others', async () => {
+  const f = await openbot()
+  const { b } = set()
+  await b.look()
+  await b.send('agent-ada', 'hola')
+  const [ada] = f.agents.splice(0, 1)
+  await b.look()
+  expect(bots(await b.get()).map((x) => x.name)).toEqual(['Otto'])
+  expect(await b.send('agent-otto', 'hola')).toEqual({ ok: true })
+  // Refused in the middle of a look, too; and what it was doing is there when it comes back.
+  f.agents.unshift(ada!)
+  let no = true
+  const g = await startFake({ dir: dir(), thinkMs: 0, fail: (url) => (no && url.includes('/deliveries/') ? 403 : undefined) })
+  fakes.push(g)
+  await b.look()
+  expect(bots(await b.get())[0]!.turns.at(-1)!.state).toBe('queued')
+  no = false
+  await b.look()
+  expect(bots(await b.get())[0]!.turns.at(-1)!.state).toBe('lost')
+})
+
+it('one that does not answer is not waited for', async () => {
+  await openbot()
+  const { b } = set()
+  const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new Error('late')))
+  await b.look()
+  expect([limit.mock.calls[0], (await b.get()).state]).toEqual([[10_000], 'error'])
+  limit.mockRestore()
+})
 
 it('what waits for the person is asked for', async () => {
   const f = await openbot()
@@ -283,6 +321,17 @@ it('what a check found goes as data, and its answer is told', async () => {
   Object.assign([...f.deliveries.values()][0]!, { status: 'completed' })
   await b.look()
   expect(tell.mock.calls).toEqual([[{ id: 'agent-otto', name: 'Otto' }, 'Ha terminado sin decir nada.']])
+  // How it ended, when it left no answer.
+  const ends = [{ status: 'failed', error: 'sin sesión' }, { status: 'failed' }, { status: 'interrupted' }, { status: 'cancelled', error: 'límite' }, { status: 'interrupted', answer: 'a medias' }]
+  for (const end of ends) {
+    await b.wake('agent-otto', 'Mira', ['CI'])
+    Object.assign([...f.deliveries.values()].at(-1)!, end)
+    await b.look()
+  }
+  await b.wake('agent-otto', 'Mira', ['CI'])
+  f.deliveries.clear()
+  await b.look()
+  expect(tell.mock.calls.slice(1).map(([, text]) => text)).toEqual(['Ha fallado: sin sesión', 'Ha fallado', 'Se ha parado', 'Se ha parado: límite', 'a medias', 'OpenBot ya no sabe nada de este mensaje.'])
 })
 
 it('OpenBot is opened, or its page', async () => {

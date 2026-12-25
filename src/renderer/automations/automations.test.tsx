@@ -64,7 +64,7 @@ it('an automation is made from a template and turned on', async () => {
 
   // The one about works looks at all the projects and waits for no event.
   await user.click(templates()[1]!)
-  expect([form().queryByLabelText('Proyecto'), form().queryByRole('option', { name: 'Cuando falle el CI' }), form().queryByLabelText('A las')]).toEqual([null, null, null])
+  expect([form().queryByLabelText('Proyecto'), form().queryByRole('option', { name: 'Cuando el CI pase a rojo' }), form().queryByLabelText('A las')]).toEqual([null, null, null])
   await user.selectOptions(form().getByLabelText('Cuándo'), 'Cada domingo')
   await user.selectOptions(form().getByLabelText('A las'), '18:00')
   await save()
@@ -101,7 +101,7 @@ it('an automation is made from a template and turned on', async () => {
     ['Gratis', 'Cada hora', 'shop', 'hace 12 min · 2 cosas que mirar'],
     ['Gratis', 'De lunes a viernes a las 8:00', 'Todos los proyectos', 'Apagada'],
     ['Usa tu plan', 'Cada viernes a las 10:00', 'shop', 'Sin estrenar'],
-    ['Gratis', 'Cuando falle el CI', 'shop', 'Ejecutándose…']
+    ['Gratis', 'Cuando el CI pase a rojo', 'shop', 'Ejecutándose…']
   ])
   expect(area.getByText('3 activas')).toBeTruthy()
   const off = area.getByRole('switch', { name: 'A b' })

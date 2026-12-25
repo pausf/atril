@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
 import { t } from './lang'
+import { standing } from '../preload/standing'
 import { atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -158,13 +159,22 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     return list(await call('/v1/agents')).flatMap((a) => (str(a['id']) ? [{ id: str(a['id'])!, name: str(a['name']) ?? str(a['id'])! }] : []))
   }
 
+  const known = (id: unknown): string | undefined => seen.find((b) => b.id === id)?.id
+  /** Why it is not among those seen: none is when OpenBot is closed. */
+  const gone = (): Exclude<BotResult, { ok: true }> => {
+    if (why?.state === 'error') return { error: t('OpenBot does not answer.'), detail: why.detail }
+    return { error: why ? t('OpenBot is closed, or no bot lets Atril in.') : t('That bot no longer lets Atril in.') }
+  }
+
   /** BT3: what became of each message that had not ended. */
   async function follow(): Promise<void> {
-    const open = Object.entries((await read()).talks).flatMap(([id, turns]) => turns.filter((x) => !ENDED.includes(x.state)).map((turn) => ({ id, turn })))
+    // One that lets nobody in any more keeps its turns as they were: it may come back.
+    const open = Object.entries((await read()).talks).filter(([id]) => known(id)).flatMap(([id, turns]) => turns.filter((x) => !ENDED.includes(x.state)).map((turn) => ({ id, turn })))
     const news = await Promise.all(
       open.map(async ({ id, turn }) => {
         const d = await call(at(id, 'deliveries', turn.delivery)).then(obj, (err: unknown): Obj => {
           if (err instanceof Refused && err.status === 404) return { status: 'lost' }
+          if (err instanceof Refused && err.status === 403) return {}
           throw err
         })
         const to = d['status'] === 'starting' ? 'running' : d['status']
@@ -174,7 +184,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     const moved = news.filter((n) => n.to !== n.turn.state)
     if (moved.length === 0) return
     await change(() => moved.forEach((n) => Object.assign(n.turn, { state: n.to }, n.answer && { answer: n.answer }, n.error && { error: n.error })))
-    for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell({ id: n.id, name: seen.find((b) => b.id === n.id)?.name ?? n.id }, n.answer ?? t('It ended without saying anything.'))
+    for (const n of moved) if (n.turn.by === 'auto' && ENDED.includes(n.to)) tell({ id: n.id, name: seen.find((b) => b.id === n.id)?.name ?? n.id }, n.answer ?? standing(t, { state: n.to, ...(n.error && { error: n.error }) })!)
   }
 
   /** BT4: one look at everything. */
@@ -215,14 +225,14 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     if (err.status === 403 || err.status === 404) return { error: t('That bot no longer lets Atril in.'), detail }
     return { error: t('OpenBot said no: {why}', { why: detail }), detail }
   }
-  const known = (id: unknown): string | undefined => seen.find((b) => b.id === id)?.id
-  const gone = (): { error: string } => ({ error: t('That bot no longer lets Atril in.') })
   const keep = (botId: string, delivery: string, by: BotTurn['by'], text: string): Promise<void> =>
     change((s) => {
       s.talks[botId] = [...(s.talks[botId] ?? []), { id: randomUUID(), at: now(), by, text, state: 'queued' as const, delivery }].slice(-KEEP)
     })
 
   async function send(botId: unknown, raw: unknown, by: BotTurn['by'] = 'me'): Promise<BotResult> {
+    // It may have come back since the last look, up to a minute ago.
+    if (!known(botId)) await lookOnce()
     const id = known(botId)
     if (!id) return gone()
     const text = typeof raw === 'string' ? raw.trim() : ''
@@ -261,7 +271,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   let last = -Infinity
   /** BT4: every 5 s while it matters, every minute otherwise. */
   const tick = async (): Promise<void> => {
-    const busy = watched || Object.values((await read()).talks).some((turns) => turns.some((x) => !ENDED.includes(x.state)))
+    const busy = watched || Object.entries((await read()).talks).some(([id, turns]) => known(id) && turns.some((x) => !ENDED.includes(x.state)))
     if (now() - last < (busy ? LOOK_MS : REST_MS)) return
     last = now()
     await lookOnce()

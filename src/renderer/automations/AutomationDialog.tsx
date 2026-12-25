@@ -99,7 +99,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
                   </option>
                 ))}
                 {from.kind !== 'stuck' && <option value="merged">{t('When an MR is merged')}</option>}
-                {from.kind !== 'stuck' && <option value="ci">{t('When CI fails')}</option>}
+                {from.kind !== 'stuck' && <option value="ci">{t('When CI turns red')}</option>}
               </select>
             </label>
             {(kind === 'weekdays' || kind.startsWith('day-')) && (
@@ -134,7 +134,14 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               <textarea rows={3} value={ask} maxLength={2000} aria-invalid={bad('bot')} onChange={(e) => setAsk(e.target.value)} />
             </label>
           )}
-          <p>{bot ? t('The look is free. When it finds something new it wakes {name}, which uses its own plan. It starts turned off.', { name: bot.name }) : from.kind === 'ask' ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you. It starts turned off.') : t('Free: Atril does it by itself, without Claude.')}</p>
+          <p>
+            {bot
+              ? t('The look is free. When it finds something new it wakes {name}, which uses its own plan.', { name: bot.name })
+              : from.kind === 'ask'
+                ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.')
+                : t('Free: Atril does it by itself, without Claude.')}
+            {(bot ? !from.id || bot.id !== from.bot?.id || ask !== from.bot.ask : from.kind === 'ask' && !from.id) && ` ${t('It starts turned off.')}`}
+          </p>
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {asking ? (
             <div key="asking" className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>

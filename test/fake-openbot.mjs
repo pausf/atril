@@ -33,7 +33,8 @@ export async function startFake({ dir, agents = AGENTS(), thinkMs = 1500, fail =
     if (url === '/v1/agents') return send(200, agents.map((a) => ({ id: a.id, name: a.name, routines: a.routines.map(({ id, name, active }) => ({ id, name, active })) })))
     const [, id, what, rid, verb] = /^\/v1\/agents\/([^/]+)\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(url) ?? []
     const a = agents.find((x) => x.id === id)
-    if (!a) return send(404, { error: 'agent not found' })
+    // One that no longer allows local scripts is not listed, and every route of it is refused.
+    if (!a) return send(403, { error: 'Local scripts are not allowed for this agent' })
     const deliver = (answer) => {
       const d = { id: randomUUID(), status: 'queued', turnId: null, error: null, answer: null }
       deliveries.set(d.id, { ...d, agent: id })

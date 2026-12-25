@@ -1,30 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { Bot, BotResult, Bots as Data, BotTurn } from '../../preload/api'
+import type { Bot, BotResult, Bots as Data } from '../../preload/api'
 import { Markdown } from '../chat/Markdown'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { useT, type T } from '../ui'
+import { standing } from '../../preload/standing'
+import { useT } from '../ui'
 import { Routines } from './Routines'
 import { Wait } from './Wait'
 
-/** BT3: how a message stands, where its answer would be. */
-function standing(t: T, turn: BotTurn): string | null {
-  switch (turn.state) {
-    case 'queued':
-      return t('In its queue')
-    case 'running':
-      return t('Working in OpenBot…')
-    case 'failed':
-      return turn.error ? t('It failed: {why}', { why: turn.error }) : t('It failed')
-    case 'interrupted':
-    case 'cancelled':
-      return turn.error ? t('It was stopped: {why}', { why: turn.error }) : t('It was stopped')
-    case 'lost':
-      return t('OpenBot no longer knows about this message.')
-    default:
-      return turn.answer ? null : t('It ended without saying anything.')
-  }
-}
 const busy = (b: Bot): boolean => b.turns.some((x) => x.state === 'queued' || x.state === 'running')
 
 /** `shown`: V27, the bot a notice is about; a new object each time. */

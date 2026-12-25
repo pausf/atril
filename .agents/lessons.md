@@ -1941,3 +1941,38 @@ Check: src/main/checkpoint-git.test.ts «none of the repo's hooks runs, going or
 Class: should-fix · rare · sticks
 Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
 Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · sticks
+A template promised «yesterday» and «this week» and ran on Monday morning, so nobody ever looked at Friday nor at the week before. The span a scheduled request asks for is counted back from the hour it runs.
+Check: none — words in a template; reviewer judgment
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+An event started a request without saying which MR it was, and a second one of the same project found the automation running and was lost without a word. What sets something off goes with it, and events wait their turn.
+Check: src/main/automations.test.ts «an event runs those of its project»
+
+## 2026-12-25 · add-automations · 6→7
+Class: nit · rare · sticks
+An action made of two steps kept the first and then said no to the second, so Cancel looked like it threw away what was already saved. What can refuse is asked before anything is kept.
+Check: src/main/automations.test.ts «one can be tried as it is kept»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: blocks · sometimes · sticks
+The stand-in for a program answered something easier than what its document says (404 for 403), so the code was right against the stand-in and wrong against the program. Each refusal of a stand-in is copied from the document, and one failing item never empties the whole list.
+Check: src/main/bots.test.ts «one that lets nobody in any more leaves the others»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: should-fix · sometimes · sticks
+A list read in parts was compared whole with the last one, so a part that could not be read looked like a change and spent somebody's plan. What is new is asked line by line, and what could not be seen is neither new nor gone.
+Check: src/main/automations.test.ts «a bot is woken only by news»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: should-fix · sometimes · sticks
+Every way of ending was told with the words of the one that ended well but empty. The words of an end come from one place, for the window and for the notice.
+Check: src/main/bots.test.ts «what a check found goes as data, and its answer is told»
+
+## 2026-12-25 · openbot-bots · 6→7
+Class: should-fix · sometimes · sticks
+A screen that picks by itself what to show picked again after each answer and took the person elsewhere. What was picked for them stays until they pick.
+Check: src/renderer/bots/bots.test.tsx «what a bot asks is answered»
