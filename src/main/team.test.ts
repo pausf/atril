@@ -49,7 +49,8 @@ describe('team', () => {
         result('t3', 'true'),
         result('unknown', true),
         user('A later message is not the ask'),
-        agent('m3', [text('En 3 sitios.\nSolo falla uno.'), text('   '), text(7)], undefined, 'claude-haiku-5-5')
+        agent('m3', [text('En 3 sitios.\nSolo falla uno.'), text('   '), text(7), { type: 'note', text: 'no' }], undefined, 'claude-haiku-5-5'),
+        agent('m4', [], undefined, 7 as never)
       ],
       blocks: [user([{ type: 'image' }, text('a'.repeat(2500))]), agent('m1', Array.from({ length: 230 }, (_, i) => use(`t${i}`, 'Read', { file_path: `f${i}` })))],
       gone: null

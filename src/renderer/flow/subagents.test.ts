@@ -162,6 +162,13 @@ describe('subagents', () => {
     expect(within(panel).queryByRole('button', { name: /^Subagentes/ })).toBeNull()
   })
 
+  it('a work without Libretto lists them too', async () => {
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'sin-libretto', others: [] }, subagents: { aaaaaaa1: [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }] } })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    expect(within(await screen.findByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^explorer/ })).toBeTruthy()
+  })
+
   it("a branch opens the subagents' tab", async () => {
     const entries: SubagentEntry[] = [{ id: 'a1', type: 'explorer', description: 'Leer pagos', startedAt: NOW - 80 }, { id: 'a2', type: 'Plan', startedAt: NOW - 200, endedAt: NOW - 155 }]
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
