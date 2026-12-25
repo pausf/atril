@@ -98,6 +98,38 @@ export interface ReposApi {
   carrySuggest(id: string): Promise<string[] | { error: string; detail: string }>
 }
 
+/** W1543: a git folder beside the projects there are. */
+export interface NearFolder {
+  path: string
+  name: string
+}
+export interface OpenPlaces {
+  near: NearFolder[]
+  /** Where a clone goes unless another folder is chosen. */
+  folder: string
+}
+export interface ForgeRepo {
+  name: string
+  url: string
+  sshUrl: string
+  /** ISO 8601; empty when nothing was ever pushed. */
+  at: string
+}
+export type ForgeRepos = { repos: ForgeRepo[] } | { unconnected: true } | { error: string; detail: string; fix: NetFix }
+/** W1546: the project's id; W1547: git's words in `detail`, and what to type to do it by hand. */
+export type CloneAnswer = { id: string } | { error: string; detail?: string; command?: string }
+
+/** W1545: what the address names, or why it is none. */
+export type AddressAnswer = { name: string } | { error: string; detail?: never }
+
+export interface OpenApi {
+  places(): Promise<OpenPlaces>
+  address(text: string): Promise<AddressAnswer>
+  repos(forge: ForgeId): Promise<ForgeRepos>
+  /** Answers when it is cloned and registered, however long it takes. */
+  clone(address: string, folder: string | null): Promise<CloneAnswer>
+}
+
 export type RepoResult = { ok: true } | { error: string } | StateProblem
 
 
@@ -1657,6 +1689,7 @@ export interface AtrilApi {
   doctor(): Promise<DoctorReport>
   installTool(tool: string): Promise<{ ok: true } | { error: string }>
   repos: ReposApi
+  open: OpenApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

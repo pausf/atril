@@ -128,7 +128,7 @@ Selectors:
 ## Sidebar
 
 Left column of Work (hidden in focus mode).
-- Foot, always on screen (`.side-foot`): «Abrir proyecto» (dialog «Abrir proyecto»: path or folder picker) and «Nueva tarea» (`[data-tour="new-work"]`).
+- Foot, always on screen (`.side-foot`): «Abrir proyecto» (dialog «Abrir proyecto», tabs «Carpeta», «GitHub», «GitLab», «Pegar URL» (`#open-tab-url`); a clone goes on in the top bar, `.clones`) and «Nueva tarea» (`[data-tour="new-work"]`).
 - Jira summary line («Jira: {doing} en curso · {todo} por empezar», «Jira: sin conectar») opens Tareas.
 - Projects (`.projects`, `[data-tour="workspaces"]`): one `.proj[data-project=<repo id>]` per repo of repos.json, then those only a work names. Heading `.proj-name` (`#project-<repo id>`, aria-expanded) folds it; «+» `.proj-new` (`aria-label` «Nueva tarea en <repo>») opens the new-task dialog with that repo; a project with a problem says it instead («Carpeta no encontrada»). «Filtrar tareas» (searchbox) from 8 live works. Inside, one `.ws-item.live[data-work]` per work: `.mark` (`you`, `run`, `review`, `off`, `none`), `.ws-branch` (the task's title, else its branch), «hace 12 min», one fact (`.ws-ask`, `.stuck-line` or `.ws-fact`) and a bar while it works. Repo, model, Auto and radar clashes are in the work header.
 - Fold «Terminados»: merged works, with their history.

@@ -34,6 +34,7 @@ import { FocusBar } from './components/FocusBar'
 import { AgentsOverview } from './components/AgentsOverview'
 import { ViewSwitch } from './components/ViewSwitch'
 import { FocusButton } from './components/FocusButton'
+import { CloneChips, useClones } from './components/Cloning'
 import { OpenProject } from './components/OpenProject'
 import { PanelButton } from './components/PanelButton'
 import { headingId } from './components/Projects'
@@ -220,8 +221,8 @@ function Shell() {
     setNewIn(repoId)
     setDialog('work')
   }
-  // What to do with the one opened: null, nothing is being opened.
-  const [openingProject, setOpeningProject] = useState<((id: string) => void) | null>(null)
+  // What else to do with the one opened, when a task asked for it; null, nothing is being opened.
+  const [openingProject, setOpeningProject] = useState<{ then?: (id: string) => void } | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
   const [startError, setStartError] = useState<string | Failed | null>(null)
   /** The palette's starting query; null while it is closed. */
@@ -474,6 +475,14 @@ function Shell() {
     document.getElementById(headingId(id))?.focus()
   }
 
+  // W1549: it shows without taking the focus or the screen: the person is doing something else.
+  const clones = useClones((id) => void listRepos().then(() => setFolded(`project:${id}`, false)))
+
+  const connect = (card: Reveal['card']): void => {
+    setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+    setScreen('settings')
+  }
+
   const beginStart = async (issue: JiraIssue, optionClick: boolean): Promise<void> => {
     if (quickBusy.current) return
     quickBusy.current = true
@@ -529,10 +538,7 @@ function Shell() {
       setTheme,
       setPalette: setUiPalette,
       setLanguage,
-      connect: (card) => {
-        setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
-        setScreen('settings')
-      },
+      connect,
       copyReport:
         selected && flow?.change
           ? () => {
@@ -561,6 +567,7 @@ function Shell() {
           ) : (
             <NextUpStrip items={next} workspaces={workspaces} onOpen={openNext} onTasks={() => setScreen('tasks')} hint={nextEnabled} />
           )}
+          <CloneChips clones={clones} onReady={(id) => (flushSync(() => setScreen('work')), showProject(id))} onFailed={() => setOpeningProject({})} />
         </TopBar>
         <Back
           absence={absence}
@@ -591,7 +598,7 @@ function Shell() {
                   onForget={(id) => remove(id, true)}
                   repos={repos}
                   onNewTask={newWork}
-                  onOpenProject={() => setOpeningProject(() => showProject)}
+                  onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
                 />
@@ -670,7 +677,7 @@ function Shell() {
               startError={startError}
               onOpenWorkspace={openWorkspace}
               onNewTask={() => setDialog('task')}
-              onOpenProject={(then) => setOpeningProject(() => then)}
+              onOpenProject={(then) => setOpeningProject({ then })}
             />
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
@@ -719,11 +726,14 @@ function Shell() {
       )}
       {openingProject && (
         <OpenProject
+          clones={clones}
+          then={openingProject.then}
+          onSettings={connect}
           onClose={() => setOpeningProject(null)}
           onOpened={(id) => {
             void listRepos().then(() => {
               flushSync(() => setOpeningProject(null))
-              openingProject(id)
+              ;(openingProject.then ?? showProject)(id)
             })
           }}
         />

@@ -788,6 +788,11 @@ person's Claude Code. In «Permanent» the agent goes on through all its boxes a
 On each of my messages in the chat there is «Volver aquí». Pressing it says which files would change; «Volver» leaves the
 folder's files as they were when I sent that message, and «Deshacer» brings back those there were. The agent is told with my next message.
 
+### Open a project from anywhere (open-anywhere, 25 dic 2026)
+
+I press «Abrir proyecto» and choose: a folder, one of my GitHub or GitLab repos, or a URL I paste. The repo I choose
+clones while I do something else, and shows in the sidebar when it is ready. If I already have it, it opens that one.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1673,6 +1678,12 @@ Out: undoing commits, databases, installed packages or anything git ignores; goi
 Code's memory of it stays); works in the person's own folder; checkpoints of messages from before this change; choosing
 files one by one (the code panel shows them).
 
+### Open a project from anywhere (open-anywhere, 25 dic 2026)
+
+In: the four ways, the folder where it goes, the chip, the errors with their way out.
+Out: searching a forge beyond its 100 latest repos (the URL is for those); cancelling a clone; submodules, LFS and partial
+clones; other forges' lists (their URL works); the talk without a task (`project-talk`).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2354,6 +2365,12 @@ its ceiling of lines.
 - Nothing of the repo's own runs: no git hook fires for a checkpoint.
 - What the prompt said is not written anywhere (as in the rest of the hook).
 - Main never trusts what the window sends: a work by its id, a checkpoint by a number it listed itself.
+
+### Open a project from anywhere (open-anywhere, 25 dic 2026)
+
+- No credential in a command, its environment or a remote (W51). An `https://` address with a user, password or not, is refused: it may be a token.
+- What the window sends is checked in main: the URL's shape, the folder's origin (chosen in the picker, or the one main proposed).
+- Nothing there already is overwritten.
 
 ## Prior decisions
 
@@ -5890,6 +5907,34 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: which approach (the fork)? → A: git trees made with a throwaway index. Lost: `git stash create`, which leaves out new files; a copy of the folder, slow and big; Claude Code's own rewind, which only knows the files its editing tools wrote and has no command to ask for from outside (assumed)
 - Q: (cold review) fifteen points → A: settled in the criteria: undoing lives in git and holds the folder; the preview's tree is checked on going; what was removed goes first; the index keeps its time; a cut move says so. Not taken: keeping the staged version apart (assumed)
 
+### Open a project from anywhere (open-anywhere, 25 dic 2026)
+
+- **A pasted URL is cut to its repo** (2026-12-24): after two names on github.com, and before `/-/` on any other host, as every GitLab writes its pages; any other path is whole.
+- **The same repo is not cloned twice** (2026-12-24): a registered repo whose `origin` is the same host and path is opened instead, whatever its protocol.
+- **A forge's list is its 100 latest** (2026-12-24, assumed): one request. Ceiling: with more, the URL; a search per keystroke if it is missed.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `gh repo clone` / `glab repo clone` | another tool and another sign-in |
+| Cloning with the API token in the address | the token stays in `.git/config` |
+| A clone's state kept in main and pushed | the promise already says it; the window only reloads in development |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: one change or two? → A: two: opening is useful by itself; talking without a task needs another kind of work (assumed)
+- Q: what does the folder tab offer? → A: the git folders beside the projects there already are, the last used first; there is no list of recent ones to read (assumed)
+- Q: where does a clone go? → A: beside most of the projects, or `~/Projects` when there is none, said before it starts and changeable (assumed)
+- Q: SSH or HTTPS? → A: both, one after the other: from a forge's list SSH first; a pasted URL, as it was pasted first. The person's own git is what signs in; Atril's token never reaches a command (assumed)
+- Q: and while it clones? → A: the dialog closes; a chip in the top bar, which is on every screen, says so, and says if it failed (assumed)
+- Q: a refused address, where does it show? → A: in the dialog, which stays open: nothing has started (assumed)
+- Q: a clone cut halfway? → A: git clones into a hidden folder of Atril's beside the destination, moved to its name only when it is whole (assumed)
+- Q: cloned but not added? → A: the folder stays, it is the person's repo now, and trying again adds it (assumed)
+- Q: opened from a task with no project? → A: the task goes to it when the clone ends; if it fails, trying again keeps that (assumed)
+- Q: several clones at once? → A: one chip each; a failure stays until it is tried again or closed (assumed)
+- Q: which approach (the fork)? → A: `git clone` with the person's own git. Lost: `gh`/`glab`, one more tool to install and sign in; downloading with the API's token, which would leave a credential in the repo's remote (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7954,3 +7999,21 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/checkpoint.test.ts the agent hears of it once with the next message
 - **W1566** When a program that main starts answers in several pieces, main shall join them by letters and not by bytes, so none arrives broken.
   Proof: src/main/run.test.ts a letter cut between two pieces of a long answer arrives whole
+
+### Open a project from anywhere (open-anywhere, 25 dic 2026)
+
+- **W1543** When the window asks where projects can come from, main shall answer with the folders beside the registered repos that hold a `.git` folder and are not registered, the last touched first and 100 at most, and with the folder where a clone goes: the one that holds most registered repos, or `~/Projects` with none. Ceiling: one test holds a case per clause.
+  Proof: src/main/open-project.test.ts the folders beside the projects are offered
+- **W1544** When the window asks for a forge's repos, main shall answer with the name, the date of the last change and the HTTPS and SSH addresses of the 100 latest the person is a member of there, in one request with the token only in its headers and no redirect followed; without a token, that it is not connected; when it fails, W150's sentence, its detail and its fix.
+  Proof: src/main/open-project.test.ts the repos of a forge are listed
+- **W1545** When the window asks about an address or to clone it, main shall take `https://`, `ssh://` and `git@host:path` ones, cut to their repo, and answer its name; and refuse any other, an `https://` one with a user, one with a password, one whose user, host or path is more than plain names (it ends in a command to paste), and to clone into a folder that was neither picked nor proposed since Atril opened, before running anything; with none, the proposed one. Ceiling: one test holds a case per clause.
+  Proof: src/main/open-project.test.ts only the address of a repo is cloned
+- **W1546** When the address is taken, main shall answer with the registered repo that has the same origin, or with the folder of that name in the chosen one, once registered, if it has the same origin; and otherwise clone with the first address and, if it fails, with the other protocol's, take that name only once whole, making the chosen folder when it is not there, and register it; asked twice at once, clone once; and two repos wanting one folder, one after the other. The address goes to git as it was pasted. Ceiling: one test holds a case per clause.
+  Proof: src/main/open-project.test.ts a repo is cloned once and opened
+  Proof: src/main/open-project.test.ts clones at once do not mix
+- **W1547** If the folder of that name is anything else, both addresses fail, git does not work, or the disk refuses, then main shall answer what happened, git's words as detail and the command to do it by hand, and leave the folder and the list of repos as they were; if it cloned but could not add it, say so and leave the clone. Ceiling: one test holds a case per clause.
+  Proof: src/main/open-project.test.ts a clone that fails leaves nothing behind
+- **W1548** «Abrir proyecto» shall have the tabs «Carpeta», «GitHub», «GitLab» and «Pegar URL», moved with the arrows. «Carpeta» is what W1458 shows with W1543's folders under its field, filtered by what is typed, each adding itself. A forge's tab shows its repos filtered by a search field, «Conecta {forge} en Ajustes» with its button when it is not connected, W1544's failure as a `Problem`, and when nothing matches a button to «Pegar URL». The last three say the folder where it will be cloned, with «Cambiar…». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/openproject.test.tsx a project is opened from four places
+- **W1549** When a repo is chosen or a URL sent, the dialog shall show W1545's refusal and stay, or close and the top bar show, on every screen and one per clone, «Clonando {name}…», the repo's own name with the whole one as its title, until main answers; then, without taking the focus or the screen, the sidebar shall list the project's group unfolded, the task it was opened from go to it, and the bar show for 10 s «{name} está listo», which goes to its group; and if it failed, «No se ha podido clonar {name}», which opens the dialog with a `Problem` holding W1547's answer, «Volver a intentar» and «Cerrar aviso». Ceiling: one test holds a case per clause.
+  Proof: src/renderer/openproject.test.tsx a clone goes on in the background
