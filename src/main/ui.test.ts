@@ -31,6 +31,14 @@ describe('ui store', () => {
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), '{nope')
     expect((await readUi()).theme).toBe('auto')
   })
+  it('what new works start with is kept only when both parts are known', async () => {
+    const kept = async (startWith: unknown): Promise<unknown> => (await patchUi({ startWith }), (await readUi()).startWith)
+    expect(await kept({ model: 'opus', effort: 'default' })).toEqual({ model: 'opus', effort: 'default' })
+    expect(await kept({ model: 'haiku', effort: 'xhigh' })).toEqual({ model: 'haiku', effort: 'xhigh' })
+    expect(await kept({ model: 'gpt', effort: 'low' })).toBeUndefined()
+    expect(await kept({ model: 'opus', effort: 'huge' })).toBeUndefined()
+  })
+
   it('remembers each branch-size threshold left as it is, per work', async () => {
     // F25: «Dejarla así» stores the threshold per workspace; patches merge key by key; nonsense is dropped.
     await patchUi({ bigDismissed: { aaaaaaa1: 1 } })
