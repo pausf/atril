@@ -2113,3 +2113,7 @@ Check: src/renderer/bots/edit.test.tsx «a bot gets its face»
 Class: nit · always · sticks
 A screen that changes takes its line of the user map with it.
 Check: none — no test reads what a screen offers against the map
+## 2026-12-26 · themes · gates
+Class: nit · rare · self-heals
+A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
+Check: test/wait.test.ts «until says what it last saw»

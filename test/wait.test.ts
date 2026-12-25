@@ -13,9 +13,10 @@ describe('waits', () => {
   })
 
   it('until says what it last saw', async () => {
+    // Its own clock: on a busy Mac 30 real ms go by before the second reading.
     let n = 0
-    await expect(until(() => `reading ${++n}`, () => false, { ms: 30, every: 5 })).rejects.toThrow(/^nothing after 30 ms; last seen: "reading \d+"$/)
-    expect(n).toBeGreaterThan(1)
+    let ms = 0
+    await expect(until(() => `reading ${++n}`, () => false, { ms: 30, every: 1, now: () => (ms += 10) })).rejects.toThrow('nothing after 30 ms; last seen: "reading 4"')
     // With no limit named, it is 15 s: still waiting just before, over just after.
     let now = 0
     const clock = vi.fn(() => now)
