@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`open-anywhere` (W1543): a project from a URL or a forge
+`question-box` (W1567): a question on the message box
 
 ## Next
 
