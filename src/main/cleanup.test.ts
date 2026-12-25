@@ -88,8 +88,11 @@ describe('merged cleanup', () => {
     }
     const every = vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as never)
     try {
-      createClosing({ before: async () => undefined, after: () => undefined, changed: () => undefined }, spy)
-      await vi.waitFor(async () => expect(await record(done.id)).toBeUndefined(), { timeout: 20_000 })
+      // Its history line is written after the record goes: told once both are done, or it lands in the next test.
+      const changed = vi.fn()
+      createClosing({ before: async () => undefined, after: () => undefined, changed }, spy)
+      await vi.waitFor(() => expect(changed).toHaveBeenCalled(), { timeout: 20_000 })
+      expect(await record(done.id)).toBeUndefined()
     } finally {
       every.mockRestore()
     }
