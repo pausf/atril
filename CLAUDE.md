@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-media` (W1504): pictures in the chat
+`steady-tests` (W1561): no test waits a fixed time
 
 ## Next
 

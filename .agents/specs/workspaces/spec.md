@@ -754,6 +754,13 @@ One rule says when a split is complete, and the window and main both read it.
 
 - What the agent sees and what it records is seen in the conversation, without opening Finder.
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- A test that waits for something waits for that thing, and says what it last saw when it does not come.
+- A test that checks nothing happens first lets everything already under way finish, or says in words why it can only wait.
+- No test fails because the Mac is busy: none compares the clock with a limit near the time the work takes.
+- A new fixed wait turns `pnpm check` red, naming its line.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1603,6 +1610,11 @@ Out: editing; choosing the editor; comparing two commits; colouring by language;
 In: the captures under a message, the large view, video with its own controls.
 Out: a live browser; before and after side by side; attaching images to a message; SVG, which is a document and not a picture; files from the web.
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+**In:** `test/wait.ts` and its test (new); every test file with a fixed wait or a tight clock limit; `src/main/rules.test.ts`; `src/main/test-helpers.ts` (`untilWatched`).
+**Out:** the app's own code; the waits of branches not merged yet; the tests' random names (they only keep files and sockets apart); the 4 s ceilings of `markdown.test.ts` and the 5 s one of `run.test.ts`, thousands of times over the work they guard.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2248,6 +2260,11 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 - A conversation's page stays light: a message carries references, never the picture.
 - The transcript and the names in it are untrusted. The window's policy lets in `data:` only.
 - 25 MB per file of the work, 16 MB per line of the transcript (the longest seen on a real Mac, 2026-12-24, among 6,784 with a picture: 6.2 MB). No Claude call.
+
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- No test is removed, and none checks less than it did.
+- No new dependency.
 
 ## Prior decisions
 
@@ -5640,6 +5657,31 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: a live browser inside the chat? → A: not here: `point-and-ask` brings the page of the work; here its captures (assumed; if wrong, that change goes first)
 - Q: a file outside the work's folder? → A: never read, whatever the message says (assumed)
 
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- What only hangs on promises needs one turn of the event loop, not milliseconds: `turn()`.
+- A debounce is proved with the clock held still: the events are real, and the time moves only when the test says.
+- `still(ms, why)` is the one fixed wait left. Ceiling: an event later than `ms` is missed; what replaces it is a watcher that says it is up to date.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Retrying a red test | It hides a real race, like the one found in `project-sidebar` |
+| Only longer waits | Slower, and an absence would still be checked by luck |
+| An ESLint rule of our own | The repo already reads its files in `rules.test.ts`; a plugin for two lines is more to keep |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: one change over every branch in flight, or from main? → A: from main; each branch above meets the rule when main reaches it, and fixes its own waits then (assumed)
+- Q: an absence with a real folder watcher has no signal: macOS never says «no more events». Forbid it or name it? → A: name it: `still(ms, why)`, and a list in the rule's test of the files that may use it (assumed)
+- Q: put a longer limit on every wait? → A: on `until`, 15 s: a limit is only reached when something is broken, so a long one costs nothing when green. Testing Library's 5 s and `untilWatched`'s (W1324, W1328) stay (assumed)
+- Q: (spec-reviewer) An absence that hangs neither on a promise nor on a folder watcher has no form? → A: it has a signal: a follower that reads every so often has done a whole round when its clock waits again, and a stopped one leaves no clock; a saved answer is quiet once asking costs no process. `still` is for `flow/watch.test.ts`, `subagents.test.ts` and `untilWatched` alone (assumed)
+- Q: (spec-reviewer) F8 and F11 promise one second and a held clock measures none? → A: it measures the watcher's own second better: once the event is in, 1000 ms of its clock must leave nothing waiting. The delay of macOS itself is not ours to promise; their words do not change (assumed)
+- Q: (spec-reviewer) How does a held clock know that every event came? → A: it need not: a late one only starts a wait that never ends, as nobody moves the clock again (assumed)
+- Q: (spec-reviewer) Does the rule catch a resolver wrapped in a function, or `timers/promises`? → A: the second, yes; the first is a double that answers late, whose test moves the clock (assumed)
+- Q: (spec-reviewer) The rules cannot be seen failing? → A: a planted case is read by both (assumed)
+- Q: (spec-reviewer) What if `read` throws? → A: it goes up at once: a wait never hides an error (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7587,3 +7629,17 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
 - **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, one after another, for the first 8 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
   Proof: src/renderer/media.test.ts a file the agent names is shown under its message
+
+### Tests that wait for signals (steady-tests, 25 dic 2026)
+
+- **W1561** If a test file (`*.test.ts` or `*.test.tsx` under `src/`, `scripts/`, `evals/` or `test/`), a `test/*harness.ts` or `src/main/test-helpers.ts` hands a promise's resolver straight to `setTimeout` or takes a timer from `node:timers/promises`, then `pnpm check` shall fail naming the file and the line.
+  Proof: src/main/rules.test.ts «no test waits a fixed time»
+  Proof: src/main/rules.test.ts «a planted fixed wait is seen»
+- **W1562** If a file that is not on the rule's list calls `still`, then `pnpm check` shall fail naming the file.
+  Proof: src/main/rules.test.ts «only folder watchers wait for nothing»
+- **W1563** When what `until` reads satisfies its condition, `until` shall answer that reading.
+  Proof: test/wait.test.ts «until answers what it was waiting for»
+- **W1564** If what `until` reads does not satisfy its condition within its limit, 15 s unless the caller names another, then `until` shall throw an error with the limit and the last reading.
+  Proof: test/wait.test.ts «until says what it last saw»
+- **W1565** While the test's clock is a fake one, `until` and `turn` shall still go on by the real one.
+  Proof: test/wait.test.ts «a held clock does not hold a wait»
