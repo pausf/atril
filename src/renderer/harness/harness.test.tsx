@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { HarnessItem, HarnessResult, RepoView } from '../../preload/api'
@@ -8,6 +8,7 @@ import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { UiProvider } from '../ui'
 import { HarnessCard } from './HarnessCard'
+import { turn } from '../../../test/wait'
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
@@ -136,7 +137,7 @@ describe('the Harness card', () => {
     view.rerender(createElement(UiProvider, null, createElement(HarnessCard, { repoId: 'b' })))
     expect(await screen.findByText('Harness · 0 de 1')).toBeTruthy()
     a.resolve(ofItems(sample)) // the first read of the same card answers after the second
-    await new Promise((r) => setTimeout(r, 20))
+    await act(turn)
     expect(screen.getByText('Harness · 0 de 1')).toBeTruthy()
     expect(screen.queryByText('Harness · 5 de 10')).toBeNull()
   })

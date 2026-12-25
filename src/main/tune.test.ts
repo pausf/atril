@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Tune, UsageResult, WorkspaceRecord, WorkspaceView } from '../preload/api'
 import type { Runner } from './run'
-import { home, kill, open, setHook, SLEEP, useStatus, wait } from '../../test/status-harness'
+import { home, kill, open, setHook, SLEEP, until, useStatus, wait } from '../../test/status-harness'
 
 useStatus()
 
@@ -250,8 +250,8 @@ describe('tune', () => {
     const tmux = (...args: string[]): string => execFileSync('tmux', ['-L', process.env['ATRIL_TMUX_SOCKET']!, ...args], { encoding: 'utf8' })
     tmux('set', '-g', 'remain-on-exit', 'on')
     tmux('respawn-pane', '-k', '-t', a.paneId, 'true')
-    for (let i = 0; i < 50 && tmux('display', '-p', '-t', a.paneId, '#{pane_dead}').trim() !== '1'; i++) await new Promise((ok) => setTimeout(ok, 50))
-    await new Promise((ok) => setTimeout(ok, 1100))
+    await until(() => tmux('display', '-p', '-t', a.paneId, '#{pane_dead}').trim() === '1')
+    ;(await import('./tmux')).dropPanes()
     const n = started.length
     await status.refresh()
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high' })

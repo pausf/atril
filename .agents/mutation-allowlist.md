@@ -130,3 +130,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Shots.tsx | OptionalChaining | strip.current.querySelector — the strip is mounted when its effects run; the check is for the types
 - src/renderer/chat/Shots.tsx | OptionalChaining | strip.current?.querySelector('button').focus — pressing «N more» leaves captures, so there is a button; the check is for the types
 - src/renderer/chat/Shots.tsx | ArrowFunction | () => undefined — a file that could not be asked for shows nothing as `undefined` or as `null`; an equivalent mutant
+- src/renderer/chat/Chat.tsx | LogicalOperator | qa || tested — with no run there is no place to draw it in, so what this gives is not drawn; an equivalent mutant
+- src/renderer/qa/QaRun.tsx | ArrowFunction | () => undefined — a card that is gone goes on being told; React ignores it, and it only costs memory
+- src/renderer/qa/QaRun.tsx | ConditionalExpression | true — nothing is at `null` in the list the large capture is looked for in; an equivalent mutant
+- src/renderer/qa/useReports.ts | ConditionalExpression | false — an answer that comes after leaving is stored where nobody looks, and one equal to the last draws the same; equivalent mutants
+- src/renderer/qa/useReports.ts | ConditionalExpression | true — with nothing waiting there is nothing to settle; an equivalent mutant

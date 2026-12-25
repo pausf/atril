@@ -69,6 +69,9 @@ Selectors:
 ## QA (`qa`)
 
 Reach: rail click, palette «QA».
+
+- Opens on every run: filters «Todas», «Fallan», «Sin probar», «Pasan» and one per project; each run with «Que lo arregle», «Volver a probar», «Abrir el chat» and «Ver su QA»; «Sin probar nunca» below. A notice opens its work instead; the card «Todas las pruebas» goes back.
+- The same run shows in the work's conversation, with «Ver todas las pruebas».
 - Cards group «Trabajos» (pick a work), tabs group «Objetivos» (targets), «Elegir a mano» (platform, folder, command, «Guardar»).
 - Per criterion: Pasa / Falla / Sin probar, «Probar este», «Ver cómo», «Marcar como bug».
 - Buttons «Probar en vivo», «Reprobar todo», «Detener QA», «Publicar en la MR» / «Publicar de nuevo».

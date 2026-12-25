@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-media` (W1504): pictures in the chat
+`qa-list` (W1510): every QA run in one list
 
 ## Next
 
