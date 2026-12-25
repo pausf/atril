@@ -10,6 +10,8 @@ const PAGE = 60
 const BLOCK = 256 * 1024
 /** The longest line, and the longest `did`, read whole. */
 const HELD = 4 * 1024 * 1024
+/** The same with the lines that carry a picture: five captures are past `HELD`, and a page of five messages is no page. */
+const PICTURED = 32 * 1024 * 1024
 const MAX_ARG = 200
 /** Results kept from page to page for tools further back. */
 const MAX_ORPHANS = 500
@@ -198,9 +200,10 @@ async function backwards(fh: FileHandle, end: number, each: (lines: { text: stri
 }
 
 /** The lines that say something, as entries, and whether any line was a transcript's. */
-function entriesOf(block: { text: string; from: number }[], ino: number): { entries: Entry[]; known: boolean } {
+function entriesOf(block: { text: string; from: number }[], ino: number): { entries: Entry[]; known: boolean; pictures: number } {
   const entries: Entry[] = []
   let known = false
+  let pictures = 0
   for (const { text, from } of block) {
     if (text.length > LONGEST) continue
     let line: Obj
@@ -211,9 +214,10 @@ function entriesOf(block: { text: string; from: number }[], ino: number): { entr
     }
     if (typeof line['type'] === 'string') known = true
     const parts = partsOf(line)
+    if (parts.some((p) => p.kind === 'shot' || (p.kind === 'person' && p.shots))) pictures += text.length
     if (parts.length) entries.push({ from, ino, id: typeof line['uuid'] === 'string' ? line['uuid'] : `@${from}`, at: typeof line['timestamp'] === 'string' ? line['timestamp'] : '', parts })
   }
-  return { entries, known }
+  return { entries, known, pictures }
 }
 
 /** Where message `i`, or the first one after it that shares no line with the one before, starts. */
@@ -243,15 +247,18 @@ async function readPage(file: string, raw?: string): Promise<Read> {
     let start: number | null = null
     let next: number | null = null
     let known = false
+    let pictures = 0
     await backwards(fh, end, (block) => {
       const last = block.at(-1)!
       next ??= last.from + Buffer.byteLength(last.text) + 1
       const read = entriesOf(block, ino)
       known ||= read.known
+      pictures += read.pictures
       entries = [...read.entries, ...entries]
       const { placed } = messagesOf(entries, older)
       const [one] = placed
-      if (!one || (placed.length <= PAGE && end - block[0]!.from <= HELD)) return false
+      const far = end - block[0]!.from
+      if (!one || (placed.length <= PAGE && far <= PICTURED && far - pictures <= HELD)) return false
       // The oldest message may go on further back: it is left for the older page, unless it is all there is.
       start = boundary(placed, Math.max(1, placed.length - PAGE)) ?? (one.to - one.from > HELD ? one.from : null)
       return start !== null

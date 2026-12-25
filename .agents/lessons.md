@@ -1752,3 +1752,7 @@ Class: should-fix · sometimes · sticks
 
 A reminder that replaces a question must not say less than the question did.
 Check: src/main/avisos.test.ts «one unread agent notice per workspace»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
