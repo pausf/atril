@@ -111,6 +111,8 @@ it('a one-sided theme ignores light and dark', async () => {
   await user.click(within(group).getByRole('button', { name: 'Grafito' }))
   expect(root.dataset['theme']).toBe('dark')
   expect(screen.getByRole('group', { name: 'Claro u oscuro' })).toBeTruthy()
+  expect(screen.getByText('Claro u oscuro')).toBeTruthy()
+  expect(screen.getByText(/^Automático sigue/)).toBeTruthy()
   act(() => system.setDark(false))
   expect(root.dataset['theme']).toBe('light')
 })
