@@ -7633,13 +7633,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 ### Tests that wait for signals (steady-tests, 25 dic 2026)
 
 - **W1561** If a test file (`*.test.ts` or `*.test.tsx` under `src/`, `scripts/`, `evals/` or `test/`), a `test/*harness.ts` or `src/main/test-helpers.ts` hands a promise's resolver straight to `setTimeout` or takes a timer from `node:timers/promises`, then `pnpm check` shall fail naming the file and the line.
-  Proof: src/main/rules.test.ts «no test waits a fixed time»
-  Proof: src/main/rules.test.ts «a planted fixed wait is seen»
+  Proof: src/main/rules.test.ts no test waits a fixed time
+  Proof: src/main/rules.test.ts a planted fixed wait is seen
 - **W1562** If a file that is not on the rule's list calls `still`, then `pnpm check` shall fail naming the file.
-  Proof: src/main/rules.test.ts «only folder watchers wait for nothing»
+  Proof: src/main/rules.test.ts only folder watchers wait for nothing
 - **W1563** When what `until` reads satisfies its condition, `until` shall answer that reading.
-  Proof: test/wait.test.ts «until answers what it was waiting for»
+  Proof: test/wait.test.ts until answers what it was waiting for
 - **W1564** If what `until` reads does not satisfy its condition within its limit, 15 s unless the caller names another, then `until` shall throw an error with the limit and the last reading.
-  Proof: test/wait.test.ts «until says what it last saw»
+  Proof: test/wait.test.ts until says what it last saw
 - **W1565** While the test's clock is a fake one, `until` and `turn` shall still go on by the real one.
-  Proof: test/wait.test.ts «a held clock does not hold a wait»
+  Proof: test/wait.test.ts a held clock does not hold a wait
