@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-alive` (W1486): a livelier chat
+`chat-media` (W1504): pictures in the chat
 
 ## Next
 
