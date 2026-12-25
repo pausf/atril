@@ -89,6 +89,15 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --who-0: #3f6fb5;
+  --who-1: #9a5b1e;
+  --who-2: #2f7d55;
+  --who-3: #a3447a;
+  --who-4: #6d55b8;
+  --who-5: #b0483f;
+  --who-6: #23777a;
+  --who-7: #6b6259;
+  --on-who: #fff;
   /* The ring of light of a working agent. */
   --glow-1: #4aa8ff;
   --glow-2: #8b6cff;
