@@ -227,6 +227,8 @@ export interface JiraIssue {
   group: 'todo' | 'doing' | 'review'
   /** Set when a workspace record carries this key. */
   workspaceId?: string
+  /** I41: the repo it goes to, or its work's. */
+  repoId?: string
 }
 
 export interface StartIssue {
@@ -283,8 +285,13 @@ export type InboxResult =
   | { error: 'unconfigured' }
   | { error: 'failed'; message: string; detail: string; fix: NetFix }
 
+/** The last list read, with its projects as they are now. */
+export type PlaceResult = { list: InboxResult } | { error: string; detail?: string } | StateProblem
+
 export interface JiraApi {
   inbox(): Promise<InboxResult>
+  /** I42: the first choice places its Jira project and component; a later one, only that task. */
+  place(issue: StartIssue, repoId: string): Promise<PlaceResult>
   proposeStart(issue: StartIssue, repoId?: string, model?: Model, auto?: boolean, effort?: Effort): Promise<StartProposalResult>
   start(req: StartRequest): Promise<StartResult>
 }

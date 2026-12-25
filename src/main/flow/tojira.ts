@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { ToJiraResult } from '../../preload/api'
 import type { JiraCreds } from '../credentials/check'
-import { KEY_RE } from '../jira/start'
+import { KEY_RE } from '../jira/place'
 import { t } from '../lang'
 import { netProblem } from '../net-problem'
 import { readRecords, writeRecords } from '../workspaces'

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Effort, Model, RepoView, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { effortOptions, modelOptions } from '../components/models'
+import { repoOption } from './repoOption'
 import { useStartWith } from './startWith'
 import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
 import { useT } from '../ui'
@@ -155,7 +156,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
             {/* W1192: a repo Atril cannot open is shown marked, never picked. */}
             {(repos ?? []).map((r) => (
               <option key={r.id} value={r.id} disabled={r.health === 'missing' || r.health === 'not-git'}>
-                {r.health === 'missing' ? t('{id} · folder not found', { id: r.id }) : r.health === 'not-git' ? t('{id} · not a git repo', { id: r.id }) : r.id}
+                {repoOption(t, r)}
               </option>
             ))}
           </select>

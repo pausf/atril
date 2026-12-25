@@ -220,7 +220,8 @@ function Shell() {
     setNewIn(repoId)
     setDialog('work')
   }
-  const [openingProject, setOpeningProject] = useState(false)
+  // What to do with the one opened: null, nothing is being opened.
+  const [openingProject, setOpeningProject] = useState<((id: string) => void) | null>(null)
   const [ownSeed, setOwnSeed] = useState<OwnSeed | undefined>(undefined)
   const [startError, setStartError] = useState<string | Failed | null>(null)
   /** The palette's starting query; null while it is closed. */
@@ -468,6 +469,11 @@ function Shell() {
     setSelected(ws.id)
   }
 
+  const showProject = (id: string): void => {
+    flushSync(() => setFolded(`project:${id}`, false))
+    document.getElementById(headingId(id))?.focus()
+  }
+
   const beginStart = async (issue: JiraIssue, optionClick: boolean): Promise<void> => {
     if (quickBusy.current) return
     quickBusy.current = true
@@ -585,7 +591,7 @@ function Shell() {
                   onForget={(id) => remove(id, true)}
                   repos={repos}
                   onNewTask={newWork}
-                  onOpenProject={() => setOpeningProject(true)}
+                  onOpenProject={() => setOpeningProject(() => showProject)}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
                 />
@@ -654,7 +660,19 @@ function Shell() {
               </div>
             </div>
           </div>
-          {screen === 'tasks' && <Inbox inbox={inbox} onStart={(i, alt) => void beginStart(i, alt)} startError={startError} onOpenWorkspace={openWorkspace} onNewTask={() => setDialog('task')} />}
+          {screen === 'tasks' && (
+            <Inbox
+              inbox={inbox}
+              repos={repos ?? []}
+              works={workspaces}
+              states={states}
+              onStart={(i, alt) => void beginStart(i, alt)}
+              startError={startError}
+              onOpenWorkspace={openWorkspace}
+              onNewTask={() => setDialog('task')}
+              onOpenProject={(then) => setOpeningProject(() => then)}
+            />
+          )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
           {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
@@ -701,14 +719,11 @@ function Shell() {
       )}
       {openingProject && (
         <OpenProject
-          onClose={() => setOpeningProject(false)}
+          onClose={() => setOpeningProject(null)}
           onOpened={(id) => {
             void listRepos().then(() => {
-              flushSync(() => {
-                setFolded(`project:${id}`, false)
-                setOpeningProject(false)
-              })
-              document.getElementById(headingId(id))?.focus()
+              flushSync(() => setOpeningProject(null))
+              openingProject(id)
             })
           }}
         />

@@ -2,16 +2,12 @@ import { existsSync } from 'node:fs'
 import { effortError, MODELS } from '../agent'
 import type { JiraCreds } from '../credentials/check'
 import type { Effort, Model, StartIssue, StartProposalResult, StartRequest, StartResult } from '../../preload/api'
-import { listRepos, rememberedRepo, rememberRepo } from '../repos'
+import { listRepos } from '../repos'
 import { run as defaultRun, type Runner } from '../run'
 import { flowPrompt, openWorktree, worktreePath } from '../workspaces'
 import { t } from '../lang'
 import { netProblem } from '../net-problem'
-
-export const KEY_RE = /^[A-Z][A-Z0-9]+-[0-9]+$/
-export const BAD_KEY = (key: string): string => t('“{key}” is not a valid Jira key (for example PF-123)', { key })
-
-const memoryKey = ({ key, components }: StartIssue): string => `${key.slice(0, key.lastIndexOf('-'))}|${components[0] ?? ''}`
+import { BAD_KEY, KEY_RE, place, projectOf } from './place'
 
 async function freeBranch(repo: { id: string; path: string }, key: string, run: Runner): Promise<{ branch: string; note?: string } | null> {
   const taken = async (b: string): Promise<boolean> =>
@@ -37,7 +33,7 @@ export async function proposeStart(
   if (opts.model !== undefined && !MODELS.includes(opts.model)) return { error: t('“{model}” is not an available model', { model: String(opts.model) }) }
   const repos = await listRepos(run)
   if (!Array.isArray(repos)) return repos.problem
-  const wanted = opts.repoId ?? (await rememberedRepo(memoryKey(issue)))
+  const wanted = opts.repoId ?? (await projectOf(issue))
   const repo = repos.find((r) => r.id === wanted)
   // W766: «Lanza» shows the Libretto command alone, the same prompt `start` sends.
   const command = flowPrompt(issue.key, opts.auto)
@@ -66,7 +62,8 @@ export async function start(req: StartRequest, deps: Deps): Promise<StartResult>
     run
   )
   if ('error' in opened) return opened
-  await rememberRepo(memoryKey(req), req.repoId)
+  // I42: the first start of a group places it; another repo later is only this task's.
+  await place(req, req.repoId)
 
   // Already in progress: nothing to move.
   if (req.group === 'doing') return { workspace: opened.workspace }

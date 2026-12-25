@@ -20,7 +20,7 @@ const mutant = (status: string, mutatorName = 'ConditionalExpression', replaceme
 describe('mutation gate', () => {
   it('only the changed source lines are mutated', () => {
     // W1315: non-test .ts/.tsx under src that still exist; helpers only tests import are not.
-    const all = ['src/main/a.ts', 'src/main/a.test.ts', 'src/renderer/B.tsx', 'src/x.d.ts', 'src/renderer/mockApi.ts', 'src/main/test-helpers.ts', 'src/preload/i18n-es.ts', 'scripts/c.mjs', 'README.md', 'src/main/gone.ts', 'src/main/a.ts']
+    const all = ['src/main/a.ts', 'src/main/a.test.ts', 'src/renderer/B.tsx', 'src/x.d.ts', 'src/renderer/mockApi.ts', 'src/main/test-helpers.ts', 'src/preload/i18n-es.ts', 'src/main/jira/fake.ts', 'scripts/c.mjs', 'README.md', 'src/main/gone.ts', 'src/main/a.ts']
     expect(mutable(all, (p) => p !== 'src/main/gone.ts')).toEqual(['src/main/a.ts', 'src/renderer/B.tsx'])
 
     // Hunks: new-side ranges, a pure deletion adds none, touching ranges merge.

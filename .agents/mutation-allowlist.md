@@ -171,6 +171,12 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Skills.tsx | OptionalChaining | search.current.focus — the search box is always there while the screen is; once it is gone the error is caught and changes nothing; an equivalent mutant
 - src/renderer/skills/Skills.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/skills/SkillDetail.tsx | ConditionalExpression | true — React ignores what is set on a detail that is gone; an equivalent mutant
+- src/main/jira/inbox.ts | ArrayDeclaration | ["Stryker was here"] — a list of works with no work in it links none, as the empty one; an equivalent mutant
+- src/main/repos.ts | ArrowFunction | () => undefined — Stryker takes it for static and never switches it on; by hand, the 3 tests of `src/main/jira/place.test.ts` fail
+- src/renderer/App.tsx | ArrayDeclaration | ["Stryker was here"] — only until the projects are read, before there is a task to show; an equivalent mutant
+- src/renderer/inbox/Inbox.tsx | OptionalChaining | told.again() — the button is only there with a file or with something to repeat; an equivalent mutant
+- src/renderer/inbox/TaskRow.tsx | MethodExpression | s.normalize('NFD').replace(/\p{M}/gu, '').trim().toUpperCase() — two texts compared in capitals or in small letters give the same; an equivalent mutant
+- src/renderer/inbox/TaskRow.tsx | StringLiteral | "Stryker was here!" — with no such option the list shows its first one, the question; an equivalent mutant
 - src/main/checkpoint.ts | StringLiteral | "Stryker was here!" — what is inside the mark of a move: the hook only looks whether the file is there; an equivalent mutant
 - src/main/checkpoint.ts | StringLiteral | "" — a reason with no name falls to the same words as `none`; an equivalent mutant
 - src/main/checkpoint.ts | ObjectLiteral | {} — no reason falls to the same words as `none`; an equivalent mutant

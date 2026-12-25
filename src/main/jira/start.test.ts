@@ -65,6 +65,12 @@ describe('start', () => {
     const file = JSON.parse(readFileSync(join(home, 'repos.json'), 'utf8'))
     expect(file.jiraRepos).toEqual({ 'PF|checkout': 'demo' })
     expect(file.repos).toHaveLength(1)
+
+    // I4: started in another repo, only that task goes there.
+    const { path } = file.repos[0]
+    writeFileSync2(join(home, 'repos.json'), JSON.stringify({ ...file, repos: [...file.repos, { id: 'other', path }] }))
+    expect('workspace' in (await start({ ...req, key: 'PF-2', branch: 'PF-2', repoId: 'other' }, { creds: CREDS, fetchImpl: jira.fetch }))).toBe(true)
+    expect(JSON.parse(readFileSync(join(home, 'repos.json'), 'utf8')).jiraRepos).toEqual({ 'PF|checkout': 'demo', 'PF-2': 'other' })
   })
 
   it('proposes the issue key as the branch', async () => {
