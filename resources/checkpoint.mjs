@@ -171,7 +171,6 @@ async function touched(path, run, was, tree, files) {
   const after = await snapshot(path, run, ms)
   try {
     const now = new Map((await changes(after, was)).map((f) => [f.path, f.how]))
-    if (now.size === 0) return false
     // Someone else's write is what makes git refuse whole: that file is there, and is neither the old one nor the new.
     const left = new Set((await changes(after, tree)).map((f) => f.path))
     return files.some((f) => now.has(f.path) && (!left.has(f.path) || now.get(f.path) === 'back'))
