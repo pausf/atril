@@ -1786,6 +1786,46 @@ Check: src/renderer/inbox/projects.test.tsx «the filters show the tasks of one 
 Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · sometimes · sticks
+Two requests were joined by where they would end, not by what they asked for, and a fork was given its upstream. Join by the thing asked; what only shares a place waits its turn.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: blocks · rare · sticks
+A file read, changed and written by several at once lost one change, though each answered fine. Who changes a shared file does it in turn, inside the module that owns the file.
+Check: src/main/open-project.test.ts «clones at once do not mix»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+The rule for what a person types was reused for what git already has, and refused it. A check at the door is not a parser: what is inside gets read, not judged.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+A permission that kept only the last value refused the retry of something allowed before. What main handed out stays good while Atril is open.
+Check: src/main/forge/guards.test.ts «only links and folders main handed out are accepted»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · sometimes · sticks
+An address was rewritten to one that only looks equal: `git@h:a/b` starts at the home, `ssh://h/a/b` at the root. Hand over what was given.
+Check: src/main/open-project.test.ts «a repo is cloned once and opened»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+The disk's errors were not among the failures thought of, so they reached the window raw. One catch around the whole job, with the same answer as the rest.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+A path was put between quotes and called quoted. A command to paste escapes the quote too.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · open-anywhere · 6→7
+Class: nit · rare · sticks
+A tool that does not run was read as its answer being no. Ask first whether it ran.
+Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
 ## 2026-12-25 · steady-tests · 6→7
 Class: should-fix · always · sticks
 A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
@@ -1844,6 +1884,10 @@ Class: should-fix · rare · self-heals
 A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
 Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
 
+## 2026-12-25 · open-anywhere · 6→7
+Class: should-fix · rare · sticks
+An address was checked for its host and its path, not for its user, and all three end in a command the person pastes in a shell. What goes into a command is checked as it is written there, whole.
+Check: src/main/open-project.test.ts «only the address of a repo is cloned»
 ## 2026-12-25 · undo-to-here · 6→7
 Class: should-fix · always · sticks
 The file that moves the person's files was outside the mutation gate, which only looks at `src`, and what it promised about hooks, leftovers and undoing had no test. A script in `resources` that writes is mutated by hand before it lands.

@@ -171,6 +171,18 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/skills/Skills.tsx | OptionalChaining | search.current.focus — the search box is always there while the screen is; once it is gone the error is caught and changes nothing; an equivalent mutant
 - src/renderer/skills/Skills.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
 - src/renderer/skills/SkillDetail.tsx | ConditionalExpression | true — React ignores what is set on a detail that is gone; an equivalent mutant
+- src/main/open-project.ts | ArrayDeclaration | ["Stryker was here"] — a folder that cannot be read gives a name that is not there: no `.git`, not offered; an equivalent mutant
+- src/main/open-project.ts | ArrowFunction | () => undefined — the `null` of what has no `.git`: only its truth is read; an equivalent mutant
+- src/main/open-project.ts | BooleanLiteral | true — `broken` is only read after a failure, which has written it; an equivalent mutant
+- src/main/open-project.ts | BooleanLiteral | false — `force` on a folder just made: it is there; an equivalent mutant
+- src/main/open-project.ts | ConditionalExpression | false — the type of the folder, for the compiler: what is not text was neither picked nor offered; an equivalent mutant
+- src/renderer/App.tsx | ArithmeticOperator | (r?.n ?? 0) - 1 — a number that only has to change; an equivalent mutant
+- src/renderer/components/Cloning.tsx | UpdateOperator | --count — a number that only has to be new; an equivalent mutant
+- src/renderer/components/OpenProject.tsx | ArithmeticOperator | asked - 1 — a number that only has to change; an equivalent mutant
+- src/renderer/components/OpenProject.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps are as stable as none; an equivalent mutant
+- src/renderer/components/OpenProject.tsx | OptionalChaining | document.getElementById(`open-tab-${to}`).focus — the four tabs are there while the dialog is; an equivalent mutant
+- src/main/forge/create.ts | ConditionalExpression | false — the type of the folder, for the compiler: what is not text was never picked; an equivalent mutant
+- src/main/repos.ts | ArrowFunction | () => undefined — `changing`, `rememberRepo` and `registerRepo` are made when the module loads, where Stryker cannot switch them: broken by hand, 9, 4 and 9 tests of `repos.test.ts` and `jira/` fail
 - src/main/jira/inbox.ts | ArrayDeclaration | ["Stryker was here"] — a list of works with no work in it links none, as the empty one; an equivalent mutant
 - src/main/repos.ts | ArrowFunction | () => undefined — Stryker takes it for static and never switches it on; by hand, the 3 tests of `src/main/jira/place.test.ts` fail
 - src/renderer/App.tsx | ArrayDeclaration | ["Stryker was here"] — only until the projects are read, before there is a task to show; an equivalent mutant

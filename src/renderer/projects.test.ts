@@ -364,7 +364,7 @@ it('a damaged list of repos says so when opening a project', async () => {
 
   await user.click(await screen.findByRole('button', { name: 'Abrir proyecto' }))
   const box = await screen.findByRole('dialog', { name: 'Abrir proyecto' })
-  expect([box.tabIndex, box.className]).toEqual([-1, 'dlg'])
+  expect([box.tabIndex, box.className]).toEqual([-1, 'dlg open'])
   expect(within(box).getByText('La carpeta de un repo de git. Sus tareas colgarán de él en la barra.')).toBeTruthy()
   await user.type(within(box).getByLabelText('Ruta de un repo de git'), '/r/x')
   await user.click(within(box).getByRole('button', { name: 'Añadir esta ruta' }))

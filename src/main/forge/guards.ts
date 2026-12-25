@@ -11,7 +11,7 @@ export function createForgeGuards() {
   let listed = new Set<string>()
   let scorable = new Map<string, ScoreTarget>()
   let threadable = new Map<string, ThreadTarget>()
-  let folder: string | null = null
+  const folders = new Set<string>()
   return {
     created: (url: string): void => void links.add(url),
     /** W52: each listing replaces the previous one. */
@@ -29,9 +29,7 @@ export function createForgeGuards() {
     },
     threadTarget: (url: string): ThreadTarget | undefined => threadable.get(url),
     openable: (url: string): boolean => links.has(url) || listed.has(url),
-    picked: (f: string): void => {
-      folder = f
-    },
-    cloneFolder: (f: string): boolean => folder !== null && f === folder
+    picked: (f: string): void => void folders.add(f),
+    cloneFolder: (f: string): boolean => folders.has(f)
   }
 }

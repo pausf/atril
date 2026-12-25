@@ -203,6 +203,12 @@ const api: AtrilApi = {
   },
   doctor: () => ipcRenderer.invoke('atril:doctor'),
   installTool: (tool) => ipcRenderer.invoke('atril:doctor:install', tool),
+  open: {
+    places: () => ipcRenderer.invoke('atril:open:places'),
+    repos: (forge) => ipcRenderer.invoke('atril:open:repos', forge),
+    address: (text) => ipcRenderer.invoke('atril:open:address', text),
+    clone: (address, folder) => ipcRenderer.invoke('atril:open:clone', address, folder)
+  },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),
     doc: (id) => ipcRenderer.invoke('atril:harness:doc', id)

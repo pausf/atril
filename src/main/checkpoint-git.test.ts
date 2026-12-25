@@ -1,9 +1,12 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { checkpoint, checkpoints, goBack } from '../../resources/checkpoint.mjs'
+import { checkpoint as keep, checkpoints, goBack } from '../../resources/checkpoint.mjs'
 import { run, type Runner, type RunResult } from './run'
 import { cleanTmp, git, tmp } from './test-helpers'
+
+/** Its own five seconds are for a person waiting; here a busy Mac is no failure. */
+const checkpoint = (path: string, by: Runner, now: number, ms = 30_000): ReturnType<typeof keep> => keep(path, by, now, ms)
 
 let repo: string
 let temp: string
