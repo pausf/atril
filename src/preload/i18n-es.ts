@@ -962,7 +962,6 @@ export const ES: Record<string, string> = {
   'Choose its project first': 'Elige antes el proyecto',
   'Only {key} moves to {repo}.': 'Solo {key} pasa a {repo}.',
   'The tasks of {origin} will go to {repo}.': 'Las tareas de {origin} irán a {repo}.',
-  'I have placed 1 more too.': 'También he colocado 1 más.',
   'I have placed {n} more too.': 'También he colocado {n} más.',
   "Atril couldn't keep the project of {key}.": 'Atril no ha podido guardar el proyecto de {key}.',
   'No tests like that': 'Ninguna prueba así',

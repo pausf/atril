@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { InboxResult, JiraIssue, PlaceResult, RepoView } from '../../preload/api'
@@ -34,12 +34,14 @@ function show(issues: JiraIssue[]) {
   const reveal = vi.spyOn(window.atril, 'revealState').mockResolvedValue(true)
   const onOpenProject = vi.fn()
   const onStart = vi.fn()
+  let read: (r: InboxResult) => void = () => {}
   const Screen = () => {
     const [result, setResult] = useState(list(issues))
+    read = setResult
     return (
       <Inbox
         inbox={{ result, issues: 'issues' in result ? result.issues : [], loading: false, refresh: async () => {}, show: setResult }}
-        repos={[repo('shop'), repo('api'), { ...repo('old'), health: 'missing' }]}
+        repos={[repo('shop'), repo('api'), { ...repo('old'), health: 'missing' }, { ...repo('plain'), health: 'not-git' }]}
         works={[workspace('w1', 'PF-9'), { ...workspace('w2', 'PF-8'), merged: true }]}
         states={{ w1: 'needs-you' }}
         onStart={onStart}
@@ -50,7 +52,7 @@ function show(issues: JiraIssue[]) {
     )
   }
   render(<Screen />)
-  return { place, reveal, onOpenProject, onStart, user: userEvent.setup() }
+  return { place, reveal, onOpenProject, onStart, read: (r: InboxResult) => act(() => read(r)), user: userEvent.setup() }
 }
 
 it('each row says its project or asks for it', async () => {
@@ -59,14 +61,20 @@ it('each row says its project or asks for it', async () => {
     task('PF-2', 'shop', { components: ['cart', 'pay'] }),
     task('PF-9', 'api', { workspaceId: 'w1', group: 'doing' }),
     task('PF-8', 'api', { workspaceId: 'w2', group: 'doing' }),
-    task('PF-7', 'api', { workspaceId: 'w-gone', group: 'doing' })
+    task('PF-7', 'api', { workspaceId: 'w-gone', group: 'doing' }),
+    task('PF-6', 'api', { type: 'Bug' })
   ])
-  expect(Array.from(select('PF-1').options, (o) => o.text)).toEqual(['¿De qué proyecto es?', 'shop', 'api', 'old · carpeta no encontrada', 'Abrir otro proyecto…'])
-  expect(Array.from(select('PF-1').options, (o) => o.disabled)).toEqual([false, false, false, true, false])
+  expect(Array.from(select('PF-1').options, (o) => o.text)).toEqual(['¿De qué proyecto es?', 'shop', 'api', 'old · carpeta no encontrada', 'plain · no es un repo git', 'Abrir otro proyecto…'])
+  expect(Array.from(select('PF-1').options, (o) => o.disabled)).toEqual([false, false, false, true, true, false])
   expect([select('PF-1').value, select('PF-1').title]).toEqual(['', ''])
+  expect([select('PF-1'), select('PF-6')].map((s) => [s.className, s.value])).toEqual([
+    ['task-proj ask', ''],
+    ['task-proj', 'api']
+  ])
+  expect([row('PF-6'), row('PF-1')].map((r) => r.querySelector('.tag')!.className)).toEqual(['tag bug', 'tag'])
   expect([start('PF-1').disabled, start('PF-1').title]).toEqual([true, 'Elige antes el proyecto'])
 
-  expect(Array.from(select('PF-2').options, (o) => o.text)).toEqual(['shop', 'api', 'old · carpeta no encontrada', 'Abrir otro proyecto…'])
+  expect(Array.from(select('PF-2').options, (o) => o.text)).toEqual(['shop', 'api', 'old · carpeta no encontrada', 'plain · no es un repo git', 'Abrir otro proyecto…'])
   expect([select('PF-2').value, select('PF-2').title]).toEqual(['shop', 'Las tareas de PF · cart van a este proyecto. Cámbialo si esta no.'])
   expect([start('PF-2').disabled, start('PF-2').title]).toEqual([false, ''])
   await user.click(start('PF-2'))
@@ -109,6 +117,7 @@ it('choosing a project says what it placed', async () => {
   expect(screen.getByRole('alert').textContent).toContain('No hay ningún repo «api»')
   expect(screen.queryByRole('status')).toBeNull()
   expect(within(screen.getByRole('alert')).queryByRole('button', { name: 'Volver a intentar' })).toBeNull()
+  expect(screen.getByRole('alert').querySelector('details')).toBeNull()
   expect(select('PF-3').value).toBe('shop')
   await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Cerrar aviso' }))
   expect(screen.queryByRole('alert')).toBeNull()
@@ -124,11 +133,29 @@ it('choosing a project says what it placed', async () => {
   expect(screen.getByRole('status').textContent).toBe('Solo PF-3 pasa a api.')
 })
 
-it('one other placed is said in the singular', async () => {
+it('what the last choice said goes with the next one, and one other placed is counted', async () => {
   const { place, user } = show([task('PF-1'), task('PF-2'), task('WEB-1', undefined, { project: 'WEB' })])
   place.mockResolvedValueOnce({ list: list([task('PF-1', 'shop'), task('PF-2', 'shop'), task('WEB-1')]) })
   await user.selectOptions(select('PF-1'), 'shop')
   expect(screen.getByRole('status').textContent).toBe('Las tareas de PF irán a shop. También he colocado 1 más.')
+  place.mockReturnValueOnce(new Promise(() => {}))
+  await user.selectOptions(select('PF-1'), 'api')
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('a list that could not be read does not take the filter away', async () => {
+  const issues = [task('PF-1', 'shop'), task('PF-2', 'api')]
+  const { read, user } = show(issues)
+  const pressed = () => within(screen.getByRole('group', { name: 'Filtrar por proyecto' })).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])
+  await user.click(screen.getByRole('button', { name: 'api' }))
+  read({ error: 'failed', message: 'x', detail: '', fix: 'retry' })
+  expect(screen.queryByText('PF-2')).toBeNull()
+  read(list(issues))
+  expect(pressed()).toEqual([
+    ['Todas', 'false'],
+    ['api', 'true'],
+    ['shop', 'false']
+  ])
 })
 
 it('the filters show the tasks of one project', async () => {
@@ -164,16 +191,24 @@ it('the filters show the tasks of one project', async () => {
 
 it('another project is opened from the row and the task goes to it', async () => {
   mockSystemTheme(false, true)
-  const api = mockApi({ issues: [task('PF-1')], repos: [], addPath: async () => ({ repo: repo('nuevo'), path: '/x/nuevo' }) })
+  const api = mockApi({ issues: [task('PF-1')], repos: [repo('shop')], addPath: async () => ({ repo: repo('nuevo'), path: '/x/nuevo' }) })
   const place = vi.spyOn(api.jira, 'place').mockResolvedValue({ list: list([task('PF-1', 'nuevo')]) })
   const user = userEvent.setup()
   render(<App />)
   await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /^Tareas/ }))
   await screen.findByText('PF-1')
+  expect(Array.from(select('PF-1').options, (o) => o.text)).toContain('shop')
   await user.selectOptions(select('PF-1'), 'Abrir otro proyecto…')
   const dialog = await screen.findByRole('dialog', { name: 'Abrir proyecto' })
   await user.type(within(dialog).getByRole('textbox'), '/x/nuevo{Enter}')
   expect(await screen.findByText('Las tareas de PF irán a nuevo.')).toBeTruthy()
   expect(place).toHaveBeenCalledWith(expect.objectContaining({ key: 'PF-1' }), 'nuevo')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('a status is not repeated under a section that already says it', () => {
+  const { read } = show([])
+  const issues = [task('PF-1', 'shop', { status: 'en revision' }), task('PF-2', 'shop', { status: 'Probando' })]
+  read({ issues, groups: [{ id: 'col-1', title: ' En Revisión ', folded: false, keys: ['PF-1', 'PF-2'] }] })
+  expect(['PF-1', 'PF-2'].map((k) => Array.from(row(k).querySelectorAll('.tag'), (e) => e.textContent))).toEqual([['Story'], ['Story', 'Probando']])
 })
