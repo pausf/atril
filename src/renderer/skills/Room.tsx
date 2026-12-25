@@ -39,7 +39,7 @@ export function Phases({ items, onOpen }: { items: SkillItem[]; onOpen: (i: Skil
         <div className="skph-bad" role="note">
           <p>
             {t('“{phase}” is missing: your tasks would skip that step.', { phase: gone[0]!.label })}
-            {gone.length > 1 && ` ${gone.length === 2 ? t('And 1 more.') : t('And {n} more.', { n: gone.length - 1 })}`}
+            {gone.length > 1 && ` ${t('And {n} more.', { n: gone.length - 1 })}`}
           </p>
           <button type="button" className="btn" onClick={() => void window.atril.chat.open(DOWNLOAD)}>
             {t('Download Atril')}
