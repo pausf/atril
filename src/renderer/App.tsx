@@ -2,7 +2,9 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
-import { FlowPanel } from './flow/FlowPanel'
+import { FlowPanel, type CodeAsk } from './flow/FlowPanel'
+import { CodeLinks, useCode } from './code/useCode'
+import { addToMessage } from './components/Composer'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
@@ -45,7 +47,7 @@ import { paletteItems } from './palette/items'
 import { UiProvider, useT, useFolded, useUi, useWide } from './ui'
 import { requestFix } from './mr/FixCi'
 import { askClose } from './components/WorkspaceList'
-import { isStopped, useAgentStates } from './agents'
+import { isStopped, stateOf, useAgentStates } from './agents'
 
 export function App() {
   return (
@@ -171,6 +173,21 @@ function Shell() {
     else if (panelFolded) togglePanel()
   }
   const [reportAsk, setReportAsk] = useState(0)
+  const codeFiles = useCode(selected)
+  const [codeAsk, setCodeAsk] = useState<CodeAsk>({ n: 0 })
+  const showCode = (to: Omit<CodeAsk, 'n'>): void => {
+    // Folded, the panel takes no focus: it opens first.
+    flushSync(showPanel)
+    setCodeAsk((was) => ({ ...to, n: was.n + 1 }))
+  }
+  const toCode = useRef(showCode)
+  toCode.current = showCode
+  const codeLinks = useMemo(() => ({ files: codeFiles, open: (file: string, line?: number) => toCode.current({ file, line }) }), [codeFiles])
+  // W1503: said once the message box is back on screen.
+  const [say, setSay] = useState<{ to: string; text: string } | null>(null)
+  useEffect(() => {
+    if (say) addToMessage(say.to, say.text)
+  }, [say])
   useEffect(() => {
     if (big) setPanelOpen(false)
   }, [big])
@@ -408,6 +425,10 @@ function Shell() {
       if (bigAvailable && target) setBig({ index: target.index })
       return
     }
+    if (a.kind === 'code') {
+      if (bigAvailable) showCode({ back: wide ? !panelFolded : panelOpen })
+      return
+    }
     if (a.kind === 'overview') {
       if (overviewAvailable) showAll(!all)
       return
@@ -550,6 +571,7 @@ function Shell() {
                     onDismiss={dismissSetup}
                   />
                 ) : (
+                  <CodeLinks.Provider value={codeLinks}>
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
                     onReopened={async () => void (await listWorkspaces())}
@@ -567,6 +589,7 @@ function Shell() {
                       </>
                     }
                   />
+                  </CodeLinks.Provider>
                 )}
                 <FlowPanel
                   steps={selectedWs && <Steps ws={selectedWs} flow={flow ?? null} />}
@@ -577,6 +600,16 @@ function Shell() {
                   boxes={boxes}
                   onBig={(index, file) => setBig({ index, file })}
                   reportAsk={reportAsk}
+                  code={{
+                    files: codeFiles,
+                    working: selectedWs !== undefined && stateOf(states, selectedWs) === 'working',
+                    ask: codeAsk,
+                    onSay: (text) => {
+                      setBig(null)
+                      setPanelOpen(false)
+                      if (selected) setSay({ to: selected, text })
+                    }
+                  }}
                   onOpenLibretto={() => {
                     const repoId = workspaces.find((w) => w.id === selected)?.repoId
                     if (repoId) setLibrettoRepo(repoId)

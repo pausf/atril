@@ -6907,12 +6907,24 @@ button.skct[aria-pressed='true'] {
   align-items: center;
   gap: 8px;
 }
+.ctx-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-row > .ctx-bar {
+  flex: 0 1 72px;
+  min-width: 20px;
+}
+.ctx-row > .ctx-bar + span,
+.ctx-row > .btn {
+  flex: none;
+}
 .ctx-row .btn {
   font-size: 12px;
   padding: 2px 10px;
 }
 .ctx-bar {
-  width: 72px;
   height: 6px;
   border-radius: 3px;
   background: var(--faint);
@@ -6939,4 +6951,190 @@ button.skct[aria-pressed='true'] {
   .center:has(.pane.talk) .ws-radar.ids {
     display: none;
   }
+}
+
+/* W1496: what the work has changed, beside its conversation. */
+@media (min-width: 1240px) {
+  .body:not(.no-panel):has([id='panel-code']) {
+    grid-template-columns: 288px 1fr minmax(420px, 46%);
+  }
+  .body.focus:not(.no-panel):has([id='panel-code']) {
+    grid-template-columns: 1fr minmax(420px, 46%);
+  }
+  .body:not(.no-panel, .all):has(.code.large) {
+    grid-template-columns: 288px 1fr;
+  }
+  .body.focus:not(.no-panel):has(.code.large) {
+    grid-template-columns: 1fr;
+  }
+  .body:not(.no-panel):has(.code.large) .center {
+    display: none;
+  }
+  /* With half the room, the work's tools take a second line instead of being cut. */
+  .body:not(.no-panel):has([id='panel-code']) .whead {
+    flex-wrap: wrap;
+  }
+  .body:not(.no-panel):has([id='panel-code']) .whead .state {
+    max-width: 16px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 1239px) {
+  .body.panel-open:has([id='panel-code']) .col.right {
+    width: min(100vw - 48px, 100%);
+  }
+}
+.tabs .n {
+  color: var(--sub);
+}
+.code-head {
+  position: sticky;
+  /* The panel's own padding, or the lines show over the head. */
+  top: -10px;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--rail);
+}
+.code-head p {
+  margin: 0;
+  color: var(--sub);
+}
+.code-files {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.code-files button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.code-files button:hover {
+  background: var(--hover);
+}
+.code-files button[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+.code-files small {
+  font: 11px ui-monospace, Menlo, monospace;
+}
+.code-files em {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok-text);
+}
+.code-path {
+  padding: 0;
+  background: none;
+  color: var(--sub);
+  font: 12px ui-monospace, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.code-bar .icon {
+  margin-left: auto;
+}
+.code-box {
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: 12px/1.6 ui-monospace, Menlo, monospace;
+}
+.code-l {
+  display: grid;
+  grid-template-columns: 20px 34px 14px minmax(0, 1fr);
+  min-height: 1.6em;
+  /* A long file only draws what is in sight. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.6em;
+}
+.code-l.added {
+  background: var(--diff-add-bg);
+}
+.code-l.removed {
+  background: var(--diff-del-bg);
+}
+.code-l.here {
+  box-shadow: inset 2px 0 var(--ring);
+}
+.code-l i,
+.code-l u {
+  color: var(--sub);
+  font-style: normal;
+  text-align: right;
+  text-decoration: none;
+  user-select: none;
+}
+.code-l u {
+  text-align: center;
+}
+.code-l > span:last-child {
+  padding-right: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-l button {
+  align-self: start;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.code-l:hover button,
+.code-l button:focus-visible {
+  opacity: 1;
+}
+.code-fold {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  background: var(--chip);
+  color: var(--sub);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.code-fold:hover {
+  color: var(--text);
+}
+.code-name {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted var(--sub);
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

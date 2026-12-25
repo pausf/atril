@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { FlowStage, ToJiraResult } from '../../preload/api'
+import type { CodeChange, FlowStage, ToJiraResult } from '../../preload/api'
 import { useT, type T } from '../ui'
+import { Code, type Pick } from '../code/Code'
 import { ActivityFeed } from './ActivityFeed'
 import { AssumedDecisions } from './AssumedDecisions'
 import { NewTests } from './NewTests'
@@ -18,7 +19,8 @@ import { WARN_AT } from './warn'
 const tabsOf = (t: T) =>
   [
     { id: 'libretto', label: 'Libretto', title: t('Libretto flow') },
-    { id: 'activity', label: t('Activity'), title: t('Activity') }
+    { id: 'activity', label: t('Activity'), title: t('Activity') },
+    { id: 'code', label: t('Code'), title: t('Code') }
   ] as const
 type TabId = ReturnType<typeof tabsOf>[number]['id']
 
@@ -37,7 +39,23 @@ interface PanelProps {
   onOpenLibretto: () => void
   /** W1043: bumped by the palette; each new value shows the Libretto tab and copies the report. */
   reportAsk?: number
+  code?: CodeProps
 }
+
+/** W1502: each new `n` shows the «Code» tab, on a file if it names one; with `back`, it leaves it when it is the one in sight. */
+export interface CodeAsk {
+  n: number
+  file?: string
+  line?: number
+  back?: boolean
+}
+interface CodeProps {
+  files: CodeChange[] | null
+  working: boolean
+  ask: CodeAsk
+  onSay: (text: string) => void
+}
+const NO_CODE: CodeProps = { files: null, working: false, ask: { n: 0 }, onSay: () => undefined }
 
 type ReportAnswer = { copied: true } | { error: string; detail?: string }
 interface Asked<A> {
@@ -76,10 +94,18 @@ function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A
   return { busy, answer, ask }
 }
 
-export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0 }: PanelProps) {
+export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE }: PanelProps) {
   const t = useT()
   const TABS = tabsOf(t)
   const [tab, setTab] = useState<TabId>('libretto')
+  // W1497: kept only while its tab and its work are.
+  const [picked, setPicked] = useState<(Pick & { of: string | null }) | null>(null)
+  const go = (id: TabId): void => {
+    setTab(id)
+    if (id !== 'code') setPicked(null)
+  }
+  const picks = useRef(0)
+  const pick = (file: string, line?: number): void => setPicked({ of: workspaceId, n: ++picks.current, file, line })
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
   const { view: subs, modal } = useSubagentView(workspaceId, stopped)
   const report = useAsked<ReportAnswer>(workspaceId, (id) => window.atril.flow.report(id), (detail) => ({ error: t('I could not copy the report.'), detail }))
@@ -88,9 +114,18 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
   useEffect(() => {
     if (reportAsk === seenAsk.current) return
     seenAsk.current = reportAsk
-    setTab('libretto')
+    go('libretto')
     report.ask()
   }, [reportAsk])
+  const seenCode = useRef(code.ask.n)
+  useEffect(() => {
+    if (code.ask.n === seenCode.current) return
+    seenCode.current = code.ask.n
+    const next = code.ask.back && tab === 'code' ? 'libretto' : 'code'
+    go(next)
+    if (code.ask.file) pick(code.ask.file, code.ask.line)
+    tabs.current[next]?.focus()
+  }, [code.ask])
 
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=activity photographs the Actividad tab.
   useEffect(() => {
@@ -102,7 +137,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     if (!step) return
     e.preventDefault()
     const next = TABS[(TABS.findIndex((x) => x.id === tab) + step + TABS.length) % TABS.length]!
-    setTab(next.id)
+    go(next.id)
     tabs.current[next.id]?.focus()
   }
 
@@ -122,9 +157,10 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
             ref={(el) => {
               tabs.current[x.id] = el
             }}
-            onClick={() => setTab(x.id)}
+            onClick={() => go(x.id)}
           >
             {x.label}
+            {x.id === 'code' && !!code.files?.length && <span className="n"> {code.files.length}</span>}
           </button>
         ))}
       </div>
@@ -133,6 +169,8 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'activity' ? (
           <ActivityFeed workspaceId={workspaceId} />
+        ) : tab === 'code' ? (
+          workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} onSay={code.onSay} />
         ) : (
           <>
             <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />

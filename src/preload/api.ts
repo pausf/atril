@@ -1002,6 +1002,23 @@ export interface FlowDoc {
   mtimeMs: number
 }
 
+/** W1493: a changed file and when it was last written, in ms; none for a deleted one. */
+export type CodeChange = FileChange & { at?: number }
+/** W1494: a whole file with its changes in place. `binary` and `cut` (over 1 MB) carry no lines. */
+export interface WorkFile {
+  path: string
+  lines: MrPageLine[]
+  binary?: true
+  cut?: true
+}
+export interface CodeApi {
+  /** The files that differ from the work's base, Libretto's documents aside. */
+  list(workspaceId: string): Promise<CodeChange[]>
+  /** Null for a path git does not list in that work. */
+  file(workspaceId: string, path: string): Promise<WorkFile | null>
+  /** Opens it in the Mac's text editor; false when it could not. */
+  edit(workspaceId: string, path: string): Promise<boolean>
+}
 export interface FileChange {
   path: string
   status: 'A' | 'M' | 'D'
@@ -1226,6 +1243,7 @@ export type MenuAction =
   | { kind: 'back' }
   | { kind: 'overview' }
   | { kind: 'bigCode' }
+  | { kind: 'code' }
 
 export type Theme = 'light' | 'dark' | 'auto'
 export type Palette = 'original' | 'grafito'
@@ -1503,6 +1521,7 @@ export interface AtrilApi {
   ui: UiApi
   usage: UsageApi
   flow: FlowApi
+  code: CodeApi
   libretto: LibrettoApi
   forge: ForgeApi
   mr: MrApi

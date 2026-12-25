@@ -136,6 +136,11 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:subagents:changed', h)
     }
   },
+  code: {
+    list: (id) => ipcRenderer.invoke('atril:code:list', id),
+    file: (id, path) => ipcRenderer.invoke('atril:code:file', id, path),
+    edit: (id, path) => ipcRenderer.invoke('atril:code:edit', id, path)
+  },
   chat: {
     follow: (id) => ipcRenderer.send('atril:chat:follow', id),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),

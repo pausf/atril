@@ -1576,6 +1576,15 @@ Class: blocks · sometimes · sticks
 Nine amended criteria were written as notes («X becomes Y»); landing replaces the whole criterion, so each would have erased the text it meant to correct.
 Check: scripts/land.test.ts «a criterion that mentions the word is new, a marked one replaces»
 
+## 2026-12-24 · see-code · 6→7
+Class: blocks · sometimes · sticks
+The code of a file with an accent or a space in its name could not be shown: the check compared the name git prints in a diff, which it quotes or trims in its own way. Git's text is for people; names come from `-z`, and the tests of anything that reads git carry one odd name and one personal setting.
+Check: src/main/code.test.ts «one file is read whole with its changes»
+
+## 2026-12-24 · see-code · 6→7
+Class: should-fix · always · sticks
+«See it large» changed nothing: an id in `:has()` outweighs every class after it. Styles select by class or attribute, never by id.
+Check: src/renderer/code.test.ts «the code can be seen large and gives the chat back»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
