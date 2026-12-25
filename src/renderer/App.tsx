@@ -18,7 +18,7 @@ import { Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
-import { Ajustes, type Reveal } from './settings/Ajustes'
+import { Ajustes, type ConnectionId, type Reveal, type SectionId } from './settings/Ajustes'
 import { Inbox, useInbox } from './inbox/Inbox'
 import { MrScreen } from './mr/MrScreen'
 import { Libretto } from './libretto/Libretto'
@@ -43,8 +43,6 @@ import { headingId } from './components/Projects'
 import { inOrder } from './projects'
 import { startOrAsk, useNextUp } from './nextup'
 import { NavigationContext } from './settings/navigation'
-import { Language } from './settings/Language'
-import { Notifications } from './settings/Notifications'
 import { focusRegion } from './focus'
 import { Tour } from './tour/Tour'
 import { Palette } from './palette/Palette'
@@ -128,8 +126,10 @@ function Shell() {
   /** V26: the run a notice asked for. */
   const [autoRun, setAutoRun] = useState<{ id: string | null }>({ id: null })
   useEffect(() => {
-    if (screen !== 'settings') setJiraOpen(false)
     if (screen !== 'automations') setAutoRun({ id: null })
+    if (screen === 'settings') return
+    setJiraOpen(false)
+    setReveal(undefined)
   }, [screen])
   const showRun = (id: string): void => {
     setAutoRun({ id })
@@ -257,7 +257,9 @@ function Shell() {
       if (v === 'skills-estado' || v === 'skills-editor' || v === 'skills-plugins' || v === 'skills-uso') setScreen('skills')
       if (v === 'mr-score' || v === 'mr-thread' || v === 'mr-lens') setScreen('mr')
       if (v === 'tasks-board') setScreen('tasks')
-      if (v === 'settings-board' || v === 'create-repo' || v === 'ajustes-fallos' || v === 'ajustes-harness') setScreen('settings')
+      if (v === 'settings-board') connect()
+      if (v === 'create-repo' || v === 'ajustes-harness') connect('repos')
+      if (v === 'ajustes-fallos') connect('help')
       if (v === 'tasks-own' || v === 'tasks-refine') {
         setScreen('tasks')
         setDialog('task')
@@ -522,8 +524,9 @@ function Shell() {
   // W1549: it shows without taking the focus or the screen: the person is doing something else.
   const clones = useClones((id) => void listRepos().then(() => setFolded(`project:${id}`, false)))
 
-  const connect = (card: Reveal['card']): void => {
-    setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+  const reveals = (card?: string): void => setReveal((r) => ({ card, n: (r?.n ?? 0) + 1 }))
+  const connect = (card?: ConnectionId | SectionId): void => {
+    reveals(card)
     setScreen('settings')
   }
 
@@ -597,10 +600,11 @@ function Shell() {
     <div className="win">
       <NavigationContext.Provider
         value={{
-          openSettings: () => setScreen('settings'),
+          openSettings: () => connect(),
+          openRepos: () => connect('repos'),
           openJiraSettings: () => {
             setJiraOpen(true)
-            setScreen('settings')
+            connect()
           },
           openWorkspace: (id) => void listWorkspaces().then(() => openWorkspace(id))
         }}
@@ -726,7 +730,7 @@ function Shell() {
           )}
           {screen === 'mr' && <MrScreen mrs={mrs} openUrl={openUrl} />}
           {screen === 'libretto' && <Libretto />}
-          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => setScreen('settings')} />}
+          {screen === 'qa' && <QaScreen workspaces={workspaces} start={qaStart} onChat={(id) => (setFolded('terminal', true), openWorkspace(id))} pending={qaPending} setPending={setQaPending} openSettings={() => connect()} />}
           {screen === 'avisos' && <Avisos avisos={avisos} open={openAviso} />}
           {screen === 'automations' && (
             <Automations
@@ -743,13 +747,9 @@ function Shell() {
           )}
           {screen === 'skills' && <Skills />}
           {screen === 'settings' && (
-            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos}>
-              <Language />
-              <Notifications />
-            </Ajustes>
+            <Ajustes reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}
         </div>
-      </NavigationContext.Provider>
       {starting && (
         <StartDialog
           issue={starting}
@@ -770,10 +770,6 @@ function Shell() {
           repo={newIn}
           seed={ownSeed}
           onClose={closeTask}
-          onOpenSettings={() => {
-            closeTask()
-            setScreen('settings')
-          }}
           onStarted={async (ws) => {
             await started(ws)
             closeTask()
@@ -796,7 +792,8 @@ function Shell() {
         />
       )}
       {palette !== null && <Palette items={items()} initialQuery={palette} onClose={() => setPalette(null)} />}
-      {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onClose={closeTour} />}
+      {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
+      </NavigationContext.Provider>
       <Footer works={workspaces} onOpen={openWorkspace} />
     </div>
   )

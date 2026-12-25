@@ -36,6 +36,7 @@ async function openSettings() {
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(rail(/Ajustes/))
+  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(2)')!)
   return { user, repos: await screen.findByRole('region', { name: 'Repos' }) }
 }
 const toggle = (repos: HTMLElement, id = 'shop-web') => within(repos).findByRole('button', { name: `Harness de ${id}` })

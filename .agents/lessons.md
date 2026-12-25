@@ -1995,6 +1995,20 @@ Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
 Check: src/renderer/closework.test.ts «closing a live agent asks first»
 
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · always · sticks
+A walk over the screens asked each header to contain its sentence, and for the one that must have none it asked for the empty text, which everything contains. What must not be there is asked as null.
+Check: src/renderer/screens.test.ts «every screen uses the shared header»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · rare · sticks
+What a move of the tutorial does was not done when it opened straight on a step. What follows a state is done also for the first one.
+Check: src/renderer/tutorial.test.ts «the first step has none before it, and one opened on is told too»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: should-fix · rare · sticks
+A dialog drawn outside the provider of the navigation got its default, which does nothing: its button to open Settings was dead, and its test gave it a provider of its own. A button that crosses screens is tested from the whole window.
+Check: src/renderer/settings/menu.test.tsx «what is asked for from outside opens its section»
 ## 2026-12-25 · fold-sidebar · 6→7
 Class: should-fix · rare · sticks
 Hiding a place also hides the only spot where an error was told: the damaged list of works lived in the sidebar. Before hiding something, list what is only said there.
@@ -2018,3 +2032,13 @@ Check: src/renderer/components/questionbox.test.tsx «options with something to 
 Class: nit · rare · sticks
 A tab in what an option shows counted as one column and moved everything after it. Text that is laid out by columns has its tabs opened first.
 Check: src/renderer/components/wireframe.test.ts «a preview comes out of its fence»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · always · self-heals
+Each row of the index grew when its state was read, so the row pressed moved under the pointer; and the hover wore the colour of the chosen one. Both only seen in the video. What arrives late has its place kept.
+Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or a row over it in a narrow window»
+
+## 2026-12-25 · settings-menu · 6→7
+Class: nit · always · self-heals
+Props marked optional «just in case» that every caller gave, and two names for one section with code between them: a third of the survivors. What is always given is required, and one thing has one name.
+Check: scripts/mutate.mjs
