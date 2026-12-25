@@ -331,7 +331,7 @@ describe('an agent going round', () => {
       const passes = vi.spyOn(activity, 'refresh')
       await untilWatched(join(home, 'paused'), () => passes.mock.calls.length)
       writeFileSync(join(home, 'paused', ws.session), '')
-      expect(await until(() => seen.at(-1), (k) => k !== 'stuck', 5000)).not.toBe('stuck')
+      expect(await until(() => seen.at(-1), (k) => k !== 'stuck')).not.toBe('stuck')
     } finally {
       activity.stop()
     }
@@ -514,7 +514,7 @@ describe('an agent at its prompt', () => {
     const ws = await open(['sh', '-c', `while [ ! -f '${gate}' ]; do sleep 0.1; done; ${hookCommand('Notification')} <'${join(dir, 'in.json')}'; touch '${join(dir, 'done')}'; sleep 300`])
     const before = readFileSync(file(ws.session), 'utf8')
     writeFileSync(gate, '')
-    await until(() => existsSync(join(dir, 'done')), (d) => d, 10_000)
+    await until(() => existsSync(join(dir, 'done')), (d) => d)
     expect(existsSync(join(dir, 'done'))).toBe(true)
     expect(readFileSync(file(ws.session), 'utf8')).toBe(before)
     expect(existsSync(join(home, 'activity', `${ws.session}.jsonl`))).toBe(false)

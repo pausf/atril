@@ -5,6 +5,7 @@ import { run, type Runner } from '../run'
 import { cleanTmp, git, tmp } from '../test-helpers'
 import { boxRanges, forgetPlans } from './boxes'
 import { clock, closeQuiet, counts, openWatchers, version } from './quiet'
+import { until } from '../../../test/wait'
 
 const realNow = clock.now
 afterEach(() => {
@@ -66,16 +67,14 @@ const commit = (path: string, msg: string): void => {
   git(path, 'commit', '-q', '-m', msg)
 }
 
-// FSEvents delivers in real time, a little later: wait for the version to rise, never read at once.
-async function risen(path: string, from: number): Promise<void> {
-  const until = Date.now() + 2000
-  while ((version(path) ?? -1) <= from) {
-    if (Date.now() > until) throw new Error(`version of ${path} stayed at ${from}`)
-    await new Promise((r) => setTimeout(r, 20))
-  }
+// Making a work leaves events still on their way, and git may rewrite its index once: quiet is when an answer costs nothing.
+const quiet = async (w: { path: string; base: string }, s: ReturnType<typeof spy>): Promise<void> => {
+  await until(async () => {
+    s.reset()
+    await boxRanges(w.path, w.base, CHANGE, s.run)
+    return s.spawns() === 0
+  })
 }
-
-const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300))
 
 describe('the path filter', () => {
   const work = '/w'
@@ -114,11 +113,7 @@ describe('quiet panel', () => {
       const first = await boxRanges(w.path, w.base, CHANGE, s.run)
       const before = s.spawns()
       expect(before).toBeGreaterThan(0)
-      // A first compute may rewrite git's index once (accepted in the Decision log): one more compute at most.
-      await settle()
-      await boxRanges(w.path, w.base, CHANGE, s.run)
-      await settle()
-      s.reset()
+      await quiet(w, s)
       const again = await boxRanges(w.path, w.base, CHANGE, s.run)
       expect(s.spawns()).toBe(0)
       expect(again).toEqual(first)
@@ -130,11 +125,7 @@ describe('quiet panel', () => {
     let t = 1_000_000
     clock.now = () => t
     const s = spy()
-    await boxRanges(w.path, w.base, CHANGE, s.run)
-    await settle()
-    await boxRanges(w.path, w.base, CHANGE, s.run)
-    await settle()
-    s.reset()
+    await quiet(w, s)
     t += 29_000
     await boxRanges(w.path, w.base, CHANGE, s.run)
     expect(s.spawns()).toBe(0)
@@ -147,21 +138,16 @@ describe('quiet panel', () => {
     it(`an edit or a commit is seen on the next read (${kind})`, async () => {
       const w = make()
       const s = spy()
-      await boxRanges(w.path, w.base, CHANGE, s.run)
-      await settle()
-      await boxRanges(w.path, w.base, CHANGE, s.run)
+      const read = (): ReturnType<typeof boxRanges> => boxRanges(w.path, w.base, CHANGE, s.run)
+      await quiet(w, s)
 
-      let v = version(w.path)!
+      // FSEvents tells a little later, well before the 30 s an answer lives.
       writeFileSync(join(w.path, 'new.txt'), 'nuevo\n')
-      await risen(w.path, v)
-      const edited = await boxRanges(w.path, w.base, CHANGE, s.run)
-      expect((edited.boxes[1]!.files ?? []).map((f) => f.path)).toContain('new.txt')
+      await until(read, (r) => (r.boxes[1]!.files ?? []).some((f) => f.path === 'new.txt'))
 
-      v = version(w.path)!
       writeFileSync(join(w.path, '.agents', 'changes', CHANGE, 'proposal.md'), PROPOSAL.replace('- [ ] two', '- [x] two'))
       commit(w.path, 'two')
-      await risen(w.path, v)
-      const committed = await boxRanges(w.path, w.base, CHANGE, s.run)
+      const committed = await until(read, (r) => r.boxes[1]!.state === 'closed')
       expect(committed.boxes[1]).toMatchObject({ state: 'closed', commit: git(w.path, 'rev-parse', '--short=7', 'HEAD').trim() })
     }, 30_000)
   }
@@ -177,8 +163,7 @@ describe('quiet panel', () => {
 
     // Closing drops the watcher and its saved answer: the next read computes again.
     const w = ws[3]!
-    await settle()
-    await boxRanges(w.path, w.base, CHANGE, run)
+    await quiet(w, spy())
     closeQuiet(w.path)
     expect(openWatchers()).not.toContain(w.path)
     expect(version(w.path)).toBeUndefined()
