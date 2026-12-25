@@ -9458,10 +9458,13 @@ button.skct[aria-pressed='true'] {
   gap: 8px;
 }
 .bot-pick {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, max-content);
   gap: 4px;
   margin-top: 12px;
+}
+.bot-pick:has(.bot-dot) {
+  display: flex;
 }
 .bot-pick button {
   display: grid;
