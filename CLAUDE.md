@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`add-automations` (AU1): what Atril does alone
+`openbot-bots` (BT1): your OpenBot bots
 
 ## Next
 

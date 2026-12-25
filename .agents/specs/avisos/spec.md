@@ -289,3 +289,9 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - **V26** The type `auto`, «Automatizaciones», shall go to the Mac by default; its notice shall carry the automation's name, its project and what it found, and pressing it, in Avisos or on the Mac, shall open that run in «Ejecuciones».
   Proof: src/main/avisos.test.ts an automation leaves its notice
   Proof: src/renderer/automations/automations.test.tsx its notice opens the run
+
+### Your OpenBot bots (openbot-bots, 25 dic 2026)
+
+- **V27** The type `bot`, «Tus bots», shall go to the Mac by default; its notice shall carry the bot's name and what it asks, be left when something waits for the person in OpenBot (BT4) and when a bot woken by an automation has answered or has ended without an answer, saying how, and pressing it, in Avisos or on the Mac, shall open that bot's conversation. It counts in the badge as any other notice that is not an agent's (V20).
+  Proof: src/main/avisos.test.ts a bot leaves its notice
+  Proof: src/renderer/bots/bots.test.tsx what a bot asks is answered
