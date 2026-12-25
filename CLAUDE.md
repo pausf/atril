@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-alive` (W1486): a livelier chat
+`see-code` (W1493): the code beside the chat
 
 ## Next
 
