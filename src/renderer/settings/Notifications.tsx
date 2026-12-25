@@ -377,7 +377,7 @@ function When({ st, onTest, said }: { st: NotifyState; onTest: () => void; said:
 }
 
 /** S37–S46: Ajustes → Notificaciones, and «Cuándo» beside it. */
-export function Notifications({ onMac }: { /** S53: how many kinds go to the Mac, of how many. */ onMac?: (mac: number, all: number) => void }) {
+export function Notifications({ onMac }: { /** S53: how many kinds go to the Mac, of how many. */ onMac: (mac: number, all: number) => void }) {
   const t = useT()
   const { s, save, failed } = useNotifySettings()
   const [cur, setCur] = useState<NotifyType>('ask')
@@ -389,7 +389,7 @@ export function Notifications({ onMac }: { /** S53: how many kinds go to the Mac
   useEffect(() => {
     if (!s) return
     const routes = Object.values(s.types)
-    onMac?.(routes.filter((r) => r === 'mac').length, routes.length)
+    onMac(routes.filter((r) => r === 'mac').length, routes.length)
   }, [s, onMac])
   if (!s) return null
   const st: NotifyState = { s, save, cur, setCur }

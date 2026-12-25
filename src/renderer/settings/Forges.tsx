@@ -6,7 +6,7 @@ import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type On
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** S20, S25, S29, S30: like Jira's row — the token goes in once and is never shown again. */
-export function ForgeCard({ forge, reveal, onSaved }: { forge: ForgeId; reveal?: number; onSaved?: OnSaved }) {
+export function ForgeCard({ forge, reveal, onSaved }: { forge: ForgeId; reveal?: number; onSaved: OnSaved }) {
   const t = useT()
   const name = NAME[forge]
   const [status, setStatus] = useState<ForgeStatus | null>(null)
@@ -24,7 +24,7 @@ export function ForgeCard({ forge, reveal, onSaved }: { forge: ForgeId; reveal?:
   const refresh = useCallback(async () => {
     const r = await window.atril.settings.forge.status(forge)
     setStatus(r)
-    onSaved?.(forge, r.saved)
+    onSaved(forge, r.saved)
   }, [forge, onSaved])
   useEffect(() => void refresh(), [refresh])
   useEffect(() => {

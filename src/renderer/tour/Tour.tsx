@@ -93,14 +93,14 @@ interface Props {
   screen: Screen
   goTo: (s: Screen) => void
   /** Told with each move, so what the step points at is on screen when it is measured (S52). */
-  onStep?: (target: string) => void
+  onStep: (target: string) => void
   /** Skipped or finished: either way the tutorial is done. */
   onClose: () => void
   /** Dev snapshots open on a given step. */
-  startAt?: number
+  startAt: number
 }
 
-export function Tour({ screen, goTo, onStep, onClose, startAt = -1 }: Props) {
+export function Tour({ screen, goTo, onStep, onClose, startAt }: Props) {
   const t = useT()
   const STEPS = useMemo(() => stepsOf(t), [t])
   // -1 is the welcome card.
@@ -121,18 +121,16 @@ export function Tour({ screen, goTo, onStep, onClose, startAt = -1 }: Props) {
   }
   const move = (to: number): void => {
     setI(to)
-    onStep?.(STEPS[to]!.target)
+    onStep(STEPS[to]!.target)
   }
   const next = (): void => {
     if (last) onClose()
     else move(hop(STEPS, i, 1, gone))
   }
-  const prev = (): void => {
-    if (i > 0) move(hop(STEPS, i, -1, gone))
-  }
+  const prev = (): void => move(hop(STEPS, i, -1, gone))
 
   // A dev snapshot opens on a step no move led to.
-  useEffect(() => void (step && onStep?.(step.target)), [])
+  useEffect(() => void (step && onStep(step.target)), [])
 
   useEffect(() => {
     if (step && step.screen !== screen) goTo(step.screen)

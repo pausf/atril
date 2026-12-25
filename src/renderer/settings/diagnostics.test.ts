@@ -15,7 +15,7 @@ function open(copy: () => Promise<Copy>) {
   mockApi()
   const fn = vi.fn(copy)
   window.atril.diagnostics.copy = fn
-  render(createElement(UiProvider, null, createElement(Ajustes, { reveal: { card: 'help', n: 1 } })))
+  render(createElement(UiProvider, null, createElement(Ajustes, { onRepos: () => undefined, reveal: { card: 'help', n: 1 } })))
   return fn
 }
 

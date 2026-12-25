@@ -25,7 +25,7 @@ afterEach(cleanup)
 
 const alone = (reveal?: Parameters<typeof Ajustes>[0]['reveal']) => (
   <UiProvider>
-    <Ajustes reveal={reveal} />
+    <Ajustes reveal={reveal} onRepos={() => undefined} />
   </UiProvider>
 )
 
@@ -35,7 +35,7 @@ it('one section at a time', async () => {
   render(alone())
   await waitFor(() => expect(states()[2]).not.toBeNull())
   expect(within(index()).getAllByRole('button').map((b) => [b.querySelector('.set-name')?.textContent, b.querySelectorAll('svg').length])).toEqual(NAMES.map((n) => [n, 1]))
-  expect(within(screen.getByRole('region', { name: 'Conexiones' })).getByText(/Tus agentes nunca los reciben/)).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Conexiones' })).getByText(/Tus agentes nunca los reciben/).textContent).toBe('Tus tokens se guardan cifrados en el Llavero de tu Mac. Una vez guardados no se pueden volver a ver: solo reemplazar o borrar. Tus agentes nunca los reciben.')
 
   // What is half typed stays there while another section is looked at.
   await user.click(within(screen.getByRole('region', { name: 'GitHub' })).getByRole('button', { name: 'Conectar' }))
@@ -70,6 +70,14 @@ it('the index says how each stands', async () => {
   window.atril.notify.get = () => Promise.reject(new Error('read died'))
   render(alone())
   await waitFor(() => expect(states()).toEqual([null, '1 repo', null, 'Automático · Sistema', 'Fallos y diagnóstico']))
+  cleanup()
+
+  // Nor what is still being read.
+  mockApi({}, { tutorialSeen: true, theme: 'light', language: 'en', folded: {} })
+  window.atril.repos.list = () => new Promise(() => undefined)
+  render(alone())
+  const english = (): (string | null)[] => within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('button').map((b) => b.querySelector('.set-state')?.textContent ?? null)
+  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Failures and diagnostics']))
 })
 
 it('what is asked for from outside opens its section', async () => {
@@ -114,6 +122,16 @@ it('what is asked for from outside opens its section', async () => {
     expect(chosen()).toEqual([name])
   }
   await act(async () => undefined)
+  cleanup()
+
+  // The dev photos of a card open where it is.
+  for (const [view, name] of [['settings-board', 'Conexiones'], ['create-repo', 'Repos'], ['ajustes-harness', 'Repos'], ['ajustes-fallos', 'Ayuda']] as const) {
+    mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
+    window.atril.snapshotView = async () => view
+    render(<App />)
+    await waitFor(() => expect(chosen()).toEqual([name]))
+    cleanup()
+  }
 })
 
 it('the index is beside the section, or a row over it in a narrow window', () => {

@@ -18,7 +18,8 @@ type Phase = 'idle' | 'checking'
 export type ConnectionId = 'jira' | 'github' | 'gitlab'
 /** A connection's row or a whole section; `n` changes each time it is asked for, so asking again reopens a folded one. */
 export interface Reveal {
-  card: ConnectionId | SectionId
+  /** What is asked for; anything that is not a section of its own is in the first one. */
+  card?: string
   n: number
 }
 
@@ -109,7 +110,7 @@ function BoardField({ board, onPicked }: { board?: JiraBoard; onPicked: () => Pr
   )
 }
 
-function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: boolean; onSaved?: OnSaved }) {
+function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: boolean; onSaved: OnSaved }) {
   const t = useT()
   const [status, setStatus] = useState<JiraSettingsStatus | null>(null)
   const [open, setOpen] = useState(startOpen)
@@ -128,7 +129,7 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
     try {
       const r = await window.atril.settings.jira.status()
       setStatus(r)
-      onSaved?.('jira', r.saved)
+      onSaved('jira', r.saved)
     } catch (err) {
       setStatus({ saved: false })
       // W658: the sentence is ours; the rejection goes folded.
@@ -231,16 +232,16 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
   )
 }
 
-const SECTIONS = ['connections', 'repos', 'notices', 'look', 'help'] as const
+const SECTIONS = ['connections', 'repos', 'notices', 'appearance', 'help'] as const
 export type SectionId = (typeof SECTIONS)[number]
-const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'avisos', look: 'look', help: 'help' }
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'avisos', appearance: 'look', help: 'help' }
 const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
 
 /** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
-export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos?: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
+export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos: (repos: RepoView[]) => void; reveal?: Reveal; jiraOpen?: boolean }) {
   const t = useT()
   const { ui } = useUi()
-  const [section, setSection] = useState<SectionId>(reveal ? sectionOf(reveal.card) : 'connections')
+  const [section, setSection] = useState<SectionId>(sectionOf(reveal?.card))
   // S52: asked for again from outside, also on another section; settled before painting, so the tutorial measures it in place.
   const [asked, setAsked] = useState(reveal?.n)
   if (reveal && reveal.n !== asked) {
@@ -254,17 +255,17 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos?: (repo
   const onMac = useCallback((n: number, total: number) => setMac({ n, total }), [])
   const listed = (r: RepoView[]): void => {
     setRepos(r.length)
-    onRepos?.(r)
+    onRepos(r)
   }
 
-  const known = Object.values(saved)
+  const known = [saved.jira, saved.github, saved.gitlab]
   const theme = { light: t('Light'), dark: t('Dark'), auto: t('Auto') }
   const language = { es: 'Español', en: 'English', system: t('System') } // i18n-ignore
   const entries: Record<SectionId, { name: string; state: string | null }> = {
-    connections: { name: t('Connections'), state: known.length === 3 ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
+    connections: { name: t('Connections'), state: known.every((on) => on !== undefined) ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
     repos: { name: t('Repos'), state: repos === null ? null : repos === 1 ? t('1 repo') : t('{n} repos', { n: repos }) },
     notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
-    look: { name: t('Appearance and language'), state: ui && `${theme[ui.theme ?? 'auto']} · ${language[ui.language ?? 'system']}` },
+    appearance: { name: t('Appearance and language'), state: ui && `${theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }
   const revealed = (card: ConnectionId): number | undefined => (reveal?.card === card ? reveal.n : undefined)
@@ -299,7 +300,7 @@ export function Ajustes({ reveal, jiraOpen = false, onRepos }: { onRepos?: (repo
         <div className="set-section" hidden={section !== 'notices'}>
           <Notifications onMac={onMac} />
         </div>
-        <div className="set-section" hidden={section !== 'look'}>
+        <div className="set-section" hidden={section !== 'appearance'}>
           <Appearance />
           <Language />
         </div>
