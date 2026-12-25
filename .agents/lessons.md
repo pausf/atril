@@ -1932,3 +1932,7 @@ Check: src/renderer/components/questionbox.test.tsx «what is written answers th
 Class: should-fix · always · sticks
 The example of an option was dark on dark in the light theme: a text put on the terminal's background with the page's ink. Found only in the photo of the light theme.
 Check: src/renderer/quickreplies.test.ts «the question card reads in every theme»
+## 2026-12-25 · scroll-crash · 6→7
+Class: blocks · always · sticks
+An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
+Check: src/renderer/closework.test.ts «closing a live agent asks first»
