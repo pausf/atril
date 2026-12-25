@@ -61,18 +61,38 @@ it('the messages with a checkpoint offer to go back', async () => {
   await act(async () => late({ at: [T], undo: 'undo-1' }))
   expect(buttons()).toEqual([])
   expect(screen.queryByText('Los ficheros están como en un mensaje anterior.')).toBeNull()
+  // Nor later still, with the agent stopped again and asked again.
+  spies.list.mockImplementationOnce(() => new Promise((ok) => (late = ok)))
+  act(() => api.pushState('w', 'done'))
+  act(() => api.pushState('w', 'working'))
+  act(() => api.pushState('w', 'done'))
+  await waitFor(() => expect(buttons()).toEqual(['cinco']))
+  await act(async () => late({ at: [T], undo: null }))
+  expect(buttons()).toEqual(['cinco'])
 })
 
 it('it says which files would change before touching any', async () => {
   const { answers, spies, user } = await chat([mine('uno', 0)], { at: [T], undo: null })
   const open = async () => user.click(await screen.findByRole('button', { name: 'Volver aquí' }))
   answers.look = { files: [file('src/new.ts', 'gone'), file('src/a.ts'), file('src/old.ts', 'back')], seen: 'now' }
+  // It never takes the focus by being there.
+  expect(document.activeElement).not.toBe(await screen.findByRole('button', { name: 'Volver aquí' }))
   await open()
   expect(spies.look).toHaveBeenLastCalledWith('w', String(T))
   expect(within(panel()).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['src/new.tsse quita', 'src/a.tscambia', 'src/old.tsvuelve'])
   expect(panel().textContent).toContain('3 ficheros vuelven a como estaban aquí. Los commits se quedan.')
   expect(document.activeElement).toBe(panel())
+  // Focused by the app, not a stop of the Tab key; and one button stands out.
+  expect(panel().tabIndex).toBe(-1)
+  expect(within(panel()).getAllByRole('button').map((b) => [b.textContent, b.className])).toEqual([['Cancelar', 'btn'], ['Volver', 'btn p']])
+  await user.keyboard('a')
+  expect(panel()).toBeTruthy()
+  // Its Escape is its own: nothing else closes with it.
+  const heard = vi.fn()
+  document.body.addEventListener('keydown', heard)
   await user.keyboard('{Escape}')
+  document.body.removeEventListener('keydown', heard)
+  expect(heard).not.toHaveBeenCalled()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Volver aquí' }))
 
   answers.look = { files: [file('a')], seen: 'now' }
@@ -130,6 +150,7 @@ it('going back says so and can be undone', async () => {
   expect(spies.settle).toHaveBeenLastCalledWith('w')
   await waitFor(() => expect(line()).toBeNull())
   expect(spies.go.mock.calls).toHaveLength(moves)
+  expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Mensajes' }))
 })
 
 it('a refusal is said where it was asked', async () => {
@@ -155,6 +176,7 @@ it('a refusal is said where it was asked', async () => {
   await user.click(again)
   await user.click(again)
   await user.keyboard('{Escape}')
+  expect(panel()).toBeTruthy()
   expect(spies.look).toHaveBeenCalledTimes(looks + 1)
   await act(async () => fail())
   expect(within(panel()).getByRole('alert').textContent).toBe('Git no ha podido mover los ficheros y ninguno ha cambiado.')
@@ -165,6 +187,16 @@ it('a refusal is said where it was asked', async () => {
   answers.look = { error: 'El agente está trabajando.', detail: 'fatal: x' }
   await user.click(screen.getByRole('button', { name: 'Deshacer' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('El agente está trabajando.Ver detallefatal: x'))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Deshacer' }))
+  // Main gone silent here too, and a second press while it answers is no second move.
+  spies.look.mockImplementationOnce(() => new Promise((_ok, no) => (fail = () => no(new Error('gone')))))
+  const before = spies.look.mock.calls.length
+  await user.click(screen.getByRole('button', { name: 'Deshacer' }))
+  expect(screen.getByRole('button', { name: 'Deshacer' }).getAttribute('aria-disabled')).toBe('true')
+  await user.click(screen.getByRole('button', { name: 'Deshacer' }))
+  expect(spies.look).toHaveBeenCalledTimes(before + 1)
+  await act(async () => fail())
+  expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('Git no ha podido mover los ficheros y ninguno ha cambiado.Ver detalleError: gone')
   answers.look = { files: [file('a')], seen: 'now' }
   await user.click(screen.getByRole('button', { name: 'Deshacer' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Deshacer' }).closest('.ch-moved')!.textContent).toContain('Algún fichero ha cambiado.'))
