@@ -6,6 +6,9 @@ import type { WorkspaceView } from '../src/preload/api'
 import { hooksSettings } from '../src/main/agent'
 import type { Runner } from '../src/main/run'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../src/main/test-helpers'
+import { until } from './wait'
+
+export { until }
 
 export let sock: string
 export let home: string
@@ -44,16 +47,6 @@ export async function open(argv: string[], branch = 'feat/x'): Promise<Workspace
   const r = await openWorktree({ repoId: 'demo', branch, agent: 'claude', argv })
   if (!('workspace' in r)) throw new Error(r.error)
   return r.workspace
-}
-
-export async function until<T>(read: () => Promise<T> | T, done: (v: T) => boolean, ms = 3000): Promise<T> {
-  const end = Date.now() + ms
-  let v = await read()
-  while (!done(v) && Date.now() < end) {
-    await new Promise((r) => setTimeout(r, 25))
-    v = await read()
-  }
-  return v
 }
 
 export const setHook = (session: string, state: string): void => {
