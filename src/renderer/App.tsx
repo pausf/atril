@@ -173,9 +173,9 @@ function Shell() {
   const [panelOpen, setPanelOpen] = useState(false)
   const wide = useWide()
   const [panelFolded, togglePanel] = useFolded('panel', false)
-  // W1573: hidden by the person; the tutorial, which points at it, shows it meanwhile (W1574).
+  // W1573: hidden by the person; the tutorial, which points at it, and a list that cannot be read, which is told in it, show it meanwhile (W1574).
   const [sideFolded, toggleSide] = useFolded('sidebar', false)
-  const sideHidden = sideFolded && !tourOpen
+  const sideHidden = sideFolded && !tourOpen && wsProblem === null
   const showPanel = (): void => {
     if (!wide) setPanelOpen(true)
     else if (panelFolded) togglePanel()
@@ -308,6 +308,12 @@ function Shell() {
     []
   )
 
+  // W1500, W1574: the question lives in the work's row, so the sidebar is there for it.
+  const closeFromOutside = (id: string): void => {
+    exitFocus()
+    setFolded('sidebar', false)
+    askClose(id)
+  }
   // W186, W187, W194: a Mac notification brings the window to what it was about.
   useEffect(
     () =>
@@ -317,8 +323,7 @@ function Shell() {
           setSelected(to.id)
           setAll(false)
           setScreen('work')
-          setFolded('sidebar', false)
-          return askClose(to.id)
+          return closeFromOutside(to.id)
         }
         if (to.kind === 'fixCi') requestFix(to.url)
         setOpenUrl(to.url)
@@ -369,7 +374,7 @@ function Shell() {
   // The projects stay beside every other screen while the window has room for both.
   const beside = screen !== 'work' && wide && !sideHidden
   /** There is a place for it, and nothing else decides about it. */
-  const sideFits = !focused && !tourOpen && (screen === 'work' || wide)
+  const sideFits = !focused && !tourOpen && wsProblem === null && (screen === 'work' || wide)
   const flipSide = (): void => {
     if (!sideFits) return
     const inside = document.activeElement?.closest('.col.left')
@@ -407,10 +412,7 @@ function Shell() {
         return null
       }
       openWorkspace(to.id)
-      if (to.kind === 'close') {
-        showSide()
-        askClose(to.id)
-      }
+      if (to.kind === 'close') closeFromOutside(to.id)
       return null
     }
     const r = mrs.result

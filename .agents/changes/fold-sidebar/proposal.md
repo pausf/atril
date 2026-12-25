@@ -50,13 +50,13 @@ Out: changing its width by dragging; hiding the rail of screens; a shortcut that
   sidebar is on screen. When the person presses it, or chooses Trabajo → «Show or hide the sidebar» (⌘B), the window shall
   hide the sidebar on every screen, give its room to what is beside it, and keep that choice across screens and restarts;
   pressing again shall bring it back. When it hides holding the focus, the button shall take it. While focus mode is on
-  (W77), on a screen other than Trabajo below 1240 px (W1484) or with the tutorial open, the button shall be
+  (W77), on a screen other than Trabajo below 1240 px (W1484), with the tutorial open or with a list of works that cannot be read (W148), the button shall be
   disabled and ⌘B shall do nothing. One test holds a case per clause. Ceiling: jsdom draws nothing, so the room given is seen as
   the class and its CSS rules, and by eye in the app.
   Proof: src/renderer/foldside.test.ts the sidebar hides and stays hidden
 - **W1574** While the sidebar is hidden, when the person goes to it (⌘L) where W1573's button is on, presses «está listo» of a
-  cloned project (W1549), or asks from outside its row to close a work (W1500), the window shall bring it back and keep it; a
-  clone that ends on its own shall not. While the tutorial is open, the sidebar shall be on screen where focus mode and the
+  cloned project (W1549), or asks from outside its row to close a work (W1500), the window shall bring it back and keep it, a close leaving
+  focus mode too, for its question to be seen; a clone that ends on its own shall not. While the tutorial is open, or the list of works cannot be read (W148), which is told there, the sidebar shall be on screen where focus mode and the
   width allow it, without changing the choice. One test holds a case per clause.
   Proof: src/renderer/foldside.test.ts what needs the sidebar brings it back
   Proof: src/renderer/openproject.test.tsx a clone goes on in the background
@@ -116,3 +116,8 @@ None.
 ## Checklist
 
 - [ ] hide and bring back the sidebar · Closes: W1573, W1574, W1483, W77, W1426, W1500
+
+## Review findings
+
+Cold spec-reviewer, 2026-12-25: 7 findings, all settled in the criteria. Cold work-reviewer, same day: 4 findings (a damaged
+list told nowhere while hidden, a close not seen in focus mode, two clauses with no case), all fixed, each with its test.

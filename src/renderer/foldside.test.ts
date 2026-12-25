@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { menuTemplate } from '../main/menu'
-import type { MenuAction, NotifyTarget } from '../preload/api'
+import type { MenuAction, NotifyTarget, StateProblem } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -22,14 +22,14 @@ const now = (): unknown[] => [side() !== null, button().getAttribute('aria-expan
 const SHOWN = [true, 'true', false]
 const HIDDEN = [false, 'false', true]
 
-async function open(wide = true, folded: Record<string, boolean> = {}) {
+async function open(wide = true, folded: Record<string, boolean> = {}, wsProblem?: StateProblem) {
   const system = mockSystemTheme(false, wide)
-  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')] }, { tutorialSeen: true, theme: 'auto', folded })
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')], ...(wsProblem && { wsProblem }) }, { tutorialSeen: true, theme: 'auto', folded })
   const opened: ((to: NotifyTarget) => void)[] = []
   window.atril.notify.onOpen = (f) => (opened.push(f), () => {})
   render(createElement(App))
   await screen.findByRole('button', { name: 'Trabajo' })
-  await waitFor(() => expect(now()).toEqual(folded['sidebar'] ? HIDDEN : SHOWN))
+  await waitFor(() => expect(now()).toEqual(folded['sidebar'] && !wsProblem ? HIDDEN : SHOWN))
   return { user: userEvent.setup(), api, system, opened, saved: () => vi.mocked(api.ui.set).mock.calls.filter(([p]) => 'folded' in p && 'sidebar' in p.folded!).map(([p]) => p.folded!['sidebar']) }
 }
 
@@ -95,6 +95,16 @@ it('what needs the sidebar brings it back', async () => {
   expect(now()).toEqual(SHOWN)
   expect(side()!.querySelector('.ws-confirm') !== null).toBe(true)
 
+  // Leaving focus keeps it as the person had it; closing a work leaves focus too, for its question to be seen.
+  await user.click(button())
+  act(() => api.menu({ kind: 'focusMode' }))
+  expect(document.querySelector('.body')!.classList.contains('focus')).toBe(true)
+  act(() => api.menu({ kind: 'focusMode' }))
+  expect([document.querySelector('.body')!.classList.contains('focus'), ...now()]).toEqual([false, ...HIDDEN])
+  act(() => api.menu({ kind: 'focusMode' }))
+  act(() => opened.forEach((f) => f({ kind: 'close', id: 'aaaaaaa1' })))
+  expect([document.querySelector('.body')!.classList.contains('focus'), ...now()]).toEqual([false, ...SHOWN])
+
   // In a narrow window the shortcut has nowhere to go on another screen, and changes nothing.
   await user.click(button())
   await user.click(screen.getByRole('button', { name: 'Ajustes' }))
@@ -111,4 +121,11 @@ it('what needs the sidebar brings it back', async () => {
   await user.keyboard('{Escape}')
   expect(now()).toEqual(HIDDEN)
   expect(saved()).toHaveLength(before)
+
+  // Works that cannot be read are told there and nowhere else.
+  cleanup()
+  const damaged: StateProblem = { error: 'No puedo leer workspaces.json: está dañado.', detail: 'x', fix: 'reveal', file: 'workspaces' }
+  const again = await open(true, { sidebar: true }, damaged)
+  expect(await screen.findByText(damaged.error)).toBeTruthy()
+  expect([button().disabled, again.saved()]).toEqual([true, []])
 })
