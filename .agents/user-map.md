@@ -1,12 +1,13 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of eight screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of ten screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
 
 - `work` · Trabajo (Work): the workspaces, each with its agent terminal and Libretto panel.
 - `tasks` · Tareas (Tasks): open Jira tasks; start a work from one or write a new task.
+- `board` · Tablero (Board): every task and work in four columns, each where it is; its button or a drag takes the next step.
 - `mr` · MR (MR): your merge/pull requests in three lists; page with code, threads, score and review tools.
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
@@ -27,6 +28,14 @@ Selectors:
 - `getByRole('group', { name: 'Vista de trabajo' })` with buttons `Uno` / `Todos`
 - `getByRole('button', { name: 'Modo foco' })`, `getByRole('button', { name: 'Panel de Libretto' })`
 - `getByLabel('Escribe al agente')`; `.ws-row`, `.ws-item`, `.ws-card`
+
+## Tablero (`board`)
+
+Reach: rail click, palette «Tablero».
+- Four columns (`getByRole('region', { name: 'Tareas' | 'En progreso' | 'Test' | 'Completado' })`, `.bd-col`), their count in the heading; they scroll sideways inside `.bd-cols` in a small window. Nobody places a card (`.bd-card`): it goes where the work is.
+- A card: project and key (`.bd-top`), title that opens the work or its row in Tareas (`.bd-name`), one line of what is going on (`.bd-line`), the agent's question with its options, and its steps (`.bd-acts`): «Empezar», «Probar», «Devolver al agente», «Fusionar…» (asks in the card).
+- Dragging a card to a column is the same as its button; the columns it can go to have a blue edge, any other says so above the columns (`.bd-said`).
+- Projects above (`.task-only`); «Nueva tarea» on top of «Tareas»; «Completado» ends with the ten newest closed works.
 
 ## Tareas (`tasks`)
 

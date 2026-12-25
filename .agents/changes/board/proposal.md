@@ -27,6 +27,7 @@ all the work in one look and how far each one is. A section with four columns: T
 - Q: what happens to a card between its merge and Atril marking the work? → A: the board remembers what it merged and shows it in Completado at once (assumed)
 - Q: how does it know that a test runs, with nothing that says so? → A: it asks while it is on screen, every 5 s for the works with a live test, and once for the others and again when their state changes (assumed; the constraint against polling said more than could be kept)
 - Q: does a start leave the board? → A: no: the card moves and the person stays (assumed)
+- Q: can a card go from En progreso straight to Completado? → A: no: a drop does only what a button of that card does, and nothing merges untested (assumed)
 
 ## Outcomes
 
@@ -88,7 +89,7 @@ Out:
   Proof: src/renderer/board/board.test.tsx each step does what it says
 - [ ] **W1582** If a step cannot be done (no target chosen, no MR open, an MR the forge does not say can be merged, or an error), then the card shall stay where it is and say why, with the button that gets past it when there is one.
   Proof: src/renderer/board/board.test.tsx a step that cannot be done says why
-- [ ] **W1583** When a card is dropped on a column, the board shall do the step that leads there: from «Tareas» to «En progreso», «Empezar»; from «En progreso» to «Test», «Probar»; from «Test» to «En progreso», «Devolver al agente», if that card has it; from either to «Completado», «Fusionar…», which still asks; any other drop shall change nothing and say so in a sentence. While a card is dragged, the columns it can go to shall be marked.
+- [ ] **W1583** When a card is dropped on a column, the board shall do the step that leads there: from «Tareas» to «En progreso», «Empezar»; from «En progreso» to «Test», «Probar»; from «Test» to «En progreso», «Devolver al agente», if that card has it; from «Test» to «Completado», «Fusionar…», which still asks; any other drop shall change nothing and say so in a sentence. While a card is dragged, the columns it can go to shall be marked.
   Proof: src/renderer/board/board.test.tsx a drop does what the button does
 - [ ] **W1584** When a project is chosen above the columns, only its cards shall show, and the counts be theirs; the choice shall last while the window is open.
   Proof: src/renderer/board/board.test.tsx one project at a time

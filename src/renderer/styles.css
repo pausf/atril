@@ -2676,6 +2676,128 @@ svg.ask-look {
   overflow: auto;
   padding: 0 0 28px;
 }
+/* W1576, W1586: four columns that scroll inside their screen. */
+.board-screen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.board-screen > .problem,
+.board-screen > .task-only {
+  margin-inline: 20px;
+}
+.bd-said {
+  margin: 0;
+  padding: 6px 20px 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.bd-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 12px;
+  padding: 10px 20px 20px;
+  overflow-x: auto;
+}
+.bd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: var(--chip);
+}
+.bd-col.can {
+  border-color: var(--run);
+}
+.bd-col > * {
+  flex: none;
+}
+.bd-col > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 4px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--chip);
+}
+.bd-col > h2 .n {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.bd-new p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.bd-new,
+.bd-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bd-new p,
+.bd-acts p {
+  flex-basis: 100%;
+}
+.bd-acts p {
+  margin: 0;
+  font-size: 12.5px;
+}
+.bd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+}
+.bd-card.you {
+  border-color: var(--you);
+}
+.bd-card[draggable='true'] {
+  cursor: grab;
+}
+.bd-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.bd-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+button.bd-name {
+  cursor: pointer;
+}
+button.bd-name:hover {
+  text-decoration: underline;
+}
+.bd-line {
+  font-size: 12.5px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
 /* AU8, AU9: the automations and their runs, one row each. */
 .auto-list {
   list-style: none;
