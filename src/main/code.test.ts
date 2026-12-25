@@ -74,9 +74,11 @@ describe('the code of a work', () => {
     expect([await names(work.base), await names('HEAD')]).toEqual([['a.txt', 'gone.txt', 'new.ts'], ['new.ts']])
 
     process.env['ATRIL_HOME'] = tmp()
+    process.env['ATRIL_TMUX_SOCKET'] = 'atril-code-test'
     put(process.env['ATRIL_HOME'], 'workspaces.json', JSON.stringify({ workspaces: [{ id: 'w1', repoId: 'shop', branch: 'main', mode: 'in-place', path: work.path, baseCommit: work.base, agent: 'claude', session: 'atril-w1', paneId: '%1', createdAt: 1 }] }))
     expect([await codeOf('w1'), await codeOf('w2')]).toEqual([work, null])
     delete process.env['ATRIL_HOME']
+    delete process.env['ATRIL_TMUX_SOCKET']
   })
 
   it('one file is read whole with its changes', async () => {
