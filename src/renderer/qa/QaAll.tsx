@@ -51,7 +51,7 @@ export function QaAll({ works, onChat, onWork, ...pending }: { works: WorkspaceV
             <h2>{nameOf(w)}</h2>
             <span>{w.repoId}</span>
           </header>
-          <QaRun key={status ?? ''} id={w.id} report={r} only={status} onWork={onWork} {...pending}>
+          <QaRun id={w.id} report={r} only={status} onWork={onWork} {...pending}>
             <span className="qa-sp" />
             <button type="button" className="btn" onClick={() => onChat(w.id)}>
               {t('Open the chat')}

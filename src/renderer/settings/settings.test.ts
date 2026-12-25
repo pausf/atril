@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Ajustes } from './Ajustes'
@@ -8,6 +8,7 @@ import { ConnectInSettings } from './ConnectInSettings'
 import { TopBar } from '../components/TopBar'
 import { NavigationContext } from './navigation'
 import { mockApi as fullMock } from '../mockApi'
+import { turn } from '../../../test/wait'
 
 const TOKEN = 'ATATT-super-secret-token'
 
@@ -28,7 +29,10 @@ function mockApi(status: { saved: boolean; account?: string; site?: string; avat
 }
 
 beforeEach(() => vi.restoreAllMocks())
-afterEach(cleanup)
+afterEach(() => {
+  vi.useRealTimers()
+  cleanup()
+})
 
 describe('settings screen', () => {
   it('saved token cannot be seen again', async () => {
@@ -121,12 +125,18 @@ describe('board picker', () => {
     const user = userEvent.setup()
     render(createElement(Ajustes))
 
-    // One letter is not a search; two letters are, once, after the typing stops.
+    // One letter is not a search; two letters are, once, 300 ms after the typing stops.
     await user.click(await screen.findByRole('button', { name: 'Gestionar' }))
-    await user.type(screen.getByLabelText('Tablero'), 'd')
-    await new Promise((r) => setTimeout(r, 400))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+    fireEvent.change(screen.getByLabelText('Tablero'), { target: { value: 'd' } })
+    await pass(5000)
     expect(api.jira.searchBoards).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText('Tablero'), 'x')
+    fireEvent.change(screen.getByLabelText('Tablero'), { target: { value: 'dx' } })
+    await pass(299)
+    expect(api.jira.searchBoards).not.toHaveBeenCalled()
+    await pass(1)
+    vi.useRealTimers()
     const match = await screen.findByRole('button', { name: 'TEAM' })
     expect(api.jira.searchBoards).toHaveBeenCalledTimes(1)
     expect(api.jira.searchBoards).toHaveBeenCalledWith('dx')
@@ -178,7 +188,7 @@ describe('session chip', () => {
     for (const answer of answers) {
       api.jira.status.mockImplementationOnce(answer as never)
       const { container, unmount } = render(createElement(TopBar, { problems: [] }))
-      await act(async () => await new Promise((r) => setTimeout(r, 0)))
+      await act(turn)
       expect(container.querySelector('.chip.session')).toBeNull()
       expect(screen.queryByText('Jira: sin conectar')).toBeNull()
       unmount()

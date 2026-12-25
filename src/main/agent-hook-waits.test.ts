@@ -6,6 +6,7 @@ import { hooksSettings } from './agent'
 import { tmp, workThatMergedMain } from './test-helpers'
 import { openWorktree } from './workspaces'
 import { ask, bash, fireIn, home, idle, permit, repoWithBoxes, stateOf, useHook } from '../../test/hook-harness'
+import { until } from '../../test/wait'
 
 useHook()
 
@@ -113,8 +114,7 @@ describe('subagents hook', () => {
     const ws = r.workspace
     writeFileSync(join(ws.path, 'big.txt'), 'línea\n'.repeat(500))
     writeFileSync(gate, '')
-    const end = Date.now() + 15000
-    while (!existsSync(join(dir, 'done')) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 25))
+    await until(() => existsSync(join(dir, 'done')))
     // Past 400 the hook claims the threshold and says nothing to Claude, then or the next time.
     expect(readFileSync(join(dir, 'out-0'), 'utf8')).toBe('')
     expect(readFileSync(join(dir, 'out-1'), 'utf8')).toBe('')

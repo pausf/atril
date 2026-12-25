@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { WorkspaceView } from '../preload/api'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxOut, tmuxSock } from './test-helpers'
 import type { Runner } from './run'
+import { until } from '../../test/wait'
 
 let sock: string
 let home: string
@@ -31,16 +32,6 @@ async function open(branch: string): Promise<WorkspaceView> {
 }
 
 const capture = (ws: WorkspaceView): string => tmuxOut(sock, 'capture-pane', '-p', '-t', ws.paneId)
-
-async function until(read: () => string, done: (s: string) => boolean, ms = 3000): Promise<string> {
-  const end = Date.now() + ms
-  let v = read()
-  while (!done(v) && Date.now() < end) {
-    await new Promise((r) => setTimeout(r, 50))
-    v = read()
-  }
-  return v
-}
 
 /** Runner that records every tmux send-keys so "nothing was sent" is observed, not assumed. */
 async function spied(): Promise<{ run: Runner; sent: string[][] }> {
