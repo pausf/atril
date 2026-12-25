@@ -1,7 +1,6 @@
 # skills-room
 
 Tracker: none
-Queued: 2026-12-24
 Targets: skills
 Durable decisions: the ones in Prior decisions below
 
@@ -155,10 +154,14 @@ The copy beside the Trash: the system gives no way to take something back out of
 
 ## Checklist
 
-- [ ] two views, kinds, Libretto's phases and the switches · Closes: K45, K46, K47, K6, K24, K42, K5, K37, K40, K34, K32's loading, cards, «Instalar» and marketplace as the second tab
-- [ ] deleting with a way back, and copies · waits on box 1 · Closes: K48, K49, K50
-- [ ] turning off what nobody uses · waits on box 2 (its message with «Deshacer») · Closes: K51, K52
-- [ ] what a plugin brings before installing it · waits on box 1 · Closes: K53, K32's what-it-brings, line and page
+- [x] two views, kinds, Libretto's phases and the switches · Closes: K45, K46, K47, K6, K24, K42, K5, K37, K40, K34, K32's loading, cards, «Instalar» and marketplace as the second tab
+  Evidence: room.test.tsx, skills.test.tsx green; driven in the real app at 1240 and 900 px, both themes · Mutation: Room.tsx 100% (162/162), SkillRow.tsx 100% (51/51), Skills.tsx 99.0% (381/385, floor 80), the four in the allowlist
+- [x] deleting with a way back, and copies · waits on box 1 · Closes: K48, K49, K50
+  Evidence: trash.test.ts, ipc.test.ts, room.test.tsx green · Mutation: trash.ts 99.0% (196/198), ipc.ts 100% (56/56), SkillDetail.tsx 98.1% (102/104), the four in the allowlist; wiring in main and the preload, no unit test
+- [x] turning off what nobody uses · waits on box 2 (its message with «Deshacer») · Closes: K51, K52
+  Evidence: skills.test.ts, room.test.tsx green · Mutation: write.ts 97.4% (76/78), the two in the allowlist
+- [x] what a plugin brings before installing it · waits on box 1 · Closes: K53, K32's what-it-brings, line and page
+  Evidence: plugins.test.ts, room.test.tsx green · Mutation: brings.ts 94.3% (148/157), the nine in the allowlist, plugins.ts 100% (7/7), Shop.tsx 100% (163/163)
 
 ## Review findings
 
