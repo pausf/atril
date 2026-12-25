@@ -100,10 +100,13 @@ export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, to
   const token = randomBytes(16).toString('hex')
   const { shell, doubles } = fakeShell(join(home, 'fake'))
   checkFake(shell, doubles)
+  // A recording is published: Atril reads an empty Claude folder, never that of whoever records.
+  const claude = join(home, 'claude')
+  mkdirSync(claude)
   await seed?.(home, socket)
   const log = join(home, 'dev.log')
   const fd = openSync(log, 'a')
-  const env = { ...process.env, ATRIL_HOME: home, ATRIL_TMUX_SOCKET: socket, ATRIL_CDP_PORT: String(port), ATRIL_LAUNCH_TOKEN: token, SHELL: shell }
+  const env = { ...process.env, ATRIL_CLAUDE_DIR: process.env.ATRIL_CLAUDE_DIR ?? claude, ATRIL_HOME: home, ATRIL_TMUX_SOCKET: socket, ATRIL_CDP_PORT: String(port), ATRIL_LAUNCH_TOKEN: token, SHELL: shell }
   const child = spawn('pnpm', ['-s', 'dev'], { cwd: root, env, detached: true, stdio: ['ignore', fd, fd] })
   let exited = null
   child.on('exit', (code) => (exited = code ?? 'a signal'))

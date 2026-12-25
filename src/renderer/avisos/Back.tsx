@@ -98,10 +98,10 @@ export function Back({
   // The list of now, not a copy: a notice read or answered elsewhere takes its row away.
   const rows = absence ? rowsOf(t, items.filter((n) => !n.read && absence.ids.has(n.id)), workspaces, states) : []
   const [said, setSaid] = useState<string | null>(null)
-  const empty = rows.length === 0
+  const on = rows.length > 0 ? absence : null
   useEffect(() => {
-    if (absence && empty) onClose()
-  }, [absence, empty, onClose])
+    if (absence && !on) onClose()
+  }, [absence, on, onClose])
   const now = useRef({ rows, onRead })
   now.current = { rows, onRead }
   useEffect(() => {
@@ -117,10 +117,10 @@ export function Back({
   // Always there, so that a screen reader hears it fill.
   const told = (
     <p className="sr-only" aria-live="polite">
-      {absence && !empty ? t('While you were away') : ''}
+      {on && t('While you were away')}
     </p>
   )
-  if (!absence || empty) return told
+  if (!on) return told
   const groups: [Group, string][] = [
     ['wait', t('They wait for you')],
     ['bad', t('Has failed@@back')],
@@ -141,7 +141,7 @@ export function Back({
     >
       <div className="away-head">
         <b>{t('While you were away')}</b>
-        <span className="m">{t('since {ago}', { ago: ago(t, absence.since / 1000, Date.now()) })}</span>
+        <span className="m">{t('since {ago}', { ago: ago(t, on.since / 1000, Date.now()) })}</span>
       </div>
       {groups.map(([g, title]) => {
         const all = rows.filter((r) => r.group === g)
