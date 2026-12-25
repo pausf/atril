@@ -38,6 +38,14 @@ export function sharedFix(fix: WorkFix | undefined, openRepos: () => void): bool
   return true
 }
 
+/** The button of a work that could not start, the same in both dialogs that start one. */
+export function startFix({ fix, file }: Pick<WorkRefusal, 'fix' | 'file'>, by: { repos: () => void; worktree: () => void; terminal: () => void }): void {
+  if (sharedFix(fix, by.repos)) return
+  if (fix === 'worktree') by.worktree()
+  else if (fix === 'reveal') void window.atril.revealState(file ?? 'repos')
+  else by.terminal()
+}
+
 /**
  * What happened, what that stops, one button that fixes it and the technical detail folded («Ver detalle»).
  * Without `fix` there is no button, without `detail` nothing to unfold; `onClose` adds «Cerrar aviso»; `alt` a second,

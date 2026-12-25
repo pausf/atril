@@ -209,5 +209,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/App.tsx | OptionalChaining | document.querySelector<HTMLElement>('.side-toggle').focus — the button is in the top bar of every screen; the check is for the types; an equivalent mutant
 - src/renderer/settings/Ajustes.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
 - src/renderer/settings/Ajustes.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
-- src/renderer/settings/Forges.tsx | ArrayDeclaration | [] — a card is of one forge for life and what it tells never changes; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant

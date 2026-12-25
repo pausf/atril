@@ -113,7 +113,7 @@ describe('own task', () => {
     const list = vi.fn().mockRejectedValueOnce(remote('EACCES: no')).mockResolvedValue(repos)
     const api = mockApi({ repos }, undefined, { repos: { list } })
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { onClose: () => undefined, onStarted: async () => undefined }))
     const dialog = await screen.findByRole('dialog')
     const listed = await within(dialog).findByRole('alert')
     expect(listed.querySelector('b')!.textContent).toBe('No he podido leer tus repos.')

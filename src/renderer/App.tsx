@@ -737,10 +737,6 @@ function Shell() {
           repo={dialog === 'work' ? newIn : undefined}
           seed={ownSeed}
           onClose={() => setDialog(null)}
-          onOpenSettings={() => {
-            setDialog(null)
-            connect('repos')
-          }}
           onStarted={async (ws) => {
             await started(ws)
             setDialog(null)

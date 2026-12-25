@@ -9,6 +9,7 @@ import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { UiProvider } from '../ui'
 import { Ajustes } from './Ajustes'
+import { ForgeCard } from './Forges'
 
 const NAMES = ['Conexiones', 'Repos', 'Avisos del Mac', 'Apariencia e idioma', 'Ayuda']
 const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Fallos', 'Diagnóstico']]
@@ -51,6 +52,20 @@ it('one section at a time', async () => {
   expect(document.querySelectorAll('.set-section')).toHaveLength(5)
   await user.click(entry('Conexiones'))
   expect((screen.getByLabelText('Token') as HTMLInputElement).value).toBe('ghp_half')
+})
+
+it('a forge card reads the forge it is given', async () => {
+  mockApi({ forges: { github: { saved: true, account: 'ana', site: 'https://github.com' } } })
+  const told = vi.fn()
+  const card = (forge: ForgeId) => (
+    <UiProvider>
+      <ForgeCard forge={forge} onSaved={told} />
+    </UiProvider>
+  )
+  const { rerender } = render(card('github'))
+  await waitFor(() => expect(told.mock.calls).toEqual([['github', true]]))
+  rerender(card('gitlab'))
+  await waitFor(() => expect(told.mock.calls).toEqual([['github', true], ['gitlab', false]]))
 })
 
 it('the index says how each stands', async () => {
@@ -110,6 +125,15 @@ it('what is asked for from outside opens its section', async () => {
   await waitFor(() => expect(go.disabled).toBe(false))
   await user.click(go)
   await user.click(await screen.findByRole('button', { name: 'Abrir Ajustes' }))
+  expect([screen.queryByRole('dialog'), chosen()]).toEqual([null, ['Repos']])
+
+  // A task of one's own with no repo to put it in.
+  cleanup()
+  mockApi({}, { tutorialSeen: true, theme: 'auto', folded: {} })
+  render(<App />)
+  await user.click(rail(/Tareas/))
+  await user.click(await screen.findByRole('button', { name: 'Nueva tarea' }))
+  await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /Ajustes/ }))
   expect([screen.queryByRole('dialog'), chosen()]).toEqual([null, ['Repos']])
   cleanup()
 

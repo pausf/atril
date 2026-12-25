@@ -3,7 +3,7 @@ import type { Effort, JiraIssue, Model, RepoView, StartProposal, WorkRefusal, Wo
 import { Icon } from '../components/Icon'
 import { effortOptions, modelOptions } from '../components/models'
 import { useStartWith } from './startWith'
-import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection, startFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { ModePicker } from './ModePicker'
 import { suggest, type Suggestion } from './suggest'
@@ -206,7 +206,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
             cant={t("I haven't created the work.")}
             fix={fixLabel(t, problem.fix)}
             busy={busy}
-            onFix={() => sharedFix(problem.fix, () => (onClose(), openRepos())) || void (problem.fix === 'worktree' ? submit(true) : problem.fix === 'reveal' ? window.atril.revealState(problem.file ?? 'repos') : openTerminal())}
+            onFix={() => startFix(problem, { repos: () => (onClose(), openRepos()), worktree: () => void submit(true), terminal: () => void openTerminal() })}
             detail={problem.detail ?? ''}
           />
         )}
