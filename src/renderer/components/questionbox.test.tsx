@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentWait, QuickAnswer, WaitQuestion } from '../../preload/api'
-import { AgentCard } from './AgentCard'
+import { AgentCard, composerId } from './AgentCard'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -67,6 +67,10 @@ describe('question box', () => {
     }
     await open({ kind: 'permission', questions: [], next: 0, permission: { tool: 'Bash', summary: 'ls' }, idle: false })
     await waitFor(() => expect(box().placeholder).toBe('O dile qué hacer en su lugar…  ⌘↩ envía'))
+    expect([document.activeElement === box(), card().querySelector('.ask-acts') !== null]).toEqual([false, true])
+    await user.type(box(), 'con otra orden{Meta>}{Enter}{/Meta}')
+    expect(compose).toHaveBeenLastCalledWith('aaaaaaa1', 'con otra orden')
+    expect(answer).not.toHaveBeenCalled()
     // Only an option will do: nothing to write that would be refused.
     await open(asking(0, ask('¿Cuál?', [{ label: 'A', description: '', preview: 'a' }, ...opts('B')])))
     await waitFor(() => expect(box().placeholder).toBe('Elige una de las opciones de arriba'))
@@ -151,6 +155,9 @@ describe('question box', () => {
     await user.click(option('Uno'))
     expect(see().querySelector('pre')!.textContent).toBe('+--+\n|<b>1</b>|')
     expect(see().querySelector('b')).toBeNull()
+    expect(['Uno', 'Dos', 'Tres'].map((n) => option(n).getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false'])
+    expect(see().querySelector('pre')!.getAttribute('aria-label')).toBe('Cómo es Uno')
+    expect(card().querySelector('.ask-cmp')).not.toBeNull()
     // Going past the others with the keyboard keeps the one chosen.
     await user.tab()
     await user.tab()
@@ -181,7 +188,26 @@ describe('question box', () => {
     for (const q of [ask('¿Cómo?', opts('A', 'B')), { ...shown, multiSelect: true }]) {
       await open(asking(0, q))
       expect(see()).toBeNull()
+      expect(card().querySelector('.ask-opts')).not.toBeNull()
     }
+  })
+
+  it('a card that goes leaves the message box as it was', async () => {
+    wait = { kind: 'turn-end', questions: [], next: 0, idle: false }
+    mockApi({}, undefined, { status: { wait: vi.fn(async () => wait), answer } })
+    const field = document.body.appendChild(Object.assign(document.createElement('textarea'), { id: composerId('w1') }))
+    const onAsks = vi.fn()
+    // On its own, in «Todos», it takes the focus from nobody.
+    const alone = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1 }))
+    await screen.findByRole('button', { name: 'Sigue' })
+    expect(document.activeElement).not.toBe(field)
+    alone.unmount()
+    wait = asking(0, ask('¿Cómo?', opts('A', 'B')))
+    const over = render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks }))
+    await waitFor(() => expect(onAsks).toHaveBeenLastCalledWith(0))
+    over.unmount()
+    expect(onAsks).toHaveBeenLastCalledWith(null)
+    field.remove()
   })
 
   it('the option pressed is marked until it lands', async () => {

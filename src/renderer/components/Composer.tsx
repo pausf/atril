@@ -47,7 +47,7 @@ export function Composer({ workspaceId, stopped, tools, asks = null, onSending }
         // What was typed meanwhile stays.
         setText((now) => (now.startsWith(text) ? now.slice(text.length).trimStart() : now))
         setProblem(null)
-        if (question !== null) tellAnswered(workspaceId)
+        tellAnswered(workspaceId)
       } else setProblem(r)
     })
   }
@@ -82,7 +82,7 @@ export function Composer({ workspaceId, stopped, tools, asks = null, onSending }
           </button>
         </div>
       </div>
-      {problem && <ReplyProblem key={problem.error + (problem.fix ?? '')} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => setProblem(null)} />}
+      {problem && <ReplyProblem key={problem.error} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => setProblem(null)} />}
     </form>
   )
 }

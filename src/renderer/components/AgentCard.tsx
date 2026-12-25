@@ -101,6 +101,8 @@ function Waited({ since }: { since: number }) {
   return <span className="ws-wait">{ago(t, since, now)}</span>
 }
 
+const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
+
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
 export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, compact }: Props) {
   const t = useT()
@@ -161,7 +163,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const over = onAsks !== undefined
   const turnEnd = wait !== null && wait.kind !== 'question' && wait.kind !== 'permission'
   useEffect(() => {
-    if (turnEnd && over) document.getElementById(composerId(workspaceId))?.focus()
+    if (turnEnd && over) toBox(workspaceId)
   }, [turnEnd, over, workspaceId])
 
   const due = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
@@ -238,7 +240,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const busy = sent || sending
   // W644: one number past the options, for the person's own words: «Other…» in «Todos», the message box under this card in «Uno».
   const canOther = takesText(question)
-  const write = (): void => (over ? document.getElementById(composerId(workspaceId))?.focus() : setOther((text) => text ?? ''))
+  const write = (): void => (over ? toBox(workspaceId) : setOther((text) => text ?? ''))
   const chosen = busy ? JSON.stringify(result.choice) : undefined
   const compare = buttons.some((b) => b.preview)
   const looked = look ?? Math.max(0, buttons.findIndex((b) => b.recommended))
@@ -271,7 +273,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             </button>
           </div>
         )}
-        {wait.kind === 'question' && (question?.header || wait.questions.length > 1) && (
+        {(question?.header || wait.questions.length > 1) && (
           <div className="ask-top">
             {question?.header && <p className="ask-head">{question.header}</p>}
             {wait.questions.length > 1 && (

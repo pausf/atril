@@ -79,7 +79,7 @@ function questionsOf(file: HookFile): WaitQuestion[] {
     return file.questions.map((q: Record<string, unknown>) => ({
       question: str(q?.['question']),
       header: str(q?.['header']),
-      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o?.['label']), description: str(o?.['description']), ...(str(o?.['preview']) && { preview: str(o['preview']) }) })) : [],
+      options: Array.isArray(q?.['options']) ? q['options'].map((o: Record<string, unknown>) => ({ label: str(o['label']), description: str(o['description']), ...(str(o['preview']) && { preview: str(o['preview']) }) })) : [],
       multiSelect: q?.['multiSelect'] === true
     }))
   if (!Array.isArray(file.options) && file.multiSelect !== true) return []
@@ -281,8 +281,8 @@ export async function replyFromNotice(id: string, text: string, run: Runner = de
   if (line === '') return 'ignored'
   const rec = (await readRecords()).find((r) => r.id === id)
   if (rec) {
-    const n = /^\d+$/.test(line) ? Number(line) : 0
-    if (n >= 1 && n <= (await optionCount(rec.session))) return fromAnswer(await answerAgent(id, { option: n - 1, question: await dueQuestion(rec.session) }, run))
+    const n = Number(line)
+    if (Number.isInteger(n) && n >= 1 && n <= (await optionCount(rec.session))) return fromAnswer(await answerAgent(id, { option: n - 1, question: await dueQuestion(rec.session) }, run))
     const over = await overPrompt(rec.session)
     if (over === 'question') return fromAnswer(await answerAgent(id, { question: await dueQuestion(rec.session), other: line }, run))
     if (over) return fromAnswer(await composeAgent(id, line, run))
@@ -428,7 +428,7 @@ async function overPrompt(session: string): Promise<'question' | 'refusable' | n
 /** W1572: Escape closes that prompt; nothing is written until the pane shows it did. */
 async function stepAside(ws: WorkspaceView, run: Runner): Promise<boolean> {
   const before = await paneText(ws.paneId, run)
-  if (!(await pressKey(ws.paneId, 'Escape', run))) return false
+  await pressKey(ws.paneId, 'Escape', run)
   for (let i = 0; i < 8; i++) {
     await new Promise((done) => setTimeout(done, 250))
     if ((await paneText(ws.paneId, run)) !== before) return true
