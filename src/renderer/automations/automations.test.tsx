@@ -152,6 +152,12 @@ it('an automation is made from a template and turned on', async () => {
   expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'z', repoId: 'shop' }), false)
 }, 30_000)
 
+it('each one says when it runs', async () => {
+  const { area } = await open({ items: [auto('a', { when: { on: 'merged' } }), auto('b', { when: { on: 'ci' } }), auto('c')] })
+  await waitFor(() => expect(area.getAllByRole('switch')).toHaveLength(3))
+  expect(['Al fusionar una MR', 'Cuando el CI pase a rojo', 'Cada hora'].map((x) => [...document.querySelectorAll('.auto-list .auto-meta')].findIndex((m) => m.textContent!.includes(x)))).toEqual([0, 1, 2])
+})
+
 it('each template says what it does', async () => {
   await open()
   expect([...document.querySelectorAll('.auto-tpls button')].map((b) => b.querySelector('span')!.textContent)).toEqual([
@@ -347,6 +353,10 @@ it('a long run fits in a task and a filter with nothing says so', async () => {
   expect(area.queryByText('Nada así.')).toBeNull()
   await user.click(area.getByRole('button', { name: 'Con algo que mirar' }))
   expect(area.getByText('Nada así.')).toBeTruthy()
+  // With no runs at all there is nothing to filter.
+  set({ runs: [] })
+  await pushed(a)
+  expect(area.queryByRole('group', { name: 'Filtrar las ejecuciones' })).toBeNull()
 })
 
 it('the limit of the week is in sight', async () => {
@@ -378,6 +388,7 @@ it('its notice opens the run', async () => {
   await area.findByRole('list', { name: 'Automatizaciones' })
   const lit = (): string | null | undefined => document.querySelector('.auto-list .lit b')?.textContent
   await notice('b')
+  expect(area.getByRole('tab', { name: 'Ejecuciones' }).getAttribute('aria-selected')).toBe('true')
   expect([lit(), document.querySelectorAll('.auto-list .lit').length, seen]).toEqual(['A b', 1, [['A b', { block: 'center' }]]])
   // What comes later does not move the page again.
   await pushed(a)

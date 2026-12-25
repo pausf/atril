@@ -104,7 +104,7 @@ Selectors:
 ## Automations (`automations`)
 
 - Rail → «Automatizaciones». Tabs «Automatizaciones» and «Ejecuciones».
-- «Nueva automatización», the four templates («Empezar desde una plantilla») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- «Nueva automatización», the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
 - Each row: its switch, «Ejecutar ahora», and its last result, which opens that run.
 - «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
 - `.autos`, `.auto-list`, `.auto-tpls`
