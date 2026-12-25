@@ -17,7 +17,7 @@ export async function historyEntry(rec: WorkspaceRecord, run: Runner): Promise<H
   const steps = flow?.change ? await stepTimes(rec, flow.change, Math.floor(Date.now() / 1000), run).catch(() => ({})) : {}
   const cost = createCost({ emit: () => {} })
   const week = lastWeek(new Date())
-  const days = Object.entries((await cost.daysFor(rec.session).catch(() => null)) ?? {}).filter(([day]) => week.includes(day))
+  const days = Object.entries((await cost.daysFor(rec.session).catch(() => undefined)) ?? {}).filter(([day]) => week.includes(day))
   return {
     branch: rec.branch,
     repoId: rec.repoId,

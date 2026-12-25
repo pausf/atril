@@ -62,7 +62,8 @@ describe('spending', () => {
       { branch: 'feat/old', change: 'add-x', days: { '2026-12-24': { ...day, written: 40, unpriced: true } } },
       { branch: 'feat/plain', days: { '2026-12-19': { ...day, fresh: 60 } } },
       { branch: 'feat/before' },
-      { branch: 'feat/odd', days: { '2026-12-24': { reread: 'x' } } }
+      // Lines somebody wrote by hand: none is a day.
+      ...[{ reread: 'x' }, { reread: 5, usd: null }, { ...day, reread: 'x' }, { ...day, fresh: 5, usd: 'x' }, null].map((d) => ({ branch: 'feat/odd', days: { '2026-12-24': d } }))
     )
     const { today, week } = await spendOf(createCost({ emit: () => {} }), NOW)
     expect(today).toEqual({
