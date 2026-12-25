@@ -24,13 +24,14 @@ Each bot in Atril is somebody: a character with a colour, in the sidebar, in the
 
 ## Scope boundaries
 
-In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot does not answer or is not there. Out: the plush characters, drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
+In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot is missing, off or does not answer. Out: the plush characters, drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
 
 ## Constraints
 
 - Colours only as tokens in `:root`; the same in every theme, on which the white eyes read at 3:1 at least.
 - The page's policy lets images in only from `data:`.
 - Under reduced motion nothing moves.
+- The eight colours are Atril's (the package has its own, some too light for white eyes): blue #3b82e0, orange #d9741a, green #1f9d63, pink #d646a5, violet #8b5cf6, red #e0483f, teal #16958a, brown #8b5e3c.
 
 ## Prior decisions
 
@@ -45,15 +46,15 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
 
 ## Verification criteria
 
-- **BT12** (amended) «Editar» on a bot shall open a dialog with its face, large, and under it twelve characters and eight colours to choose from, each group a radio group, and the face shall change as they are chosen. A bot with no choice kept shall wear a character and a colour worked out from its id, the same ones always. Main shall keep the choice in `bots.json`, take only one of the twelve with one of the eight, or none, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as no choice. Ceiling: one test holds a case per clause.
+- **BT12** (amended) «Editar» on a bot shall open a dialog with its face, large, and under it twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx a bot gets its face
   Proof: src/main/bots.test.ts the face of a bot is kept
-- **BT15** When the person picks an image file in that dialog, the window shall crop it to a centred square of 128 × 128 and show it as the bot's face; «Guardar» shall send it as a `data:` address, and choosing a character or a colour shall leave it. If the file cannot be read as an image, then the dialog shall say so and keep the face it had. Main shall take only `image/png` or `image/webp` in base64, 100,000 characters at most.
+- **BT15** When the person picks an image file in that dialog, the window shall crop it to a centred square of 128 × 128 and show it as the bot's face, over the character and colour, that stay kept; «Quitar la imagen» shall bring them back, and so shall choosing a character or a colour. «Guardar» shall send it as a `data:` address. If the file cannot be read as an image, then the dialog shall say so and keep the face it had. Main shall take only `image/png` or `image/webp` in base64, 100,000 characters at most. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx a bot wears an image of its own
   Proof: src/main/bots.test.ts the face of a bot is kept
-- **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`; it shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing or does not let Atril in, one asleep shall be over the explanation. While reduced motion is asked for, no face shall move.
+- **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`, with its own eyes in each and its own movement: a blink while `awake`, eyes that look around while `busy`, a hop of the whole face while `waits`. An image shall hop as a face does and show nothing else. It shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing, off or does not answer, a cloud in grey shall sleep over the explanation. While reduced motion is asked for, nothing of it shall move. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx a face says how its bot is
-- **BT17** Every character shall have its own drawing and every colour its token, on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them.
+- **BT17** Every character shall have its own drawing and every colour its token (`--face-blue`, `orange`, `green`, `pink`, `violet`, `red`, `teal`, `brown`), on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx the characters are told apart
 
 ## Approach
@@ -91,4 +92,6 @@ None.
 
 ## Checklist
 
-- [ ] every bot with its face, chosen, put in or worked out, saying how it is · Closes: BT12, BT15, BT16, BT17
+- [ ] every bot with its character and colour, chosen or worked out · Closes: BT12, BT17
+- [ ] how it is, on its face · waits on box 1 · Closes: BT16
+- [ ] an image of one's own · waits on box 1 · Closes: BT15
