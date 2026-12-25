@@ -1723,3 +1723,8 @@ Check: src/main/media.test.ts «pictures do not leave a page short»
 Class: should-fix · always · sticks
 A test wrote by hand a state the app reads as another one, so the line it was for never ran and it passed. A case of «this one is let through» is seen red with the exception removed.
 Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one bracketed paste»
+
+## 2026-12-25 · effort-bar · 6→7
+Class: should-fix · always · sticks
+Two waits held the same line, the few seconds after typing and the turn that ends later, and the test only met both at once: either could go. Two guards of one thing get a case each, where only that one holds.
+Check: src/main/tune.test.ts «words sent around a change reach the agent»

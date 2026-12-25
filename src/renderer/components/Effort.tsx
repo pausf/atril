@@ -118,7 +118,6 @@ export function EffortButton({ ws, onChanged }: { ws: WorkspaceView; onChanged: 
             return setDraft(now)
           }
           close()
-          button.current!.focus()
         }}
       >
         <Marks stop={now.stop} />

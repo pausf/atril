@@ -1,7 +1,6 @@
 # effort-bar
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -178,9 +177,12 @@ The pending `tuning` flag lives in the record, not in memory: Atril may close be
 
 ## Checklist
 
-- [ ] the model and effort of a work change from under its box · Closes: W1528, W1529, W1530, W1531, W1535, W137, W142, W143
-- [ ] «Permanent» goes on until all is done, with its limit · waits on box 1 · Closes: W1532, W1533, W217, W225, W291, W293
-- [ ] new works start with the choice kept for all · waits on box 1 · Closes: W1534
+- [x] the model and effort of a work change from under its box · Closes: W1528, W1529, W1530, W1531, W1535, W137, W142, W143
+  Evidence: effort.test.ts, tune.test.ts, agentcard.test.tsx green; driven in the real app and recorded · Mutation: Effort.tsx 98.7% (308/312, floor 80), tune.ts 97.1% (235/242), status.ts 100% (161/161), survivors covered after the run or in the allowlist; wiring in main and the preload, no unit test
+- [x] «Permanent» goes on until all is done, with its limit · waits on box 1 · Closes: W1532, W1533, W217, W225, W291, W293
+  Evidence: agent-hook-stop.test.ts, tune.test.ts, avisos.test.ts green · Mutation: avisos.ts 100% (14/14), agent.ts 100% (15/15), notify.ts 100% (11/11), Avisos.tsx 87.5% (7/8, covered after the run)
+- [x] new works start with the choice kept for all · waits on box 1 · Closes: W1534
+  Evidence: effort.test.ts, mode.test.ts, ui.test.ts green · Mutation: ui.ts 100% (16/16), StartDialog.tsx 100% (3/3), startWith.ts 85.7% (6/7), in the allowlist
 
 ## Review findings
 
@@ -198,3 +200,7 @@ Cold review of 2026-12-24, ten findings, all fixed:
 10. nit: the focus leaving and another work left the card or lost the choice → both close it.
 
 Decided on the way: Automático does not answer a `stuck` stop (W1532).
+
+From the mutation runs (first 80.5% in status.ts and 82.1% in tune.ts, most of it with no reason written): a press outside the
+card, a turn that ends long after something was typed, a paused agent with a subagent, «Sigue» in Automático and the quota
+notice had no test. Spare guards went: a key, a condition on Automático, and what React or the hook's file already said.

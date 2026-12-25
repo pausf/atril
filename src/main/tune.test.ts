@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Tune, UsageResult, WorkspaceRecord, WorkspaceView } from '../preload/api'
 import type { Runner } from './run'
-import { home, kill, open, setHook, SLEEP, useStatus, wait } from '../../test/status-harness'
+import { home, kill, open, setHook, SLEEP, until, useStatus, wait } from '../../test/status-harness'
 
 useStatus()
 
@@ -179,7 +179,7 @@ describe('tune', () => {
     const b = await open(SLEEP, 'feat/other')
     const screens = ['', '', 'Claude', 'Claude Code >', 'Claude Code >', 'never read']
     let read = 0
-    const run: Runner = async (cmd, args, opts) => (args.includes('capture-pane') ? { code: 0, stdout: screens[read++]!, stderr: '' } : base(cmd, args, opts))
+    const run: Runner = async (cmd, args, opts) => (args.includes('capture-pane') ? { code: 0, stdout: screens[read++] ?? 'Claude', stderr: '' } : base(cmd, args, opts))
     expect(await retune(a.id, run)).toBe(false)
     expect(await retune('nosuchid', run)).toBe(false)
     await booted(a.id)
@@ -190,6 +190,12 @@ describe('tune', () => {
     expect(read).toBe(5)
     expect(started.map((s) => s[0])).toEqual([a.paneId])
     expect([flags(a.id), flags(b.id)]).toEqual([{ model: 'opus', effort: 'low' }, { model: 'opus', effort: 'low', tuning: true }])
+    // A list of subagents that cannot be read holds nobody back.
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    writeFileSync(join(home, 'subagents', `${b.session}.json`), '{')
+    expect(await retune(b.id, run)).toBe(true)
+    expect(started.at(-1)![0]).toBe(b.paneId)
+    await booted(b.id)
     writeFileSync(join(home, 'workspaces.json'), '{')
     expect(await retune(b.id, run)).toBe(false)
   }, 30_000)
@@ -389,8 +395,8 @@ describe('tune', () => {
     const tmux = (...args: string[]): string => execFileSync('tmux', ['-L', process.env['ATRIL_TMUX_SOCKET']!, ...args], { encoding: 'utf8' })
     tmux('set', '-g', 'remain-on-exit', 'on')
     tmux('respawn-pane', '-k', '-t', a.paneId, 'true')
-    for (let i = 0; i < 50 && tmux('display', '-p', '-t', a.paneId, '#{pane_dead}').trim() !== '1'; i++) await new Promise((ok) => setTimeout(ok, 50))
-    await new Promise((ok) => setTimeout(ok, 1100))
+    await until(() => tmux('display', '-p', '-t', a.paneId, '#{pane_dead}').trim() === '1')
+    ;(await import('./tmux')).dropPanes()
     const n = started.length
     await status.refresh()
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high' })
