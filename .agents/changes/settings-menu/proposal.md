@@ -18,6 +18,7 @@ nothing says what is there. It becomes an index of sections at the left and one 
 ### Session 2026-12-25
 - Q: what does «curratelo» ask for? → A: a menu worth the name: sections, each with its icon and how it stands, and the content with room (assumed)
 - Q: which sections? → A: Conexiones, Repos, Avisos del Mac, Apariencia e idioma, Ayuda (assumed)
+- Q: the tutorial's steps for the repos and the appearance point at cards now hidden → A: the step opens their section (assumed)
 - Q: one long page with an index, or one section at a time? → A: one at a time; the notifications alone are taller than the window (assumed)
 
 ## Outcomes
@@ -49,24 +50,29 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 
 - **S51** Ajustes shall show an index «Secciones de Ajustes» with, in this order and each with its icon, «Conexiones», «Repos»,
   «Avisos del Mac», «Apariencia e idioma» and «Ayuda», and beside it only the section chosen, the others mounted and hidden:
-  the connections with the sentence about the tokens; the repos; the notifications; the appearance and the language; the
+  the connections, under the sentence about the tokens, which leaves the header; the repos; the notifications; the appearance and the language; the
   crash reports and the diagnostics. Ajustes shall open on «Conexiones». One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx one section at a time
 - **S52** When a connection is asked for from outside (the palette, or «Conectar» on a screen that needs it), Ajustes shall
-  show «Conexiones», also when it was already open on another section. The tutorial's step about the appearance shall point at
-  its place in the index.
+  show «Conexiones», also when it was already open on another section; when what asks is a repo's folder that is missing or is
+  not a git repo, it shall show «Repos». While the tutorial is on a step about a card of Ajustes, the section of that card
+  shall be the one shown, so that the step points at the card itself. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx what is asked for from outside opens its section
 - **S53** The index shall say under each name how it stands, from what Ajustes has already read: the connections, how many of
   the three are connected; the repos, how many; the appearance, the theme
-  and the language chosen; the notifications, how many kinds reach the Mac; the help, «Fallos y diagnóstico». Until it is
-  read, nothing. One test holds a case per clause.
+  and the language chosen; the notifications, how many kinds the person has set to
+  «Mac», whatever macOS then lets through; the help, «Fallos y diagnóstico». Until it is
+  read, or if it could not be, nothing. One test holds a case per clause.
   Proof: src/renderer/settings/menu.test.tsx the index says how each stands
 - **S31** (amended) `.ajustes` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
   while the window is at least 1000 px wide; below that the index shall be a row over the section, with its icons and names
   and without how they stand, which scrolls sideways if it does not fit.
-  Proof: src/renderer/settings/menu.test.tsx the index is a row in a narrow window
+  Proof: src/renderer/settings/menu.test.tsx the index is beside the section, or a row over it in a narrow window
 - **S47** (amended) Ajustes shall show the «Fallos» card (crash R6) in «Ayuda», before the diagnostics.
   Proof: src/renderer/crash/crash.test.tsx "the Fallos card asks before sending and shows the last send"
+
+- **W1024** (amended) its card's place: the last one of «Ayuda». The rest of the criterion stays as it is.
+  Proof: src/renderer/settings/diagnostics.test.ts the card copies and says so
 
 ## Approach
 
@@ -77,7 +83,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 ### Technical context
 
 `Ajustes.tsx`, `Repos` (already hands its list up), `Connection.tsx`,
-`Language`, `Notifications`, `Fallos`, `Diagnostico`, `styles.css`, `i18n-es.ts`, `Tour.tsx` (one target). Tests that fix the
+`Language`, `Notifications`, `Fallos`, `Diagnostico`, `styles.css`, `i18n-es.ts`, `App.tsx` (who asks, and the tutorial's step). Tests that fix the
 two columns: `connections.test.ts`, `diagnostics.test.ts`, `crash.test.tsx`, `screens.test.ts`.
 
 ### The approach
