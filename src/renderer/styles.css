@@ -8714,7 +8714,9 @@ button.skct[aria-pressed='true'] {
   background: var(--card);
 }
 .bot-routines:has(form) {
-  max-height: 80%;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 .bot-routines summary {
   cursor: pointer;
