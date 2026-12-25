@@ -67,7 +67,7 @@ describe('the mr page', () => {
   it('a row opens the mr page across the screen', async () => {
     const FOLLOW = 'https://github.com/acme/web/pull/3'
     const aviso: Aviso = { id: 'n1', kind: 'review', at: Date.now(), read: false, title: 'Nuevo filtro', url: GL, forge: 'gitlab' }
-    // REVIEW is in Sigo too: it counts once, at its first list.
+    // REVIEW is in Sigo too: it counts once, at its first section, ahead of one's own that waits for nobody (M69).
     const api = mockApi({ mrs: lists({ mine: [{ ...MINE, mergeable: true }], review: [REVIEW], following: [REVIEW, mr(FOLLOW, { title: 'Ajena' })] }), threads: { [GH]: { threads: [GENERAL], more: false } }, avisos: [aviso] })
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
@@ -81,7 +81,7 @@ describe('the mr page', () => {
     const view = await page('Envío con IVA')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryAllByRole('button', { name: /^Nuevo filtro/ })).toEqual([])
-    expect(back(view).nextElementSibling?.textContent).toBe('1 de 3 · J/K')
+    expect(back(view).nextElementSibling?.textContent).toBe('2 de 3 · J/K')
     expect(within(view).getByText('GitHub · acme/web · Tuya · feat/envio → main')).toBeTruthy()
     expect(within(view).getByRole('heading', { name: 'Envío con IVA' })).toBeTruthy()
     const side = screen.getByRole('complementary', { name: 'Esta MR' })
@@ -115,7 +115,7 @@ describe('the mr page', () => {
     await user.click(first('Nuevo filtro'))
     const other = await page('Nuevo filtro')
     expect(within(other).getByText('GitLab · grp/shop · De ana · feat/filtro → develop')).toBeTruthy()
-    expect(back(other).nextElementSibling?.textContent).toBe('2 de 3 · J/K')
+    expect(back(other).nextElementSibling?.textContent).toBe('1 de 3 · J/K')
     await user.click(back(other))
     expect(screen.queryByRole('region', { name: 'Nuevo filtro' })).toBeNull()
     expect(first('Nuevo filtro').getAttribute('aria-current')).toBe('true')
@@ -151,7 +151,7 @@ describe('the mr page', () => {
     // An Avisos notice opens its MR's page (V6).
     await user.click(screen.getByRole('button', { name: /^Avisos/ }))
     await user.click(within(screen.getByRole('list', { name: 'Avisos' })).getByRole('button', { name: /Nuevo filtro/ }))
-    expect(back(await page('Nuevo filtro')).nextElementSibling?.textContent).toBe('2 de 3 · J/K')
+    expect(back(await page('Nuevo filtro')).nextElementSibling?.textContent).toBe('1 de 3 · J/K')
   })
 
   it('j and k move between mrs', async () => {
@@ -163,21 +163,19 @@ describe('the mr page', () => {
     await toMr(user)
     const showing = (title: string) => expect(screen.getByRole('region', { name: title })).toBeTruthy()
     const blur = () => (document.activeElement as HTMLElement | null)?.blur()
-    await user.click(await screen.findByRole('button', { name: /^Envío con IVA/ }))
-    await page('Envío con IVA')
+    await user.click((await screen.findAllByRole('button', { name: /^Nuevo filtro/ }))[0]!)
+    await page('Nuevo filtro')
 
-    // M52: K at the first does nothing; J walks Mías, Me toca revisar and Sigo, the MR in two lists once; J at the last does nothing.
+    // M52: K at the first does nothing; J walks the sections as the screen shows them (M70), the MR in two lists once; J at the last does nothing.
     blur()
     await user.keyboard('k')
-    showing('Envío con IVA')
+    showing('Nuevo filtro')
     await user.keyboard('j')
-    await page('Nuevo filtro')
+    await page('Envío con IVA')
     await user.keyboard('j')
     await page('Ajena')
     await user.keyboard('j')
     showing('Ajena')
-    await user.keyboard('k')
-    await page('Nuevo filtro')
     await user.keyboard('k')
     await page('Envío con IVA')
 
@@ -212,7 +210,7 @@ describe('the mr page', () => {
     expect(confirm).toHaveBeenLastCalledWith('Tienes una respuesta sin enviar. ¿Salir y descartarla?')
     showing('Envío con IVA')
     confirm.mockReturnValue(true)
-    await user.keyboard('j')
+    await user.keyboard('k')
     await page('Nuevo filtro')
 
     // An open MR the latest listing dropped: no place and no J/K.

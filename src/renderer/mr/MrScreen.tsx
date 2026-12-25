@@ -7,6 +7,8 @@ import { ago } from '../flow/ActivityFeed'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { MrPage } from './MrPage'
+import { Criticality } from './Criticality'
+import { criticalityOf, groupsOf, isSerious, type Criticality as Level, type GroupId } from './groups'
 import { isStale } from './ScoreView'
 import type { MrsState } from './useMrs'
 
@@ -14,7 +16,7 @@ const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
 /** `openUrl`: a row to open in its page once it is listed (an Avisos notice). */
 export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | null }) {
-  const { result, loading, refresh, scores, score } = mrs
+  const { result, loading, refresh, scores, score, known, serious, setSerious } = mrs
   const [opened, setOpened] = useState<string | null>(null)
   // M43: the row of the MR just left stays marked and focused until another MR opens.
   const [last, setLast] = useState<string | null>(null)
@@ -75,12 +77,21 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     setLast(null)
     setOpened(m.url)
   }, [result, openUrl])
-  const titles: Record<MrListName, string> = { mine: t('Mine'), review: t('To review'), following: t('Following') }
+  const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
   const listOf = (url: string): MrListName | undefined => (['mine', 'review', 'following'] as const).find((l) => result?.[l].some((r) => r.url === url))
   const openList = opened ? listOf(opened) : undefined
   const openRow = opened && openList ? result![openList].find((r) => r.url === opened) : undefined
-  // M43: Mías, Me toca revisar and Sigo in order, an MR in two lists only at its first.
-  const order = result ? [...new Set([...result.mine, ...result.review, ...result.following].map((r) => r.url))] : []
+  const levelOf = (m: MrItem) => criticalityOf(known[m.url])
+  const groups = result
+    ? groupsOf(result, known).map((g) => {
+        const shown = g.rows.filter((m) => g.id === 'following' || !serious || isSerious(levelOf(m)))
+        return { ...g, shown, hidden: g.rows.length - shown.length }
+      })
+    : []
+  // M43, M70: as they are on screen; the open one stays in its place even when the filter hides it.
+  const order = [...new Set(groups.flatMap((g) => g.rows.filter((m) => g.shown.includes(m) || m.url === opened).map((m) => m.url)))]
+  // M73: the ones nobody has scored nor is scoring, as they are on screen.
+  const unscored = groups.flatMap((g) => (g.id === 'following' ? [] : g.shown)).filter((m) => !known[m.url] && (scores[m.url]?.state ?? 'none') === 'none')
   const at = opened ? order.indexOf(opened) : -1
   stepRef.current = (d) => (at >= 0 ? order[at + d] : undefined)
   return (
@@ -122,30 +133,46 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
           </button>
         </div>
       ) : (
-        (['mine', 'review', 'following'] as const).map((l) => (
-          <FoldSection key={l} id={`mr-${l}`} title={titles[l]} count={result[l].length} className="tgroup">
+        <>
+        <div className="mr-tools">
+          <button type="button" className="btn" aria-pressed={serious} onClick={() => setSerious(!serious)}>
+            {t('Only high and critical')}
+          </button>
+          {unscored.length > 0 && (
+            <>
+              <button type="button" className="btn" onClick={() => unscored.forEach((m) => score(m.url))}>
+                {unscored.length === 1 ? t('Score the one left') : t('Score the {n} left', { n: unscored.length })}
+              </button>
+              <span className="f-note">{t('It uses your Claude plan')}</span>
+            </>
+          )}
+        </div>
+        {groups.filter((g) => g.id !== 'following' || g.rows.length > 0).map(({ id, rows, shown, hidden }) => (
+          <FoldSection key={id} id={`mr-${id}`} title={titles[id]} count={rows.length} className="tgroup">
             {/* M6: while a forge failed, an empty section may just be the missing part. */}
-            {result[l].length === 0 && result.errors.length === 0 && <p className="f-note">{t('No MRs.')}</p>}
-            {result[l].map((m) => (
+            {rows.length === 0 && result.errors.length === 0 && <p className="f-note">{t('Nothing here.')}</p>}
+            {shown.map((m) => (
               <div key={m.url} className="mr-line">
-                <Row m={m} current={last === m.url} onOpen={() => go(m.url)} />
+                <Row m={m} list={listOf(m.url)!} level={levelOf(m)} current={last === m.url} onOpen={() => go(m.url)} />
                 {/* M12: never «Sigo». */}
-                {l !== 'following' && (
+                {id !== 'following' && (
                   <ScoreCell m={m} state={scores[m.url] ?? { state: 'none' }} onScore={() => score(m.url)} onView={() => go(m.url)} tour={!openRow} />
                 )}
               </div>
             ))}
-            {result.more[l].map((f) => (
-              <p key={f} className="f-note">
-                {t('There are more: open them on {forge}', { forge: NAME[f] })}
-              </p>
-            ))}
+            {hidden > 0 && <p className="f-note">{t('{n} more, less critical', { n: hidden })}</p>}
           </FoldSection>
-        ))
+        ))}
+        {[...new Set(Object.values(result.more).flat())].map((f) => (
+          <p key={f} className="f-note">
+            {t('There are more: open them on {forge}', { forge: NAME[f] })}
+          </p>
+        ))}
+        </>
       )}
       {opened &&
         (openRow && openList ? (
-          <MrPage key={opened} m={openRow} list={openList} pos={at >= 0 ? { i: at + 1, n: order.length } : undefined} score={scores[openRow.url] ?? { state: 'none' }} onScore={() => score(openRow.url)} onLeave={() => go(null)}
+          <MrPage key={opened} m={openRow} list={openList} pos={at >= 0 ? { i: at + 1, n: order.length } : undefined} score={scores[openRow.url] ?? { state: 'none' }} known={known[openRow.url]} onScore={() => score(openRow.url)} onLeave={() => go(null)}
             onMerged={(r) => {
               // M42: back to the inbox; main listed again, so the window reads that listing unless it failed.
               dirty.current = false
@@ -209,19 +236,22 @@ function ScoreCell({ m, state, onScore, onView, tour }: { m: MrItem; state: MrSc
   )
 }
 
-function Row({ m, current, onOpen }: { m: MrItem; current?: boolean; onOpen: () => void }) {
+function Row({ m, list, level, current, onOpen }: { m: MrItem; list: MrListName; level: Level | undefined; current?: boolean; onOpen: () => void }) {
   const t = useT()
   const ci: Record<CiState, string> = { pass: t('Passing'), fail: t('Failing'), running: t('In progress'), none: t('No CI') }
   const files = m.files === undefined ? '—' : t('{n} files', { n: m.files })
   const size = m.added !== undefined && m.removed !== undefined ? `+${m.added} −${m.removed} · ${files}` : files
   return (
     <button className="mr-row" aria-current={current ? 'true' : undefined} onClick={onOpen}>
-      <span className="s" title={m.title}>
-        {m.title}
+      <span className="mr-what">
+        <span className="s" title={m.title}>
+          {m.title}
+        </span>
+        <small>{[list === 'mine' ? t('Yours') : list === 'review' ? t('{author} asks you to review it', { author: m.author }) : t('By {author}', { author: m.author }), m.project, m.branch].filter(Boolean).join(' · ')}</small>
       </span>
+      {list !== 'following' && <Criticality level={level} />}
+      {!!m.waiting && <span className="tag your-turn">{t('{n} unanswered', { n: m.waiting })}</span>}
       {m.conflict && <span className="tag conflict">{t('In conflict')}</span>}
-      <span className="k">{m.project}</span>
-      <span className="who">{m.author}</span>
       <span className={`tag ci-${m.ci ?? 'unknown'}`}>{m.ci ? ci[m.ci] : '—'}</span>
       <span className="size">{size}</span>
       <span className="age">{ago(t, Date.parse(m.updatedAt) / 1000, Date.now())}</span>

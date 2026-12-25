@@ -36,17 +36,17 @@ afterEach(() => {
 const section = async (title: RegExp): Promise<HTMLElement> => (await screen.findByRole('button', { name: title })).closest('section')!
 
 describe('mr screen', () => {
-  it('the mr screen shows three lists with their rows', async () => {
+  it('the mr screen shows the rows of every list', async () => {
     const api = mockApi({
       mrs: lists({
-        mine: [mr('https://github.com/acme/web/pull/1', { title: 'Arreglar el envío', author: 'pau', ci: 'fail', added: 12, removed: 3, files: 4, updatedAt: new Date(Date.now() - 3 * HOUR - 60_000).toISOString() })],
+        mine: [mr('https://github.com/acme/web/pull/1', { title: 'Arreglar el envío', author: 'pau', branch: 'fix/envio', ci: 'fail', added: 12, removed: 3, files: 4, updatedAt: new Date(Date.now() - 3 * HOUR - 60_000).toISOString() })],
         review: [mr('https://git.example.com/grp/shop/-/merge_requests/7', { forge: 'gitlab', title: 'Nuevo filtro', project: 'grp/shop', author: 'eva', ci: 'pass', files: 7, updatedAt: new Date(Date.now() - 50 * HOUR).toISOString() })],
         following: [
           mr('https://github.com/acme/api/pull/2', { title: 'En marcha', ci: 'running', added: 1, removed: 0, files: 1 }),
           mr('https://github.com/acme/api/pull/3', { title: 'Sin pipeline', ci: 'none', added: 2, removed: 2, files: 2 }),
           mr('https://github.com/acme/api/pull/4', { title: 'Sin detalles' })
         ],
-        more: { mine: ['github'], review: [], following: [] },
+        more: { mine: ['github'], review: [], following: ['github'] },
         errors: [{ forge: 'gitlab', error: 'GitLab está fallando ahora mismo.', detail: 'HTTP 500', fix: 'retry' }]
       })
     })
@@ -54,28 +54,26 @@ describe('mr screen', () => {
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^MR/ }))
 
-    const mine = await section(/^Mías/)
-    const review = await section(/^Me toca revisar/)
+    const you = await section(/^Te toca a ti/)
     const following = await section(/^Sigo/)
-    // Mías and Me toca revisar also hold Puntuar (M12): the rows are the other buttons.
-    const rows = (sec: HTMLElement) => within(sec).getAllByRole('button').slice(1).filter((b) => b.textContent !== 'Puntuar')
-    expect(rows(mine).map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/Arreglar el envío.*acme\/web.*pau.*Falla.*\+12 −3 · 4 archivos.*hace 3 h/)
+    // The first ones also hold Puntuar (M12): the rows are the other buttons.
+    const rows = within(you).getAllByRole('button').slice(1).filter((b) => b.textContent !== 'Puntuar')
+    expect(rows.map((b) => b.textContent)).toEqual([
+      expect.stringMatching(/^Arreglar el envíoTuya · acme\/web · fix\/envio.*Sin puntuar.*Falla.*\+12 −3 · 4 archivos.*hace 3 h$/),
+      expect.stringMatching(/^Nuevo filtroeva te pide revisión · grp\/shop.*Sin puntuar.*Pasa.*7 archivos.*hace 2 d$/)
     ])
-    expect(within(mine).getByText('Hay más: ábrelas en GitHub')).toBeTruthy()
-    expect(rows(review).map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/Nuevo filtro.*grp\/shop.*eva.*Pasa.*7 archivos.*hace 2 d/)
-    ])
-    expect(within(review).getAllByRole('button')[1]!.textContent).not.toMatch(/[+−]/)
+    expect(rows[1]!.textContent).not.toMatch(/[+−]/)
+    // Once per forge, under them all.
+    expect(screen.getAllByText(/^Hay más/).map((e) => [e.textContent, e.closest('section')?.className])).toEqual([['Hay más: ábrelas en GitHub', expect.stringContaining('mr-screen')]])
     expect(within(following).getAllByRole('button').slice(1).map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/En marcha.*En curso/),
+      expect.stringMatching(/^En marchaDe ana · acme\/web(?!.*Sin puntuar).*En curso/),
       expect.stringMatching(/Sin pipeline.*Sin CI/),
       expect.stringMatching(/Sin detalles.*—.*—/)
     ])
     expect(screen.getByRole('alert').querySelector('b')?.textContent).toBe('GitLab está fallando ahora mismo.')
 
     // M5 (amended): the row opens its MR page; «Abrir en GitLab ↗» opens the browser.
-    await user.click(within(review).getAllByRole('button')[1]!)
+    await user.click(rows[1]!)
     const view = await screen.findByRole('region', { name: 'Nuevo filtro' })
     expect(api.mrApi.open).not.toHaveBeenCalled()
     await user.click(within(view).getByRole('button', { name: 'Abrir en GitLab ↗' }))
@@ -95,7 +93,7 @@ describe('mr screen', () => {
     await act(async () => answer())
     const empty = (await screen.findByText('Conecta GitHub o GitLab en Ajustes')).closest('.empty') as HTMLElement
     expect(empty).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Mías/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Te toca a ti/ })).toBeNull()
     // Like Tareas unconnected: nothing to refresh, one primary button.
     expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
     expect(within(empty).getByRole('button', { name: 'Abrir Ajustes' }).className).toBe('btn p')
@@ -116,7 +114,7 @@ describe('mr screen', () => {
     expect(list).toHaveBeenCalledTimes(1)
 
     await user.click(entry)
-    await section(/^Mías/)
+    await section(/^Te toca a ti/)
     expect(list).toHaveBeenCalledTimes(2)
 
     await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))

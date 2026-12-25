@@ -2941,7 +2941,9 @@ button.auto-last:hover {
 /* One line per MR: title, project, author, CI, size, age. */
 .mr-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -2965,17 +2967,61 @@ button.auto-last:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mr-row .k {
-  font-weight: 600;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.mr-row .who,
 .mr-row .size,
 .mr-row .age {
   color: var(--sub);
   font-size: 12px;
   white-space: nowrap;
+}
+.mr-what {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.mr-what .s {
+  font-weight: 500;
+}
+.mr-what small {
+  color: var(--sub);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mr-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.mr-tools .f-note {
+  margin: 0;
+}
+.mr-tools [aria-pressed='true'] {
+  border-color: var(--ring);
+  background: var(--chip);
+}
+.mr-why {
+  margin: 0 0 12px;
+  color: var(--sub);
+}
+.mr-why b {
+  color: var(--text);
+  font-weight: 600;
+}
+.tag.crit.critical {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  font-weight: 600;
+}
+.tag.crit.high {
+  background: var(--ask-bg);
+  color: var(--you-text);
+  font-weight: 600;
+}
+.tag.crit.medium {
+  color: var(--text);
 }
 .mr-row .tag {
   white-space: nowrap;
