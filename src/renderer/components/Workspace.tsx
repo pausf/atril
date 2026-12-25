@@ -221,7 +221,7 @@ export function Workspace({
               {t('Turn into a task')}
             </button>
           )}
-          {ws.mode !== 'review' && <EffortButton key={`effort ${ws.id}`} ws={ws} onChanged={() => void onReopened()} />}
+          {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
           {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
         </>
       } />}

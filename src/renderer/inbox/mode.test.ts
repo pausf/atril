@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RepoView } from '../../preload/api'
+import type { RepoView, UiState } from '../../preload/api'
 import { App } from '../App'
 import { issue, mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -30,6 +30,14 @@ async function startDialog() {
 }
 
 describe('start modes', () => {
+  it('a Jira task starts with what was kept for every task', async () => {
+    mockApi({ issues: [issue('PF-10', 'todo')], repos, proposal })
+    vi.spyOn(window.atril.ui, 'get').mockResolvedValue({ tutorialSeen: true, theme: 'light', folded: {}, startWith: { model: 'opus', effort: 'max' } } as UiState)
+    const { dialog } = await startDialog()
+    await vi.waitFor(() => expect((within(dialog).getByLabelText('Esfuerzo') as HTMLSelectElement).value).toBe('max'))
+    expect((within(dialog).getByLabelText('Modelo') as HTMLSelectElement).value).toBe('opus')
+  })
+
   it('the start dialogs offer manual or automatic', async () => {
     // Empezar's dialog: Manual by default, Automático sends auto: true.
     const api = mockApi({ issues: [issue('PF-10', 'todo')], repos, proposal })
