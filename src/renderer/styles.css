@@ -3149,6 +3149,16 @@ button.auto-last:hover {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.mr-comment + .mr-comment {
+  margin-top: 8px;
+}
+.mr-thread > .mr-acts,
+.mr-comment + .mr-box {
+  margin-top: 6px;
+}
+.mr-thread > .tag {
+  align-self: flex-start;
+}
 .mr-comment {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
