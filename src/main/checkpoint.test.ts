@@ -38,10 +38,10 @@ function turn(ws: WorkspaceView): void {
   git(ws.path, 'add', 'new/file.txt')
   put(ws, 'mine.txt', 'agent over mine\n')
 }
-async function api() {
+async function api(by: Runner = run) {
   const { serveBack } = await import('./checkpoint')
   const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
-  serveBack({ handle: (name, fn) => void handlers.set(name, fn as never) }, run)
+  serveBack({ handle: (name, fn) => void handlers.set(name, fn as never) }, by)
   const call = (name: string, ...args: unknown[]) => handlers.get(`atril:back:${name}`)!(null, ...args)
   const look = (id: unknown, to: unknown) => call('look', id, to) as Promise<BackResult>
   const go = (id: unknown, to: unknown, seen?: unknown) => call('go', id, to, seen) as Promise<BackResult>
@@ -147,6 +147,10 @@ describe('checkpoints', () => {
     expect(await back.list(ws.id)).toEqual({ at: [1000], undo: null })
     const now = await back.look(ws.id, '1000')
     expect(now).toEqual({ files: [], seen: expect.stringMatching(/^[0-9a-f]{40}$/) })
+    // With nothing to move, the agent has nothing to be told.
+    expect(await back.go(ws.id, '1000', 'seen' in now && now.seen)).toEqual(now)
+    expect(existsSync(join(home, 'moved', ws.session))).toBe(false)
+    await back.settle(ws.id)
     turn(ws)
     const before = status(ws)
     expect(await back.look(ws.id, '1000')).toEqual({
@@ -231,8 +235,14 @@ describe('checkpoints', () => {
     }
     const NONE = 'Ya no se guarda cómo estaban los ficheros en ese momento.'
     const BUSY = 'El agente está trabajando en estos ficheros: vuelve atrás cuando pare.'
-    for (const to of ['999', '../heads/main', '1000^', 'undo-', '', 1000, undefined]) await same(to, NONE)
+    for (const to of ['999', '../heads/main', '1000^', 'undo-', '', undefined]) await same(to, NONE)
     await same('1000', NONE, 'nobody')
+    expect([await back.list('nobody'), await back.settle('nobody')]).toEqual([{ at: [], undo: null }, undefined])
+    // Git answering nothing at all: none is offered, and it says so with git's words.
+    const mute = await api(async (cmd, args, opts) => (args.includes('for-each-ref') ? { code: 128, stdout: '', stderr: 'fatal: broken' } : run(cmd, args, opts)))
+    const FAILED = 'Git no ha podido mover los ficheros y ninguno ha cambiado.'
+    expect(await mute.list(ws.id)).toEqual({ at: [], undo: null })
+    expect(await mute.look(ws.id, '1000')).toEqual({ error: FAILED, detail: 'Error: fatal: broken' })
 
     // A file git ignores where one has to come back, or where its folder was.
     put(ws, '.git-info', '')
@@ -292,7 +302,8 @@ describe('checkpoints', () => {
       if (args.includes('read-tree')) put(ws, 'mine.txt', 'just now, and longer\n')
       return run(cmd, args, opts)
     }
-    expect(await goBack(ws.path, racing, '1000', seen.seen)).toEqual({ why: 'failed', detail: expect.any(String) })
+    expect(await (await api(racing)).go(ws.id, '1000', seen.seen)).toEqual({ error: FAILED, detail: expect.stringContaining('mine.txt') })
+    expect(existsSync(join(home, 'moved', ws.session))).toBe(false)
     expect(refs(ws)).toEqual(['1000'])
     expect([read(ws, 'mine.txt'), read(ws, 'a.txt'), read(ws, 'gone.txt')]).toEqual(['just now, and longer\n', 'agent\n', null])
     expect(git(ws.path, 'diff', '--cached', '--name-only')).toBe('new/file.txt\n')
@@ -421,6 +432,72 @@ describe('checkpoints', () => {
     const later = Date.now() + 5_100
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => later)
     expect(await back.look(ws.id, '1000')).toEqual({ error: 'Ya no se guarda cómo estaban los ficheros en ese momento.' })
+    clock.mockRestore()
+  }, 60_000)
+
+  it('it is at rest only when nothing of its own can write, nor words are on their way', async () => {
+    const ws = await work()
+    const { atRest, composeAgent, whileAtRest } = await import('./status')
+    const file = (of: object): void => writeFileSync(join(home, 'state', `${ws.session}.json`), JSON.stringify(of))
+    const question = (options: object[]) => ({ question: '¿?', header: '', options, multiSelect: false })
+    const rest = () => atRest(ws, run, true)
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    mkdirSync(join(home, 'paused'), { recursive: true })
+    const subs = join(home, 'subagents', `${ws.session}.json`)
+    const paused = join(home, 'paused', ws.session)
+
+    // Stopped, whatever its last hook said.
+    setHook(ws.session, 'working')
+    expect([await rest(), await atRest({ ...ws, alive: false }, run)]).toEqual([false, true])
+    // One question of several with options is one to choose in; and an old question is none.
+    file({ state: 'needs-you', at: 1, kind: 'question', questions: [question([]), question([{ label: 'a', description: '' }])] })
+    expect(await rest()).toBe(false)
+    file({ state: 'working', at: 1, kind: 'question', questions: [question([])] })
+    expect(await rest()).toBe(false)
+    // Paused, with a subagent that goes on; a list nobody can read is no subagent.
+    writeFileSync(paused, '1')
+    writeFileSync(subs, JSON.stringify({ entries: [{ id: 's', type: 'x', startedAt: 1 }] }))
+    expect(await rest()).toBe(false)
+    writeFileSync(subs, 'not json')
+    expect(await rest()).toBe(true)
+    rmSync(paused)
+
+    // Typed while it worked: its next turn starts by itself, up to 5 s after this one ends.
+    const start = Math.floor(Date.now() / 1000) * 1000
+    let now = start
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const ended = (at: number): void => file({ state: 'done', at: at / 1000 })
+    ended(now)
+    expect(await rest()).toBe(true)
+    setHook(ws.session, 'working')
+    expect(await composeAgent(ws.id, 'uno', run)).toEqual({ ok: true })
+    ended(start - 60_000)
+    now = start + 5_000
+    expect([await rest(), await atRest(ws, run)]).toEqual([false, true])
+    now = start + 5_001
+    expect(await rest()).toBe(true)
+    ended(start + 10_000)
+    now = start + 14_999
+    expect(await rest()).toBe(false)
+    now = start + 15_000
+    expect(await rest()).toBe(true)
+
+    // Two messages on their way: one arriving is not both.
+    ended(start - 60_000)
+    const go: (() => void)[] = []
+    const slow: Runner = async (cmd, args, opts) => {
+      if (args.includes('paste-buffer')) await new Promise<void>((ok) => go.push(ok))
+      return run(cmd, args, opts)
+    }
+    const words = [composeAgent(ws.id, 'dos', slow), composeAgent(ws.id, 'tres', slow)]
+    await until(() => go.length === 2)
+    now = start + 60_000
+    go[0]!()
+    await Promise.race(words)
+    expect(await whileAtRest(ws, run, async () => 'moved')).toBe('busy')
+    go[1]!()
+    await Promise.all(words)
+    expect(await whileAtRest(ws, run, async () => 'moved')).toBe('moved')
     clock.mockRestore()
   }, 60_000)
 

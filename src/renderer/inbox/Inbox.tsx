@@ -92,7 +92,7 @@ export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: I
       setTold({
         text: i.repoId
           ? t('Only {key} moves to {repo}.', { key: i.key, repo })
-          : [t('The tasks of {origin} will go to {repo}.', { origin: originOf(i), repo }), ...(n ? [n === 1 ? t('I have placed 1 more too.') : t('I have placed {n} more too.', { n })] : [])].join(' ')
+          : [t('The tasks of {origin} will go to {repo}.', { origin: originOf(i), repo }), ...(n ? [t('I have placed {n} more too.', { n })] : [])].join(' ')
       })
     } catch (e) {
       setTold({ problem: { error: t("Atril couldn't keep the project of {key}.", { key: i.key }), detail: rejection(e) }, again: () => void place(i, repo) })
@@ -237,7 +237,7 @@ function Body({ result, issues, only, setOnly, onRetry, ...row }: { result: Inbo
       {goes.length > 1 && (
         <div className="task-only" role="group" aria-label={t('Filter by project')}>
           {[null, ...goes.filter((g) => g !== NONE), ...(none ? [NONE] : [])].map((g) => (
-            <button key={g ?? 'all'} type="button" aria-pressed={only === g} onClick={() => setOnly(g)}>
+            <button key={g} type="button" aria-pressed={only === g} onClick={() => setOnly(g)}>
               {g === null ? t('All@@tasks') : g === NONE ? t('No project {n}', { n: none }) : g}
             </button>
           ))}

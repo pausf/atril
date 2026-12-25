@@ -18,13 +18,11 @@ function ForgeList({ forge, openSettings, onPick, onUrl }: { forge: ForgeId; ope
   const [asked, setAsked] = useState(0)
   const [query, setQuery] = useState('')
   useEffect(() => {
-    let live = true
     setFound(null)
     void window.atril.open
       .repos(forge)
       .catch((e: unknown): ForgeRepos => ({ error: t('The list of repos could not be read.'), detail: rejection(e), fix: 'retry' }))
-      .then((r) => live && setFound(r))
-    return () => void (live = false)
+      .then(setFound)
   }, [forge, asked, t])
 
   if (!found) return <p role="status">{t('Reading your repos…')}</p>
