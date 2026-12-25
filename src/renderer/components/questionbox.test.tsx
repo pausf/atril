@@ -139,55 +139,42 @@ describe('question box', () => {
   it('options with something to see are compared', async () => {
     const user = userEvent.setup()
     const shown = ask('¿Cuál?', [
-      { label: 'Uno', description: 'el corto', preview: '+--+\n|<b>1</b>|' },
+      { label: 'Uno', description: 'el corto', preview: '┌──┐\n│<b>1</b>│' },
       { label: 'Dos (Recommended)', description: 'el largo', preview: '====\n  2' },
       { label: 'Tres', description: 'sin nada' }
     ])
     await open(asking(0, shown))
-    const see = (): HTMLElement => card().querySelector<HTMLElement>('.ask-see')!
     const option = (name: string): HTMLElement => within(card()).getByRole('button', { name })
-    // The recommended one at first, as text with its line breaks; the descriptions only there.
-    expect(see().querySelector('pre')!.textContent).toBe('====\n  2')
-    expect(see().querySelector('.ask-desc')!.textContent).toBe('el largo')
-    expect(card().querySelectorAll('.ask-desc')).toHaveLength(1)
-    expect(option('Dos').getAttribute('aria-pressed')).toBe('true')
-    // Pressing shows and sends nothing.
+    const drawn = (name: string): string | undefined => option(name).querySelector('pre')?.textContent ?? undefined
+    // Every one in sight, as text with its line breaks and what is said of it.
+    expect(['Uno', 'Dos', 'Tres'].map(drawn)).toEqual(['┌──┐\n│<b>1</b>│', '====\n  2', undefined])
+    expect(['Uno', 'Dos', 'Tres'].map((n) => option(n).querySelector('.ask-desc')!.textContent)).toEqual(['el corto', 'el largo', 'sin nada'])
+    expect(card().querySelector('pre b')).toBeNull()
+    // The strokes of a drawing are apart from its words; one without them keeps the height of text.
+    expect([...option('Uno').querySelectorAll('pre i')].map((e) => e.textContent)).toEqual(['┌──┐', '│', '│'])
+    expect(card().querySelectorAll('pre i')).toHaveLength(3)
+    expect(['Uno', 'Dos'].map((n) => option(n).querySelector('pre')!.className)).toEqual(['drawn', ''])
+    // Laid by the widest line of them all and how many they are; past 40 letters, one under the other.
+    const laid = (): HTMLElement => card().querySelector<HTMLElement>('.ask-cmp')!
+    expect(['--w', '--n'].map((v) => laid().style.getPropertyValue(v))).toEqual(['10', '3'])
+    for (const [letters, wide] of [[40, false], [41, true]] as const) {
+      await open(asking(0, ask('¿Cuál?', [{ label: 'X', description: '', preview: 'x\n' + 'x'.repeat(letters) }, { label: 'Y', description: '' }])))
+      expect(laid().classList.contains('wide')).toBe(wide)
+    }
+    await open(asking(0, shown))
+    expect(option('Dos').textContent).toContain('Recomendada')
+    // One press sends, by mouse or by its number.
     await user.click(option('Uno'))
-    expect(see().querySelector('pre')!.textContent).toBe('+--+\n|<b>1</b>|')
-    expect(see().querySelector('b')).toBeNull()
-    expect(['Uno', 'Dos', 'Tres'].map((n) => option(n).getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false'])
-    expect(see().querySelector('pre')!.getAttribute('aria-label')).toBe('Cómo es Uno')
-    expect(card().querySelector('.ask-cmp')).not.toBeNull()
-    // Going past the others with the keyboard keeps the one chosen.
-    await user.tab()
-    await user.tab()
-    expect(document.activeElement).toBe(option('Tres'))
-    expect(option('Uno').getAttribute('aria-pressed')).toBe('true')
-    await user.keyboard('{Enter}')
-    expect(see().querySelector('pre')).toBeNull()
-    expect(see().textContent).toContain('sin nada')
-    expect(answer).not.toHaveBeenCalled()
-    await user.click(option('Uno'))
-    await user.click(option('Elegir esta'))
     expect(answer).toHaveBeenLastCalledWith('aaaaaaa1', { option: 0, question: 0 })
-
-    // None recommended: the first; a number key sends; a new question starts over.
-    const plain = (question: string): WaitQuestion => ask(question, [{ label: 'X', description: '', preview: 'equis' }, { label: 'Y', description: '', preview: 'griega' }])
-    await open(asking(0, plain('¿Una?'), plain('¿Otra?')))
-    expect(see().querySelector('pre')!.textContent).toBe('equis')
-    await user.click(option('Y'))
-    expect(see().querySelector('pre')!.textContent).toBe('griega')
-    wait = asking(1, plain('¿Una?'), plain('¿Otra?'))
+    await open(asking(0, shown))
     card().focus()
     await user.keyboard('2')
     expect(answer).toHaveBeenLastCalledWith('aaaaaaa1', { option: 1, question: 0 })
-    await within(card()).findByText('¿Otra?')
-    expect(see().querySelector('pre')!.textContent).toBe('equis')
 
     // With nothing to see, or nothing to press, it is the plain list.
     for (const q of [ask('¿Cómo?', opts('A', 'B')), { ...shown, multiSelect: true }]) {
       await open(asking(0, q))
-      expect(see()).toBeNull()
+      expect(card().querySelector('.ask-cmp, pre')).toBeNull()
       expect(card().querySelector('.ask-opts')).not.toBeNull()
     }
   })

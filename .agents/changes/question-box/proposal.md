@@ -25,6 +25,7 @@ the question, and when the agent sent something to compare, the comparator opens
 - Q: when does the comparator show? → A: when an option brings a `preview`, a field Claude Code already has («mockups, code snippets, or visual comparisons»); Atril invents nothing to fill it. Without one every description is on screen at once, which compares better than one at a time (assumed; if wrong, it shows always, with the description alone)
 - Q: does pressing an option send it? → A: without previews yes, as today; in the comparator it shows it, and «Elegir esta» sends. The number keys send in both, as today (assumed)
 - Q: «Otra…»? → A: gone where the message box is right below; it stays in «Todos», which has no box (assumed)
+- Q: on seeing it: «Uhhh el diseño del comparador de preguntas es feísimo» → A: every option in sight as a card with its drawing, and one press chooses. It replaces the list with one drawing at its side and «Elegir esta» (assumed)
 - Q: free text on a question with previews? → A: refused. Claude Code draws that prompt in another way and nobody has seen whether its number for free text exists there: typed blind, a digit in the text could choose an option (assumed; if a real one takes it, the refusal goes)
 - Q: what is written while it asks for a permission, or a question of several answers? → A: it takes the prompt's place: Escape first, then the text. Until now its Enter could say yes (assumed; from the work reviewer)
 
@@ -66,14 +67,14 @@ answered earlier in the call.
   Proof: src/renderer/components/questionbox.test.tsx the question sits on the message box
 - **W1568** When the person sends the message box while the card shows a question that takes free text (it has options, no `preview`, and is not multiSelect), the box shall answer `{ question: next, other: text }` instead of composing, clear itself of what was sent, and only of it, and move the card on once main says ok, and keep the text and show the error under itself with «Volver a intentar» otherwise, which goes when the question changes; with any other wait it shall compose as W204 says. An answer is not a message: it shall not show in the chat as «Sending…» (W1474); while it is on its way the options stay live, and main refuses a second one (W339). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/questionbox.test.tsx what is written answers the question
-- **W1569** Where an option of a question that is not multiSelect brings a `preview`, the card, in «Uno» and in «Todos» (there one under the other), shall list the options at one side and, at the other, the description and the `preview` of the one shown, as text with its line breaks: the recommended one at first, else the first; pressing an option shall show it and send nothing (going past it with the keyboard changes nothing), and «Elegir esta», or an option's number key, shall send. Ceiling: one test holds a case per clause.
+- **W1569** Where an option of a question that is not multiSelect brings a `preview`, the card, in «Uno» and in «Todos», shall show every option at once as a card: its `preview` on top, as text with its line breaks and its box-drawing strokes dimmed and joined, then its number, its name, «Recomendada» and its description; side by side in one row, their letter shrinking down to 9 px for it, in fewer columns when not even so they fit, and one under the other when a line of any `preview` passes 40 letters. Pressing one, or its number key, shall send it, as in any question (W76). Ceiling: one test holds a case per clause; the layout is seen in the real app.
   Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared
   Proof: src/renderer/quickreplies.test.ts the question card reads in every theme
 - **W1570** While an answer to a card is on its way or sent, the option pressed shall carry a check in place of its number and the others shall fade; if it fails, none shall. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/questionbox.test.tsx the option pressed is marked until it lands
 - **W1571** Where a call has more than one question, the card shall say «{n} de {total}» for the one due now, and nothing with one.
   Proof: src/renderer/components/questionbox.test.tsx a call with several questions says which one this is
-- **W76** (amended) While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644), and an option with something to compare shows it when pressed by mouse (W1569); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
+- **W76** (amended) While a workspace is needs-you, the place over its message box shall show one card by `kind` (W200–W202) instead of today's quick replies, and its sidebar row shall show W800's line instead of a card; pressing a button, by mouse or with keys 1–5 while the card has focus, shall send it (W75, through W339) and show «Sending…» (W340) until main answers, then «Enviado», disabling the card until the state changes, or show the error and keep it live; «Otra…» opens its field instead of sending (W644); on a `permission` card, key 1 allows, Escape denies and 2 sends nothing (W201). Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a card answers by mouse and by number keys
 - **W801** (amended) When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) over its message box, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
@@ -115,7 +116,7 @@ React 19, vitest with jsdom, `styles.css` with tokens. Blast radius: `Workspace.
 - `Workspace` renders `.term-ask` after `.panes` and before `Composer`, and holds `asks: number | null`: the index of the question on screen that takes free text, told by the card with `onAsks`.
 - `takesText(q)`, next to the card: options, no `preview`, not multiSelect. The card offers «Otra…» with it in «Todos»; `Composer` gets `asks` and sends `status.answer` with it, then tells the cards with the same event they use between them.
 - The option pressed is read from the choice the card already keeps for «Volver a intentar».
-- The comparator is the same option buttons with another press, and one panel. No new component library, no Markdown: a `<pre>`.
+- The comparator is the same option buttons laid as cards, each with its `<pre>`. No new component library, no Markdown.
 
 ### The alternatives it beat
 
@@ -123,6 +124,7 @@ React 19, vitest with jsdom, `styles.css` with tokens. Blast radius: `Workspace.
 |---|---|
 | Moving the options into `Composer` itself | «Todos» shows the same card with no box; two cards to keep alike |
 | Rendering the preview as Markdown | a drawing in plain characters loses its shape |
+| A list, and one drawing at its side | built first; the person found it very ugly: one option in sight at a time and two presses to answer |
 | The comparator always, with the description alone | hides two of three descriptions that fit on screen |
 
 ### Risks
@@ -143,8 +145,7 @@ None.
 
 ## Checklist
 
-- [x] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
-  Evidence: 42 tests of the question green, each red first; driven in the real app at 1440x900, 1440x860, 960x700 and 1240x640 in both themes: the card touches the box and nothing overflows · Mutation: status.ts 98.9% (92/93), AgentCard.tsx 99.3% (135/136), Composer.tsx 100% (69/69), takes-text.ts 100% (17/17), Workspace.tsx 93.3% (14/15), floor 80, the three survivors justified in the allowlist; the hook by hand, 3 of 3 red
+- [ ] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
 
 ## Review findings
 

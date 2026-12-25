@@ -32,11 +32,11 @@ describe('quick replies', () => {
     }
     for (const [name, set] of Object.entries(sets)) {
       expect(set['ask-bg'], `${name} defines --ask-bg`).toMatch(/^#[0-9a-f]{6}$/i)
-      // W1569: what an option shows is written on the terminal's own dark, in every theme.
-      expect(ratio(set['term-fg']!, set['term-bg']!), `${name}: --term-fg on --term-bg`).toBeGreaterThanOrEqual(4.5)
+      // W1569: what an option shows is written on the chip's grey, in every theme.
+      expect(ratio(set['text']!, set['chip']!), `${name}: --text on --chip`).toBeGreaterThanOrEqual(4.5)
       expect(ratio(set['text']!, set['ask-bg']!), `${name}: --text on --ask-bg`).toBeGreaterThanOrEqual(4.5)
     }
-    expect(css).toMatch(/^\.ask-see pre \{[^}]*background: var\(--term-bg\);\s*color: var\(--term-fg\);/m)
+    expect(css).toMatch(/^\.ask-cmp pre \{[^}]*background: var\(--chip\);\s*color: var\(--text\);/m)
     // Each theme and palette block owns its own tint.
     for (const b of [light, dark, grafito, grafitoDark]) expect(b['ask-bg']).toBeTruthy()
   })

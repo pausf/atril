@@ -1689,47 +1689,54 @@ kbd {
 .ask-step i.on {
   background: var(--you);
 }
-/* W1569: the options at one side, what the agent sent of the one shown at the other. */
+/* W1569: each option with its drawing, side by side; the letter shrinks, down to 9px, so that they all fit in one row. */
 .ask-cmp {
+  container-type: inline-size;
+}
+.ask-cmp .ask-list {
+  --letter: clamp(9px, calc(((100cqw - (var(--n) - 1) * 8px) / var(--n) - 32px) / (var(--w) * 0.602)), 11.5px);
   display: grid;
-  grid-template-columns: minmax(150px, 2fr) minmax(0, 5fr);
-  gap: 12px;
-  align-items: start;
-}
-.ask-cmp .ask-opt[aria-pressed='true'] {
-  border-color: var(--you);
-}
-.ask-see {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(140px, calc(var(--w) * 5.42px + 32px))), 1fr));
   gap: 8px;
-  margin-top: 4px;
-  min-width: 0;
 }
-/* Over what it shows, so a short window never scrolls it away. */
-.ask-see .ask-desc {
-  flex: 1 1 0;
+.ask-cmp.wide .ask-list {
+  --letter: 11.5px;
+  grid-template-columns: 1fr;
+}
+.ask-cmp .ask-opt {
+  display: grid;
+  grid-row: span 2;
+  grid-template: subgrid / auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
   margin: 0;
+  padding: 6px 6px 9px;
+  border-radius: 12px;
 }
-.ask-see .btn {
-  margin-left: auto;
+.ask-cmp .ask-opt > :is(kbd, .ask-text) {
+  grid-row: 2;
 }
-.ask-see pre {
-  width: 100%;
+.ask-cmp pre {
+  grid-column: 1 / -1;
+  display: grid;
+  place-content: safe center;
+  height: 100%;
+  max-height: 260px;
   margin: 0;
-  max-height: 22vh;
   overflow: auto;
-  padding: 10px 12px;
-  border: 1px solid var(--term-edge);
+  padding: 12px 9px;
   border-radius: 8px;
-  background: var(--term-bg);
-  color: var(--term-fg);
-  font: 12px/1.45 ui-monospace, Menlo, monospace;
+  background: var(--chip);
+  color: var(--text);
+  font: var(--letter) / 1.5 Menlo, ui-monospace, monospace;
 }
-.ask-see pre:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+/* The strokes of a drawing touch from one line to the next. */
+.ask-cmp pre.drawn {
+  line-height: 1.17;
+}
+.ask-cmp pre i {
+  font-style: normal;
+  color: color-mix(in oklch, var(--sub) 70%, var(--chip));
 }
 .ask-head {
   font-size: 11px;
@@ -1751,8 +1758,8 @@ kbd {
 }
 .ask-rec {
   font-size: 11px;
-  color: var(--text);
-  border: 1px solid color-mix(in oklch, var(--you) 60%, var(--line));
+  color: var(--sub);
+  background: var(--chip);
   border-radius: 4px;
   padding: 0 4px;
 }
@@ -4417,9 +4424,6 @@ kbd {
 }
 .ov-subs {
   color: var(--run-text);
-}
-.ov-card .ask-cmp {
-  grid-template-columns: 1fr;
 }
 .ov-card .ask {
   border: 0;

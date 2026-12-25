@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
 import { takesText } from '../../preload/takes-text'
@@ -101,6 +101,19 @@ function Waited({ since }: { since: number }) {
   return <span className="ws-wait">{ago(t, since, now)}</span>
 }
 
+/** W1569: a line with more letters than this is code or a table, not a drawing: one under the other. */
+const SIDE_BY_SIDE = 40
+
+/** W1569: what an option shows, its box-drawing strokes apart so that they can be dimmed. */
+function Drawing({ text }: { text: string }) {
+  const parts = text.split(/([\u2500-\u257f]+)/)
+  return (
+    <pre className={parts.length > 1 ? 'drawn' : ''}>
+      <span>{parts.map((p, i) => (i % 2 ? <i key={i}>{p}</i> : p))}</span>
+    </pre>
+  )
+}
+
 const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
 
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
@@ -112,8 +125,6 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const [other, setOther] = useState<string | null>(null)
   // W872–W873: the approval modal, or F13's editor opened from it.
   const [modal, setModal] = useState<'approve' | 'edit' | null>(null)
-  // W1569: the option looked at, null until the person looks at one.
-  const [look, setLook] = useState<number | null>(null)
 
   // The row and the strip above the terminal show the same wait: an answer in one moves both on.
   const [answers, setAnswers] = useState(0)
@@ -135,7 +146,6 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
       if (seen.current?.at !== activityAt || seen.current?.next !== w?.next) {
         setResult(null)
         setOther(null)
-        setLook(null)
       }
       seen.current = { at: activityAt, next: w?.next ?? 0 }
     })
@@ -242,8 +252,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const canOther = takesText(question)
   const write = (): void => (over ? toBox(workspaceId) : setOther((text) => text ?? ''))
   const chosen = busy ? JSON.stringify(result.choice) : undefined
-  const compare = buttons.some((b) => b.preview)
-  const looked = look ?? Math.max(0, buttons.findIndex((b) => b.recommended))
+  // W1569: the widest line of what they show, which says how they are laid.
+  const widest = Math.max(0, ...buttons.flatMap((b) => (b.preview ?? '').split('\n').map((l) => l.length)))
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
     if (busy || e.target instanceof HTMLInputElement) return
@@ -288,7 +298,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
         )}
         <p className="ask-q">{head}</p>
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
-        <div className={compare ? 'ask-cmp' : question ? 'ask-opts' : 'ask-acts'}>
+        <div className={widest > 0 ? `ask-cmp${widest > SIDE_BY_SIDE ? ' wide' : ''}` : question ? 'ask-opts' : 'ask-acts'} style={{ '--w': widest, '--n': buttons.length } as CSSProperties}>
           <div className="ask-list">
             {buttons.map((b, i) => {
               const mine = chosen === JSON.stringify(b.choice)
@@ -299,14 +309,14 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
                   className={`ask-opt${mine ? ' picked' : chosen ? ' faded' : ''}`}
                   disabled={busy}
                   aria-label={b.label}
-                  aria-pressed={compare ? i === looked : undefined}
-                  onClick={() => (compare ? setLook(i) : press(b.choice))}
+                  onClick={() => press(b.choice)}
                 >
+                  {b.preview && <Drawing text={b.preview} />}
                   <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>
                   <span className="ask-text">
                     <span className="ask-label">{b.label}</span>
                     {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
-                    {b.description && !compare && <span className="ask-desc">{b.description}</span>}
+                    {b.description && <span className="ask-desc">{b.description}</span>}
                   </span>
                 </button>
               )
@@ -320,15 +330,6 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
               </button>
             )}
           </div>
-          {compare && (
-            <div className="ask-see">
-              {buttons[looked]!.description && <p className="ask-desc">{buttons[looked]!.description}</p>}
-              <button type="button" className="btn p" disabled={busy} onClick={() => press(buttons[looked]!.choice)}>
-                {t('Pick this one')}
-              </button>
-              {buttons[looked]!.preview && <pre tabIndex={0} aria-label={t('What {label} looks like', { label: buttons[looked]!.label })}>{buttons[looked]!.preview}</pre>}
-            </div>
-          )}
         </div>
         {canOther && other !== null && (
           <OtherField text={other} busy={busy} onText={setOther} onSend={() => press({ question: wait.next, other })} onClose={() => setOther(null)} />
