@@ -121,6 +121,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
                           <span>{whenText(t, locale, a.when)}</span>
                           <span>{a.repoId ?? t('All the projects')}</span>
                         </span>
+                        {(last?.state === 'skipped' || last?.state === 'failed') && <p className="auto-why">{last.lines[0]}</p>}
                       </div>
                       <div className="auto-acts">
                         {last ? (
