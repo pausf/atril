@@ -297,14 +297,9 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
     </QaRun>
   )
 
-  // One flat list, so a run that changes place moves instead of starting again; the move itself drops the focus.
+  // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
   const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
   if (runAt !== null) rows.splice(runAt + 1, 0, run)
-  const focused = document.activeElement
-  const held = focused instanceof HTMLElement && focused.closest('.ch-in .qrun') ? focused : null
-  useLayoutEffect(() => {
-    if (held?.isConnected && document.activeElement === document.body) held.focus({ preventScroll: true })
-  })
 
   const [, tick] = useState(0)
   useEffect(() => {

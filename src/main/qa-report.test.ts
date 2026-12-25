@@ -377,7 +377,8 @@ describe('a bug', () => {
         expect(await bug(ws.id, { to: 'agent', title: 'Otra', body: 'más' }, { run, creds: null, board: null })).toEqual({ error: 'El agente espera tu respuesta: contéstale antes.' })
       }
       expect(capture()).toBe(before)
-      writeFileSync(hook, JSON.stringify({ state: 'needs-you', at: 1, kind: 'turn-end' }))
+      // Its turn over with parts left is no question: there the paste goes in.
+      writeFileSync(hook, JSON.stringify({ state: 'needs-you', at: 1, kind: 'turn-end', blocks: 0 }))
       expect(await bug(ws.id, { to: 'agent', title: 'Otra', body: 'más' }, { run, creds: null, board: null })).toEqual({ ok: true })
 
       // A stopped workspace: nothing to paste into.
