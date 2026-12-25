@@ -122,6 +122,8 @@ describe('cdp-record', () => {
       ['tmux', ['-L', env['ATRIL_TMUX_SOCKET'], 'kill-server']]
     ])
 
+    expect(existsSync(got.home)).toBe(false)
+
     // A child that exits before a page answers: rejected at once with its code and its last output.
     const dead = Object.assign(new EventEmitter(), { pid: 77 })
     const dies = vi.fn((_c: string, _a: string[], o: { env: NodeJS.ProcessEnv }) => {
@@ -144,6 +146,8 @@ describe('cdp-record', () => {
     })
     await expect(launch({ root, spawn: spawn3, attach: never, exec: vi.fn(), kill: kill2, everyMs: 1, timeoutMs: 30 })).rejects.toThrow(/no page/)
     expect(kill2).toHaveBeenCalledWith(-88, 'SIGTERM')
+    // Its folder goes with it, however it ends.
+    expect(made.filter((d) => /atril-rec-(?!t-)/.test(d) && existsSync(d))).toEqual([])
   })
 
   it('launch refuses a worktree whose Electron is not installed', async () => {
