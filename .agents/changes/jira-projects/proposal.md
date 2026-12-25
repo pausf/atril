@@ -69,11 +69,11 @@ more fields (priority, due date); changing the group's project in one go once it
   Proof: src/main/jira/place.test.ts each task carries the project it goes to
 - **I42** When the window sends a task's project, or Start opens the work of a task in a repo, main shall write it for the task's Jira project and first component if neither choice of I41 gave the task a registered repo, for that task alone if they gave another, and nothing if they gave the same; and shall refuse, writing nothing, a key that is not Jira's or a repo that is not registered. The window gets the last list read, with its projects as they are now. Ceiling: one test holds a case per clause.
   Proof: src/main/jira/place.test.ts the first choice places the group and a later one only its task
-- **I4** When the person starts a task whose project and component have no repo chosen (I42), Atril shall keep the one of that start for the next tasks of that project and component; when they have another, for that task alone. (amended)
+- **I4** (amended) When the person starts a task whose project and component have no repo chosen (I42), Atril shall keep the one of that start for the next tasks of that project and component; when they have another, for that task alone.
   Proof: src/main/jira/start.test.ts remembers the repo per project and component
-- **I20** When the person clicks Empezar on a task that has a project (I41) and whose proposed branch is free, Atril shall start it without the dialog and without a `--model` flag. (amended)
+- **I20** (amended) When the person clicks Empezar on a task that has a project (I41) and whose proposed branch is free, Atril shall start it without the dialog and without a `--model` flag.
   Proof: src/renderer/nextup.test.ts one click starts a remembered task
-- **I21** When the person ⌥-clicks Empezar, or starts from the palette or «Qué me toca» a task with no project, or the proposed branch is taken, Atril shall open the Start dialog. (amended)
+- **I21** (amended) When the person ⌥-clicks Empezar, or starts from the palette or «Qué me toca» a task with no project, or the proposed branch is taken, Atril shall open the Start dialog.
   Proof: src/renderer/nextup.test.ts option click or unknown project opens the dialog
 - **I43** Each row of Tareas without a work shall have a select «Proyecto de {KEY}» with the registered repos, those whose folder is gone or is not git disabled and said so as W1192 does, and «Abrir otro proyecto…», on «¿De qué proyecto es?» while the task has none, and then «Empezar» shall be disabled with the title «Elige antes el proyecto»; a row with a work shall say its repo instead, and the state of its agent in the sidebar's words, «Fusionada» once merged and none if Atril does not list the work. Ceiling: one test holds a case per clause.
   Proof: src/renderer/inbox/projects.test.tsx each row says its project or asks for it

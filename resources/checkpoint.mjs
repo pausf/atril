@@ -24,6 +24,8 @@ const gitIn = (path, run, end, env = process.env, input = undefined) => async (.
 }
 const lines = (out) => out.split('\0').filter(Boolean)
 const nul = (paths) => paths.map((p) => `${p}\0`).join('')
+/** Which of `paths` git ignores; by `./`, as it would take a name that starts with `:` for an order. */
+const ignoredOf = async (paths, gitWith) => lines(await gitWith(nul(paths.map((p) => `./${p}`)))('check-ignore', '--no-index', '-z', '--stdin'))
 
 /** The folder's files as a tree, and git over the index that matches it; `drop` when done. */
 export async function snapshot(path, run, ms) {
@@ -113,7 +115,7 @@ async function ignoredIn(path, run, tree, paths) {
       await writeFile(join(dir, f), await git('cat-file', 'blob', `${tree}:${f}`))
     }
     const env = { ...process.env, GIT_DIR: (await git('rev-parse', '--absolute-git-dir')).trim(), GIT_WORK_TREE: dir }
-    return lines(await gitIn(dir, run, end, env, nul(paths))('check-ignore', '--no-index', '-z', '--stdin'))
+    return await ignoredOf(paths, (names) => gitIn(dir, run, end, env, names))
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -133,8 +135,8 @@ async function readd(path, run, tree) {
   const end = Date.now() + ms
   const added = lines(await gitIn(path, run, end)('diff-tree', '-r', '--no-renames', '--ignore-submodules=all', '--diff-filter=A', '--name-only', '-z', 'HEAD', tree))
   if (added.length === 0) return
-  const forced = await gitIn(path, run, end, process.env, nul(added))('check-ignore', '--no-index', '-z', '--stdin')
-  if (forced) await gitIn(path, run, end, { ...process.env, GIT_LITERAL_PATHSPECS: '1' }, forced)('add', '-f', '--pathspec-from-file=-', '--pathspec-file-nul')
+  const forced = await ignoredOf(added, (names) => gitIn(path, run, end, process.env, names))
+  if (forced.length > 0) await gitIn(path, run, end, { ...process.env, GIT_LITERAL_PATHSPECS: '1' }, nul(forced))('add', '-f', '--pathspec-from-file=-', '--pathspec-file-nul')
 }
 
 /** The first file git does not know that is where one has to come back: `read-tree` would write over it and say nothing. */
@@ -171,7 +173,6 @@ async function touched(path, run, was, tree, files) {
   const after = await snapshot(path, run, ms)
   try {
     const now = new Map((await changes(after, was)).map((f) => [f.path, f.how]))
-    if (now.size === 0) return false
     // Someone else's write is what makes git refuse whole: that file is there, and is neither the old one nor the new.
     const left = new Set((await changes(after, tree)).map((f) => f.path))
     return files.some((f) => now.has(f.path) && (!left.has(f.path) || now.get(f.path) === 'back'))

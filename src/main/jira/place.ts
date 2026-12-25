@@ -12,9 +12,9 @@ const groupOf = ({ key, components }: StartIssue): string => `${key.slice(0, key
 
 /** I41: where each task goes, as it is written now. */
 async function chosen(): Promise<(issue: StartIssue) => string | undefined> {
-  const ids = new Set((await readRepos()).map((r) => r.id))
+  const ids = new Set<string | undefined>((await readRepos()).map((r) => r.id))
   const kept = await rememberedRepos()
-  return (issue) => [kept[issue.key], kept[groupOf(issue)]].find((id) => id !== undefined && ids.has(id))
+  return (issue) => [kept[issue.key], kept[groupOf(issue)]].find((id) => ids.has(id))
 }
 
 export const projectOf = async (issue: StartIssue): Promise<string | undefined> => (await chosen())(issue)
@@ -25,10 +25,7 @@ export async function withProjects(result: InboxResult): Promise<InboxResult> {
   const goes = await chosen().catch(() => () => undefined)
   return {
     ...result,
-    issues: result.issues.map(({ repoId, ...i }) => {
-      const to = i.workspaceId ? repoId : goes(i)
-      return { ...i, ...(to !== undefined && { repoId: to }) }
-    })
+    issues: result.issues.map((i) => ({ ...i, repoId: i.workspaceId ? i.repoId : goes(i) }))
   }
 }
 
