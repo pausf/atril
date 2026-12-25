@@ -21,8 +21,8 @@ export function branchOf(name: string, now: number): string {
 }
 
 /** Its own words come second, so they can be neither a flag nor a command. */
-export const promptOf = (a: Pick<Automation, 'name' | 'text'>): string =>
-  `${t('Atril started this by itself: it is the automation «{name}». Only read and report: change no files, and do not commit, push, merge or publish anything.', { name: a.name })}\n\n${a.text ?? ''}`
+export const promptOf = (a: Pick<Automation, 'name' | 'text'>, url?: string): string =>
+  `${t('Atril started this by itself: it is the automation «{name}». Only read and report: change no files, and do not commit, push, merge or publish anything.', { name: a.name })}\n\n${a.text ?? ''}${url ? `\n\n${t('It is this MR: {url}', { url })}` : ''}`
 
 /** ponytail: any host but github.com reads as GitLab, the only other forge Atril knows. */
 async function forgeOf(path: string, run: Runner): Promise<ForgeId | null> {
@@ -63,9 +63,9 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
   const autos = createAutomations({
     repos: async () => (await readRepos()).map((r) => r.id),
     check,
-    open: async (a) => {
+    open: async (a, url) => {
       const { startWith } = await readUi()
-      const r = await openWorktree({ repoId: a.repoId!, branch: branchOf(a.name, (last = Math.max(Date.now(), last + 1000))), agent: 'claude', worktree: true, title: a.name, prompt: promptOf(a), ...startWith }, run)
+      const r = await openWorktree({ repoId: a.repoId!, branch: branchOf(a.name, (last = Math.max(Date.now(), last + 1000))), agent: 'claude', worktree: true, title: a.name, prompt: promptOf(a, url), ...startWith }, run)
       return 'error' in r ? { error: r.error } : { id: r.workspace.id }
     },
     isOpen: async (id) => (await readRecords()).some((w) => w.id === id),
@@ -77,15 +77,18 @@ export function startAutomations(ipc: Pick<IpcMain, 'handle'>, { run, lists, usa
     changed
   })
   serveAutomations(ipc, autos)
+  let events: Promise<void> = Promise.resolve()
   return {
     ...autos,
     /** AU3: what a listing found out, muted or not. */
     found: (items: Pick<Aviso, 'kind' | 'project' | 'url'>[]): void => {
+      // One after the other: two of the same project at once would be the same automation twice.
       for (const { kind, project, url } of items)
         if ((kind === 'merged' || kind === 'ci') && project && url)
-          void reposNaming(run, project, url)
-            .then((ids) => Promise.all(ids.map((id) => autos.event(kind, id))))
-            .catch(() => undefined)
+          events = events
+            .then(() => reposNaming(run, project, url))
+            .then((ids) => Promise.all(ids.map((id) => autos.event(kind, id, url))))
+            .then(() => undefined, () => undefined)
     }
   }
 }

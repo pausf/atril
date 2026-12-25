@@ -29,11 +29,12 @@ function set() {
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
+  const urls: (string | undefined)[] = []
   const changed = vi.fn()
   const a = createAutomations({
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
-    open: async (x) => (opened.push(x), s.work),
+    open: async (x, url) => (opened.push(x), urls.push(url), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
     tell: (r) => void told.push(r),
@@ -42,7 +43,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, changed, one, last }
+  return { s, a, told, checked, opened, urls, changed, one, last }
 }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
 
@@ -181,6 +182,15 @@ it('one can be tried as it is kept', async () => {
   expect(await a.save({ ...repo, id: first.id, name: 'Otra' }, true)).toEqual({ ok: true })
   await settled(a)
   expect(checked).toEqual(['Otra'])
+  // While it runs, nothing of it changes: what is said is what is kept.
+  let end!: (f: Findings) => void
+  s.answer = () => new Promise((r) => (end = r))
+  await a.run(first.id)
+  await vi.waitFor(() => expect(checked).toHaveLength(2))
+  expect(await a.save({ ...repo, id: first.id, name: 'Tarde' }, true)).toEqual({ error: 'Ya se está ejecutando.' })
+  expect((await a.get()).items[0]!.name).toBe('Otra')
+  end(fine)
+  await settled(a)
   // The limit holds here too.
   s.week = 80
   await a.save({ ...ask, name: 'Cara' }, true)
@@ -189,17 +199,25 @@ it('one can be tried as it is kept', async () => {
 })
 
 it('an event runs those of its project', async () => {
-  const { a, checked } = set()
+  const { a, checked, opened, urls } = set()
   for (const [name, repoId, when] of [['ci', 'shop', { on: 'ci' }], ['merged', 'shop', { on: 'merged' }], ['other', 'api', { on: 'ci' }], ['hour', 'shop', { every: 'hour' }], ['off', 'shop', { on: 'ci' }]] as const) await a.save({ ...repo, name, repoId, when })
   await a.turn((await a.get()).items[4]!.id, false)
-  await a.event('ci', 'shop')
+  await a.event('ci', 'shop', 'https://x/1')
   expect(checked).toEqual(['ci'])
-  await a.event('merged', 'shop')
-  await a.event('merged', 'api')
+  await a.event('merged', 'shop', 'https://x/1')
+  await a.event('merged', 'api', 'https://x/1')
   expect(checked).toEqual(['ci', 'merged'])
   expect([await a.waitsFor('merged'), await a.waitsFor('ci')]).toEqual([true, true])
   await a.turn((await a.get()).items[1]!.id, false)
   expect(await a.waitsFor('merged')).toBe(false)
+  // The agent is told of which one; when somebody else starts it there is none.
+  await a.save({ ...ask, when: { on: 'merged' } })
+  const { id } = (await a.get()).items.at(-1)!
+  await a.turn(id, true)
+  await a.event('merged', 'shop', 'https://x/2')
+  await a.run(id)
+  await settled(a)
+  expect([opened.length, urls, (await a.get()).runs[0]!.state]).toEqual([1, ['https://x/2'], 'skipped'])
 })
 
 it('a request spends only within the limit', async () => {

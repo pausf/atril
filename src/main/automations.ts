@@ -67,7 +67,8 @@ interface Deps {
   /** The two free checks. */
   check: (a: Automation) => Promise<Findings>
   /** AU6: opens the work; its id, or why not. */
-  open: (a: Automation) => Promise<{ id: string } | { error: string }>
+  /** AU3: `url`, the MR of the event. */
+  open: (a: Automation, url?: string) => Promise<{ id: string } | { error: string }>
   /** Whether that work is still in the list. */
   isOpen: (workspaceId: string) => Promise<boolean>
   /** Percent of the week spent; null when unknown. */
@@ -148,11 +149,11 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     return undefined
   }
 
-  async function outcome(a: Automation): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId'>> {
+  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId'>> {
     if (a.kind === 'ask') {
       const why = await refusal(a)
       if (why) return { state: 'skipped', lines: [why] }
-      const r = await open(a)
+      const r = await open(a, url)
       return 'error' in r ? { state: 'failed', lines: [r.error] } : { state: 'started', lines: [], workspaceId: r.id }
     }
     const { found, unread } = await check(a)
@@ -160,7 +161,7 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     return { state: found.length ? 'found' : unread.length ? 'failed' : 'fine', lines }
   }
 
-  async function run(a: Automation): Promise<void> {
+  async function run(a: Automation, url?: string): Promise<void> {
     if (running.has(a.id)) return
     running.add(a.id)
     const at = now()
@@ -170,7 +171,7 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
         s.items = s.items.map((i) => (i.id === a.id ? { ...i, since: at } : i))
         s.runs.unshift(mine)
       })
-      const end = await outcome(a).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)] }))
+      const end = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)] }))
       const done = { ...mine, ...end, ms: now() - at }
       const news = await change((s) => {
         const before = s.runs.find((r) => r.id !== mine.id && ofThe(a.id)(r))
@@ -195,7 +196,7 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
   let timer: NodeJS.Timeout | undefined
   const tick = async (): Promise<void> => {
     const at = now()
-    await Promise.all((await read()).items.filter((a) => a.on && due(a.when, a.since, at) && !(a.kind === 'ask' && week() === null)).map(run))
+    await Promise.all((await read()).items.filter((a) => a.on && due(a.when, a.since, at) && !(a.kind === 'ask' && week() === null)).map((a) => run(a)))
   }
   const launch = async (id: unknown): Promise<AutomationResult> => {
     const a = (await read()).items.find((i) => i.id === id)
@@ -208,8 +209,8 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
   return {
     tick,
     /** AU3: the project it happened in. */
-    event: async (on: 'merged' | 'ci', repoId: string): Promise<void> => {
-      await Promise.all((await read()).items.filter((a) => a.on && a.repoId === repoId && 'on' in a.when && a.when.on === on).map(run))
+    event: async (on: 'merged' | 'ci', repoId: string, url: string): Promise<void> => {
+      await Promise.all((await read()).items.filter((a) => a.on && a.repoId === repoId && 'on' in a.when && a.when.on === on).map((a) => run(a, url)))
     },
     /** AU3: whether an event is worth asking the forge about. */
     waitsFor: async (on: 'merged' | 'ci'): Promise<boolean> => (await read()).items.some((a) => a.on && 'on' in a.when && a.when.on === on),
@@ -221,6 +222,8 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
       const d = draftOf(raw, await repos())
       if ('error' in d) return d
       const id = (raw as { id?: unknown }).id
+      // Nothing is kept of what is then refused.
+      if (andRun === true && running.has(id as string)) return { error: t('It is already running.') }
       const fresh = randomUUID()
       const kept = await (id === undefined
         ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask', since: now() }), { ok: true as const }))

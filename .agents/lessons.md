@@ -1941,3 +1941,18 @@ Check: src/main/checkpoint-git.test.ts «none of the repo's hooks runs, going or
 Class: should-fix · rare · sticks
 Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
 Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · sticks
+A template promised «yesterday» and «this week» and ran on Monday morning, so nobody ever looked at Friday nor at the week before. The span a scheduled request asks for is counted back from the hour it runs.
+Check: none — words in a template; reviewer judgment
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+An event started a request without saying which MR it was, and a second one of the same project found the automation running and was lost without a word. What sets something off goes with it, and events wait their turn.
+Check: src/main/automations.test.ts «an event runs those of its project»
+
+## 2026-12-25 · add-automations · 6→7
+Class: nit · rare · sticks
+An action made of two steps kept the first and then said no to the second, so Cancel looked like it threw away what was already saved. What can refuse is asked before anything is kept.
+Check: src/main/automations.test.ts «one can be tried as it is kept»

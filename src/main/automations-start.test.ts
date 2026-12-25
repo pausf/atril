@@ -23,6 +23,7 @@ it('a run reads the code of today and only reads', () => {
   expect(branchOf('日本', at)).toBe('auto/x-20260105-090708')
   expect(branchOf('a'.repeat(39) + ' bcd', at)).toBe(`auto/${'a'.repeat(39)}-20260105-090708`)
   expect(promptOf({ name: 'Diaria', text: '/clear' })).toBe('Esto lo ha empezado Atril solo: es la automatización «Diaria». Solo lee e informa: no cambies ficheros ni hagas commit, push, merge ni publiques nada.\n\n/clear')
+  expect(promptOf({ name: 'Diaria', text: 'Mira' }, 'https://github.com/acme/shop/pull/7')).toMatch(/\n\nMira\n\nEs esta MR: https:\/\/github\.com\/acme\/shop\/pull\/7$/)
 })
 
 it('each automation reaches its check or its work', async () => {
@@ -84,12 +85,13 @@ it('each automation reaches its check or its work', async () => {
 
   // An event of its repo, and of no other; the rest of what a listing says is not one.
   const url = 'https://github.com/acme/shop/pull/1'
-  autos.found([{ kind: 'comment', project: 'acme/shop', url }, { kind: 'ci', project: 'acme/api', url: 'https://github.com/acme/api/pull/1' }, { kind: 'ci', url }, { kind: 'ci', project: 'acme/shop', url }])
-  await vi.waitFor(async () => expect((await get()).runs).toHaveLength(6))
+  autos.found([{ kind: 'comment', project: 'acme/shop', url }, { kind: 'ci', project: 'acme/api', url: 'https://github.com/acme/api/pull/1' }, { kind: 'ci', url }, { kind: 'ci', project: 'acme/shop', url }, { kind: 'ci', project: 'acme/shop', url }])
+  // Two at once are two runs, one after the other.
+  await vi.waitFor(async () => expect((await get()).runs).toHaveLength(7))
   expect((await get()).runs[0]!.name).toBe('Salud')
   // Its project was taken out of Atril.
   writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [] }))
   await vi.waitFor(async () => expect((await get()).runs[0]!.state).not.toBe('running'))
   expect(await go(0)).toMatchObject({ state: 'failed', lines: ['Su proyecto ya no está en Atril.'] })
-  expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).runs).toHaveLength(7)
+  expect(JSON.parse(readFileSync(join(home, 'automations.json'), 'utf8')).runs).toHaveLength(8)
 })

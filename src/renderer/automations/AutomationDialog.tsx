@@ -90,7 +90,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
                   </option>
                 ))}
                 {from.kind !== 'stuck' && <option value="merged">{t('When an MR is merged')}</option>}
-                {from.kind !== 'stuck' && <option value="ci">{t('When CI fails')}</option>}
+                {from.kind !== 'stuck' && <option value="ci">{t('When CI turns red')}</option>}
               </select>
             </label>
             {(kind === 'weekdays' || kind.startsWith('day-')) && (
@@ -106,7 +106,7 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               </label>
             )}
           </div>
-          <p>{from.kind === 'ask' ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you. It starts turned off.') : t('Free: Atril does it by itself, without Claude.')}</p>
+          <p>{from.kind === 'ask' ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.') + (from.id ? '' : ` ${t('It starts turned off.')}`) : t('Free: Atril does it by itself, without Claude.')}</p>
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {asking ? (
             <div key="asking" className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>
