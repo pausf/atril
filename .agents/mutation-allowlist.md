@@ -205,3 +205,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/wireframe.ts | EqualityOperator | w <= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
 - src/renderer/components/wireframe.ts | EqualityOperator | w >= x — a word never starts where a wall is, whose cell is no longer text; an equivalent mutant
 - src/renderer/components/AgentCard.tsx | StringLiteral | `` — the key of a shade or a word in a sketch that is drawn once and never reordered; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | document.activeElement.closest — a window with a body always has an active element; the check is for the types; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | document.querySelector<HTMLElement>('.side-toggle').focus — the button is in the top bar of every screen; the check is for the types; an equivalent mutant

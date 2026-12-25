@@ -92,6 +92,8 @@ export const ES: Record<string, string> = {
   '{n} workspaces': '{n} trabajos',
   'no activity': 'sin actividad',
   'no Libretto': 'sin Libretto',
+  'Sidebar': 'Barra lateral',
+  'Show or hide the sidebar': 'Mostrar u ocultar la barra lateral',
   'Go to the sidebar': 'Ir a la barra lateral',
   'Go to the Libretto panel': 'Ir al panel de Libretto',
   'Work {n}': 'Trabajo {n}',

@@ -142,6 +142,8 @@ describe('avisos', () => {
     expect(api.avisosApi.markRead).toHaveBeenLastCalledWith(['a'])
     expect(api.menuApi.setState).toHaveBeenLastCalledWith('w1', 1)
     expect(screen.queryByRole('list', { name: 'Avisos' })).toBeNull()
+    // Only shown: nothing asks to close it.
+    expect(document.querySelector('.ws-confirm') === null).toBe(true)
 
     // A share that is spent opens its work.
     await user.click(screen.getByRole('button', { name: /^Avisos/ }))

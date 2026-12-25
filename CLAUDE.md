@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`question-box` (W1567): a question on the message box
+`fold-sidebar` (W1573): the left bar hides
 
 ## Next
 
