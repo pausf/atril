@@ -1,7 +1,6 @@
 # openbot-bots
 
 Tracker: none
-Queued: 2026-12-24
 Targets: bots
 Durable decisions: the ones in Prior decisions below
 
@@ -164,12 +163,18 @@ The conversations are kept in Atril because OpenBot gives no history.
 
 ## Checklist
 
-- [ ] see my bots, or why there are none, and talk to one · Closes: BT1, BT2, BT3, BT8, BT9, BT10
-- [ ] answer what it asks · waits on box 1 · Closes: BT4, BT5, V27, S37
-- [ ] its routines · waits on box 1 · Closes: BT6
-- [ ] an automation wakes a bot · waits on box 1 and on add-automations landed · Closes: BT7, AU18
-- [ ] my bots in the sidebar, each with its icon · waits on box 1 · Closes: BT11, BT12
-- [ ] name, title, description and instructions of a bot · waits on box 5, whose dialog it fills · Closes: BT13, BT14
+- [x] see my bots, or why there are none, and talk to one · Closes: BT1, BT2, BT3, BT8, BT9, BT10
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: automations.ts 99.3% (152/153), bots.ts 99.7% (860/863), notify.ts 100.0% (19/19), paths.ts 100.0% (4/4), standing.ts 100.0% (33/33), App.tsx 100.0% (47/47), AutomationDialog.tsx 97.8% (133/136), Automations.tsx 100.0% (13/13), Avisos.tsx 100.0% (34/34), BotFace.tsx 100.0% (5/5), BotRows.tsx 100.0% (32/32), Bots.tsx 99.6% (226/227), EditBot.tsx 99.3% (143/144), Routines.tsx 99.3% (142/143), Wait.tsx 100.0% (99/99), Rail.tsx 100.0% (14/14), items.ts 100.0% (4/4), Notifications.tsx 100.0% (0/0), notifyTypes.ts 100.0% (25/25), Tour.tsx 100.0% (5/5), avisos.ts 85.7% (6/7) · the wiring of `src/main/index.ts` and `src/preload/index.ts` has no test and stays at 0 %
+- [x] answer what it asks · waits on box 1 · Closes: BT4, BT5, V27, S37
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: in box 1, the same files
+- [x] its routines · waits on box 1 · Closes: BT6
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: in box 1, the same files
+- [x] an automation wakes a bot · waits on box 1 and on add-automations landed · Closes: BT7, AU18
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: in box 1, the same files
+- [x] my bots in the sidebar, each with its icon · waits on box 1 · Closes: BT11, BT12
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: in box 1, the same files
+- [x] name, title, description and instructions of a bot · waits on box 5, whose dialog it fills · Closes: BT13, BT14
+  Evidence: driven in the real app against a stand-in written from OpenBot's document, 1240x800 and 900x560, both themes; pnpm check green · Mutation: in box 1, the same files
 
 ## Review findings
 
