@@ -211,7 +211,7 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
 /** W293: why a turn end shows, read from the hook's W291–W292 fields. */
 function reasonOf(file: HookFile): Pick<AgentWait, 'why' | 'box' | 'said'> {
   const stuck = file.why === 'stuck'
-  const loop = !stuck && Number.isInteger(file.repeat) && (file.repeat as number) >= 1
+  const loop = Number.isInteger(file.repeat) && (file.repeat as number) >= 1
   const cap = stuck || (!loop && file.why === 'cap')
   return {
     ...(loop && { why: 'loop' as const }),
@@ -554,7 +554,7 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
         const next = await automatic(ws, states[i]!)
         // In Automático, `working` over a wait is its «Sigue» on the way.
         if (ws.tuning && (!ws.alive || (await paneListedDead(ws.paneId, run)))) await dropTuning(ws.id)
-        else if (ws.tuning && !(ws.auto === true && next === 'working')) await takesTune(ws, run)
+        else if (ws.tuning && next !== 'working') await takesTune(ws, run)
         const prev = known.get(ws.id)
         const going = next === 'working' ? stuckOf(ws.session, await hookFile(ws.session)) : null
         if (going && streaks.get(ws.id) !== going.streak) {
