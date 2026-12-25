@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
+import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { CodeLinks, useCode } from './code/useCode'
@@ -26,6 +26,7 @@ import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
 import { Back, useAbsence } from './avisos/Back'
 import { Automations } from './automations/Automations'
+import { BotRows } from './bots/BotRows'
 import { Bots } from './bots/Bots'
 import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
 import { useMrs } from './mr/useMrs'
@@ -129,10 +130,11 @@ function Shell() {
   const [autoRun, setAutoRun] = useState<{ id: string | null }>({ id: null })
   /** V27: the bot a notice is about. */
   const [botShown, setBotShown] = useState<{ id: string | null }>({ id: null })
-  /** BT4: how many bots wait for the person. */
-  const [botsWaiting, setBotsWaiting] = useState(0)
+  /** BT4, BT11: the bots, for the rail's count and the sidebar. */
+  const [bots, setBots] = useState<Bot[]>([])
+  const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {
-    const load = (): void => void window.atril.bots.get().then((b) => setBotsWaiting(b.state === 'ok' ? b.bots.filter((x) => x.waits.length > 0).length : 0), () => setBotsWaiting(0))
+    const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => setBots([]))
     load()
     return window.atril.bots.onChange(load)
   }, [])
@@ -624,7 +626,7 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} bots={botsWaiting} />
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -641,6 +643,7 @@ function Shell() {
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
+                  bots={<BotRows bots={bots} current={screen === 'bots' ? botOn : null} onPick={showBot} />}
                 />
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
@@ -741,6 +744,8 @@ function Shell() {
           {screen === 'bots' && (
             <Bots
               shown={botShown}
+              listed={beside}
+              onShown={setBotOn}
               onTask={(text) => {
                 setNewIn(undefined)
                 setOwnSeed({ text, fixed: ['', '', '', ''], asked: [] })

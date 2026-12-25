@@ -16,6 +16,9 @@ Durable decisions: the ones in Prior decisions below
 On 2026-12-25: «dale caña tambien a los bots mirando como s eintegra openbot haz pruebas con los bots si es necesario etc... y
 muchas opciones de auotmatizaciones que pruebas probar».
 
+Later that day: «Que le pueda poner a cada bot nombre etc mira en la documentación de openbot», «Los bots debería salir en la
+barra de la izquierda juntos a los trabajos con el icono», «Así siempre están a mano».
+
 ## The reading
 
 A screen «Bots» with the person's OpenBot agents: talk to them, answer them, see, run and pause what they do on a
@@ -35,17 +38,25 @@ schedule, and let one of Atril's free checks wake one only when it finds somethi
 - Q: a free check that names a bot was born on. Is that a yes? → A: no: naming a bot turns it off, and its switch is the yes (assumed)
 - Q: does the run wait for the bot? → A: no: it ends when the check does; what the bot says is in its conversation, with a link from the run (assumed)
 
+- Q: what of a bot can be changed from here? → A: what its API takes and a person names: name, title, description and instructions. Its model, account and permissions stay in OpenBot (assumed)
+- Q: the API does not give the title and the description, only takes them → A: their boxes start empty, say so, and one left empty is not sent, so nothing is erased by not knowing it. The answer to a save does tell them; it is not kept, because a later change in OpenBot would make it false (assumed; from the spec reviewer)
+- Q: its icon? → A: the API has none, so it is Atril's: one of eight line icons, kept in `bots.json`; without one, the first letter of its name (assumed)
+- Q: where in the sidebar? → A: above its foot, outside what scrolls, so they stay at hand under a long list of works (the person: «Así siempre están a mano»)
+- Q: with no bots? → A: no section: the rail's «Bots» says why there are none (assumed)
+
 ## Outcomes
 
 - I open «Bots» and see mine with what each one needs from me. If OpenBot is missing, or closed or with no bot open to Atril, it says so, and what to press.
 - I write to one and its answer comes. If it asks or wants a permission, I answer there, seeing the whole command.
 - I see its routines, run one, pause it, make one.
+- My bots are always in the sidebar, each with its icon and what it needs from me, one press away.
+- I give a bot its name, title, description, instructions and icon without leaving Atril.
 - An automation of mine can wake a bot when it finds something, and from the run I go to what the bot said.
 
 ## Scope boundaries
 
 In: what the outcomes say, on this Mac's OpenBot.
-Out: installing OpenBot; a server elsewhere; its settings, model and instructions; making agents; attachments; browser
+Out: installing OpenBot; a server elsewhere; its model, account and permissions; making agents; attachments; browser
 takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 
 ## Constraints
@@ -68,6 +79,8 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 - talk to one, and answer what it asks
 - its routines
 - an automation wakes a bot
+- my bots in the sidebar, each with its icon
+- name, title, description and instructions of a bot
 
 ## Verification criteria
 
@@ -95,6 +108,17 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
   Proof: src/renderer/bots/bots.test.tsx an answer becomes a task
 - **BT9** With no bots, the screen shall say what is wrong in one sentence and give one button: «Ver OpenBot» (its page) when it is missing, and «Abrir OpenBot» when it is `off`, with the two things it may be: that it is closed, or that no bot lets Atril in, and where that is turned on (the bot's settings, «Permissions», «Local scripts»). Either shall look again by itself every 5 s while the screen is open.
   Proof: src/renderer/bots/bots.test.tsx it says why there are none
+- **BT11** While there are bots, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with one row for each: its icon (BT12), its name and, in words, «Te necesita» or «Trabajando…» when so. A press shall open «Bots» on that bot, from any screen, and the row of the bot on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; with no bots it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen. The conversation shall be headed by the bot's icon, its name and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
+  Proof: src/renderer/bots/rows.test.tsx the bots are in the sidebar
+- **BT12** «Editar» on a bot shall open a dialog with its icon, one of eight or the first letter of its name, marked in the list, the sidebar and the dialog itself. Main shall keep it in `bots.json` and take only one of the eight, or none. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/edit.test.tsx a bot gets its icon
+  Proof: src/main/bots.test.ts the icon of a bot is kept
+- **BT13** The dialog shall have its name, already written, and its title and description, empty and saying that OpenBot does not tell what they hold and that empty leaves them as they are. On «Guardar», main shall send `POST …/profile` with only what is written and is not the name it had, and with nothing to send it shall not call. With the name empty «Guardar» shall be off. Main shall refuse a name that is empty or passes 80 characters, a title of more than 80 and a description of more than 2,000. The new name shall be read back in the list at once. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts a bot is renamed
+  Proof: src/renderer/bots/edit.test.tsx a bot gets its name
+- **BT14** The dialog shall show the bot's instructions (`GET …/instructions`) and, if changed, main shall send them with the text that was read as `expected`, also when it is empty because there is no file yet, 32,000 characters at most. If they changed meanwhile, or hold a value OpenBot masks (409), nothing shall be written and the dialog shall stay open with what was typed and OpenBot's reason; saving again shall carry the same `expected`, so it never goes over the other change, and «Traer lo de OpenBot» shall read them again in place of what was typed. If they cannot be read, their box shall be off with the reason, and the rest can be saved. Saving again after a part failed shall send what failed and what was changed since, and not what is already saved as it is on screen. Ceiling: one test holds a case per clause.
+  Proof: src/main/bots.test.ts the instructions are not written over another change
+  Proof: src/renderer/bots/edit.test.tsx its instructions are changed
 
 ## Approach
 
@@ -103,6 +127,10 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 `src/main/bots.ts` holds one small client (`fetch` from main), the conversations in `bots.json` and the look at what
 waits. `src/renderer/bots/` has the screen: bots on the left, the conversation in the middle, its routines at the right. An automation gains an
 optional `bot`.
+
+The rows of the sidebar are `src/renderer/bots/BotRows.tsx`, fed by the list `App` already asks for its count, and the
+dialog is `src/renderer/bots/EditBot.tsx`, one for the name, the icon and the instructions, with one `Save` that calls
+main part by part (`setIcon`, `profile`, `instruct`) and remembers which went well.
 
 ### Technical context
 
@@ -140,6 +168,8 @@ The conversations are kept in Atril because OpenBot gives no history.
 - [ ] answer what it asks · waits on box 1 · Closes: BT4, BT5, V27, S37
 - [ ] its routines · waits on box 1 · Closes: BT6
 - [ ] an automation wakes a bot · waits on box 1 and on add-automations landed · Closes: BT7, AU18
+- [ ] my bots in the sidebar, each with its icon · waits on box 1 · Closes: BT11, BT12
+- [ ] name, title, description and instructions of a bot · waits on box 5, whose dialog it fills · Closes: BT13, BT14
 
 ## Review findings
 

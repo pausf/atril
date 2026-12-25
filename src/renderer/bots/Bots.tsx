@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { Bot, BotResult, Bots as Data } from '../../preload/api'
+import type { BotResult, Bots as Data } from '../../preload/api'
 import { Markdown } from '../chat/Markdown'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { standing } from '../../preload/standing'
 import { useT } from '../ui'
+import { BotFace } from './BotFace'
+import { busy } from './BotRows'
+import { EditBot } from './EditBot'
 import { Routines } from './Routines'
 import { Wait } from './Wait'
 
-const busy = (b: Bot): boolean => b.turns.some((x) => x.state === 'queued' || x.state === 'running')
-
-/** `shown`: V27, the bot a notice is about; a new object each time. */
-export function Bots({ shown, onTask }: { shown: { id: string | null }; onTask: (text: string) => void }) {
+/** `shown`: V27, the bot a notice or its row in the sidebar is about; a new object each time. `listed`: BT11, the sidebar is beside it. */
+export function Bots({ shown, listed, onShown, onTask }: { shown: { id: string | null }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
   const t = useT()
   const [data, setData] = useState<Data | null>(null)
   const [picked, setPicked] = useState(shown.id)
   const [failed, setFailed] = useState<{ error: string; detail?: string; inOpenBot?: true } | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
+  const [editing, setEditing] = useState(false)
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -32,14 +34,18 @@ export function Bots({ shown, onTask }: { shown: { id: string | null }; onTask: 
     }
   }, [])
   useEffect(() => {
-    if (shown.id) setPicked(shown.id)
+    if (!shown.id) return
+    setPicked(shown.id)
+    setFailed(null)
   }, [shown])
 
   const bots = data?.state === 'ok' ? data.bots : []
   // The one that waits for the person comes first; once on screen it stays until another is chosen.
   const bot = bots.find((b) => b.id === picked) ?? bots.find((b) => b.waits.length > 0) ?? bots[0]
   useEffect(() => {
-    if (bot) setPicked(bot.id)
+    if (!bot) return
+    setPicked(bot.id)
+    onShown(bot.id)
   }, [bot?.id])
   const count = (bot?.turns.length ?? 0) + (bot?.waits.length ?? 0)
   useEffect(() => void end.current?.scrollIntoView?.({ block: 'end' }), [bot?.id, count])
@@ -101,21 +107,26 @@ export function Bots({ shown, onTask }: { shown: { id: string | null }; onTask: 
       )}
       {data?.state === 'error' && <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, you cannot see your bots here.')} fix={t('Open OpenBot')} onFix={openBot} detail={data.detail} />}
       {bot && (
-        <div className="bots-in">
-          <nav aria-label={t('Your bots')}>
+        <div className={listed ? 'bots-in listed' : 'bots-in'}>
+          {!listed && <nav aria-label={t('Your bots')}>
             {bots.map((b) => (
               <button key={b.id} type="button" aria-current={b === bot ? 'true' : undefined} onClick={() => (setPicked(b.id), setFailed(null))}>
-                <span className="bot-face" aria-hidden="true">
-                  {[...b.name][0]?.toUpperCase()}
-                </span>
+                <BotFace bot={b} />
                 <span>
                   <b>{b.name}</b>
                   <small className={b.waits.length ? 'waits' : undefined}>{b.waits.length ? t('Needs you') : busy(b) ? t('Working…') : t('Free@@bot')}</small>
                 </span>
               </button>
             ))}
-          </nav>
+          </nav>}
           <section className="bot-talk" aria-label={bot.name} key={bot.id}>
+            <header>
+              <BotFace bot={bot} />
+              <h2>{bot.name}</h2>
+              <button type="button" className="btn" onClick={() => setEditing(true)}>
+                {t('Edit@@action')}
+              </button>
+            </header>
             <Routines bot={bot} go={go} />
             <div className="bot-said">
               {count === 0 && <p className="empty">{t('What you say to it from here, and what it answers, stays here.')}</p>}
@@ -159,6 +170,7 @@ export function Bots({ shown, onTask }: { shown: { id: string | null }; onTask: 
                 </button>
               </div>
             </form>
+            {editing && <EditBot bot={bot} onClose={() => setEditing(false)} />}
           </section>
         </div>
       )}

@@ -363,6 +363,73 @@ it('the window reaches each thing by its channel', async () => {
   expect(await go('add-routine', 'agent-otto', { name: 'a', instruction: 'b', schedule: { kind: 'daily', time: '09:00' } })).toEqual({ ok: true })
   expect(await go('turn-routine', 'agent-ada', 'r-dep', false)).toEqual({ ok: true })
   expect(await go('run-routine', 'agent-ada', 'r-dep', 'Dependencias')).toEqual({ ok: true })
+  expect(await go('icon', 'agent-ada', 'mr')).toEqual({ ok: true })
+  expect(await go('profile', 'agent-ada', { name: 'Vigía' })).toEqual({ ok: true })
+  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', icon: 'mr' }, {}] })
+  expect(await go('instruct', 'agent-otto', 'uno', '')).toEqual({ ok: true })
+  expect(await go('instructions', 'agent-otto')).toEqual({ text: 'uno' })
   expect(await go('open')).toEqual({ error: 'x' })
   go('watch', true)
+})
+
+it('the icon of a bot is kept', async () => {
+  await openbot()
+  const { b, changed } = set()
+  await b.look()
+  expect(await b.setIcon('nadie', 'mr')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  changed.mockClear()
+  expect(await b.setIcon('agent-ada', 'mr')).toEqual({ ok: true })
+  expect(changed).toHaveBeenCalledTimes(1)
+  const later = set()
+  await later.b.look()
+  expect(bots(await later.b.get()).map((x) => x.icon)).toEqual(['mr', undefined])
+  // Only one of the eight, or none.
+  for (const none of ['<svg>', undefined]) {
+    await b.setIcon('agent-ada', 'mr')
+    expect(await b.setIcon('agent-ada', none)).toEqual({ ok: true })
+    expect(bots(await b.get())[0]).not.toHaveProperty('icon')
+  }
+})
+
+it('a bot is renamed', async () => {
+  const f = await openbot()
+  const { b } = set()
+  await b.look()
+  const sent = (): unknown[] => f.seen.filter((s) => s.url.endsWith('/profile')).map((s) => s.body)
+  expect(await b.profile('nadie', { name: 'X' })).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  for (const bad of [undefined, { name: ' ' }, { name: 'x'.repeat(81) }, { name: 'Ada', title: 'x'.repeat(81) }, { name: 'Ada', description: 'x'.repeat(2001) }])
+    expect(await b.profile('agent-ada', bad)).toEqual({ error: 'El nombre no puede quedar vacío ni pasar de 80 caracteres, el puesto de 80 ni la descripción de 2000.' })
+  // Nothing new: nothing is asked.
+  expect(await b.profile('agent-ada', { name: 'Ada ', title: ' ', description: '' })).toEqual({ ok: true })
+  expect(sent()).toEqual([])
+  expect(await b.profile('agent-ada', { name: 'x'.repeat(80), title: 'x'.repeat(80), description: 'x'.repeat(2000) })).toEqual({ ok: true })
+  expect(await b.profile('agent-ada', { name: ' Vigía ', title: '', description: '' })).toEqual({ ok: true })
+  expect(sent().at(-1)).toEqual({ name: 'Vigía' })
+  expect(bots(await b.get())[0]!.name).toBe('Vigía')
+  expect(await b.profile('agent-ada', { name: 'Vigía', title: 'Guardia' })).toEqual({ ok: true })
+  expect(sent().at(-1)).toEqual({ title: 'Guardia' })
+  f.agents.length = 0
+  expect(await b.profile('agent-ada', { name: 'Otra' })).toMatchObject({ error: 'Ese bot ya no deja entrar a Atril.' })
+})
+
+it('the instructions are not written over another change', async () => {
+  const f = await openbot()
+  const { b } = set()
+  await b.look()
+  expect(await b.instructions('nadie')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  expect(await b.instruct('nadie', 'x', '')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  const read = await b.instructions('agent-ada')
+  expect(read).toEqual({ text: '# Ada\n\nMira la CI antes de contestar.' })
+  // One with no file yet.
+  expect(await b.instructions('agent-otto')).toEqual({ text: '' })
+  const { text } = read as { text: string }
+  expect(await b.instruct('agent-ada', 'x'.repeat(32_001), text)).toEqual({ error: 'Las instrucciones pasan de 32000 caracteres.' })
+  expect(await b.instruct('agent-ada', 7, text)).toHaveProperty('error')
+  expect(asked(f, '/instructions')).toBe(2)
+  expect(await b.instruct('agent-ada', 'x'.repeat(32_000), text)).toEqual({ ok: true })
+  expect(await b.instruct('agent-ada', 'encima', text)).toMatchObject({ error: 'OpenBot ha dicho que no: The file changed after you read it.' })
+  expect(f.agents[0]!.text).toBe('x'.repeat(32_000))
+  await f.stop()
+  fakes = []
+  expect(await b.instructions('agent-ada')).toEqual({ error: 'OpenBot está cerrado, o ningún bot deja entrar a Atril.' })
 })

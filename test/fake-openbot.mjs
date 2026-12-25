@@ -56,6 +56,19 @@ export async function startFake({ dir, agents = AGENTS(), thinkMs = 1500, fail =
       if (!d || d.agent !== id) return send(404, { error: 'delivery not found' })
       return send(200, { ...d, agent: undefined })
     }
+    if (what === 'profile') {
+      if (Object.keys(body).some((k) => !['name', 'title', 'description'].includes(k))) return send(400, { error: 'unknown field' })
+      Object.assign(a, body)
+      return send(200, { id: a.id, name: a.name, title: a.title ?? '', description: a.description ?? '' })
+    }
+    if (what === 'instructions') {
+      const file = () => ({ fileName: 'AGENTS.md', exists: a.text !== undefined, text: a.text ?? '' })
+      if (req.method === 'GET') return send(200, file())
+      if (typeof body.text !== 'string' || body.text.length > 32_000) return send(400, { error: 'text is required' })
+      if (body.expected !== undefined && body.expected !== (a.text ?? '')) return send(409, { error: 'The file changed after you read it.' })
+      a.text = body.text
+      return send(200, file())
+    }
     if (what === 'pending') return send(200, pending.get(id))
     if (what === 'prompts' || what === 'approvals') {
       const list = pending.get(id)[what], i = list.findIndex((p) => p.requestId === rid)
@@ -87,7 +100,7 @@ export async function startFake({ dir, agents = AGENTS(), thinkMs = 1500, fail =
 }
 
 const AGENTS = () => [
-  { id: 'agent-ada', name: 'Ada', answer: (t) => `He mirado **${t.slice(0, 60)}** y las pruebas pasan.\n\n- 412 en verde\n- 0 en rojo`, routines: [
+  { id: 'agent-ada', name: 'Ada', text: '# Ada\n\nMira la CI antes de contestar.', answer: (t) => `He mirado **${t.slice(0, 60)}** y las pruebas pasan.\n\n- 412 en verde\n- 0 en rojo`, routines: [
     { id: 'r-dep', name: 'Dependencias', instruction: 'Mira si hay dependencias con fallos de seguridad', active: true, timezone: 'Europe/Madrid', trigger: { schedule: { kind: 'weekdays', time: '09:00' } }, answer: 'Dos dependencias con aviso.' },
     { id: 'r-week', name: 'Resumen de la semana', instruction: 'Resume lo fusionado', active: false, timezone: 'Europe/Madrid', trigger: { schedule: { kind: 'weekly', weekday: 5, time: '14:00' } } }] },
   { id: 'agent-otto', name: 'Otto', answer: () => 'Nada raro en shop-web.', routines: [] }

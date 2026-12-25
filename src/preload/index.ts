@@ -232,6 +232,10 @@ const api: AtrilApi = {
     addRoutine: (id, draft) => ipcRenderer.invoke('atril:bots:add-routine', id, draft),
     turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
     runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
+    setIcon: (id, icon) => ipcRenderer.invoke('atril:bots:icon', id, icon),
+    profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
+    instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
+    instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
     open: () => ipcRenderer.invoke('atril:bots:open'),
     onChange: (cb) => {
       const h = (): void => cb()

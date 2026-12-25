@@ -47,9 +47,9 @@ it('a bot is talked to', async () => {
   await user.keyboard('{Meta>}{Enter}{/Meta}')
   expect(b.send).toHaveBeenLastCalledWith('ada', 'mira el CI')
   expect((await area.findByRole('alert')).textContent).toContain('OpenBot no responde.')
-  await user.click(area.getByRole('button', { name: /Otto/ }))
+  await user.click(screen.getByRole('button', { name: /^Otto/ }))
   expect([box().value, area.queryByRole('alert')]).toEqual(['', null])
-  await user.click(area.getByRole('button', { name: /Ada/ }))
+  await user.click(screen.getByRole('button', { name: /^Ada/ }))
   expect(box().value).toBe('mira el CI')
   let done!: (r: BotResult) => void
   b.send.mockImplementationOnce(() => new Promise((r) => (done = r)))
@@ -75,7 +75,7 @@ it('a bot is talked to', async () => {
   // What a bot writes is never a page.
   expect(document.querySelector('.bots img')).toBeNull()
   expect([...document.querySelectorAll('.bot-me .tag')].map((e) => e.textContent)).toEqual(['Una automatización', 'Su rutina'])
-  expect(area.getByRole('button', { name: /Ada/ }).textContent).toContain('Trabajando…')
+  expect(screen.getByRole('button', { name: /^Ada/ }).textContent).toContain('Trabajando…')
   await user.click(screen.getByRole('button', { name: 'Skills' }))
   expect(b.watch).toHaveBeenLastCalledWith(false)
 }, 30_000)
@@ -86,7 +86,7 @@ it('what a bot asks is answered', async () => {
   // The one that waits comes first, and the rail says it.
   await area.findByRole('region', { name: 'Otto te pregunta' })
   expect(screen.getByRole('button', { name: 'Bots: 1 te necesita' })).toBeTruthy()
-  expect(area.getByRole('button', { name: /Otto/ }).textContent).toContain('Te necesita')
+  expect(screen.getByRole('button', { name: /^Otto/ }).textContent).toContain('Te necesita')
   // Once on screen it stays: neither another that asks nor its own answer moves the person away.
   await set(ok(bot('Ada', { waits: [ask] }), bot('Otto')))
   expect(area.queryByRole('region', { name: 'Ada' })).toBeNull()

@@ -2,7 +2,7 @@ export interface FakeDelivery { id: string; agent: string; status: string; answe
 export interface Fake {
   seen: { method: string; url: string; body: Record<string, unknown> }[]
   pending: Map<string, { prompts: unknown[]; approvals: unknown[]; browserTakeovers: unknown[] }>
-  agents: { id: string; name: string; routines: { id: string; name: string; active: boolean; skip?: string }[] }[]
+  agents: { id: string; name: string; text?: string; routines: { id: string; name: string; active: boolean; skip?: string }[] }[]
   deliveries: Map<string, FakeDelivery>
   token: string
   port: number

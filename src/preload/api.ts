@@ -1,3 +1,4 @@
+import type { BotIcon } from './bot-icons'
 import type { Lang, LangChoice } from './i18n'
 export interface ToolReport {
   tool: string
@@ -218,9 +219,16 @@ export type BotWait =
   | { id: string; kind: 'ask'; questions: BotQuestion[]; inOpenBot?: false }
   | { id: string; kind: 'allow'; what: string; command?: string; cwd?: string; reason?: string; writes?: string; permissions?: string; inOpenBot?: false }
   | { id: string; kind: 'there'; inOpenBot: true }
+export interface BotProfile {
+  name: string
+  title?: string
+  description?: string
+}
 export interface Bot {
   id: string
   name: string
+  /** BT12: the one chosen in Atril. */
+  icon?: BotIcon
   waits: BotWait[]
   turns: BotTurn[]
 }
@@ -253,6 +261,13 @@ export interface BotsApi {
   addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
+  /** BT12: none takes it away. */
+  setIcon(botId: string, icon?: BotIcon): Promise<BotResult>
+  /** BT13: what is empty stays as OpenBot has it. */
+  profile(botId: string, to: BotProfile): Promise<BotResult>
+  instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
+  /** BT14: `expected` is the text that was read. */
+  instruct(botId: string, text: string, expected: string): Promise<BotResult>
   /** OpenBot itself, or its page when it is not there. */
   open(): Promise<BotResult>
   onChange(listener: () => void): () => void

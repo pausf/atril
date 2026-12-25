@@ -5,6 +5,7 @@ import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
+import { BOT_ICONS, type BotIcon } from '../preload/bot-icons'
 import { atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -13,6 +14,9 @@ const TIMEOUT_MS = 10_000
 const LOOK_MS = 5000
 const REST_MS = 60_000
 const MOST = 100_000
+const SHORT = 80
+const LONG = 2000
+const RULES = 32_000
 const ENDED: readonly string[] = ['completed', 'failed', 'interrupted', 'cancelled', 'lost']
 
 interface Turn extends BotTurn {
@@ -22,6 +26,7 @@ interface Stored {
   talks: Record<string, Turn[]>
   /** What waited and was already told. */
   told: string[]
+  icons: Record<string, BotIcon>
 }
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
@@ -97,14 +102,14 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       async (raw) => {
         try {
           const s = JSON.parse(raw) as Partial<Stored>
-          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : [] }
+          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : [], icons: obj(s.icons) as Stored['icons'] }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
-          return { talks: {}, told: [] }
+          return { talks: {}, told: [], icons: {} }
         }
       },
       (err: NodeJS.ErrnoException) => {
-        if (err.code === 'ENOENT') return { talks: {}, told: [] }
+        if (err.code === 'ENOENT') return { talks: {}, told: [], icons: {} }
         throw err
       }
     ).catch((err: unknown) => {
@@ -283,8 +288,8 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     get: async (): Promise<Bots> => {
       if (why === undefined && seen.length === 0) await lookOnce()
       if (why) return why
-      const { talks } = await read()
-      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
+      const { talks, icons } = await read()
+      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...(icons[b.id] && { icon: icons[b.id]! }), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
     },
     watch: (on: unknown): void => {
       watched = on === true
@@ -334,6 +339,44 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
         return err instanceof Away || err instanceof Refused ? said(err) : { error: t('I do not know whether it arrived: look at it in OpenBot.'), detail: (err as Error).message }
       }
     },
+    setIcon: async (botId: unknown, icon: unknown): Promise<BotResult> => {
+      const id = known(botId)
+      if (!id) return gone()
+      const one = BOT_ICONS.find((x) => x === icon)
+      await change((s) => {
+        if (one) s.icons[id] = one
+        else delete s.icons[id]
+      })
+      return { ok: true }
+    },
+    /** BT13: only what is written and is new. */
+    profile: async (botId: unknown, raw: unknown): Promise<BotResult> => {
+      const bot = seen.find((b) => b.id === botId)
+      if (!bot) return gone()
+      const d = obj(raw)
+      const [name, title, description] = ['name', 'title', 'description'].map((k) => str(d[k])?.trim() ?? '') as [string, string, string]
+      if (name === '' || name.length > SHORT || title.length > SHORT || description.length > LONG) return { error: t('The name cannot be empty nor pass {short} characters, the title {short} nor the description {long}.', { short: SHORT, long: LONG }) }
+      const body = { ...(name !== bot.name && { name }), ...(title && { title }), ...(description && { description }) }
+      if (Object.keys(body).length === 0) return { ok: true }
+      try {
+        await call(at(bot.id, 'profile'), body)
+      } catch (err) {
+        return said(err)
+      }
+      await lookAgain()
+      return { ok: true }
+    },
+    instructions: async (botId: unknown): Promise<{ text: string } | Extract<BotResult, { error: string }>> => {
+      const id = known(botId)
+      return id ? call(at(id, 'instructions')).then((r) => ({ text: str(obj(r)['text']) ?? '' }), said) : gone()
+    },
+    /** BT14: `expected` keeps it from going over a change made meanwhile. */
+    instruct: async (botId: unknown, text: unknown, expected: unknown): Promise<BotResult> => {
+      const id = known(botId)
+      if (!id) return gone()
+      if (typeof text !== 'string' || typeof expected !== 'string' || text.length > RULES) return { error: t('The instructions pass {n} characters.', { n: RULES }) }
+      return call(at(id, 'instructions'), { text, expected }).then(() => ({ ok: true as const }), said)
+    },
     start: (): void => {
       timer = setInterval(() => void tick().catch(() => undefined), 1000)
     },
@@ -358,6 +401,10 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
   ipc.handle('atril:bots:add-routine', (_e, id: unknown, draft: unknown) => b.addRoutine(id, draft as BotRoutineDraft))
   ipc.handle('atril:bots:turn-routine', (_e, id: unknown, routine: unknown, on: unknown) => b.turnRoutine(id, routine, on))
   ipc.handle('atril:bots:run-routine', (_e, id: unknown, routine: unknown, name: unknown) => b.runRoutine(id, routine, name))
+  ipc.handle('atril:bots:icon', (_e, id: unknown, icon: unknown) => b.setIcon(id, icon))
+  ipc.handle('atril:bots:profile', (_e, id: unknown, to: unknown) => b.profile(id, to))
+  ipc.handle('atril:bots:instructions', (_e, id: unknown) => b.instructions(id))
+  ipc.handle('atril:bots:instruct', (_e, id: unknown, text: unknown, expected: unknown) => b.instruct(id, text, expected))
   ipc.handle('atril:bots:open', () => open())
 }
 

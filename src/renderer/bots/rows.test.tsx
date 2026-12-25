@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Bot, Bots } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+
+beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} }))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  cleanup()
+})
+
+const bot = (name: string, more: Partial<Bot> = {}): Bot => ({ id: name.toLowerCase(), name, waits: [], turns: [], ...more })
+async function open(data: Bots, wide = true) {
+  mockSystemTheme(false, wide)
+  mockApi({ workspaces: [workspace('w1', 'shop')] })
+  const b = vi.mocked(window.atril.bots)
+  b.get.mockResolvedValue(data)
+  render(<App />)
+  await screen.findByRole('button', { name: 'Abrir proyecto' })
+  return {
+    user: userEvent.setup(),
+    set: async (d: Bots): Promise<void> => {
+      b.get.mockResolvedValue(d)
+      await act(async () => b.onChange.mock.calls.forEach(([cb]) => cb()))
+    }
+  }
+}
+const side = (): HTMLElement | null => document.querySelector('.side-bots')
+const row = (name: string): HTMLElement => within(side()!).getByRole('button', { name: new RegExp(`^${name}`) })
+
+it('the bots are in the sidebar', async () => {
+  const ada = bot('Ada', { icon: 'mr' })
+  const { user, set } = await open({ state: 'ok', bots: [ada, bot('Otto', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] }), bot('Vera', { turns: [{ id: 't', at: 0, by: 'me', text: 'x', state: 'running' }] })] })
+  await waitFor(() => expect(side()).not.toBeNull())
+  // Under what scrolls, over the foot.
+  expect([side()!.previousElementSibling!.className, side()!.nextElementSibling!.className]).toEqual(['side-scroll', 'side-foot'])
+  expect(within(side()!).getAllByRole('button').map((e) => e.textContent)).toEqual(['Ada', 'OOttoTe necesita', 'VVeraTrabajando…'])
+  expect([row('Ada').querySelector('svg') !== null, row('Otto').querySelector('svg')]).toEqual([true, null])
+  expect(within(side()!).getAllByRole('button').map((e) => e.getAttribute('aria-current'))).toEqual([null, null, null])
+  // From any screen, to that bot.
+  await user.click(row('Vera'))
+  await screen.findByRole('region', { name: 'Vera' })
+  expect(row('Vera').getAttribute('aria-current')).toBe('true')
+  await user.click(row('Ada'))
+  const talk = await screen.findByRole('region', { name: 'Ada' })
+  expect([row('Vera').getAttribute('aria-current'), row('Ada').getAttribute('aria-current')]).toEqual([null, 'true'])
+  // The sidebar is beside it: the screen does not say the list again, and says whose the conversation is.
+  expect(screen.queryByRole('navigation', { name: 'Tus bots' })).toBeNull()
+  expect(within(talk).getByRole('heading', { name: 'Ada' })).toBeTruthy()
+  expect(within(talk).getByRole('button', { name: 'Editar' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Skills' }))
+  expect(row('Ada').getAttribute('aria-current')).toBeNull()
+  for (const none of [{ state: 'off' as const }, { state: 'ok' as const, bots: [] }]) {
+    await set({ state: 'ok', bots: [ada] })
+    expect(side()).not.toBeNull()
+    await set(none)
+    expect(side()).toBeNull()
+  }
+})
+
+it('with no room for the sidebar the list is in the screen', async () => {
+  const { user } = await open({ state: 'ok', bots: [bot('Ada'), bot('Otto')] }, false)
+  await user.click(screen.getByRole('button', { name: /^Bots/ }))
+  const list = within(await screen.findByRole('navigation', { name: 'Tus bots' }))
+  await user.click(list.getByRole('button', { name: /Otto/ }))
+  expect(await screen.findByRole('region', { name: 'Otto' })).toBeTruthy()
+})
