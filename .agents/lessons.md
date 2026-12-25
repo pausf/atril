@@ -1833,3 +1833,13 @@ Check: src/main/skills/trash.test.ts «a copy changes the name in the header and
 Class: should-fix · rare · self-heals
 A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
 Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
+
+## 2026-12-25 · undo-to-here · 6→7
+Class: should-fix · always · sticks
+The file that moves the person's files was outside the mutation gate, which only looks at `src`, and what it promised about hooks, leftovers and undoing had no test. A script in `resources` that writes is mutated by hand before it lands.
+Check: src/main/checkpoint-git.test.ts «none of the repo's hooks runs, going or coming back»
+
+## 2026-12-25 · undo-to-here · 6→7
+Class: should-fix · rare · sticks
+Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
+Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»

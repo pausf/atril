@@ -89,6 +89,8 @@ files one by one (the code panel shows them).
   Proof: src/renderer/chat/goback.test.tsx a refusal is said where it was asked
 - **W1542** When the files of a work were moved by W1540, undoing included, and the person's next message fires `UserPromptSubmit`, the hook shall print `hookSpecificOutput` with `additionalContext` saying, in English, that the person moved the folder's files to another moment and that files must be read again before editing, once; no other event shall print it.
   Proof: src/main/checkpoint.test.ts the agent hears of it once with the next message
+- **W1566** When a program that main starts answers in several pieces, main shall join them by letters and not by bytes, so none arrives broken.
+  Proof: src/main/run.test.ts a letter cut between two pieces of a long answer arrives whole
 
 ## Approach
 
@@ -165,6 +167,10 @@ Cold work review, 24 Dec 2026: 13 of 13 proofs pass; nine findings, all fixed.
 8. nit · sometimes · sticks: a submodule was listed and never moved. Fixed: not listed.
 9. nit · rare · self-heals: with another move under way it blamed the agent. Fixed: its own words.
 
+Seen afterwards, on 25 Dec: the file that moves the files, `resources/checkpoint.mjs`, is outside the mutation gate. Mutated by
+hand it left 52 alive: nothing held that no temporary folder stays, that no hook of the repo runs, or that the first move can be
+undone when the files are those of a message. Each has its test now. And a letter cut between two pieces of git's answer arrived broken (W1566).
+
 ## Checklist
 
-- [ ] go back to a message's files, seen before and undone after · Closes: W1537–W1542
+- [ ] go back to a message's files, seen before and undone after · Closes: W1537–W1542, W1566
