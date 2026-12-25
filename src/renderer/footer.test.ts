@@ -60,12 +60,12 @@ describe('footer', () => {
       await screen.findByRole('meter', { name: 'Ahora' })
       return screen.getAllByRole('meter').map((m) => {
         const el = m.closest('.quota')!
-        return [m.getAttribute('aria-label'), m.getAttribute('aria-valuenow'), el.className, el.querySelector('b')!.textContent, el.querySelector('small')?.textContent, el.getAttribute('title')]
+        return [m.getAttribute('aria-label'), m.getAttribute('aria-valuenow'), el.className, el.querySelector('b')!.textContent, el.querySelector('small')?.textContent, el.getAttribute('title'), m.querySelector('i')!.style.width]
       })
     }
     expect(await strip(62, 29)).toEqual([
-      ['Ahora', '38', 'quota', 'Queda 38 %', 'se recarga hoy 17:20', 'se recarga hoy 17:20'],
-      ['Semana', '71', 'quota', 'Queda 71 %', 'se recarga el lunes 09:00', 'se recarga el lunes 09:00']
+      ['Ahora', '38', 'quota', 'Queda 38 %', 'se recarga hoy 17:20', 'se recarga hoy 17:20', '38%'],
+      ['Semana', '71', 'quota', 'Queda 71 %', 'se recarga el lunes 09:00', 'se recarga el lunes 09:00', '71%']
     ])
     const said = async (five: number, week: number) => (await strip(five, week)).map((x) => [x[1], x[2], x[3]])
     expect(await said(74, 75)).toEqual([['26', 'quota', 'Queda 26 %'], ['25', 'quota low', 'Solo queda 25 %']])
@@ -94,7 +94,14 @@ describe('footer', () => {
     await user.click(button)
     const card = screen.getByRole('dialog', { name: 'En qué se han ido los tokens' })
     expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(within(card).getByRole('button', { pressed: true }).textContent).toBe('Hoy')
+    expect(card.tabIndex).toBe(-1)
+    const span = within(within(card).getByRole('group', { name: 'Periodo' }))
+    const pressed = (): string[] => span.getAllByRole('button', { pressed: true }).map((b) => b.textContent!)
+    expect(pressed()).toEqual(['Hoy'])
+    expect(within(card).getAllByRole('heading').map((h) => h.textContent)).toEqual(['En qué se han ido los tokens', 'Por tarea'])
+    // Each part of the bar has the colour of its line, and its share.
+    expect([...card.querySelectorAll<HTMLElement>('.spend-kinds i')].map((i) => [i.className, i.style.flexGrow])).toEqual([['k0', '3300000'], ['k1', '720000'], ['k2', '180000']])
+    expect([...card.querySelectorAll('.spend-legend i')].map((i) => i.className)).toEqual(['k0', 'k1', 'k2'])
     expect(plain(card.querySelector('.spend-sum'))).toBe('4,2 M tokens11,40 $ si los pagaras sueltos; con tu plan ya están pagados')
     expect([...card.querySelectorAll('.spend-legend li')].map((li) => [li.querySelector('span')!.firstChild!.textContent, (li.querySelector('small')!.textContent ?? '').length > 20, plain(li.querySelector('b'))])).toEqual([
       ['Repasar la conversación', true, '3,3 M'],
@@ -102,13 +109,20 @@ describe('footer', () => {
       ['Escribir', true, '180 mil']
     ])
     const works = () => [...card.querySelectorAll('.spend-works li')].map((li) => [li.firstElementChild!.textContent, plain(li.querySelector('b')), li.querySelector<HTMLElement>('.spend-bar i')!.style.width])
-    expect(works()[0]).toEqual(['Login', '4,1 M', '100%'])
+    expect(works().map((w) => w.slice(0, 2))).toEqual([['Login', '4,1 M'], ['add-x', '100 mil']])
+    expect(works()[0]![2]).toBe('100%')
     expect(card.textContent).toContain('Solo las tareas de Atril')
 
     await user.click(within(card).getByRole('button', { name: '7 días' }))
     expect(plain(card.querySelector('.spend-sum'))).toBe('4,2 M tokenssin contar los modelos que no sé cuánto cuestan')
     expect(works().map((w) => w.slice(0, 2))).toEqual([['t7', '700 mil'], ['t6', '600 mil'], ['t5', '500 mil'], ['t4', '400 mil'], ['t3', '300 mil'], ['El resto', '300 mil']])
 
+    expect(pressed()).toEqual(['7 días'])
+    await user.click(span.getByRole('button', { name: 'Hoy' }))
+    expect(pressed()).toEqual(['Hoy'])
+
+    await user.keyboard('{Shift}')
+    expect(screen.queryByRole('dialog')).not.toBeNull()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(button)
@@ -156,6 +170,7 @@ describe('footer', () => {
 
   it('a work in the card opens it', async () => {
     const user = userEvent.setup()
+    const [on, off] = [vi.spyOn(document, 'addEventListener'), vi.spyOn(document, 'removeEventListener')]
     const { onOpen } = mount(quota, { today: { ...today, works: [...today.works, { id: 'gone0001', name: 'gone', tokens: 5 }] }, week })
     await user.click(await screen.findByRole('button', { name: /^Hoy/ }))
     const card = within(screen.getByRole('dialog'))
@@ -163,6 +178,13 @@ describe('footer', () => {
     await user.click(card.getByRole('button', { name: 'Login' }))
     expect(onOpen.mock.calls).toEqual([['aaaaaaa1']])
     expect(screen.queryByRole('dialog')).toBeNull()
+    // Nothing goes on listening to the window's clicks once it is gone.
+    const heard = (spy: typeof on | typeof off): unknown[] => spy.mock.calls.filter((c) => c[0] === 'mousedown').map((c) => c[1])
+    const listening = heard(on)
+    expect(listening).toHaveLength(1)
+    cleanup()
+    expect(heard(off)).toEqual(listening)
+    vi.restoreAllMocks()
   })
 
   it('nothing in the strip takes a name of the columns', async () => {
