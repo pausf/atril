@@ -1824,3 +1824,12 @@ Check: src/renderer/avisos/back.test.tsx «a long absence is summed up on coming
 Class: blocks · rare · sticks
 A recording that passed through Skills showed the real skills of the person recording, and one such video was already public. What gets published starts from empty folders by default, not from the ones of the computer that records.
 Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
+## 2026-12-25 · skills-room · 6→7
+Class: should-fix · rare · sticks
+A copy lost the line that closes its header when that line was indented: it read as one more line of the name above it. What a pattern rewrites ends before the mark that closes it, and the test writes the mark in every shape the reader takes.
+Check: src/main/skills/trash.test.ts «a copy changes the name in the header and not one byte more»
+
+## 2026-12-25 · skills-room · 6→7
+Class: should-fix · rare · self-heals
+A deletion and a copy that answered late closed or covered whatever detail was open by then. An answer acts on what asked for it: if that is no longer on screen it is told, and nothing else moves.
+Check: src/renderer/skills/room.test.tsx «a copy answered after its detail closed is told, not opened over another»
