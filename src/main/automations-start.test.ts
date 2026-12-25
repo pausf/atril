@@ -91,7 +91,7 @@ it('each automation reaches its check or its work', async () => {
   usage = { fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 12, resetsAt: null } }
   expect((await get()).week).toBe(12)
   // The folder is no repo here: what matters is that it was asked for, by its own branch.
-  expect(await go(2)).toMatchObject({ state: 'failed' })
+  expect(await go(2)).toMatchObject({ state: 'failed', lines: ['git no ha podido crear la carpeta del trabajo.'] })
   expect(calls.find((c) => c.includes('check-ref-format'))!.at(-1)).toMatch(new RegExp(`^auto/diaria-${new Date().getFullYear()}\\d{4}-\\d{6}$`))
   // Another of the same name in the same moment has a branch of its own.
   await call('save', { name: 'Diaria', kind: 'ask', repoId: 'shop', when: { every: 'hour' }, text: 'Otra' })

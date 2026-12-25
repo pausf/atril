@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`settings-menu` (S51): Settings in five sections
+`add-automations` (AU1): what Atril does alone
 
 ## Next
 

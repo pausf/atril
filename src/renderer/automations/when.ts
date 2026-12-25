@@ -32,14 +32,15 @@ export const about = (t: T, kind: AutomationDraft['kind']): string =>
 /** AU17: by what they are for; the free ones first. */
 export function templates(t: T): TemplateGroup[] {
   const ask = (name: string, about: string, when: When, text: string): Template => ({ name, kind: 'ask', when, text, about })
+  const free = (name: string, kind: 'repo' | 'stuck', when: When): Template => ({ name, kind, when, about: about(t, kind) })
   const weekdays = (at: number): When => ({ every: 'weekdays', at })
   const week = (day: number, at: number): When => ({ every: 'week', day, at })
   return [
     {
       title: t('Free'),
       items: [
-        { name: t('Repo health'), kind: 'repo', when: weekdays(9), about: about(t, 'repo') },
-        { name: t('Stuck works'), kind: 'stuck', when: { every: 'hour' }, about: about(t, 'stuck') }
+        free(t('Repo health'), 'repo', weekdays(9)),
+        free(t('Stuck works'), 'stuck', { every: 'hour' })
       ]
     },
     {

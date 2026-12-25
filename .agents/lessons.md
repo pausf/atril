@@ -2077,3 +2077,7 @@ Check: src/renderer/board/board.test.tsx «a merge asks the forge again and keep
 Class: nit · rare · self-heals
 A start that broke lost its «Try again» on the card. Two shapes for the same failure lose a field at the border: map it by hand.
 Check: src/renderer/board/board.test.tsx «a start that breaks can be tried again from its card»
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · self-heals
+The first mutation run came after everything else and left 380 survivors in one go, most of them on guards nobody needed. Run it as each box closes: a survivor on fresh code is a line to delete, on old code it is an afternoon.
+Check: scripts/mutate.mjs

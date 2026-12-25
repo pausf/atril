@@ -23,7 +23,7 @@ export interface Findings {
 type Audit = { file: string; cmd: string; args: string[]; count: (out: unknown) => number | undefined }
 
 /** A field of whatever came; undefined when there is none. */
-const field = (v: unknown, k: string): unknown => (v as Record<string, unknown> | null | undefined)?.[k]
+const field = (v: unknown, k: string): unknown => (Object(v) as Record<string, unknown>)[k]
 const serious = (out: unknown): number | undefined => {
   const v = field(field(out, 'metadata'), 'vulnerabilities')
   const high = field(v, 'high')
