@@ -59,6 +59,13 @@ function take(work: Work, text: string): void {
   }
 }
 
+/** W1522: what one whole transcript used, each message once. */
+export function spentTokens(text: string): number {
+  const work: Work = { offsets: new Map(), messages: new Map(), anonymous: 0 }
+  take(work, text)
+  return [...work.messages.values()].reduce((sum, { usage: u }) => sum + u.input + u.output + u.cacheWrite + u.cacheRead, 0)
+}
+
 /** At API prices; null when the model has none. */
 function usdOf(model: string, u: Usage): number | null {
   // A turn cut short leaves a `<synthetic>` message with nothing in it.

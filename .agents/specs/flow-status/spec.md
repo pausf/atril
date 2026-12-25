@@ -169,6 +169,10 @@ An accepted finding (review-work 1.4's `nit · rare · self-heals`, accepted wit
 
 - What a work promised, and what proved each part, can be read while its change is in progress and after it has landed.
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- A subagent opens in the right panel, not in a window over the conversation.
+
 ## Scope boundaries
 
 **In:** reading `.agents/changes/*/` in a workspace and deriving the stage.
@@ -360,6 +364,10 @@ In: `src/renderer/flow/findings.ts`, `ReviewFindings.tsx`, the `ff-accepted` sty
 
 **In:** `src/main/flow/review.ts` (new) and its test; `src/main/flow/report.ts` (`review`). **Out:** the card (workspaces).
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+In: what pressing a branch does. Out: the branches themselves (F27) and their peek (F41).
+
 ## Constraints
 
 - Libretto's layout and checklist rule exactly as `find-work` defines them: the checklist is
@@ -507,6 +515,10 @@ Colours only as tokens; texts through `t()`.
 ### Finished work to review (to-review, 24 dic 2026)
 
 - Git and files only; no copy of the document outside the repo.
+
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- F27's names, order and clock do not change.
 
 ## Prior decisions
 
@@ -1133,6 +1145,10 @@ Label «aceptado» («accepted»), class `ff-accepted` (assumed, 21 Dec); W1101 
 
 - A landed change is read from the commit that deleted its folder, on the branch's own line.
 
+### Who works for the agent (see-subagents, 25 dic 2026)
+
+- One reader of a subagent: the «Subagentes» tab (W1526). The terminal-like modal is retired.
+
 ## Task breakdown
 
 - Checklist reader with Libretto's rule.
@@ -1255,16 +1271,8 @@ Aterrizado**.
   Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
 ### Subagent detail (add-subagent-detail, 10 nov 2026)
 
-- **F28** When a subagent branch (F27) is pressed, the panel shall open a modal titled with its
-  description (or its type), showing its type and «trabajando · {d}», «terminado · {d}» or (while the workspace is stopped and it has no `endedAt`) «cortado», and its log
-  as monospace text: `> ` before the prompt, `⏺ ` before text and tool lines, `⎿ ` before the first
-  result line, «✻ Pensando…» for thinking, and «Sin registro de este subagente» when the log is empty; continuation
-  lines of a line carry no prefix; the panel shall ask for the log once when the modal opens and, while the subagent has no `endedAt` and the workspace is not stopped, again every
-  second, and once more when `endedAt` arrives, then stop; when the entry leaves the list the modal shall
-  close; Escape or «Cerrar» shall close it and return focus to the branch. The proof drives the polling with
-  fake timers.
-  Proof: src/renderer/flow/subagents.test.ts a subagent opens as a terminal
-  Proof: src/renderer/flow/subagents.test.ts a stopped work's subagents read cut off
+- **F28** When a subagent branch (F27) is pressed, the panel shall open the «Subagentes» tab on it (W1526, W1527), and no modal shall open.
+  Proof: src/renderer/flow/subagents.test.ts a branch opens the subagents' tab
 ### Panel without scroll (fit-flow-panel, 10 nov 2026)
 
 - **F29** While the selected workspace has a Libretto change, the Libretto panel shall show on top of either tab six segments for Entrada, Spec, Plan, Construir, Revisar and Aterrizar — done ones full, the current one filled closed/total of its checklist, pending ones empty — laid out as W523 says, with «{closed}/{total}» after the current name while building; Spec and Plan are buttons as F13 makes them; and while F25's total applies, its warning line at the top of the panel. The centre shall not show the steps.
@@ -1285,8 +1293,9 @@ Aterrizado**.
   Proof: src/renderer/flow/qa.test.ts the panel shows no qa section
 ### Cost per work (cost-per-work, 10 nov 2026)
 
-- **F34** The Libretto panel shall show no text with «$», «≈» or «tokens» for the selected workspace.
+- **F34** The Libretto panel shall show no text with «$», «≈» or «tokens» for the selected workspace outside the «Subagentes» tab, which says how many each subagent used (W1526) and never money.
   Proof: src/renderer/flow/cost.test.ts the panel shows no cost
+  Proof: src/renderer/chat/team.test.ts the tab tells one subagent whole
 ### Question card (ask-card, 10 nov 2026)
 
 - **F35** While the flow state's `others` is not empty, the panel shall show «{n} cambios más en este repo» (n its

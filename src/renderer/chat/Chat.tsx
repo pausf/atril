@@ -7,6 +7,8 @@ import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { useReports, type Pending } from '../qa/useReports'
 import { Named, Shots } from './Shots'
+import { TeamCard } from './Team'
+import { useSubagentView } from '../flow/Subagents'
 
 /** W1474: what the composer just sent, until the transcript has it. */
 export interface Sent {
@@ -119,7 +121,7 @@ export interface ChatQa extends Pending {
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLanded, onTerminal }: { id: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -283,11 +285,16 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
   // W1513: the run goes where it happened: after the last message said before its time.
   const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
   const tested = qa && report && report.entries.length > 0 ? report : null
-  let runAt: number | null = null
-  if (tested && messages) {
-    const i = messages.findLastIndex((m) => Date.parse(m.at) <= tested.at)
-    if (i >= 0 || before === null) runAt = i
+  /** After the last message said by then; null while that is further up, in a page not asked for. */
+  const placeOf = (ms: number): number | null => {
+    if (!messages) return null
+    const i = messages.findLastIndex((m) => Date.parse(m.at) <= ms)
+    return i >= 0 || before === null ? i : null
   }
+  const runAt = tested ? placeOf(tested.at) : null
+  // W1523: the hooks count whole seconds, so what was said within that one comes before.
+  const subs = useSubagentView(id, stopped)
+  const teamAt = subs && onSub ? placeOf(Math.min(...subs.entries.map((e) => e.startedAt)) * 1000 + 999) : null
   const run = qa && tested && (
     <QaRun key="run" id={id} report={tested} {...qa}>
       <span className="qa-sp" />
@@ -299,7 +306,11 @@ export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id:
 
   // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
   const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
-  if (runAt !== null) rows.splice(runAt + 1, 0, run)
+  const cards: [number, ReactNode][] = []
+  if (runAt !== null) cards.push([runAt, run])
+  if (teamAt !== null) cards.push([teamAt, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
+  // From the end, so one does not move the other's place; in the same place the subagents go first.
+  for (const [at, card] of cards.sort((a, b) => b[0] - a[0])) rows.splice(at + 1, 0, card)
 
   const [, tick] = useState(0)
   useEffect(() => {

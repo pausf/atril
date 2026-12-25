@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { CodeChange, FlowStage, ToJiraResult } from '../../preload/api'
 import { useT, type T } from '../ui'
 import { Code, type Pick } from '../code/Code'
@@ -11,16 +10,18 @@ import { Boxes } from './Boxes'
 import { fixLabel, Problem, rejection } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { ReviewFindings } from './ReviewFindings'
-import { Branches, type SubView } from './Branches'
-import { useSubagentView } from './Subagents'
+import { TeamTab } from '../chat/Team'
+import { Branches } from './Branches'
+import { useSubagentView, type SubView } from './Subagents'
 import { BUILDING, type BoxesState } from './useFlow'
 import { WARN_AT } from './warn'
 
-const tabsOf = (t: T) =>
+const tabsOf = (t: T, subs: boolean) =>
   [
     { id: 'libretto', label: 'Libretto', title: t('Libretto flow') },
     { id: 'activity', label: t('Activity'), title: t('Activity') },
-    { id: 'code', label: t('Code'), title: t('Code') }
+    { id: 'code', label: t('Code'), title: t('Code') },
+    ...(subs ? [{ id: 'subs', label: t('Subagents'), title: t('Subagents') } as const] : [])
   ] as const
 type TabId = ReturnType<typeof tabsOf>[number]['id']
 
@@ -40,6 +41,15 @@ interface PanelProps {
   /** W1043: bumped by the palette; each new value shows the Libretto tab and copies the report. */
   reportAsk?: number
   code?: CodeProps
+  /** W1527: each new `n` shows the «Subagents» tab on that one. */
+  subAsk: SubAsk
+  /** W1525: false while the panel is hidden. */
+  shown: boolean
+}
+
+export interface SubAsk {
+  n: number
+  id: string
 }
 
 /** W1502: each new `n` shows the «Code» tab, on a file if it names one; with `back`, it leaves it when it is the one in sight. */
@@ -94,10 +104,20 @@ function useAsked<A>(workspaceId: string | null, call: (id: string) => Promise<A
   return { busy, answer, ask }
 }
 
-export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE }: PanelProps) {
+export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, onBig, onOpenLibretto, reportAsk = 0, code = NO_CODE, subAsk, shown }: PanelProps) {
   const t = useT()
-  const TABS = tabsOf(t)
-  const [tab, setTab] = useState<TabId>('libretto')
+  const subs = useSubagentView(workspaceId, stopped)
+  const TABS = tabsOf(t, subs !== null)
+  const [chosen, setTab] = useState<TabId>('libretto')
+  const tab = chosen === 'subs' && !subs ? 'libretto' : chosen
+  useEffect(() => {
+    if (subs) return
+    if (chosen === 'subs') {
+      setTab('libretto')
+      // The one that had the focus is gone: it goes to the tab that took its place.
+      if (document.activeElement === document.body) tabs.current['libretto']!.focus()
+    }
+  }, [subs])
   // W1497: kept only while its tab and its work are.
   const [picked, setPicked] = useState<(Pick & { of: string | null }) | null>(null)
   const go = (id: TabId): void => {
@@ -107,7 +127,6 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
   const picks = useRef(0)
   const pick = (file: string, line?: number): void => setPicked({ of: workspaceId, n: ++picks.current, file, line })
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const { view: subs, modal } = useSubagentView(workspaceId, stopped)
   const report = useAsked<ReportAnswer>(workspaceId, (id) => window.atril.flow.report(id), (detail) => ({ error: t('I could not copy the report.'), detail }))
   const toJira = useAsked<ToJiraResult>(workspaceId, (id) => window.atril.flow.toJira(id), (detail) => ({ error: t('I could not publish the contract.'), detail, fix: 'retry' }))
   const seenAsk = useRef(reportAsk)
@@ -126,6 +145,20 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     if (code.ask.file) pick(code.ask.file, code.ask.line)
     tabs.current[next]?.focus()
   }, [code.ask])
+
+  const [sub, setSub] = useState<string>()
+  const [subFocus, setSubFocus] = useState<string | null>(null)
+  const openSub = (id: string): void => {
+    go('subs')
+    setSub(id)
+    setSubFocus(id)
+  }
+  const seenSub = useRef(subAsk.n)
+  useEffect(() => {
+    if (subAsk.n === seenSub.current) return
+    seenSub.current = subAsk.n
+    openSub(subAsk.id)
+  }, [subAsk])
 
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=activity photographs the Actividad tab.
   useEffect(() => {
@@ -171,18 +204,17 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
           <ActivityFeed workspaceId={workspaceId} />
         ) : tab === 'code' ? (
           workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} onSay={code.onSay} />
+        ) : tab === 'subs' && subs ? (
+          <TeamTab key={workspaceId} view={subs} on={shown} chosen={sub} onChoose={setSub} ask={subFocus} onAsked={() => setSubFocus(null)} />
         ) : (
-          <>
-            <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
-            {modal && createPortal(modal, document.body)}
-          </>
+          <LibrettoFlow flow={flow} workspaceId={workspaceId} jiraKey={jiraKey} stopped={stopped} boxes={boxes} subs={subs} onSub={openSub} onBig={onBig} onOpenLibretto={onOpenLibretto} report={report} toJira={toJira} />
         )}
       </div>
     </aside>
   )
 }
 
-function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
+function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onSub, onBig, onOpenLibretto, report, toJira }: Omit<PanelProps, 'subAsk' | 'shown' | 'workspaceId' | 'steps'> & { workspaceId: string | null; subs: SubView | null; onSub: (id: string) => void; report: Asked<ReportAnswer>; toJira: Asked<ToJiraResult> }) {
   const t = useT()
   const nav = useContext(NavigationContext)
   // F27: the branches hang from the current box, else from the «Cambio» line, else from a «Subagentes» line.
@@ -201,7 +233,7 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig,
     return (
       <>
         <div className="empty">{t('no Libretto: this work has no .agents folder')}</div>
-        {subs && <Branches view={subs} />}
+        {subs && <Branches view={subs} onOpen={onSub} />}
       </>
     )
   return (
@@ -256,8 +288,8 @@ function LibrettoFlow({ flow, workspaceId, jiraKey, stopped, boxes, subs, onBig,
         </p>
       )}
       {lone && <p className="fmeta crow">{t('Subagents')}</p>}
-      {subs && !hung && <Branches view={subs} />}
-      {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} />}
+      {subs && !hung && <Branches view={subs} onOpen={onSub} />}
+      {timeline && <Boxes workspaceId={workspaceId} boxes={boxes.boxes} tick={boxes.tick} onBig={onBig} subs={subs} onSub={onSub} />}
       {workspaceId && flow && BUILDING.includes(flow.stage) && <NewTests key={`tests:${workspaceId}`} workspaceId={workspaceId} tick={boxes.tick} />}
       {flow && flow.others.length > 0 && (
         <p className="fmeta crow">

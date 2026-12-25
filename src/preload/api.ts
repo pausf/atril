@@ -759,11 +759,24 @@ export interface SubagentLine {
   more?: number
 }
 
+/** W1522: one listed subagent, told whole from its transcript; empty fields when there is none to read. */
+export interface TeamMember {
+  id: string
+  ask: string
+  steps: ChatStep[]
+  /** The last thing it said: its answer, once it ended. */
+  said: string
+  tokens: number
+  model: string | null
+}
+
 export interface SubagentsApi {
   /** In file order (oldest first). */
   get(workspaceId: string): Promise<SubagentEntry[]>
   /** The subagent's transcript as lines, read in main from the path the hook stored; [] when there is none. */
   log(workspaceId: string, agentId: string): Promise<SubagentLine[]>
+  /** W1522: in the order of `get`. */
+  team(workspaceId: string): Promise<TeamMember[]>
   /** Returns the unsubscribe function. */
   onChange(cb: (workspaceId: string, entries: SubagentEntry[]) => void): () => void
 }

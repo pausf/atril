@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { BoxProof, FlowBox } from '../../preload/api'
 import { useT } from '../ui'
-import { Branches, type SubView } from './Branches'
+import { Branches } from './Branches'
+import type { SubView } from './Subagents'
 import { diffLines } from './DiffText'
 
 /** F38: pending boxes shown before «+{n} más». */
@@ -130,7 +131,7 @@ function Closes({ closes }: { closes: NonNullable<FlowBox['closes']> }) {
 }
 
 /** F38: the checklist as a timeline; each box brings the code that closed it, the current one the code being written. */
-export function Boxes({ workspaceId, boxes, tick, onBig, subs }: { workspaceId: string; boxes: FlowBox[]; tick: number; onBig: Big; subs: SubView | null }) {
+export function Boxes({ workspaceId, boxes, tick, onBig, subs, onSub }: { workspaceId: string; boxes: FlowBox[]; tick: number; onBig: Big; subs: SubView | null; onSub: (id: string) => void }) {
   const t = useT()
   const pending = boxes.filter((b) => b.state === 'pending')
   const hidden = pending.length - PENDING_SHOWN
@@ -156,7 +157,7 @@ export function Boxes({ workspaceId, boxes, tick, onBig, subs }: { workspaceId: 
                 <span className="sr-only"> {t('now')}</span>
               </span>
               {b.closes && <Closes key={b.index} closes={b.closes} />}
-              {subs && <Branches view={subs} />}
+              {subs && <Branches view={subs} onOpen={onSub} />}
               <BoxCode workspaceId={workspaceId} box={b} version={tick} onBig={onBig} />
             </li>
           )

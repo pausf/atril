@@ -1,19 +1,7 @@
 import { useRef, useState } from 'react'
-import type { SubagentEntry, SubagentLine } from '../../preload/api'
+import type { SubagentLine } from '../../preload/api'
 import { useT } from '../ui'
-import { duration } from './Subagents'
-
-export interface SubView {
-  workspaceId: string
-  entries: SubagentEntry[]
-  /** The panel's clock, in ms. */
-  now: number
-  /** F27: the work is stopped, so an unended entry was cut. */
-  cut: boolean
-  /** «trabajando · {d}» or «terminado · {d}». */
-  state: (e: SubagentEntry) => string
-  open: (id: string) => void
-}
+import { duration, type SubView } from './Subagents'
 
 /** F41: the last non-empty line of a log, or null; a thinking line reads as the caller's «Pensando…». */
 function lastLine(log: SubagentLine[]): string | 'thinking' | null {
@@ -26,7 +14,7 @@ function lastLine(log: SubagentLine[]): string | 'thinking' | null {
 }
 
 /** F27/F41: the subagents as branches of a box; on hover or focus the description gives way to the last thing each did. */
-export function Branches({ view }: { view: SubView }) {
+export function Branches({ view, onOpen }: { view: SubView; onOpen: (id: string) => void }) {
   const t = useT()
   const [peek, setPeek] = useState<{ id: string; text: string } | null>(null)
   const asked = useRef(0)
@@ -66,7 +54,7 @@ export function Branches({ view }: { view: SubView }) {
                 type="button"
                 className="sbr"
                 aria-label={`${title}${e.description ? `, ${e.type}` : ''}, ${view.state(e)}`}
-                onClick={() => view.open(e.id)}
+                onClick={() => onOpen(e.id)}
                 onMouseEnter={() => enter(e.id)}
                 onMouseLeave={leave}
                 onFocus={() => enter(e.id)}

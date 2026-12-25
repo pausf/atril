@@ -1,9 +1,10 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { SubagentEntry, SubagentLine } from '../preload/api'
+import type { SubagentEntry, SubagentLine, TeamMember } from '../preload/api'
 import { parseSubagentLog } from './subagent-log'
 import { atrilHome } from './paths'
+import { memberOf } from './team'
 import { readRecordsOrNone } from './workspaces'
 
 export const subagentsDir = (): string => join(atrilHome(), 'subagents')
@@ -108,6 +109,14 @@ export function createSubagents({ emit }: SubagentsOptions) {
       } catch {
         return []
       }
+    },
+    /** W1522: every listed subagent, told whole. */
+    // ponytail: rereads each transcript every time; read only what was added once one weighs several MB.
+    team: async (id: string): Promise<TeamMember[]> => {
+      const ws = (await readRecordsOrNone()).find((w) => w.id === id)
+      const entries = (ws && (await readSubagents(ws.session))) ?? []
+      // No path rejects too, as a file that is gone does.
+      return Promise.all(entries.map(async (e) => memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''))))
     },
     async start(): Promise<void> {
       await mkdir(subagentsDir(), { recursive: true })

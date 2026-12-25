@@ -162,80 +162,26 @@ describe('subagents', () => {
     expect(within(panel).queryByRole('button', { name: /^Subagentes/ })).toBeNull()
   })
 
-  it('a subagent opens as a terminal', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    vi.setSystemTime(NOW * 1000)
-    const entries: SubagentEntry[] = [
-      { id: 'a1', type: 'explorer', description: 'Leer el módulo de pagos', startedAt: NOW - 80 },
-      { id: 'a2', type: 'Plan', startedAt: NOW - 200, endedAt: NOW - 155 }
-    ]
-    const log: SubagentLine[] = [
-      { kind: 'prompt', text: 'Lee shop-web\nsegunda' },
-      { kind: 'thinking', text: '' },
-      { kind: 'text', text: 'Voy.\nSigo' },
-      { kind: 'tool', text: 'Read(/a.ts)' },
-      { kind: 'result', text: '1\n2\n3', more: 2 },
-      { kind: 'text', text: '<b>texto</b>' }
-    ]
-    const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, subagents: { aaaaaaa1: entries }, subagentLogs: { a1: log } })
-    const calls = vi.spyOn(window.atril.subagents, 'log')
-    const settle = async (ms = 0): Promise<void> => void (await act(() => vi.advanceTimersByTimeAsync(ms)))
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+  it('a work without Libretto lists them too', async () => {
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'sin-libretto', others: [] }, subagents: { aaaaaaa1: [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }] } })
+    render(createElement(App))
+    await userEvent.setup().click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
+    expect(within(await screen.findByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^explorer/ })).toBeTruthy()
+  })
+
+  it("a branch opens the subagents' tab", async () => {
+    const entries: SubagentEntry[] = [{ id: 'a1', type: 'explorer', description: 'Leer pagos', startedAt: NOW - 80 }, { id: 'a2', type: 'Plan', startedAt: NOW - 200, endedAt: NOW - 155 }]
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
+    const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-
-    const row = await screen.findByRole('button', { name: /Leer el módulo de pagos/ })
-    await user.click(row)
-    const dialog = await screen.findByRole('dialog', { name: 'Leer el módulo de pagos' })
-    // Out of the panel, which a narrow window hides with all it holds.
-    expect(dialog.closest('.col.right')).toBeNull()
-    await screen.findByText('Sigo')
-    expect(dialog.textContent).toContain('explorer')
-    expect(dialog.textContent).toContain('trabajando · 1 min 20 s')
-    const rows = (): string[] => Array.from(within(dialog).getByRole('log').children).map((r) => r.textContent ?? '')
-    // Prefixes on the first line only; continuation lines carry none; text, never markup.
-    expect(rows()).toEqual(['> Lee shop-web', 'segunda', '✻ Pensando…', '⏺ Voy.', 'Sigo', '⏺ Read(/a.ts)', '⎿ 1', '2', '3', '… +2 líneas', '⏺ <b>texto</b>'])
-    expect(dialog.querySelector('b')).toBeNull()
-    expect(document.activeElement).toBe(dialog)
-
-    // Live while it runs: once a second, once more when endedAt arrives, then never again.
-    // (the pointer entering and the focus on the row each asked once for F41, before the modal's own first call)
-    const base = calls.mock.calls.length
-    expect(calls).toHaveBeenLastCalledWith('aaaaaaa1', 'a1')
-    await settle(500)
-    expect(calls).toHaveBeenCalledTimes(base)
-    await settle(500)
-    expect(calls).toHaveBeenCalledTimes(base + 1)
-    await settle(1000)
-    expect(calls).toHaveBeenCalledTimes(base + 2)
-    act(() => api.pushSubagents('aaaaaaa1', [{ ...entries[0]!, endedAt: NOW + 2 }, entries[1]!]))
-    await settle()
-    expect(calls).toHaveBeenCalledTimes(base + 3)
-    expect(dialog.textContent).toContain('terminado · 1 min 22 s')
-    await settle(5000)
-    expect(calls).toHaveBeenCalledTimes(base + 3)
-
-    // Escape closes and gives the row its focus back.
-    await user.keyboard('{Escape}')
+    const list = await screen.findByRole('list', { name: 'Subagentes' })
+    await user.click(within(list).getByRole('button', { name: /^Plan/ }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Leer el módulo de pagos/ }))
-
-    // No log: says so; «Cerrar» closes and gives focus back.
-    const plan = screen.getByRole('button', { name: /^Plan/ })
-    await user.click(plan)
-    const empty = await screen.findByRole('dialog', { name: 'Plan' })
-    await within(empty).findByText('Sin registro de este subagente')
-    expect(empty.textContent).toContain('terminado · 45 s')
-    await user.click(within(empty).getByRole('button', { name: 'Cerrar' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(plan)
-
-    // The entry leaving the list closes the modal.
-    await user.click(screen.getByRole('button', { name: /Leer el módulo de pagos/ }))
-    await screen.findByRole('dialog')
-    act(() => api.pushSubagents('aaaaaaa1', [entries[1]!]))
-    await settle()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Subagentes' }).getAttribute('aria-selected')).toBe('true')
+    const picked = within(screen.getByRole('group', { name: 'Elegir un subagente' })).getByRole('button', { name: 'Plan, ha terminado' })
+    expect(picked.getAttribute('aria-pressed')).toBe('true')
+    expect(document.activeElement).toBe(picked)
   })
 
   it("a stopped work's subagents read cut off", async () => {
@@ -246,7 +192,6 @@ describe('subagents', () => {
       { id: 'a2', type: 'Plan', description: 'Planear', startedAt: NOW - 80 }
     ]
     mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'stopped' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
-    const calls = vi.spyOn(window.atril.subagents, 'log')
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -262,13 +207,5 @@ describe('subagents', () => {
     // No clock moves.
     await act(() => vi.advanceTimersByTimeAsync(5000))
     expect(names()[0]).toBe('Planear, Plan, cortado')
-
-    // Its modal says «cortado» and asks for the log once, not every second.
-    await user.click(within(list).getByRole('button', { name: /^Planear/ }))
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog.textContent).toContain('Plan · cortado')
-    const asked = calls.mock.calls.length
-    await act(() => vi.advanceTimersByTimeAsync(3000))
-    expect(calls.mock.calls.length).toBe(asked)
   })
 })
