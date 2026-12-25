@@ -99,7 +99,10 @@ describe('pictures in the conversation', () => {
     act(() => (document.activeElement as HTMLElement).blur())
     await act(async () => api.pushChat('aaaaaaa1', { messages: [did(['1:0:0', '1:0:1'])] }))
     expect([names(), document.activeElement]).toEqual([['Captura 1 de 1'], document.body])
-    // Alone, it has nowhere to go; not drawn yet, its large view waits for it.
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [{ ...did(['1:0:1']), id: '3' }] }))
+    expect([names(), document.activeElement]).toEqual([['Captura 1 de 1', 'Captura 1 de 1'], document.body])
+    await act(async () => api.pushChat('aaaaaaa1', { messages: [{ id: '3', at, kind: 'person', text: 'ya' }] }))
+    // Not drawn yet, its large view waits for it.
     let release: (src: string | null) => void = () => undefined
     vi.mocked(api.chat.shot).mockImplementation(() => new Promise((r) => (release = r)))
     await act(async () => api.pushChat('aaaaaaa1', { messages: [did(['1:0:1', '1:0:2'])] }))
@@ -165,6 +168,7 @@ describe('pictures in the conversation', () => {
     expect(shown()).toEqual(['Captura 2 de 3', src(1)])
     await user.keyboard('{ArrowRight}')
     expect(shown()).toEqual(['Captura 3 de 3', src(2)])
+    expect(off(within(dialog()!).getByRole('button', { name: 'Siguiente' }))).toBe(true)
     await user.keyboard('{ArrowRight}')
     expect(shown()).toEqual(['Captura 3 de 3', src(2)])
     await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
@@ -207,6 +211,8 @@ describe('pictures in the conversation', () => {
     expect(rooms()).toEqual([false, false])
     await near()
     expect(rooms()).toEqual([false, true])
+    // Told once that it is near, it does not ask again.
+    await near()
     expect(vi.mocked(api.chat.media).mock.calls.map((c) => c[1])).toEqual(expect.arrayContaining(['fotos/a.png', 'b.JPG', 'v.mp4', 'g.mov', 'no-esta.png', 'tampoco.png']))
     expect(api.chat.media).toHaveBeenCalledTimes(6)
     expect(names()).toEqual(['fotos/a.png', 'b.JPG'])
@@ -228,6 +234,9 @@ describe('pictures in the conversation', () => {
     expect(mediaNames(Array.from({ length: 30 }, (_, i) => `\`${i}.png\``).join(' '))).toHaveLength(8)
     // What cannot be drawn leaves, and so does the room for it.
     await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(thumbs()[1]!)
+    fireEvent.error(thumbs()[1]!.querySelector('img')!)
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => document.querySelectorAll('.shots img, .shots video').forEach((el) => fireEvent.error(el)))
     expect(document.querySelectorAll('.shots img, .shots video')).toHaveLength(0)
