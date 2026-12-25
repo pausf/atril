@@ -1776,3 +1776,7 @@ Class: should-fix · rare · sticks
 
 Two things that must not overlap were each checked before a wait and done after it. Say it first, then check: one of the two always sees the other.
 Check: src/main/checkpoint.test.ts «while the files move nobody speaks to the agent, and while someone does they do not move»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»
