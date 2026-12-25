@@ -173,7 +173,8 @@ describe('agent card', () => {
       if (!el?.textContent?.includes('¿Cómo seguimos?')) throw new Error('no strip card')
       return el
     })
-    expect(within(strip).getByRole('button', { name: 'Otra…' })).toBeTruthy()
+    // W644: the message box is right under it.
+    expect(within(strip).queryByRole('button', { name: 'Otra…' })).toBeNull()
     strip.focus()
     await user.keyboard('2')
     expect(api.statusApi.answer).toHaveBeenLastCalledWith('aaaaaaa2', { option: 1, question: 0 })
@@ -369,7 +370,7 @@ describe('agent card', () => {
     composer.id = 'composer-w1'
     document.body.append(composer)
     wait = { kind: 'turn-end', text: 'Claude dice: He terminado la casilla 2.', questions: [], next: 0, idle: false }
-    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, focusComposer: true }))
+    render(createElement(AgentCard, { workspaceId: 'w1', activityAt: 1, onAsks: () => undefined }))
     expect(await screen.findByText('Ha terminado: He terminado la casilla 2.')).toBeTruthy()
     // The composer takes the focus, so the person can write at once.
     await waitFor(() => expect(document.activeElement).toBe(composer))
