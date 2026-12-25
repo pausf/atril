@@ -45,13 +45,13 @@ async function place(temp: string, path: string): Promise<void> {
   await rm(temp)
 }
 
-/** K50: the header's `name:` becomes `name`; every other byte stays. */
+/** K50: the header's `name:` becomes `name`; every other byte stays. The closing line is left out: indented, it would read as more of the name. */
 const renamed = (text: string, name: string): string =>
-  text.replace(/^[^\S\r\n]*---[^\S\r\n]*\r?\n[\s\S]*?\n[^\S\r\n]*---/, (head) => head.replace(/^name:[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*/m, `name: ${name}`))
+  text.replace(/^[^\S\r\n]*---[^\S\r\n]*\r?\n[\s\S]*?(?=\n[^\S\r\n]*---)/, (head) => head.replace(/^name:[^\r\n]*(?:\r?\n[ \t][^\r\n]*)*/m, `name: ${name}`))
 
 /** K48/K50: deleting to the Mac's Trash with a copy to come back from, and copies of any item. */
 export function createBin({ trash, repos, libretto }: { trash: (path: string) => Promise<void>; repos: () => Promise<RepoList>; libretto: string }) {
-  let last: { undo: string; path: string; repoId?: string } | null = null
+  let last: { undo: string; path: string; repoId: string | undefined } | null = null
   let queue: Promise<unknown> = Promise.resolve()
   // One at a time: two deletes at once would each drop the other's copy.
   const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
@@ -61,7 +61,7 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
   }
   const empty = async (): Promise<void> => {
     last = null
-    await rm(kept(), { recursive: true, force: true }).catch(() => undefined)
+    await rm(kept(), { recursive: true }).catch(() => undefined)
   }
 
   /** The copy to come back from, or undefined when it is too big or cannot be made. */
@@ -92,7 +92,7 @@ export function createBin({ trash, repos, libretto }: { trash: (path: string) =>
           await empty()
           throw e
         }
-        if (undo) last = { undo, path, ...(ref.repoId !== undefined && { repoId: ref.repoId }) }
+        if (undo) last = { undo, path, repoId: ref.repoId }
         return { list: await listSkills(ref.repoId, repos, libretto), ...(undo && { undo }) }
       }),
 
