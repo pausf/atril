@@ -143,6 +143,8 @@ const api: AtrilApi = {
   },
   chat: {
     follow: (id) => ipcRenderer.send('atril:chat:follow', id),
+    shot: (id, ref) => ipcRenderer.invoke('atril:chat:shot', id, ref),
+    media: (id, path) => ipcRenderer.invoke('atril:chat:media', id, path),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
     onNews: (cb) => {

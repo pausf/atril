@@ -1585,6 +1585,16 @@ Check: src/main/code.test.ts «one file is read whole with its changes»
 Class: should-fix · always · sticks
 «See it large» changed nothing: an id in `:has()` outweighs every class after it. Styles select by class or attribute, never by id.
 Check: src/renderer/code.test.ts «the code can be seen large and gives the chat back»
+
+## 2026-12-24 · chat-media · 6→7
+Class: should-fix · always · sticks
+«Captura 3 de 6» opened «1 de 4»: the dialog walked what was loaded and the strip counted what there was, and the proof had three captures where the strip folds at four. A test of anything that folds or pages goes past the fold.
+Check: src/renderer/media.test.ts «the large view goes through the captures not drawn yet»
+
+## 2026-12-24 · chat-media · 5→6
+Class: blocks · sometimes · sticks
+A limit taken for one kind of line (4 MB) would have hidden real messages with a picture (6.2 MB seen among 6,784). A limit on data from outside is set by measuring real data, sizes only.
+Check: src/main/media.test.ts «a picture is read again from its place»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
@@ -1618,3 +1628,7 @@ Check: test/wait.test.ts «until says what it last saw»
 Class: should-fix · rare · self-heals
 A test waited for a state file to be there, and it is there from birth as idle: under load it read that one. A wait names the value it wants, not that there is one.
 Check: src/main/activity.test.ts «stop quotes the last thing claude said»
+## 2026-12-25 · chat-media · 6→7
+Class: should-fix · always · self-heals
+A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
+Check: src/main/media.test.ts «pictures do not leave a page short»

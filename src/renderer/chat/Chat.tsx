@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { Markdown, pace } from './Markdown'
+import { Named, Shots } from './Shots'
 
 /** W1474: what the composer just sent, until the transcript has it. */
 export interface Sent {
@@ -37,7 +38,7 @@ export function didLabel(t: T, steps: ChatStep[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1)
 }
 
-const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
+const Message = memo(function Message({ of, m, live }: { of: string; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -47,17 +48,25 @@ const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arrivin
     if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
   }, [live, m])
   if (m.kind === 'cut') return <p className="ch-cut">{t('The conversation was summarised here')}</p>
-  if (m.kind === 'agent') return <Markdown text={m.text} live={live} />
+  if (m.kind === 'agent')
+    return (
+      <>
+        <Markdown text={m.text} live={live} />
+        <Named workspaceId={of} text={m.text} />
+      </>
+    )
   if (m.kind === 'person')
     return (
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
         {m.text}
+        {m.shots && <Shots workspaceId={of} refs={m.shots} />}
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
   const open = chosen ?? live
   return (
+    <>
     <details className={live ? 'ch-did live' : 'ch-did'} open={open}>
       <summary
         onClick={(e) => {
@@ -77,6 +86,8 @@ const Message = memo(function Message({ m, live }: { m: ChatMessage; /** Arrivin
         ))}
       </ul>
     </details>
+    {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+    </>
   )
 })
 
@@ -231,6 +242,8 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
       if (atEnd.current) el.scrollTop = el.scrollHeight
     })
     ro.observe(el)
+    // A picture that comes, or that turns out not to exist, moves what is under it.
+    ro.observe(el.firstElementChild!)
     return () => ro.disconnect()
   }, [])
 
@@ -297,7 +310,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {messages?.map((m) => <Message key={m.id} m={m} live={m.id === openDid || arriving.has(m.id)} />)}
+              {messages?.map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}

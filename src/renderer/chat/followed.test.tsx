@@ -99,16 +99,16 @@ describe('a followed conversation', () => {
   })
 
   it('a box that changes size stays at its end', async () => {
-    const seen: { cb: () => void; el?: Element; off: boolean }[] = []
+    const seen: { cb: () => void; els: Element[]; off: boolean }[] = []
     vi.stubGlobal(
       'ResizeObserver',
       class {
         me: (typeof seen)[number]
         constructor(cb: () => void) {
-          seen.push((this.me = { cb, off: false }))
+          seen.push((this.me = { cb, els: [], off: false }))
         }
         observe(el: Element): void {
-          this.me.el = el
+          this.me.els.push(el)
         }
         disconnect(): void {
           this.me.off = true
@@ -117,7 +117,9 @@ describe('a followed conversation', () => {
     )
     const { unmount } = await chat(page(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => agent(id))))
     layout()
-    const mine = seen.find((s) => s.el === box())!
+    const mine = seen.find((s) => s.els.includes(box()))!
+    // What is inside grows as well, when a picture comes.
+    expect(mine.els).toContain(box().querySelector('.ch-in'))
     box().scrollTop = 0
     mine.cb()
     expect(box().scrollTop).toBe(200)

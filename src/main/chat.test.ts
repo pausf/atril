@@ -63,7 +63,7 @@ describe('chat', () => {
     write(said('at the start'), ...Array.from({ length: 6 }, () => noise))
     expect(await read()).toEqual(['person at the start'])
     // One line longer than what is held is skipped, and what is before it still reads.
-    write(said('before'), L({ type: 'progress', data: 'x'.repeat(5 * 1024 * 1024) }), text('after'))
+    write(said('before'), L({ type: 'progress', data: 'x'.repeat(17 * 1024 * 1024) }), text('after'))
     const cut = ok(await chatPage('w1'))
     expect([cut.messages.map(brief), cut.more, await read(cut.cursor)]).toEqual([['agent after'], true, ['person before']])
     // Accents cut by a block's edge.
@@ -120,7 +120,7 @@ describe('chat', () => {
       said('while busy'),
       queued('from a peer', { origin: { kind: 'peer' } }),
       queued('meta', { isMeta: true }),
-      queued([{ type: 'text', text: 'not text' }]),
+      queued([{ type: 'text', text: 'in a block' }]),
       queued('a bash', { type: 'other' }),
       agent({ type: 'text', text: 'done' }),
       text('unfinished').trimEnd()
@@ -136,6 +136,7 @@ describe('chat', () => {
       'did Glob(z)',
       'person while busy',
       'person while busy',
+      'person in a block',
       'agent done'
     ])
     const { messages } = ok(await chatPage('w1'))
@@ -193,8 +194,8 @@ describe('chat', () => {
     // A short page ends where 4 MB do, not at the first block.
     write(text('old'), text('older'), ...mb(5), text('a'), noise(300), text('b'), text('c'))
     expect((await pages())[0]).toEqual(['agent b', 'agent c'])
-    // A line past the 4 MB is skipped whole.
-    write(said('before'), text('y'.repeat(5 * 1024 * 1024)), text('after'))
+    // A line past the 16 MB is skipped whole.
+    write(said('before'), text('y'.repeat(17 * 1024 * 1024)), text('after'))
     expect((await pages()).flat().sort()).toEqual(['agent after', 'person before'])
     // A stretch of tools longer than that is cut, not read to its start.
     write(...Array.from({ length: 9 }, (_, i) => agent(use(`${i}`, 'Read', { file_path: `${i}` })) + noise(1024)))

@@ -98,3 +98,35 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/App.tsx | ObjectLiteral | {} — the count of asks before the first one, which only has to be another number; an equivalent mutant
 - src/renderer/App.tsx | ArithmeticOperator | was.n - 1 — the same count going down; an equivalent mutant
 - src/renderer/App.tsx | ConditionalExpression | true — a line of code is only on screen with a work chosen; the check is for the types; an equivalent mutant
+- src/main/media.ts | ConditionalExpression | false — checks another line also makes: an offset past the end reads nothing and gives null; `block[0]` and the empty line are killed by hand-made files; a missing part, name or work, a folder or a pipe all end in the same null from the `catch`; equivalent mutants
+- src/main/media.ts | EqualityOperator | from > size — an offset right at the end reads nothing, the same null; an equivalent mutant
+- src/main/media.ts | ConditionalExpression | true — at the end of the file a block of no bytes stops it with the same null; and a name that is no text is refused by `isAbsolute`, in the `try`; equivalent mutants
+- src/main/media.ts | EqualityOperator | at <= size — one more block, of no bytes, and the same null; an equivalent mutant
+- src/main/media.ts | ArithmeticOperator | at + start — the length a line may have, counted from another place: it only cuts a line of 16 MB sooner, far into a file of that size
+- src/main/media.ts | ArithmeticOperator | size + at — a longer buffer with zeros after the file's end, where no line end is looked for; an equivalent mutant
+- src/main/media.ts | BlockStatement | {} — closing the file: a handle left open shows in no answer; Node closes it when it is collected, with a warning
+- src/main/media.ts | ArrayDeclaration | ["Stryker was here"] — the parts of a reference that is none: the first is not read, the rest are missing all the same; an equivalent mutant
+- src/main/media.ts | StringLiteral | "" — `'' in it` is false as `'missing' in it` is for a file found, and one not found has no file to open; an equivalent mutant
+- src/main/chat.ts | MethodExpression | p.data — the mark of a picture made longer; it only has to differ when the picture does; an equivalent mutant
+- src/main/chat.ts | StringLiteral | "Stryker was here!" — the same words after every text with no pictures: two equal ones stay equal; an equivalent mutant
+- src/main/chat.ts | ArithmeticOperator | n + n2 — the pictures of one line are already in order when they are sorted; an equivalent mutant
+- src/main/chat.ts | ConditionalExpression | false — the two guards against a line over 16 MB: each covers for the other, and the first only saves memory; equivalent mutants alone
+- src/main/chat.ts | EqualityOperator | whole.length >= LONGEST — one byte on the limit of a line's length
+- src/main/chat.ts | EqualityOperator | text.length >= LONGEST — one byte on the limit of a line's length
+- src/main/chat.ts | ConditionalExpression | true — an entry with no parts draws nothing; keeping it only costs memory; an equivalent mutant
+- src/main/chat.ts | EqualityOperator | far < PICTURED — one byte on the limit of a page
+- src/main/chat.ts | EqualityOperator | far - pictures < HELD — one byte on the limit of a page
+- src/main/transcript.ts | ArrayDeclaration | ["Stryker was here"] — a text read as a block has no type, so it says nothing, as no block does; an equivalent mutant
+- src/main/transcript.ts | ConditionalExpression | false — a kind that is no text does not pass the pattern on the same line; an equivalent mutant
+- src/main/transcript.ts | ConditionalExpression | true — a `tool` that is there and undefined reads the same as none; an equivalent mutant
+- src/main/transcript.ts | StringLiteral | "Stryker was here!" — no line of it ends in `.jsonl`, the same as an empty list; an equivalent mutant
+- src/renderer/chat/Shots.tsx | Regex | /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(^ {0,3}\1[`~]*\s*$|(?![\s\S]))/gm — the end of the text is the end of a line too; an equivalent mutant
+- src/renderer/chat/Shots.tsx | Regex | /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(^ {0,3}\1[`~]*\s*$|$(?![\s\s]))/gm — where a line ends comes a line break, a blank, or the end of the text; an equivalent mutant
+- src/renderer/chat/Shots.tsx | StringLiteral | "Stryker was here!" — what a block of code leaves in its place names no file; an equivalent mutant
+- src/renderer/chat/Shots.tsx | ArrayDeclaration | [] — a thumb is keyed by its picture and a stretch by its message, so what these read never changes in one; equivalent mutants
+- src/renderer/chat/Shots.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list of what is read, the same as an empty one; an equivalent mutant
+- src/renderer/chat/Shots.tsx | ConditionalExpression | true — the focus is only on the page itself when the large view closes, not when it opens or moves; and nothing is at `null` in the lists the large view is looked for in; equivalent mutants
+- src/renderer/chat/Shots.tsx | OptionalChaining | strip.current?.querySelector<HTMLElement>('.shot').focus — a stretch with a large view open has at least that capture; the check is for the types
+- src/renderer/chat/Shots.tsx | OptionalChaining | strip.current.querySelector — the strip is mounted when its effects run; the check is for the types
+- src/renderer/chat/Shots.tsx | OptionalChaining | strip.current?.querySelector('button').focus — pressing «N more» leaves captures, so there is a button; the check is for the types
+- src/renderer/chat/Shots.tsx | ArrowFunction | () => undefined — a file that could not be asked for shows nothing as `undefined` or as `null`; an equivalent mutant

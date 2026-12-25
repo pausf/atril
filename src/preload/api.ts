@@ -1256,9 +1256,9 @@ export interface ChatStep {
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 export type ChatMessage = { id: string; at: string } & (
-  | { kind: 'person'; text: string; asked?: string }
+  | { kind: 'person'; text: string; asked?: string; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
   | { kind: 'agent'; text: string }
-  | { kind: 'did'; steps: ChatStep[] }
+  | { kind: 'did'; steps: ChatStep[]; shots?: string[] }
   | { kind: 'cut' }
 )
 /** `cursor` is given back as is to ask for what is before. */
@@ -1266,11 +1266,18 @@ export type ChatPage = { messages: ChatMessage[]; more: boolean; cursor: string 
 /** W1466: a whole last page in place of what there was, or messages to add, or to replace by id. */
 export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
 
+/** W1506: a picture or a video as a `data:` address; `big` is over 25 MB. */
+export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
+
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
   /** The page before `cursor`. */
   page(workspaceId: string, cursor: string): Promise<ChatPage>
+  /** W1505: a picture of the conversation, by its reference. */
+  shot(workspaceId: string, ref: string): Promise<string | null>
+  /** W1506: a file a message names, from inside the work's folder. */
+  media(workspaceId: string, path: string): Promise<WorkMedia | null>
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
