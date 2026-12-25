@@ -745,6 +745,15 @@ One rule says when a split is complete, and the window and main both read it.
 - What the agent says while the person watches arrives with life; what was already said is still.
 - Nobody waits for an effect: it is short, it can be skipped, and with «reduce motion» there is none.
 
+### The code of a work (see-code, 25 dic 2026)
+
+- The person sees what the agent has changed, line by line, without leaving the conversation, and it follows the agent.
+- From a line they ask for something about it; from a name in the chat they reach its code.
+
+### Pictures and videos in the chat (chat-media, 25 dic 2026)
+
+- What the agent sees and what it records is seen in the conversation, without opening Finder.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1584,6 +1593,16 @@ Out: new themes, the effort bar, the spend strip, the QA list, the skills room a
 In: the messages of the chat (W1467) that arrive as news while it is on screen, and the «working» line under them.
 Out: sound; the lines of a change; tests turning green; the terminal; the typing pace of the model (the transcript brings whole messages).
 
+### The code of a work (see-code, 25 dic 2026)
+
+In: the tab, its files, changes or whole file, large, the line's «+», the names in the chat that open it, ⌘E.
+Out: editing; choosing the editor; comparing two commits; colouring by language; F39's code of one part.
+
+### Pictures and videos in the chat (chat-media, 25 dic 2026)
+
+In: the captures under a message, the large view, video with its own controls.
+Out: a live browser; before and after side by side; attaching images to a message; SVG, which is a document and not a picture; files from the web.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2218,6 +2237,17 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 
 - Effects only in `styles.css`, on opacity, filter and transform; no library, no timers per word.
 - Colours only as tokens. The text keeps its place in the layout from the first frame: nothing moves under the reader.
+
+### The code of a work (see-code, 25 dic 2026)
+
+- Read only. Main reads git and one file; the window sends a work's id and a path, both checked in main.
+- 1 MB per file, as F23. No Claude call.
+
+### Pictures and videos in the chat (chat-media, 25 dic 2026)
+
+- A conversation's page stays light: a message carries references, never the picture.
+- The transcript and the names in it are untrusted. The window's policy lets in `data:` only.
+- 25 MB per file of the work, 16 MB per line of the transcript (the longest seen on a real Mac, 2026-12-24, among 6,784 with a picture: 6.2 MB). No Claude call.
 
 ## Prior decisions
 
@@ -5569,6 +5599,47 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: how long may an effect hold the text back? → A: 2 seconds for a whole message, however long (assumed)
 - Q: a switch in Settings? → A: no, the Mac's «reduce motion» is that switch (assumed)
 
+### The code of a work (see-code, 25 dic 2026)
+
+- One reading gives both views: the diff with its whole context; «Changes» is that with the unchanged stretches folded.
+- A path from the window or the conversation is untrusted: main opens it only if git lists it in that work's folder.
+- `src/renderer/code/**` is this capability's, not flow-status's: it is the work's code, not a step's.
+- The file followed is the changed one written last; choosing another stops the following until the tab is opened again.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a screen of its own in the rail | it takes the person away from the conversation the code belongs to |
+| two git calls, a diff and the file | they can disagree while the agent writes |
+| an editor component | a dependency of megabytes to show text nobody edits |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: where? → A: a «Code» tab in the right panel, which widens and leaves the chat beside it, as in the sketch he saw (assumed)
+- Q: does it replace the enlarged code of a part (F39)? → A: no: that one shows one part's own range, this one the whole work (assumed; if wrong, «Enlarge» opens this tab and F39–F40 go)
+- Q: which files can be opened? → A: those git tracks or would track in the work's folder; one git ignores, like a `.env`, is never read (assumed)
+- Q: which editor? → A: the Mac's default for text, `open -t`, which never runs what it opens (assumed)
+
+### Pictures and videos in the chat (chat-media, 25 dic 2026)
+
+- A picture of the transcript is asked for by its place in the file; main reads that one line again, so nothing is kept in memory.
+- What a file is, its first bytes say, not its name.
+- A file named in a message is read only when its real path is inside the work's real folder.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| sending the picture with the message | sixty messages of captures are tens of megabytes on each change of work |
+| a protocol of its own for the files | one more door to guard; at 25 MB `data:` is enough |
+| any path the agent names | a message could show a private picture from anywhere on the Mac |
+
+#### Decision log, answers as given (2026-12-25)
+- Q: which images? → A: those pasted by the person, those a tool gave the agent (a browser's captures, an image it read), and the image and video files its messages name inside the work's folder (assumed)
+- Q: where? → A: under the message or the stretch of tools they belong to, as small captures that open large, as in the sketch he saw (assumed)
+- Q: a live browser inside the chat? → A: not here: `point-and-ask` brings the page of the work; here its captures (assumed; if wrong, that change goes first)
+- Q: a file outside the work's folder? → A: never read, whatever the message says (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6697,9 +6768,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/tutorial.test.ts first launch runs the tutorial over every element
 ### Responsive work layout (responsive-work-layout, 8 dic 2026)
 
-- **W520** While the Libretto panel is shown at 1240 px or more, the Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the panel is never narrower than 330 px, grows with the window and stops at 560 px.
+- **W520** While the Libretto panel is shown at 1240 px or more, the Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the panel is never narrower than 330 px, grows with the window and stops at 560 px, except while its «Code» tab is chosen (W1498).
   Proof: src/renderer/layout.test.ts the right panel grows with the window from a floor of 330 px
-- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 48 px below `.body`'s top edge (under the header, whose button closes it, W522), 330 px wide at most and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
+- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 48 px below `.body`'s top edge (under the header, whose button closes it, W522), 330 px wide at most, or the window's width less 48 px while its «Code» tab is chosen, and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
   Proof: src/renderer/layout.test.ts below 1240 px the right panel leaves the grid and opens over the centre
 - **W522** The work header shall render a button named «Panel de Libretto» at any width, with `aria-expanded` telling whether the panel is on screen and `aria-controls` naming an id that the panel's aside carries; it shall be an icon among the header's tools; pressing it shall toggle `panel-open` on the body below 1240 px and fold the panel as W1460 says from there up; opening a box's code (`onBig`) shall close the drawer. One test holds every clause.
   Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
@@ -7416,9 +7487,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### The conversation in a chat (agent-chat, 24 dic 2026)
 
-- **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall hold at most 4 MB of file at a time and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
+- **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
   Proof: src/main/chat.test.ts a conversation is read from its end
-- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
+  Proof: src/main/media.test.ts pictures do not leave a page short
+- **W1463** Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line; `did` for each run of consecutive tool uses other than `AskUserQuestion`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; and `cut` for a compaction. A line marked as meta, as a compaction summary or as a side chain, one whose origin is neither absent nor `human`, one whose text starts with `[Request interrupted by user`, `<task-notification`, `<local-command`, `<bash-` or `<command-` (but W1464), a line that is not JSON, an unfinished last line and every other line shall give none.
   Proof: src/main/chat.test.ts only what was said and done becomes messages
 - **W1464** Where a person's text holds a `<command-name>` tag and starts with `<command-name>` or `<command-message>`, main shall give it as `person` with the command and its arguments as they were typed, as the exception to W1463's tags.
   Proof: src/main/chat.test.ts a command reads as it was typed
@@ -7475,3 +7547,43 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 - **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a line with a check that draws itself and «It has finished», until the state changes or another work is chosen; a state not told yet shall count as none.
   Proof: src/renderer/alive.test.ts the end of a turn is seen
   Proof: src/renderer/chat.test.ts the app tells the conversation how its agent is
+
+### The code of a work (see-code, 25 dic 2026)
+
+- **W1493** When the window asks a work's code, main shall answer the files that differ from the work's base (W303) as F18 lists them, without those under `.agents/`, each that is not deleted with when it was last written; for a work it does not know, no files. Ceiling: one test holds a case per clause.
+  Proof: src/main/code.test.ts a work's changed files and when each was written
+- **W1494** When the window asks one file of a work, main shall answer its lines with both numbers and their kind, the whole file with its changes in place: `context` for all of them when it has none, `added` when git does not track it yet, `removed` for a deleted file that the base had; `binary` for a binary one and `cut` when the file, or the file with its changes, is over 1 MB, both without lines. Neither the name of the file nor the person's settings for diffs shall change the answer, and no diff program of theirs shall run; git's own filters do, as in any `git status`. Ceiling: one test holds a case per clause.
+  Proof: src/main/code.test.ts one file is read whole with its changes
+- **W1501** If a path the window asks for is a folder, is ignored by git, lies outside the work's folder, is a link or goes through one, or is neither there nor a file the base had, then main shall answer null and read nothing of it. Ceiling: one test holds a case per clause.
+  Proof: src/main/code.test.ts a path git does not list is never read
+- **W1495** When the window asks to open a file of a work in the editor, main shall run `open -t` on it if W1501 lets it through and it is there, and otherwise run nothing and answer false.
+  Proof: src/main/code.test.ts the editor opens only what the tab can show
+- **W1496** The right panel shall have a third tab, «Code», with the number of changed files when there is any; while a work is selected and the window is visible it shall ask for that list every 3 s, skipping a tick while one is pending. While the tab is chosen, the panel shall show one tab per file with its name, what it gained and lost, and a mark named «Being written now» on the one written last while the agent works; the chosen file's path; «Changes» or «Whole file»; and its lines with their number and sign, read again when the list says it was written again. In «Changes», the unchanged lines further than 3 from a change shall fold, when more than 3 in a row, into one button «{n} lines the same» that shows them. With no changed file it shall say «No changes yet»; for a file main answers null, that it cannot be shown here. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code.test.ts the changed files and their lines show in the panel
+- **W1497** While the «Code» tab is chosen and the person has picked no file, it shall show the one written last, changing with it; a file they pick shall stay until the tab is left, the work changes or the file is no longer in the list. An answer for a file no longer chosen shall be dropped. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code.test.ts the code follows the agent until the person chooses
+- **W1498** From 1240 px up, while the «Code» tab is chosen, the panel's column shall take `minmax(420px, 46%)`; pressing «See it large» shall hide the centre and give the panel its room, and «Back to the chat», another tab or another work shall bring it back; below 1240 px, where the drawer already covers the chat, there shall be no «See it large». Ceiling: jsdom has no layout; the test reads the rules and the classes, and the room is measured in the real app.
+  Proof: src/renderer/code.test.ts the code can be seen large and gives the chat back
+- **W1499** When the person presses inline code of the conversation that is the path of one changed file, or its end after a `/`, as written or with `:line` after it, the window shall open the «Code» tab on that file, with that line in sight in «Whole file»; inline code that fits no changed file, or more than one, or that is inside a link, shall be text and not a button. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code.test.ts a name in the conversation opens its code
+- **W1502** When the person presses ⌘E with a work selected, the window shall show the «Code» tab, or go back to «Libretto» when «Code» is in sight. Every way into the tab shall unfold the panel (W1460) or open the drawer (W522). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code.test.ts the code is one key away
+- **W1503** When the person presses «+» on a line that is not a removed one, the window shall put «{path}:{line} » at the end of what the message box holds, with the focus in it, bringing the centre back if it was hidden and closing the drawer. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code.test.ts a line of code starts a message
+
+### Pictures and videos in the chat (chat-media, 25 dic 2026)
+
+- **W1504** A message of the person's, sent while the agent was busy or not, shall carry in `shots`, in order, one reference per image of its content, also when it has no text, and a stretch of tools one per image of its tools' results, whichever page the result is in; both only for PNG, JPEG, GIF and WebP written as base64, in a line of 16 MB or less. A message with none shall carry no `shots`, and none shall carry a picture. Ceiling: one test holds a case per clause.
+  Proof: src/main/media.test.ts a message tells its pictures without carrying them
+- **W1505** When the window asks for a picture by its reference, main shall answer it as a `data:` address of its type; for a reference that is malformed, of another file than the work's newest transcript, of a place where no whole line of 16 MB or less starts, or of an image that line does not have, null. Ceiling: one test holds a case per clause.
+  Proof: src/main/media.test.ts a picture is read again from its place
+- **W1506** When the window asks for a file a message names, by its path from the work's folder or its whole path, main shall answer it as a `data:` address if its real path is inside the work's real folder, it is a file of 25 MB or less, and its first 64 bytes are of a PNG, JPEG, GIF, WebP, MP4, MOV or WebM, and of no other kind that opens like them (HEIC, AVIF, M4A, Matroska); `big` if it is one of those and over 25 MB; otherwise null. Ceiling: one test holds a case per clause.
+  Proof: src/main/media.test.ts a file is shown only from inside the work and for what it is
+- **W1507** The conversation shall show a message's `shots` under it as buttons named «Capture {n} of {total}», the newest four and, when there are more, one «{n} more» that shows them all; each picture shall be asked for when it nears the screen and once, keep its room while it comes, and be left out when main answers null, with the others numbered and counted without it. Under a folded stretch of tools they shall stay in sight. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/media.test.ts the captures show under what they belong to
+  Proof: src/renderer/media.test.ts the hidden captures show when asked for
+- **W1508** When the person presses a capture, a dialog shall show it large with the number it has in its message, going with the arrows to all the others of it, also those not shown yet, and closing with Escape, the button or a press outside; the focus shall go back to the capture, or to the first one shown when that one is no longer. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/media.test.ts a capture opens large and gives the focus back
+  Proof: src/renderer/media.test.ts the large view goes through the captures not drawn yet
+- **W1509** Where a message of the agent's names, in inline code or as a Markdown image and outside a block of code, a path that ends, in capitals or not, in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov` or `.webm`, taken as written and with no scheme such as `https:` or `file:`, the conversation shall ask main, once and when the message nears the screen, one after another, for the first 8 different ones, and show under it those it answers: a picture as a capture that opens large among the pictures so named in that message, a video with its controls, never playing on its own; for one that is `big`, its name and that it is over 25 MB. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/media.test.ts a file the agent names is shown under its message
