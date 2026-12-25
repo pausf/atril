@@ -74,6 +74,8 @@ Out: changing its width by dragging; hiding the rail of screens; a shortcut that
   Proof: src/renderer/focus.test.ts focus keeps only the chosen workspace
 - **W1426** (amended) The sidebar shall show under the Jira line the projects with no section title or introductory sentence around them, and at its foot, on screen while the sidebar is, «Open project» and «New task».
   Proof: src/renderer/rows.test.ts the projects start at once and the foot stays
+- **W136** (amended) While a workspace's session is alive (its `alive` field from the workspace list), «Cerrar trabajo…» shall first ask in its row «¿Cerrar {branch}? Su agente se para y el trabajo pasa a Terminados.» with «Cerrar» and «Cancelar», and close only on «Cerrar»; a stopped workspace's «Cerrar trabajo» closes on the first click. When that question is answered or cancelled, the window shall go on as it was: only the question leaves (PR #96, landed without its sentence).
+  Proof: src/renderer/closework.test.ts closing a live agent asks first
 - **W1500** (amended) When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; a hidden sidebar shall come back for it (W1574).
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
 
@@ -119,7 +121,7 @@ None.
 
 ## Checklist
 
-- [ ] hide and bring back the sidebar · Closes: W1575, W1573, W1574, W1483, W77, W1426, W1500
+- [ ] hide and bring back the sidebar · Closes: W136, W1575, W1573, W1574, W1483, W77, W1426, W1500
 
 ## Review findings
 
