@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } 
 import type { Carried, CarryFail, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { fullName, nameOf } from '../projects'
-import { Chat, type Sent } from '../chat/Chat'
+import { Chat, type Sent, type ChatQa } from '../chat/Chat'
 import { useFolded, useT } from '../ui'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
@@ -93,6 +93,7 @@ export function Workspace({
   away,
   review,
   switcher,
+  qa,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -104,6 +105,7 @@ export function Workspace({
   /** W1444: the «Por revisar» card, under it. */
   review?: ReactNode
   switcher?: ReactNode
+  qa?: ChatQa
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
   onReopened?: () => Promise<void>
   onForget?: (id: string) => Promise<RemoveResult>
@@ -194,7 +196,7 @@ export function Workspace({
           )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} id={ws.id} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
+            <Chat key={`chat ${ws.id}`} id={ws.id} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />

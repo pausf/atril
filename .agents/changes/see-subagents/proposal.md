@@ -19,3 +19,10 @@ Shown first in the local sketch.
 - Built on the subagent log Atril already reads (W69), with or after `agent-chat`.
 
 All of it (assumed) until its contract.
+
+## Facts for the contract (docs read 2026-12-24)
+
+- One subagent can be stopped alone, only from the keyboard: `x` on it in `/tasks` (code.claude.com/docs/en/sub-agents.md).
+  Ctrl+X Ctrl+K stops every background one. Esc on the main agent leaves the background ones running.
+- SubagentStop carries `agent_transcript_path` and `last_assistant_message`: the answer needs no parsing.
+- Whether `x` in `/tasks` can be driven safely from Atril is not tried on a real Claude Code.

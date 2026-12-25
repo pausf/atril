@@ -21,3 +21,7 @@ Shown first in the local sketch; built only once he has seen it.
 - Today's choice of light or dark is kept, as the day or night default.
 
 All of it (assumed) until its contract.
+
+> Los temas que vayan muy al estilo de estos
+
+- 2026-12-24: what «estos» are did not arrive (no picture nor link). Not built until he sends them again.

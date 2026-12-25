@@ -9,7 +9,7 @@ import { launchQa, qaPane, reportFile, shotsDir } from './qa'
 import { qaTargets } from './qa-targets'
 import { readCriteria } from './qa-criteria'
 import type { Runner } from './run'
-import { liveWorkspace, replyGone } from './status'
+import { liveWorkspace, replyGone, waitOf } from './status'
 import { pasteText, sendText } from './tmux'
 import { readRecords } from './workspaces'
 
@@ -116,6 +116,9 @@ export async function qaBug(id: string, req: QaBugRequest, deps: BugDeps): Promi
   }
   const ws = await liveWorkspace(id, deps.run)
   if (!ws) return { error: replyGone() }
+  // The Enter after the paste would answer an open question, or allow a permission.
+  const wait = await waitOf(ws.session)
+  if (wait && wait.kind !== 'turn-end') return { error: t('The agent is waiting for your answer: answer it first.') }
   return (await pasteText(ws.paneId, `${title.trim()}\n\n${body}`, deps.run)) ? { ok: true } : { error: replyGone() }
 }
 

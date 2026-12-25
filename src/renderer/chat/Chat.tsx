@@ -1,9 +1,11 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { Markdown, pace } from './Markdown'
+import { QaRun } from '../qa/QaRun'
+import { useReports, type Pending } from '../qa/useReports'
 import { Named, Shots } from './Shots'
 
 /** W1474: what the composer just sent, until the transcript has it. */
@@ -109,7 +111,15 @@ function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
 }
 
 /** W1467: a work's conversation, followed while it is on screen. */
-export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: string; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
+export interface ChatQa extends Pending {
+  onAll: () => void
+  onWork: (id: string) => void
+  /** W1515: the conversation stays mounted behind the other screens, and asks nothing from there. */
+  shown: boolean
+}
+const NO_QA: Pending = { pending: {}, setPending: () => undefined }
+
+export function Chat({ id, qa, doing, state, sent, onLanded, onTerminal }: { id: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; sent: Sent[]; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -234,11 +244,15 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
   }, [messages, sent, doing, openDid, ended, arriving])
 
+  /** The person just folded or unfolded something: what they look at stays, even when that leaves the end behind. */
+  const unfolded = useRef(false)
   // A card opening above, or a smaller window, must not leave the last message under the edge.
   useEffect(() => {
     const el = box.current
     if (!el || !window.ResizeObserver) return
     const ro = new ResizeObserver(() => {
+      if (unfolded.current) atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
+      unfolded.current = false
       if (atEnd.current) el.scrollTop = el.scrollHeight
     })
     ro.observe(el)
@@ -266,6 +280,27 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
     }
   }, [sent, messages, before, onLanded, toEnd, settle])
 
+  // W1513: the run goes where it happened: after the last message said before its time.
+  const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
+  const tested = qa && report && report.entries.length > 0 ? report : null
+  let runAt: number | null = null
+  if (tested && messages) {
+    const i = messages.findLastIndex((m) => Date.parse(m.at) <= tested.at)
+    if (i >= 0 || before === null) runAt = i
+  }
+  const run = qa && tested && (
+    <QaRun key="run" id={id} report={tested} {...qa}>
+      <span className="qa-sp" />
+      <button type="button" className="btn" onClick={qa.onAll}>
+        {t('See all the tests')}
+      </button>
+    </QaRun>
+  )
+
+  // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
+  const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
+  if (runAt !== null) rows.splice(runAt + 1, 0, run)
+
   const [, tick] = useState(0)
   useEffect(() => {
     const left = sent.map((s) => s.at + LATE_MS - Date.now()).filter((ms) => ms > 0)
@@ -290,7 +325,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
       <p className="sr-only" aria-live="polite">
         <span key={heard.n}>{heard.text}</span>
       </p>
-      <div className="ch-box" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label={t('Messages')}>
+      <div className="ch-box" ref={box} onScroll={onScroll} onClick={(e) => (unfolded.current = (e.target as Element).closest('summary') !== null)} tabIndex={0} role="group" aria-label={t('Messages')}>
         <div className="ch-in">
           {unreadable !== null ? (
             <Problem
@@ -310,7 +345,7 @@ export function Chat({ id, doing, state, sent, onLanded, onTerminal }: { id: str
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {messages?.map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)}
+              {rows}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   {s.text}

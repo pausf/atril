@@ -43,10 +43,18 @@ async function open(qaPublish: (id: string, token?: string) => Promise<QaPublish
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: 'QA' }))
+  await user.click(await screen.findByRole('button', { name: 'Ver su QA: feat/pf-1' }))
   return { api, user }
 }
 
 describe('qa to the mr', () => {
+  it('an account that is missing opens Settings', async () => {
+    const { user } = await open(async () => ({ error: 'GitHub no está conectado.', detail: '', fix: 'settings' }))
+    await user.click(await screen.findByRole('button', { name: 'Publicar en la MR' }))
+    await user.click(within((await screen.findByText('GitHub no está conectado.')).closest<HTMLElement>('[role="alert"]')!).getByRole('button', { name: /Ajustes/ }))
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
+  })
+
   it('without an mr the button is not offered and a failure says why', async () => {
     let finish: (r: QaPublishResult) => void = () => undefined
     const answers: Array<QaPublishResult | 'wait'> = ['wait', { error: 'GitHub está fallando ahora mismo.', detail: 'HTTP 500', fix: 'retry' }, { url: MR }]

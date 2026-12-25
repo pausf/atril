@@ -1595,6 +1595,24 @@ Check: src/renderer/media.test.ts «the large view goes through the captures not
 Class: blocks · sometimes · sticks
 A limit taken for one kind of line (4 MB) would have hidden real messages with a picture (6.2 MB seen among 6,784). A limit on data from outside is set by measuring real data, sizes only.
 Check: src/main/media.test.ts «a picture is read again from its place»
+
+## 2026-12-24 · qa-list · 6→7
+Class: blocks · sometimes · sticks
+
+Text pasted into an agent's pane ends in Enter, and with a permission on screen that Enter says yes. Every path that types into a pane first asks what the agent waits for, and refuses unless it is at its prompt.
+Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one bracketed paste»
+
+## 2026-12-24 · qa-list · 6→7
+Class: should-fix · sometimes · sticks
+
+A «sending» flag kept in one card let the same thing be sent again from its twin on another screen. What must happen once is guarded by what it acts on, not by the component that shows it.
+Check: src/renderer/qa-list.test.ts «a failing run can be fixed and tested again»
+
+## 2026-12-24 · qa-list · 6→7
+Class: should-fix · always · sticks
+
+A screen kept mounted behind another goes on asking. A poll takes «on screen» as an argument, and a test counts its calls from another screen.
+Check: src/renderer/qa-list.test.ts «a run that changes place in the conversation stays as it was»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
@@ -1632,3 +1650,8 @@ Check: src/main/activity.test.ts «stop quotes the last thing claude said»
 Class: should-fix · always · self-heals
 A limit set when lines were text cut the conversation to its last message once lines carried pictures. A change that makes the data heavier goes through the limits already there.
 Check: src/main/media.test.ts «pictures do not leave a page short»
+
+## 2026-12-25 · qa-list · 6→7
+Class: should-fix · always · sticks
+A test wrote by hand a state the app reads as another one, so the line it was for never ran and it passed. A case of «this one is let through» is seen red with the exception removed.
+Check: src/main/qa-report.test.ts «a bug reaches the agent pane as one bracketed paste»

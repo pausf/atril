@@ -2043,7 +2043,7 @@ kbd {
   padding: 4px 11px;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--sub);
 }
 .btn.p {
@@ -2051,6 +2051,7 @@ kbd {
   color: var(--on-text);
   border-color: var(--text);
 }
+.btn[aria-disabled='true'],
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -6580,8 +6581,6 @@ button.skct[aria-pressed='true'] {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* An older page is put back in place by hand. */
-  overflow-anchor: none;
 }
 .ch-box:focus-visible,
 .md-code pre:focus-visible,
@@ -7242,3 +7241,144 @@ button.skct[aria-pressed='true'] {
   border-radius: 6px;
 }
 
+/* W1510: what QA tested, in the conversation and in the list. */
+.qrun {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.qrun-h,
+.qrun-f {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.qrun-h span,
+.qrun-f > [role='status'] {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.qrun-bar {
+  display: flex;
+  gap: 3px;
+  padding: 0 14px 10px;
+}
+.qrun-bar i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chip);
+}
+.qrun-bar .pass {
+  background: var(--ok);
+}
+.qrun-bar .fail {
+  background: var(--bad);
+}
+.qrun-row {
+  border-top: 1px solid var(--line);
+}
+.qrun-row summary {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.qrun-row summary::-webkit-details-marker {
+  display: none;
+}
+.qrun-row summary:hover {
+  background: var(--hover);
+}
+.qrun-row small {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.qrun-m {
+  font-weight: 700;
+  text-align: center;
+  color: var(--sub);
+}
+.qrun-m.pass {
+  color: var(--ok-text);
+}
+.qrun-m.fail {
+  color: var(--bad-text);
+}
+.qrun-in {
+  padding: 0 14px 12px 40px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.qrun-in ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.qrun-in p {
+  margin: 4px 0 0;
+}
+.qrun-in .fail {
+  color: var(--bad-text);
+}
+.qrun-err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px 0;
+  color: var(--bad-text);
+}
+.qrun-f {
+  border-top: 1px solid var(--line);
+}
+.qrun-all {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 860px;
+}
+.qrun-all section header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.qrun-all h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.qrun-all header span,
+.qrun-sum,
+.qrun-never small {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.qrun-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qrun-chips [aria-pressed='true'] {
+  background: var(--chip);
+  font-weight: 600;
+}
+.qrun-never {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qrun-never li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.qrun-never .btn {
+  margin-left: auto;
+}
