@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`undo-to-here` (W1537): files back to a message
+`jira-projects` (I41): tasks know their project
 
 ## Next
 
