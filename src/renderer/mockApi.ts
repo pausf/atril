@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -74,6 +74,8 @@ interface Options {
   radar?: Record<string, RadarHit[]>
   /** What cost.get answers per workspace id; missing means no transcript. */
   costs?: Record<string, WorkCost | null>
+  /** What cost.spend answers; missing means nothing was used. */
+  spend?: { today: Spend; week: Spend }
   /** What cost.context answers per workspace id; missing means no reading. */
   contexts?: Record<string, ContextReading | null>
   /** What status.compact answers; missing means sent. */
@@ -193,6 +195,8 @@ function merge(base: object, over: object): Record<string, unknown> {
 
 /** ui.json lives in `stored`; pass the same object to a second mock to simulate a restart.
  * `over` replaces single members of the full mock, for a test that needs its own stubs. */
+const NO_SPEND: Spend = { reread: 0, fresh: 0, written: 0, usd: null, unpriced: false, works: [] }
+
 export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }, over?: DeepPartial<AtrilApi>) {
   Object.assign(stored, o.ui)
   // W1470: most tests are about the terminal; the chat's own ask for it.
@@ -478,6 +482,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     },
     cost: {
       get: async (id: string) => o.costs?.[id] ?? null,
+      spend: vi.fn(async () => structuredClone(o.spend ?? { today: NO_SPEND, week: NO_SPEND })),
       context: async (id: string) => o.contexts?.[id] ?? null,
       onContext: (cb: (id: string, reading: ContextReading | null) => void) => {
         contextListeners.add(cb)

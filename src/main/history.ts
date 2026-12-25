@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { HistoryEntry, HistorySteps, WorkspaceRecord } from '../preload/api'
-import { createCost } from './cost'
+import { createCost, lastWeek } from './cost'
 import { parseBoxes } from './flow/checklist'
 import { stageOf } from './flow/stage'
 import { atrilHome } from './paths'
@@ -15,6 +15,9 @@ const file = (): string => join(atrilHome(), 'history.jsonl')
 export async function historyEntry(rec: WorkspaceRecord, run: Runner): Promise<HistoryEntry> {
   const flow = await stageOf(rec.path, rec.baseCommit, run).catch(() => null)
   const steps = flow?.change ? await stepTimes(rec, flow.change, Math.floor(Date.now() / 1000), run).catch(() => ({})) : {}
+  const cost = createCost({ emit: () => {} })
+  const week = lastWeek(new Date())
+  const days = Object.entries((await cost.daysFor(rec.session).catch(() => undefined)) ?? {}).filter(([day]) => week.includes(day))
   return {
     branch: rec.branch,
     repoId: rec.repoId,
@@ -24,11 +27,12 @@ export async function historyEntry(rec: WorkspaceRecord, run: Runner): Promise<H
     ...(flow?.change && { change: flow.change }),
     ...(rec.createdAt !== undefined && { createdAt: rec.createdAt }),
     closedAt: 0,
-    cost: await createCost({ emit: () => {} })
+    cost: await cost
       .forSession(rec.session)
       .then((t) => t && { tokens: t.tokens, usd: t.usd, unpriced: t.unpriced })
       .catch(() => null),
-    ...(Object.keys(steps).length > 0 && { steps })
+    ...(Object.keys(steps).length > 0 && { steps }),
+    ...(days.length > 0 && { days: Object.fromEntries(days) })
   }
 }
 

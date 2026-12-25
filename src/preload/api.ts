@@ -776,6 +776,24 @@ export interface WorkCost {
   unpriced: string[]
 }
 
+/** W1516: what the messages of one local day used, by what it was. */
+export interface DaySpend {
+  /** The conversation gone over again (cache read). */
+  reread: number
+  /** Read for the first time (input and cache write). */
+  fresh: number
+  written: number
+  /** At API prices; null when no message had one. */
+  usd: number | null
+  /** Some message's model has no price, so the money falls short. */
+  unpriced: boolean
+}
+
+/** W1517: from most to least; a closed work has no id. */
+export interface Spend extends DaySpend {
+  works: { id?: string; name: string; tokens: number }[]
+}
+
 /** W911: how full the agent's context window is, from its newest answer. */
 export interface ContextReading {
   percent: number
@@ -785,6 +803,8 @@ export interface ContextReading {
 export interface CostApi {
   /** Null when the hook has not said where the workspace's transcript is. */
   get(workspaceId: string): Promise<WorkCost | null>
+  /** W1517: today and the last 7 local days, today with them. */
+  spend(): Promise<{ today: Spend; week: Spend }>
   /** W912: null when no answer in the transcript's tail says it. */
   context(workspaceId: string): Promise<ContextReading | null>
   /** W912: pushed with the cost poll, only when it changed. Returns the unsubscribe function. */
@@ -806,6 +826,8 @@ export interface HistoryEntry {
   cost: WorkCost | null
   /** W172: seconds in each Libretto step; a step whose ends are unknown is absent. */
   steps?: HistorySteps
+  /** W1517: by local day (`YYYY-MM-DD`), the last 7 when it closed. */
+  days?: Record<string, DaySpend>
 }
 
 export interface HistorySteps {

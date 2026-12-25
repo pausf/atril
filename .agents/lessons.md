@@ -1613,6 +1613,24 @@ Class: should-fix · always · sticks
 
 A screen kept mounted behind another goes on asking. A poll takes «on screen» as an argument, and a test counts its calls from another screen.
 Check: src/renderer/qa-list.test.ts «a run that changes place in the conversation stays as it was»
+
+## 2026-12-24 · see-spend · 6
+Class: should-fix · always · sticks
+
+A new block took the class `left`, which is the sidebar's column: its rules went both ways, a line in the strip and squeezed buttons in the sidebar, and every test passed. Before naming a class, search it in `styles.css`; look at the whole window in the photo, not only at what is new.
+Check: src/renderer/footer.test.ts «nothing in the strip takes a name of the columns»
+
+## 2026-12-24 · see-spend · 6→7
+Class: should-fix · sometimes · sticks
+
+«A model without a price» was read off any unknown name, also when the message had used nothing: a turn cut short made the card warn of missing money. Before warning that something is left out, check that there was something.
+Check: src/main/cost.test.ts «usage is totalled once per message and priced by model»
+
+## 2026-12-24 · see-spend · 6→7
+Class: nit · rare · sticks
+
+A popover that listens to Escape on the whole document also closes when Escape was for what is on top of it. The listener goes on the popover.
+Check: src/renderer/footer.test.ts «the card tells what the tokens went on»
 ## 2026-12-24 · project-sidebar · 6→7
 Class: blocks · always · sticks
 A surviving mutant («onAsked?.()») was a caller that never passed it: closing a merged work from Avisos opened its confirmation inside a folded group. An optional callback hides whoever forgot it.
