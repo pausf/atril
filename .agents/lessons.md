@@ -1976,3 +1976,7 @@ Check: src/main/bots.test.ts «what a check found goes as data, and its answer i
 Class: should-fix · sometimes · sticks
 A screen that picks by itself what to show picked again after each answer and took the person elsewhere. What was picked for them stays until they pick.
 Check: src/renderer/bots/bots.test.tsx «what a bot asks is answered»
+## 2026-12-25 · scroll-crash · 6→7
+Class: blocks · always · sticks
+An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
+Check: src/renderer/closework.test.ts «closing a live agent asks first»
