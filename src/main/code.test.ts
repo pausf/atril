@@ -5,6 +5,7 @@ import type { CodeChange, WorkFile } from '../preload/api'
 import { editFile, serveCode, workCode, workFile } from './code'
 import { run, type Runner } from './run'
 import { cleanTmp, git, tmp } from './test-helpers'
+import { codeOf } from './workspaces'
 
 afterEach(cleanTmp)
 
@@ -45,9 +46,12 @@ describe('the code of a work', () => {
     utimesSync(join(work.path, 'new.ts'), 1000, 1000)
 
     const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
-    serveCode({ handle: (name, fn) => void handlers.set(name, fn as never) }, async (id) => (id === 'w1' ? work : null), run)
+    serveCode({ handle: (name, fn) => void handlers.set(name, fn as never) }, async (id) => {
+      if (typeof id !== 'string') throw new Error('not an id')
+      return id === 'w1' ? work : null
+    }, run)
     const ask = (name: string, ...args: unknown[]): Promise<unknown> => handlers.get(`atril:code:${name}`)!(null, ...args)
-    expect(await ask('list', 'w1')).toEqual([
+    expect(await ask('list', 'w1')).toStrictEqual([
       { path: 'a.txt', status: 'M', added: 1, removed: 1, at: 2_000_000 },
       { path: 'gone.txt', status: 'D', added: 0, removed: 1 },
       { path: 'new.ts', status: 'A', added: 2, removed: 0, at: 1_000_000 }
@@ -63,6 +67,16 @@ describe('the code of a work', () => {
       expect(await ask('file', 'w1', file)).toBeNull()
       expect(await ask('edit', 'w1', file)).toBe(false)
     }
+    // Another base is another list.
+    git(work.path, 'add', 'a.txt')
+    git(work.path, 'commit', '-q', '-m', 'DOS')
+    const names = async (base: string): Promise<string[]> => (await workCode({ ...work, base }, run)).map((f) => f.path)
+    expect([await names(work.base), await names('HEAD')]).toEqual([['a.txt', 'gone.txt', 'new.ts'], ['new.ts']])
+
+    process.env['ATRIL_HOME'] = tmp()
+    put(process.env['ATRIL_HOME'], 'workspaces.json', JSON.stringify({ workspaces: [{ id: 'w1', repoId: 'shop', branch: 'main', mode: 'in-place', path: work.path, baseCommit: work.base, agent: 'claude', session: 'atril-w1', paneId: '%1', createdAt: 1 }] }))
+    expect([await codeOf('w1'), await codeOf('w2')]).toEqual([work, null])
+    delete process.env['ATRIL_HOME']
   })
 
   it('one file is read whole with its changes', async () => {
@@ -132,6 +146,17 @@ describe('the code of a work', () => {
     // A text that says it is binary is a text.
     put(work.path, 'run.sh', 'igual\nBinary files a and b differ\n')
     expect((await workFile(named, 'run.sh', run))?.lines).toHaveLength(2)
+
+    // Deleted: a binary one, an empty one, and one whose name says «Binary files».
+    put(work.path, 'pic', Buffer.from([1, 0, 2]))
+    put(work.path, 'Binary files .txt', 'antes\n')
+    git(work.path, 'add', '-f', '.')
+    git(work.path, 'commit', '-q', '-m', 'pic')
+    const last = { ...work, base: git(work.path, 'rev-parse', 'HEAD').trim() }
+    for (const name of ['pic', 'empty', 'Binary files .txt']) rmSync(join(work.path, name))
+    expect(await workFile(last, 'pic', run)).toEqual({ path: 'pic', lines: [], binary: true })
+    expect(await workFile(last, 'empty', run)).toEqual({ path: 'empty', lines: [] })
+    expect((await workFile(last, 'Binary files .txt', run))?.lines).toHaveLength(1)
   })
 
   it('a path git does not list is never read', async () => {
@@ -158,6 +183,12 @@ describe('the code of a work', () => {
     // The name of a deleted folder is not a file.
     rmSync(join(work.path, 'sub'))
     await none('sub')
+    // A file where the folder was: what it held is deleted. A link to itself is no deletion.
+    put(work.path, 'sub', 'ya no es carpeta\n')
+    expect((await workFile(work, 'sub/x.txt', run))?.lines).toEqual([{ kind: 'removed', old: 1, text: 'x' }])
+    rmSync(join(work.path, 'a.txt'))
+    symlinkSync('a.txt', join(work.path, 'a.txt'))
+    await none('a.txt')
   })
 
   it('the editor opens only what the tab can show', async () => {
