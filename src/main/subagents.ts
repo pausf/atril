@@ -115,7 +115,8 @@ export function createSubagents({ emit }: SubagentsOptions) {
     team: async (id: string): Promise<TeamMember[]> => {
       const ws = (await readRecordsOrNone()).find((w) => w.id === id)
       const entries = (ws && (await readSubagents(ws.session))) ?? []
-      return Promise.all(entries.map(async (e) => memberOf(e.id, e.transcript === undefined ? '' : await readFile(e.transcript, 'utf8').catch(() => ''))))
+      // No path rejects too, as a file that is gone does.
+      return Promise.all(entries.map(async (e) => memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''))))
     },
     async start(): Promise<void> {
       await mkdir(subagentsDir(), { recursive: true })

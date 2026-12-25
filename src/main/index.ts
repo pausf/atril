@@ -225,7 +225,7 @@ function fakeThreads(): MrThreads {
   }
 }
 
-// ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=subagents|subagent-log photographs two running subagents and one finished.
+// ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=subagents photographs two running subagents and one finished.
 function fakeSubagents(): SubagentEntry[] {
   const at = Math.floor(Date.now() / 1000)
   return [
@@ -995,7 +995,7 @@ app.whenReady().then(async () => {
   serveCode(ipcMain, codeOf, run)
   serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
-  const fakeSubs = SNAPSHOT && /^(subagents|subagent-log)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
+  const fakeSubs = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'subagents'
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))
   ipcMain.handle('atril:subagents:team', (_e, id: string) => subagents.team(String(id)))
