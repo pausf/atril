@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CloneAnswer, ForgeRepos, RepoView } from '../preload/api'
@@ -40,7 +40,7 @@ it('a project is opened from four places', async () => {
   expect(near.getAllByRole('button').map((b) => b.textContent)).toEqual(['api/r/api', 'web/r/web'])
   expect(screen.queryByText(/Se clona de fondo/)).toBeNull()
   const path = screen.getByLabelText('Ruta de un repo de git')
-  await user.type(path, 'WEB')
+  await user.type(path, ' WEB')
   expect(near.getAllByRole('button')).toHaveLength(1)
   await user.type(path, 'x')
   expect(screen.queryByRole('list', { name: 'Carpetas junto a tus proyectos' })).toBeNull()
@@ -49,24 +49,33 @@ it('a project is opened from four places', async () => {
   expect(within(await dialog()).getAllByRole('tab').map((x) => [x.textContent, x.tabIndex])).toEqual([['Carpeta', 0], ['GitHub', -1], ['GitLab', -1], ['Pegar URL', -1]])
   tab('Carpeta').focus()
   await user.keyboard('{ArrowLeft}')
-  expect([document.activeElement, tab('Pegar URL').getAttribute('aria-selected')]).toEqual([tab('Pegar URL'), 'true'])
+  const stops = () => within(screen.getByRole('tablist', { name: 'Dónde está el proyecto' })).getAllByRole('tab').map((x) => [x.getAttribute('aria-selected'), x.tabIndex])
+  expect([document.activeElement, stops()]).toEqual([tab('Pegar URL'), [['false', -1], ['false', -1], ['false', -1], ['true', 0]]])
+  expect([screen.getByRole('tabpanel', { name: 'Pegar URL' }), screen.queryByLabelText('Ruta de un repo de git')]).toEqual([panel(), null])
   await user.keyboard('{ArrowRight}{ArrowDown}')
-  expect(document.activeElement).toBe(tab('Carpeta'))
+  expect([document.activeElement, stops()[0]]).toEqual([tab('Carpeta'), ['true', 0]])
+  // The arrows are the tabs', and do not scroll the dialog; the rest of the keys are not theirs.
+  expect(fireEvent.keyDown(tab('Carpeta'), { key: 'ArrowDown' })).toBe(true)
+  expect(fireEvent.keyDown(tab('Carpeta'), { key: 'ArrowRight' })).toBe(false)
 
   // Not connected, then failing, then its repos.
   await user.click(tab('GitHub'))
   expect(await screen.findByText('Conecta GitHub en Ajustes para ver aquí tus repos.')).toBeTruthy()
-  vi.mocked(o.repos).mockResolvedValueOnce({ error: 'GitLab está fallando ahora mismo.', detail: 'HTTP 500', fix: 'retry' }).mockRejectedValueOnce(new Error('pum')).mockResolvedValueOnce(list)
+  let answer: (r: ForgeRepos) => void = () => undefined
+  vi.mocked(o.repos).mockResolvedValueOnce({ error: 'GitLab está fallando ahora mismo.', detail: 'HTTP 500', fix: 'retry' }).mockRejectedValueOnce(new Error('pum')).mockReturnValueOnce(new Promise((ok) => (answer = ok)))
   await user.click(tab('GitLab'))
   expect(await screen.findByText('GitLab está fallando ahora mismo.')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   expect(await screen.findByText('No se ha podido leer la lista de repos.')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  expect([panel().querySelector('[role=status]')?.textContent, screen.queryByRole('alert')]).toEqual(['Leyendo tus repos…', null])
+  await act(async () => answer(list))
   const search = await screen.findByRole('searchbox', { name: 'Buscar entre tus repositorios' })
+  expect(['aria-label', 'placeholder', 'spellcheck'].map((a) => search.getAttribute(a))).toEqual(['Buscar entre tus repositorios', 'Buscar entre tus repositorios', 'false'])
   const rows = () => within(panel()).queryAllByRole('listitem').map((r) => r.textContent)
   expect(rows()).toEqual(['acme/apihace 2 d', 'acme/old'])
   expect(vi.mocked(o.repos).mock.calls.map(([f]) => f)).toEqual(['github', 'gitlab', 'gitlab', 'gitlab'])
-  await user.type(search, 'OLD')
+  await user.type(search, ' OLD ')
   expect(rows()).toEqual(['acme/old'])
 
   // Where it goes, and a row with no SSH address.
@@ -97,6 +106,13 @@ it('a project is opened from four places', async () => {
   await user.click(await screen.findByRole('button', { name: 'Abrir Ajustes' }))
   expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
+  await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: 'Trabajo' }))
+  vi.mocked(o.repos).mockResolvedValue({ error: 'GitHub ha rechazado tu token.', detail: 'HTTP 401', fix: 'settings' })
+  await user.click(screen.getByRole('button', { name: 'Abrir proyecto' }))
+  await user.click(tab('GitHub'))
+  await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Abrir Ajustes' }))
+  expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 it('a folder nearby is added with one press', async () => {
@@ -110,22 +126,31 @@ it('a folder nearby is added with one press', async () => {
 
 it('a clone goes on in the background', async () => {
   const repos = [repo('shop')]
-  const { user, o } = await open({ repos, ui: { folded: { 'project:api': true } } })
+  const { user, o } = await open({ repos, ui: { folded: { 'project:api': true, 'project:web': true } } })
   const ends: ((r: CloneAnswer) => void)[] = []
   vi.mocked(o.clone).mockImplementation(() => new Promise((r) => ends.push(r)))
   await user.click(tab('Pegar URL'))
   const field = screen.getByLabelText('URL de un repo de git')
   const send = screen.getByRole('button', { name: 'Clonar' }) as HTMLButtonElement
   expect(send.disabled).toBe(true)
+  await user.type(field, ' ')
+  expect([send.disabled, field.getAttribute('spellcheck')]).toEqual([true, 'false'])
+  await user.clear(field)
 
   // Refused: nothing starts and the dialog stays.
   vi.mocked(o.address).mockResolvedValueOnce({ error: 'Eso no es la dirección de un repo.' })
   await user.type(field, 'shop')
   await user.click(send)
   expect(await screen.findByText('Eso no es la dirección de un repo.')).toBeTruthy()
+  expect(screen.getByRole('alert').querySelector('details')).toBeNull()
   expect(o.clone).not.toHaveBeenCalled()
   await user.type(field, 's')
   expect(screen.queryByText('Eso no es la dirección de un repo.')).toBeNull()
+
+  // Main does not answer: said too. And the form never leaves the page.
+  vi.mocked(o.address).mockRejectedValueOnce(new Error('pum'))
+  expect(fireEvent.submit(field)).toBe(false)
+  expect((await screen.findByRole('alert')).textContent).toMatch(/^No se ha podido pedir el clon\..*pum$/)
 
   vi.mocked(o.address).mockResolvedValueOnce({ name: 'acme/api' })
   await user.clear(field)
@@ -141,7 +166,7 @@ it('a clone goes on in the background', async () => {
   // Another at once; it fails while the person is on another screen, where the bar still is.
   await user.click(screen.getByRole('button', { name: 'Abrir proyecto' }))
   await user.click(tab('Pegar URL'))
-  vi.mocked(o.address).mockResolvedValueOnce({ name: 'acme/web' })
+  vi.mocked(o.address).mockResolvedValueOnce({ name: 'acme/team/web' })
   await user.type(screen.getByLabelText('URL de un repo de git'), 'https://x/acme/web{Enter}')
   expect(await bar.findByText('Clonando web…')).toBeTruthy()
   const rail = within(screen.getByRole('navigation', { name: 'Pantallas' }))
@@ -156,7 +181,9 @@ it('a clone goes on in the background', async () => {
 
   // It goes to its group; it leaves by itself too.
   const clock = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  expect(rail.getByRole('button', { name: 'MR' }).getAttribute('aria-current')).toBe('page')
   await clock.click(bar.getByRole('button', { name: 'api está listo' }))
+  expect(rail.getByRole('button', { name: /^Trabajo/ }).getAttribute('aria-current')).toBe('page')
   const heading = document.getElementById(headingId('api'))!
   expect([document.activeElement, heading.getAttribute('aria-expanded')]).toEqual([heading, 'true'])
   expect(bar.queryByText('api está listo')).toBeNull()
@@ -170,7 +197,9 @@ it('a clone goes on in the background', async () => {
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(o.clone).toHaveBeenLastCalledWith('https://x/acme/web', '/r')
   expect(bar.getByText('Clonando web…')).toBeTruthy()
+  repos.push(repo('web'))
   await act(async () => ends[2]!({ id: 'web' }))
+  expect(document.getElementById(headingId('web'))!.getAttribute('aria-expanded')).toBe('true')
   act(() => void vi.advanceTimersByTime(9_000))
   expect(bar.getByText('web está listo')).toBeTruthy()
   act(() => void vi.advanceTimersByTime(1_100))
@@ -182,6 +211,7 @@ it('a clone goes on in the background', async () => {
   await clock.click(tab('Pegar URL'))
   await clock.type(screen.getByLabelText('URL de un repo de git'), 'https://x/acme/shop{Enter}')
   await clock.click(await bar.findByRole('button', { name: 'No se ha podido clonar shop' }))
+  expect(within(await dialog()).getByRole('alert').textContent).toMatch(/^No se ha podido pedir el clon\..*pum$/)
   await clock.click(within(await dialog()).getByRole('button', { name: 'Cerrar aviso' }))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(bar.queryByText('No se ha podido clonar shop')).toBeNull()
@@ -197,9 +227,15 @@ it('a task goes to the project that was cloned for it', async () => {
   await user.selectOptions(await screen.findByRole('combobox', { name: /PF-1/ }), 'Abrir otro proyecto…')
   await dialog()
   await user.click(tab('Pegar URL'))
+  // It fails with nothing more to say: the task waits, and goes with the retry.
+  vi.mocked(o.clone).mockResolvedValueOnce({ error: 'No.' })
+  await user.type(screen.getByLabelText('URL de un repo de git'), 'https://x/acme/shop{Enter}')
+  await user.click(await screen.findByRole('button', { name: 'No se ha podido clonar shop' }))
+  expect(within(await dialog()).getByRole('alert').querySelector('details')).toBeNull()
+  expect(api.jira.place).not.toHaveBeenCalled()
   let end: (r: CloneAnswer) => void = () => undefined
   vi.mocked(o.clone).mockImplementationOnce(() => new Promise((r) => (end = r)))
-  await user.type(screen.getByLabelText('URL de un repo de git'), 'https://x/acme/shop{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Volver a intentar' }))
   // Sent before main said where it goes: where main says.
   await waitFor(() => expect(o.clone).toHaveBeenCalledWith('https://x/acme/shop', null))
   expect(api.jira.place).not.toHaveBeenCalled()

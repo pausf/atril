@@ -783,6 +783,11 @@ Under the message box the person reads the model and the effort of the work. Pre
 that grows like a crescendo with six stops. Moving it changes this task, or this and every new one, without touching the
 person's Claude Code. In «Permanent» the agent goes on through all its boxes and stops only for the reasons the card names.
 
+### Go back to a message (undo-to-here, 25 dic 2026)
+
+On each of my messages in the chat there is «Volver aquí». Pressing it says which files would change; «Volver» leaves the
+folder's files as they were when I sent that message, and «Deshacer» brings back those there were. The agent is told with my next message.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1660,6 +1665,14 @@ In: the line under the box, the card, starting the agent again with the new flag
 new works. Out: «this message»; the levels each account or older model lacks (Claude Code falls to the one below); any figure
 of what a level costs; review sessions («Permanent» needs a checklist); changing the effort of subagents.
 
+### Go back to a message (undo-to-here, 25 dic 2026)
+
+In: the checkpoint in the hook, its list, the preview, going back and undoing it, in works with a worktree of their own.
+
+Out: undoing commits, databases, installed packages or anything git ignores; going back in the conversation itself (Claude
+Code's memory of it stays); works in the person's own folder; checkpoints of messages from before this change; choosing
+files one by one (the code panel shows them).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2334,6 +2347,13 @@ Colours only as the existing tokens. The terminals stay mounted while another sc
 
 The hook runs without Atril and reads only files. Quota readings come every few minutes and may be missing. `index.ts` is at
 its ceiling of lines.
+
+### Go back to a message (undo-to-here, 25 dic 2026)
+
+- The hook must never disturb Claude: no output beyond Claude Code's own shape, any failure is silence, and a bounded time.
+- Nothing of the repo's own runs: no git hook fires for a checkpoint.
+- What the prompt said is not written anywhere (as in the rest of the hook).
+- Main never trusts what the window sends: a work by its id, a checkpoint by a number it listed itself.
 
 ## Prior decisions
 
@@ -5841,6 +5861,35 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: what if the agent is working? → A: it waits for the end of the turn; nothing is interrupted (assumed)
 - Q: which share of the week stops «Permanent»? → A: 20 %, and 10, 40 or 100 can be chosen (assumed)
 
+### Go back to a message (undo-to-here, 25 dic 2026)
+
+- Checkpoints are trees, not commits, under `refs/worktree/atril/`, at most 100 of messages and 100 of moves per work; closing the work deletes them with its folder. Git may keep their contents in the repo's store until its next clean-up, new files not ignored included. (assumed)
+- Going back moves files and nothing else: never commits, never the branch, never what git ignores. (assumed)
+- A checkpoint belongs to the person's message closest in time, at most 10 s away: the transcript has no id in common with the hook's payload that is documented. Ceiling: a message whose checkpoint failed, sent within 10 s of another, can be given the other's. (assumed)
+- What a move leaves to undo is git's, not the window's: it outlives a change of screen and a restart, and holds the work's folder until the person undoes it or settles. (assumed)
+- Going back compares files, not history: after a pull or a change of branch it brings the old files over the new commits, as changes not committed, and the preview says which. (assumed)
+- Ceilings: what was staged and then edited over is not kept, only the file; a file marked `assume-unchanged` or `skip-worktree` counts as git has it; a repository inside the folder is not entered; a submodule stays where it is and is not listed; a merged work reads `done` whatever its agent does, so its buttons can wait until the chat is opened again; a message no person sent would retire «Undo» if Claude Code fired the hook for it; the repo's filters (LFS, line endings) run as in any `git add`. (assumed)
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `git stash create` | leaves out new files; `stash push -u` changes the folder |
+| Main taking the checkpoint when it sees `working` | the agent is already writing |
+| `git checkout <tree> -- .` | does not remove new files, writes the real index, overwrites what changed meanwhile |
+| `git reset --hard` to a commit | rewrites the branch: what was pushed no longer matches |
+| Typing a message to the agent after going back | spends tokens on its own |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: when is the state of the files kept? → A: in the `UserPromptSubmit` hook, which Claude Code waits for before the agent starts; main would learn of the message with the agent already writing (assumed)
+- Q: where? → A: as a git tree under `refs/worktree/atril/<ms>`: git keeps those references apart for each worktree, never lists them as branches and drops them with the worktree (tried on git 2.49) (assumed)
+- Q: does going back undo commits? → A: no: only files. The branch and its commits stay, so what was pushed is never rewritten, and the difference shows as changes not committed (assumed; if wrong, a second button for the commits)
+- Q: how does the agent learn that its files changed under it? → A: the same hook adds one sentence of context to the person's next message; nothing is typed or sent by itself, no tokens spent until then (assumed)
+- Q: works in the person's own folder, and reviews? → A: no checkpoints there: what is not the agent's would be moved too (assumed)
+- Q: which approach (the fork)? → A: git trees made with a throwaway index. Lost: `git stash create`, which leaves out new files; a copy of the folder, slow and big; Claude Code's own rewind, which only knows the files its editing tools wrote and has no command to ask for from outside (assumed)
+- Q: (cold review) fifteen points → A: settled in the criteria: undoing lives in git and holds the folder; the preview's tree is checked on going; what was removed goes first; the index keeps its time; a cut move says so. Not taken: keeping the staged version apart (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7876,3 +7925,32 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/tune.test.ts the share of the week ends the permanent mark once
 - **W1534** When a choice is for every task, main shall also keep `startWith: { model, effort }` in `ui.json` («Permanent» as `max`), and «New work» and «Start» shall open with it instead of «Default», their effort selector offering «Maximum» too.
   Proof: src/renderer/effort.test.ts new works start with what was kept for every task
+
+### Go back to a message (undo-to-here, 25 dic 2026)
+
+- **W1537** When `UserPromptSubmit` fires in the session of a work whose record's mode is `worktree`, the hook shall, after writing the state and before ending (Claude Code waits for it), keep the files of the record's folder — tracked, changed, new; not those git ignores at that moment — as a tree under `refs/worktree/atril/<ms>`, `<ms>` being the hook's start, without changing the branch, the index, the files or `git status`, running no hook of the repo and printing nothing for it; past 100 the oldest shall go. If any git call fails or all of it takes over 5 s, there shall be no checkpoint and the rest of the hook shall go on as without it. In any other mode there shall be none.
+  Proof: src/main/checkpoint.test.ts a message keeps the files as they were and touches nothing
+  Proof: src/main/checkpoint.test.ts the oldest go past a hundred, and none is left by a git that takes too long
+  Proof: src/main/checkpoint.test.ts a change of the same size in the same moment is seen
+- **W1538** While the agent of such a work is at rest — stopped; or paused, at its prompt or having asked in prose, with no subagent running and no shell of its own left — for each checkpoint the message of the person in the chat closest in time to it, answers to a question apart and at most 10 s away, shall have a button «Go back to here», shown on hover and with the focus on it; no other message shall. The list shall be asked for on opening the chat, each time the state changes to one that is not working, and after each move.
+  Proof: src/renderer/chat/goback.test.tsx the messages with a checkpoint offer to go back
+- **W1539** When it is pressed, the app shall show under the message how many files would change, that the commits stay, and the first 8 by name — those removed first, then the changed, then those that come back — with «is removed», «changes» or «comes back» and «and {n} more», with «Go back» and «Cancel», changing nothing yet; with no difference, only «The files are already like this» and «Close». Escape shall cancel; closing it shall give the focus back to the button.
+  Proof: src/renderer/chat/goback.test.tsx it says which files would change before touching any
+  Proof: src/main/checkpoint.test.ts the preview names each file and what will happen to it
+- **W1540** When «Go back» is pressed, main shall first keep the files of now as `undo-<ms>` (when one is already pending, only if no name holds that same tree), then leave every file of the two trees as in the chosen one, new ones removed and removed ones back, take everything out of the index (as `git reset` does) but what is there in spite of being ignored, and leave the branch, its commits, the files in neither tree and those git ignored in the chosen moment as they were, whatever its name, with no hook of the repo run and no temporary folder left. While an `undo-` newer than the last message's checkpoint is left, the chat shall say at its end «The files are as they were in an earlier message», on whatever screen the person comes back from and after a restart, with «Undo», which goes back to the newest of them and spends it, and «Leave them like this», which drops them; and closing the work shall be refused, saying so, as with changes not committed (W10).
+  Proof: src/main/checkpoint.test.ts going back leaves the files as they were and can be undone
+  Proof: src/main/checkpoint.test.ts a folder whose place a file took comes back, and so does a name in other letters
+  Proof: src/main/checkpoint.test.ts what git ignored in either moment is neither moved nor lost
+  Proof: src/renderer/chat/goback.test.tsx going back says so and can be undone
+  Proof: src/main/checkpoint-git.test.ts none of the repo's hooks runs, going or coming back
+  Proof: src/main/checkpoint-git.test.ts what git ignored then is spared, and a git that cannot say what it ignores moves nothing
+- **W1541** If the agent is not at rest or Atril typed in it in the last 5 s, another move is under way, a merge, rebase, cherry-pick or revert or another git is, a file git ignores, or a link, is where one has to come back or on its way, the folder's files are not those the preview was made from, or git refuses, then nothing shall change and the chat shall say why in words where it was asked, with «Try again», which looks again. If git stops halfway, or it cannot be known that it did not, the chat shall say that only some are back and «Undo» shall be there. What Atril has to say to the agent shall wait until the move ends. If the checkpoint is not one of the work's own, main shall do nothing and answer that it is no longer kept.
+  Proof: src/main/checkpoint.test.ts what could lose something is refused and changes nothing
+  Proof: src/main/checkpoint.test.ts a move cut short says so and can be undone
+  Proof: src/main/checkpoint.test.ts a file git took away and could not write again is kept
+  Proof: src/main/checkpoint.test.ts while the files move nobody speaks to the agent, and while someone does they do not move
+  Proof: src/renderer/chat/goback.test.tsx a refusal is said where it was asked
+- **W1542** When the files of a work were moved by W1540, undoing included, and the person's next message fires `UserPromptSubmit`, the hook shall print `hookSpecificOutput` with `additionalContext` saying, in English, that the person moved the folder's files to another moment and that files must be read again before editing, once; no other event shall print it.
+  Proof: src/main/checkpoint.test.ts the agent hears of it once with the next message
+- **W1566** When a program that main starts answers in several pieces, main shall join them by letters and not by bytes, so none arrives broken.
+  Proof: src/main/run.test.ts a letter cut between two pieces of a long answer arrives whole

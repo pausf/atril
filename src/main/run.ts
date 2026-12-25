@@ -34,8 +34,9 @@ export const run: Runner = (cmd, args, opts = {}) => {
     }
 
     const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env, shell: false })
-    child.stdout.on('data', (d: Buffer) => (stdout += d.toString()))
-    child.stderr.on('data', (d: Buffer) => (stderr += d.toString()))
+    // W1566: a letter can come cut in two pieces.
+    child.stdout.setEncoding('utf8').on('data', (d: string) => (stdout += d))
+    child.stderr.setEncoding('utf8').on('data', (d: string) => (stderr += d))
     // 'error' (ENOENT, EACCES) may fire without 'close': resolve here too.
     child.on('error', (err) => finish({ code: 127, stdout, stderr: stderr || err.message }))
     child.on('close', (code) => finish({ code: code ?? 1, stdout, stderr }))
