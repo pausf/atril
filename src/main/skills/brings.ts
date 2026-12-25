@@ -89,7 +89,7 @@ export async function describe(available: Available[], installed: ReadonlySet<st
         about.set(id, { ...cardOf(entry), ...(brings && { brings }) })
       }
     } catch {
-      continue
+      // A marketplace that cannot be read leaves its plugins as they came.
     }
   }
   return available.map((a) => ({ ...a, ...about.get(a.pluginId) }))

@@ -8,7 +8,7 @@ export const stateLabel = (t: T, s: SkillState): string =>
   s === 'on' ? t('On@@fem') : s === 'name-only' ? t('Name only') : s === 'user-invocable-only' ? t('Only when you call it') : t('Off')
 
 export const originLabel = (t: T, i: SkillItem, repo: string): string =>
-  i.origin === 'personal' ? t('Personal') : i.origin === 'project' ? repo : i.origin === 'atril' ? t('Libretto') : (i.plugin ?? '').split('@')[0]!
+  i.origin === 'personal' ? t('Personal') : i.origin === 'project' ? repo : i.origin === 'atril' ? t('Libretto') : i.plugin!.split('@')[0]!
 
 /** K37: undefined while the usage has not answered (say nothing), null when the name was not used. */
 export const lastUsed = (t: T, use: SkillUse | null): string => {
