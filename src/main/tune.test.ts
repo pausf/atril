@@ -27,7 +27,7 @@ async function watched(): Promise<{ run: Runner; started: string[][] }> {
       if (at < 0) return run(cmd, args, opts)
       const cut = args.indexOf('claude')
       started.push([args[args.indexOf('-t') + 1]!, ...args.slice(cut)])
-      return run(cmd, [...args.slice(0, cut), ...SLEEP], opts)
+      return run(cmd, [...args.slice(0, cut), 'sh', '-c', 'echo ready; sleep 300'], opts)
     }
   }
 }
@@ -104,6 +104,7 @@ describe('tune', () => {
     await status.refresh()
     expect(flags(a.id)).toEqual({})
     expect(started[2]!.join(' ')).not.toMatch(/--(model|effort|resume)/)
+    await booted(a.id)
     // One that is stopped only keeps it.
     kill(a)
     await choose({ model: 'haiku', effort: 'low' })
@@ -155,6 +156,7 @@ describe('tune', () => {
     await later.refresh()
     expect(started).toHaveLength(1)
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'low' })
+    await (await import('./tune')).booted(a.id)
   }, 30_000)
 
   it('only a change of model or effort starts a new process', async () => {
@@ -359,7 +361,7 @@ describe('tune', () => {
   }, 60_000)
 
   it('what is not a wait is never cut', async () => {
-    const { tuneWorkspace, retune } = await import('./tune')
+    const { tuneWorkspace, retune, booted } = await import('./tune')
     const { createStatus } = await import('./status')
     const { run, started } = await watched()
     const { writeRecords } = await import('./workspaces')
@@ -388,6 +390,7 @@ describe('tune', () => {
     }
     expect(await retune(a.id, during)).toBe(true)
     await late
+    await booted(a.id)
     expect(started.at(-1)!.join(' ')).toContain('--effort low')
     expect(flags(a.id)).toEqual({ model: 'opus', effort: 'high', tuning: true })
     // A dead pane in a live session is a stopped work: it only keeps the choice.
