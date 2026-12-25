@@ -12,51 +12,46 @@ export function SpendCard({ works, onOpen }: { works: WorkspaceView[]; onOpen: (
   const [spend, setSpend] = useState<{ today: Spend; week: Spend } | null>(null)
   const [open, setOpen] = useState(false)
   const [span, setSpan] = useState<'today' | 'week'>('today')
-  const root = useRef<HTMLSpanElement>(null)
   const button = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    let live = true
-    const read = (): void => void window.atril.cost.spend().then((s) => live && setSpend(s), () => undefined)
+    const read = (): void => void window.atril.cost.spend().then(setSpend, () => undefined)
     read()
     const timer = setInterval(read, POLL_MS)
-    return () => {
-      live = false
-      clearInterval(timer)
-    }
+    return () => clearInterval(timer)
   }, [open])
 
   useEffect(() => {
-    if (!open) return
     const onDown = (e: MouseEvent): void => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
+      if (!(e.target as Element).closest('.spend')) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
+  }, [])
 
   if (!spend) return null
   const short = (n: number): string => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
   const total = (s: Spend): number => s.reread + s.fresh + s.written
   const s = spend[span]
   const rest = s.works.slice(TOP).reduce((n, w) => n + w.tokens, 0)
-  const most = Math.max(s.works[0]?.tokens ?? 0, rest)
+  const shown: Spend['works'] = [...s.works.slice(0, TOP), ...(rest > 0 ? [{ name: t('The rest@@spend'), tokens: rest }] : [])]
+  const most = Math.max(...shown.map((w) => w.tokens))
   const kinds: [string, string, number][] = [
     [t('Going over the conversation'), t('Each time it answers it reads again what was said. The cheapest.'), s.reread],
     [t('Reading new things'), t('Your code, your messages and what the commands print.'), s.fresh],
     [t('Writing'), t('What it tells you, what it thinks and the code. The dearest.'), s.written]
   ]
   const usd = s.usd === null ? null : s.usd.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const row = (key: string, name: string, tokens: number, id?: string) => (
-    <li key={key}>
-      {id !== undefined && works.some((w) => w.id === id) ? (
+  const row = ({ id, name, tokens }: Spend['works'][number], i: number) => (
+    <li key={i}>
+      {works.some((w) => w.id === id) ? (
         <button
           type="button"
           className="linklike"
           title={name}
           onClick={() => {
             setOpen(false)
-            onOpen(id)
+            onOpen(id!)
           }}
         >
           {name}
@@ -73,11 +68,10 @@ export function SpendCard({ works, onOpen }: { works: WorkspaceView[]; onOpen: (
   return (
     <span
       className="spend"
-      ref={root}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return
+        if (e.key !== 'Escape') return
         setOpen(false)
-        button.current?.focus()
+        button.current!.focus()
       }}
     >
       <button ref={button} type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => (setSpan('today'), setOpen(!open))}>
@@ -122,8 +116,7 @@ export function SpendCard({ works, onOpen }: { works: WorkspaceView[]; onOpen: (
               </ul>
               <h3>{t('By task')}</h3>
               <ul className="spend-works">
-                {s.works.slice(0, TOP).map((w, i) => row(w.id ?? `closed ${i}`, w.name, w.tokens, w.id))}
-                {rest > 0 && row('rest', t('The rest@@spend'), rest)}
+                {shown.map(row)}
               </ul>
             </>
           )}
