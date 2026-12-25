@@ -19,6 +19,7 @@ const IC: Record<string, string> = {
   merged: '<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="8" r="1.5"/><path d="M4.5 5v6M4.5 5c0 3 3 3 5.5 3"/>',
   following: '<path d="M8 2.5l1.7 3.4 3.8.5-2.8 2.6.7 3.7L8 10.9l-3.4 1.8.7-3.7-2.8-2.6 3.8-.5z"/>',
   opened: '<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M11.5 6v6M9 8.5h5"/>',
+  bot: '<rect x="3" y="5.500" width="10" height="7.500" rx="2"/><path d="M8 5.500V3M6.300 8.800v.800M9.700 8.800v.800"/>',
   auto: '<path d="M8 3a5 5 0 1 1-4.6 3"/><path d="M2.6 2.800l.700 3.300 3.300-.700M8 5.500v2.800l1.700 1"/>',
   quota: '<path d="M2.8 11.5a5.5 5.5 0 1 1 10.4 0"/><path d="M8 9.5l2.6-3"/>',
   agents: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M4.8 6.4l1.9 1.6-1.9 1.6M8.3 10h3"/>',

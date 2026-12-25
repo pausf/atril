@@ -1,11 +1,11 @@
 import { useT } from '../ui'
 import { Icon, type IconName } from './Icon'
 
-export const SCREENS = ['work', 'tasks', 'mr', 'libretto', 'qa', 'avisos', 'automations', 'skills', 'settings'] as const
+export const SCREENS = ['work', 'tasks', 'mr', 'libretto', 'qa', 'avisos', 'automations', 'bots', 'skills', 'settings'] as const
 export type Screen = (typeof SCREENS)[number]
 
-/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices. Each shown when not zero. */
-export function Rail({ screen, onChange, reviews = 0, unread = 0 }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number }) {
+/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you. Each shown when not zero. */
+export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number }) {
   const t = useT()
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },
@@ -15,12 +15,14 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0 }: { screen: Sc
     { id: 'qa', icon: 'qa', label: t('QA') },
     { id: 'avisos', icon: 'avisos', label: t('Notices') },
     { id: 'automations', icon: 'automations', label: t('Automations') },
+    { id: 'bots', icon: 'bots', label: t('Bots') },
     { id: 'skills', icon: 'skills', label: t('Skills') },
     { id: 'settings', icon: 'settings', label: t('Settings') }
   ]
   const badge: Partial<Record<Screen, { n: number; name: string }>> = {
     mr: { n: reviews, name: t('MR: {n} to review', { n: reviews }) },
-    avisos: { n: unread, name: t('Notices: {n} unread', { n: unread }) }
+    avisos: { n: unread, name: t('Notices: {n} unread', { n: unread }) },
+    bots: { n: bots, name: bots === 1 ? t('Bots: 1 needs you') : t('Bots: {n} need you', { n: bots }) }
   }
   return (
     <nav className="rail" aria-label={t('Screens')} data-tour="rail">

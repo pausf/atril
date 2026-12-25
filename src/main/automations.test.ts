@@ -25,15 +25,17 @@ const ask: AutomationDraft = { name: 'Revisión', kind: 'ask', repoId: 'shop', w
 const fine: Findings = { found: [], unread: [] }
 
 function set() {
-  const s = { now: NOW, week: 10 as number | null, open: true, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
+  const s = { now: NOW, week: 10 as number | null, open: true, wake: { ok: true } as { ok: true } | { error: string }, answer: async (): Promise<Findings> => fine, work: { id: 'ws1' } as { id: string } | { error: string } }
   const told: AutomationRun[] = []
   const checked: string[] = []
   const opened: Automation[] = []
+  const woken: unknown[][] = []
   const urls: (string | undefined)[] = []
   const changed = vi.fn()
   const a = createAutomations({
     repos: async () => ['shop', 'api'],
     check: async (x) => (checked.push(x.name), s.answer()),
+    wake: async (...w) => (woken.push(w), s.wake),
     open: async (x, url) => (opened.push(x), urls.push(url), s.work),
     isOpen: async (id) => s.open && id === 'ws1',
     week: () => s.week,
@@ -43,7 +45,7 @@ function set() {
   })
   const one = async (): Promise<Automation> => (await a.get()).items[0]!
   const last = async (): Promise<AutomationRun> => (await a.get()).runs[0]!
-  return { s, a, told, checked, opened, urls, changed, one, last }
+  return { s, a, told, checked, opened, urls, woken, changed, one, last }
 }
 const settled = (a: ReturnType<typeof createAutomations>): Promise<void> => vi.waitFor(async () => expect((await a.get()).runs.filter((r) => r.state === 'running')).toEqual([]))
 
@@ -374,6 +376,75 @@ it('every run is kept and only news is told', async () => {
   expect(later.told.map((r) => r.automationId)).toEqual([kept.items[0].id])
 })
 
+const ADA = { id: 'ada', name: 'Ada', ask: 'Mira por qué' }
+
+it('a bot is named with what it is asked', async () => {
+  const { a, one } = set()
+  const bad = [{ ...ADA, id: 1 }, { ...ADA, name: undefined }, { ...ADA, ask: ' ' }, { ...ADA, ask: 'x'.repeat(2001) }, { ...ADA, ask: 3 }].map((bot) => ({ ...repo, bot }))
+  for (const d of [...bad, { ...ask, bot: ADA }]) expect(await a.save(d)).toEqual({ error: 'Di qué pedirle al bot, en 2000 caracteres como mucho.', field: 'bot' })
+  // Naming one is not the yes: its switch is.
+  await a.save({ ...repo, bot: { ...ADA, ask: ' Mira por qué ', more: 1 } })
+  expect(await one()).toMatchObject({ on: false, bot: ADA })
+  expect((await one()).bot).toEqual(ADA)
+  const { id } = await one()
+  const after = async (bot: unknown): Promise<boolean> => {
+    await a.turn(id, true)
+    await a.save({ ...repo, id, bot })
+    return (await one()).on
+  }
+  expect([await after(ADA), await after({ ...ADA, name: 'Ada 2' }), await after({ ...ADA, ask: 'otra' }), await after({ ...ADA, id: 'otto' }), await after(undefined), await after(ADA)]).toEqual([true, true, false, false, true, false])
+  expect(await a.save({ ...repo, id, bot: { ...ADA, ask: 'x'.repeat(2000) } })).not.toHaveProperty('error')
+})
+
+it('a bot is woken only by news', async () => {
+  const { a, s, woken, told, one, last } = set()
+  const go = async (answer: Findings): Promise<AutomationRun> => {
+    s.answer = async () => answer
+    await a.run((await one()).id)
+    await settled(a)
+    return last()
+  }
+  await a.save({ ...repo, bot: ADA })
+  expect(await go({ found: ['CI', 'Hueco'], unread: ['GitLab'] })).toMatchObject({ state: 'found', botId: 'ada' })
+  expect(woken).toEqual([['ada', 'Mira por qué', ['CI', 'Hueco']]])
+  // The same in another order, less of it, or what could not be looked at, is no news.
+  expect(await go({ found: ['Hueco'], unread: ['GitLab'] })).not.toHaveProperty('botId')
+  expect(await go({ found: ['Hueco', 'CI'], unread: [] })).not.toHaveProperty('botId')
+  await go({ found: [], unread: ['GitLab'] })
+  s.answer = async () => Promise.reject(new Error('x'))
+  await a.run((await one()).id)
+  await settled(a)
+  await go({ found: ['CI', 'Hueco'], unread: [] })
+  expect(woken).toHaveLength(1)
+  // Another thing is, but one that did not arrive is tried again.
+  s.wake = { error: 'cerrado' }
+  expect(await go({ found: ['Hueco', 'MR'], unread: [] })).toMatchObject({ state: 'found', lines: ['Hueco', 'MR', 'No he podido avisar a Ada: cerrado'] })
+  s.wake = { ok: true }
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  // One that went away and is back is news; one that only could not be seen is not.
+  await go({ found: ['Hueco'], unread: [] })
+  expect(woken).toHaveLength(3)
+  await go({ found: ['Hueco', 'MR'], unread: [] })
+  expect(woken).toHaveLength(4)
+  // Once it was fine, the same again is news; and so it is for another bot.
+  await go(fine)
+  await go({ found: ['CI'], unread: [] })
+  expect(woken).toHaveLength(5)
+  const { id } = await one()
+  await a.save({ ...repo, id, name: 'Otro nombre', bot: ADA })
+  await go({ found: ['CI'], unread: [] })
+  expect(woken).toHaveLength(5)
+  await a.save({ ...repo, id, bot: { ...ADA, id: 'otto' } })
+  await go({ found: ['CI'], unread: [] })
+  expect(woken.at(-1)![0]).toBe('otto')
+  // Without one, nobody.
+  await a.save({ ...repo, id })
+  await go({ found: ['Nuevo'], unread: [] })
+  expect(woken).toHaveLength(6)
+  expect(told.length).toBeGreaterThan(0)
+})
+
 it('the window reaches each action', async () => {
   const handlers: Record<string, (...a: unknown[]) => unknown> = {}
   const a = { get: vi.fn(), save: vi.fn(), turn: vi.fn(), remove: vi.fn(), run: vi.fn(), limit: vi.fn() }
@@ -382,4 +453,16 @@ it('the window reaches each action', async () => {
     handlers[`atril:auto:${name}`]!({}, ...args)
     expect(a[name]).toHaveBeenCalledWith(...args)
   }
+})
+
+it('what one told its bot is not taken as told by another', async () => {
+  const { a, s, woken } = set()
+  s.answer = async () => ({ found: ['CI'], unread: [] })
+  await a.save({ ...repo, bot: ADA })
+  await a.save({ ...repo, name: 'Otra', bot: ADA })
+  for (const { id } of (await a.get()).items) {
+    await a.run(id)
+    await settled(a)
+  }
+  expect(woken).toHaveLength(2)
 })

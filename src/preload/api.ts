@@ -1,3 +1,4 @@
+import type { BotIcon } from './bot-icons'
 import type { Lang, LangChoice } from './i18n'
 export interface ToolReport {
   tool: string
@@ -141,6 +142,8 @@ export interface AutomationDraft {
   repoId?: string
   when: When
   text?: string
+  /** AU18: the bot a check wakes with what it finds, and what it is asked. */
+  bot?: { id: string; name: string; ask: string }
 }
 export interface Automation extends AutomationDraft {
   id: string
@@ -149,6 +152,8 @@ export interface Automation extends AutomationDraft {
   since: number
   /** AU6: the work of its last request; it waits while that is open. */
   workspaceId?: string
+  /** BT7: what its bot was last sent. */
+  sent?: string[]
 }
 export interface AutomationRun {
   id: string
@@ -161,6 +166,8 @@ export interface AutomationRun {
   state: 'running' | 'fine' | 'found' | 'failed' | 'skipped' | 'started'
   lines: string[]
   workspaceId?: string
+  /** BT7: the bot it woke. */
+  botId?: string
 }
 export interface Automations {
   items: Automation[]
@@ -173,7 +180,7 @@ export interface Automations {
   /** The file was damaged and set aside with this name. */
   aside?: string
 }
-export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' }
+export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
 
 export interface AutomationsApi {
   get(): Promise<Automations>
@@ -185,6 +192,86 @@ export interface AutomationsApi {
   run(id: string): Promise<AutomationResult>
   limit(percent: number): Promise<AutomationResult>
   onChange(cb: () => void): () => void
+}
+
+/** BT1: how it goes with a message sent from Atril; `lost`, OpenBot no longer knows of it. */
+export type BotTurnState = 'queued' | 'running' | 'completed' | 'failed' | 'interrupted' | 'cancelled' | 'lost'
+export interface BotTurn {
+  id: string
+  at: number
+  /** Who began it: the person, one of its routines run from here, or an automation. */
+  by: 'me' | 'routine' | 'auto'
+  text: string
+  state: BotTurnState
+  answer?: string
+  error?: string
+}
+export interface BotQuestion {
+  id: string
+  question: string
+  detail?: string
+  /** None: it takes text. */
+  options: { label: string; description?: string }[]
+  several: boolean
+}
+/** BT5: what waits for the person. `inOpenBot`, it only takes the answer there. */
+export type BotWait =
+  | { id: string; kind: 'ask'; questions: BotQuestion[]; inOpenBot?: false }
+  | { id: string; kind: 'allow'; what: string; command?: string; cwd?: string; reason?: string; writes?: string; permissions?: string; inOpenBot?: false }
+  | { id: string; kind: 'there'; inOpenBot: true }
+/** BT13: only what the person changed. */
+export interface BotProfile {
+  name?: string
+  title?: string
+  description?: string
+}
+export interface Bot {
+  id: string
+  name: string
+  /** BT12: the one chosen in Atril. */
+  icon?: BotIcon
+  waits: BotWait[]
+  turns: BotTurn[]
+}
+/** BT1, BT9: the bots, or why there are none. */
+export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing' | 'off' } | { state: 'error'; detail: string }
+export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
+export interface BotRoutine {
+  id: string
+  name: string
+  instruction: string
+  active: boolean
+  /** Undefined: one of its other kinds, which Atril does not make. */
+  schedule?: BotSchedule
+}
+export interface BotRoutineDraft {
+  name: string
+  instruction: string
+  schedule: BotSchedule
+}
+/** `inOpenBot`: that one is only answered there. */
+export type BotResult = { ok: true } | { error: string; detail?: string; inOpenBot?: true }
+export interface BotsApi {
+  get(): Promise<Bots>
+  /** BT4: whether «Bots» is on screen. */
+  watch(on: boolean): void
+  send(botId: string, text: string): Promise<BotResult>
+  answer(botId: string, requestId: string, answers: Record<string, string[]>): Promise<BotResult>
+  allow(botId: string, requestId: string, yes: boolean): Promise<BotResult>
+  routines(botId: string): Promise<BotRoutine[] | Exclude<BotResult, { ok: true }>>
+  addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
+  turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
+  runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
+  /** BT12: none takes it away. */
+  setIcon(botId: string, icon?: BotIcon): Promise<BotResult>
+  /** BT13: what is empty stays as OpenBot has it. */
+  profile(botId: string, to: BotProfile): Promise<BotResult>
+  instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
+  /** BT14: `expected` is the text that was read. */
+  instruct(botId: string, text: string, expected: string): Promise<BotResult>
+  /** OpenBot itself, or its page when it is not there. */
+  open(): Promise<BotResult>
+  onChange(listener: () => void): () => void
 }
 
 export type RepoResult = { ok: true } | { error: string } | StateProblem
@@ -667,7 +754,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto'
+export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Aviso {
@@ -691,8 +778,8 @@ export interface Aviso {
   vars?: Record<string, string | number | null>
 }
 
-/** The 14 notice types of Ajustes → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
-export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto'
+/** The notice types of Ajustes → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
+export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot'
 /** Mac: Avisos and the Mac; list: only Avisos; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -715,7 +802,7 @@ export interface NotifyPatch {
 }
 
 /** W194: what a Mac notification asks the window to open. */
-export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
+export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 export type NotifyPermission = 'allowed' | 'blocked' | 'unknown'
 export interface NotifyApi {
   /** V7. */
@@ -1749,6 +1836,7 @@ export interface AtrilApi {
   repos: ReposApi
   open: OpenApi
   automations: AutomationsApi
+  bots: BotsApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

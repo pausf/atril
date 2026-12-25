@@ -212,6 +212,8 @@ export function createAvisos(onChange: (items: Aviso[]) => void = () => {}, deps
     onQuota: (vars: Aviso['vars'], workspaceId?: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'quota', title: '', ...(workspaceId && { workspaceId }), ...(vars && { vars }) }])),
     /** V26. */
     onAuto: (r: AutomationRun): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'auto', title: r.name, detail: r.lines.join('\n'), ...(r.repoId && { repo: r.repoId }), vars: { run: r.id } }])),
+    /** V27. */
+    onBot: (bot: { id: string; name: string }, text: string): Promise<Aviso[]> => change((s) => add(s, [{ kind: 'bot', title: bot.name, detail: text, vars: { bot: bot.id } }])),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Aviso[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */
@@ -240,6 +242,7 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyRoute> = {
   following: 'list',
   opened: 'list',
   quota: 'mac',
+  bot: 'mac',
   auto: 'mac'
 }
 const ROUTES: readonly NotifyRoute[] = ['mac', 'list', 'mute']

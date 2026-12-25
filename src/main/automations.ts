@@ -42,7 +42,10 @@ export function draftOf(raw: unknown, repos: readonly string[]): AutomationDraft
   if (!when || (kind === 'stuck' && 'on' in when)) return { error: t('Choose when it runs.'), field: 'when' }
   const text = typeof d['text'] === 'string' ? d['text'].trim() : ''
   if (kind === 'ask' && (text === '' || text.length > 2000 || text.includes('\0'))) return { error: t('Say what it has to do, in 2000 characters at most.'), field: 'text' }
-  return { name, kind, when, ...(repoId && { repoId }), ...(kind === 'ask' && { text }) }
+  const b = d['bot'] as Record<string, unknown> | null | undefined
+  const bot = b ? { id: b['id'], name: b['name'], ask: typeof b['ask'] === 'string' ? b['ask'].trim() : '' } : undefined
+  if (bot && (kind === 'ask' || typeof bot.id !== 'string' || typeof bot.name !== 'string' || bot.ask === '' || bot.ask.length > 2000)) return { error: t('Say what to ask the bot, in 2000 characters at most.'), field: 'bot' }
+  return { name, kind, when, ...(repoId && { repoId }), ...(kind === 'ask' && { text }), ...(bot && { bot: bot as NonNullable<AutomationDraft['bot']> }) }
 }
 
 /** AU2: whether one of its times lies between `since` and `now`; an event has none. */
@@ -61,10 +64,15 @@ const ofThe = (id: string) => (r: AutomationRun): boolean => r.automationId === 
 /** The forges answer in no fixed order. */
 const same = (lines: string[]): string => JSON.stringify([...lines].sort())
 
+/** AU18: another bot, or another request, is another yes; none needs none. */
+const sameBot = (to: AutomationDraft, from: AutomationDraft): boolean => !to.bot || (to.bot.id === from.bot?.id && to.bot.ask === from.bot.ask)
+
 interface Deps {
   repos: () => Promise<string[]>
   /** The two free checks. */
   check: (a: Automation) => Promise<Findings>
+  /** BT7: sends a bot what was found. */
+  wake: (botId: string, ask: string, lines: string[]) => Promise<{ ok: true } | { error: string }>
   /** AU6: opens the work; its id, or why not. AU3: `url`, the MR of the event. */
   open: (a: Automation, url?: string) => Promise<{ id: string } | { error: string }>
   /** Whether that work is still in the list. */
@@ -76,7 +84,7 @@ interface Deps {
   now?: () => number
 }
 
-export function createAutomations({ repos, check, open, isOpen, week, tell, changed, now = Date.now }: Deps) {
+export function createAutomations({ repos, check, wake, open, isOpen, week, tell, changed, now = Date.now }: Deps) {
   let aside: string | undefined
   let state: Promise<Stored> | undefined
   let queue: Promise<unknown> = Promise.resolve()
@@ -146,7 +154,7 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     return undefined
   }
 
-  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId'>> {
+  async function outcome(a: Automation, url?: string): Promise<Pick<AutomationRun, 'state' | 'lines' | 'workspaceId' | 'botId'> & { sent?: string[] }> {
     if (a.kind === 'ask') {
       const why = await refusal(a)
       if (why) return { state: 'skipped', lines: [why] }
@@ -155,7 +163,16 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
     }
     const { found, unread } = await check(a)
     const lines = [...found, ...unread.map((what) => t('I could not look at {what}.', { what }))]
-    return { state: found.length ? 'found' : unread.length ? 'failed' : 'fine', lines }
+    const state = found.length ? 'found' : unread.length ? 'failed' : 'fine'
+    if (!a.bot) return { state, lines }
+    const sent = a.sent ?? []
+    // What went away is news when it is back; what could not be looked at may still be there.
+    const still = unread.length ? sent : sent.filter((l) => found.includes(l))
+    if (found.every((l) => sent.includes(l))) return { state, lines, sent: still }
+    const r = await wake(a.bot.id, a.bot.ask, found)
+    // Not sent is not told: the next run tries again.
+    if ('error' in r) return { state, lines: [...lines, t('I could not tell {name}: {why}', { name: a.bot.name, why: r.error })], sent: still }
+    return { state, lines, botId: a.bot.id, sent: [...new Set([...still, ...found])] }
   }
 
   async function run(a: Automation, url?: string): Promise<void> {
@@ -168,12 +185,14 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
         s.items = s.items.map((i) => (i.id === a.id ? { ...i, since: at } : i))
         s.runs.unshift(mine)
       })
-      const end = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)] }))
+      const { sent, ...end } = await outcome(a, url).catch((err: unknown) => ({ state: 'failed' as const, lines: [err instanceof Error ? err.message : String(err)], sent: undefined }))
       const done = { ...mine, ...end, ms: now() - at }
       const news = await change((s) => {
         const before = s.runs.find(ofThe(a.id))
         s.runs = s.runs.map((r) => (r.id === mine.id ? done : r))
         if (done.workspaceId) s.items = s.items.map((i) => (i.id === a.id ? { ...i, workspaceId: done.workspaceId } : i))
+        // One edited meanwhile may name another bot.
+        if (sent) s.items = s.items.map((i) => (i.id === a.id && sameBot(i, a) ? { ...i, sent } : i))
         return before?.state !== done.state || same(before.lines) !== same(done.lines)
       })
       if (news && (done.state === 'found' || done.state === 'failed')) tell(done)
@@ -223,9 +242,9 @@ export function createAutomations({ repos, check, open, isOpen, week, tell, chan
       if (andRun === true && running.has(id as string)) return { error: t('It is already running.') }
       const fresh = randomUUID()
       const kept = await (id === undefined
-        ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask', since: now() }), { ok: true as const }))
+        ? change((s) => (s.items.push({ ...d, id: fresh, on: d.kind !== 'ask' && !d.bot, since: now() }), { ok: true as const }))
         : // What it asks changed under a switch that was turned on for something else.
-          only(id, (a, s) => void (s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask'), since: now(), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i)))))
+          only(id, (a, s) => void (s.items = s.items.map((i) => (i === a ? { ...d, id: a.id, on: a.on && (d.kind !== 'ask' || a.kind === 'ask') && sameBot(d, a), since: now(), ...(a.sent && sameBot(d, a) && { sent: a.sent }), ...(a.workspaceId && { workspaceId: a.workspaceId }) } : i)))))
       return andRun === true && 'ok' in kept ? launch(id ?? fresh) : kept
     },
     turn: (id: unknown, on: unknown): Promise<AutomationResult> => only(id, (a) => Object.assign(a, { on: on === true, since: now() })),

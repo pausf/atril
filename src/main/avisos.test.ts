@@ -222,7 +222,7 @@ describe('notification settings', () => {
   const file = (): string => join(process.env['ATRIL_HOME']!, 'notifications.json')
   const write = (v: unknown): void => writeFileSync(file(), typeof v === 'string' ? v : JSON.stringify(v))
   const DEFAULTS = {
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac' },
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac' },
     idleMinutes: 15,
     focus: true,
     group: true,
@@ -395,6 +395,18 @@ describe('agent notices', () => {
     // Both reach the Mac until somebody says otherwise, and its trial says what one says.
     expect([NOTIFY_DEFAULTS.auto, NOTIFY_DEFAULTS.quota]).toEqual(['mac', 'mac'])
     expect(example('auto')).toMatchObject({ kind: 'auto', title: 'Salud del repo', detail: '1 dependencia tiene un fallo de seguridad grave (pnpm-lock.yaml)' })
+  })
+
+  it('a bot leaves its notice', async () => {
+    const [n] = await createAvisos().onBot({ id: 'b1', name: 'Ada' }, '¿Cuál?')
+    expect(n).toMatchObject({ kind: 'bot', title: 'Ada', detail: '¿Cuál?', vars: { bot: 'b1' }, read: false })
+    expect(typeOf('bot')).toBe('bot')
+    expect(present(n!)).toEqual({ title: 'Ada', body: '¿Cuál?' })
+    expect(clickTarget(n!)).toEqual({ kind: 'bot', id: 'b1' })
+    expect(clickTarget({ ...n!, vars: undefined } as typeof n & object)).toEqual({ kind: 'bot', id: '' })
+    expect(present({ ...n!, detail: undefined } as typeof n & object)).toEqual({ title: 'Ada', body: '' })
+    expect(NOTIFY_DEFAULTS.bot).toBe('mac')
+    expect(example('bot')).toMatchObject({ id: 'test', kind: 'bot', title: 'Ada', detail: 'Te pide permiso: pnpm install' })
   })
 
   it('answered questions stop counting as unread', async () => {

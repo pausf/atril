@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { homedir } from 'node:os'
-import { atrilHome, resourcesDir, userHome } from './paths'
+import { atrilHome, automationDir, resourcesDir, userHome } from './paths'
 import { claudeConfigPath } from './trust'
 
 const root = join(__dirname, '../..')
@@ -15,6 +15,7 @@ afterEach(() => {
   restore('ATRIL_HOME', saved.home)
   restore('ATRIL_CLAUDE_JSON', saved.claude)
   restore('HOME', saved.user)
+  vi.unstubAllEnvs()
 })
 
 describe('paths', () => {
@@ -31,6 +32,12 @@ describe('paths', () => {
     expect(userHome()).toBe('/tmp/atril-some-home')
     process.env['HOME'] = ''
     expect(userHome()).toBe(homedir())
+  })
+
+  it('OpenBot is looked for where it writes', () => {
+    expect(() => automationDir()).toThrow(/OPENBOT_AUTOMATION_DIR/)
+    vi.stubEnv('VITEST', undefined)
+    expect(automationDir()).toBe(join(homedir(), 'Library/Application Support/OpenBot/automation'))
   })
 
   it('resources resolve packaged and in dev', () => {

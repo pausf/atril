@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
+import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { CodeLinks, useCode } from './code/useCode'
@@ -27,6 +27,8 @@ import { Skills } from './skills/Skills'
 import type { QaPending } from './qa/pending'
 import { Back, useAbsence } from './avisos/Back'
 import { Automations } from './automations/Automations'
+import { BotRows } from './bots/BotRows'
+import { Bots } from './bots/Bots'
 import { Avisos, useAvisos, type AvisoTarget } from './avisos/Avisos'
 import { useMrs } from './mr/useMrs'
 import { StartDialog } from './inbox/StartDialog'
@@ -125,12 +127,27 @@ function Shell() {
   const [jiraOpen, setJiraOpen] = useState(false)
   /** V26: the run a notice asked for; the screen reads it once. */
   const [autoRun, setAutoRun] = useState<{ id: string }>()
+  /** V27: the bot a notice is about. */
+  const [botShown, setBotShown] = useState<{ id?: string }>({})
+  /** BT4, BT11: the bots, for the rail's count and the sidebar. */
+  const [bots, setBots] = useState<Bot[]>([])
+  const [botOn, setBotOn] = useState<string | null>(null)
+  useEffect(() => {
+    const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => undefined)
+    load()
+    return window.atril.bots.onChange(load)
+  }, [])
   useEffect(() => {
     setAutoRun(undefined)
+    setBotShown({})
     if (screen === 'settings') return
     setJiraOpen(false)
     setReveal(undefined)
   }, [screen])
+  const showBot = (id: string): void => {
+    setBotShown({ id })
+    setScreen('bots')
+  }
   const showRun = (id: string): void => {
     setAutoRun({ id })
     setScreen('automations')
@@ -338,6 +355,7 @@ function Shell() {
       window.atril.notify.onOpen((to) => {
         if (to.kind === 'avisos') return setScreen('avisos')
         if (to.kind === 'auto') return showRun(to.id)
+        if (to.kind === 'bot') return showBot(to.id)
         if (to.kind === 'close') {
           setSelected(to.id)
           setAll(false)
@@ -426,6 +444,10 @@ function Shell() {
     }
     if (to.kind === 'auto') {
       showRun(to.id)
+      return null
+    }
+    if (to.kind === 'bot') {
+      showBot(to.id)
       return null
     }
     if (to.kind !== 'mr') {
@@ -633,7 +655,7 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} />
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={avisos.unread} bots={bots.filter((b) => b.waits.length > 0).length} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Ajustes. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -650,6 +672,7 @@ function Shell() {
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
+                  bots={<BotRows bots={bots} current={screen === 'bots' ? botOn : null} onPick={showBot} />}
                 />
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
@@ -738,9 +761,21 @@ function Shell() {
               repos={repos ?? []}
               shown={autoRun}
               works={workspaces.map((w) => w.id)}
+              onBot={showBot}
               onOpenWorkspace={openWorkspace}
               onTask={(repoId, text) => {
                 setNewIn(repoId)
+                setOwnSeed({ text })
+                setDialog('task')
+              }}
+            />
+          )}
+          {screen === 'bots' && (
+            <Bots
+              shown={botShown}
+              listed={beside}
+              onShown={setBotOn}
+              onTask={(text) => {
                 setOwnSeed({ text })
                 setDialog('task')
               }}
