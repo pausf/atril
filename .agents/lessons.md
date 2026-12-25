@@ -1790,3 +1790,8 @@ Check: src/main/tune.test.ts «words sent around a change reach the agent»
 Class: should-fix · rare · self-heals
 A test ended when the work left the list, and its history line, written a moment later, fell in the next test's folder. A test ends when everything it started has ended: it waits for the last thing told, not for the first one seen.
 Check: src/main/cleanup.test.ts «works opened before the lock are locked at start»
+
+## 2026-12-25 · while-away · 6→7
+Class: should-fix · sometimes · sticks
+A test that nothing had changed counted the groups of a list, and one row more in a group it already had went unseen. «Nothing changed» compares the whole answer with the one before, never how many parts it has.
+Check: src/renderer/avisos/back.test.tsx «a long absence is summed up on coming back»

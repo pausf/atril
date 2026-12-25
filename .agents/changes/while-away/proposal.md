@@ -1,7 +1,6 @@
 # while-away
 
 Tracker: none
-Queued: 2026-12-24
 Targets: avisos
 Durable decisions: the ones in Prior decisions below
 
@@ -108,7 +107,8 @@ jsdom tests, then the real app at 1240 and 900 in both themes. One revert; nothi
 
 ## Checklist
 
-- [ ] the summary on coming back, its rows and its ways in · Closes: V22, V23, V24, V25
+- [x] the summary on coming back, its rows and its ways in · Closes: V22, V23, V24, V25
+  Evidence: back.test.tsx, avisos.test.ts green; driven in the real app at 1240 and 900 px, both themes · Mutation: Back.tsx 95.9% (258/269, floor 80), one covered after the run and the rest in the allowlist; Avisos.tsx 100% (29/29), avisos.ts 100% (19/19), App.tsx 100% (8/8)
 
 ## Review findings
 
@@ -120,3 +120,5 @@ A cold reviewer read cf27e71 on 2026-12-24; six findings, all fixed:
 4. should-fix · rare · sticks: QA, merged, listed MR and «past the sixth» had no test that failed → pressed one by one.
 5. should-fix · sometimes · sticks: the reminder erased that the wait was a permission → it keeps the question's words (V18).
 6. should-fix · always · sticks: nothing told a screen reader, and the focus was lost → a live region, Escape, and the focus to the rail.
+
+From the mutation run: nothing said that the card leaves the focus where it was, that a screen reader hears it, that only Escape closes it, or that «Entendido» closes when the notices cannot be marked. All four have their test now.

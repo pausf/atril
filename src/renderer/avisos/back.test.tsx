@@ -83,7 +83,7 @@ describe('coming back', () => {
     const had = await api.avisosApi.list()
     act(() => api.pushAvisos([aviso('review', 1, { url: url(3), title: 'Delante' }), ...had]))
     act(() => void fireEvent.focus(window))
-    expect(Object.keys(read())).toHaveLength(2)
+    expect(read()).toEqual({ 'Te esperan 1': ['Festivos Te piden revisión'], 'Ha terminado 1': ['Tarea a Ha terminado su turno'] })
   })
 
   it('each work and MR has one row, by how it is now', async () => {
