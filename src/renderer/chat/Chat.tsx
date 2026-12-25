@@ -287,8 +287,9 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
   const tested = qa && report && report.entries.length > 0 ? report : null
   /** After the last message said by then; null while that is further up, in a page not asked for. */
   const placeOf = (ms: number): number | null => {
-    const i = messages ? messages.findLastIndex((m) => Date.parse(m.at) <= ms) : -1
-    return messages && (i >= 0 || before === null) ? i : null
+    if (!messages) return null
+    const i = messages.findLastIndex((m) => Date.parse(m.at) <= ms)
+    return i >= 0 || before === null ? i : null
   }
   const runAt = tested ? placeOf(tested.at) : null
   // W1523: the hooks count whole seconds, so what was said within that one comes before.
@@ -305,12 +306,11 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
 
   // One flat list, so a run that changes place moves instead of starting again, with the focus it had.
   const rows: ReactNode[] = (messages ?? []).map((m) => <Message key={m.id} of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />)
-  const cards: [number | null, ReactNode][] = [
-    [runAt, run],
-    [teamAt, subs && onSub && <TeamCard key="team" view={subs} on={qa?.shown !== false} onOpen={onSub} />]
-  ]
+  const cards: [number, ReactNode][] = []
+  if (runAt !== null) cards.push([runAt, run])
+  if (teamAt !== null) cards.push([teamAt, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
   // From the end, so one does not move the other's place; in the same place the subagents go first.
-  for (const [at, card] of cards.sort((a, b) => (b[0] ?? 0) - (a[0] ?? 0))) if (at !== null) rows.splice(at + 1, 0, card)
+  for (const [at, card] of cards.sort((a, b) => b[0] - a[0])) rows.splice(at + 1, 0, card)
 
   const [, tick] = useState(0)
   useEffect(() => {

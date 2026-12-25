@@ -135,6 +135,7 @@ Selectors: `getByRole('button', { name: 'Nueva tarea' })`, `getByRole('button', 
 - Centre: header line (`.whead`), notes under it when there are any (`.wnotes`: stuck, clashes, files carried), switcher (Uno / Todos, focus button, panel button), conversation pane (`[data-tour="terminal"]`) with a «Chat» / «Terminal» switch in the header (chat by default: `.ch-box`, `.ch-me`, `.md`, `.ch-did`; terminal: xterm, read-only), composer below, then the model and effort button (`.eff-chip`, `aria-label` «Modelo y esfuerzo: …»; its card `.eff-card`: models, the `.eff-rise input` slider 0–5, `.eff-stops`, «Dejarlo así en») and then the context line (`.ctx-line`: «Contexto n %», «Compactar»).
 - «Por revisar» (`.review`, above the terminal): on a finished work, one row per part (`.review-points > li`) with its proof, unfolding to its criteria; «Aceptar», «Devolver…» (text box «Qué falta»). On a waiting work with every part closed it is folded: «Ver las partes».
 - Libretto panel (`aside#flow-panel`, `.col.right`): `h2` + tablist «Panel derecho» with tabs `#tab-libretto` («Libretto») and `#tab-activity` («Actividad»); steps group «Pasos de Libretto» (`[data-tour="stages"]`: Entrada, Spec, Plan, Construir, Revisar, Aterrizar; Spec and Plan open the document modal); checklist `[data-tour="flow-checklist"]` («Casillas»); subagents list `[data-tour="flow-subagents"]`; «Copiar informe»; «Publicar en {KEY}» (works with a Jira task: the contract as one comment on it); «Ver en Libretto»; big-branch warning with «Separar en MRs encadenadas» / «Dejarla así». Under each done box, once «✓ {n} casillas hechas» is open: `.fx-ev` «Prueba: …» and «Mutación: …».
+- Subagents: card `.team` in the conversation, one `.tm-row` each, which opens the panel's tab «Subagentes» (`.tm-tab`: group «Elegir un subagente»; what it was asked, did and answered), there while the work has any.
 - Activity tab: list «Actividad del agente, lo más reciente primero» (`.feed`).
 - Focus mode (`CmdOrCtrl+Shift+F`, snapshot `focus`): sidebar hidden, bar with «Modo foco», jump button `.nx.agent`, `.back` «Volver a {branch}», `.exit` «Salir del foco».
 - Big code (`CmdOrCtrl+Shift+E`): region «Código ampliado» (`.bigcode`) with file outline nav «Archivos».
@@ -166,7 +167,6 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Crear repo (`CreateRepo`, `newrepo-title`) | Ajustes «＋ Crear repo…» (snapshot `create-repo`) | Dónde, Nombre, Descripción, Visibilidad (Privado / Público), «Clonar y añadir a Atril», «Cancelar»/«Cerrar», «Crear» |
 | Revisar y aprobar (`ApprovalModal`) | Agent card asking for approval | «Seguir», «Cambiar el documento», «Parar» |
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
-| Subagent log (`SubagentModal`) | Click a subagent (snapshot `subagent-log`) | log «Registro de {name}» |
 | QA: Cómo lo probó, Marcar como bug, Qué irá a la MR, captura grande | «Ver cómo», «Marcar como bug», «Publicar en la MR», thumbnail | «Pasar al agente del trabajo», «Crear en Jira», «Enviar {n} imágenes», «Cerrar» |
 | Skills: Nueva skill, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Cambiar», «Descartar», «Seguir editando» |
 | ¿Enviar los fallos a GitHub? (`Fallos`) | Ajustes «Fallos» switch (snapshot `ajustes-fallos`) | «Activar», «Cancelar» |
@@ -202,4 +202,4 @@ Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
 - `palette` palette open with query `listado`; `focus` focus mode on the first work; `overview` «Todos» view.
 - `start` Tareas with the Empezar dialog on a fake issue.
 - `tour<N>` (e.g. `tour0`, `tour3`) opens the tutorial at step N.
-Handled outside App.tsx (same env var): `doctor` (missing-tools popover open), `doc-plan` (the work panel shows the plan document), `activity` (the panel on its activity tab), `subagents` and `subagent-log` (fake subagents; the latter opens a log).
+Handled outside App.tsx (same env var): `doctor` (missing-tools popover open), `doc-plan` (the work panel shows the plan document), `activity` (the panel on its activity tab), `subagents` (fake subagents).
