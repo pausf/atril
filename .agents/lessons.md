@@ -1936,3 +1936,13 @@ Check: src/renderer/quickreplies.test.ts «the question card reads in every them
 Class: blocks · always · sticks
 An effect written as one expression returned what `scrollIntoView` answers, a promise in the Chromium Atril ships, and React called it as clean-up: the window went down when a close was cancelled. jsdom has no `scrollIntoView`, so no test saw it. A browser call that jsdom lacks is given in `test/setup.ts` as the browser answers it.
 Check: src/renderer/closework.test.ts «closing a live agent asks first»
+
+## 2026-12-25 · question-box · 6→7
+Class: should-fix · always · sticks
+The drawing of an option was read out as part of its button's name, box lines and all. What illustrates a button describes it, with `aria-describedby`, and never names it.
+Check: src/renderer/components/questionbox.test.tsx «options with something to see are compared»
+
+## 2026-12-25 · question-box · 6→7
+Class: nit · rare · sticks
+A tab in what an option shows counted as one column and moved everything after it. Text that is laid out by columns has its tabs opened first.
+Check: src/renderer/components/wireframe.test.ts «a preview comes out of its fence»

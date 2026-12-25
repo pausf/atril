@@ -148,8 +148,9 @@ None.
 
 ## Checklist
 
-- [ ] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
+- [x] a question answered from the message box, with its options and its comparator · Closes: W1567, W1568, W1569, W1570, W1571, W1572, W74, W76, W200, W337, W642, W644, W801, W1435, W1449
+  Evidence: the tests of the question green, each red first; driven in the real app at 1440x900, 1440x860, 960x700 and 1240x640 in both themes: the card touches the box and nothing overflows · Mutation: status.ts 98.9% (92/93), takes-text.ts 100% (17/17), AgentCard.tsx 98.5% (194/197), Composer.tsx 100% (69/69), Workspace.tsx 93.3% (14/15), wireframe.ts 98.6% (218/221), floor 80, every survivor justified in the allowlist; the hook by hand, 3 of 3 red
 
 ## Review findings
 
-Cold spec-reviewer, 2026-12-25: 7 findings, all in the criteria before the code was done. Cold work-reviewer, same day: 6 findings and one question, all fixed, each with its test.
+Cold spec-reviewer, 2026-12-25: 7 findings, all in the criteria before the code was done. Cold work-reviewer, same day: 6 findings and one question, all fixed, each with its test. A second cold review, of the comparator: 2 findings (a drawing read out as the button's name, a tab counted as one column) and 2 questions, all fixed, with their tests; the drawings were then redrawn as sketches at the person's word.
