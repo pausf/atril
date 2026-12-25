@@ -1,7 +1,6 @@
 # themes
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -142,7 +141,8 @@ None.
 
 ## Checklist
 
-- [ ] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W1595, W1596, AU19, W35, W73, W742, W1305
+- [x] one theme to choose, worn and remembered, and the ten readable · Closes: W1589, W1590, W1591, W1592, W1593, W1594, W1595, W1596, AU19, W35, W73, W742, W1305
+  Evidence: the ten themes driven in the real app, 1240x800 and Settings at 900x520; pnpm check green · Mutation: themes.ts 100.0% (13/13), Appearance.tsx 100.0% (36/36), Ajustes.tsx 100.0% (11/11), Tour.tsx 100.0% (5/5)
 
 ## Spec review
 
