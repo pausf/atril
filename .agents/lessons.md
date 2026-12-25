@@ -1951,6 +1951,20 @@ Check: none — only a dev snapshot opens the tutorial on a step
 Class: should-fix · rare · sticks
 A dialog drawn outside the provider of the navigation got its default, which does nothing: its button to open Settings was dead, and its test gave it a provider of its own. A button that crosses screens is tested from the whole window.
 Check: src/renderer/settings/menu.test.tsx «what is asked for from outside opens its section»
+## 2026-12-25 · fold-sidebar · 6→7
+Class: should-fix · rare · sticks
+Hiding a place also hides the only spot where an error was told: the damaged list of works lived in the sidebar. Before hiding something, list what is only said there.
+Check: src/renderer/foldside.test.ts «what needs the sidebar brings it back»
+
+## 2026-12-25 · fold-sidebar · 6→7
+Class: should-fix · sometimes · self-heals
+A criterion amended for one way of being away (hidden) dropped what it said for the other (focus mode): the question of closing a work was not seen until focus ended.
+Check: src/renderer/foldside.test.ts «what needs the sidebar brings it back»
+
+## 2026-12-25 · fold-sidebar · 6→7
+Class: nit · always · sticks
+A simulated event told its listeners over the live list, and a listener that takes itself off and on again made the test run for ever. A simulated event tells a copy, as the browser does; and a DOM element never goes in `toEqual`, whose failure prints it whole.
+Check: src/renderer/foldside.test.ts «the sidebar hides and stays hidden»
 ## 2026-12-25 · question-box · 6→7
 Class: should-fix · always · sticks
 The drawing of an option was read out as part of its button's name, box lines and all. What illustrates a button describes it, with `aria-describedby`, and never names it.

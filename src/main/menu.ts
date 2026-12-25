@@ -44,6 +44,7 @@ export function menuTemplate(d: MenuDeps): MenuItemConstructorOptions[] {
         { label: t('Back'), accelerator: 'CmdOrCtrl+Alt+Left', enabled: d.focusOn, click: () => d.send({ kind: 'back' }) },
         { label: t('Search…'), accelerator: 'CmdOrCtrl+K', click: () => d.send({ kind: 'palette' }) },
         { type: 'separator' },
+        { label: t('Show or hide the sidebar'), accelerator: 'CmdOrCtrl+B', click: () => d.send({ kind: 'sidebar' }) },
         { label: t('Go to the sidebar'), accelerator: 'CmdOrCtrl+L', click: () => d.send({ kind: 'focus', target: 'sidebar' }) },
         { label: t('Go to the Libretto panel'), accelerator: 'CmdOrCtrl+J', click: () => d.send({ kind: 'focus', target: 'flow' }) },
         { type: 'separator' },
