@@ -10,6 +10,7 @@ import { serveBack } from './checkpoint'
 import { createCost } from './cost'
 import { readHistory } from './history'
 import { serveSpend } from './spend'
+import { startAutomations } from './automations-start'
 import { serveTune, spentShares } from './tune'
 import { launchQa, qaStatus, stopQa } from './qa'
 import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
@@ -26,7 +27,7 @@ import { serveOpenProject } from './open-project'
 import { createForgeGuards } from './forge/guards'
 import { listMrs } from './forge/mrs'
 import { createLenses } from './forge/lenses'
-import { createOpenMr, remoteNaming, type MrEntry } from './forge/openmr'
+import { createOpenMr, workOfNotice, type MrEntry } from './forge/openmr'
 import { createOutcome } from './forge/outcome'
 import { createQueue, createScorer } from './forge/scores'
 import { createThreads } from './forge/threads'
@@ -492,18 +493,8 @@ app.whenReady().then(async () => {
   const mrPoll = createMrPoll({ last: () => lastMrs, list: listAllMrs, connected: async () => (await Promise.all(FORGES.map((f) => secretStore.hasSecret(f)))).some((s) => s.saved) })
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'avisos'
-  // W187, V15: the non-review work on that MR's branch whose repo's remote names the MR's project.
-  const closable = async (a: Aviso): Promise<string | undefined> => {
-    if (!a.branch || !a.project || !a.url) return undefined
-    const host = new URL(a.url).hostname
-    const repos = await readRepos()
-    for (const rec of await readRecordsOrNone()) {
-      const repo = rec.mode !== 'review' && rec.branch === a.branch ? repos.find((r) => r.id === rec.repoId) : undefined
-      if (repo && (await remoteNaming(run, repo.path, a.project, host))) return rec.id
-    }
-    return undefined
-  }
-  const avisos = createAvisos((items) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:avisos:changed', items)), { outcome: createOutcome(secretStore) })
+  const closable = (a: Aviso): Promise<string | undefined> => workOfNotice(run, a)
+  const avisos = createAvisos((items) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:avisos:changed', items)), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
   const notifier = createNotifier({
     make: (o) => {
@@ -981,6 +972,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())
   ipcMain.handle('atril:usage:fix', () => inTerminal('claude', run))
   if (!fakeUsage) usage.start()
+  const autos = startAutomations(ipcMain, {
+    run,
+    lists: async () => lastMrs?.lists ?? (await listAllMrs()),
+    usage: () => fakeUsage ?? usage.last(),
+    tell: (r) => tell(avisos.onAuto(r)),
+    changed: () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:auto:changed'))
+  })
+  if (!SNAPSHOT) autos.start()
   const activity = createActivity({
     run,
     emit: (id, lines) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:activity:changed', id, lines))

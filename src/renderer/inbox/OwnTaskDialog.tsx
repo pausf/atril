@@ -15,8 +15,8 @@ import { SuggestLine } from './SuggestLine'
 /** Dev snapshot only: what the dialog opens with, its refine section open. */
 export interface OwnSeed {
   text: string
-  fixed: string[]
-  asked: Asked[]
+  fixed?: string[]
+  asked?: Asked[]
 }
 
 interface Props {

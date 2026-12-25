@@ -1,8 +1,8 @@
-import type { ForgeId, MrListName, MrWork, WorkspaceResult } from '../../preload/api'
+import type { Aviso, ForgeId, MrListName, MrWork, WorkspaceResult } from '../../preload/api'
 import { t } from '../lang'
 import { readRepos, type Repo } from '../repos'
 import type { Runner } from '../run'
-import { listWorkspaces, openWorktree, readRecords } from '../workspaces'
+import { listWorkspaces, openWorktree, readRecords, readRecordsOrNone } from '../workspaces'
 import { namesProject } from './lenses'
 
 /** An MR of main's latest listing: the list it is in and what finds its repo. */
@@ -32,6 +32,21 @@ export async function remoteNaming(run: Runner, path: string, project: string, h
     if (name && url && namesProject(url, project, host)) return name
   }
   return undefined
+}
+
+/** The ids of the repos with a remote of that project. */
+export async function reposNaming(run: Runner, project: string, url: string): Promise<string[]> {
+  const host = new URL(url).hostname
+  const repos = await readRepos()
+  const named = await Promise.all(repos.map((r) => remoteNaming(run, r.path, project, host)))
+  return repos.filter((_, i) => named[i]).map((r) => r.id)
+}
+
+/** W187, V15: the non-review work on that MR's branch whose repo's remote names the MR's project. */
+export async function workOfNotice(run: Runner, a: Aviso): Promise<string | undefined> {
+  if (!a.project || !a.url) return undefined
+  const ids = await reposNaming(run, a.project, a.url)
+  return (await readRecordsOrNone()).find((r) => r.mode !== 'review' && r.branch === a.branch && ids.includes(r.repoId))?.id
 }
 
 /** M33, M34: an MR of the latest listing opened through Libretto's own path in the one repo of its project. */

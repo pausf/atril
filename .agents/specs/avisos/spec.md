@@ -238,7 +238,7 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
   Proof: src/main/avisos.test.ts notification settings default and clean
 - **V8** When a settings patch is saved, Atril shall merge it into the stored settings (`types` key by key, `quiet` field by field, others replaced), drop invalid fields, write the file atomically and answer the stored settings; two patches sent back to back shall both survive.
   Proof: src/main/avisos.test.ts settings patches merge and both survive
-- **V9** If a notice's type is set to «Nada» (`mute`), then Atril shall neither store it in Avisos nor show it on the Mac, while still updating every reference V1, V16 and V17 compare against (so unmuting never fires a stale difference); `merged`, `closed` and `gone` follow the `merged` setting, and while it is `mute` W184 asks no forge.
+- **V9** If a notice's type is set to «Nada» (`mute`), then Atril shall neither store it in Avisos nor show it on the Mac, while still updating every reference V1, V16 and V17 compare against (so unmuting never fires a stale difference); `merged`, `closed` and `gone` follow the `merged` setting, and while it is `mute` W184 asks no forge, unless an automation is on for a merged MR. What a muted notice would have told still reaches the automations (AU3).
   Proof: src/main/avisos.test.ts a muted type is neither stored nor shown
 - **V10** Atril shall route each new notice with the pure `route(type, settings, { now, focusOn, windowFocused })`: `mute` → `mute`; `list` → `list`; `mac` → `list` while `settings.focus` and `focusOn` and `windowFocused`, `list` while W190's quiet hours hold at `now`, otherwise `mac`. A notice held by W189 is routed again when released. The eight focus combinations are W78's proof; this one holds `mute`, `list` and quiet hours.
   Proof: src/main/avisos.test.ts route honours the type, focus and quiet hours
@@ -283,3 +283,9 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
   Proof: src/renderer/avisos/back.test.tsx a row opens its work and understood marks all as read
 - **V25** The card shall stay inside the window at 900 × 600, take at most 70 % of the window's height and scroll inside itself, and each row shall be one button named by its work or MR and what happened. It shall go under any dialog, be reached by keyboard before the screen's own controls, and be told to a screen reader when it shows. Ceiling: the test reads the stylesheet; the size is seen in the real app.
   Proof: src/renderer/avisos/back.test.tsx the card fits a small window
+
+### Automations (add-automations, 25 dic 2026)
+
+- **V26** The type `auto`, «Automatizaciones», shall go to the Mac by default; its notice shall carry the automation's name, its project and what it found, and pressing it, in Avisos or on the Mac, shall open that run in «Ejecuciones».
+  Proof: src/main/avisos.test.ts an automation leaves its notice
+  Proof: src/renderer/automations/automations.test.tsx its notice opens the run

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoveResult, WorkspaceRecord } from '../preload/api'
@@ -218,11 +218,12 @@ describe('merged cleanup', () => {
     void _a
     await writeRecords([
       ...(await readRecords()),
-      { ...rec, id: 'inplace1', branch: 'feat/in', mode: 'in-place', path: repo, merged: true, session: 'atril-inplace1' },
+      { ...rec, id: 'inplace1', branch: 'feat/in', mode: 'in-place', path: repo, merged: true, session: 'atril-inplace1', kept: { why: 'dirty', detail: 'y' } },
       { ...rec, id: 'missing1', branch: 'feat/gone', path: join(home, 'wt', 'demo', 'gone'), merged: true, session: 'atril-missing1', kept: { why: 'dirty', detail: 'x' } }
     ])
     // A kept work whose folder went says so no more: W133's way out shows instead.
     const before = (await readRecords()).map((r) => (r.id === 'missing1' ? { ...r, kept: undefined } : r))
+    expect(before.find((r) => r.id === 'inplace1')?.kept).toEqual({ why: 'dirty', detail: 'y' })
     const calls: string[][] = []
     const spy: Runner = (cmd, args, o) => {
       calls.push([cmd, ...args])
@@ -233,6 +234,11 @@ describe('merged cleanup', () => {
     expect(calls.filter((c) => c[0] === 'git')).toEqual([])
     expect(closed).toEqual([])
     expect(JSON.parse(JSON.stringify(await readRecords()))).toEqual(JSON.parse(JSON.stringify(before)))
+
+    // With nothing gone, the file is not written again.
+    const written = statSync(join(home, 'workspaces.json')).ino
+    await sweepMerged(async () => ({ ok: true }), undefined, spy)
+    expect(statSync(join(home, 'workspaces.json')).ino).toBe(written)
 
     // `only` narrows the sweep to one work.
     const a = await mergedWork('feat/one')

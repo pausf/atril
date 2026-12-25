@@ -80,6 +80,7 @@ describe('command palette', () => {
       'Libretto',
       'QA',
       'Avisos',
+      'Automatizaciones',
       'Skills',
       'Ajustes',
       'Nuevo trabajo',
@@ -125,9 +126,9 @@ describe('command palette', () => {
     render(createElement(App))
     await vi.waitFor(() => expect(many.mrApi.list).toHaveBeenCalled())
     act(() => many.menu({ kind: 'palette' }))
-    await vi.waitFor(() => expect(labels()).toContain('PF-125 Tarea 25'))
+    await vi.waitFor(() => expect(labels()).toContain('PF-124 Tarea 24'))
     expect(labels()).toHaveLength(50)
-    expect(labels()).not.toContain('PF-126 Tarea 26')
+    expect(labels()).not.toContain('PF-125 Tarea 25')
     await user.type(box(), 'tarea')
     expect(labels()).toHaveLength(50)
     expect(labels().slice(0, 3)).toEqual(['Tareas', 'Nueva tarea', 'PF-100 Tarea 0'])
@@ -176,6 +177,9 @@ describe('command palette', () => {
 
     await run('avisos')
     expect(rail(/Avisos/).getAttribute('aria-current')).toBe('page')
+
+    await run('automatizaciones')
+    expect(rail(/Automatizaciones/).getAttribute('aria-current')).toBe('page')
 
     // A workspace is selected on Trabajo.
     await run('feat festivos')

@@ -1,4 +1,5 @@
-import { readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { envPath } from './paths'
 import { join } from 'node:path'
@@ -37,11 +38,15 @@ const signature = async (file: string): Promise<string> => {
  * Running Claude processes rewrite this file, so: read, transform, write a temp file beside it, and
  * rename only if the file is still what was read. Otherwise start over. Never writes unparseable input.
  */
-export async function updateClaudeConfig(
-  transform: (c: Config) => Config,
-  file = claudeConfigPath(),
-  attempts = 5
-): Promise<boolean> {
+export function updateClaudeConfig(transform: (c: Config) => Config, file = claudeConfigPath(), attempts = 5): Promise<boolean> {
+  // Atril's own in turn: two folders at once would each write over the other's.
+  const mine = turn.then(() => update(transform, file, attempts))
+  turn = mine.catch(() => undefined)
+  return mine
+}
+let turn: Promise<unknown> = Promise.resolve()
+
+async function update(transform: (c: Config) => Config, file: string, attempts: number): Promise<boolean> {
   for (let i = 0; i < attempts; i++) {
     const before = await signature(file)
     let current: Config = {}
@@ -55,9 +60,12 @@ export async function updateClaudeConfig(
       }
     }
     const next = JSON.stringify(transform(current), null, 2)
-    const tmp = `${file}.atril-${process.pid}.tmp`
+    const tmp = `${file}.atril-${randomUUID()}.tmp`
     await writeFile(tmp, next, { mode: 0o600 })
-    if ((await signature(file)) !== before) continue
+    if ((await signature(file)) !== before) {
+      await rm(tmp)
+      continue
+    }
     await rename(tmp, file)
     return true
   }

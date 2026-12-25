@@ -238,7 +238,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     group: true,
     quiet: { on: false, from: '19:00', to: '09:00', days: ['sat', 'sun'] },
     ...o.notify,
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', ...o.notify?.types }
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', ...o.notify?.types }
   }
   // The mock is a Spanish Mac: Sistema resolves to Spanish, as main would there.
   const withLang = (): UiState => ({ ...stored, folded: { ...stored.folded }, lang: stored.language === 'en' ? 'en' : 'es' })
@@ -342,6 +342,15 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         const groups = (['todo', 'doing', 'review'] as const).map((id) => ({ id, title: titles[id], folded: id === 'review', keys: issues.filter((i) => i.group === id).map((i) => i.key) }))
         return { issues, groups: groups.filter((g) => g.keys.length > 0) }
       }
+    },
+    automations: {
+      get: vi.fn(async () => ({ items: [], runs: [], limit: 50, week: 10 })),
+      save: vi.fn(async () => ({ ok: true as const })),
+      turn: vi.fn(async () => ({ ok: true as const })),
+      remove: vi.fn(async () => ({ ok: true as const })),
+      run: vi.fn(async () => ({ ok: true as const })),
+      limit: vi.fn(async () => ({ ok: true as const })),
+      onChange: vi.fn(() => () => {})
     },
     open: {
       places: vi.fn(async () => ({ near: [], folder: '/r' })),

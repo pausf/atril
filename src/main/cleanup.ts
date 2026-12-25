@@ -5,7 +5,7 @@ import type { Kept, RemoveResult, WorkspaceView } from '../preload/api'
 import { BUILD_DIRS, readRepos } from './repos'
 import { run as defaultRun, type Runner } from './run'
 import { agentState } from './status'
-import { defaultRef, listWorkspaces, lockWorks, readRecords, removeWorkspace, writeRecords } from './workspaces'
+import { defaultRef, listWorkspaces, lockWorks, removeWorkspace, changeRecords, without } from './workspaces'
 
 const MAX = 20
 const lines = (out: string): string[] => out.split('\n').filter((l) => l.trim() !== '')
@@ -74,7 +74,7 @@ export async function sweepMerged(close: (id: string) => Promise<RemoveResult>, 
   const all = (await listWorkspaces(run)).filter((w) => w.merged && w.mode === 'worktree' && (only === undefined || w.id === only))
   const gone = new Set(all.filter((w) => w.kept && !existsSync(w.path)).map((w) => w.id))
   // W1207: a folder that went is W133's case; the reason it was kept is no longer true.
-  if (gone.size > 0) await writeRecords((await readRecords()).map(({ kept, ...r }) => (gone.has(r.id) ? r : { ...r, ...(kept && { kept }) })))
+  if (gone.size > 0) await changeRecords((recs) => recs.map((r) => (gone.has(r.id) ? without(r, 'kept') : r)))
   const works = all.filter((w) => existsSync(w.path))
   if (works.length === 0) return gone.size > 0
   const repos = await readRepos()
@@ -94,8 +94,7 @@ export async function sweepMerged(close: (id: string) => Promise<RemoveResult>, 
   }
   if (marks.size > 0) {
     // Re-read: a work closed or opened meanwhile is kept as it is now.
-    const recs = await readRecords()
-    await writeRecords(recs.map((r) => (marks.has(r.id) ? { ...r, kept: marks.get(r.id)! } : r)))
+    await changeRecords((recs) => recs.map((r) => (marks.has(r.id) ? { ...r, kept: marks.get(r.id)! } : r)))
   }
   return true
 }

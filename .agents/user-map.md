@@ -11,6 +11,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `libretto` · Libretto (Libretto): per-repo idea queue, work in flight and lessons, read from `.agents`.
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
+- `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
 
@@ -99,6 +100,14 @@ Selectors:
 ## Coming back (any screen)
 
 - After 10 minutes with the window away and something new: `getByRole('region', { name: 'Mientras no estabas' })` (`.sumup`), top right. Groups «Te esperan», «Ha fallado», «Ha terminado»; each row (`.sumup-r`) opens its work, QA or MR; «Ver avisos», «Entendido». Opening a work can show its own card with the same title (`main.center .away`).
+
+## Automations (`automations`)
+
+- Rail → «Automatizaciones». Tabs «Automatizaciones» and «Ejecuciones».
+- «Nueva automatización», the fourteen templates («Empezar desde una plantilla», in five groups, each with «Gratis» or «Usa tu plan») and each row's «Editar» open the same dialog (`.auto-dlg`), with «Borrar…» when editing.
+- Each row: its switch, «Ejecutar ahora», and its last result, which opens that run.
+- «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
+- `.autos`, `.auto-list`, `.auto-tpls`
 
 ## Skills (`skills`)
 
@@ -202,7 +211,7 @@ Help → «Tutorial» has no accelerator. In MR pages `J` / `K` move to the next
 ## Snapshot views
 
 Names App.tsx accepts from `snapshotView()` (set `ATRIL_SNAPSHOT_VIEW`):
-- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `skills` Skills; `settings` Ajustes.
+- `work` Trabajo (selects the first work if `ATRIL_SNAPSHOT` workspace flag is set); `tasks` Tareas; `mr` MR; `libretto` Libretto; `qa` QA; `avisos` Avisos; `automations` Automatizaciones; `skills` Skills; `settings` Ajustes.
 - `skills-estado` Skills with the first personal skill's detail; `skills-editor` same in «Editar»; `skills-plugins` the «Por instalar» tab; `skills-uso` a skill's usage.
 - `mr-score`, `mr-thread`, `mr-lens` MR screen with the first «Mías» row open (score, threads, Libretto drafts).
 - `tasks-board` Tareas with a fake board.

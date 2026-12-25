@@ -1787,6 +1787,50 @@ Class: nit · rare · sticks
 A criterion put a work's repo under the same «registered» condition as the choices, and the code rightly did not. Say the condition only on what has it.
 Check: src/main/jira/place.test.ts «each task carries the project it goes to»
 
+## 2026-12-24 · add-automations · 6→7
+Class: blocks · sometimes · sticks
+Two requests due at the same time each read the works, added their own and wrote: one agent ran in a work Atril did not list. A list in a file is changed by one function that takes turns, never read and written by each caller.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+The trust file's temp name was one per process, so two folders at once broke each other's write. A temp name is unique per write, and our own writes take turns.
+Check: src/main/workspaces.test.ts «works opened at once are all kept»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+A check said «all fine» with no forge connected: an empty list was read as a list with nothing in it. Ask what was looked at before telling what was found.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+The same check ignored that the listing was cut at its cap. A capped list is a part not read.
+Check: src/main/automations-checks.test.ts «what a repo has to look at»
+
+## 2026-12-24 · add-automations · 6→7
+Class: should-fix · rare · sticks
+A run cut by closing Atril was kept as failed and told to nobody: the path that repairs a state on load skipped what the normal path does.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A shared history of 200 dropped the only run of what runs once a week, which was what the next was compared with. A cap on a history keeps what somebody still reads.
+Check: src/main/automations.test.ts «every run is kept and only news is told»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · sometimes · sticks
+A text said «stopped on» with the time of the last sign, which is another moment. The words say what the number measures.
+Check: src/main/automations-checks.test.ts «what has been left halfway»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+Two runs of the same name in the same minute shared a branch. A name made from the time needs the grain of what can repeat.
+Check: src/main/automations-start.test.ts «each automation reaches its check or its work»
+
+## 2026-12-24 · add-automations · 6→7
+Class: nit · rare · sticks
+The form kept a project that no longer exists while its select showed another: what is shown and what is sent came from two places.
+Check: src/renderer/automations/automations.test.tsx «an automation is made from a template and turned on»
 ## 2026-12-24 · open-anywhere · 6→7
 Class: blocks · sometimes · sticks
 Two requests were joined by where they would end, not by what they asked for, and a fork was given its upstream. Join by the thing asked; what only shares a place waits its turn.
@@ -1898,6 +1942,20 @@ Class: should-fix · rare · sticks
 Main joined the pieces of a program's answer byte by byte, so in a long diff an accent on the cut came out broken. A stream of text is decoded as a whole, never piece by piece.
 Check: src/main/run.test.ts «a letter cut between two pieces of a long answer arrives whole»
 
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · sticks
+A template promised «yesterday» and «this week» and ran on Monday morning, so nobody ever looked at Friday nor at the week before. The span a scheduled request asks for is counted back from the hour it runs.
+Check: none — words in a template; reviewer judgment
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · sometimes · sticks
+An event started a request without saying which MR it was, and a second one of the same project found the automation running and was lost without a word. What sets something off goes with it, and events wait their turn.
+Check: src/main/automations.test.ts «an event runs those of its project»
+
+## 2026-12-25 · add-automations · 6→7
+Class: nit · rare · sticks
+An action made of two steps kept the first and then said no to the second, so Cancel looked like it threw away what was already saved. What can refuse is asked before anything is kept.
+Check: src/main/automations.test.ts «one can be tried as it is kept»
 ## 2026-12-25 · question-box · 6→7
 Class: blocks · sometimes · sticks
 A comparator that changed what it showed on focus made Tab choose: going to «Elegir esta» passed over every option, and it sent the last one. Focus is a place, not a choice: only a press changes what will be sent.
@@ -1983,4 +2041,9 @@ Check: src/renderer/settings/menu.test.tsx «the index is beside the section, or
 ## 2026-12-25 · settings-menu · 6→7
 Class: nit · always · self-heals
 Props marked optional «just in case» that every caller gave, and two names for one section with code between them: a third of the survivors. What is always given is required, and one thing has one name.
+Check: scripts/mutate.mjs
+
+## 2026-12-25 · add-automations · 6→7
+Class: should-fix · always · self-heals
+The first mutation run came after everything else and left 380 survivors in one go, most of them on guards nobody needed. Run it as each box closes: a survivor on fresh code is a line to delete, on old code it is an afternoon.
 Check: scripts/mutate.mjs

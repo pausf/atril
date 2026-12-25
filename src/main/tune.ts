@@ -11,7 +11,7 @@ import { readSubagents } from './subagents'
 import { paneDead, paneText, respawn, sessionName } from './tmux'
 import { newest } from './transcript'
 import { patchUi } from './ui'
-import { listWorkspaces, readRecords, readRecordsOrNone, without, writeRecords } from './workspaces'
+import { listWorkspaces, readRecords, readRecordsOrNone, without, changeRecords } from './workspaces'
 
 export const SHARES: readonly number[] = [10, 20, 40, 100]
 const HOUR = 3_600_000
@@ -30,7 +30,7 @@ async function writeMark(session: string, mark: Mark): Promise<void> {
   await writeFile(permanentFile(session), JSON.stringify(mark))
 }
 
-const change = async (id: string, next: (r: WorkspaceRecord) => WorkspaceRecord): Promise<void> => writeRecords((await readRecords()).map((r) => (r.id === id ? next(r) : r)))
+const change = async (id: string, next: (r: WorkspaceRecord) => WorkspaceRecord): Promise<void> => changeRecords((recs) => recs.map((r) => (r.id === id ? next(r) : r)))
 const week = (u: UsageResult): { pct: number; resetsAt: string | null } | null => ('error' in u ? null : u.sevenDay)
 
 /** W1530, W1531, W1533: stores the choice; a live agent takes the new flags once it waits at its prompt (`retune`). */
