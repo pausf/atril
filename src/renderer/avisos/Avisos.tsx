@@ -44,7 +44,6 @@ export function useAvisos(): AvisosState {
 export type AvisoTarget = { kind: 'mr'; url: string } | { kind: 'forge'; url: string } | { kind: 'workspace'; id: string } | { kind: 'qa'; id: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
 
 export function avisoTarget(n: Aviso): AvisoTarget | null {
-  if (n.kind === 'quota' && !n.workspaceId) return null
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { kind: 'forge', url: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: String(n.vars?.['run']) }
   if (n.url) return { kind: 'mr', url: n.url }
