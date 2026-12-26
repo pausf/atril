@@ -157,13 +157,9 @@ const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
 export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, onFound }: { /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
-  const [places, setPlaces] = useState<{ of: string; at: OutPlaces }>({ of: id, at: {} })
+  const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
   useEffect(() => {
-    let live = true
-    void window.atril.chat.places(id).catch(() => ({})).then((at) => live && setPlaces({ of: id, at }))
-    return () => {
-      live = false
-    }
+    void window.atril.chat.places(id).catch(() => NOWHERE).then(setPlaces)
   }, [id, way])
   const t = useT()
   const [kept, setKept] = useState<KeptMessage[]>([])
@@ -475,7 +471,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
   }
 
   return (
-    <Places.Provider value={places.of === id ? places.at : NOWHERE}>
+    <Places.Provider value={places}>
     <Keeping.Provider value={keeping}>
     <section className="chat" aria-label={t('Conversation')}>
       {find > 0 && (
