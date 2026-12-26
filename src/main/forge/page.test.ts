@@ -170,7 +170,7 @@ describe('mr page', () => {
     // GitLab: reviewers are pending, approvals approved; the diff is GitLab's assembled one.
     const gl = fakeForge({
       [`/api/v4${GL_REF}/diffs`]: [{ old_path: 'a.ts', new_path: 'a.ts', diff: '@@ -1 +1 @@\n-a\n+b\n' }, { old_path: 'big.json', new_path: 'big.json', too_large: true }],
-      [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'leo' }, { username: 'ana' }, { username: 'eva' }], author: { username: 'eva' } },
+      [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'leo' }, { username: 'ana' }, {}, { username: 'eva' }], author: { username: 'eva' } },
       [`/api/v4${GL_REF}/approvals`]: { approved_by: [{ user: { username: 'ana' } }] }
     })
     const lab = await (await page(gl)).read(GL_URL)
@@ -217,5 +217,19 @@ describe('mr page', () => {
     const none = fakeForge({})
     expect(await (await page(none)).read('https://github.com/acme/api/pull/999')).toEqual({ error: 'Esta MR ya no está en la lista: actualiza' })
     expect(none.calls).toHaveLength(0)
+  })
+
+  it('the page brings the description', async () => {
+    const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
+    const forge = fakeForge(gh)
+    expect(await (await page(forge)).read(GH_URL)).toMatchObject({ about: { body: '## Por qué\n\nFalta el IVA', at: '2026-11-09T10:00:00Z' }, reviewers: [{ name: 'leo', state: 'pending' }] })
+    // The MR's own JSON is read once for both.
+    expect(forge.calls.filter((c) => c.url.pathname === GH_REF && !JSON.stringify(c.init.headers).includes('diff'))).toHaveLength(1)
+    expect(await (await page(fakeForge({ [`/api/v4${GL_REF}`]: { description: 'Suma el IVA', body: 'no', created_at: '2026-11-08T10:00:00Z' } }))).read(GL_URL)).toMatchObject({ about: { body: 'Suma el IVA', at: '2026-11-08T10:00:00Z' } })
+    // Empty, and not known.
+    expect(await (await page(fakeForge({ ...gh, [GH_REF]: { body: null } }))).read(GH_URL)).toMatchObject({ about: { body: '', at: '' } })
+    const lost = await (await page(fakeForge({ ...gh, [GH_REF]: 500 }))).read(GH_URL)
+    expect('files' in lost && lost.files.length).toBe(4)
+    expect(lost).not.toHaveProperty('about')
   })
 })

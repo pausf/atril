@@ -24,7 +24,9 @@ afterEach(() => {
 async function openView(user: ReturnType<typeof userEvent.setup>, title: string) {
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }))
-  return screen.findByRole('region', { name: title })
+  const view = await screen.findByRole('region', { name: title })
+  await user.click(within(view).getByRole('tab', { name: /^Código/ }))
+  return view
 }
 
 describe('mr lens drafts in the window', () => {
