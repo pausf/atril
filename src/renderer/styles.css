@@ -3578,6 +3578,10 @@ button.auto-last:hover {
   color: var(--sub);
   font-size: 12px;
 }
+.br-name code {
+  padding: 2px 0;
+  background: none;
+}
 .br-count {
   display: flex;
   gap: 8px;

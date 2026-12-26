@@ -98,6 +98,10 @@ it('the branches tab', async () => {
   s = await open([project([card('mr')], { origin: 'github.com/otro/web' })], lists({ connected: [], mine: [] }))
   await screen.findByRole('listitem', { name: 'Trabajo mr' })
   expect([s.tag('Trabajo mr'), !!screen.getByRole('button', { name: 'Actualizar' })]).toEqual(['Sin MR a la vista', true])
+  // A GitLab on a port of its own: `origin` may say another one, or none.
+  s = await open([project([card('mr')], { origin: 'git.acme.dev/acme/web' })], lists({ mine: [{ ...MR, url: 'https://git.acme.dev:8443/acme/web/-/merge_requests/1' }] }))
+  await screen.findByRole('listitem', { name: 'Trabajo mr' })
+  expect(s.tag('Trabajo mr')).toBe('Tiene MR')
   s = await open([])
   expect(await screen.findByText('Ningún trabajo tiene rama todavía.')).toBeTruthy()
   vi.mocked(s.api.branches).mockReturnValueOnce(new Promise(() => undefined))

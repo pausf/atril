@@ -167,7 +167,7 @@ export function Branches({ b, lists, onMr }: { b: BranchesState; lists: MrLists 
   return b.projects.map((p) => {
     const main = p.cards.find((c): c is Known => c.why === undefined)?.base
     // M84: one of the person's own on that branch, in the project that `origin` names.
-    const mrOf = (c: BranchCard) => lists?.mine.find((m) => m.branch === c.branch && `${new URL(m.url).host}/${m.project}`.toLowerCase() === p.origin)
+    const mrOf = (c: BranchCard) => lists?.mine.find((m) => m.branch === c.branch && `${new URL(m.url).hostname}/${m.project}`.toLowerCase() === p.origin)
     return (
       <section key={p.id} className="br-project" aria-label={p.id}>
         <h2>{p.id}</h2>
