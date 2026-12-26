@@ -117,6 +117,12 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
   useEffect(() => {
     if (aim > 0) root.current!.querySelector<HTMLElement>('.ask-box textarea')!.focus()
   }, [aim])
+  // The box goes away with the focus in it: back on its line, however it went.
+  const had = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (!open && had.current !== null && document.activeElement === document.body) root.current?.querySelector<HTMLElement>(`[data-ask="${had.current}"]`)?.focus()
+    had.current = open ? open.to : null
+  }, [open])
   const at = (n: number, from: number): void => {
     point(workspaceId, path!, lines!, n, from)
     setAim((x) => x + 1)
@@ -140,7 +146,6 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
   const close = (): void => {
     if (open!.words.trim() && !window.confirm(t('You have an unsent request. Discard it?'))) return
     change(workspaceId, { open: null, problem: null })
-    root.current!.querySelector<HTMLElement>(`[data-ask="${open!.to}"]`)?.focus()
   }
   const writing = open && <AskBox key={open.id} work={workspaceId} asks={asks} ask={open} onClose={close} />
   const bar = <AskBar work={workspaceId} asks={asks} />

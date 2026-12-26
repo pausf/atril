@@ -8172,6 +8172,16 @@ button.skct[aria-pressed='true'] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.ch-me pre {
+  max-height: 180px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+}
 .ch-me small {
   display: block;
   color: inherit;
@@ -9211,7 +9221,8 @@ button.skct[aria-pressed='true'] {
   padding: 10px;
   border: 1px solid var(--ring);
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--card);
+  color: var(--text);
   font: 13px/1.45 -apple-system, sans-serif;
 }
 .ask-kept {
@@ -9228,9 +9239,20 @@ button.skct[aria-pressed='true'] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The box's border is its ring, as in the message box. */
+.ask-box:focus-within {
+  box-shadow: 0 0 0 1px var(--ring);
+}
 .ask-box textarea {
+  display: block;
   width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
   resize: vertical;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 .ask-ready,
 .ask-acts {
@@ -9252,7 +9274,8 @@ button.skct[aria-pressed='true'] {
 }
 .ask-bar {
   position: sticky;
-  bottom: 0;
+  /* The panel's own padding, or the lines show under it. */
+  bottom: -16px;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, CodeChange, MrPageLine, QuickAnswer, WorkFile } from '../../preload/api'
 import { App } from '../App'
+import { Chat } from '../chat/Chat'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 import { change } from './asks'
 
@@ -167,15 +168,28 @@ it('a request goes to the agent with its lines', async () => {
   const text = `src/a.ts:13\n${FENCE}\nusa \`\`\`\` y \`x\`\n${FENCE}\nHazlo más simple`
   expect(compose.mock.calls).toEqual([[id, text]])
   expect(document.querySelector('.ch-in')!.textContent).toContain('Hazlo más simpleEnviando…')
+  // Its code as code, there and once it is in the conversation.
+  expect([...document.querySelectorAll('.ch-me')].map((m) => [m.firstChild!.textContent, m.querySelector('pre')!.textContent])).toEqual([['src/a.ts:13', 'usa ```` y `x`']])
   expect([acts(), words().readOnly]).toEqual([[['Cancelar', true], ['Añadir otra', true], ['Pedírselo a Claude', true]], true])
   await user.click(plus(14))
   expect(box('a.ts, línea 13')).toBeTruthy()
   await act(async () => answer({ ok: true }))
-  expect([open(), screen.getAllByRole('status').map((x) => x.textContent)]).toEqual([false, ['Enviado a Claude']])
-
-  // One's own words, several lines, long code.
+  expect([open(), screen.getAllByRole('status').map((x) => x.textContent), document.activeElement === plus(13)]).toEqual([false, ['Enviado a Claude'], true])
   await user.click(plus(12))
   expect(screen.queryByText('Enviado a Claude')).toBeNull()
+
+  cleanup()
+  const text2 = `mira:\n\`\`\`\nuno\n  dos\n\`\`\`\ny esto\n\`\`\`\nsin cerrar`
+  mockApi({ chat: { w1: { messages: [{ id: 'm1', at: '', kind: 'person', text: text2 }], more: false, cursor: '' } } })
+  render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
+  await screen.findByText(/sin cerrar/)
+  expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y esto\n```\nsin cerrar']])
+})
+
+it('a request that does not go stays', async () => {
+  const { user, compose } = await boot()
+  await screen.findByText('viejo')
+  await user.click(plus(12))
   await shift(user, 13)
   await user.type(words(), ' Ponle nombre ')
   expect(screen.queryByRole('button', { name: 'Quítalo' })).toBeNull()
@@ -219,6 +233,7 @@ it('several requests go together', async () => {
     await user.click(btn('Añadir otra'))
   }
   await keep(13, 'uno')
+  expect(document.activeElement === plus(13)).toBe(true)
   expect([open(), above(box('línea 13')), box('línea 13').textContent, bar().querySelector('summary')!.textContent]).toEqual([false, expect.stringContaining('usa'), 'línea 13unoCambiarQuitar', '1 petición sin enviar'])
   expect(btn('Pedírselo a Claude', bar())).toBeTruthy()
   await user.click(btn(/^b\.ts/))
