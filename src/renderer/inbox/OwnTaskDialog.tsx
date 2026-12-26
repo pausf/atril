@@ -55,6 +55,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   // W654: a rejected call, with the same call again.
   const [failed, setFailed] = useState<Failed | null>(null)
   const [busy, setBusy] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [fixed, setFixed] = useState(seed?.fixed ?? ['', '', '', ''])
   const [asked, setAsked] = useState<Asked[]>(seed?.asked ?? [])
   const branch = edited ?? slugBranch(text)
@@ -114,6 +115,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
   /** AU16: the same task, for its turn. */
   const leave = async (): Promise<void> => {
     setBusy(true)
+    setLeaving(true)
     setError(null)
     setProblem(null)
     setFailed(null)
@@ -125,6 +127,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
       setFailed({ what: t("I couldn't leave it in line."), detail: rejection(e), retry: () => void leave() })
     } finally {
       setBusy(false)
+      setLeaving(false)
     }
   }
 
@@ -260,7 +263,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
             {t('Leave in line')}
           </button>
           <button type="button" className="btn p" disabled={!ready} onClick={() => void submit()}>
-            {busy ? t('Starting…') : t('Start')}
+            {busy && !leaving ? t('Starting…') : t('Start')}
           </button>
         </div>
       </div>
