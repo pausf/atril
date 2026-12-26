@@ -16,18 +16,18 @@ afterEach(() => {
 const ANSWER = '# Hecho\n\n**ya**'
 const at = '2026-12-26T10:00:00.000Z'
 let n = 0
-async function boot(places: OutPlaces = {}, text = ANSWER) {
+async function boot(places: OutPlaces = {}, text = ANSWER, twice = false) {
   mockSystemTheme(false, true)
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
   vi.stubGlobal('IntersectionObserver', class { observe(): void {} disconnect(): void {} })
   const [id, other] = [`w${++n}`, `w${++n}`]
-  const messages: ChatMessage[] = [{ kind: 'person', id: 'p', at, text: 'hazlo' }, { kind: 'agent', id: 'a', at, text }]
+  const messages: ChatMessage[] = [{ kind: 'person', id: 'p', at, text: 'hazlo' }, { kind: 'agent', id: 'a', at, text }, ...(twice ? [{ kind: 'person' as const, id: 'p2', at, text: 'otra' }, { kind: 'agent' as const, id: 'a2', at, text }] : [])]
   const { chat } = mockApi({ workspaces: [workspace(id, 'PF-1'), workspace(other, 'PF-2')], states: { [id]: 'done', [other]: 'done' }, chat: { [id]: { messages, more: false, cursor: '' }, [other]: { messages, more: false, cursor: '' } } })
   vi.mocked(chat.places).mockImplementation(async (w) => (w === id ? places : {}))
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
-  await screen.findByRole('button', { name: 'Compartir' })
+  await screen.findAllByRole('button', { name: 'Compartir' })
   return { user, chat, id }
 }
 const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -151,6 +151,74 @@ it('a message is posted where the person says', async () => {
   await user.click(screen.getByRole('button', { name: /^PF-2/ }))
   await waitFor(() => expect(vi.mocked(chat.places).mock.lastCall![0]).not.toBe(id))
   expect(screen.queryByRole('button', { name: 'Publicar…' })).toBeNull()
+})
+
+it('what is being posted is posted once, with the words on screen', async () => {
+  const url = 'https://gitlab.com/acme/shop/-/merge_requests/44'
+  const { user, chat, id } = await boot({ task: 'WEB-7', mr: { url, ref: '!44' } })
+  const box = (): HTMLElement | null => screen.queryByRole('group', { name: 'Publicar este mensaje' })
+  const words = (): HTMLTextAreaElement => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Lo que se va a publicar' })
+  const reply = vi.mocked(window.atril.mr.reply)
+  await user.click(await screen.findByRole('button', { name: 'Publicar…' }))
+
+  // Changed after it failed: the new words go, to the same place.
+  vi.mocked(chat.toTask).mockResolvedValue({ error: 'Jira está fallando ahora mismo.', fix: 'retry' })
+  await user.click(button('Publicar en WEB-7'))
+  await screen.findByRole('alert')
+  await user.clear(words())
+  await user.click(button('Volver a comprobar'))
+  expect(chat.toTask).toHaveBeenCalledTimes(1)
+  await user.type(words(), 'corregido')
+  await user.click(button('Volver a comprobar'))
+  await waitFor(() => expect(vi.mocked(chat.toTask).mock.calls).toEqual([[id, ANSWER], [id, 'corregido']]))
+  // Closed, what failed is not told again.
+  await screen.findByRole('alert')
+  await user.click(button('Cancelar'))
+  await user.click(button('Publicar…'))
+  expect([screen.queryByRole('alert'), words().value]).toEqual([null, 'corregido'])
+
+  // While it goes nothing closes it, and the keyboard stays in it.
+  let answer: (r: MrReply | { error: string }) => void = () => undefined
+  reply.mockImplementation(() => new Promise((ok) => (answer = ok)))
+  await user.click(button('Publicar en la MR !44'))
+  expect([document.activeElement === words(), button('Cancelar').disabled]).toEqual([true, true])
+  await user.keyboard('{Escape}')
+  await user.click(button('Publicar…'))
+  expect(box()).not.toBeNull()
+
+  // Nor going to another work and back: it is still going, and what goes wrong is told.
+  const there = async (): Promise<void> => {
+    await user.click(screen.getByRole('button', { name: /^PF-2/ }))
+    await waitFor(() => expect(box()).toBeNull())
+  }
+  const back = async (): Promise<void> => {
+    await user.click(screen.getByRole('button', { name: /^PF-1/ }))
+    await screen.findByRole('button', { name: 'Publicar…' })
+  }
+  await there()
+  await back()
+  expect([words().value, words().readOnly, button('Publicar en la MR !44').disabled]).toEqual(['corregido', true, true])
+  await there()
+  await act(async () => answer({ error: 'GitLab está fallando ahora mismo.' }))
+  await back()
+  expect((await screen.findByRole('alert')).textContent).toContain('GitLab está fallando ahora mismo.')
+  expect(words().value).toBe('corregido')
+  await user.click(button('Volver a comprobar'))
+  await there()
+  await back()
+  await act(async () => answer({ comment: {} } as MrReply))
+  await said('Publicado en la MR !44')
+  expect([box(), reply.mock.calls]).toEqual([null, [[url, 'general', 'corregido'], [url, 'general', 'corregido']]])
+})
+
+it('two messages that say the same have each their own words', async () => {
+  const { user } = await boot({ task: 'WEB-7' }, ANSWER, true)
+  const [one, two] = await screen.findAllByRole('button', { name: 'Publicar…' })
+  await user.click(one!)
+  await user.type(screen.getByRole('textbox', { name: 'Lo que se va a publicar' }), ' uno')
+  await user.click(one!)
+  await user.click(two!)
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Lo que se va a publicar' }).value).toBe(ANSWER)
 })
 
 it('only the places there are, and Settings when Jira is not connected', async () => {

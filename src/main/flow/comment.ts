@@ -11,9 +11,11 @@ type Node = { type: string; attrs?: object; content?: object[] }
 
 /** Bold and code in a line; anything else, as it was written. */
 function inline(s: string): object[] {
-  return s.split(/(`[^`]+`|\*\*[^*]+\*\*)/).flatMap((part) => {
+  return s.split(/((?<!`)`+[^`]+`+|\*\*[^*]+\*\*)/).flatMap((part) => {
     if (!part) return []
-    if (/^`[^`]+`$/.test(part)) return [{ type: 'text', text: part.slice(1, -1), marks: [{ type: 'code' }] }]
+    // As many quotes to close it as to open it.
+    const code = /^(`+)([^`]+)\1$/.exec(part)
+    if (code) return [{ type: 'text', text: code[2]!, marks: [{ type: 'code' }] }]
     if (/^\*\*[^*]+\*\*$/.test(part)) return [{ type: 'text', text: part.slice(2, -2), marks: [{ type: 'strong' }] }]
     return [{ type: 'text', text: part }]
   })
@@ -34,12 +36,13 @@ export function commentDoc(words: string): { type: 'doc'; version: 1; content: N
   }
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!
-    const fence = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/.exec(row)
+    // After three quotes there are no more in the line: that is code in it.
+    const fence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})\s*(\S*)/.exec(row)
     const heading = /^(#{1,6}) +(\S.*)$/.exec(row)
     const item = /^\s*(?:[-*+]|(\d{1,9})[.)]) +(\S.*)$/.exec(row)
     if (fence) {
       flush()
-      const end = rows.findIndex((r, j) => j > i && r.trim().startsWith(fence[1]!))
+      const end = rows.findIndex((r, j) => j > i && r.trim().startsWith(fence[1]!) && new Set(r.trim()).size === 1)
       const code = rows.slice(i + 1, end < 0 ? undefined : end).join('\n')
       // Jira refuses an empty text node.
       content.push({ type: 'codeBlock', attrs: fence[2] ? { language: fence[2] } : {}, content: code ? [{ type: 'text', text: code }] : [] })
@@ -55,7 +58,7 @@ export function commentDoc(words: string): { type: 'doc'; version: 1; content: N
       const li = { type: 'listItem', content: [{ type: 'paragraph', content: inline(item[2]!) }] }
       if (last?.type === type && rows[i - 1]!.trim()) last.content!.push(li)
       else content.push({ type, ...(item[1] && { attrs: { order: Number(item[1]) } }), content: [li] })
-    } else if (row.trim()) said.push(row.trim())
+    } else if (row.trim()) said.push(row.trimEnd())
     else flush()
   }
   flush()
@@ -83,11 +86,13 @@ export function serveJira(
   }
   const { publish } = createToJira(o)
   ipc.handle('atril:flow:toJira', (_e, id: unknown) => publish(String(id)))
+  // By its words too: other words are another comment.
   const waiting = new Map<string, Promise<ToJiraResult>>()
   ipc.handle('atril:out:task', (_e, id: unknown, words: unknown) => {
-    const work = String(id)
-    const now = waiting.get(work) ?? post(work, typeof words === 'string' ? words : '').finally(() => waiting.delete(work))
-    waiting.set(work, now)
+    const [work, said] = [String(id), typeof words === 'string' ? words : '']
+    const key = `${work} ${said}`
+    const now = waiting.get(key) ?? post(work, said).finally(() => waiting.delete(key))
+    waiting.set(key, now)
     return now
   })
 }

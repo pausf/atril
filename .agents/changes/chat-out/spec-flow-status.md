@@ -24,5 +24,5 @@ The person's words, from a message of the agent, are in the work's Jira task as 
 
 ## Verification criteria
 
-- **F60** When the window asks main to post words in the work's task, main shall add one new comment to it, with its paragraphs, headings, code blocks, lists of one level, bulleted or numbered, bold and code in a line as Jira's own, and everything else as it was written; for a work with no task, without credentials, or with words that are empty or over 30,000 characters, it shall send nothing and say why. A second press while one is being sent shall not add another.
+- **F60** When the window asks main to post words in the work's task, main shall add one new comment to it, with its paragraphs, headings, code blocks, lists of one level, bulleted or numbered, bold and code in a line as Jira's own, and everything else as it was written; for a work with no task, without credentials, or with words that are empty or over 30,000 characters, it shall send nothing and say why. A second press with the same words while they are being sent shall not add another; other words shall.
   Proof: src/main/flow/comment.test.ts a message becomes a comment of the work's task

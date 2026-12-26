@@ -71,7 +71,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <>
         <Markdown text={m.text} live={live} />
-        {!live && <Again work={of} who="agent" text={m.text} />}
+        {!live && <Again work={of} id={m.id} who="agent" text={m.text} />}
         <Named workspaceId={of} text={m.text} />
         {!live && <Links text={m.text} />}
       </>
@@ -84,7 +84,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
         <Links text={filesIn(m.text).words} />
-        <Again work={of} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
+        <Again work={of} id={m.id} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
@@ -452,7 +452,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   <Said text={filesIn(s.text).words} />
                   <GivenFiles workspaceId={id} text={s.text} />
-                  {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} who="person" text={s.text} />}
+                  {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} id={String(s.key)} who="person" text={s.text} />}
                 </div>
               ))}
               </BoxTakes>

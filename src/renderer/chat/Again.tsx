@@ -4,7 +4,7 @@ import { composerId } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { addWords, filesIn } from '../given'
 import { useT } from '../ui'
-import { Places, Post } from './Post'
+import { isPending, mayClose, Places, Post } from './Post'
 
 /** W1619: whether the message box takes a message now. By context: the messages are not drawn again for it. */
 export const BoxTakes = createContext(true)
@@ -47,15 +47,17 @@ async function pictureOf(text: Element): Promise<'whole' | 'part' | null> {
 }
 
 /** W1616–W1618: what can be done with a message already said. `answer`: the person's to a question. */
-export function Again({ work, who, text }: { work: string; who: 'agent' | 'person' | 'answer'; text: string }) {
+export function Again({ work, id, who, text }: { work: string; id: string; who: 'agent' | 'person' | 'answer'; text: string }) {
   const t = useT()
   const takes = useContext(BoxTakes)
   const row = useRef<HTMLDivElement>(null)
   const [said, setSaid] = useState<{ text: string } | null>(null)
   const places = useContext(Places)
-  const [posting, setPosting] = useState(false)
+  const key = `${work} ${id}`
+  const [posting, setPosting] = useState(isPending(key))
   const publish = useRef<HTMLButtonElement>(null)
   const close = (): void => {
+    if (!mayClose(key)) return
     setPosting(false)
     publish.current?.focus()
   }
@@ -118,6 +120,7 @@ export function Again({ work, who, text }: { work: string; who: 'agent' | 'perso
     {posting && (
       <Post
         work={work}
+        id={key}
         text={text}
         onClose={close}
         onPosted={(place) => {

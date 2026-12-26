@@ -29,6 +29,11 @@ it("a message becomes a comment of the work's task", async () => {
     { type: 'codeBlock', attrs: {}, content: [] },
     p(text('**suelto y a*b [x](y)'), { type: 'hardBreak' }, text('fin'))
   ])
+  // Three quotes in a line are no block; what closes one has nothing after it, and is as long; other lines keep their steps.
+  expect(commentDoc('```foo``` es ``eso`\nmás').content).toEqual([p(text('foo', 'code'), text(' es '), text('``eso`'), { type: 'hardBreak' }, text('más'))])
+  expect(commentDoc('````md\n```python\nx\n```\n```` no\n  `````  \nfin').content).toEqual([{ type: 'codeBlock', attrs: { language: 'md' }, content: [text('```python\nx\n```\n```` no')] }, p(text('fin'))])
+  expect(commentDoc('~~~ `a`\n```\n~~~').content).toEqual([{ type: 'codeBlock', attrs: { language: '`a`' }, content: [text('```')] }])
+  expect(commentDoc('así:\n    const a = 1  ').content).toEqual([p(text('así:'), { type: 'hardBreak' }, text('    const a = 1'))])
   // A block that is never closed takes the rest.
   expect(commentDoc('a\n````\n```\nb')).toEqual({ type: 'doc', version: 1, content: [p(text('a')), { type: 'codeBlock', attrs: {}, content: [text('```\nb')] }] })
 
@@ -45,6 +50,11 @@ it("a message becomes a comment of the work's task", async () => {
   go(new Response('{}', { status: 201 }))
   expect(await Promise.all(both)).toEqual([{ key: 'WEB-7' }, { key: 'WEB-7' }])
   expect(s.fetchImpl).toHaveBeenCalledTimes(2)
+  // Other words are another comment, also while the first is on its way.
+  answer = async () => new Response('{}', { status: 201 })
+  s.fetchImpl.mockClear()
+  await Promise.all([s.post('a', 'uno'), s.post('a', 'dos')])
+  expect(s.fetchImpl.mock.calls.map(([, i]) => JSON.parse(i.body as string) as unknown)).toEqual([{ body: commentDoc('uno') }, { body: commentDoc('dos') }])
   answer = async () => new Response('', { status: 401 })
   expect(await s.post('a', 'b'.repeat(30_000))).toMatchObject({ detail: 'HTTP 401', fix: 'settings' })
   answer = () => Promise.reject(new Error('ENOTFOUND'))

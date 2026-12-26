@@ -38,6 +38,7 @@ From a message of the agent the person takes it elsewhere without copying and pa
 
 - The MR gets the message with the existing reply to its general conversation (M21), and Jira with one new comment: F56 edits its own comment, the contract's, and this one never touches it.
 - Markdown: the forges read it as it is; Jira gets paragraphs, lists and code as its own document, and what it does not know as it was written: a line-by-line reading in main, of one level of list. Ceiling: a nested list keeps its lines and loses its steps.
+- The work's MR is found by its branch and its project: the one of a fork with a branch of the same name would be offered too, as the lists do not say which is a fork's. The button names the MR.
 
 ## Task breakdown
 
@@ -53,10 +54,12 @@ From a message of the agent the person takes it elsewhere without copying and pa
 - **W1644** Beside it there shall be «Copiar como imagen», which puts in the clipboard a picture of the message's written text as it is on screen, with its code and links but without any button nor the files and cards under it, and a little air around, brought into sight first, and says «Copiado» for two seconds; when it does not fit, the picture shall be of the part inside the conversation's own scrolling area, never of what is above or below it, and it shall say «Copiado: solo lo que cabe en pantalla»; when there is no picture, «No se ha copiado». Main shall take only what is inside the window that asks, and nothing for a part with no size.
   Proof: src/main/out.test.ts a picture of the window's own part
   Proof: src/renderer/chat/out.test.tsx a message is shared, or copied as a picture
-- **W1645** Where main answers that the work has a Jira task, or an MR in its latest lists whose branch and project are the work's, there shall be «Publicar…», which opens under the message a box with its words, to be changed, and one button for each place, «Publicar en WEB-7», «Publicar en la MR !44». Nothing is sent before one is pressed. While it is sent no button takes a press; afterwards the box closes and says where it was posted; if it fails, the box stays with its words and the error in words, with its way out. Escape, «Cancelar» and «Publicar…» again close it and the focus goes back to «Publicar…»; the words changed are there when it is opened again, until they are posted or Atril is closed. An empty text is not sent.
+- **W1645** Where main answers that the work has a Jira task, or an MR in its latest lists whose branch and project are the work's, there shall be «Publicar…», which opens under the message a box with its words, to be changed, and one button for each place, «Publicar en WEB-7», «Publicar en la MR !44». Nothing is sent before one is pressed. While it is sent no button takes a press; afterwards the box closes and says where it was posted; if it fails, the box stays with its words and the error in words, with its way out, and trying again sends the words that are there then. Going to another work and back changes nothing of it: what is being sent is still being sent, and what failed is told. Escape, «Cancelar» and «Publicar…» again close it and the focus goes back to «Publicar…»; the words changed are there when it is opened again, until they are posted or Atril is closed. An empty text is not sent.
   Proof: src/main/out.test.ts where a message of the work can be posted
   Proof: src/renderer/chat/out.test.tsx a message is posted where the person says
   Proof: src/renderer/chat/out.test.tsx only the places there are, and Settings when Jira is not connected
+  Proof: src/renderer/chat/out.test.tsx what is being posted is posted once, with the words on screen
+  Proof: src/renderer/chat/out.test.tsx two messages that say the same have each their own words
 
 ## Approach
 
@@ -78,3 +81,18 @@ Rollback: one revert, nothing kept on disk.
 
 - [ ] a message goes to the Mac's menu and to the clipboard as a picture · Closes: W1643, W1644
 - [ ] a message is posted to the task or the MR · Closes: W1645, F60
+
+## Review findings
+
+One cold reviewer; every proof passed when run again, and four of the findings were reproduced. All fixed, each with a test seen red first:
+
+- blocks · sometimes · sticks: trying again after a failure sent the words of the first press, not those on screen.
+- blocks · sometimes · sticks: closing the box while it was sent, or going to another work and back, let the same message be posted twice in the MR, and a failure went untold.
+- blocks · rare · sticks: two different messages sent to Jira at once were one comment, and both were said to be posted.
+- should-fix · rare · sticks: a line that starts with three quotes and closes them was read as a block and lost its words; a block was closed by a line that opens another.
+- nit · sometimes · sticks: a line lost the spaces at its start.
+- nit · rare · sticks: two messages with the same text shared what was written in their box.
+- (a question) «New messages» floats over the conversation and would be in the picture: hidden while it is taken.
+- (a question) the button pressed stops taking the keyboard: the focus goes to the words, so Escape still works after a failure.
+- (a question) the MR of a fork with the same branch name: a ceiling, in Prior decisions.
+- (a question) a task linked later: not a case, a work gets its task only when it is made.

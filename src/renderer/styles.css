@@ -8894,7 +8894,8 @@ button.skct[aria-pressed='true'] {
 
 /* While it is copied as a picture: hidden without losing the focus nor moving anything. */
 .ch-pic .md-code-h button,
-.ch-pic + .ch-acts {
+.ch-pic + .ch-acts,
+.chat:has(.ch-pic) .ch-new {
   opacity: 0;
 }
 .ch-post {

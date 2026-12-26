@@ -2463,3 +2463,27 @@ Check: src/renderer/chat/links.test.tsx «a message shows what its links are»
 Class: nit · rare · sticks
 A component tried only with a hand-made context says nothing of who gives it: one case goes through the App.
 Check: src/renderer/chat/links.test.tsx «a message shows what its links are»
+
+## 2026-12-26 · chat-out · 6→7
+Class: blocks · sometimes · sticks
+
+A retry kept the closure of the first press, with the words of then. What a retry sends is read when it is pressed.
+Check: src/renderer/chat/out.test.tsx «what is being posted is posted once, with the words on screen»
+
+## 2026-12-26 · chat-out · 6→7
+Class: blocks · sometimes · sticks
+
+«Sending» lived in the component, so closing it or leaving the work forgot that something was on its way out and let it be sent twice. What cannot be taken back is remembered outside of what is drawn.
+Check: src/renderer/chat/out.test.tsx «what is being posted is posted once, with the words on screen»
+
+## 2026-12-26 · chat-out · 6→7
+Class: blocks · rare · sticks
+
+Two presses were taken for one by the work alone, and the second message was said to be posted without being sent. What makes two requests the same is everything they carry; the test pressed twice with the same words and could not see it.
+Check: src/main/flow/comment.test.ts «a message becomes a comment of the work's task»
+
+## 2026-12-26 · chat-out · 6→7
+Class: should-fix · rare · sticks
+
+A line-by-line reading of Markdown took any line with three quotes for the edge of a block. A reading that is not a parser needs the lines that look like the mark and are not.
+Check: src/main/flow/comment.test.ts «a message becomes a comment of the work's task»
