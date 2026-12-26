@@ -33,6 +33,18 @@ export class NotAllowed extends Refused {
   }
 }
 
+/** Requests to one forge with the person's token. */
+export function callsTo(forge: ForgeId, secret: Record<string, string>, fetchImpl: typeof fetch, no: string): Call {
+  const { base, headers } = forgeApi(forge, secret['site'] ?? 'https://gitlab.com', secret['token']!)
+  return async <T,>(path: string, write?: Parameters<Call>[1]) => {
+    // A redirect would carry the token to another host.
+    const res = await fetchImpl(new URL(`${base}${path}`), { headers: { ...headers, ...(write && { 'Content-Type': 'application/json' }) }, ...(write && { method: write.method, body: JSON.stringify(write.body) }), redirect: 'error', signal: AbortSignal.timeout(10_000) })
+    if (write && [400, 401, 403, 404, 405, 409, 422].includes(res.status)) throw new NotAllowed({ error: no, fix: 'forge' }, res.status)
+    if (!res.ok) throw new Refused(netProblem(FORGE_NAME[forge], { status: res.status }))
+    return (await res.json()) as T
+  }
+}
+
 /** M79, M81: something done in the forge in the person's name: confirmed, once at a time, in an MR of `list`. */
 export function createAct({ store, fetchImpl = fetch, list: listOf, target }: ActDeps) {
   const busy = new Set<string>()
@@ -45,19 +57,11 @@ export function createAct({ store, fetchImpl = fetch, list: listOf, target }: Ac
       const secret = await store.readSecret(e.forge).catch(() => undefined)
       if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' }
       const name = FORGE_NAME[e.forge]
-      const { base, headers } = forgeApi(e.forge, secret['site'] ?? 'https://gitlab.com', secret['token'])
-      const call: Call = async <T,>(path: string, write?: Parameters<Call>[1]) => {
-        // A redirect would carry the token to another host.
-        const res = await fetchImpl(new URL(`${base}${path}`), { headers: { ...headers, ...(write && { 'Content-Type': 'application/json' }) }, ...(write && { method: write.method, body: JSON.stringify(write.body) }), redirect: 'error', signal: AbortSignal.timeout(10_000) })
-        if (write && res.status === 409) throw moved()
-        if (write && [400, 401, 403, 404, 405, 422].includes(res.status)) throw new NotAllowed({ error: no(name), fix: 'forge' }, res.status)
-        if (!res.ok) throw new Refused(netProblem(name, { status: res.status }))
-        return (await res.json()) as T
-      }
       try {
-        await work(e, call)
+        await work(e, callsTo(e.forge, secret, fetchImpl, no(name)))
         return { done: true }
       } catch (err) {
+        if (err instanceof NotAllowed && err.status === 409) return moved().refusal
         return err instanceof Refused ? err.refusal : netProblem(name, { error: err })
       }
     } finally {

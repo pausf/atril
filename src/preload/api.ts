@@ -793,7 +793,76 @@ export interface BranchProject {
 /** M86, M87: the card as it is after the press, or why not. */
 export type BranchActResult = { card: BranchCard } | { error: string; detail?: string; fix?: 'terminal'; card?: BranchCard }
 
+/** M94: somebody the forge says can review; `id` is what it asks them by. */
+export interface NewMrPerson {
+  id: string
+  name: string
+}
+export type NewMrRefusal = { error: string; detail?: string; fix?: 'settings' | 'retry' }
+/** M89, M90: what the page of a new MR starts with. */
+export interface NewMrStart {
+  branch: string
+  base: string
+  /** The commit it was read at: the one that goes up. */
+  head: string
+  title: string
+  body: string
+  forge?: ForgeId
+  /** M93: without a forge, why no MR can be made here. */
+  no?: NewMrRefusal
+  /** None when nothing was tested. */
+  qa?: { pass: number; fail: number; of: number }
+  clash: string[] | null
+  dirty: number
+}
+export interface NewMrAsk {
+  head: string
+  title: string
+  body: string
+  draft: boolean
+  reviewers: NewMrPerson[]
+}
+/** M92–M94: `missing` are the ones that were asked and the forge does not name. */
+export type NewMrResult = { created: string; missing: string[] } | { already: string } | (NewMrRefusal & { pushed?: true })
+
+/** M95. `at` is when it was committed. */
+export interface MrCommit {
+  sha: string
+  title: string
+  author: string
+  at: string
+  url: string
+}
+export interface MrUnread {
+  error: string
+  detail?: string
+  fix?: NetFix
+}
+export type MrCommits = { commits: MrCommit[]; more?: true } | MrUnread
+/** M96: `group` is GitHub's app or GitLab's stage. */
+export interface MrCheck {
+  name: string
+  group?: string
+  state: 'failed' | 'running' | 'waiting' | 'passed' | 'skipped'
+  seconds?: number
+  optional?: true
+  url: string
+}
+export type MrChecks = { checks: MrCheck[]; more?: true } | MrUnread
+
 export interface MrApi {
+  /** M95: read when its tab is opened. */
+  commits(url: string): Promise<MrCommits>
+  /** M96. */
+  checks(url: string): Promise<MrChecks>
+  /** M89: what a new MR of that work starts with. */
+  newStart(id: string): Promise<NewMrStart | NewMrRefusal>
+  /** M91: Claude writes the title and the description. */
+  newWrite(id: string, short: boolean): Promise<{ title: string; body: string } | NewMrRefusal>
+  /** M94. */
+  newPeople(id: string, query: string): Promise<{ people: NewMrPerson[] } | NewMrRefusal>
+  /** M92: pushes that commit and creates the MR. */
+  newCreate(id: string, ask: NewMrAsk, confirmed: boolean): Promise<NewMrResult>
   list(): Promise<MrLists>
   /** Opens an MR of the latest listing in the browser; anything else is ignored (W52). */
   open(url: string): Promise<void>

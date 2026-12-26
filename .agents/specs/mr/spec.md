@@ -1,6 +1,6 @@
 # MR
 
-Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
+Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/checks.ts src/main/forge/newmr.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in
 the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
@@ -107,6 +107,14 @@ A proposed change reads as lines that go and lines that come. In an own MR one p
 ### Where each branch stands (mr-branches, 26 dic 2026)
 
 Opening «Ramas» says at a glance which branch is behind, which clashes and which is ready, and one press brings main in or hands the clash to the agent.
+
+### A new MR (mr-create, 26 dic 2026)
+
+From a branch that is ready to an MR with a title, a description somebody can judge and its reviewers, without leaving Atril nor writing it all by hand.
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+In an MR's page, «Commits» says what was committed, by whom and when, and «Pruebas» says each check, how it went and how long it took, with a way to its log. What failed is on top.
 
 ## Scope boundaries
 
@@ -232,6 +240,14 @@ In: showing, applying one change at a time, approving. Out: applying several in 
 
 In: works on a branch of their own in the projects open in Atril. Out: branches with no work, deleting or renaming them, pushing, rebasing, stacked branches (their base is main all the same), creating the MR (mr-create).
 
+### A new MR (mr-create, 26 dic 2026)
+
+In: creating one MR against origin's default branch, in the forge of `origin`. Out: other targets, forks, labels, milestones, editing one that exists, videos of proof (libretto-pr does that, and «Preparar la MR con su vídeo» stays where it is).
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+In: two tabs, read on demand, and the link of each row. Out: a commit's own code, logs, running anything again, GitLab's child pipelines, GitHub's old commit statuses, reactions and events.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -320,6 +336,17 @@ In: works on a branch of their own in the projects open in Atril. Out: branches 
 - Nothing is pushed. No Claude is asked by itself.
 - Every git here runs with `gitEnv()` (no password asked, ssh in batch mode) and a limit: 15 s to fetch, 10 s to read, 60 s to merge, 10 s to abort.
 - `src/main/index.ts` is at its limit of lines.
+
+### A new MR (mr-create, 26 dic 2026)
+
+- Nothing goes to the forge's repository before «Crear MR». Two things leave the Mac earlier, each by a press or by typing: the changes to Claude with «Escribir con IA», and the letters of a name to the forge while looking for who reviews.
+- What Claude reads is cut and travels by stdin; it has no tools.
+- The token stays in main.
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- The CI state of the row and of the side card stay M4's; these tabs do not recompute it.
+- Texts of the forge are data: shown as text, never as markup.
 
 ## Prior decisions
 
@@ -792,6 +819,50 @@ In: works on a branch of their own in the projects open in Atril. Out: branches 
 - Q: who resolves a clash? → A: the agent of that work, asked in its own chat; Atril never leaves a folder half merged (assumed)
 - Q: the graph of the sketch? → A: its line, that leaves origin's default branch at the left and reaches each card with the colour of its state; no graph of commits (assumed)
 
+### A new MR (mr-create, 26 dic 2026)
+
+- The text is the person's once written: the AI's never replaces what they typed without a way back (M64's rule).
+- The branch is pushed by git in its folder, to the same name, never with force, and no tag nor submodule with it.
+- Creating is done once: before it, main asks the forge whether that branch already has an open one, and answers that one instead.
+- Reviewers that the forge refuses do not undo the MR: it says so and gives the MR.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `gh pr create` and `glab mr create` | two programs to install and sign in; Atril already has the token |
+| Let the agent open it (`/libretto-pr`) | stays, for the one with videos; this one is for a small branch, at once and at little cost |
+| Refuse with something red | the person may want the MR precisely to show it |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: does it push? → A: yes, that branch and nothing else, without force; the button says so (assumed)
+- Q: does what is missing in «Antes de crearla» stop it? → A: no, it informs; a clash or uncommitted changes neither (assumed)
+- Q: what does the AI read? → A: the commits' messages, the list of files and the diff, cut; and the repo's own template when there is one (assumed)
+- Q: may it push while the agent works? → A: yes: it touches no file. What goes up is the commit that the page showed, not whatever the branch holds by then; if the branch moved, it says so and reads it again (assumed)
+- Q: and if that branch already has an open one? → A: nothing is sent and it says so, with a way to it (assumed)
+- Q: does the text survive leaving the page? → A: only while Atril is open, one draft per work, in the window's memory (assumed)
+- Q: who can review? → A: whoever the forge says can, found by name as one types; nobody is asked by default (assumed)
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- Logs stay on the forge: large, and with whatever the job printed.
+- A row's link goes the way of the links in a comment (M63): a web address or nothing.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Bring them with the page | two or three requests more on every opening, for what is looked at now and then |
+| Show the log's last lines | megabytes, and whatever the job printed |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: read them when the MR opens, or when the tab does? → A: when the tab does: most visits need neither, and each is one or two more requests (assumed)
+- Q: the log inside Atril, or on the forge? → A: on the forge: a log runs to megabytes and holds things nobody chose to show; «Ver registro» opens that check there (assumed)
+- Q: follow a running check by itself? → A: only while its tab is on screen and something still runs, every 15 s (assumed)
+- Q: run a failed check again from here? → A: not here: it spends the company's minutes; it can come alone later (assumed)
+- Q: keep what a tab read? → A: no: it is read each time it is opened, so it is never old and there is nothing to forget (assumed)
+- Q: what a commit's row opens? → A: that commit on the forge; its own code inside Atril waits until somebody misses it (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -1107,3 +1178,37 @@ In: works on a branch of their own in the projects open in Atril. Out: branches 
   Proof: src/renderer/mr/branches.test.ts the agent resolves
 - **M88** Every card shall hold «Ir al trabajo», that opens Trabajo with it, last of its buttons, and before it «Ver su MR», that opens its page (M43), when it is «Tiene MR» or would be but for a state before it. The arrows of the tab list and Tab shall reach everything.
   Proof: src/renderer/mr/branches.test.ts the branches tab
+
+### A new MR (mr-create, 26 dic 2026)
+
+- **M89** «Crear MR» shall show on a card of «Ramas» that can be compared, whose branch has commits of its own, when the listing is whole or says «Sin MR a la vista» and no MR of it is in sight (M84), first of its buttons and primary on «Lista para MR», else after the ones that put the branch right (M86, M87). It shall open a page «Crear MR» with «{branch} → {base}», «Título» (the commit's first line when there is only one, else the work's title), «Descripción» (the repo's template when it has one, by libretto's order of places, and never a file outside the repo a link leads to), «Como borrador» and «Crear MR», off while the title is blank or one is being created. «‹ Ramas» and Escape shall go back without asking: what was written, and only while Atril is open, shall be there on coming back, until it is created. Main shall answer what the page starts with, and the commit it was read at, only for a work of «Ramas» on its own branch, that is not the default one, with commits of its own. One test holds every clause.
+  Proof: src/renderer/mr/create.test.ts the page of a new mr
+  Proof: src/main/forge/newmr.test.ts what a new mr starts with
+- **M90** Under «Antes de crearla» the page shall say, each with its mark, as read on opening it: from the work's QA «QA: fallan {n} de {m}», «QA: pasan {n} de {m}» or «Sin pruebas de QA»; «No choca con {base}», «Choca con {base}» or «No sé si choca con {base}»; «Todo confirmado» or «{n} archivos sin confirmar: no irán». None shall turn the button off. One test holds a case per line.
+  Proof: src/renderer/mr/create.test.ts what is ready before creating it
+- **M91** «Escribir con IA» shall ask Claude once, in the shared queue (M25), with 180 s, for a title of up to 72 characters and a description of up to 4 000, from the commits' messages (10 KB at most), the names of the files (5 KB) and the diff from where the branch left its base (60 KB), all marked as data, the template too, whose headings it keeps when there is one; if any of it cannot be read, Claude shall not be asked; the instruction shall ask for the commits' language and to claim no test nor check that is not in what it was given. The boxes shall be off while it writes. Then «Volver a lo mío» shall bring back what both boxes held at the press, and «Más corta» ask again for the same, with a description of up to 400. Without Claude, or with an answer out of shape, the page shall say why and leave the text as it was. One test holds a case per clause.
+  Proof: src/main/forge/newmr.test.ts claude writes the title and the description
+  Proof: src/renderer/mr/create.test.ts the ai writes and yours comes back
+- **M92** «Crear MR» shall ask in M42's dialog «¿Crear la MR de {branch}?», «Se sube la rama y la ve todo el que tenga acceso.», «Crear MR», focus on «Cancelar». With the yes, main shall, once and only with `confirmed` true, for a work M89 allows: ask the forge for an open MR from that branch to any base, and with one send nothing and answer it; push the commit that the page was read at, and no tag nor submodule, to `origin` under the branch's name without force; and create it with title, description, base and draft (GitHub `draft: true`, GitLab `Draft: ` before the title). Then the listing shall be read again and the page of that MR open; if the listing does not have it yet, the page shall say «La MR está creada.» with «Abrir en {forge} ↗». With one that was there already, «Esa rama ya tiene una MR abierta: no se ha enviado nada.» and the same button. One test holds a case per clause and forge.
+  Proof: src/main/forge/newmr.test.ts an mr is created once
+  Proof: src/renderer/mr/create.test.ts creating asks first
+- **M93** If there is no token for the forge of `origin`, or it is neither GitHub nor the GitLab connected, then the page shall say on opening «Conecta GitHub o GitLab en Ajustes» with its button, in place of «Crear MR», and «`origin` sube a otro sitio.» when that is why. Main shall answer, with nothing pushed: «La rama ha cambiado desde que la abriste: vuelve a mirarla.» when the branch is no longer at that commit; «`origin` sube a otro sitio.» when its address to push is another place; the forge's sentence (W150) when it cannot say whether there is an open one. If git does not push within 120 s or refuses, then «No he podido subir la rama.» with git's own words folded, and nothing created. If creating is refused, then W150's sentence and «La rama ya está subida.»; if its answer never comes or is not a refusal (a gateway that gave up), main shall ask once more for an open one of that branch and take it as created when it is there. What was written shall stay in every case. One test holds a case per clause.
+  Proof: src/main/forge/newmr.test.ts what stops a new mr
+  Proof: src/renderer/mr/create.test.ts creating asks first
+- **M94** «Quién la revisa» shall find, from two characters on, up to 8 people who can review in that project (GitLab its members, those of its groups included, by name or user; GitHub its assignees, by user, from the first 100), leave out the person, and let several be added and taken off with mouse and keyboard; without any it shall say «Nadie la revisa todavía»; a search that fails shall say so under the box; nobody is added or taken off while Claude writes or the MR is being created. They shall be asked in the creation on GitLab and right after it on GitHub, also when the MR was found after an answer that never came; if the forge's answer does not name all of them, or asking fails, the MR stays and it shall say «La MR está creada, pero {names} no aparece como revisor.». One test holds a case per clause and forge.
+  Proof: src/main/forge/newmr.test.ts who can review
+  Proof: src/renderer/mr/create.test.ts reviewers are added and taken off
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- **M95** When the window asks `atril:mr:commits(url)` for an MR in main's latest listing, main shall answer `{ commits, more? }`, newest first in the forge's own order, each `{ sha, title, author, at, url }`: `title` the message's first line, `author` the name written in the commit, `at` when it was committed, either empty when the forge does not know it, `url` its page on the forge; from at most three pages of 100 (GitHub `/pulls/:n/commits`, turned round, as it gives the oldest first; GitLab `/merge_requests/:n/commits`), with `more: true` at 250 on GitHub, which gives no more, or with a full third page on GitLab.
+  Proof: src/main/forge/checks.test.ts the commits of an mr come newest first
+- **M96** When the window asks `atril:mr:checks(url)` for an MR in main's latest listing, main shall answer `{ checks, more? }` from what M4's state comes from, the check runs of the MR's head on GitHub and the jobs of its head pipeline on GitLab, 100 at most, with `more: true` when the forge has others (on GitLab, asking for the next one when a hundred came), and none without a head or a pipeline; each `{ name, group?, state, seconds?, optional?, url }`: `group` the app on GitHub and the stage on GitLab, `optional` when the job may fail, `seconds` only of what has started and ended, `url` its page on the forge. `state` shall be `failed` for M4's failures and GitHub's `startup_failure`; `running` for `in_progress`, `running` and `canceling`; `waiting` for what has yet to start by itself; `passed` for `success`; and `skipped` for anything else: a job started by hand, one that comes after it in a pipeline that it holds (`manual`), and a run waiting for an approval (`waiting`). The order shall be failed, running, waiting, passed, skipped, and inside each the forge's.
+  Proof: src/main/forge/checks.test.ts the checks of an mr come with what failed on top
+- **M97** The MR page shall have, after «Código», the tabs «Commits» and «Pruebas», each read every time it is opened and with «Volver a comprobar»; the first reading shall say so, and in the ones after it the rows shall stay. An empty one shall say «Esta MR no tiene commits.» or «Esta MR no tiene pruebas.», `more` that they are not all with the way to the forge, and a failed read, in both, the sentence of the MR's page (W150) with the button that fixes it, above the rows there were. An answer for a tab or an MR that is no longer on screen shall be dropped.
+  Proof: src/renderer/mr/checks.test.ts the commits and the checks have their tabs
+  Proof: src/main/forge/checks.test.ts what cannot be read says why
+- **M98** Each commit's row shall show title, author, age and the first seven characters of its sha, and «Ver commit»; each check's row its state in words and colour, its group and name, how long it took, «puede fallar» when `optional`, and «Ver registro». Both buttons shall open that row's `url` in the browser, by the way the links in a comment have (M63).
+  Proof: src/renderer/mr/checks.test.ts each row opens its place on the forge
+- **M99** While «Pruebas» is on screen, the window is visible and a check runs or waits, the window shall read them again 15 s after the last answer; hidden, it shall not, and shown again it shall read at once; leaving the tab or the MR shall end it. After a failed reading it shall read again only with «Volver a comprobar», the problem's button, or the tab opened again.
+  Proof: src/renderer/mr/checks.test.ts what still runs is followed while it is on screen
