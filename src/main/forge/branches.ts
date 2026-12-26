@@ -37,16 +37,18 @@ const short = (ref: string): string => ref.slice(ref.indexOf('/') + 1)
 
 /** M83–M87: where the branch of each open work stands against origin's default one. */
 export function createBranches(run: Runner = defaultRun) {
+  /** Without a password asked, and with a limit. */
   const git: Runner = (cmd, args, o) => run(cmd, args, { timeoutMs: READ_MS, ...o, env: gitEnv() })
 
-  /** An address over ssh may say an alias of the person's: ssh says which host it is, without calling it. */
+  /** `host/group/name` with the name as it is written. An address over ssh may say an alias of the person's: ssh says which host it is, without calling it. */
   async function hosted(url: string): Promise<string> {
     const place = placeOf(url)
     const [, host, rest] = /^([\w.-]+)(\/.*)/.exec(place) ?? []
-    if (!host || /^https?:/i.test(url)) return place.toLowerCase()
+    if (!host) return place
+    if (/^https?:/i.test(url)) return `${host.toLowerCase()}${rest!}`
     const r = await run('ssh', ['-G', '--', host], { timeoutMs: READ_MS })
     const real = ((r.code === 0 && /^hostname (\S+)/m.exec(r.stdout)?.[1]) || host).toLowerCase()
-    return `${DOORS[real] ?? real}${rest!.toLowerCase()}`
+    return `${DOORS[real] ?? real}${rest!}`
   }
 
   /** With `fetch` false, as last fetched. */
@@ -60,7 +62,7 @@ export function createBranches(run: Runner = defaultRun) {
       return r
     })
     const url = await git('git', ['-C', path, 'remote', 'get-url', 'origin'])
-    return { ref: found?.ref ?? null, stale, origin: url.code === 0 ? await hosted(url.stdout.trim()) : undefined }
+    return { ref: found?.ref ?? null, stale, origin: url.code === 0 ? (await hosted(url.stdout.trim())).toLowerCase() : undefined }
   }
 
   async function cardOf(ws: WorkspaceView, { ref, origin }: Base): Promise<BranchCard> {
@@ -197,6 +199,9 @@ export function createBranches(run: Runner = defaultRun) {
     },
     branch: async (id: string): Promise<BranchCard | null> => (await again(id))?.card ?? null,
     updateBranch: once(bring),
-    solveBranch: once(ask)
+    solveBranch: once(ask),
+    look: again,
+    hosted,
+    git
   }
 }

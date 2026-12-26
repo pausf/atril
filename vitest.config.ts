@@ -33,6 +33,7 @@ export const SLOW = [
   'src/main/flow/stage.test.ts',
   'src/main/flow/watch.test.ts',
   'src/main/forge/branches.test.ts',
+  'src/main/forge/newmr.test.ts',
   'src/main/forge/create.test.ts',
   'src/main/forge/openmr.test.ts',
   'src/main/harness.test.ts',
