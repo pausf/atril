@@ -115,7 +115,7 @@ it('the conversation shows the device under test', async () => {
   await later(9000)
   expect(s.live).not.toHaveBeenCalled()
   // Nor is the next question, already waiting for its time, ever asked.
-  s.live.mockResolvedValue(CHROME)
+  s.live.mockResolvedValue(one(CHROME))
   await s.show('w2')
   await later(100)
   s.live.mockClear()
