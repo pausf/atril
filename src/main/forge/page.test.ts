@@ -170,7 +170,7 @@ describe('mr page', () => {
     // GitLab: reviewers are pending, approvals approved; the diff is GitLab's assembled one.
     const gl = fakeForge({
       [`/api/v4${GL_REF}/diffs`]: [{ old_path: 'a.ts', new_path: 'a.ts', diff: '@@ -1 +1 @@\n-a\n+b\n' }, { old_path: 'big.json', new_path: 'big.json', too_large: true }],
-      [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'leo' }, { username: 'ana' }, { username: 'eva' }], author: { username: 'eva' } },
+      [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'leo' }, { username: 'ana' }, {}, { username: 'eva' }], author: { username: 'eva' } },
       [`/api/v4${GL_REF}/approvals`]: { approved_by: [{ user: { username: 'ana' } }] }
     })
     const lab = await (await page(gl)).read(GL_URL)
