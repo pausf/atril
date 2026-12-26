@@ -220,13 +220,14 @@ describe('mr page', () => {
   })
 
   it('the page brings the description', async () => {
-    const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
+    const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { head: { sha: 'c1' }, body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
     const forge = fakeForge(gh)
-    expect(await (await page(forge)).read(GH_URL)).toMatchObject({ about: { body: '## Por qué\n\nFalta el IVA', at: '2026-11-09T10:00:00Z' }, reviewers: [{ name: 'leo', state: 'pending' }] })
+    expect(await (await page(forge)).read(GH_URL)).toMatchObject({ head: 'c1', about: { body: '## Por qué\n\nFalta el IVA', at: '2026-11-09T10:00:00Z' }, reviewers: [{ name: 'leo', state: 'pending' }] })
     // The MR's own JSON is read once for both.
     expect(forge.calls.filter((c) => c.url.pathname === GH_REF && !JSON.stringify(c.init.headers).includes('diff'))).toHaveLength(1)
-    expect(await (await page(fakeForge({ [`/api/v4${GL_REF}`]: { description: 'Suma el IVA', body: 'no', created_at: '2026-11-08T10:00:00Z' } }))).read(GL_URL)).toMatchObject({ about: { body: 'Suma el IVA', at: '2026-11-08T10:00:00Z' } })
+    expect(await (await page(fakeForge({ [`/api/v4${GL_REF}`]: { sha: 'g1', description: 'Suma el IVA', body: 'no', created_at: '2026-11-08T10:00:00Z' } }))).read(GL_URL)).toMatchObject({ head: 'g1', about: { body: 'Suma el IVA', at: '2026-11-08T10:00:00Z' } })
     // Empty, and not known.
+    expect(await (await page(fakeForge({ ...gh, [GH_REF]: { body: null } }))).read(GH_URL)).toEqual(expect.not.objectContaining({ head: expect.anything() }))
     expect(await (await page(fakeForge({ ...gh, [GH_REF]: { body: null } }))).read(GH_URL)).toMatchObject({ about: { body: '', at: '' } })
     const lost = await (await page(fakeForge({ ...gh, [GH_REF]: 500 }))).read(GH_URL)
     expect('files' in lost && lost.files.length).toBe(4)

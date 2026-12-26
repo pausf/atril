@@ -245,7 +245,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } }, p.seen && { seen: { ...stored.seen, ...p.seen } })
       return withLang()
     })
   }
@@ -393,6 +393,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       reply: vi.fn(async (_url: string, _id: string, body: string): Promise<MrReply> => ({ comment: { id: 'new', author: 'pau', at: new Date().toISOString(), body } })),
       resolve: vi.fn(async (_url: string, _id: string, resolved: boolean): Promise<MrResolveResult> => ({ resolved })),
       suggest: vi.fn<AtrilApi['mr']['suggest']>(async () => ({ text: 'Tienes razón, lo miro.' })),
+      commentLine: vi.fn<AtrilApi['mr']['commentLine']>(async () => ({ posted: true })),
+      fixLines: vi.fn<AtrilApi['mr']['fixLines']>(async () => ({ sent: 'feat/x' })),
       fixThread: vi.fn<AtrilApi['mr']['fixThread']>(async (url) => (o.ciAgents?.[url] ? { sent: o.ciAgents[url]! } : { error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })),
       review: vi.fn(async (url: string): Promise<MrDraftsResult> => {
         const r = o.review?.[url] ?? { head: 'h1', stale: false, canSend: false, drafts: [] }

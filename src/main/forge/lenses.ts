@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { LensFrequency, LensHealing, LensName, LensSeverity, MrComment, MrDraft, MrDrafts, MrDraftsResult, MrFixCiResult, MrFixThreadResult, MrMetrics, MrThreads, WorkspaceView } from '../../preload/api'
+import type { LensFrequency, LensHealing, LensName, LensSeverity, MrComment, MrDraft, MrDrafts, MrDraftsResult, MrFixCiResult, MrFixThreadResult, MrLinesFix, MrMetrics, MrThreads, WorkspaceView } from '../../preload/api'
 import type { SecretStore } from '../credentials/store'
 import { getLang, t } from '../lang'
 import { changeFolders } from '../flow/stage'
@@ -176,6 +176,9 @@ interface Deps {
   /** Shared with the scores; its own when absent. */
   queue?: Queue
 }
+
+/** Without quote marks of its own: a comment or some code could step out of its quotes. */
+const plain = (s: string): string => s.replace(/[\u00ab\u00bb\u201c\u201d]/g, '"')
 
 /** M25–M28: the lens review of an MR, its drafts kept per head commit, and what each draft can do. */
 export function createLenses({ store, run, fetchImpl = fetch, target, listed, post, send, workspaces, threads = async () => ({ threads: [], more: false }), queue = createQueue() }: Deps) {
@@ -367,6 +370,23 @@ export function createLenses({ store, run, fetchImpl = fetch, target, listed, po
       }
     },
 
+    /** M77: hands the person's words about some lines to M28's agent as one line. */
+    async fixLines(url: string, { file, from, to, code, words }: MrLinesFix): Promise<MrFixThreadResult> {
+      if (!words.trim()) return { error: t('Write what you want it to do') }
+      const key = `lines\n${url}`
+      if (busy.has(key)) return { error: t('Already sending to that workspace') }
+      busy.add(key)
+      try {
+        const agent = await agentFor(url, target(url))
+        if (!agent) return { error: t('There is no single workspace for this MR open in Atril.'), none: true }
+        const at = { file, from, to, code: plain(code).trim().slice(0, 600), words: plain(words) }
+        const text = from === to ? t('In {file}, line {from}: “{code}”. {words}', at) : t('In {file}, lines {from}-{to}: “{code}”. {words}', at)
+        return (await send(agent.id, text.replace(/\s+/g, ' ').trim())) === 'sent' ? { sent: agent.branch } : { error: replyGone() }
+      } finally {
+        busy.delete(key)
+      }
+    },
+
     /** M61: hands a thread to M28's agent as one line, people's words between quotes. */
     async fixThread(url: string, id: string): Promise<MrFixThreadResult> {
       const key = `thread\n${url}\n${id}`
@@ -381,8 +401,7 @@ export function createLenses({ store, run, fetchImpl = fetch, target, listed, po
         if ('error' in r) return r
         const th = r.threads.find((x) => x.id === id)
         if (!th) return { error: t('That thread is not in this MR') }
-        // Their own quote marks go, or a comment could step out of its quotes.
-        const said = newest(th.comments.map((c) => t('{author}: “{body}”', { author: c.author, body: c.body.replace(/[\u00ab\u00bb\u201c\u201d]/g, '"') })), THREAD_CHARS).join(' ')
+        const said = newest(th.comments.map((c) => t('{author}: “{body}”', { author: c.author, body: plain(c.body) })), THREAD_CHARS).join(' ')
         const text = t('In the review of this MR they said this at {location}. Fix it, run the tests and tell me before pushing anything. {said}', { location: location(th) ?? t('the MR'), said })
         return (await send(agent.id, text.replace(/\s+/g, ' '))) === 'sent' ? { sent: agent.branch } : { error: replyGone() }
       } finally {

@@ -664,6 +664,24 @@ export type MrReply = { comment: MrComment } | { error: string; detail?: string;
 type MrRefusal = Exclude<MrReply, { comment: MrComment }>
 export type MrResolveResult = { resolved: boolean } | MrRefusal
 export type MrSuggestResult = { text: string } | MrRefusal
+export type MrLineResult = { posted: true } | MrRefusal
+/** M76: a comment for one line of the diff; `old` is that line's number before the change, on a line it does not touch. */
+export interface MrLineNote {
+  head: string
+  file: string
+  oldFile: string
+  line: number
+  old?: number
+  body: string
+}
+/** M77: what the agent is told about some lines. */
+export interface MrLinesFix {
+  file: string
+  from: number
+  to: number
+  code: string
+  words: string
+}
 export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
@@ -721,7 +739,7 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
+  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
@@ -746,6 +764,10 @@ export interface MrApi {
   suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
   /** M61: types the thread into the one agent on the MR's branch. */
   fixThread(url: string, threadId: string): Promise<MrFixThreadResult>
+  /** M76: posts one comment on a line, only while the MR is still at `head`. */
+  commentLine(url: string, note: MrLineNote): Promise<MrLineResult>
+  /** M77: types the person's words about some lines into the one agent on the MR's branch. */
+  fixLines(url: string, fix: MrLinesFix): Promise<MrFixThreadResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
@@ -1577,6 +1599,8 @@ export interface UiState {
   assumedOk?: Record<string, true>
   /** W1447: per work, the commit the person accepted on «Por revisar»; merges key by key. */
   reviewed?: Record<string, string>
+  /** M80: per MR, the files marked as seen and what each held; an MR's files replace each other, the last 200 MRs stay. */
+  seen?: Record<string, Record<string, string>>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */

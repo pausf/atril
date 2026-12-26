@@ -53,6 +53,16 @@ describe('ui store', () => {
     await patchUi({ theme: 'dark' })
     expect((await readUi()).assumedOk).toEqual({ 'add-x\nQ one': true, 'add-y\nQ two': true })
   })
+  it('the seen files are kept for the last 200 mrs', async () => {
+    for (let i = 0; i < 200; i++) await patchUi({ seen: { [`u${i}`]: { 'a.ts': 'd' } } })
+    // One MR's files replace each other, and touching it makes it the newest.
+    await patchUi({ seen: { u0: { 'b.ts': 'e', bad: 3 }, u1: 'x' } })
+    await patchUi({ seen: { u200: { 'a.ts': 'f' } } })
+    const seen = (await readUi()).seen!
+    expect([Object.keys(seen).length, seen['u0'], seen['u1'], seen['u2'], seen['u200']]).toEqual([200, { 'b.ts': 'e' }, undefined, { 'a.ts': 'd' }, { 'a.ts': 'f' }])
+    await patchUi({ seen: { u0: {} } })
+    expect((await readUi()).seen).not.toHaveProperty('u0')
+  })
   it('reviewed commits merge per work', async () => {
     const [a, b] = ['a'.repeat(40), 'b'.repeat(64)]
     await patchUi({ reviewed: { aaaaaaa1: a } })

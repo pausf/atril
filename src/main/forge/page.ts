@@ -124,10 +124,12 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
         body?: string | null
         description?: string | null
         created_at?: string
+        head?: { sha?: string }
+        sha?: string
       }
       const mr = json<Mr>(tgt.ref)
       const about = mr.then(
-        (m) => ({ body: (tgt.forge === 'github' ? m.body : m.description) ?? '', at: m.created_at ?? '' }),
+        (m) => ({ about: { body: (tgt.forge === 'github' ? m.body : m.description) ?? '', at: m.created_at ?? '' }, head: tgt.forge === 'github' ? m.head?.sha : m.sha }),
         () => undefined
       )
 
@@ -171,7 +173,7 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
       if ('problem' in diff) return diff.problem
       const files = 'text' in diff ? parsed(diff.text, CAP_BYTES) : []
       const contract = files.map((f) => !f.deleted && CONTRACT.exec(f.path)?.[1]).find(Boolean)
-      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...(wrote && { about: wrote }), ...(contract && { contract }) }
+      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...(wrote && { about: wrote.about }), ...(wrote?.head && { head: wrote.head }), ...(contract && { contract }) }
     }
   }
 }
