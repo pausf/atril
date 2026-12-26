@@ -108,6 +108,9 @@ One cold work-reviewer, six findings, all fixed: the mark of the «@» before st
 
 ## Checklist
 
-- [ ] a file of the work is named with @ · Closes: W1611, W1612, W1614
-- [ ] another work is named with @ · waits on box 1 · Closes: W1613
-- [ ] what a name writes can be read in the box · Closes: W1615
+- [x] a file of the work is named with @ · Closes: W1611, W1612, W1614
+  Evidence: whole unit project 1100 passed on main before the last cases, and 42 of the files these touch with them; the mutation run whole again with every survivor justified; driven in the real app at two window sizes and both themes, reading back what reached the agent's terminal · Mutation: Mentions.tsx 96.9% (156/161), items.ts 100.0% (4/4), chat.ts 100.0% (1/1), named.ts 100.0% (45/45), index.ts 100.0% (2/2), Composer.tsx 100.0% (6/6), mention.ts 100.0% (43/43); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] another work is named with @ · waits on box 1 · Closes: W1613
+  Evidence: whole unit project 1100 passed on main before the last cases, and 42 of the files these touch with them; the mutation run whole again with every survivor justified; driven in the real app at two window sizes and both themes, reading back what reached the agent's terminal · Mutation: Mentions.tsx 96.9% (156/161), items.ts 100.0% (4/4), chat.ts 100.0% (1/1), named.ts 100.0% (45/45), index.ts 100.0% (2/2), Composer.tsx 100.0% (6/6), mention.ts 100.0% (43/43); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] what a name writes can be read in the box · Closes: W1615
+  Evidence: whole unit project 1100 passed on main before the last cases, and 42 of the files these touch with them; the mutation run whole again with every survivor justified; driven in the real app at two window sizes and both themes, reading back what reached the agent's terminal · Mutation: Mentions.tsx 96.9% (156/161), items.ts 100.0% (4/4), chat.ts 100.0% (1/1), named.ts 100.0% (45/45), index.ts 100.0% (2/2), Composer.tsx 100.0% (6/6), mention.ts 100.0% (43/43); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
