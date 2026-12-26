@@ -107,14 +107,17 @@ it('each thing that happens is said in its words', async () => {
 it('what stops the agent says why and how to go on', async () => {
   // Signed out: the Terminal, with the sign-in.
   const { user } = await boot([says('voy'), event('login', 'Login expired · run /login'), event('note', 'Algo más')], 'working')
-  const install = vi.spyOn(window.atril, 'installTool')
+  const install = vi.spyOn(window.atril, 'installTool').mockResolvedValueOnce({ error: 'No se abre' })
   expect([problem()!.querySelector('b')!.textContent, problem()!.querySelector('p')!.textContent, problem()!.querySelector('details code')!.textContent, problem()!.getAttribute('role')]).toEqual(['Claude necesita que vuelvas a iniciar sesión', 'Hasta entonces no puede seguir.', 'Login expired · run /login', 'note'])
   await user.click(within(problem()!).getByRole('button', { name: 'Iniciar sesión' }))
-  expect(install.mock.calls).toEqual([['claude-login']])
+  expect(await within(problem()!).findByText('No se abre')).toBeTruthy()
+  await user.click(within(problem()!).getByRole('button', { name: 'Iniciar sesión' }))
+  expect(await within(problem()!).findByText('Hasta entonces no puede seguir.')).toBeTruthy()
+  expect(install.mock.calls).toEqual([['claude-login'], ['claude-login']])
   cleanup()
 
   // The server or the Mac: its words go to the box, and nothing is sent.
-  for (const [what, why, cant] of [['slept', 'El Mac se durmió a mitad de la respuesta', 'Lo que llevaba hecho está guardado.'], ['failed', 'Claude no ha podido responder', 'El fallo está en su servidor o en la conexión. Lo que llevaba hecho está guardado.']] as const) {
+  for (const [what, why, cant] of [['slept', 'El Mac se durmió a mitad de la respuesta', 'Lo que llevaba hecho está guardado.'], ['failed', 'Claude no ha podido responder', 'Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.']] as const) {
     const { user } = await boot([me('haz'), event(what, 'API Error')], 'working')
     const send = vi.spyOn(window.atril.status, 'compose')
     expect(problem()!.textContent).toContain(why)
@@ -138,6 +141,14 @@ it('what stops the agent says why and how to go on', async () => {
   expect(within(problem()!).getByRole('button', { name: GO })).toBeTruthy()
   cleanup()
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+
+  // What was sent takes it away before its line is here; a compaction does not.
+  const sentTo = await boot([me('haz'), event('failed', 'API Error'), { id: 'c3', at: at(), kind: 'cut' }], 'working')
+  await sentTo.user.click(within(problem()!).getByRole('button', { name: GO }))
+  await sentTo.user.keyboard('{Meta>}{Enter}{/Meta}')
+  expect(await screen.findByText('Enviando…')).toBeTruthy()
+  expect([problem(), all('.ch-doing').length, box().value]).toEqual([undefined, 1, ''])
+  cleanup()
 
   // Anything said or done after it, and it is one line.
   for (const next of [says('ya'), me('sigue'), { id: 'd1', at: at(), kind: 'did', steps: [{ name: 'Read', arg: 'a', failed: false }] } satisfies ChatMessage]) {

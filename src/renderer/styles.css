@@ -9601,6 +9601,12 @@ p.ch-ev,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Open, or with nothing to open, the whole of it is read. */
+.ch-ev[open] summary :is(span, code),
+p.ch-ev :is(span, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .ch-ev summary {
   cursor: pointer;
   border-radius: 6px;

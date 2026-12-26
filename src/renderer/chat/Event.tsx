@@ -65,6 +65,8 @@ function Halted({ work, e }: { work: string; e: ChatEvent }) {
   const { text, files } = useDraft(work)
   const left = Date.parse(e.until ?? '') - Date.now()
   const [, refilled] = useState(false)
+  /** The Terminal did not open. */
+  const [refused, setRefused] = useState<string>()
   useEffect(() => {
     // Past 24 days a timer goes off at once.
     if (!(left > 0 && left < 2 ** 31)) return
@@ -74,15 +76,15 @@ function Halted({ work, e }: { work: string; e: ChatEvent }) {
   const waits = e.what === 'limit' && left > 0
   const cant = waits
     ? t('It cannot go on until the plan refills: {when}.', { when: resetLabel(t, locale, e.until!)! })
-    : { limit: t('The plan has refilled: it can go on.'), login: t('It cannot go on until you do.'), slept: t('Its work so far is saved.'), failed: t('The failure is on their side or on the way there. Its work so far is saved.') }[e.what as 'limit']
+    : { limit: t('The plan has refilled: it can go on.'), login: t('It cannot go on until you do.'), slept: t('Its work so far is saved.'), failed: t('Its work so far is saved. The detail has what Claude Code said.') }[e.what as 'limit']
   const goes = e.what !== 'login' && !waits && takes && !text.trim() && files.length === 0
   return (
     <Problem
       quiet
       what={eventLabel(t, e)}
-      cant={cant}
+      cant={refused ?? cant}
       fix={e.what === 'login' ? t('Sign in') : goes ? t('Tell it to go on') : undefined}
-      onFix={() => (e.what === 'login' ? void window.atril.installTool('claude-login') : writeInBox(work, t('Go on from where you left off')))}
+      onFix={() => (e.what === 'login' ? void window.atril.installTool('claude-login').then((r) => setRefused(r && 'error' in r ? r.error : undefined)) : writeInBox(work, t('Go on from where you left off')))}
       detail={e.text}
     />
   )

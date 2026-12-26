@@ -51,10 +51,11 @@ export function eventOf(line: Obj): ChatEvent | null {
     const sub = line['subtype']
     const text = words(line['content'])
     if (sub === 'agents_killed') return event('killed')
-    if (sub === 'local_command') return toldBy(text)
+    if (sub === 'local_command') return typeof line['content'] === 'string' ? toldBy(line['content']) : null
     if (text === '' || SILENT.has(String(sub))) return null
     return event(sub === 'away_summary' ? 'recap' : sub === 'scheduled_task_fire' ? 'scheduled' : 'note', text)
   }
+  if (line['type'] !== 'attachment') return null
   const a = obj(line['attachment'])
   if (a['type'] !== 'hook_blocking_error' && a['type'] !== 'hook_system_message') return null
   const text = words(a['type'] === 'hook_system_message' ? a['content'] : obj(a['blockingError'])['blockingError'])

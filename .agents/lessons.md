@@ -2850,3 +2850,21 @@ Class: should-fix · sometimes · sticks
 
 A box around each row came from another part's style: both used one plain word as a class. A state (`live`, `over`) is never styled alone.
 Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-27 · chat-events · 6→7
+Class: should-fix · sometimes · sticks
+
+A text was cut to its limit before looking for the tag that closes it, so the long ones were lost whole. Cut last, once it is read.
+Check: src/main/chat-events.test.ts «whatever happens becomes an event»
+
+## 2026-12-27 · chat-events · 6→7
+Class: should-fix · sometimes · sticks
+
+What is cut with an ellipsis has to be readable somewhere. Opening the line shows it whole.
+Check: none — jsdom has no layout; seen in the drive
+
+## 2026-12-27 · chat-events · 6→7
+Class: should-fix · rare · sticks
+
+A message for «any other failure» named a cause it did not know. What is not known is not said.
+Check: src/renderer/chat/events.test.tsx «what stops the agent says why and how to go on»

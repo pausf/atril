@@ -438,7 +438,9 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   if (runAt !== null) cards.push([runAt, tested!.at, run])
   if (teamAt !== null) cards.push([teamAt, teamSince, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
   const end = lastSaid(all)
-  const halt = halts(end) ? end : undefined
+  /** Something was sent since, and its line is not here yet. */
+  const answered = sent.some((s) => s.at > Date.parse(end?.at ?? ''))
+  const halt = halts(end) && !answered ? end : undefined
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
   const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
   /** A card of the day before goes before the day the message opens. */
@@ -581,7 +583,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
           {t('New messages')}
         </button>
       )}
-      {!unread && takes && unreadable === null && messages && !sent.some((s) => s.at > Date.parse(messages.at(-1)?.at ?? '')) && <Next work={id} messages={messages} state={state} />}
+      {!unread && takes && unreadable === null && messages && !answered && <Next work={id} messages={messages} state={state} />}
     </section>
     </Keeping.Provider>
     </Places.Provider>

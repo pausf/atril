@@ -66,7 +66,8 @@ function userParts(line: Obj): Part[] {
   const content = obj(line['message'])['content']
   const mine = byPerson(line['origin'])
   const text = typeof content === 'string' ? content : list(content).flatMap((b) => (typeof b['text'] === 'string' ? [b['text']] : [])).join('\n')
-  const told = mine || obj(line['origin'])['kind'] === 'task-notification' ? happened(toldBy(text)) : []
+  // What a person sent is theirs, whatever it looks like.
+  const told = obj(line['origin'])['kind'] !== 'human' && (mine || obj(line['origin'])['kind'] === 'task-notification') ? happened(toldBy(text)) : []
   if (typeof content === 'string') return mine ? [...told, ...person(content)] : told
   const blocks = list(content)
   const failed = blocks.flatMap((b): Part[] => (b['type'] === 'tool_result' && b['is_error'] === true && typeof b['tool_use_id'] === 'string' ? [{ kind: 'failed', tool: b['tool_use_id'] }] : []))
@@ -162,7 +163,7 @@ function messagesOf(entries: Entry[], older: Results): { placed: Placed[]; orpha
         if (was?.what === 'ran' && was.command !== undefined && was.text === '' && event.what === 'ran' && event.command === undefined) {
           was.text = event.text
           last!.to = e.from
-        } else if (was && was.what === event.what && was.text === event.text && was.command === event.command) last!.to = e.from
+        } else if (was && was.what === event.what && was.text === event.text && was.command === event.command && was.until === event.until) last!.to = e.from
         else add({ ...base, kind: 'event', ...event })
       } else if (p.kind === 'cut') add({ ...base, kind: 'cut', ...(p.tokens && { tokens: p.tokens }) })
       else add( { ...base, kind: 'agent', text: p.text })

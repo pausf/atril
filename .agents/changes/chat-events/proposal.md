@@ -78,13 +78,13 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 - **W1676** Where the `compactMetadata` of a compaction has numbers in `preTokens` and `postTokens`, its `cut` shall carry both, and the chat shall say them after «The conversation was summarised here».
   Proof: src/main/chat-events.test.ts a compaction says how much it freed
   Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
-- **W1677** While an event `limit`, `login`, `slept` or `failed` has no message of the agent, of its tools or of the person after it, the chat shall show it as a problem: what happened, what it means, and Claude's words folded; for `limit`, when the plan refills, and once that time passes that it can go on. For `login` it shall have the button «Sign in», that opens the Terminal with the sign-in. For `slept`, `failed` and a `limit` whose time has passed, while the message box takes messages (W1619) and has neither words nor files, whatever the agent's state, «Tell it to go on», that writes «Go on from where you left off» in it and sends nothing.
+- **W1677** While an event `limit`, `login`, `slept` or `failed` has no message of the agent, of its tools or of the person after it, nor one being sent, the chat shall show it as a problem: what happened, what it means, and Claude's words folded; for `limit`, when the plan refills, and once that time passes that it can go on. For `login` it shall have the button «Sign in», that opens the Terminal with the sign-in. For `slept`, `failed` and a `limit` whose time has passed, while the message box takes messages (W1619) and has neither words nor files, whatever the agent's state, «Tell it to go on», that writes «Go on from where you left off» in it and sends nothing.
   Proof: src/renderer/chat/events.test.tsx what stops the agent says why and how to go on
 - **W1678** The chat shall show every other event, and those of W1677 once something follows them, as one line with an icon and its words, in red only what failed in the background, that opens to Claude's words when it does not say them itself; a `recap` as a card with its text; a `ran` with its command and, folded when it has more than eight lines, its output. An event shall carry none of the buttons of a message.
   Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
 - **W1683** When an event of W1677 or a `stopped` arrives as news, the hidden live region of W1488 shall say what happened, once; a page shall announce nothing, the problem of W1677 included. While one of those is the last thing said or done, the working line (W1489) shall not show, whatever the agent's state.
   Proof: src/renderer/chat/events.test.tsx what stops the agent is heard once
-- **W1679** Events shall not count as messages for the quick answers (W1651) nor for how long a turn took (W1490). When a `stopped` is the last thing said or done, the quick answers shall be «Go on from where you left off» alone, whatever the agent's state, with W1651's other conditions.
+- **W1679** Events and compactions shall not count as messages for the quick answers (W1651) nor for how long a turn took (W1490). When a `stopped` is the last thing said or done, the quick answers shall be «Go on from where you left off» alone, whatever the agent's state, with W1651's other conditions.
   Proof: src/renderer/chat/events.test.tsx what is usually answered looks past what happened
 - **W1680** A step whose tool has none of the known arguments, in the chat, in the card of the subagents and in their log alike, shall say the first text it was given; a search on the web says so what was searched.
   Proof: src/main/chat-events.test.ts a step always says what it was used on
@@ -97,7 +97,7 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 | the same, without it, `error: authentication_failed` | `login` | the same |
 | the same, `apiError: computer_slept` | `slept` | the same |
 | any other `isApiErrorMessage: true` | `failed` | the same |
-| `user`, text that starts with `[Request interrupted by user` | `stopped` | none |
+| `user` without origin (as the next two), text that starts with `[Request interrupted by user` | `stopped` | none |
 | `user` with origin `task-notification`, or `attachment` `queued_command` with that origin: `<task-notification>` with a `<summary>` | `background`, `bad` when its `<status>` is `failed` | the summary |
 | `user`, `<bash-input>` | `ran`, with its `command` | none |
 | `user`, `<bash-stdout>` and `<bash-stderr>`; `user` or `system`, `<local-command-stdout>` or `<local-command-stderr>`: without colour codes, and neither empty nor «(no content)» | the `ran` right before it when it has no text yet; one of its own otherwise | what was printed |
@@ -147,6 +147,20 @@ Red first. The real app with a transcript that has one of each, light and dark, 
 ### Complexity deliberately kept
 
 None.
+
+## Review findings
+
+A cold reviewer ran the proofs, all green, and found ten things. All fixed.
+
+- should-fix · sometimes · sticks: a long output in a `system` line was cut before its closing tag and lost → it is read whole and then cut.
+- should-fix · sometimes · sticks: a long command could not be read whole → it wraps when it is opened.
+- should-fix · rare · sticks: every failure was said to be of the server → it says where Claude Code's words are.
+- nit: the quick answers and the problem came back while a message was on its way → what was sent counts.
+- nit: a compaction took the problem away → it is not something said.
+- nit: two limits with the same words and another time were one → the time counts.
+- nit: a line of another type with an attachment gave an event; a person's text like a tag did too → the type and the origin are looked at.
+- nit: «Sign in» said nothing when the Terminal did not open → it says it.
+- The tool that gives a conversation to another AI says now that it holds what the person's commands printed.
 
 ## Checklist
 

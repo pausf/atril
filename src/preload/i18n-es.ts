@@ -2170,7 +2170,7 @@ export const ES: Record<string, string> = {
   'The plan has refilled: it can go on.': 'El plan ya se ha recargado: puede seguir.',
   'It cannot go on until you do.': 'Hasta entonces no puede seguir.',
   'Its work so far is saved.': 'Lo que llevaba hecho está guardado.',
-  'The failure is on their side or on the way there. Its work so far is saved.': 'El fallo está en su servidor o en la conexión. Lo que llevaba hecho está guardado.',
+  'Its work so far is saved. The detail has what Claude Code said.': 'Lo que llevaba hecho está guardado. En el detalle está lo que dijo Claude Code.',
   'Tell it to go on': 'Dile que siga',
   'Go on from where you left off': 'Sigue por donde lo dejaste',
   'I cannot read this conversation.': 'No puedo leer esta conversación.',

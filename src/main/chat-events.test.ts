@@ -111,7 +111,8 @@ it('whatever happens becomes an event', async () => {
     event('hook', 'Two boxes left', { bad: true }),
     event('hook', 'Skills loaded')
   ])
-  expect(await read(system('informational', { content: 'x'.repeat(4001) }))).toEqual([event('note', 'x'.repeat(4000))])
+  const long = 'x'.repeat(4001)
+  expect(await read(system('informational', { content: long }), system('local_command', { content: `<local-command-stdout>${long}</local-command-stdout>` }))).toEqual([event('note', long.slice(1)), event('ran', long.slice(1))])
 })
 
 it('what is for Claude alone is left out', async () => {
@@ -123,6 +124,9 @@ it('what is for Claude alone is left out', async () => {
     system('informational', { content: '  ' }),
     system('away_summary'),
     system('local_command', { content: 'plain' }),
+    system('local_command', { content: 7 }),
+    L({ type: 'progress', attachment: { type: 'hook_system_message', content: 'x' } }),
+    user('[Request interrupted by user]', { origin: { kind: 'human' } }),
     attached({ type: 'hook_success', content: 'x' }),
     attached({ type: 'hook_cancelled', content: 'x' }),
     attached({ type: 'hook_system_message', content: ['x'] }),
@@ -144,6 +148,8 @@ it('what is for Claude alone is left out', async () => {
   ])
   // The same twice in a row is said once; the same words of another kind, or another command, are not the same.
   const note = system('informational', { content: 'Igual' })
+  const limit = (resetsAt: number): string => failed({ quotaLimits: { resetsAt } })
+  expect((await read(limit(1), limit(1), limit(2))).length).toBe(2)
   const run = (c: string): string => user(`<bash-input>${c}</bash-input>`)
   expect(await read(note, note, attached({ type: 'hook_system_message', content: 'Igual' }), run('a'), run('b'), run('b'), agent([text('b')]), note)).toEqual([
     event('note', 'Igual'),

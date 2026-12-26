@@ -11,8 +11,8 @@ const HALTS: ChatEvent['what'][] = ['limit', 'login', 'slept', 'failed', 'stoppe
 /** W1677: an event that leaves the agent without going on. */
 export const halts = (m: ChatMessage | undefined): m is ChatMessage & { kind: 'event' } => m?.kind === 'event' && HALTS.includes(m.what)
 
-/** W1679: the last message that is somebody's, or that left the agent without going on. */
-export const lastSaid = (messages: ChatMessage[]): ChatMessage | undefined => messages.findLast((m) => m.kind !== 'event' || halts(m))
+/** W1679: the last thing said or done, or that left the agent without going on. */
+export const lastSaid = (messages: ChatMessage[]): ChatMessage | undefined => messages.findLast((m) => (m.kind !== 'event' && m.kind !== 'cut') || halts(m))
 
 /** W1651: what is usually answered to the last turn, by what was done in it. */
 export type Next = 'yes' | 'fix' | 'test' | 'explain' | 'goon'
