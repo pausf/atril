@@ -288,5 +288,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
 - src/renderer/mr/Checks.tsx | ArrayDeclaration | [] — deps that do not change while the tab is there: the MR is its key, and the language is changed in another screen; an equivalent mutant
 - src/main/forge/checks.ts | StringLiteral | "Stryker was here!" — what is said when the forge refuses a write, and here nothing is written; an equivalent mutant
-- src/renderer/code/asks.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
+- src/renderer/byWork.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
 - src/renderer/code/asks.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/given.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant

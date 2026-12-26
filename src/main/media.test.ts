@@ -209,7 +209,7 @@ describe('pictures of a conversation', () => {
     const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
     const handle = (name: string, fn: unknown): void => void handlers.set(name, fn as never)
     serveChat({ on: () => undefined, handle } as never, async () => undefined)
-    expect([...handlers.keys()]).toEqual(expect.arrayContaining(['atril:chat:shot', 'atril:chat:media']))
+    expect([...handlers.keys()]).toEqual(expect.arrayContaining(['atril:chat:shot', 'atril:chat:media', 'atril:chat:give']))
     handlers.clear()
     serveMedia({ handle } as never)
     find.mockImplementation(async (id: string) => (id === 'w1' ? { path: root } : undefined))
