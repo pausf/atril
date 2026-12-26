@@ -119,7 +119,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
     setTab(tab === 'mrs' ? 'branches' : 'mrs')
-    e.currentTarget.querySelector<HTMLElement>('[aria-selected="false"]')?.focus()
+    e.currentTarget.querySelector<HTMLElement>('[aria-selected="false"]')!.focus()
   }
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
