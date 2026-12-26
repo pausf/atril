@@ -42,7 +42,7 @@ export function commentDoc(words: string): { type: 'doc'; version: 1; content: N
     const item = /^\s*(?:[-*+]|(\d{1,9})[.)]) +(\S.*)/.exec(row)
     if (fence) {
       flush()
-      const end = rows.findIndex((r, j) => j > i && r.trim().includes(fence[1]!) && new Set(r.trim()).size === 1)
+      const end = rows.findIndex((r, j) => j > i && r.includes(fence[1]!) && new Set(r.trim()).size === 1)
       const code = rows.slice(i + 1, end === -1 ? undefined : end).join('\n')
       // Jira refuses an empty text node.
       content.push({ type: 'codeBlock', attrs: fence[2] ? { language: fence[2] } : {}, content: code ? [{ type: 'text', text: code }] : [] })
