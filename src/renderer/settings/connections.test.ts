@@ -96,7 +96,7 @@ describe('connections', () => {
     expect(folded.open).toBe(false)
     expect(folded.querySelector('summary')!.textContent).toBe('Ver detalle')
     expect(folded.querySelector('code')!.textContent).toBe('ENOTFOUND')
-    // Ajustes already checks again with «Guardar y comprobar»: no fix button.
+    // Settings already checks again with «Guardar y comprobar»: no fix button.
     expect(within(alert).queryByRole('button')).toBeNull()
   })
 

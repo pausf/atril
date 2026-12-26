@@ -13,7 +13,7 @@ export interface Level {
  * M45: one «Revisar ▾» with its levels; Enter, Space or ↓ open it, ↑/↓ move, Escape closes it and gives focus back.
  * `close` lets the page close it as the top layer (M43).
  */
-export function RevisarMenu({ levels, status, open, setOpen, close }: { levels: Level[]; status: string; open: boolean; setOpen: (o: boolean) => void; close: MutableRefObject<(() => void) | null> }) {
+export function ReviewMenu({ levels, status, open, setOpen, close }: { levels: Level[]; status: string; open: boolean; setOpen: (o: boolean) => void; close: MutableRefObject<(() => void) | null> }) {
   const t = useT()
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)

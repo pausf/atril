@@ -58,7 +58,7 @@ describe('skills screen', () => {
   it('the screen groups every skill by where it comes from', async () => {
     const api = mockApi({ repos: [repo('shop-web'), repo('cms')], skills: { 'shop-web': list(ITEMS), cms: list([]) } })
     render(createElement(App))
-    // Rail order: after Bots, before Ajustes.
+    // Rail order: after Bots, before Settings.
     const names = within(rail()).getAllByRole('button').map((b) => b.textContent ?? '')
     expect(names.indexOf('Skills')).toBe(names.indexOf('Bots') + 1)
     const s = await open()

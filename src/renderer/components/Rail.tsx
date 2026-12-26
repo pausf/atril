@@ -1,7 +1,7 @@
 import { useT } from '../ui'
 import { Icon, type IconName } from './Icon'
 
-export const SCREENS = ['work', 'tasks', 'mr', 'libretto', 'qa', 'avisos', 'automations', 'bots', 'skills', 'settings'] as const
+export const SCREENS = ['work', 'tasks', 'mr', 'libretto', 'qa', 'notices', 'automations', 'bots', 'skills', 'settings'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you. Each shown when not zero. */
@@ -13,7 +13,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { 
     { id: 'mr', icon: 'mr', label: t('MR') },
     { id: 'libretto', icon: 'libretto', label: t('Libretto') },
     { id: 'qa', icon: 'qa', label: t('QA') },
-    { id: 'avisos', icon: 'avisos', label: t('Notices') },
+    { id: 'notices', icon: 'notices', label: t('Notices') },
     { id: 'automations', icon: 'automations', label: t('Automations') },
     { id: 'bots', icon: 'bots', label: t('Bots') },
     { id: 'skills', icon: 'skills', label: t('Skills') },
@@ -21,7 +21,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { 
   ]
   const badge: Partial<Record<Screen, { n: number; name: string }>> = {
     mr: { n: reviews, name: t('MR: {n} to review', { n: reviews }) },
-    avisos: { n: unread, name: t('Notices: {n} unread', { n: unread }) },
+    notices: { n: unread, name: t('Notices: {n} unread', { n: unread }) },
     bots: { n: bots, name: bots === 1 ? t('Bots: 1 needs you') : t('Bots: {n} need you', { n: bots }) }
   }
   return (

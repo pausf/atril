@@ -96,7 +96,7 @@ describe('mr screen', () => {
     const empty = (await screen.findByText('Conecta GitHub o GitLab en Ajustes')).closest('.empty') as HTMLElement
     expect(empty).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Te toca a ti/ })).toBeNull()
-    // Like Tareas unconnected: nothing to refresh, one primary button.
+    // Like Tasks unconnected: nothing to refresh, one primary button.
     expect(screen.queryByRole('button', { name: 'Actualizar' })).toBeNull()
     expect(within(empty).getByRole('button', { name: 'Abrir Ajustes' }).className).toBe('btn p')
     await user.click(screen.getByRole('button', { name: 'Abrir Ajustes' }))

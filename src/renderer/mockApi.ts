@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -145,10 +145,10 @@ interface Options {
   merges?: Record<string, MrMergeResult | (() => Promise<MrMergeResult>)>
   /** What mr.ciAgent answers per URL (the agent's branch); missing means no agent. */
   ciAgents?: Record<string, string>
-  /** What avisos.closable answers per notice id; missing means no work to close. */
+  /** What notices.closable answers per notice id; missing means no work to close. */
   closable?: Record<string, string>
   /** The stored notices, newest first; markRead changes them in place. */
-  avisos?: Aviso[]
+  notices?: Notice[]
   /** What libretto.state answers per repo id; missing means a repo without Libretto. */
   libretto?: Record<string, LibrettoState>
   /** What libretto.queue and libretto.start answer; missing means done (start opens a live workspace on feat/<name>). */
@@ -234,8 +234,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     drafts.set(url, next)
     return next
   }
-  const avisoListeners = new Set<(items: Aviso[]) => void>()
-  let avisos = o.avisos ?? []
+  const noticeListeners = new Set<(items: Notice[]) => void>()
+  let notices = o.notices ?? []
   const notifySettings: NotifySettings = {
     idleMinutes: 15,
     focus: true,
@@ -453,22 +453,22 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       openSystem: vi.fn(async () => undefined),
       onOpen: () => () => undefined
     },
-    avisos: {
-      list: vi.fn(async () => avisos),
+    notices: {
+      list: vi.fn(async () => notices),
       markRead: vi.fn(async (ids: string[] | 'all') => {
-        avisos = avisos.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n))
-        return avisos
+        notices = notices.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n))
+        return notices
       }),
       // As main does: the agent notices of that workspace are read and every window hears it.
       seen: vi.fn(async (id: string) => {
-        avisos = avisos.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'stuck', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
-        avisoListeners.forEach((l) => l(avisos))
-        return avisos
+        notices = notices.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'stuck', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
+        noticeListeners.forEach((l) => l(notices))
+        return notices
       }),
       closable: vi.fn(async (id: string) => o.closable?.[id] ?? null),
-      onChange: (cb: (items: Aviso[]) => void) => {
-        avisoListeners.add(cb)
-        return () => avisoListeners.delete(cb)
+      onChange: (cb: (items: Notice[]) => void) => {
+        noticeListeners.add(cb)
+        return () => noticeListeners.delete(cb)
       }
     },
     settings: {
@@ -708,11 +708,11 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     snapshotWorkspace: async () => false
   } as unknown as AtrilApi
   window.atril = over ? (merge(api, over) as unknown as AtrilApi) : api
-  const { menu: menuApi, jira, workspaces: ws, repos: reposApi, flow: flowApi, forge: forgeApi, mr: mrApi, avisos: avisosApi, status: statusApi, qa: qaApi, libretto: librettoApi, radar: radarApi, refine } = window.atril
-  return { ui, chat: window.atril.chat, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, avisosApi, statusApi, librettoApi, refine,
-    pushAvisos: (items: Aviso[]) => {
-      avisos = items
-      avisoListeners.forEach((cb) => cb(items))
+  const { menu: menuApi, jira, workspaces: ws, repos: reposApi, flow: flowApi, forge: forgeApi, mr: mrApi, notices: noticesApi, status: statusApi, qa: qaApi, libretto: librettoApi, radar: radarApi, refine } = window.atril
+  return { ui, chat: window.atril.chat, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, noticesApi, statusApi, librettoApi, refine,
+    pushNotices: (items: Notice[]) => {
+      notices = items
+      noticeListeners.forEach((cb) => cb(items))
     }, menu: (a: MenuAction) => menu.forEach((cb) => cb(a)), clickNotification: (id: string) => notified?.(id),
     pushState: (id: string, state: AgentState) => stateListeners.forEach((cb) => cb(id, state)),
     pushChat: (id: string, news: ChatNews) => chatListeners.forEach((cb) => cb(id, news)),

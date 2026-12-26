@@ -8,9 +8,9 @@ interface Props {
   items: NextItem[]
   workspaces: WorkspaceView[]
   onOpen: (item: NextItem) => void
-  /** W761: the tasks chip opens Tareas. */
+  /** W761: the tasks chip opens Tasks. */
   onTasks: () => void
-  /** N2: ⌘↩ answers only on Trabajo and Tareas. */
+  /** N2: ⌘↩ answers only on Trabajo and Tasks. */
   hint: boolean
 }
 

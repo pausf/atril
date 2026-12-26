@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
-import type { Automation, AutomationDraft, AutomationRun, Automations, Aviso, NotifyTarget, RepoView } from '../../preload/api'
+import type { Automation, AutomationDraft, AutomationRun, Automations, Notice, NotifyTarget, RepoView } from '../../preload/api'
 import { App } from '../App'
 import { SCREENS } from '../components/Rail'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
@@ -20,7 +20,7 @@ const repo = (id: string): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree'
 const auto = (id: string, more: Partial<Automation> = {}): Automation => ({ id, name: `A ${id}`, kind: 'repo', repoId: 'shop', when: { every: 'hour' }, on: true, since: 0, ...more })
 const run = (id: string, state: AutomationRun['state'], more: Partial<AutomationRun> = {}): AutomationRun => ({ id, automationId: id, name: `A ${id}`, repoId: 'shop', at: Date.now() - 12 * 60_000, ms: 12_400, state, lines: [], ...more })
 
-async function open(data: Partial<Automations> = {}, over: { avisos?: Aviso[]; repos?: RepoView[] } = {}) {
+async function open(data: Partial<Automations> = {}, over: { notices?: Notice[]; repos?: RepoView[] } = {}) {
   const user = userEvent.setup()
   const api = mockApi({ repos: [repo('shop'), repo('api')], workspaces: [workspace('w1', 'shop')], ...over })
   const a = vi.mocked(window.atril.automations)
@@ -456,7 +456,7 @@ it('its notice opens the run', async () => {
     return undefined as never
   }
   onTestFinished(() => void (Element.prototype.scrollIntoView = had))
-  const { user, notice, area, a, set } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { avisos: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
+  const { user, notice, area, a, set } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { notices: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
   await area.findByRole('list', { name: 'Automatizaciones' })
   const lit = (): string | null | undefined => document.querySelector('.auto-list .lit b')?.textContent
   await notice('b')

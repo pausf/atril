@@ -301,7 +301,7 @@ it('a project makes its own tasks', async () => {
   await waitFor(() => expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).disabled).toBe(false))
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).not.toBe('api')
   await user.keyboard('{Escape}')
-  // Nor does the one in Tareas.
+  // Nor does the one in Tasks.
   await user.click(screen.getByRole('button', { name: 'Nueva tarea en api' }))
   await user.keyboard('{Escape}')
   await user.click(within(screen.getByRole('navigation', { name: 'Pantallas' })).getByRole('button', { name: /Tareas/ }))

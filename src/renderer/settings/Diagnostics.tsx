@@ -4,7 +4,7 @@ import { useT } from '../ui'
 
 type Answer = { copied: true } | { error: string; detail?: string }
 
-export function Diagnostico() {
+export function Diagnostics() {
   const t = useT()
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)

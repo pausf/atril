@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '../mockApi'
-import { Ajustes } from '../settings/Ajustes'
+import { Settings } from '../settings/Settings'
 import { UiProvider } from '../ui'
 import { CrashBoundary } from './Boundary'
 import { installWindowCrash } from './window'
@@ -58,7 +58,7 @@ describe('Fallos card', () => {
     const m = mockApi()
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     // S47: in «Ayuda», before the diagnostics.
@@ -102,7 +102,7 @@ describe('Fallos card', () => {
     const sent = mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now() - 5 * 60_000, url: 'https://github.com/pausf/atril/pull/7' } } })
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card2 = await screen.findByRole('region', { name: 'Fallos' })
@@ -118,7 +118,7 @@ describe('Fallos card', () => {
     mockApi({ forges: { github: { saved: true, account: 'pau' } }, ui: { crashReports: 'on', crashLast: { at: Date.now(), error: 'Not Found' } } })
     render(
       <UiProvider>
-        <Ajustes onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
+        <Settings onRepos={() => undefined} reveal={{ card: 'help', n: 1 }} />
       </UiProvider>
     )
     const card3 = await screen.findByRole('region', { name: 'Fallos' })

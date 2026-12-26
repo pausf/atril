@@ -1,4 +1,4 @@
-Targets: avisos
+Targets: notices
 Durable decisions: the three in Prior decisions below
 
 # english-names
@@ -47,7 +47,7 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 ## Verification criteria
 
 - **V4** (amended) Atril shall keep the notices and the baseline in `$ATRIL_HOME/notices.json` across restarts, bounded as V19 says: past 300, the oldest read go first, then the oldest unread.
-  Proof: src/main/avisos.test.ts notices survive a restart and stay bounded
+  Proof: src/main/notices.test.ts notices survive a restart and stay bounded
 - **W1653** When Atril reads a palette `grafito`, a history entry whose stage is `sin-libretto`, `entrada`, `construir`, `terminado` or `aterrizado`, or one whose steps have `construir` or `cierre`, it shall read them as `graphite`; `no-libretto`, `intake`, `build`, `done` or `landed`; `build` or `wrapup`, and what it adds from then on shall carry only the English ones; the history lines that were there shall stay as they are.
   Ceiling: one test holds a case per name.
   Proof: src/main/renamed.test.ts names kept in spanish are read in english
@@ -65,7 +65,7 @@ First the reading of the old names, each with its test over a file as today's At
 
 ### Technical context
 
-`src/main/avisos.ts`, `src/renderer/avisos/`, `src/renderer/settings/{Ajustes,Diagnostico}.tsx`, `src/renderer/mr/RevisarMenu.tsx`; `StageName`, `HistorySteps`, `PALETTES`; the `atril:avisos:*` channels. About 60 files.
+`src/main/notices.ts`, `src/renderer/avisos/`, `src/renderer/settings/{Ajustes,Diagnostico}.tsx`, `src/renderer/mr/ReviewMenu.tsx`; `StageName`, `HistorySteps`, `PALETTES`; the `atril:avisos:*` channels. About 60 files.
 
 ### The approach
 

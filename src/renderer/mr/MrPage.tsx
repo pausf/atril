@@ -11,7 +11,7 @@ import { Draft, LensDrafts, useDrafts } from './LensDrafts'
 import { LineBox } from './LineBox'
 import { Confirm, type Question } from './Confirm'
 import { bodyOf, digest, pickOf, taken, type Pick } from './range'
-import { RevisarMenu, type Level } from './RevisarMenu'
+import { ReviewMenu, type Level } from './ReviewMenu'
 import { SideCards } from './SideCards'
 import { Talk } from './Talk'
 import type { OnReact } from './Reactions'
@@ -360,7 +360,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
                 {t('Go to the work')}
               </button>
             )}
-            <RevisarMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
+            <ReviewMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
             {list === 'review' && head && (approved || read!.approved ? (
               <span className="tag ok">{t('Approved@@mr')}</span>
             ) : (

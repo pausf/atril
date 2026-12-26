@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { ES } from '../preload/i18n-es'
 
 // Every correction is a check: these scans hold the rules that belong to no single module (W1300–W1311).
 const root = join(__dirname, '../..')
@@ -222,5 +223,36 @@ describe('rules', () => {
         .map((l) => `${f}: ${l.trim()}`)
     )
     expect(waits).toEqual([])
+  })
+  it('names are in english', () => {
+    const bare = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const words = (s: string): string[] => bare(s).match(/[a-z]{4,}/g) ?? []
+    const english = new Set(Object.keys(ES).flatMap(words))
+    // Words that are English too, though no text of ours has them.
+    const both = new Set(['color', 'media', 'normal', 'decide', 'actual', 'intro', 'ideas', 'lean'])
+    const spanish = new Set(Object.values(ES).flatMap(words).filter((w) => !english.has(w) && !both.has(w)))
+    const pieces = (name: string): string[] => name.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []
+    const reads = [
+      // The names of before, which are still read (W1653, W1654); `renamed.ts` is only that.
+      "src/main/notices.ts: 'avisos.json'",
+      "src/main/ui.ts: 'grafito'",
+      // Two words of a sentence for Claude, in a text with others inside it.
+      'src/renderer/flow/assumed.ts: Sobre',
+      'src/renderer/flow/assumed.ts: Actualiza'
+    ]
+    const found = tracked
+      .filter((f) => /^(src|resources|scripts)\//.test(f) && !['src/preload/i18n-es.ts', 'src/main/renamed.ts'].includes(f))
+      .flatMap((f) => {
+        const names = [f]
+        if (/\.(tsx?|mjs|css)$/.test(f) && !f.includes('.test.')) {
+          const code = read(f).replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*/g, '')
+          const patterns = /(?<=[(,:=[ ])\/(?![/* >])(?:[^/\\\n]|\\.)+\/[a-z]*(?=[,);\s.\]])/g
+          const strings = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g
+          for (const s of code.match(strings) ?? []) if (/^.[\w.:-]+.$/.test(s)) names.push(s)
+          names.push(...(code.replace(strings, ' ').replace(patterns, ' ').replace(/>[^<>{}=;()]+</g, '><').match(/[A-Za-z_$][\w$-]*/g) ?? []))
+        }
+        return names.filter((n) => pieces(n).some((w) => spanish.has(w.toLowerCase()))).map((n) => `${f}: ${n}`)
+      })
+    expect(found.filter((x) => !reads.includes(x))).toEqual([])
   })
 })

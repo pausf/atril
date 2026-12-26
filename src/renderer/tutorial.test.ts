@@ -89,7 +89,7 @@ describe('tutorial', () => {
     // The 26 steps of «Pasos», in order.
     expect(STEPS.map((s) => s.target)).toEqual([
       'rail', 'next-up', 'new-work', 'workspaces', 'terminal', 'flow', 'stages', 'flow-checklist', 'flow-subagents', 'activity', 'tasks',
-      'start-mode', 'new-task', 'mr', 'mr-tools', 'avisos', 'libretto', 'qa', 'skills', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
+      'start-mode', 'new-task', 'mr', 'mr-tools', 'notices', 'libretto', 'qa', 'skills', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
     ])
     const NEVER = ['start-mode', 'palette']
     for (const [n, step] of STEPS.entries()) {
@@ -400,7 +400,7 @@ describe('tutorial', () => {
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
       await waitFor(() => expect(current()).toBe('rail'))
       // mr-tools is not optional: Back from the step after it lands on it, centred.
-      await goTo('avisos')
+      await goTo('notices')
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
       await waitFor(() => expect(current()).toBe('mr-tools'))
       expect(spot()).toBeNull()

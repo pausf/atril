@@ -36,7 +36,7 @@ describe('next up', () => {
     const setNext = vi.mocked(agent.menuApi.setNext)
     await vi.waitFor(() => expect(setNext).toHaveBeenLastCalledWith(true))
 
-    // Away from Trabajo and Tareas the menu item is disabled.
+    // Away from Trabajo and Tasks the menu item is disabled.
     await userEvent.setup().click(rail(/Ajustes/))
     await vi.waitFor(() => expect(setNext).toHaveBeenLastCalledWith(false))
     await userEvent.setup().click(rail(/Tareas/))
@@ -56,7 +56,7 @@ describe('next up', () => {
     act(() => task.menu({ kind: 'next' }))
     expect((await screen.findByRole('dialog')).textContent).toContain('Empezar WEB-10')
 
-    // A task not loaded yet in the renderer falls back to Tareas instead of doing nothing.
+    // A task not loaded yet in the renderer falls back to Tasks instead of doing nothing.
     cleanup()
     const stale = mockApi({ nextup: [{ kind: 'task', key: 'WEB-11' }], repos })
     render(createElement(App))

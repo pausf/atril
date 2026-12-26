@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 describe('focus mode', () => {
   it('focus quiets every type only in front', async () => {
-    const { readNotifySettings, route } = await import('./avisos')
+    const { readNotifySettings, route } = await import('./notices')
     const base = await readNotifySettings()
     const at = { now: new Date(2026, 10, 11, 12).getTime() }
     for (const type of ['ask', 'stopped', 'ci'] as const)

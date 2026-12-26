@@ -56,12 +56,12 @@ export function installCrashHooks(d: {
     if (!d.isOwnWindow(e.sender) || typeof p !== 'object' || p === null) return
     const { message, stack } = p as Record<string, unknown>
     if (typeof message !== 'string' || typeof stack !== 'string') return
-    report({ where: 'ventana', message: message.slice(0, WINDOW_MAX), stack: stack.slice(0, WINDOW_MAX) })
+    report({ where: 'window', message: message.slice(0, WINDOW_MAX), stack: stack.slice(0, WINDOW_MAX) })
   }) as Listener)
 
   const gone = (type: string, g: { reason?: string; exitCode?: number }): void => {
     if (g.reason === 'clean-exit' || g.reason === 'killed') return
-    report({ where: 'proceso', message: `${type} ${g.reason} (exit ${g.exitCode})` })
+    report({ where: 'process', message: `${type} ${g.reason} (exit ${g.exitCode})` })
   }
   d.app.on('render-process-gone', ((_e: unknown, _wc: unknown, g: { reason?: string; exitCode?: number }) => gone('renderer', g)) as Listener)
   d.app.on('child-process-gone', ((_e: unknown, g: { type?: string; reason?: string; exitCode?: number }) => gone(g.type ?? 'child', g)) as Listener)

@@ -15,7 +15,7 @@ afterEach(() => {
 const bot = (name: string, more: Partial<Bot> = {}): Bot => ({ id: name.toLowerCase(), name, waits: [], turns: [], ...more })
 async function open(data: Bots, wide = true) {
   mockSystemTheme(false, wide)
-  mockApi({ workspaces: [workspace('w1', 'shop')], avisos: [{ id: 'n', kind: 'bot', title: 'Ada', detail: 'Te pide permiso: ls', at: Date.now(), read: false, vars: { bot: 'ada' } }] })
+  mockApi({ workspaces: [workspace('w1', 'shop')], notices: [{ id: 'n', kind: 'bot', title: 'Ada', detail: 'Te pide permiso: ls', at: Date.now(), read: false, vars: { bot: 'ada' } }] })
   const b = vi.mocked(window.atril.bots)
   b.get.mockResolvedValue(data)
   render(<App />)

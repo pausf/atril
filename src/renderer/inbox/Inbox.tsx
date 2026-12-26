@@ -20,7 +20,7 @@ export interface InboxState {
   show: (list: InboxResult) => void
 }
 
-// One reader for the whole app: the sidebar summary and the Tareas screen share it.
+// One reader for the whole app: the sidebar summary and the Tasks screen share it.
 export function useInbox(): InboxState {
   const [result, setResult] = useState<InboxResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -98,7 +98,7 @@ export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: I
       setTold({ problem: { error: t("Atril couldn't keep the project of {key}.", { key: i.key }), detail: rejection(e) }, again: () => void place(i, repo) })
     }
   }
-  // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
+  // A board picked in Settings must show up the next time Tasks opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
   // With no token there is nothing to count or refresh; «New task» still works (I26).
   const connected = !(result && 'error' in result && result.error === 'unconfigured')

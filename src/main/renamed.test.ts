@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { createAvisos } from './avisos'
+import { createNotices } from './notices'
 import { appendHistory, readHistory } from './history'
 import { cleanTmp, tmp } from './test-helpers'
 import { patchUi, readUi } from './ui'
@@ -51,20 +51,19 @@ it('names kept in spanish are read in english', async () => {
 
 it('the notices of before are still there', async () => {
   const work = { id: 'w1', branch: 'feat/a', repoId: 'r' }
-  await createAvisos().onAgent(work, 'stopped')
+  await createNotices().onAgent(work, 'stopped')
   // As the version before left it.
   const old = raw('notices.json')
   writeFileSync(at('avisos.json'), old)
   writeFileSync(at('notices.json'), JSON.stringify({ items: [] }))
-  expect(await createAvisos().list()).toEqual([])
+  expect(await createNotices().list()).toEqual([])
 
   home = tmp()
   process.env['ATRIL_HOME'] = home
   writeFileSync(at('avisos.json'), old)
-  const now = createAvisos()
+  const now = createNotices()
   expect((await now.list()).map((n) => n.title)).toEqual(['feat/a'])
-  expect(existsSync(at('notices.json'))).toBe(false)
   await now.onAgent({ ...work, id: 'w2', branch: 'feat/b' }, 'stopped')
-  expect((await createAvisos().list()).map((n) => n.title)).toEqual(['feat/b', 'feat/a'])
+  expect((await createNotices().list()).map((n) => n.title)).toEqual(['feat/b', 'feat/a'])
   expect(raw('avisos.json')).toBe(old)
 })

@@ -167,7 +167,7 @@ errors visible next to the field.
 
 ### Plain errors (plain-errors, 11 nov 2026)
 
-**In:** `src/main/credentials/check.ts`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Ajustes.tsx`. **Out:** Forges errors.
+**In:** `src/main/credentials/check.ts`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Settings.tsx`. **Out:** Forges errors.
 
 ### Damaged state files (state-files, 11 nov 2026)
 
@@ -183,7 +183,7 @@ errors visible next to the field.
 
 ### Notifications (Ajustes and Avisos) (notify-ui, 14 nov 2026)
 
-**In:** `src/renderer/settings/Notifications.tsx` (both cards), `src/renderer/avisos/**` (bug 4, the new kinds), `src/renderer/App.tsx` (mounting the card, the new targets of `openAviso`), `src/renderer/components/Problem.tsx` (an optional second button, `cant` optional), its place in `Ajustes.tsx` (second column, after «Idioma»), styles as tokens; in `src/main/**` and `src/preload/**`, only the one IPC call V15 needs to reuse main's `closable` (Decision log, 2026-11-14). **Out:** sounds, per-repo settings, the summary on return.
+**In:** `src/renderer/settings/Notifications.tsx` (both cards), `src/renderer/notices/**` (bug 4, the new kinds), `src/renderer/App.tsx` (mounting the card, the new targets of `openAviso`), `src/renderer/components/Problem.tsx` (an optional second button, `cant` optional), its place in `Ajustes.tsx` (second column, after «Idioma»), styles as tokens; in `src/main/**` and `src/preload/**`, only the one IPC call V15 needs to reuse main's `closable` (Decision log, 2026-11-14). **Out:** sounds, per-repo settings, the summary on return.
 
 ### English source language (english-source, 26 nov 2026)
 
@@ -203,7 +203,7 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
-**In:** `src/renderer/settings/Diagnostico.tsx` and its place in `Ajustes.tsx`. **Out:** the report's content (workspaces W1020–W1023).
+**In:** `src/renderer/settings/Diagnostics.tsx` and its place in `Ajustes.tsx`. **Out:** the report's content (workspaces W1020–W1023).
 
 **Never scoped out:** the button is a native, labelled `<button>`; a refusal is a `Problem` with its detail folded.
 

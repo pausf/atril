@@ -237,12 +237,12 @@ export function Skills() {
   const setPlugin = (plugin: string, enabled: boolean, file?: string): void =>
     ask({ plugin, enabled, repoId }, { origin: 'plugin', name: '', plugin, repoId }, file, `enabledPlugins.${plugin}`, String(enabled))
 
-  // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=skills-estado opens the first personal skill's detail, skills-editor the same in «Editar», skills-plugins opens «Por instalar», skills-uso the most used personal skill, for a photo.
+  // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=skills-state opens the first personal skill's detail, skills-editor the same in «Editar», skills-plugins opens «Por instalar», skills-usage the most used personal skill, for a photo.
   useEffect(() => {
     if (!data) return
     void window.atril.snapshotView().then((v) => {
-      if (v === 'skills-estado') setOpen((prev) => prev ?? data.items.find((i) => i.origin === 'personal' && !i.lockedBy) ?? null)
-      if (v === 'skills-uso' && usage) {
+      if (v === 'skills-state') setOpen((prev) => prev ?? data.items.find((i) => i.origin === 'personal' && !i.lockedBy) ?? null)
+      if (v === 'skills-usage' && usage) {
         const uses = (i: SkillItem): number => usage[i.name]?.days.reduce((a, n) => a + n, 0) ?? 0
         setOpen((prev) => prev ?? data.items.filter((i) => i.origin === 'personal').sort((a, b) => uses(b) - uses(a))[0] ?? null)
       }

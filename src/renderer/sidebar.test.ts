@@ -38,7 +38,7 @@ describe('foldable sections', () => {
     expect(work.textContent).toContain('2')
     expect(api.ui.set).toHaveBeenLastCalledWith({ folded: { 'project:web': true } })
 
-    // Tareas groups: review starts folded with its count; the others start open.
+    // Tasks groups: review starts folded with its count; the others start open.
     await user.click(screen.getByRole('button', { name: 'Tareas' }))
     const todo = section(/^Por empezar\s*2$/)
     const review = section(/^En revisión y despliegue\s*1$/)

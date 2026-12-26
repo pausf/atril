@@ -52,7 +52,7 @@ describe('command palette', () => {
     expect(screen.getByRole('dialog', { name: 'Buscar' })).toBeTruthy()
     expect(document.activeElement).toBe(box())
 
-    await user.type(box(), 'ajustes')
+    await user.type(box(), 'settings')
     expect(labels()).toEqual(['Ajustes'])
     await user.keyboard('{Enter}')
     expect(rail(/Ajustes/).getAttribute('aria-current')).toBe('page')
@@ -176,7 +176,7 @@ describe('command palette', () => {
       await user.type(box(), `${query}{Enter}`)
     }
 
-    await run('avisos')
+    await run('notices')
     expect(rail(/Avisos/).getAttribute('aria-current')).toBe('page')
 
     await run('automatizaciones')
@@ -214,7 +214,7 @@ describe('command palette', () => {
     await vi.waitFor(() => expect(vi.mocked(api.mrApi.list).mock.calls.length).toBe(loads + 1))
 
     await run('marcar avisos')
-    expect(api.avisosApi.markRead).toHaveBeenCalledWith('all')
+    expect(api.noticesApi.markRead).toHaveBeenCalledWith('all')
 
     await run('tutorial')
     expect(await screen.findByRole('dialog', { name: 'Bienvenido a Atril' })).toBeTruthy()

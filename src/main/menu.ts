@@ -5,7 +5,7 @@ import { t } from './lang'
 export interface MenuDeps {
   selected: string | null
   count: number
-  /** Trabajo or Tareas shown and something waiting (N2). */
+  /** Trabajo or Tasks shown and something waiting (N2). */
   nextEnabled: boolean
   /** The window is in focus mode (W77). */
   focusOn: boolean

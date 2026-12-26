@@ -14,7 +14,7 @@ import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
 import { takesText } from '../preload/takes-text'
-import { kindOf } from './avisos'
+import { kindOf } from './notices'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
 import { stageOf } from './flow/stage'
 
