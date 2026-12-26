@@ -331,6 +331,25 @@ describe('answers', () => {
     expect(await waitOf(ws.session)).not.toHaveProperty('why')
   }, 30_000)
 
+  it('a turn that Claude failed is a wait, its subagents or not', async () => {
+    const { waitOf, createStatus } = await import('./status')
+    const ws = await open(SLEEP)
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    writeFileSync(join(home, 'subagents', `${ws.session}.json`), JSON.stringify({ entries: [{ id: 'a1', type: 'explorer', startedAt: 1 }] }))
+    const notify = vi.fn()
+    const status = createStatus({ onChange: () => {}, notify })
+    await status.refresh()
+    for (const [i, why] of ['limit', 'login', 'failed'].entries()) {
+      wait(ws.session, { at: 5 + i, kind: 'turn-end', text: 'Se ha parado por un error', why, repeat: 2, said: 'x' })
+      const got = await waitOf(ws.session)
+      expect(got).toMatchObject({ kind: 'turn-end', why, text: 'Se ha parado por un error' })
+      expect(got).not.toHaveProperty('said')
+    }
+    await status.refresh()
+    expect(status.states()[ws.id]).toBe('needs-you')
+    expect(notify.mock.calls.map((c) => c.slice(1))).toEqual([['ask', 'Se ha parado por un error']])
+  }, 30_000)
+
   it('a done agent waits for its subagents too', async () => {
     const { createStatus } = await import('./status')
     const ws = await open(SLEEP)

@@ -1,7 +1,7 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, AgentWait, QuickAnswer, QuickChoice, QuickReplies, WaitKind, WaitQuestion, WorkspaceView } from '../preload/api'
+import type { AgentState, AgentWait, ClaudeFailure, QuickAnswer, QuickChoice, QuickReplies, WaitKind, WaitQuestion, WorkspaceView } from '../preload/api'
 import { atrilHome } from './paths'
 import { run as defaultRun, type Runner } from './run'
 import { CONTROL, hasSession, paneDead, paneListedDead, paneText, pasteText, pressKey, sendKey, sendText } from './tmux'
@@ -105,9 +105,12 @@ const isAnswered = (session: string, file: HookFile): boolean => {
   return file.state === 'needs-you' && a !== undefined && file.at === a.at && kindOfWait(file) === a.kind
 }
 
+/** W1685: Claude ended the turn, and nothing goes on by itself. */
+const failureOf = (file: HookFile): ClaudeFailure | undefined => (['limit', 'login', 'failed'] as const).find((w) => w === file.why)
+
 /** W199: an end of turn, or done, while one of its subagents still runs is not a wait yet. */
 async function behindSubagent(session: string, file: HookFile): Promise<boolean> {
-  if (file.state !== 'done' && (file.state !== 'needs-you' || kindOfWait(file) !== 'turn-end')) return false
+  if (file.state !== 'done' && (file.state !== 'needs-you' || kindOfWait(file) !== 'turn-end' || failureOf(file))) return false
   return ((await readSubagents(session)) ?? []).some((e) => e.endedAt === undefined)
 }
 
@@ -210,6 +213,8 @@ export async function waitOf(session: string): Promise<AgentWait | null> {
 
 /** W293: why a turn end shows, read from the hook's W291–W292 fields. */
 function reasonOf(file: HookFile): Pick<AgentWait, 'why' | 'box' | 'said'> {
+  const failure = failureOf(file)
+  if (failure) return { why: failure }
   const stuck = file.why === 'stuck'
   const loop = Number.isInteger(file.repeat) && (file.repeat as number) >= 1
   const cap = stuck || (!loop && file.why === 'cap')
@@ -704,7 +709,7 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
       return 'working'
     }
     // W1532: one that goes round is for the person: «Sigue» would start the round again.
-    if (kind === 'turn-end' && file.why !== 'stuck' && a.count < 3) {
+    if (kind === 'turn-end' && file.why !== 'stuck' && !failureOf(file) && a.count < 3) {
       // W1535: its «Sigue» is the first message of the new process, never typed in one that starts.
       if (ws.tuning) {
         if (!(await takesTune(ws, run, CONTINUE))) return 'working'

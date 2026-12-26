@@ -21,6 +21,8 @@ interface Props {
   onAsks?: (question: Asks) => void
   /** W82: a card in «Todos» shows no multiSelect question. */
   skipMultiSelect?: boolean
+  /** W1687: the conversation in view already says that Claude failed. */
+  told?: boolean
   /** W800: the sidebar row says what it waits for in one line; the card itself shows in the strip. */
   compact?: boolean
 }
@@ -47,7 +49,7 @@ const ANSWERED = 'atril-answered'
 export const tellAnswered = (workspaceId: string): void => void window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
 
 /** W294: «Pausar» on a looping turn end goes to the pause, not to the agent. */
-type Choice = QuickChoice | 'pause'
+type Choice = QuickChoice | 'pause' | 'login'
 
 interface Button {
   label: string
@@ -133,7 +135,7 @@ function Look({ id, text, sketch }: { id: string; text: string; sketch: Wirefram
 const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
 
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
-export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, compact }: Props) {
+export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, told, compact }: Props) {
   const t = useT()
   const id = useId()
   const [wait, setWait] = useState<AgentWait | null>(null)
@@ -200,12 +202,13 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     return () => onAsks?.(null)
   }, [asks, onAsks])
 
-  if (!wait || !shown) return null
+  const ended = wait?.why === 'limit' || wait?.why === 'login' || wait?.why === 'failed'
+  if (!wait || !shown || (ended && told)) return null
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
   // Every question of the call answered: the agent takes it from here.
   if (compact) {
     if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask only">{t('Sent')}</span>
-    const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn'))
+    const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : ended ? localiseActivity(wait.text ?? '', t) : t('Finished its turn'))
     return (
       <>
         {wait.since !== undefined && <Waited since={wait.since} />}
@@ -250,11 +253,16 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     if (wait.why === 'cap') head = t('Stopped 5 times with open boxes: it may be stuck')
     if (wait.why === 'stuck') head = t('Goes round without moving forward: it may be stuck')
     if (wait.why === 'loop') head = t('It repeats itself: looks like a loop')
-    buttons = [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
+    if (ended) head = said
+    buttons = wait.why === 'login' ? [{ label: t('Sign in'), choice: 'login' }] : [{ label: t('Go on'), choice: { continue: true } }, ...(wait.why === 'loop' ? [{ label: t('Pause'), choice: 'pause' as const }] : [])]
   }
 
   const press = (choice: Choice): void => {
     setResult({ sent: false, text: '', choice })
+    if (choice === 'login') {
+      void window.atril.installTool('claude-login').then((r) => setResult('error' in r ? { sent: false, text: r.error, choice } : null))
+      return
+    }
     void (choice === 'pause' ? window.atril.status.pause(workspaceId) : window.atril.status.answer(workspaceId, choice)).then((r) => {
       if (!('ok' in r)) return setResult({ sent: false, text: r.error, choice, gone: r.fix === 'reopen' })
       setResult({ sent: true, text: t('Sent'), choice })

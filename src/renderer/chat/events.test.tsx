@@ -158,6 +158,18 @@ it('what stops the agent says why and how to go on', async () => {
   }
 })
 
+it('the chat alone says that Claude failed', async () => {
+  const { api, user, id } = await boot([says('voy'), event('failed', 'API Error')], 'needs-you')
+  const card = (): Element | null => document.querySelector('.term-ask .ask')
+  vi.spyOn(window.atril.status, 'wait').mockResolvedValue({ kind: 'turn-end', why: 'failed', text: 'Se ha parado por un error', questions: [], next: 0, idle: false })
+  act(() => api.pushState(id, 'working'))
+  act(() => api.pushState(id, 'needs-you'))
+  await act(async () => undefined)
+  expect([problem() !== undefined, card()]).toEqual([true, null])
+  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await vi.waitFor(() => expect(card()!.textContent).toContain('Se ha parado por un error'))
+})
+
 it('what stops the agent is heard once', async () => {
   const { api, id } = await boot([says('voy'), event('failed', 'API Error')], 'working')
   const heard = (): string => all('[aria-live]')[0]!.textContent!

@@ -8,6 +8,9 @@ type T = (text: string, vars?: Record<string, string | number>) => string
 export function localiseActivity(text: string, t: T): string {
   if (text === 'Claude te necesita') return t('Claude needs you')
   if (text === 'Claude ha terminado') return t('Claude has finished')
+  if (text === 'Se ha parado: has llegado al límite de Claude') return t("It has stopped: you have reached Claude's limit") // i18n-ignore: matches the hook's Spanish, shown through t()
+  if (text === 'Se ha parado: Claude necesita que vuelvas a iniciar sesión') return t('It has stopped: Claude needs you to sign in again') // i18n-ignore: matches the hook's Spanish, shown through t()
+  if (text === 'Se ha parado por un error') return t('It has stopped because of an error')
   if (text === 'Sigue: le quedan casillas abiertas') return t('Keeps going: boxes still open')
   if (text === 'Esperando a un subagente') return t('Waiting for a subagent')
   if (text === 'Bloqueado: la MR no lleva sus evidencias') return t('Blocked: the MR lacks its evidence') // i18n-ignore: matches the hook's Spanish, shown through t()
@@ -23,6 +26,7 @@ export function localiseActivity(text: string, t: T): string {
   if (failed) return t('✗ {detail} failed', { detail: failed[1]! })
   const after = (prefix: string): string | null => (text.startsWith(prefix) ? text.slice(prefix.length) : null)
   let d: string | null
+  if ((d = after('Se ha parado por un error: ')) !== null) return t('It has stopped because of an error: {detail}', { detail: d })
   if ((d = after('Lanzando un subagente: ')) !== null) return t('Launching a subagent: {detail}', { detail: d })
   if ((d = after('Le has escrito: ')) !== null) return t('You wrote: {detail}', { detail: d })
   if ((d = after('Te pregunta: ')) !== null) return t('Asks you: {detail}', { detail: d })

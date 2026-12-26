@@ -258,7 +258,7 @@ export function Workspace({
       </div>
       {ws && !big && stateOf(states, ws) === 'needs-you' && (
         <div className="term-ask">
-          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={setAsks} />
+          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={setAsks} told={chat} />
         </div>
       )}
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} folder={ws.path} over={over} stopped={stopped} asks={asks} onSending={onSending} tools={

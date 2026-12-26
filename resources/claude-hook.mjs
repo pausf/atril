@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
+import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise, whyFailed } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { checkpoint } from './checkpoint.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
@@ -59,6 +59,7 @@ const TAIL_BYTES = 64 * 1024
 const STATES = {
   Notification: 'needs-you',
   Stop: 'needs-you',
+  StopFailure: 'needs-you',
   UserPromptSubmit: 'working',
   PreToolUse: 'working',
   PostToolUse: 'working',
@@ -217,6 +218,7 @@ function details(event, state, payload, prev, lastTool) {
   const out = Array.isArray(list) && list.length > 0 ? { questions: asked ? list.map(QUESTION) : list } : {}
   if (asked) return { ...out, kind: 'question' }
   if (event === 'Stop') return { ...out, kind: 'turn-end' }
+  if (event === 'StopFailure') return { kind: 'turn-end' }
   // A Notification while a question waits is about that question, a permission prompt included.
   if (waited && prev.kind === 'question') return { ...out, kind: 'question' }
   if (!isPermission(payload)) return out
@@ -328,7 +330,7 @@ try {
   if (event === 'UserPromptSubmit') same = 0
   else if (event === 'Stop') same = words && words === prev.lastStop?.said ? same + 1 : 0
   // W291: the cap's fallback says which box the agent is on.
-  let cap
+  let cap = event === 'StopFailure' ? { why: whyFailed(payload?.error) } : undefined
   if (event === 'Stop' && !asked && !pending && !shell) {
     const open = builds(home, name) ? openBoxes(payload?.cwd) : []
     const stop = decideStop({ open, active: payload?.stop_hook_active, blocks, paused: existsSync(join(home, 'paused', name)), permanent: existsSync(join(home, 'permanent', name)), dry, same })
@@ -357,7 +359,7 @@ try {
 
   // W292: what it said on this stop, and how many stops in a row said it (or failed the same way).
   let fail = typeof prev.fail === 'string' ? prev.fail : undefined
-  if (line?.kind === 'fail') fail = line.text
+  if (line?.kind === 'fail' && event !== 'StopFailure') fail = line.text
   let lastStop = prev.lastStop && typeof prev.lastStop === 'object' ? prev.lastStop : undefined
   let repeat = Number.isInteger(prev.repeat) ? prev.repeat : 0
   let said = ''
