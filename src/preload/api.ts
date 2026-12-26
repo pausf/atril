@@ -1391,6 +1391,12 @@ export interface QaScreen {
 /** W1624: `press` in parts of the picture, from 0 to 1. */
 export type QaTouch = { press: [number, number] } | { write: string } | { enter: true } | { scroll: 'up' | 'down' }
 
+/** W1638: the same screen, by the run before and by this one; two data URLs. */
+export interface QaPair {
+  before: string
+  now: string
+}
+
 export interface QaApi {
   /** null: nothing of that work can be seen live. */
   live(workspaceId: string, only?: QaPlatform): Promise<QaLive | null>
@@ -1403,6 +1409,8 @@ export interface QaApi {
   report(workspaceId: string): Promise<QaReport | null>
   /** `criterion` null: test them all again (W116). */
   retest(workspaceId: string, criterion: string | null): Promise<QaResult>
+  /** null: that criterion ends on no screen that changed. */
+  before(workspaceId: string, criterion: string): Promise<QaPair | null>
   bug(workspaceId: string, req: QaBugRequest): Promise<QaBugResult>
   /** null: no such workspace. */
   status(workspaceId: string): Promise<QaStatus | null>

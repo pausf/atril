@@ -8,7 +8,7 @@ import type { QaPlatform, QaTouch } from '../preload/api'
 import { setLang } from './lang'
 import { serveQa } from './qa-ipc'
 import { createQaLive as create, isHeld, touchOf } from './qa-live'
-import { readRunning } from './qa'
+import { readRunning } from './qa-profile'
 import { qaRetest } from './qa-report'
 import type { Runner, RunOptions } from './run'
 import { cleanTmp, tmp } from './test-helpers'
@@ -251,7 +251,7 @@ describe('a device under test, live', () => {
     expect(await ask('simulator', 'web')).toHaveProperty('error')
     expect(existsSync(profile)).toBe(true)
     // What the screen of the QA asks for comes by here too.
-    expect([...on.keys()].map((k) => k.slice('atril:qa:'.length))).toEqual(['status', 'stop', 'report', 'retest', 'choose', 'manual', 'unmanual', 'other', 'live', 'take', 'give', 'touch', 'simulator'])
+    expect([...on.keys()].map((k) => k.slice('atril:qa:'.length))).toEqual(['status', 'stop', 'report', 'retest', 'before', 'choose', 'manual', 'unmanual', 'other', 'live', 'take', 'give', 'touch', 'simulator'])
     expect(await ask('status', 'web')).toMatchObject({ live: true, shots: [] })
     expect(await ask('report', 'web')).toMatchObject({ entries: [], branch: 'feat/x' })
     expect(await ask('retest', 'web', 'W1')).toEqual({ error: 'Ese criterio ya no está en el cambio' })

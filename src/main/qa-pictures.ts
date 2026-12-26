@@ -5,7 +5,7 @@ import type { QaPictureReason, QaPictureRow, QaReport } from '../preload/api'
 import { scrub } from './crash/report'
 import { t } from './lang'
 import { atrilHome } from './paths'
-import { shotsDir } from './qa'
+import { shotsDir } from './qa-profile'
 import type { Runner } from './run'
 
 const MAX_BYTES = 5 * 1024 * 1024

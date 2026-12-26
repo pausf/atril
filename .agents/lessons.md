@@ -2428,3 +2428,23 @@ Check: src/renderer/mr/reactions.test.tsx «escape closes the reactions and not 
 Class: should-fix · rare · self-heals
 «Being sent» kept in what is drawn is forgotten when a tab draws it again: what must not be sent twice is remembered where it is sent from.
 Check: src/renderer/mr/reactions.test.tsx «a comment sends one reaction at a time, whatever the tab»
+
+## 2026-12-26 · chat-proof · 6→7
+Class: should-fix · sometimes · sticks
+Two pictures are of the same screen only if the same device took them, and a name that does not say it is not proof: where it was taken is kept beside it, and in doubt there is no pair.
+Check: src/main/qa-before.test.ts «no pair is of two devices nor of two criteria»
+
+## 2026-12-26 · chat-proof · 6→7
+Class: should-fix · sometimes · sticks
+What a result decides to unfold, the next result folds in the reader's face: an answer that comes while something is open leaves it open, and leaves the focus on what was pressed.
+Check: src/renderer/qa/compare.test.tsx «one test is tried again by itself»
+
+## 2026-12-26 · chat-proof · 6→7
+Class: should-fix · rare · sticks
+A folder that several share is not a record of any of them: a file with my name may be from another since it was asked to write there, and only the dates tell.
+Check: src/main/qa-before.test.ts «no pair is of two devices nor of two criteria»
+
+## 2026-12-26 · chat-proof · 6→7
+Class: nit · sometimes · sticks
+A picture given a width and a height of another is drawn out of shape: `object-fit` goes with every fixed box.
+Check: none — why: it is only seen, in the real app

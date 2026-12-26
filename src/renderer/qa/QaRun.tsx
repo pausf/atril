@@ -3,6 +3,7 @@ import type { QaCriterion, QaEntry, QaReport } from '../../preload/api'
 import { Large } from '../chat/Shots'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT } from '../ui'
+import { Compare } from './Compare'
 import { isWaiting, type Pending } from './useReports'
 
 export type Status = QaEntry['status']
@@ -39,17 +40,34 @@ const setAsked = (id: string, a: Asked): void => {
 
 const MARK = { pass: '✓', fail: '✕', untested: '–' } as const
 
-function Row({ it: { c, entry, status }, shots, onOpen }: { it: Tested; shots: Map<string, string>; onOpen: () => void }) {
+interface RowProps {
+  id: string
+  at: number
+  it: Tested
+  shots: Map<string, string>
+  onOpen: () => void
+  /** W1639: this one is being tried again, and none can be asked for now. */
+  waiting: boolean
+  held: boolean
+  onRepeat: () => void
+}
+
+function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, onRepeat }: RowProps) {
   const t = useT()
   const locale = useLocale()
   const [large, setLarge] = useState<number | null>(null)
+  const [seen, setSeen] = useState(false)
+  const [repeated, setRepeated] = useState(false)
   const steps = entry?.steps ?? []
   const took = steps.length > 0 && steps.every((s) => s.ms !== undefined) ? steps.reduce((a, s) => a + s.ms!, 0) : null
   const srcs = steps.flatMap((s) => (s.shot && shots.has(s.shot) ? [shots.get(s.shot)!] : []))
   const said = { pass: t('Passing'), fail: t('Failing'), untested: t('Untested') }[status]
   const note = entry?.note || (status === 'untested' ? t('QA has not got to test it') : '')
   return (
-    <details className="qrun-row" open={status === 'fail'} onToggle={(e) => e.currentTarget.open && onOpen()}>
+    <details className="qrun-row" open={status === 'fail' || seen} onToggle={(e) => {
+      setSeen(e.currentTarget.open)
+      if (e.currentTarget.open) onOpen()
+    }}>
       <summary>
         <span className={`qrun-m ${status}`} role="img" aria-label={said}>
           {MARK[status]}
@@ -66,6 +84,7 @@ function Row({ it: { c, entry, status }, shots, onOpen }: { it: Tested; shots: M
           </ol>
         )}
         {note && <p className={status}>{note}</p>}
+        {seen && <Compare id={id} criterion={c.id} at={at} />}
         {srcs.length > 0 && (
           <div className="shots">
             {srcs.map((src, i) => {
@@ -77,6 +96,16 @@ function Row({ it: { c, entry, status }, shots, onOpen }: { it: Tested; shots: M
               )
             })}
           </div>
+        )}
+        {/* One that was asked again keeps its button when it passes: the focus is on it. */}
+        {(status !== 'pass' || repeated) && (
+          <button type="button" className="btn" aria-disabled={held} onClick={() => {
+            if (held) return
+            setRepeated(true)
+            onRepeat()
+          }}>
+            {waiting ? t('Testing…') : t('Test this one again')}
+          </button>
         )}
         {large !== null && srcs[large] !== undefined && <Large srcs={srcs} at={large} onMove={setLarge} onClose={() => setLarge(null)} />}
       </div>
@@ -121,11 +150,11 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
       () => setAsked(id, { sentFor: report.at })
     )
   }
-  const retest = (): Promise<void> => {
+  const retest = (only: string | null): Promise<void> => {
     const since = Date.now()
     return act(
-      () => window.atril.qa.retest(id, null),
-      () => setPending((p) => ({ ...p, ...Object.fromEntries(report.criteria.map((c) => [`${id}:${c.id}`, { since, live: false }])) }))
+      () => window.atril.qa.retest(id, only),
+      () => setPending((p) => ({ ...p, ...Object.fromEntries(report.criteria.filter((c) => only === null || c.id === only).map((c) => [`${id}:${c.id}`, { since, live: false }])) }))
     )
   }
   return (
@@ -140,7 +169,7 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
         ))}
       </div>
       {rows.map((x) => (
-        <Row key={x.c.id} it={x} shots={shots} onOpen={() => hasShots(x) && setWanted(true)} />
+        <Row key={x.c.id} id={id} at={report.at} it={x} shots={shots} onOpen={() => hasShots(x) && setWanted(true)} waiting={`${id}:${x.c.id}` in pending} held={busy || testing} onRepeat={() => void retest(x.c.id)} />
       ))}
       {error && (
         <p className="qrun-err" role="alert">
@@ -160,7 +189,7 @@ export function QaRun({ id, report, only, onWork, pending, setPending, children 
             {fixing ? t('Sent to the agent') : t('Have it fixed')}
           </button>
         )}
-        <button type="button" className="btn" aria-disabled={busy || testing} onClick={() => testing || void retest()}>
+        <button type="button" className="btn" aria-disabled={busy || testing} onClick={() => testing || void retest(null)}>
           {testing ? t('Testing…') : t('Test again')}
         </button>
         {children}

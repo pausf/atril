@@ -1,5 +1,6 @@
 import type { IpcMain } from 'electron'
 import { qaStatus, stopQa } from './qa'
+import { beforeOf } from './qa-before'
 import { createQaLive } from './qa-live'
 import { qaReport, qaRetest } from './qa-report'
 import { addManual, chooseTarget, removeManual, setOther } from './qa-targets'
@@ -13,6 +14,7 @@ export function serveQa(ipc: Pick<IpcMain, 'handle'>, run: Runner, shrink: Param
   on('stop', (id) => stopQa(id, run))
   on('report', (id) => qaReport(id, run))
   on('retest', (id, criterion) => qaRetest(id, typeof criterion === 'string' ? criterion : null, run))
+  on('before', beforeOf)
   on('choose', chooseTarget)
   on('manual', addManual)
   on('unmanual', removeManual)

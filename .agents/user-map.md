@@ -81,6 +81,7 @@ Reach: rail click, palette «QA».
 - Cards group «Trabajos» (pick a work), tabs group «Objetivos» (targets), «Elegir a mano» (platform, folder, command, «Guardar»).
 - Per criterion: Pasa / Falla / Sin probar, «Probar este», «Ver cómo», «Marcar como bug».
 - «También en» (`.qat-also`): boxes «Android» and «iOS», the phones the same QA goes through too.
+- In a run's row, unfolded: «Repetir esta prueba» (one that fails or was not tried) and, when its screen changed since the run before, both pictures (`.qcmp`) with the range «Comparar antes y después».
 - Buttons «Probar en vivo», «Reprobar todo», «Detener QA», «Publicar en la MR» / «Publicar de nuevo».
 - «Todas las capturas» grid; click opens a large view (dialog with «Cerrar»).
 Selectors:
