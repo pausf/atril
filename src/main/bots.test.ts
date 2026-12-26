@@ -429,7 +429,11 @@ it('an openbot that was never opened is told from none', async () => {
   const { b } = set()
   await b.look()
   expect(await b.get()).toEqual({ state: 'missing' })
-  mkdirSync(join(home, 'apps/OpenBot.app'), { recursive: true })
+  // A folder of applications without it is not it.
+  mkdirSync(join(home, 'apps'))
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing' })
+  mkdirSync(join(home, 'apps/OpenBot.app'))
   await b.look()
   expect(await b.get()).toEqual({ state: 'missing', installed: true })
   // Opened once, it is there wherever it was installed.

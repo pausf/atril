@@ -232,7 +232,8 @@ it('an answer becomes a task', async () => {
 
 it('it says why there are none', async () => {
   const { user, b, area, set } = await open({ state: 'missing' })
-  await area.findByRole('heading', { name: 'Tu primer bot, en tres pasos' })
+  const heading = await area.findByRole('heading', { name: 'Tu primer bot, en tres pasos' })
+  expect(heading.nextElementSibling?.textContent).toBe('Tus bots viven en OpenBot, una aplicación aparte. Cuando tengas uno, aparece aquí solo.')
   const steps = () => area.getAllByRole('listitem').map((e) => e.textContent)
   const [open1, open2, enter] = ['Ábrelo, inicia sesión y crea un bot', 'Si ya tienes uno, OpenBot tiene que estar abierto.', 'Deja entrar a AtrilEn OpenBot, abre los ajustes del bot, «Permissions», y activa «Local scripts».']
   expect(steps()).toEqual(['Instala OpenBotEs de otra empresa: gratis para uso personal y con licencia de pago en el trabajo.', open1, enter])

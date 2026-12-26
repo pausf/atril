@@ -27,4 +27,6 @@ export const resourcesDir = (): string =>
   process.versions.electron && !process.defaultApp ? process.resourcesPath : join(__dirname, '../../resources')
 
 /** BT9: where an app of the person's may be installed. */
-export const appDirs = (): string[] => ['/Applications', join(homedir(), 'Applications')]
+export function appDirs(): string[] {
+  return ['/Applications', join(homedir(), 'Applications')]
+}
