@@ -61,11 +61,6 @@
   --ok: #34c759;
   --eff-low: #2f9ef2;
   --eff-high: #f2752f;
-  /* The ring of light of a working agent. */
-  --glow-1: #4aa8ff;
-  --glow-2: #8b6cff;
-  --glow-3: #ff6cb4;
-  --glow-4: #ffad5c;
   --ok-text: #1d7a35;
   --bad-text: #c4281c;
   --bad-bg: #ffefee;
@@ -102,11 +97,6 @@
   --who-6: #23777a;
   --who-7: #6b6259;
   --on-who: #fff;
-  /* The ring of light of a working agent. */
-  --glow-1: #4aa8ff;
-  --glow-2: #8b6cff;
-  --glow-3: #ff6cb4;
-  --glow-4: #ffad5c;
   /* the document editor is dark in both themes */
   --chg-add: #30d158;
   --chg-mod: #ff9f0a;
@@ -186,11 +176,6 @@
 /* Grafito (fase2-app.html, variant 1): cool OKLCH greys, one muted blue accent, muted green and red.
    Only overrides; --ed-* and Jira stay as in the original. */
 [data-palette='grafito'] {
-  /* The ring of light of a working agent. */
-  --glow-1: #5b9bd5;
-  --glow-2: #7a9cc0;
-  --glow-3: #9fc3e8;
-  --glow-4: #5b9bd5;
   --chg-add: #3f704b;
   --chg-mod: #65686b;
   --chg-del: #9f4d48;
@@ -236,11 +221,6 @@
   --term-line: #242729;
 }
 [data-palette='grafito'][data-theme='dark'] {
-  /* The ring of light of a working agent. */
-  --glow-1: #5b9bd5;
-  --glow-2: #7a9cc0;
-  --glow-3: #9fc3e8;
-  --glow-4: #5b9bd5;
   --chg-add: #93c69d;
   --chg-mod: #b5b8bb;
   --chg-del: #e59b94;
@@ -306,10 +286,6 @@
   --ok: #4a8a4a;
   --eff-low: #2e5b9a;
   --eff-high: #b37b10;
-  --glow-1: #2e5b9a;
-  --glow-2: #c82834;
-  --glow-3: #b37b10;
-  --glow-4: #4a8a4a;
   --ok-text: #3a6d3a;
   --bad-text: #bc2631;
   --bad-bg: #f5ddcb;
@@ -346,10 +322,6 @@
   --ok: #62b493;
   --eff-low: #5b7f9e;
   --eff-high: #df7e2e;
-  --glow-1: #5b7f9e;
-  --glow-2: #567795;
-  --glow-3: #df7e2e;
-  --glow-4: #62b493;
   --ok-text: #62b493;
   --bad-text: #df7874;
   --bad-bg: #2f222a;
@@ -386,10 +358,6 @@
   --ok: #599546;
   --eff-low: #3778b5;
   --eff-high: #a2813b;
-  --glow-1: #3778b5;
-  --glow-2: #3778b5;
-  --glow-3: #a2813b;
-  --glow-4: #599546;
   --ok-text: #426d33;
   --bad-text: #ac3f32;
   --bad-bg: #eae3d6;
@@ -426,10 +394,6 @@
   --ok: #5d9b3a;
   --eff-low: #8a5cd6;
   --eff-high: #e57a28;
-  --glow-1: #8a5cd6;
-  --glow-2: #4e8231;
-  --glow-3: #e57a28;
-  --glow-4: #5d9b3a;
   --ok-text: #70a752;
   --bad-text: #e47b74;
   --bad-bg: #342121;
@@ -466,10 +430,6 @@
   --ok: #4d8e34;
   --eff-low: #2a4e85;
   --eff-high: #a97e24;
-  --glow-1: #2a4e85;
-  --glow-2: #478330;
-  --glow-3: #a97e24;
-  --glow-4: #4d8e34;
   --ok-text: #3c6f29;
   --bad-text: #9e3e22;
   --bad-bg: #f2dfc9;
@@ -506,10 +466,6 @@
   --ok: #558a4c;
   --eff-low: #2888ca;
   --eff-high: #ad791a;
-  --glow-1: #2888ca;
-  --glow-2: #c43628;
-  --glow-3: #ad791a;
-  --glow-4: #558a4c;
   --ok-text: #41693a;
   --bad-text: #b03124;
   --bad-bg: #eedbce;
@@ -546,10 +502,6 @@
   --ok: #5cc98c;
   --eff-low: #2fa9b3;
   --eff-high: #f0b85a;
-  --glow-1: #2fa9b3;
-  --glow-2: #2fa9b3;
-  --glow-3: #f0b85a;
-  --glow-4: #5cc98c;
   --ok-text: #5cc98c;
   --bad-text: #e87570;
   --bad-bg: #2b2729;
@@ -586,10 +538,6 @@
   --ok: #6f8b40;
   --eff-low: #3f7686;
   --eff-high: #bf6736;
-  --glow-1: #3f7686;
-  --glow-2: #9e2b25;
-  --glow-3: #bf6736;
-  --glow-4: #6f8b40;
   --ok-text: #52672f;
   --bad-text: #9e2b25;
   --bad-bg: #efd9cc;
@@ -626,10 +574,6 @@
   --ok: #79b98c;
   --eff-low: #8f8f8f;
   --eff-high: #e4e4e4;
-  --glow-1: #8f8f8f;
-  --glow-2: #e4e4e4;
-  --glow-3: #e4e4e4;
-  --glow-4: #79b98c;
   --ok-text: #79b98c;
   --bad-text: #c87b75;
   --bad-bg: #2d2120;
@@ -666,10 +610,6 @@
   --ok: #4fbd86;
   --eff-low: #ee96a4;
   --eff-high: #ffc23d;
-  --glow-1: #ee96a4;
-  --glow-2: #e21836;
-  --glow-3: #ffc23d;
-  --glow-4: #4fbd86;
   --ok-text: #4fbd86;
   --bad-text: #ff4c60;
   --bad-bg: #38151a;

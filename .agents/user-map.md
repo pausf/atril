@@ -94,6 +94,11 @@ Selectors:
 - `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
 - `getByRole('button', { name: 'Marcar todo leído' })`
 
+## Reading the conversation (the chat)
+
+- `.ch-me` a bubble of the person's; `.ch-who` «Claude» and the hour before what the agent says or does; `.ch-day` where each day starts.
+- `.ch-did` a stretch of steps: icons with their count, what failed apart; its line opens the list. `.ch-files` after a turn: a card per file changed, which opens the panel's Code; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
+
 ## Going back to a message (the chat)
 
 - Hover a message of yours, with the agent at rest and in a work with its own folder: button «Volver aquí» (`.ch-back`). It opens a group of the same name with the files, «Volver» and «Cancelar». Afterwards, at the end of the chat, `.ch-moved` with «Deshacer» and «Dejarlos así». What is kept: `git for-each-ref refs/worktree/atril/` in the work's folder.
