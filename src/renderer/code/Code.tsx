@@ -118,7 +118,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
     if (aim > 0) root.current!.querySelector<HTMLElement>('.ask-box textarea')!.focus()
   }, [aim])
   // The rows are drawn again when the agent writes the file, and the box with them: whoever was writing goes on.
-  const writing = document.activeElement?.closest('.ask-box') ? (document.activeElement as HTMLTextAreaElement) : null
+  const writing = document.activeElement!.closest('.ask-box') ? (document.activeElement as HTMLTextAreaElement) : null
   const lost = (): boolean => document.activeElement === document.body
   useLayoutEffect(() => {
     const again = root.current?.querySelector<HTMLTextAreaElement>('.ask-box textarea')
@@ -137,14 +137,14 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
     if (!lost() || !root.current) return
     const find = (sel: string): HTMLElement | null => root.current!.querySelector<HTMLElement>(sel)
     if (open) return void (open.id !== was.open?.id && find('.ask-box textarea')!.focus())
-    const gone = was.open ?? was.kept.find((a) => !kept.includes(a))
+    const gone = was.open ?? was.kept.find((a) => !kept.some((k) => k.id === a.id))
     if (gone) ((gone.path === path ? find(`[data-ask="${gone.to}"]`) : null) ?? find('.ask-bar summary') ?? find('[data-ask]'))?.focus({ preventScroll: true })
   }, [asks, open, kept, path])
   const at = (n: number, from: number): void => {
     point(workspaceId, path!, lines!, n, from)
     setAim((x) => x + 1)
   }
-  const drop = useRef(() => undefined as void)
+  const drop = useRef<() => void>(null!)
   drop.current = () => {
     setDrag(null)
     if (drag!.first !== drag!.to) at(drag!.to, drag!.first)
@@ -216,7 +216,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
   let first = true
   const here = open?.path === now.path ? open : null
   const mine = kept.filter((a) => a.path === now.path)
-  const within = (l: MrPageLine, a: { from: number; to: number } | null): boolean => l.new !== undefined && a !== null && l.new >= a.from && l.new <= a.to
+  const within = (l: MrPageLine, a: { from: number; to: number } | null): boolean => a !== null && l.new! >= a.from && l.new! <= a.to
   const marked = drag ? { from: Math.min(drag.first, drag.to), to: Math.max(drag.first, drag.to) } : here
   let placed = false
   const row = (l: MrPageLine) => {
@@ -228,7 +228,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
       <Fragment key={`${l.old ?? ''}.${l.new ?? ''}`}>
         <Row l={l} here={l.new !== undefined && l.new === target?.line} on={within(l, marked)} first={stop} />
         {boxed && askBox}
-        {l.new !== undefined && mine.filter((a) => a.to === l.new).map((a) => <Kept key={a.id} work={workspaceId} asks={asks} ask={a} />)}
+        {mine.filter((a) => a.to === l.new).map((a) => <Kept key={a.id} work={workspaceId} asks={asks} ask={a} />)}
       </Fragment>
     )
   }
