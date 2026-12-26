@@ -80,12 +80,12 @@ const instruction = (body: number): string =>
     'Answer in the language of the commit messages.'
   ].join(' ')
 
-/** The schema, checked again in main: `--json-schema` is the CLI's promise, not ours. */
+/** The schema, checked again in main: `--json-schema` is the CLI's promise, not ours. What is no text cannot be trimmed, and throws. */
 function written(stdout: string, most: number): { title: string; body: string } | undefined {
   try {
-    const a = JSON.parse(stdout) as { is_error?: unknown; structured_output?: { title?: unknown; body?: unknown } } | null
-    const { title, body } = a?.structured_output ?? {}
-    return a?.is_error === false && typeof title === 'string' && title.trim() && title.length <= TITLE && typeof body === 'string' && body.trim() && body.length <= most ? { title, body } : undefined
+    const a = JSON.parse(stdout) as { is_error: unknown; structured_output: { title: string; body: string } }
+    const { title, body } = a.structured_output
+    return a.is_error === false && title.trim() && title.length <= TITLE && body.trim() && body.length <= most ? { title, body } : undefined
   } catch {
     return undefined
   }
@@ -110,15 +110,14 @@ export function createNewMr({ store, fetchImpl = fetch, run, queue }: NewMrDeps)
   async function forgeOf(ws: WorkspaceView): Promise<Forge | NewMrRefusal> {
     const none = (): NewMrRefusal => ({ error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' })
     const [url, push] = await Promise.all([at(ws, 'remote', 'get-url', 'origin'), at(ws, 'remote', 'get-url', '--push', '--all', 'origin')])
-    if (url.code !== 0) return none()
     const place = await hosted(url.stdout.trim())
-    const [, host, project] = /^([^/]+)\/(.+)$/.exec(place) ?? []
+    const [host, ...path] = place.split('/')
     for (const forge of ['github', 'gitlab'] as const) {
-      const secret = await store.readSecret(forge).catch(() => null)
+      const secret = await store.readSecret(forge).catch(() => undefined)
       if (!secret?.['token']) continue
       if (new URL(forge === 'github' ? 'https://github.com' : (secret['site'] ?? 'https://gitlab.com')).hostname !== host) continue
-      for (const to of push.stdout.split('\n').filter(Boolean)) if ((await hosted(to.trim())).toLowerCase() !== place.toLowerCase()) return { error: t('`origin` pushes to another place.') }
-      return { forge, project: project!, you: (await store.hasSecret(forge)).account, call: callsTo(forge, secret, fetchImpl, t('{forge} did not let the MR be created.', { forge: FORGE_NAME[forge] })) }
+      for (const to of push.stdout.split('\n').filter(Boolean)) if ((await hosted(to)).toLowerCase() !== place.toLowerCase()) return { error: t('`origin` pushes to another place.') }
+      return { forge, project: path.join('/'), you: (await store.hasSecret(forge)).account, call: callsTo(forge, secret, fetchImpl, t('{forge} did not let the MR be created.', { forge: FORGE_NAME[forge] })) }
     }
     return none()
   }
@@ -160,7 +159,7 @@ export function createNewMr({ store, fetchImpl = fetch, run, queue }: NewMrDeps)
   /** Who was asked, once it is there. */
   async function askThem(f: Forge, made: Made, ask: NewMrAsk): Promise<string[]> {
     if (made.number === undefined || !ask.reviewers.length) return made.asked
-    const after = await f.call<{ requested_reviewers?: Array<{ login: string }> }>(`${base(f)}/pulls/${made.number}/requested_reviewers`, { method: 'POST', body: { reviewers: ask.reviewers.map((p) => p.id) } }).catch(() => null)
+    const after = await f.call<{ requested_reviewers?: Array<{ login: string }> }>(`${base(f)}/pulls/${made.number}/requested_reviewers`, { method: 'POST', body: { reviewers: ask.reviewers.map((p) => p.id) } }).catch(() => undefined)
     return (after?.requested_reviewers ?? []).map((r) => r.login)
   }
 
@@ -200,7 +199,7 @@ export function createNewMr({ store, fetchImpl = fetch, run, queue }: NewMrDeps)
       if ('error' in r) return r
       const [f, log, qa] = await Promise.all([forgeOf(r.ws), at(r.ws, 'log', '--format=%s', `${r.ref}..HEAD`), qaReport(id, run)])
       const own = log.stdout.split('\n').filter(Boolean)
-      const count = (s: string): number => (qa?.entries ?? []).filter((e) => e.status === s).length
+      const count = (s: string): number => qa!.entries.filter((e) => e.status === s).length
       const [pass, fail] = [count('pass'), count('fail')]
       const forge = 'forge' in f ? f.forge : undefined
       return { branch: r.ws.branch, base: r.base, head: r.head, title: own.length === 1 ? own[0]! : r.title, body: forge ? await templateOf(r.ws.path, forge) : '', ...('forge' in f ? { forge: f.forge } : { no: f }), ...(pass + fail > 0 && { qa: { pass, fail, of: qa!.criteria.length } }), clash: r.clash, dirty: r.dirty }

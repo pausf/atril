@@ -63,7 +63,10 @@ it('the two things done in your name ask for the mr to be listed', async () => {
 it('the channels of a branch give the id as a text', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const b = { branches: vi.fn(async () => []), branch: vi.fn(async () => null), updateBranch: vi.fn(async () => ({ error: 'u' })), solveBranch: vi.fn(async () => ({ error: 's' })) }
-  serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, {} as Parameters<typeof serveTalk>[1], b)
+  const start = vi.fn()
+  serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, { newMr: { start } } as unknown as Parameters<typeof serveTalk>[1], b)
+  on.get('atril:mr:newStart')!({}, 'a')
+  expect(start.mock.calls).toEqual([['a']])
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   expect([await call('branches'), await call('branch', 'a'), await call('updateBranch', 'a'), await call('solveBranch', 7)]).toEqual([[], null, { error: 'u' }, { error: 's' }])
   expect([b.branch.mock.calls, b.updateBranch.mock.calls, b.solveBranch.mock.calls]).toEqual([[['a']], [['a']], [['7']]])

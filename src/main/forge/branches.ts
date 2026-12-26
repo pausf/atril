@@ -44,7 +44,8 @@ export function createBranches(run: Runner = defaultRun) {
   async function hosted(url: string): Promise<string> {
     const place = placeOf(url)
     const [, host, rest] = /^([\w.-]+)(\/.*)/.exec(place) ?? []
-    if (!host || /^https?:/i.test(url)) return place.replace(/^[^/]*/, (h) => h.toLowerCase())
+    if (!host) return place
+    if (/^https?:/i.test(url)) return `${host.toLowerCase()}${rest!}`
     const r = await run('ssh', ['-G', '--', host], { timeoutMs: READ_MS })
     const real = ((r.code === 0 && /^hostname (\S+)/m.exec(r.stdout)?.[1]) || host).toLowerCase()
     return `${DOORS[real] ?? real}${rest!}`

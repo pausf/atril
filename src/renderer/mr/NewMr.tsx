@@ -228,7 +228,7 @@ function Reviewers({ id, chosen, busy, onChange }: { id: string; chosen: NewMrPe
   const add = (p: NewMrPerson): void => {
     onChange([...chosen, p])
     setQuery('')
-    box.current?.focus()
+    box.current!.focus()
   }
   return (
     <section className="mr-card">
@@ -246,7 +246,7 @@ function Reviewers({ id, chosen, busy, onChange }: { id: string; chosen: NewMrPe
                 aria-label={t('Take {name} off', { name: p.name })}
                 onClick={() => {
                   onChange(chosen.filter((c) => c.id !== p.id))
-                  box.current?.focus()
+                  box.current!.focus()
                 }}
               >
                 {p.name} ×
