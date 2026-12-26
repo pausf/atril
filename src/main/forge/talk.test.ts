@@ -1,7 +1,6 @@
 import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
-import type { ActDeps } from './act'
 import { createActs, serveTalk } from './talk'
 
 beforeEach(() => setLang('es'))
@@ -9,7 +8,7 @@ afterEach(() => setLang('es'))
 
 it('the channels of a thread take only what they expect', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
-  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), fixThread: vi.fn(async () => ({ sent: 'b' })), commentLine: vi.fn(), fixLines: vi.fn(), applyChange: vi.fn(), approve: vi.fn() }
+  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), fixThread: vi.fn(async () => ({ sent: 'b' })), commentLine: vi.fn(), fixLines: vi.fn(), applyChange: vi.fn(), approve: vi.fn(), newMr: {} as never }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
 
@@ -34,7 +33,7 @@ it('the channels that act in your name take only what they expect', async () => 
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const no = vi.fn()
   const read = vi.fn(async () => ({ threads: [], more: false }))
-  const d = { read, reply: no, resolve: no, suggest: no, fixThread: no, commentLine: no, fixLines: no, applyChange: vi.fn(async () => ({ done: true as const })), approve: vi.fn(async () => ({ done: true as const })) }
+  const d = { read, reply: no, resolve: no, suggest: no, fixThread: no, commentLine: no, fixLines: no, applyChange: vi.fn(async () => ({ done: true as const })), approve: vi.fn(async () => ({ done: true as const })), newMr: {} as never }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   const what = { thread: 'd1', comment: '8', nth: 0, head: 'abc', change: { lines: ['a'] } }
@@ -55,7 +54,7 @@ it('the channels that act in your name take only what they expect', async () => 
 })
 
 it('the two things done in your name ask for the mr to be listed', async () => {
-  const acts = createActs({ list: () => undefined, target: () => undefined } as unknown as ActDeps)
+  const acts = createActs({ list: () => undefined, target: () => undefined } as unknown as Parameters<typeof createActs>[0])
   const gone = { error: 'Esta MR ya no está en la lista: actualiza', fix: 'retry' }
   expect(await acts.approve('u', 'abc', true)).toEqual(gone)
   expect(await acts.applyChange('u', { thread: 'd1', comment: '8', nth: 0, head: 'abc', change: { lines: [] } }, true)).toEqual(gone)
@@ -64,7 +63,10 @@ it('the two things done in your name ask for the mr to be listed', async () => {
 it('the channels of a branch give the id as a text', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const b = { branches: vi.fn(async () => []), branch: vi.fn(async () => null), updateBranch: vi.fn(async () => ({ error: 'u' })), solveBranch: vi.fn(async () => ({ error: 's' })) }
-  serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, {} as Parameters<typeof serveTalk>[1], b)
+  const start = vi.fn()
+  serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, { newMr: { start } } as unknown as Parameters<typeof serveTalk>[1], b)
+  on.get('atril:mr:newStart')!({}, 'a')
+  expect(start.mock.calls).toEqual([['a']])
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   expect([await call('branches'), await call('branch', 'a'), await call('updateBranch', 'a'), await call('solveBranch', 7)]).toEqual([[], null, { error: 'u' }, { error: 's' }])
   expect([b.branch.mock.calls, b.updateBranch.mock.calls, b.solveBranch.mock.calls]).toEqual([[['a']], [['a']], [['7']]])

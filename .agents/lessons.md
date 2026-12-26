@@ -2220,6 +2220,26 @@ Check: src/renderer/mr/branches.test.ts «a branch is brought up to date»
 Class: should-fix · sometimes · sticks
 Two addresses of one place were compared as text: a port, an alias of ssh, a second door. A place is compared once it has been resolved.
 Check: src/main/forge/branches.test.ts «where each branch stands»
+
+## 2026-12-26 · mr-create · 6→7
+Class: blocks · sometimes · sticks
+What was picked while an answer was on its way was lost: the answer was joined to the state as it was at the press. What comes later is joined to what there is when it comes.
+Check: src/renderer/mr/create.test.ts «reviewers are added and taken off»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · always · sticks
+A test that reads what reached the other side does not tell a forced push of whatever is there from the push of the commit that was read. A promise not to do something needs the case where doing it would show.
+Check: src/main/forge/newmr.test.ts «an mr is created once»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · rare · sticks
+A template of the repo that is a link could bring a file of the Mac into a text that is sent to the forge. What a repo names is read only once its real path is inside it.
+Check: src/main/forge/newmr.test.ts «what a new mr starts with»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · rare · sticks
+Only a «no» is a refusal: a 504 after creating says as little as silence, and has to be looked at again before it is told as a failure.
+Check: src/main/forge/newmr.test.ts «what stops a new mr»
 ## 2026-12-26 · mr-apply · 6→7
 Class: should-fix · sometimes · sticks
 Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.

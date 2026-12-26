@@ -124,7 +124,7 @@ it('nothing in the code acts on the terminal', async () => {
 
 it('main takes a note on a line only whole', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
-  const d = { read: vi.fn(), reply: vi.fn(), resolve: vi.fn(), suggest: vi.fn(), fixThread: vi.fn(), commentLine: vi.fn(async () => ({ posted: true as const })), fixLines: vi.fn(async () => ({ sent: 'b' })), applyChange: vi.fn(), approve: vi.fn() }
+  const d = { read: vi.fn(), reply: vi.fn(), resolve: vi.fn(), suggest: vi.fn(), fixThread: vi.fn(), commentLine: vi.fn(async () => ({ posted: true as const })), fixLines: vi.fn(async () => ({ sent: 'b' })), applyChange: vi.fn(), approve: vi.fn(), newMr: {} as never }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   expect(await call('commentLine', 'u', note())).toEqual({ posted: true })

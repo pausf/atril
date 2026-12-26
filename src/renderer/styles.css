@@ -3626,6 +3626,85 @@ button.auto-last:hover {
   margin-top: 10px;
 }
 
+.new-mr .new-field {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.new-mr input[type='text'],
+.new-mr input[type='search'],
+.new-mr textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.new-mr textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.new-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  align-items: start;
+  font-size: 12.5px;
+}
+.new-checks,
+.new-people,
+.new-found {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.new-checks li {
+  padding: 3px 0;
+}
+.new-checks li::before {
+  content: '·';
+  display: inline-block;
+  width: 18px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.new-checks li[data-tone='ok']::before {
+  content: '✓';
+  color: var(--ok);
+}
+.new-checks li[data-tone='bad']::before {
+  content: '!';
+  color: var(--bad-text);
+}
+.new-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mr-card .f-note + input[type='search'] {
+  margin-top: 8px;
+}
+.new-people .tag {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.new-found li {
+  padding: 4px 0 0;
+}
+.new-draft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
 .mr-why {
   margin: 0 0 12px;
   color: var(--sub);
