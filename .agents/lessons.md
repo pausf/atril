@@ -2240,6 +2240,21 @@ Check: src/main/forge/newmr.test.ts «what a new mr starts with»
 Class: should-fix · rare · sticks
 Only a «no» is a refusal: a 504 after creating says as little as silence, and has to be looked at again before it is told as a failure.
 Check: src/main/forge/newmr.test.ts «what stops a new mr»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: blocks · always · sticks
+Three tests passed and the run was red: a rejected promise made before its use counts as unhandled. A double that fails is made in the call (`mockImplementationOnce`), and a run is judged by its exit code, never by «passed».
+Check: src/renderer/mr/checks.test.ts «the commits and the checks have their tabs»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · rare · sticks
+A full page is not proof of another one, and one odd row must not take the whole list down. Each list from a forge is tried full to the brim and with its nullable fields null.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: nit · rare · sticks
+What is read again «while it waits» needs to know who it waits for: what waits for a person never ends by itself.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
 ## 2026-12-26 · mr-apply · 6→7
 Class: should-fix · sometimes · sticks
 Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
@@ -2249,3 +2264,10 @@ Check: src/main/forge/apply.test.ts «a proposed change is applied once»
 Class: nit · sometimes · sticks
 A mutant stayed alive in the report after its test could see it: the mutation tool keeps the results of tests whose own text has not changed, and what had changed was the double they share. After changing a double, delete `.mutation/stryker-incremental.json` before running it.
 Check: none — the tool cannot tell which tests a shared double serves
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · often · sticks
+The recorder gave every frame at least 0.04 s, so a page with a spinner (sixty frames a second) was filmed about 2.4
+times slower than it ran, in a video that says it has its real timing; its test held the floor as right. A floor on each part of a sum changes the sum:
+join the parts that are too small, do not stretch them.
+Check: scripts/cdp-record.test.ts «frames»

@@ -3743,18 +3743,15 @@ button.auto-last:hover {
   align-items: center;
   gap: 6px;
 }
-.mr-row .ci-fail,
-.mr-ci .ci-fail {
+.tag.ci-fail {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.mr-row .ci-pass,
-.mr-ci .ci-pass {
+.tag.ci-pass {
   background: var(--ok-bg);
   color: var(--text);
 }
-.mr-row .ci-running,
-.mr-ci .ci-running {
+.tag.ci-running {
   color: var(--run-text);
 }
 /* A row plus its score cell (M12, M15). */
@@ -7072,6 +7069,39 @@ button.fx-bt {
   padding: 2px 11px;
   font-size: 12px;
   white-space: nowrap;
+}
+.mr-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mr-rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.mr-rows li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.mr-rows .tag {
+  flex: none;
+  min-width: 74px;
+  text-align: center;
+}
+.mr-rows .btn {
+  flex: none;
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.mr-again {
+  justify-self: start;
+  align-self: flex-start;
 }
 .mr-tabs {
   display: flex;

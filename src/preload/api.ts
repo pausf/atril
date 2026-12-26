@@ -825,7 +825,36 @@ export interface NewMrAsk {
 /** M92–M94: `missing` are the ones that were asked and the forge does not name. */
 export type NewMrResult = { created: string; missing: string[] } | { already: string } | (NewMrRefusal & { pushed?: true })
 
+/** M95. `at` is when it was committed. */
+export interface MrCommit {
+  sha: string
+  title: string
+  author: string
+  at: string
+  url: string
+}
+export interface MrUnread {
+  error: string
+  detail?: string
+  fix?: NetFix
+}
+export type MrCommits = { commits: MrCommit[]; more?: true } | MrUnread
+/** M96: `group` is GitHub's app or GitLab's stage. */
+export interface MrCheck {
+  name: string
+  group?: string
+  state: 'failed' | 'running' | 'waiting' | 'passed' | 'skipped'
+  seconds?: number
+  optional?: true
+  url: string
+}
+export type MrChecks = { checks: MrCheck[]; more?: true } | MrUnread
+
 export interface MrApi {
+  /** M95: read when its tab is opened. */
+  commits(url: string): Promise<MrCommits>
+  /** M96. */
+  checks(url: string): Promise<MrChecks>
   /** M89: what a new MR of that work starts with. */
   newStart(id: string): Promise<NewMrStart | NewMrRefusal>
   /** M91: Claude writes the title and the description. */

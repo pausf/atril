@@ -285,3 +285,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/NewMr.tsx | ArrayDeclaration | ["Stryker was here"] — the keys' deps: any constant array listens once, the same as `[]`; an equivalent mutant
 - src/renderer/mr/NewMr.tsx | StringLiteral | "Stryker was here!" — the words of a page that is not read yet, which are not shown; an equivalent mutant
 - src/renderer/mr/MrScreen.tsx | LogicalOperator | !making || left — on opening the page of the work just left: the buttons it looks for are not there; an equivalent mutant
+- src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/Checks.tsx | ArrayDeclaration | [] — deps that do not change while the tab is there: the MR is its key, and the language is changed in another screen; an equivalent mutant
+- src/main/forge/checks.ts | StringLiteral | "Stryker was here!" — what is said when the forge refuses a write, and here nothing is written; an equivalent mutant
