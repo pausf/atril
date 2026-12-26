@@ -2123,3 +2123,27 @@ Check: src/renderer/mr/manager.test.ts «the ones with no score are scored at on
 Class: nit · always · sticks
 Changing a text on screen, look for it in every criterion of the spec, not only in the ones the change names.
 Check: none — the specs quote texts of earlier dates on purpose
+## 2026-12-25 · themes · 6→7
+Class: should-fix · sometimes · sticks
+An element that redefines a token for itself also changes what is drawn outside it: its focus ring took the card's colour on the window's ground.
+Check: src/renderer/themes.test.ts «the focus on a card is drawn in the colour of the window»
+
+## 2026-12-25 · themes · 6→7
+Class: nit · always · sticks
+A button's colour lives in its ground, its text and its border: moving two of the three to a new token leaves a frame of the old one.
+Check: src/renderer/themes.test.ts «the main button wears the theme»
+
+## 2026-12-25 · themes · 6→7
+Class: nit · rare · sticks
+A new value of a stored choice needs a test on the real file: the window's double keeps anything it is given.
+Check: src/main/ui.test.ts «keeps the palette and reads an unknown one as the original»
+
+## 2026-12-25 · themes · 6→7
+Class: should-fix · rare · self-heals
+A state changed in memory before it is written is seen by whoever reads meanwhile: a run read as finished still refused to run. Reading waits for the queue of writes.
+Check: src/main/automations.test.ts «what is read is already kept»
+
+## 2026-12-26 · themes · gates
+Class: nit · rare · self-heals
+A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
+Check: test/wait.test.ts «until says what it last saw»

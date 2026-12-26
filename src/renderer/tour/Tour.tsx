@@ -46,7 +46,7 @@ export const stepsOf = (t: T): readonly Step[] => [
   { target: 'session', screen: 'work', optional: true, title: t('Your session'), text: keys(t('Top right is the Jira account you are signed in with. Click it to go to Settings and replace or delete your token.')) },
   { target: 'connections', screen: 'settings', title: t('Connections'), text: keys(t('Here you connect Jira, GitHub and GitLab with a token, and Atril checks it when you save it. They are stored encrypted in your Mac’s Keychain, never shown again and never given to your agents: you can only replace or delete them. In Jira you also pick the board that orders your Tasks.')) },
   { target: 'repos', screen: 'settings', title: t('Repos'), text: keys(t('Add the folder of a git repo, or create a new one on GitHub or GitLab and, if you want, Atril clones and adds it. Atril decides whether each workspace gets its own worktree or uses your copy: if there are unversioned files, like a .env, or the dependencies are very heavy, it uses your copy. The selector on each repo forces it.')) },
-  { target: 'appearance', screen: 'settings', title: t('Appearance'), text: keys(t('Pick the palette, Original or Graphite, and the theme: Light, Dark or Auto, which follows your Mac. To see this tutorial again, go to Help → Tutorial or search for it with ⌘K.')) }
+  { target: 'appearance', screen: 'settings', title: t('Appearance'), text: keys(t('Pick a theme: each card shows how it looks. Original and Graphite can also be Light, Dark or Auto, which follows your Mac. To see this tutorial again, go to Help → Tutorial or search for it with ⌘K.')) }
 ]
 
 

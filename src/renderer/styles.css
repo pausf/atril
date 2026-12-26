@@ -1,4 +1,5 @@
 /* Every colour lives here; theme.test.ts reads these blocks and checks the text pairs. */
+[data-theme='light'],
 :root {
   /* the document editor is dark in both themes */
   --chg-add: #30d158;
@@ -47,6 +48,9 @@
   --text: #1d1d1f;
   --sub: #636366;
   --on-text: #ffffff;
+  /* The filled buttons: a theme may give them their own colour. */
+  --main: var(--text);
+  --on-main: var(--on-text);
   --run: #0a84ff;
   --run-text: #005ecb;
   --working: #005ecb;
@@ -141,6 +145,8 @@
   --text: #f2f2f7;
   --sub: #aeaeb3;
   --on-text: #1c1c1e;
+  --main: var(--text);
+  --on-main: var(--on-text);
   --run: #0a84ff;
   --run-text: #6cb2ff;
   --working: #6cb2ff;
@@ -274,6 +280,407 @@
   --ring: #97c1f7;
   --term-bg: #0c0d10;
   --term-edge: #30343a;
+}
+/* One-sided themes (W1589): each on top of the light or the dark tokens. */
+[data-palette='vaudeville'] {
+  --bg: #ebe2ce;
+  --win: #faf1dc;
+  --card: #fdf9f1;
+  --rail: #f3ebd6;
+  --line: #ddd5c3;
+  --faint: #c5bead;
+  --chip: #ede4d0;
+  --hover: #e8e0cc;
+  --text: #1d1b1a;
+  --sub: #66625a;
+  --on-text: #faf1dc;
+  --main: #c82834;
+  --on-main: #ffffff;
+  --run: #2e5b9a;
+  --run-text: #2e5b9a;
+  --working: #2e5b9a;
+  --you: #b37b10;
+  --you-text: #835a0c;
+  --ask-bg: #f5e7c8;
+  --bad: #c82834;
+  --ok: #4a8a4a;
+  --eff-low: #2e5b9a;
+  --eff-high: #b37b10;
+  --glow-1: #2e5b9a;
+  --glow-2: #c82834;
+  --glow-3: #b37b10;
+  --glow-4: #4a8a4a;
+  --ok-text: #3a6d3a;
+  --bad-text: #bc2631;
+  --bad-bg: #f5ddcb;
+  --ok-bg: #e8e7cd;
+  --ok-line: #bccda9;
+  --hot: #835a0c;
+  --mode-bg: #e6e2d5;
+  --mode-text: #2e5b9a;
+  --ip-bg: #f5e7c8;
+  --ip-text: #835a0c;
+  --ring: #2e5b9a;
+}
+[data-palette='nocturne'] {
+  --bg: #080c12;
+  --win: #0f1620;
+  --card: #1d242d;
+  --rail: #0b1018;
+  --line: #313841;
+  --faint: #4f565e;
+  --chip: #262d37;
+  --hover: #262d37;
+  --text: #e4eaf0;
+  --sub: #90959d;
+  --on-text: #0f1620;
+  --main: #567795;
+  --on-main: #ffffff;
+  --run: #5b7f9e;
+  --run-text: #7c99b1;
+  --working: #7c99b1;
+  --you: #df7e2e;
+  --you-text: #df7e2e;
+  --ask-bg: #302722;
+  --bad: #d9605c;
+  --ok: #62b493;
+  --eff-low: #5b7f9e;
+  --eff-high: #df7e2e;
+  --glow-1: #5b7f9e;
+  --glow-2: #567795;
+  --glow-3: #df7e2e;
+  --glow-4: #62b493;
+  --ok-text: #62b493;
+  --bad-text: #df7874;
+  --bad-bg: #2f222a;
+  --ok-bg: #1c2f32;
+  --ok-line: #2c4d48;
+  --hot: #df7e2e;
+  --mode-bg: #1b2734;
+  --mode-text: #7c99b1;
+  --ip-bg: #302722;
+  --ip-text: #df7e2e;
+  --ring: #7c99b1;
+}
+[data-palette='meadow'] {
+  --bg: #e0e6da;
+  --win: #eff4e8;
+  --card: #f9fbf6;
+  --rail: #e9eee2;
+  --line: #d4dacf;
+  --faint: #bcc4b9;
+  --chip: #e2e8dc;
+  --hover: #dee4d8;
+  --text: #1c2b26;
+  --sub: #5c645e;
+  --on-text: #eff4e8;
+  --main: #3778b5;
+  --on-main: #ffffff;
+  --run: #3778b5;
+  --run-text: #2f669a;
+  --working: #2f669a;
+  --you: #a2813b;
+  --you-text: #775e2b;
+  --ask-bg: #ebebd8;
+  --bad: #bf4638;
+  --ok: #599546;
+  --eff-low: #3778b5;
+  --eff-high: #a2813b;
+  --glow-1: #3778b5;
+  --glow-2: #3778b5;
+  --glow-3: #a2813b;
+  --glow-4: #599546;
+  --ok-text: #426d33;
+  --bad-text: #ac3f32;
+  --bad-bg: #eae3d6;
+  --ok-bg: #e1ebd8;
+  --ok-line: #bdd6b1;
+  --hot: #775e2b;
+  --mode-bg: #dde8e3;
+  --mode-text: #2f669a;
+  --ip-bg: #ebebd8;
+  --ip-text: #775e2b;
+  --ring: #2f669a;
+}
+[data-palette='voxel'] {
+  --bg: #0b0e0f;
+  --win: #14191b;
+  --card: #222729;
+  --rail: #0f1314;
+  --line: #373c3c;
+  --faint: #555a5a;
+  --chip: #2c3132;
+  --hover: #2c3132;
+  --text: #eef1ec;
+  --sub: #969a98;
+  --on-text: #14191b;
+  --main: #4e8231;
+  --on-main: #ffffff;
+  --run: #8a5cd6;
+  --run-text: #ab8ae1;
+  --working: #ab8ae1;
+  --you: #e57a28;
+  --you-text: #e67d2c;
+  --ask-bg: #35291d;
+  --bad: #d9483e;
+  --ok: #5d9b3a;
+  --eff-low: #8a5cd6;
+  --eff-high: #e57a28;
+  --glow-1: #8a5cd6;
+  --glow-2: #4e8231;
+  --glow-3: #e57a28;
+  --glow-4: #5d9b3a;
+  --ok-text: #70a752;
+  --bad-text: #e47b74;
+  --bad-bg: #342121;
+  --ok-bg: #202e20;
+  --ok-line: #2e4626;
+  --hot: #e67d2c;
+  --mode-bg: #272439;
+  --mode-text: #ab8ae1;
+  --ip-bg: #35291d;
+  --ip-text: #e67d2c;
+  --ring: #ab8ae1;
+}
+[data-palette='harvest'] {
+  --bg: #ede3ce;
+  --win: #fbf1dc;
+  --card: #fdf9f1;
+  --rail: #f5ebd6;
+  --line: #e2d6c2;
+  --faint: #cdc0ac;
+  --chip: #efe5d0;
+  --hover: #ece1cc;
+  --text: #3a2415;
+  --sub: #6e6053;
+  --on-text: #fbf1dc;
+  --main: #478330;
+  --on-main: #ffffff;
+  --run: #2a4e85;
+  --run-text: #2a4e85;
+  --working: #2a4e85;
+  --you: #a97e24;
+  --you-text: #7d5d1b;
+  --ask-bg: #f9eacb;
+  --bad: #9e3e22;
+  --ok: #4d8e34;
+  --eff-low: #2a4e85;
+  --eff-high: #a97e24;
+  --glow-1: #2a4e85;
+  --glow-2: #478330;
+  --glow-3: #a97e24;
+  --glow-4: #4d8e34;
+  --ok-text: #3c6f29;
+  --bad-text: #9e3e22;
+  --bad-bg: #f2dfc9;
+  --ok-bg: #eae7cb;
+  --ok-line: #becea1;
+  --hot: #7d5d1b;
+  --mode-bg: #e6e1d3;
+  --mode-text: #2a4e85;
+  --ip-bg: #f9eacb;
+  --ip-text: #7d5d1b;
+  --ring: #2a4e85;
+}
+[data-palette='sumi'] {
+  --bg: #e4ded3;
+  --win: #f3ede1;
+  --card: #faf8f3;
+  --rail: #ede7db;
+  --line: #d7d1c6;
+  --faint: #bfbab0;
+  --chip: #e6e0d5;
+  --hover: #e2dcd1;
+  --text: #1c1915;
+  --sub: #625f59;
+  --on-text: #f3ede1;
+  --main: #c43628;
+  --on-main: #ffffff;
+  --run: #2888ca;
+  --run-text: #1d6393;
+  --working: #1d6393;
+  --you: #ad791a;
+  --you-text: #7e5813;
+  --ask-bg: #eee3ce;
+  --bad: #c43628;
+  --ok: #558a4c;
+  --eff-low: #2888ca;
+  --eff-high: #ad791a;
+  --glow-1: #2888ca;
+  --glow-2: #c43628;
+  --glow-3: #ad791a;
+  --glow-4: #558a4c;
+  --ok-text: #41693a;
+  --bad-text: #b03124;
+  --bad-bg: #eedbce;
+  --ok-bg: #e3e3d2;
+  --ok-line: #bccaad;
+  --hot: #7e5813;
+  --mode-bg: #dfe5e2;
+  --mode-text: #1d6393;
+  --ip-bg: #eee3ce;
+  --ip-text: #7e5813;
+  --ring: #1d6393;
+}
+[data-palette='lagoon'] {
+  --bg: #040e10;
+  --win: #07191d;
+  --card: #16272b;
+  --rail: #051316;
+  --line: #2a3d3f;
+  --faint: #495c5d;
+  --chip: #1f3135;
+  --hover: #1f3135;
+  --text: #e3f7f3;
+  --sub: #889b9a;
+  --on-text: #07191d;
+  --main: #2fa9b3;
+  --on-main: #0c0c0c;
+  --run: #2fa9b3;
+  --run-text: #2fa9b3;
+  --working: #2fa9b3;
+  --you: #f0b85a;
+  --you-text: #f0b85a;
+  --ask-bg: #2c3227;
+  --bad: #e76f6a;
+  --ok: #5cc98c;
+  --eff-low: #2fa9b3;
+  --eff-high: #f0b85a;
+  --glow-1: #2fa9b3;
+  --glow-2: #2fa9b3;
+  --glow-3: #f0b85a;
+  --glow-4: #5cc98c;
+  --ok-text: #5cc98c;
+  --bad-text: #e87570;
+  --bad-bg: #2b2729;
+  --ok-bg: #15352f;
+  --ok-line: #255744;
+  --hot: #f0b85a;
+  --mode-bg: #0d3035;
+  --mode-text: #2fa9b3;
+  --ip-bg: #2c3227;
+  --ip-text: #f0b85a;
+  --ring: #2fa9b3;
+}
+[data-palette='dune'] {
+  --bg: #eaddd0;
+  --win: #f8ecde;
+  --card: #fcf7f2;
+  --rail: #f2e6d8;
+  --line: #ded0c3;
+  --faint: #c9b9ac;
+  --chip: #ecdfd2;
+  --hover: #e8dbcd;
+  --text: #33170f;
+  --sub: #6e5c54;
+  --on-text: #f8ecde;
+  --main: #9e2b25;
+  --on-main: #ffffff;
+  --run: #3f7686;
+  --run-text: #366573;
+  --working: #366573;
+  --you: #bf6736;
+  --you-text: #914e29;
+  --ask-bg: #f2dfcd;
+  --bad: #9e2b25;
+  --ok: #6f8b40;
+  --eff-low: #3f7686;
+  --eff-high: #bf6736;
+  --glow-1: #3f7686;
+  --glow-2: #9e2b25;
+  --glow-3: #bf6736;
+  --glow-4: #6f8b40;
+  --ok-text: #52672f;
+  --bad-text: #9e2b25;
+  --bad-bg: #efd9cc;
+  --ok-bg: #eae2ce;
+  --ok-line: #c8caa7;
+  --hot: #914e29;
+  --mode-bg: #e6e0d5;
+  --mode-text: #366573;
+  --ip-bg: #f2dfcd;
+  --ip-text: #914e29;
+  --ring: #366573;
+}
+[data-palette='fog'] {
+  --bg: #090909;
+  --win: #101010;
+  --card: #1e1e1e;
+  --rail: #0c0c0c;
+  --line: #323232;
+  --faint: #505050;
+  --chip: #272727;
+  --hover: #272727;
+  --text: #e4e4e4;
+  --sub: #909090;
+  --on-text: #101010;
+  --main: #e4e4e4;
+  --on-main: #0c0c0c;
+  --run: #8f8f8f;
+  --run-text: #8f8f8f;
+  --working: #8f8f8f;
+  --you: #e4e4e4;
+  --you-text: #e4e4e4;
+  --ask-bg: #323232;
+  --bad: #c77a74;
+  --ok: #79b98c;
+  --eff-low: #8f8f8f;
+  --eff-high: #e4e4e4;
+  --glow-1: #8f8f8f;
+  --glow-2: #e4e4e4;
+  --glow-3: #e4e4e4;
+  --glow-4: #79b98c;
+  --ok-text: #79b98c;
+  --bad-text: #c87b75;
+  --bad-bg: #2d2120;
+  --ok-bg: #212b24;
+  --ok-line: #354b3b;
+  --hot: #e4e4e4;
+  --mode-bg: #242424;
+  --mode-text: #8f8f8f;
+  --ip-bg: #323232;
+  --ip-text: #e4e4e4;
+  --ring: #8f8f8f;
+}
+[data-palette='heist'] {
+  --bg: #0a0607;
+  --win: #120b0d;
+  --card: #201a1c;
+  --rail: #0e080a;
+  --line: #373132;
+  --faint: #585252;
+  --chip: #2c2526;
+  --hover: #2c2526;
+  --text: #faf7f2;
+  --sub: #999492;
+  --on-text: #120b0d;
+  --main: #e21836;
+  --on-main: #ffffff;
+  --run: #ee96a4;
+  --run-text: #ee96a4;
+  --working: #ee96a4;
+  --you: #ffc23d;
+  --you-text: #ffc23d;
+  --ask-bg: #382815;
+  --bad: #ff4a5e;
+  --ok: #4fbd86;
+  --eff-low: #ee96a4;
+  --eff-high: #ffc23d;
+  --glow-1: #ee96a4;
+  --glow-2: #e21836;
+  --glow-3: #ffc23d;
+  --glow-4: #4fbd86;
+  --ok-text: #4fbd86;
+  --bad-text: #ff4c60;
+  --bad-bg: #38151a;
+  --ok-bg: #1c2720;
+  --ok-line: #274937;
+  --hot: #ffc23d;
+  --mode-bg: #352125;
+  --mode-text: #ee96a4;
+  --ip-bg: #382815;
+  --ip-text: #ffc23d;
+  --ring: #ee96a4;
 }
 * {
   box-sizing: border-box;
@@ -959,6 +1366,77 @@ kbd {
   background: var(--card);
   color: var(--text);
   box-shadow: 0 1px 2px var(--shadow);
+}
+.themes {
+  /* A card redefines --ring; its focus is drawn outside it, on the window. */
+  --focus: var(--ring);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.th-card {
+  display: grid;
+  gap: 6px;
+  padding: 7px 7px 8px;
+  border: 2px solid var(--line);
+  border-radius: 11px;
+  background: var(--win);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.th-card:focus-visible {
+  outline-color: var(--focus);
+}
+.th-card:hover {
+  border-color: var(--faint);
+}
+.th-card[aria-pressed='true'] {
+  border-color: var(--ring);
+}
+.th-win {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.th-side,
+.th-sheet {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px 6px;
+  background: var(--rail);
+}
+.th-sheet {
+  background: var(--card);
+}
+.th-win i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--faint);
+}
+.th-side .you {
+  background: var(--you);
+}
+.th-side .run {
+  background: var(--run);
+}
+.th-side .ok {
+  background: var(--ok);
+}
+.th-sheet b {
+  justify-self: end;
+  width: 24px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--main);
 }
 .scard .seg button {
   font-size: 13px;
@@ -1952,8 +2430,8 @@ svg.ask-look {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--text);
-  color: var(--on-text);
+  background: var(--main);
+  color: var(--on-main);
   cursor: pointer;
 }
 .send:disabled {
@@ -2488,9 +2966,9 @@ svg.ask-look {
   border-color: var(--sub);
 }
 .btn.p {
-  background: var(--text);
-  color: var(--on-text);
-  border-color: var(--text);
+  background: var(--main);
+  color: var(--on-main);
+  border-color: var(--main);
 }
 .btn[aria-disabled='true'],
 .btn:disabled {
@@ -3132,10 +3610,10 @@ button.auto-last:hover {
   padding: 1px 10px;
 }
 .score-stale {
-  color: var(--chg-mod);
+  color: var(--you-text);
 }
 .mr-thread {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3152,7 +3630,7 @@ button.auto-last:hover {
   overflow-wrap: anywhere;
 }
 .mr-lens {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3175,7 +3653,7 @@ button.auto-last:hover {
   gap: 8px;
 }
 .mr-draft {
-  background: var(--ed-3);
+  background: var(--chip);
   border-radius: 8px;
   padding: 8px 10px;
 }
@@ -3187,7 +3665,7 @@ button.auto-last:hover {
 .mr-draft-place {
   margin-left: 8px;
   font-size: 12px;
-  color: var(--ed-12);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .mr-draft-actions {
@@ -3206,8 +3684,8 @@ button.auto-last:hover {
 .mr-code {
   margin: 0;
   padding: 4px 8px;
-  background: var(--ed-3);
-  color: var(--ed-12);
+  background: var(--chip);
+  color: var(--text);
   border-radius: 6px;
   font-size: 12px;
   white-space: pre-wrap;
@@ -3276,7 +3754,7 @@ button.auto-last:hover {
   font-weight: 600;
 }
 .mr-said .age {
-  color: var(--ed-5);
+  color: var(--sub);
   font-size: 12px;
 }
 .mr-said .linklike {
@@ -3291,7 +3769,7 @@ button.auto-last:hover {
 .mr-about {
   padding: 0 0 16px;
   margin: 0 0 16px;
-  border-bottom: 1px solid var(--ed-7);
+  border-bottom: 1px solid var(--line);
 }
 .mr-about .md {
   margin-top: 8px;
@@ -3306,14 +3784,14 @@ button.auto-last:hover {
   border-radius: 8px;
   padding: 4px 10px;
   background: none;
-  color: var(--ed-5);
+  color: var(--sub);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
 }
 .mr-only button[aria-pressed='true'] {
-  background: var(--ed-3);
-  color: var(--ed-2);
+  background: var(--chip);
+  color: var(--text);
   font-weight: 600;
 }
 .mr-fold {
@@ -3327,7 +3805,7 @@ button.auto-last:hover {
   overflow-wrap: anywhere;
 }
 .mr-fold small {
-  color: var(--ed-5);
+  color: var(--sub);
   font-weight: 400;
 }
 .mr-thread.folded {
@@ -3341,9 +3819,9 @@ button.auto-last:hover {
 .mr-box textarea {
   font: inherit;
   padding: 8px 10px;
-  background: var(--ed-6);
-  color: var(--ed-2);
-  border: 1px solid var(--ed-7);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--faint);
   border-radius: 8px;
   resize: vertical;
 }
@@ -3375,7 +3853,7 @@ button.auto-last:hover {
   color: var(--ok-text);
 }
 .mr-missing .wait .icon {
-  color: var(--ed-5);
+  color: var(--sub);
 }
 .mr-missing .bad .icon {
   color: var(--bad-text);
@@ -4177,13 +4655,13 @@ button.auto-last:hover {
   text-align: center;
 }
 .fst.A {
-  color: var(--chg-add);
+  color: var(--ok-text);
 }
 .fst.M {
-  color: var(--chg-mod);
+  color: var(--you-text);
 }
 .fst.D {
-  color: var(--chg-del);
+  color: var(--bad-text);
 }
 .fpath {
   overflow: hidden;
@@ -4200,10 +4678,10 @@ button.auto-last:hover {
   white-space: nowrap;
 }
 .fa {
-  color: var(--chg-add);
+  color: var(--ok-text);
 }
 .fd {
-  color: var(--chg-del);
+  color: var(--bad-text);
 }
 .fbar {
   display: flex;
@@ -4217,10 +4695,10 @@ button.auto-last:hover {
   height: 100%;
 }
 .fbar i.fa {
-  background: var(--chg-add);
+  background: var(--ok);
 }
 .fbar i.fd {
-  background: var(--chg-del);
+  background: var(--bad);
 }
 .doc-editor .outline button.on {
   background: var(--ed-6);
@@ -4774,7 +5252,8 @@ button.auto-last:hover {
   margin-top: 8px;
 }
 .alabel {
-  width: 56px;
+  min-width: 64px;
+  white-space: nowrap;
   font-size: 12.5px;
   color: var(--sub);
 }
@@ -5236,6 +5715,21 @@ button.fx-bt {
 }
 .bigcode:focus {
   outline: none;
+}
+.bigcode .fst.A {
+  color: var(--chg-add);
+}
+.bigcode .fst.M {
+  color: var(--chg-mod);
+}
+.bigcode .fst.D {
+  color: var(--chg-del);
+}
+.bigcode .fa {
+  color: var(--chg-add);
+}
+.bigcode .fd {
+  color: var(--chg-del);
 }
 .bigcode .doc-editor {
   grid-template-columns: 200px 1fr;
@@ -6428,19 +6922,11 @@ button.fx-bt {
 .mr-page .mr-thread .tag.your-turn {
   color: var(--you-text);
 }
-.mr-page .mr-code,
-.mr-page .mr-draft {
-  background: var(--chip);
-  color: var(--text);
-}
-.mr-page .mr-comment .age,
 .mr-page .mr-draft-place {
   color: var(--sub);
 }
-.mr-page .mr-thread textarea {
-  background: var(--card);
-  color: var(--text);
-  border-color: var(--faint);
+.mr-page .f-note {
+  margin: 0;
 }
 .mr-file-h {
   display: flex;
@@ -8557,8 +9043,8 @@ button.skct[aria-pressed='true'] {
   padding: 0;
   border: 0;
   border-radius: 5px;
-  background: var(--text);
-  color: var(--bg);
+  background: var(--main);
+  color: var(--on-main);
   font: inherit;
   line-height: 1;
   cursor: pointer;

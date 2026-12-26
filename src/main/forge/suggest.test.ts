@@ -30,8 +30,9 @@ describe('the ai writes a comment (M60)', () => {
     expect(args.slice(0, 9)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema'])
     expect(JSON.parse(args[9]!)).toEqual({ type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string', minLength: 1, maxLength: 2000 } } })
     expect(args).toHaveLength(11)
-    expect(args[10]).toContain('one discussion')
-    expect(args[10]).toContain('or in Spanish when there are none')
+    expect(args[10]).toBe(
+      'Your stdin holds one discussion of a merge request. Write the reply the person would post to its last comment. When stdin carries what the person wants to say, say that and nothing that contradicts it; otherwise answer what was asked, and never claim that something was changed, tested or checked. Short, friendly and concrete, as one colleague to another; no greeting, no signature. At most 2000 characters. Answer in the language of the comments, or in Spanish when there are none.'
+    )
     expect(opts).toMatchObject({ timeoutMs: 180_000, secret: true })
     // What people wrote goes in as data, never in the instruction.
     expect(opts!.input).toBe(
