@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { AddressAnswer, BranchProject, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -127,6 +127,8 @@ interface Options {
   scores?: Record<string, MrScoreState>
   /** What mr.threads answers per URL; missing means no threads. */
   threads?: Record<string, MrThreads>
+  /** What mr.branches answers (M83). */
+  branches?: BranchProject[]
   /** What mr.draftsOf answers per URL; missing means no review yet. The lens actions change it in place. */
   drafts?: Record<string, MrDrafts>
   /** What mr.review answers per URL (stored unless it is an error); missing means no findings. */
@@ -396,6 +398,10 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       commentLine: vi.fn<AtrilApi['mr']['commentLine']>(async () => ({ posted: true })),
       applyChange: vi.fn<AtrilApi['mr']['applyChange']>(async () => ({ done: true })),
       approve: vi.fn<AtrilApi['mr']['approve']>(async () => ({ done: true })),
+      branches: vi.fn<AtrilApi['mr']['branches']>(async () => o.branches ?? []),
+      branch: vi.fn<AtrilApi['mr']['branch']>(async () => null),
+      updateBranch: vi.fn<AtrilApi['mr']['updateBranch']>(async () => ({ error: 'x' })),
+      solveBranch: vi.fn<AtrilApi['mr']['solveBranch']>(async () => ({ error: 'x' })),
       fixLines: vi.fn<AtrilApi['mr']['fixLines']>(async () => ({ sent: 'feat/x' })),
       fixThread: vi.fn<AtrilApi['mr']['fixThread']>(async (url) => (o.ciAgents?.[url] ? { sent: o.ciAgents[url]! } : { error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })),
       review: vi.fn(async (url: string): Promise<MrDraftsResult> => {
