@@ -58,7 +58,7 @@ Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, 
   Proof: src/renderer/mention.test.tsx another work can be named
 - **W1614** When the window asks main for the files of a work, main shall answer the paths git follows and the new ones it does not ignore, each once, without those deleted from the disk nor those with a control character or a backquote in their path, at most 20,000; for a work that does not exist, or when git fails, none.
   Proof: src/main/named.test.ts the files of a work are what git knows
-- **W1615** The message box shall grow with its words from two lines to a third of the window's height, or to three in a low window, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
+- **W1615** The message box shall grow with its words from two lines to a third of the window's height, less in one under 840 px high but never under three lines, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
   Proof: src/renderer/look.test.ts the message box grows with its words
 
 ## Approach
@@ -101,6 +101,10 @@ None.
 ### Review findings of the contract
 
 One cold spec-reviewer, four findings, all settled above: the works' own cap (W1613), what ends the word (W1611, W1612), when the list opens (W1611), and the keys held with Enter (W1612).
+
+## Review findings of the work
+
+One cold work-reviewer, six findings, all fixed: the mark of the «@» before stayed, and Enter could write another file; a line break taken for the space; a mark past the end of a shorter list; the height said in the contract; an «@» of an answer kept; two clauses with no case. Its question about the list's scroll bar was a real one, and is fixed too.
 
 ## Checklist
 

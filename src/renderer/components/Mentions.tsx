@@ -23,12 +23,17 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
   /** Where the «@» typed is, while its list is open. */
   const [at, setAt] = useState<number | null>(null)
   const [word, setWord] = useState('')
-  const [marked, setMarked] = useState(0)
+  const [picked, setMarked] = useState(0)
   const [files, setFiles] = useState<Choice[]>([])
   const [works, setWorks] = useState<Choice[]>([])
   const shown = at === null || !takes ? [] : [...matching(files, word, FILES), ...matching(works, word, WORKS)]
+  // The list may come back shorter.
+  const marked = Math.min(picked, shown.length - 1)
 
   const ask = (): void => {
+    setMarked(0)
+    setFiles([])
+    setWorks([])
     void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => setFiles([]))
     void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => setWorks([]))
   }
@@ -46,13 +51,14 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
     const rest = text.slice(at! + 1 + word.length)
     flushSync(() => {
       setAt(null)
-      write(start + (/^\s/.test(rest) ? rest : ` ${rest}`))
+      write(start + (rest.startsWith(' ') ? rest : ` ${rest}`))
     })
     box.current!.setSelectionRange(start.length + 1, start.length + 1)
   }
 
   const list: ReactNode = shown.length > 0 && (
-    <ul className="mentions" id={id} role="listbox" aria-label={t('What can be named')}>
+    // A press takes no focus from the box, nor one on its scroll bar.
+    <ul className="mentions" id={id} role="listbox" aria-label={t('What can be named')} onMouseDown={(e) => e.preventDefault()}>
       {shown.map((c, i) => (
         <li
           key={c.writes}
@@ -61,11 +67,7 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
           aria-selected={i === marked}
           title={c.path}
           ref={i === marked ? (el) => void el?.scrollIntoView({ block: 'nearest' }) : undefined}
-          // Not on the click: the box would lose the focus, and the list with it.
-          onMouseDown={(e) => {
-            e.preventDefault()
-            choose(c)
-          }}
+          onMouseDown={() => choose(c)}
         >
           <b>{c.name}</b>
           <span>{c.of ?? c.path.slice(0, -c.name.length)}</span>
@@ -90,7 +92,7 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
     onTyped(e: ChangeEvent<HTMLTextAreaElement>): void {
       const { value, selectionStart: caret } = e.target
       const { data, inputType } = e.nativeEvent as InputEvent
-      const typed = inputType === 'insertText' && data === '@' && /(^|\s)@$/.test(value.slice(0, caret))
+      const typed = takes && inputType === 'insertText' && data === '@' && /(^|\s)@$/.test(value.slice(0, caret))
       if (typed) ask()
       follow(value, caret, typed ? caret - 1 : at)
     },
