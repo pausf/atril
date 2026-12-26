@@ -134,6 +134,9 @@ One cold work-reviewer: every proof passed; six findings, all fixed, each with i
 
 ## Checklist
 
-- [ ] point at lines and write there · Closes: W1503
-- [ ] send one, by words or ready made · waits on box 1 · Closes: W1601
-- [ ] keep several and send them together · waits on box 2 · Closes: W1602, W1603
+- [x] point at lines and write there · Closes: W1503
+  Evidence: whole unit project 1087 passed on main, then 56 of the code and chat tests with the last cases; driven in the real app at two widths and both themes, reading back what reached the agent's terminal · Mutation: Chat.tsx 100.0% (37/37), AskBox.tsx 100.0% (154/154), Code.tsx 99.2% (253/255), asks.ts 98.6% (140/142), FlowPanel.tsx 100.0% (7/7), Workspace.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] send one, by words or ready made · waits on box 1 · Closes: W1601
+  Evidence: whole unit project 1087 passed on main, then 56 of the code and chat tests with the last cases; driven in the real app at two widths and both themes, reading back what reached the agent's terminal · Mutation: Chat.tsx 100.0% (37/37), AskBox.tsx 100.0% (154/154), Code.tsx 99.2% (253/255), asks.ts 98.6% (140/142), FlowPanel.tsx 100.0% (7/7), Workspace.tsx 100.0% (3/3); survivors justified in the allowlist
+- [x] keep several and send them together · waits on box 2 · Closes: W1602, W1603
+  Evidence: whole unit project 1087 passed on main, then 56 of the code and chat tests with the last cases; driven in the real app at two widths and both themes, reading back what reached the agent's terminal · Mutation: Chat.tsx 100.0% (37/37), AskBox.tsx 100.0% (154/154), Code.tsx 99.2% (253/255), asks.ts 98.6% (140/142), FlowPanel.tsx 100.0% (7/7), Workspace.tsx 100.0% (3/3); survivors justified in the allowlist
