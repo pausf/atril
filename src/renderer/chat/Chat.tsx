@@ -314,7 +314,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
 
   // W1513: the run goes where it happened: after the last message said before its time.
   const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
-  const [live, onHeld] = useLive(id, qa !== undefined && qa.shown !== false)
+  const live = useLive(id, qa !== undefined && qa.shown !== false)
   const tested = qa && report && report.entries.length > 0 ? report : null
   /** After the last message said by then; null while that is further up, in a page not asked for. */
   const placeOf = (ms: number): number | null => {
@@ -424,7 +424,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
               <BoxTakes value={takes}>{rows}</BoxTakes>
-              {live && <LiveCard key={id} id={id} live={live} onHeld={onHeld} />}
+              {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />

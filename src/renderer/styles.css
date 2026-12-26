@@ -9185,14 +9185,39 @@ button.skct[aria-pressed='true'] {
   border-radius: 50%;
   background: var(--bad);
 }
-.live > img {
+.live-panel {
+  display: grid;
+}
+.live-all {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 12px;
+}
+.live-all figure {
+  display: grid;
+  flex: 0 1 auto;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.live-all figcaption {
+  color: var(--sub);
+  font-size: 12px;
+  text-align: center;
+}
+.live-all .live-wait {
+  padding: 40px 12px;
+}
+.live img {
   justify-self: center;
   max-width: 100%;
   max-height: clamp(300px, 100vh - 500px, 640px);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.live > img.hand {
+.live img.hand {
   cursor: pointer;
 }
 .live-wait {

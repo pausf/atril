@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { QaLive, QaResult, QaTouch } from '../preload/api'
+import type { QaLive, QaPlatform, QaResult, QaTouch } from '../preload/api'
 import { t } from './lang'
 import { qaPane, readRunning, which, type QaRunning } from './qa'
 import { emptyProfile, profileDir } from './qa-profile'
@@ -103,8 +103,9 @@ interface Deps {
 
 export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
   const opts = { timeoutMs: limitMs }
-  const taking = new Map<string, Promise<QaLive | null>>()
-  /** The phone's own size, that its last picture told: turned, it is another. */
+  const taking = new Map<string, Promise<string | undefined>>()
+  const keyOf = (id: string, platform: QaPlatform): string => `${id}/${platform}`
+  /** Each screen's own size, that its last picture told: turned, it is another. */
   const sizes = new Map<string, { w: number; h: number }>()
   let adb: string | null = null
 
@@ -151,34 +152,40 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
   }
 
   /** The pane and what runs in it; null when nothing of this work can be looked at. */
-  async function running(id: string): Promise<{ pane: string; r: QaRunning } | null> {
+  async function running(id: string): Promise<{ pane: string; all: QaRunning[] } | null> {
     // The id names files under qa/: only a recorded work's gets that far.
     if (!(await readRecords()).some((w) => w.id === id)) return null
-    const [pane, [r]] = await Promise.all([qaPane(id, run), readRunning(id)])
+    const [pane, places] = await Promise.all([qaPane(id, run), readRunning(id)])
     // tmux starts its ids again with a new server: a hold goes with its pane.
     if (holds.get(id) !== pane) holds.delete(id)
     // Nor does what the person signed into outlive its QA.
     if (!pane) await emptyProfile(id)
-    return pane && r && r.platform !== 'safari' ? { pane, r } : null
+    const all = places.filter((r) => r.platform !== 'safari')
+    return pane && all.length > 0 ? { pane, all } : null
   }
 
-  async function look(id: string): Promise<QaLive | null> {
-    const on = await running(id)
-    if (!on) return null
-    const { pane, r } = on
-    let src: string | undefined
+  async function look(id: string, r: QaRunning): Promise<string | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       // Each step has its limit, and so has the whole.
       const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('late')), limitMs))) // i18n-ignore
       const small = shrink(await Promise.race([picture(id, r), late]))
-      sizes.set(id, { w: small.w, h: small.h })
-      src = `data:image/jpeg;base64,${small.jpeg.toString('base64')}`
+      sizes.set(keyOf(id, r.platform), { w: small.w, h: small.h })
+      return `data:image/jpeg;base64,${small.jpeg.toString('base64')}`
     } catch {
       // Still starting, or not surely this work's: there is no picture, and the QA goes on.
+      return undefined
+    } finally {
+      clearTimeout(timer)
     }
-    clearTimeout(timer)
-    return { platform: r.platform, run: pane, held: holds.get(id) === pane, ...(r.device && { device: r.device.name }), ...(src && { src }) }
+  }
+
+  /** Two questions at once share the picture. */
+  function shot(id: string, r: QaRunning): Promise<string | undefined> {
+    const key = keyOf(id, r.platform)
+    const now = taking.get(key) ?? look(id, r).finally(() => taking.delete(key))
+    taking.set(key, now)
+    return now
   }
 
   async function touchPhone(id: string, avd: string, act: QaTouch): Promise<void> {
@@ -188,7 +195,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     if ('write' in act) return void (await input(`text '${act.write.replaceAll("'", "'\\''").replaceAll(' ', '%s')}'`, true))
     if ('enter' in act) return void (await input('keyevent 66'))
     // Where nobody has seen the screen there is nothing to press on.
-    const { w, h } = sizes.get(id)!
+    const { w, h } = sizes.get(keyOf(id, 'android'))!
     const px = (part: number, of: number): number => Math.min(Math.round(part * of), of - 1)
     if ('press' in act) return void (await input(`tap ${px(act.press[0], w)} ${px(act.press[1], h)}`))
     const [from, to] = act.scroll === 'down' ? [0.7, 0.3] : [0.3, 0.7]
@@ -198,10 +205,17 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
   const gone = (): QaResult => ({ error: t('There is no QA running in this work') })
 
   return {
-    live(id: string): Promise<QaLive | null> {
-      const now = taking.get(id) ?? look(id).finally(() => taking.delete(id))
-      taking.set(id, now)
-      return now
+    /** W1633: `only` is the one platform to look at; all of them without it. */
+    async live(id: string, only?: unknown): Promise<QaLive | null> {
+      const on = await running(id)
+      if (!on) return null
+      const screens = await Promise.all(
+        on.all.map(async (r) => {
+          const src = only === undefined || only === r.platform ? await shot(id, r) : undefined
+          return { platform: r.platform, ...(r.device && { device: r.device.name }), ...(src && { src }) }
+        })
+      )
+      return { run: on.pane, held: holds.get(id) === on.pane, screens }
     },
     async take(id: string): Promise<QaResult> {
       const on = await running(id)
@@ -221,17 +235,18 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
       holds.delete(id)
       return { ok: true }
     },
-    async touch(id: string, what: unknown): Promise<QaResult> {
+    async touch(id: string, platform: unknown, what: unknown): Promise<QaResult> {
       const act = touchOf(what)
       const on = await running(id)
       if (!on) return gone()
       const cannot = { error: t('That could not be done on the screen') }
-      if (!act || on.r.platform === 'ios') return cannot
+      const r = on.all.find((x) => x.platform === platform)
+      if (!act || !r || r.platform === 'ios') return cannot
       if (holds.get(id) !== on.pane) return { error: t('Take the screen first') }
-      if (on.r.platform === 'android' && 'write' in act && (/[^\x20-\x7e]/.test(act.write) || act.write.includes('%s'))) return { error: t('Android cannot write that from here: write it on the emulator') }
+      if (r.platform === 'android' && 'write' in act && (/[^\x20-\x7e]/.test(act.write) || act.write.includes('%s'))) return { error: t('Android cannot write that from here: write it on the emulator') }
       try {
-        if (on.r.platform === 'chrome') await onPage(id, limitMs, (send) => touchPage(send, act))
-        else await touchPhone(id, on.r.device!.id, act)
+        if (r.platform === 'chrome') await onPage(id, limitMs, (send) => touchPage(send, act))
+        else await touchPhone(id, r.device!.id, act)
         return { ok: true }
       } catch {
         // W1628: nothing of what was written is said.
@@ -240,7 +255,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     },
     /** W1626: Apple gives no way to press from outside. */
     async simulator(id: string): Promise<QaResult> {
-      if ((await running(id))?.r.platform !== 'ios') return gone()
+      if (!(await running(id))?.all.some((r) => r.platform === 'ios')) return gone()
       return (await run('open', ['-a', 'Simulator'])).code === 0 ? { ok: true } : { error: t('The Simulator could not be opened') }
     }
   }
