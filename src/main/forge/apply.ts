@@ -45,7 +45,7 @@ async function onGithub(ref: string, w: MrChangeRef, call: Call): Promise<void> 
   const repo = pull.head.repo?.full_name
   if (!repo || !branch) throw stale()
   const note = (id: string): Promise<GhNote> =>
-    call<GhNote>(`${ref.replace(/\/\d+$/, '')}/comments/${id}`).catch((err: unknown) => {
+    call<GhNote>(`${ref.slice(0, ref.lastIndexOf('/'))}/comments/${id}`).catch((err: unknown) => {
       throw err instanceof Refused && err.refusal.detail === 'HTTP 404' ? stale() : err
     })
   // The thread's first comment says where; the one with the change may be an answer to it.
@@ -96,9 +96,10 @@ interface GlNote {
 
 /** GitLab reads the comment its own way: what it would put in, and over how many lines, is what the person saw. */
 function agrees(s: NonNullable<GlNote['suggestions']>[number], { lines, above = 0, below = 0 }: Change): boolean {
-  const text = s.to_content?.replace(/\r/g, '').replace(/\n$/, '')
+  const text = s.to_content?.replace(/\r/g, '')
+  const said = lines.join('\n')
   // Above the top of the file it stops at the first line.
-  return text === lines.join('\n').replace(/\n$/, '') && (s.from_line === 1 || s.to_line! - s.from_line! === above + below)
+  return (text === said || text === `${said}\n`) && (s.from_line === 1 || s.to_line! - s.from_line! === above + below)
 }
 
 async function onGitlab(ref: string, w: MrChangeRef, call: Call): Promise<void> {

@@ -54,7 +54,7 @@ export function createAct({ store, fetchImpl = fetch, list: listOf, target }: Ac
     if (busy.has(url)) return { error: t('Something is already being done in this MR'), fix: 'retry' }
     busy.add(url)
     try {
-      const secret = await store.readSecret(e.forge).catch(() => null)
+      const secret = await store.readSecret(e.forge).catch(() => undefined)
       if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' }
       const name = FORGE_NAME[e.forge]
       try {

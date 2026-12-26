@@ -64,6 +64,8 @@ it('lines are replaced and nothing else', () => {
   expect([of('1\r\n2\r\n', 2, 2, 'a', 'b'), of('1\r\n2', 2, 2, 'a', 'b'), of('1\r\n2\r\n3', 1, 1, 'a'), of('1\n2\r\n', 1, 1, 'a'), of('1', 1, 1, 'a', 'b'), of('1\r\n2\n3', 2, 3, 'a', 'b')]).toEqual(['1\r\na\r\nb\r\n', '1\r\na\r\nb', 'a\r\n2\r\n3', 'a\n2\r\n', 'a\nb', '1\r\na\nb'])
   // Nothing left of the last line, and a mark at the start that nobody sees.
   expect([of('1\r\n2\r\n3', 3, 3), of('1\n2', 2, 2), of('1', 1, 1), of('\uFEFF1\n2\n', 1, 1, 'a'), of('\uFEFF1\n2\n', 2, 2, 'a')]).toEqual(['1\r\n2', '1', '', '\uFEFFa\n2\n', '\uFEFF1\na\n'])
+  // An odd line end somewhere else, or in what comes, is nobody's business.
+  expect([of('1\n2\r', 1, 1, 'a'), of('1\n2\r', 1, 1), of('1\n2', 2, 2, 'a\r')]).toEqual(['a\n2\r', '2\r', '1\na\r'])
   expect([of('1\n2\n', 0, 1, 'a'), of('1\n2\n', 2, 1, 'a'), of('1\n2\n', 2, 3, 'a'), of('', 1, 1, 'a'), of('1\n2', 1, 3, 'a')]).toEqual([null, null, null, null, null])
 })
 
@@ -83,6 +85,8 @@ it('a proposed change is applied once', async () => {
   const second = await run(GH_URL, hub({ [`${NOTES}/2`]: answer }), { comment: '2', nth: 1, change: { lines: [], above: 1, below: 1 } })
   expect(content(second.writes)).toBe('1\r\n')
   expect(second.writes[1]).toEqual([`POST ${GIT}/commits`, { message: 'Apply suggestion from leo', tree: 't9', parents: ['abc'] }])
+  const plain = await run(GH_URL, hub({ [`GET ${GIT}/trees/t1`]: { tree: [{ path: 'a.sh', sha: 'b1', mode: '100644', type: 'blob' }] } }))
+  expect(plain.writes[0]![1]).toMatchObject({ tree: [{ mode: '100644' }] })
   expect((await run(GH_URL, hub({ [`${NOTES}/1`]: { ...root, user: null } }))).writes[1]![1]).toMatchObject({ message: 'Apply suggestion from' })
 
   // GitLab does it, by the id of that change.
@@ -92,6 +96,8 @@ it('a proposed change is applied once', async () => {
   // Its last line may end in nothing or as Windows does, and take its neighbours or the top of the file.
   for (const [body, change, s] of [
     [fence('a\nb\n'), { lines: ['a', 'b'] }, says(30, 'a\r\nb')],
+    [fence('a\n\n'), { lines: ['a', ''] }, says(30, 'a\n\n')],
+    [fence('\n'), { lines: [''] }, says(30, '\n')],
     [fence('', 'suggestion:-1+2'), { lines: [], above: 1, below: 2 }, says(30, '', { from_line: 2, to_line: 5 })],
     [fence('a\n', 'suggestion:-4+0'), { lines: ['a'], above: 4, below: 0 }, says(30, 'a\n', { from_line: 1 })]
   ] as Array<[string, Change, object]>) expect((await run(GL_URL, lab({ [TALK]: { notes: [note({ body, suggestions: [s] })] }, 'PUT /suggestions/30/apply': {} }), { change })).r, body).toEqual({ done: true })
@@ -111,6 +117,7 @@ it('a change that no longer fits is not applied', async () => {
   }
   await none(GH_URL, hub(), MOVED, { head: 'old' })
   await none(GL_URL, lab(), MOVED, { head: 'old' })
+  await none(GH_URL, hub({ [PULL]: {} }), MOVED)
   for (const p of [{ repo: null }, { ref: undefined }]) await none(GH_URL, hub({ [PULL]: { head: { sha: 'abc', ref: 'x', repo: { full_name: 'eva/api' }, ...p } } }), STALE)
   for (const p of [{ pull_request_url: 'https://api.github.com/repos/acme/api/pulls/17' }, { pull_request_url: undefined }, { path: undefined }, { line: null }, { side: 'LEFT' }, { start_side: 'LEFT' }, { body: 'nada' }, { body: undefined }, { line: 9 }, { body: fence('2\n3\n') }]) await none(GH_URL, hub({ [`${NOTES}/1`]: { ...root, ...p } }), STALE)
   await none(GH_URL, hub(), STALE, { nth: 1 })
@@ -121,7 +128,7 @@ it('a change that no longer fits is not applied', async () => {
   const twice = { lines: ['3', '4 ñ'] }
   await none(GH_URL, hub({ [`${NOTES}/1`]: { ...root, start_line: null, body: fence('3\n4 ñ\n') } }), STALE, { change: twice })
   // GitLab would put in another text, take other lines, or does not say.
-  for (const s of [says(30, 'B\n'), says(30, 'a\n', { to_line: 9 }), says(30, undefined)]) await none(GL_URL, lab({ [TALK]: { notes: [note({ suggestions: [s, says(31, 'b\n')] })] } }), STALE)
+  for (const s of [says(30, 'B\n'), says(30, 'a\n\n'), says(30, 'a\n', { to_line: 9 }), says(30, undefined)]) await none(GL_URL, lab({ [TALK]: { notes: [note({ suggestions: [s, says(31, 'b\n')] })] } }), STALE)
   await none(GH_URL, hub({ [`${NOTES}/1`]: 404 }), STALE)
   await none(GH_URL, hub({ [`${NOTES}/2`]: { id: 2, in_reply_to_id: 5, body: fence('x\n') } }), STALE, { comment: '2', change: { lines: ['x'] } })
   await none(GH_URL, hub({ [`GET ${GIT}/trees/t1`]: { tree: [] } }), STALE)
@@ -141,6 +148,7 @@ it('a change that no longer fits is not applied', async () => {
   // Gone back before the last step, which GitHub would take: the branch is not touched.
   const back = await run(GH_URL, hub({ [HEAD]: tip('old') }))
   expect([back.r, back.writes.some(([w]) => w === REF)]).toEqual([MOVED, false])
+  expect((await run(GH_URL, hub({ [HEAD]: {} }))).r).toEqual(MOVED)
   const no = (name: string) => ({ error: `${name} no ha dejado aplicar el cambio.`, fix: 'forge' })
   for (const status of [401, 403, 404, 405, 422]) {
     expect((await run(GH_URL, hub({ [REF]: status }))).r).toEqual(no('GitHub'))

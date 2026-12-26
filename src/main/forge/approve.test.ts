@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { setLang } from '../lang'
 import { cleanTmp, tmp } from '../test-helpers'
-import { type Answers, forges, GH_URL, GL_URL } from './act-helpers'
+import { type Answers, forges, GH_URL, GL, GL_URL } from './act-helpers'
 import { createApprove } from './approve'
 
 const GH = 'GET /repos/acme/api/pulls/7'
@@ -28,7 +28,7 @@ it('an mr is approved once at the head seen', async () => {
     expect(await createApprove(f.deps)(url, 'abc', true)).toEqual({ done: true })
     expect(f.writes()).toEqual([[what, body]])
     // The token goes in a header and never to another host; a read carries no body.
-    expect(f.calls.map((c) => [c.init.redirect, c.init.signal instanceof AbortSignal, JSON.stringify(c.init.headers).includes('tok'), 'Content-Type' in c.init.headers!])).toEqual([['error', true, true, false], ['error', true, true, true]])
+    expect(f.calls.map((c) => [c.init.redirect, c.init.signal instanceof AbortSignal, JSON.stringify(c.init.headers).includes('tok'), (c.init.headers as Record<string, string>)['Content-Type']])).toEqual([['error', true, true, undefined], ['error', true, true, 'application/json']])
 
     // Another head: nothing is written.
     const old = await forges('review', good)
@@ -43,6 +43,14 @@ it('an mr is approved once at the head seen', async () => {
     expect(await createApprove((await forges('review', { ...good, [url === GH_URL ? GH : GLAB]: 401 })).deps)(url, 'abc', true)).toEqual({ error: `${name} ha rechazado tu token.`, detail: 'HTTP 401', fix: 'settings' })
     expect(await createApprove((await forges('review', { ...good, [what]: new TypeError('x', { cause: { code: 'ENOTFOUND' } }) })).deps)(url, 'abc', true)).toMatchObject({ detail: 'ENOTFOUND' })
   }
+
+  expect(await createApprove((await forges('review', { ...good, [GH]: {} })).deps)(GH_URL, 'abc', true)).toMatchObject({ error: 'La MR ha cambiado desde que la abriste: actualiza y vuelve a mirarla.' })
+  // Where the token is from; saved without a site, GitLab's own.
+  const own = await forges('review', good)
+  await createApprove(own.deps)(GL_URL, 'abc', true)
+  await own.deps.store.saveSecret('gitlab', { token: 'tok' })
+  await createApprove(own.deps)(GL_URL, 'abc', true)
+  expect(own.calls.map((c) => c.origin)).toEqual([GL, GL, 'https://gitlab.com', 'https://gitlab.com'])
 
   // Not confirmed, not in that list, not listed, no token.
   const gone = { error: 'Esta MR ya no está en la lista: actualiza', fix: 'retry' }

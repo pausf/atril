@@ -253,7 +253,7 @@ const api: AtrilApi = {
     profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
     instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
     instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
-    open: () => ipcRenderer.invoke('atril:bots:open'),
+    open: (download) => ipcRenderer.invoke('atril:bots:open', download),
     onChange: (cb) => {
       const h = (): void => cb()
       ipcRenderer.on('atril:bots:changed', h)
