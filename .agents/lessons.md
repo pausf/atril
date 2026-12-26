@@ -2448,3 +2448,18 @@ Check: src/main/qa-before.test.ts «no pair is of two devices nor of two criteri
 Class: nit · sometimes · sticks
 A picture given a width and a height of another is drawn out of shape: `object-fit` goes with every fixed box.
 Check: none — why: it is only seen, in the real app
+
+## 2026-12-26 · chat-links · 6→7
+Class: should-fix · rare · sticks
+Two addresses of one thing may be written differently: they are compared as their owner compares them, and what is used from then on is the one the lists know.
+Check: src/main/links.test.ts «each address says what it is without asking anybody»
+
+## 2026-12-26 · chat-links · 6→7
+Class: nit · sometimes · self-heals
+What is drawn from two lists is asked again when either is read, not only the one that was in mind.
+Check: src/renderer/chat/links.test.tsx «a message shows what its links are»
+
+## 2026-12-26 · chat-links · 6→7
+Class: nit · rare · sticks
+A component tried only with a hand-made context says nothing of who gives it: one case goes through the App.
+Check: src/renderer/chat/links.test.tsx «a message shows what its links are»

@@ -174,6 +174,7 @@ const api: AtrilApi = {
     give: (id, bytes) => ipcRenderer.invoke('atril:chat:give', id, bytes),
     pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
+    links: (urls) => ipcRenderer.invoke('atril:chat:links', urls),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
     onNews: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, news: ChatNews): void => cb(id, news)

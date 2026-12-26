@@ -815,6 +815,7 @@ export const ES: Record<string, string> = {
   'Your turn@@mr': 'Te toca a ti',
   'Waiting for others': 'Esperando a otros',
   'Ready to merge': 'Listas para fusionar',
+  'Ready to merge@@one': 'Lista para fusionar',
   'Nothing here.': 'Nada por aquí.',
   'Only high and critical': 'Solo altas y críticas',
   '{n} more, less critical': '{n} más, menos críticas',

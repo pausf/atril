@@ -1748,6 +1748,19 @@ export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
 
 /** W1606: a picture kept for an agent, or why it was not. */
 export type Given = { path: string } | { refused: 'gone' | 'kind' | 'big' | 'disk' }
+/** W1641: what a link of the conversation is, by its address and what Atril has already read. */
+export interface LinkCard {
+  url: string
+  kind: 'mr' | 'task' | 'figma'
+  ref: string
+  title?: string
+  /** In the person's language, or as Jira says it. */
+  state?: string
+  tone?: 'bad' | 'ok'
+  /** An MR of the lists: it opens in its screen. */
+  here?: true
+}
+
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
@@ -1763,6 +1776,8 @@ export interface ChatApi {
   give(workspaceId: string, bytes: Uint8Array): Promise<Given>
   /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */
   pathOf(file: File): string
+  /** W1641: up to six, and nothing is asked of anybody. */
+  links(urls: string[]): Promise<LinkCard[]>
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
