@@ -17,7 +17,8 @@ export interface Draft {
   text: string
   files: Item[]
   busy: boolean
-  problem: { error: string; fix?: 'reopen' } | null
+  /** `answer`: it was one to a question, and means nothing for the next. */
+  problem: { error: string; fix?: 'reopen'; answer: boolean } | null
   /** What was not taken, and why. */
   note: string
 }

@@ -2182,3 +2182,23 @@ Check: src/renderer/code/asks.test.tsx «several requests go together»
 Class: should-fix · sometimes · sticks
 A text format read with only the shape Atril writes: people write the same format with its other shapes (a fence with its language, an empty one).
 Check: src/renderer/code/asks.test.tsx «a request goes to the agent with its lines»
+
+## 2026-12-26 · chat-files · 6→7
+Class: blocks · always · sticks
+A test that changes the environment deleted the value instead of putting back the one it found, and the next test in its file needed it.
+Check: src/main/agent.test.ts «claude keeps the person's own skills»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · sometimes · sticks
+What was in the box became kept by work, and with it a reason that until then went by itself when the box was made again. On moving a state to live longer, each thing in it needs its own end written down.
+Check: src/renderer/given.test.tsx «why it did not go is kept for a message, and not for an answer»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · rare · sticks
+What was sent was looked for by the object, and the object is replaced when its picture arrives: things in a store are looked for by their id.
+Check: src/renderer/given.test.tsx «the message says where its files are»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · always · sticks
+An amended criterion kept the proof of the old one, which knew nothing of the new clauses.
+Check: src/renderer/look.test.ts «the message box holds its tools and a round send button»

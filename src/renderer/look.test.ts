@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement } from 'react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -87,6 +87,18 @@ describe('the new look', () => {
     await waitFor(() => expect(within(box).getByRole('button', { name: /^Compactar/ })).toBeTruthy())
     expect((send as HTMLButtonElement).disabled).toBe(true)
     await user.type(text, 'hola')
+    expect((send as HTMLButtonElement).disabled).toBe(false)
+    // While it goes; then with a file and no words, and not while its picture is being kept.
+    const { chat, status } = window.atril
+    let done!: () => void
+    vi.mocked(status.compose).mockReturnValueOnce(new Promise((r) => (done = () => r({ ok: true }))))
+    await user.click(send)
+    expect((send as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => done())
+    vi.mocked(chat.give).mockReturnValueOnce(new Promise((r) => (done = () => r({ path: '/a.png' }))))
+    await user.upload(box.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'a.png', { type: 'image/png' }))
+    expect((send as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => done())
     expect((send as HTMLButtonElement).disabled).toBe(false)
     expect(css).toMatch(/\.send \{[^}]*border-radius: 50%/)
     expect(css).toMatch(/\.composer-row:focus-within \{/)

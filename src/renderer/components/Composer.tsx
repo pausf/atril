@@ -17,10 +17,8 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
   const set = (to: Partial<Draft>): void => setDraft(workspaceId, to)
 
   // A failed answer belongs to its question: nothing offers to send it as the next one's.
-  const asked = useRef(asks)
   useEffect(() => {
-    if (asked.current !== asks) setDraft(workspaceId, { problem: null })
-    asked.current = asks
+    if (draftOf(workspaceId).problem?.answer) setDraft(workspaceId, { problem: null })
   }, [workspaceId, asks])
   // W1567: only an option will do; the box takes nothing.
   const pick = asks === 'pick'
@@ -40,11 +38,11 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
         if ('ok' in r) {
           const now = draftOf(workspaceId)
           // What was typed or added meanwhile stays.
-          set({ busy: false, problem: null, text: now.text.startsWith(text) ? now.text.slice(text.length).trimStart() : now.text, files: now.files.filter((f) => !going.includes(f)) })
+          set({ busy: false, problem: null, note: now.note === note ? '' : now.note, text: now.text.startsWith(text) ? now.text.slice(text.length).trimStart() : now.text, files: now.files.filter((f) => !going.some((g) => g.id === f.id)) })
           tellAnswered(workspaceId)
         } else {
           undo?.()
-          set({ busy: false, problem: r })
+          set({ busy: false, problem: { ...r, answer: question !== null } })
         }
       })
   }
@@ -93,7 +91,7 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
         </div>
       </div>
       {note && <p className="given-note" role="status">{note}</p>}
-      {problem && <ReplyProblem key={problem.error} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => set({ problem: null })} />}
+      {problem && problem.answer === (question !== null) && <ReplyProblem key={problem.error} workspaceId={workspaceId} what={problem.error} gone={problem.fix === 'reopen'} cant={t('Your message is still in the box.')} onRetry={send} onReopened={() => set({ problem: null })} />}
     </form>
   )
 }

@@ -165,6 +165,23 @@ it('the message says where its files are', async () => {
   await drop(file('luego'))
   await act(async () => answer({ ok: true }))
   expect([words().value, items(), screen.queryByText('Ese agente ya no está')]).toEqual(['', ['luego'], null])
+  // Its picture was not drawn yet when it left: it goes all the same, and so does what was said of others.
+  await user.click(screen.getByRole('button', { name: 'Quitar luego' }))
+  let draw!: () => void
+  const Reader = window.FileReader
+  vi.stubGlobal('FileReader', class { result = 'data:,x'; onload = (): void => undefined; readAsDataURL(): void { draw = () => this.onload() } })
+  chat.pathOf.mockReturnValueOnce('').mockReturnValueOnce('')
+  await drop(file('tarde.png', 'image/png'), file('nada'))
+  chat.pathOf.mockReset()
+  chat.pathOf.mockImplementation((f) => `/disk/${f.name}`)
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(send())
+  await act(async () => draw())
+  expect(screen.getByText('No he podido coger: nada')).toBeTruthy()
+  await act(async () => answer({ ok: true }))
+  expect([items(), screen.queryByText('No he podido coger: nada')]).toEqual([[], null])
+  vi.stubGlobal('FileReader', Reader)
+  await drop(file('luego'))
   // With no words.
   expect(send().disabled).toBe(false)
   await user.click(send())
@@ -222,6 +239,35 @@ it('what is half written waits for its work', async () => {
   await act(async () => answer({ ok: true }))
   await go(user, 1)
   expect([words().value, items()]).toEqual(['', []])
+})
+
+it('why it did not go is kept for a message, and not for an answer', async () => {
+  const gone = { error: 'Ese agente ya no está', fix: 'reopen' } as const
+  const why = (): boolean => screen.queryByText('Ese agente ya no está') !== null
+  // Over a permission: a message, whose box is made again before its card says what it waits for.
+  const over: AgentWait = { kind: 'permission', questions: [], next: 0, idle: false, permission: { tool: 'Bash', summary: 'ls' } }
+  const { user, compose } = await boot({ wait: over })
+  await waitFor(() => expect(words().placeholder).toContain('en su lugar'))
+  compose.mockResolvedValueOnce(gone)
+  await user.type(words(), 'no{Meta>}{Enter}{/Meta}')
+  await waitFor(() => expect(why()).toBe(true))
+  await go(user, 2)
+  expect(why()).toBe(false)
+  await go(user, 1)
+  await waitFor(() => expect(words().placeholder).toContain('en su lugar'))
+  expect([why(), words().value]).toEqual([true, 'no'])
+  cleanup()
+
+  // An answer: its question may be over by the time they come back.
+  const ask: AgentWait = { kind: 'question', questions: [{ question: '¿Color?', header: 'Color', multiSelect: false, options: [{ label: 'Rojo', description: '' }] }], next: 0, idle: false }
+  const again = await boot({ wait: ask })
+  await waitFor(() => expect(words().placeholder).toContain('escribe tu respuesta'))
+  vi.spyOn(window.atril.status, 'answer').mockResolvedValueOnce(gone)
+  await again.user.type(words(), 'azul{Meta>}{Enter}{/Meta}')
+  await waitFor(() => expect(why()).toBe(true))
+  await go(again.user, 2)
+  await go(again.user, 1)
+  expect([why(), words().value]).toEqual([false, 'azul'])
 })
 
 it('a message shows its files and not their paths', async () => {

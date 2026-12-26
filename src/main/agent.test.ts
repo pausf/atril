@@ -44,12 +44,13 @@ describe('agentArgv', () => {
     const command = hooksSettings().hooks['Stop']?.[0]?.hooks[0]?.command ?? ''
     expect(command).toBe(`ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${join(resourcesDir(), 'claude-hook.mjs')}" Stop`)
     // W1607: and may read the pictures given to it, from a folder that is there.
+    const before = process.env['ATRIL_HOME']
     process.env['ATRIL_HOME'] = tmp()
     await writeHooksFile()
     const { permissions } = JSON.parse(readFileSync(join(process.env['ATRIL_HOME'], 'hooks.json'), 'utf8')) as ReturnType<typeof hooksSettings>
     expect(permissions.additionalDirectories).toEqual([join(process.env['ATRIL_HOME'], 'given')])
     expect(statSync(permissions.additionalDirectories[0]!).isDirectory()).toBe(true)
-    delete process.env['ATRIL_HOME']
+    process.env['ATRIL_HOME'] = before
   })
 
   it("claude keeps the person's own skills", () => {
