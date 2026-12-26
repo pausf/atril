@@ -826,6 +826,11 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 - Several things seen in one reading go in one message.
 - Nothing written is lost by looking at another file.
 
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- Dropping three files and a screenshot on the conversation, or pasting a screenshot, puts them over the message box, each with its name or its picture and a way to take it out. The message sent names where they are, and the agent opens them.
+- What is half written in a work is there on coming back from another.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1752,6 +1757,12 @@ In: the panel's Code (W1496), its three widths and the twelve themes; mouse and 
 
 Out: a removed line (the agent's file no longer has it); the MR's code, which has its own (M75–M77); a request on a whole file; keeping them after Atril closes; showing in the chat which lines a message was about other than by its text.
 
+### Files in the conversation (chat-files, 26 dic 2026)
+
+In: the message box of a work's conversation; files, folders, and PNG, JPEG, GIF and WebP pictures.
+
+Out: `@` to name a file, a task or another work; links that become cards; files in the answer to a question (its road is one line of 2,000 characters); the bots' conversations; keeping drafts across restarts.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2469,6 +2480,12 @@ its ceiling of lines.
 - The words and the code reach the agent through `status.compose` (W204), which pastes and strips control characters; no new door in main.
 - One press sends once: what is on its way cannot be sent again.
 - No new colour token.
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- What is sent goes through `status.compose`, unchanged.
+- The window never writes files: main saves the pictures, and trusts neither the name, the size nor the type it is told.
+- `src/main/index.ts` is at its limit of lines.
 
 ## Prior decisions
 
@@ -6160,6 +6177,28 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: (spec-reviewer) «Cambiar» with the box in use? → A: it takes the request back into the box, so it waits until the box is empty; from there it is a request being written like any other (assumed)
 - Q: (spec-reviewer) a kept one whose file or line is not on screen? → A: the bar lists them all, so none is sent unseen (assumed)
 
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- The copy and its folder, as in the log.
+- The list of files is written under the words, one path a line, each after «- »: a path may have spaces. The conversation reads it back by its shape, so «./» goes before a path inside the work.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The picture through the Mac's clipboard and ⌃V in the pane | It takes the person's clipboard, and nothing tells whether Claude Code took it |
+| Claude Code's own `@path` | Typing «@» opens its picker, and Enter could choose there instead of sending |
+| A copy inside the work's folder | It would show among the changes and could end in a commit |
+| `--add-dir` for each work | More to thread through every way of starting an agent, to separate pictures of the same person |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: the picture's bytes into Claude Code, or its path? → A: its path, in the message: Atril only talks to the agent by pasting text in its pane, and Claude Code reads a picture from its path (assumed)
+- Q: a picture is copied, or its own path given? → A: copied into Atril's folder: a pasted one has no path, one dragged from a Mac's screenshot preview has one that goes away, and one outside the work's folder would make the agent ask for permission each time. Any other file goes by its own path (assumed)
+- Q: how does the agent read Atril's copy without asking? → A: `permissions.additionalDirectories` in the settings file Atril already passes. Every work's agent can read the pictures given to another; they are all the same person's (assumed). An agent already open asks once (assumed)
+- Q: where do the pictures end? → A: with the work: they go when it is removed or forgotten (assumed)
+- Q: is what is half written kept when Atril closes? → A: no, only between works; as today for the requests about the code (assumed)
+- Q: does the sent message show its files? → A: yes: driven in the app, the bubble was six lines of folders. W1610 shows the picture or the name; until then it was out of scope (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6977,8 +7016,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx a turn end offers to continue
 - **W203** No row, card, notification or Avisos text shall contain the hook's English messages «Claude needs your permission» or «Claude is waiting for your input».
   Proof: src/main/status-answers.test.ts claude's english wait messages never reach the person
-- **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when empty or when the workspace is stopped.
-  Proof: src/renderer/components/composer.test.tsx the composer sends to the agent
+- **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text, with the files of W1608, to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when it has neither text nor files or when the workspace is stopped.
+  Proof: src/renderer/given.test.tsx the message says where its files are
 - **W205** While a workspace is in Automático, when it enters `needs-you` with `kind` `question` and no question of the call is `multiSelect`, Atril shall answer every question with the option marked recommended (else the first), by itself, adding no notice and showing no card, and show «Decidió: {label}» in the row's activity; a call with a `multiSelect` question stops as Manual does.
   Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
 - **W206** While a workspace is in Automático, when it enters `needs-you` with `kind` `turn-end` and W199 does not hold, Atril shall send `{ continue: true }` by itself, adding no notice, at most 3 times in a row; the count restarts only after the agent has been `working` for 30 s without a break; the fourth time it shows the card and notifies as Manual does.
@@ -8045,7 +8084,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
 - **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
   Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
-- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is no text but spaces, while it is being sent and while the work is stopped (W204). One test holds every clause.
+- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). One test holds every clause.
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
@@ -8320,3 +8359,21 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/code/asks.test.tsx several requests go together
 - **W1603** If the agent waits for a permission or an answer, or main refuses because the work is stopped, when the box or the bar are asked to send, then nothing shall be sent, the words shall stay, and it shall say why, with «Volver a abrir» when it is stopped. Pointing, writing and keeping shall go on meanwhile. Ceiling: one test holds a case per clause.
   Proof: src/renderer/code/asks.test.tsx nothing is sent to an agent that cannot take it
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- **W1605** When files are dropped anywhere on the work's column while the message box is on screen, in the chat or in the terminal, pasted in the box, or picked with its button «Añadir archivos», each shall show over the words: a picture (PNG, JPEG, GIF or WebP) as a small picture, any other file or folder by its name, all with the name on hover and a button «Quitar {name}», whose press leaves the focus in the words. While files are held over the column the box shall say «Suelta para dárselo a Claude»; what is not a file, and pasted text, also when it brings a picture of itself, shall do what they do today. Nothing shall be taken while the work is stopped or the box answers a question or takes nothing (W1567, W1568). Past 20 for one message the first ones shall be taken and the box shall say that no more fit; one that is no picture and has no path on the disk, or whose path has a line break, shall not be taken and the box shall name it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx files come into the message
+- **W1606** When the window gives main a picture for a work, main shall write it in Atril's folder, under that work, with a name of its own ending in the kind its first bytes say, only for the person to read, and answer its path; if the work does not exist, the first bytes are of none of the four kinds, it is over 25 MB, or the disk does not let it, main shall write nothing and answer why. Removing or forgetting the work shall delete its pictures. Ceiling: one test holds a case per clause.
+  Proof: src/main/given.test.ts a picture given is kept for the agent
+  Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
+- **W1607** The settings file Atril passes to the agents of its works shall name the folder of those pictures as an additional one, and it shall exist by then. The QA agent, which gets no settings file, is out.
+  Proof: src/main/agent.test.ts claude loads the hooks file that reports agent state
+- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it, with «./» before. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. What the box said of files not taken shall go with the message. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx the message says where its files are
+- **W1609** When the person goes to another work and comes back, the words and the files not sent shall be in the box as they left them, each work its own. A message on its way when they left shall still be on its way on coming back, with «Enviar» disabled; accepted, it shall not be offered again, and refused, it shall be there with the reason, which waits while a question is on the card. Why an answer failed is about its question: it shall go when they leave, and the words stay. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx what is half written waits for its work
+  Proof: src/renderer/given.test.tsx why it did not go is kept for a message, and not for an answer
+- **W1610** Where a message of the person ends as W1608 writes one, an empty line and then only lines «- {path}» whose path starts with «./» or with «/» and a folder, the conversation shall show, in place of those lines, each file: a picture kept by W1606, or a picture or film inside the work's folder, as W1506 shows it; any other, or one that is no longer there, by its name, with its whole path on hover. Any other list shall be shown as written. Main shall read for the window, besides what W1506 allows, only the pictures kept for that same work. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx a message shows its files and not their paths
+  Proof: src/main/media.test.ts a picture given is read only for its work
