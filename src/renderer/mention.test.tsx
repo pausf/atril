@@ -6,6 +6,7 @@ import type { AgentWait } from '../preload/api'
 import { App } from './App'
 import { matching, wordAt } from './mention'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { fold } from './palette/items'
 
 vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
 
@@ -136,8 +137,10 @@ it('what is chosen is written in its place', async () => {
   expect([marked(), option()?.getAttribute('title')]).toEqual(['src/auth/session.ts', 'src/auth/session.ts'])
   expect([seen.mock.contexts.map((e) => (e as HTMLElement).title), seen.mock.lastCall]).toEqual([['src/auth/session.ts'], [{ block: 'nearest' }]])
   // The caret moved within the word keeps the one marked.
+  words().setSelectionRange(8, 8)
   fireEvent.select(words())
   expect(marked()).toBe('src/auth/session.ts')
+  words().setSelectionRange(13, 13)
   await user.keyboard('{ArrowUp}{ArrowUp}')
   expect(marked()).toBe('session/two')
   await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
@@ -224,6 +227,7 @@ it('another work can be named', async () => {
 
 it('the word is the one at its place, and the best name goes first', () => {
   expect([wordAt('a @talmente', 0, 3), wordAt('nada', 0, 3), wordAt('@tal', 0, 3)]).toEqual([null, null, 'tal'])
+  expect(fold('SESIÓN')).toBe('sesion')
   const [starts, holds] = [{ name: 'abc', path: 'long/abc' }, { name: 'xab', path: 'xab' }]
   expect([matching([starts, holds], 'ab', 9), matching([holds, starts], 'ab', 9)]).toEqual([[starts, holds], [starts, holds]])
 })
