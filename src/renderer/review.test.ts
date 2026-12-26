@@ -174,7 +174,7 @@ describe('finished work to review', () => {
   })
 
   it('accepting a second work leaves the first accepted', async () => {
-    const landed = { stage: 'aterrizado' as const, change: 'x', others: [] }
+    const landed = { stage: 'landed' as const, change: 'x', others: [] }
     const { user } = await boot({ states: { [A]: 'done', [B]: 'done' }, reviews: { [A]: review(), [B]: review() }, flows: { [A]: landed, [B]: landed } })
     const accept = async (): Promise<void> => user.click(within(await shown()).getByRole('button', { name: 'Aceptar' }))
     await waitFor(() => expect(document.querySelectorAll('.ws-row .mark.unseen')).toHaveLength(2))
@@ -268,8 +268,8 @@ describe('finished work to review', () => {
     const { api } = await boot({ reviews: {} })
     await settle()
     vi.mocked(api.flowApi.review).mockImplementation(() => new Promise((r) => answers.push(r)))
-    act(() => api.pushFlow(A, { stage: 'aterrizado', others: [] }))
-    act(() => api.pushFlow(A, { stage: 'aterrizado', others: ['x'] }))
+    act(() => api.pushFlow(A, { stage: 'landed', others: [] }))
+    act(() => api.pushFlow(A, { stage: 'landed', others: ['x'] }))
     await waitFor(() => expect(answers).toHaveLength(2))
     await act(async () => answers[1]!(review()))
     await act(async () => answers[0]!(review({ points: [] })))
@@ -280,7 +280,7 @@ describe('finished work to review', () => {
     const { api } = await boot()
     await shown()
     vi.mocked(api.flowApi.review).mockResolvedValue(review({ points: [review().points[0]!] }))
-    act(() => api.pushFlow(A, { stage: 'aterrizado', others: [] }))
+    act(() => api.pushFlow(A, { stage: 'landed', others: [] }))
     await waitFor(() => expect(within(card()!).getByText('1 de 1 partes con prueba')).toBeTruthy())
   })
 

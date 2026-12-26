@@ -1230,8 +1230,8 @@ export interface HistoryEntry {
 export interface HistorySteps {
   spec?: number
   plan?: number
-  construir?: number
-  cierre?: number
+  build?: number
+  wrapup?: number
 }
 
 export interface HistoryApi {
@@ -1435,7 +1435,7 @@ export interface QaApi {
   publish(workspaceId: string, token?: string): Promise<QaPublishResult>
 }
 
-export type StageName = 'sin-libretto' | 'entrada' | 'spec' | 'plan' | 'construir' | 'terminado' | 'aterrizado'
+export type StageName = 'no-libretto' | 'intake' | 'spec' | 'plan' | 'build' | 'done' | 'landed'
 
 export interface Checklist {
   file: string

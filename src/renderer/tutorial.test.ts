@@ -68,7 +68,7 @@ describe('tutorial', () => {
         issues: [issue('PF-10', 'todo')],
         states: { aaaaaaa1: 'needs-you' },
         nextup: [{ kind: 'agent', id: 'aaaaaaa1' }],
-        flow: { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 5, firstOpen: 'T3' } },
+        flow: { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 5, firstOpen: 'T3' } },
         boxes: { total: 12, boxes: [{ index: 0, text: 'T1', state: 'closed', commit: 'a1b2c3d', files: [{ path: 'src/a.ts', status: 'M', added: 10, removed: 2 }] }, { index: 2, text: 'T3', state: 'current', files: [] }] },
         subagents: { aaaaaaa1: [{ id: 's1', type: 'Explore', description: 'Buscar los usos', startedAt: 10 }] },
         mrs: { connected: ['github'], mine: [{ forge: 'github', url: 'https://github.com/acme/web/pull/1', title: 'Envío', project: 'acme/web', author: 'pau', updatedAt: new Date().toISOString() }], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] },

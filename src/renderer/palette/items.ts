@@ -75,7 +75,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['theme-dark', (t) => t('Dark theme'), () => s.setTheme('dark')],
     ['theme-auto', (t) => t('Auto theme'), () => s.setTheme('auto')],
     ['palette-original', (t) => t('Original palette'), () => s.setPalette('original')],
-    ['palette-grafito', (t) => t('Graphite palette'), () => s.setPalette('grafito')],
+    ['palette-graphite', (t) => t('Graphite palette'), () => s.setPalette('graphite')],
     ['lang-es', (t) => t('Language: {name}', { name: 'Español' }), () => s.setLanguage('es')], // i18n-ignore
     ['lang-en', (t) => t('Language: {name}', { name: 'English' }), () => s.setLanguage('en')],
     ['lang-system', (t) => t('Language: {name}', { name: t('System') }), () => s.setLanguage('system')],

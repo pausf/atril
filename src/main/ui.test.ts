@@ -84,7 +84,7 @@ describe('ui store', () => {
     const { patchUi, readUi } = await import('./ui')
     expect(await readUi()).toEqual({ tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' })
     const good = {
-      tutorialSeen: true, theme: 'light', folded: { a: true, b: false }, language: 'en', palette: 'grafito', setupDismissed: true, skillsWriteOk: true,
+      tutorialSeen: true, theme: 'light', folded: { a: true, b: false }, language: 'en', palette: 'graphite', setupDismissed: true, skillsWriteOk: true,
       librettoRepo: 'shop-web', bigDismissed: { a: 3 }, assumedOk: { q: true }, reviewed: { a: 'a'.repeat(40) }, crashReports: 'on', crashLast: { at: 1, url: 'u' }
     }
     expect(await patchUi(good)).toEqual(good)

@@ -27,7 +27,7 @@ describe('libretto panel when there is nothing to list', () => {
   })
 
   it('before the checklist the panel says why there are no boxes', async () => {
-    for (const stage of ['spec', 'plan', 'construir'] as const) {
+    for (const stage of ['spec', 'plan', 'build'] as const) {
       cleanup()
       const panel = await boot({ stage, change: 'add-cart', others: [] })
       await vi.waitFor(() => expect(panel.textContent).toContain('Aún no hay casillas: salen cuando el plan tenga su checklist.'))
@@ -41,16 +41,16 @@ describe('libretto panel when there is nothing to list', () => {
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
     await vi.waitFor(() => expect(screen.getByRole('tabpanel').textContent).toContain('Este trabajo no sigue el flujo de Libretto.'))
     cleanup()
-    const fresh = await boot({ stage: 'entrada', others: [] })
+    const fresh = await boot({ stage: 'intake', others: [] })
     await vi.waitFor(() => expect(fresh.textContent).toContain('Este trabajo aún no tiene cambio de Libretto: lo crea el primer paso.'))
   })
 
   it('a work whose change has landed says where to look', async () => {
     const line = 'Este trabajo no tiene ningún cambio de Libretto abierto. Lo que ha tocado está en «Código».'
-    const panel = await boot({ stage: 'aterrizado', others: [] })
+    const panel = await boot({ stage: 'landed', others: [] })
     await vi.waitFor(() => expect(panel.textContent).toBe(line))
     cleanup()
-    const reviewing = await boot({ stage: 'terminado', change: 'add-cart', others: [] })
+    const reviewing = await boot({ stage: 'done', change: 'add-cart', others: [] })
     await vi.waitFor(() => expect(reviewing.textContent).toContain('add-cart'))
     expect(reviewing.textContent).not.toContain(line)
   })

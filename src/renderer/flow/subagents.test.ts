@@ -34,7 +34,7 @@ describe('subagents', () => {
     const list = (): HTMLElement => screen.getByRole('list', { name: 'Subagentes' })
     const rows = (): string[] => within(list()).getAllByRole('listitem').map((li) => li.textContent ?? '')
     const names = (): string[] => within(list()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? '')
-    const building: FlowStage = { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 2, firstOpen: 'now' } }
+    const building: FlowStage = { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 2, firstOpen: 'now' } }
     const withCurrent: FlowBoxes = { total: 0, boxes: [{ index: 0, text: 'done', state: 'closed', commit: 'a1b2c3d' }, { index: 1, text: 'now', state: 'current', files: [{ path: 'src/d.ts', status: 'M', added: 1, removed: 0 }] }] }
     const noCurrent: FlowBoxes = { total: 0, boxes: [{ index: 0, text: 'done', state: 'closed', commit: 'a1b2c3d' }] }
 
@@ -71,7 +71,7 @@ describe('subagents', () => {
     cleanup()
 
     // No change: under a «Subagentes» line at the top, still no section.
-    await boot({ stage: 'entrada', others: [] })
+    await boot({ stage: 'intake', others: [] })
     await screen.findByRole('list', { name: 'Subagentes' })
     expect(list().previousElementSibling?.textContent).toBe('Subagentes')
     expect(screen.queryByRole('button', { name: /^Subagentes/ })).toBeNull()
@@ -92,7 +92,7 @@ describe('subagents', () => {
       a2: [{ kind: 'text', text: 'Voy' }, { kind: 'thinking', text: '' }],
       a3: [{ kind: 'text', text: 'Algo' }]
     }
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries }, subagentLogs: logs })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'intake', others: [] }, subagents: { aaaaaaa1: entries }, subagentLogs: logs })
     const calls = vi.spyOn(window.atril.subagents, 'log')
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
     render(createElement(App))
@@ -149,7 +149,7 @@ describe('subagents', () => {
   })
 
   it('the panel has no foldable sections', async () => {
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'construir', change: 'add-x', others: [] } as FlowStage, qa: { aaaaaaa1: { target: null, live: false, shots: [] } as QaStatus } })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'build', change: 'add-x', others: [] } as FlowStage, qa: { aaaaaaa1: { target: null, live: false, shots: [] } as QaStatus } })
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -163,7 +163,7 @@ describe('subagents', () => {
   })
 
   it('a work without Libretto lists them too', async () => {
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'sin-libretto', others: [] }, subagents: { aaaaaaa1: [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }] } })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'no-libretto', others: [] }, subagents: { aaaaaaa1: [{ id: 'a1', type: 'explorer', startedAt: NOW - 80 }] } })
     render(createElement(App))
     await userEvent.setup().click(await screen.findByText('PF-1', { selector: '.ws-branch' }))
     expect(within(await screen.findByRole('list', { name: 'Subagentes' })).getByRole('button', { name: /^explorer/ })).toBeTruthy()
@@ -177,7 +177,7 @@ describe('subagents', () => {
 
   it("a branch opens the subagents' tab", async () => {
     const entries: SubagentEntry[] = [{ id: 'a1', type: 'explorer', description: 'Leer pagos', startedAt: NOW - 80 }, { id: 'a2', type: 'Plan', startedAt: NOW - 200, endedAt: NOW - 155 }]
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow: { stage: 'intake', others: [] }, subagents: { aaaaaaa1: entries } })
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -197,7 +197,7 @@ describe('subagents', () => {
       { id: 'a1', type: 'explorer', description: 'Leer pagos', startedAt: NOW - 200, endedAt: NOW - 155 },
       { id: 'a2', type: 'Plan', description: 'Planear', startedAt: NOW - 80 }
     ]
-    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'stopped' }, flow: { stage: 'entrada', others: [] }, subagents: { aaaaaaa1: entries } })
+    mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'stopped' }, flow: { stage: 'intake', others: [] }, subagents: { aaaaaaa1: entries } })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^PF-1/ }))

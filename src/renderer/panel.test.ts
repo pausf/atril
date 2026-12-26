@@ -87,7 +87,7 @@ it('the panel follows the window as it grows', async () => {
 it('copying the report brings back a hidden panel', async () => {
   const user = userEvent.setup()
   mockSystemTheme(false, true)
-  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flows: { aaaaaaa1: { stage: 'construir', change: 'x', others: [] } } })
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flows: { aaaaaaa1: { stage: 'build', change: 'x', others: [] } } })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
   await user.click(button())

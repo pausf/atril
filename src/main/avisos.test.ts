@@ -135,7 +135,7 @@ async function failedAndCapped(): Promise<void> {
   expect(await kinds(a)).toEqual(expect.arrayContaining([['opened', 'Título 4'], ['gone', 'Título 2']]))
   expect(await kinds(a)).toHaveLength(2)
   // …and its rows stay as they were in the baseline.
-  const stored = JSON.parse(readFileSync(join(process.env['ATRIL_HOME']!, 'avisos.json'), 'utf8')).baseline
+  const stored = JSON.parse(readFileSync(join(process.env['ATRIL_HOME']!, 'notices.json'), 'utf8')).baseline
   expect(Object.keys(stored).sort()).toEqual([GH(1), GH(3), GL(4)])
 
   // The next good GitHub listing compares against the previous one, which had failed: silence too.
@@ -172,7 +172,7 @@ describe('avisos baseline and store', () => {
     const a = createAvisos()
     await a.onListing(lists({ mine: [mr(GH(1), { ci: 'fail', notes: 9 })], review: [mr(GH(2))], following: [mr(GH(3))] }))
     expect(await a.list()).toEqual([])
-    expect(Object.keys(JSON.parse(readFileSync(join(home, 'avisos.json'), 'utf8')).baseline).sort()).toEqual([GH(1), GH(2), GH(3)])
+    expect(Object.keys(JSON.parse(readFileSync(join(home, 'notices.json'), 'utf8')).baseline).sort()).toEqual([GH(1), GH(2), GH(3)])
   })
 
   it('an agent that needs you is a notice', async () => {
@@ -411,7 +411,7 @@ describe('agent notices', () => {
 
   it('answered questions stop counting as unread', async () => {
     // A notice stored before the split into ask and done.
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
     const a = createAvisos()
     await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿?')
     await a.onAgent(ws('w1'), 'done', 'Claude dice: ok')
@@ -454,7 +454,7 @@ describe('a feed that stays small', () => {
 
   it('one unread agent notice per workspace', async () => {
     // A legacy needs-you notice, unread, from before the split.
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: [{ id: 'old', kind: 'agent', at: 1, read: false, title: 'feat/w1', workspaceId: 'w1' }] }))
     const a = createAvisos()
     const [first] = await a.onAgent(ws('w1'), 'ask', 'Te pregunta: ¿A?')
     await a.onAgent(ws('w2'), 'ask', 'Te pregunta: ¿B?')
@@ -493,14 +493,14 @@ describe('a feed that stays small', () => {
     const item = (i: number, at: number, read: boolean) => ({ id: `n${i}`, kind: 'review', at, read, title: `t${i}`, url: `https://github.com/a/b/pull/${i}` })
     // 8 days old: read goes, unread stays; 6 days old read stays.
     const items = [item(1, now - 6 * DAY, true), item(2, now - 8 * DAY, false), item(3, now - 8 * DAY, true)]
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items }))
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items }))
     const a = createAvisos()
     await a.markRead([])
     expect((await a.list()).map((n) => n.id)).toEqual(['n1', 'n2'])
 
     // Past 300, the oldest read go first; unread stay while read ones remain.
     const many = Array.from({ length: 320 }, (_, i) => item(i, now - i * 1000, i % 2 === 0))
-    writeFileSync(join(home, 'avisos.json'), JSON.stringify({ baseline: {}, forges: {}, items: many }))
+    writeFileSync(join(home, 'notices.json'), JSON.stringify({ baseline: {}, forges: {}, items: many }))
     const b = createAvisos()
     await b.markRead([])
     const kept = await b.list()

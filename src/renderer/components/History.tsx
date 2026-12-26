@@ -25,9 +25,9 @@ function short(t: T, seconds: number): string {
   return t('{n} d', { n: Math.floor(h / 24) })
 }
 
-const STEPS: (keyof HistorySteps)[] = ['spec', 'plan', 'construir', 'cierre']
+const STEPS: (keyof HistorySteps)[] = ['spec', 'plan', 'build', 'wrapup']
 const stepLabel = (t: T, k: keyof HistorySteps): string =>
-  ({ spec: t('Spec'), plan: t('Plan'), construir: t('Build'), cierre: t('Wrap-up') })[k]
+  ({ spec: t('Spec'), plan: t('Plan'), build: t('Build'), wrapup: t('Wrap-up') })[k]
 
 function median(values: number[]): number {
   const v = [...values].sort((a, b) => a - b)
@@ -80,7 +80,7 @@ export function History({ finished = 0, children }: { finished?: number; childre
 
   const stages = stagesOf(t)
   const stageLabel = (e: HistoryEntry): string | undefined =>
-    e.stage === 'sin-libretto' ? t('no Libretto') : stages.find((s) => s.name === e.stage)?.label
+    e.stage === 'no-libretto' ? t('no Libretto') : stages.find((s) => s.name === e.stage)?.label
   const shown = entries.slice(0, SHOWN)
   const top = slowest(shown)
   return (

@@ -34,11 +34,13 @@ type Found = Omit<Aviso, 'id' | 'at' | 'read'>
 /** W184: what the forge says of MRs that left Mías; an URL it does not answer is «Ya no está abierta». */
 export type OutcomeOf = (gone: Array<{ url: string; forge: ForgeId }>) => Promise<Record<string, 'merged' | 'closed'>>
 
-const file = (): string => join(atrilHome(), 'avisos.json')
+const file = (): string => join(atrilHome(), 'notices.json')
+/** W1654: its name before; only read, and only while there is no other. */
+const before = (): string => join(atrilHome(), 'avisos.json')
 
 async function load(): Promise<Stored> {
   try {
-    const s = JSON.parse(await readFile(file(), 'utf8')) as Partial<Stored>
+    const s = JSON.parse(await readFile(file(), 'utf8').catch(() => readFile(before(), 'utf8'))) as Partial<Stored>
     return { baseline: s.baseline ?? {}, forges: s.forges ?? {}, items: Array.isArray(s.items) ? s.items : [] }
   } catch {
     return { baseline: {}, forges: {}, items: [] }

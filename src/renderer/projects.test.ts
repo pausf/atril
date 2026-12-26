@@ -67,8 +67,8 @@ it('a work is named by its title everywhere', async () => {
 
 const repo = (id: string, health: RepoView['health'] = 'ok'): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree', reason: '', health })
 const inRepo = (id: string, branch: string, repoId: string, more: Partial<WorkspaceView> = {}): WorkspaceView => ({ ...workspace(id, branch), repoId, ...more })
-const landed: FlowStage = { stage: 'aterrizado', change: 'x', others: [] }
-const building: FlowStage = { stage: 'construir', change: 'x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 4 } }
+const landed: FlowStage = { stage: 'landed', change: 'x', others: [] }
+const building: FlowStage = { stage: 'build', change: 'x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 4 } }
 const group = (id: string): HTMLElement => document.querySelector<HTMLElement>(`[data-project="${id}"]`)!
 const heading = (id: string): HTMLElement => group(id).querySelector<HTMLElement>('.proj-name')!
 const names = (root: ParentNode = document): (string | null)[] => Array.from(root.querySelectorAll('.col.left .ws-branch, :scope .ws-branch')).map((e) => e.textContent)

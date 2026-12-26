@@ -195,7 +195,7 @@
 }
 /* Grafito (fase2-app.html, variant 1): cool OKLCH greys, one muted blue accent, muted green and red.
    Only overrides; --ed-* and Jira stay as in the original. */
-[data-palette='grafito'] {
+[data-palette='graphite'] {
   --chg-add: #3f704b;
   --chg-mod: #65686b;
   --chg-del: #9f4d48;
@@ -240,7 +240,7 @@
   --term-sub: #9c9fa2;
   --term-line: #242729;
 }
-[data-palette='grafito'][data-theme='dark'] {
+[data-palette='graphite'][data-theme='dark'] {
   --chg-add: #93c69d;
   --chg-mod: #b5b8bb;
   --chg-del: #e59b94;

@@ -51,7 +51,7 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 - **W1653** When Atril reads a palette `grafito`, a history entry whose stage is `sin-libretto`, `entrada`, `construir`, `terminado` or `aterrizado`, or one whose steps have `construir` or `cierre`, it shall read them as `graphite`; `no-libretto`, `intake`, `build`, `done` or `landed`; `build` or `wrapup`, and what it adds from then on shall carry only the English ones; the history lines that were there shall stay as they are.
   Ceiling: one test holds a case per name.
   Proof: src/main/renamed.test.ts names kept in spanish are read in english
-- **W1654** While `notices.json` does not exist, Atril shall read the notices of `avisos.json`; it shall write only `notices.json`, and leave the old file as it was.
+- **W1654** While `notices.json` does not exist or cannot be opened, Atril shall read the notices of `avisos.json`; it shall write only `notices.json`, and leave the old file as it was.
   Ceiling: one test holds both files.
   Proof: src/main/renamed.test.ts the notices of before are still there
 - **W1655** The code of `src/`, `resources/` and `scripts/`, tests aside, shall have no name with a Spanish word in it. A name is a file's, a folder's, any identifier, and any quoted text of only letters, digits, `.`, `:`, `_` and `-`; its words are what is left after cutting it at those signs and at each capital. A Spanish word is one of four letters or more that a Spanish text of the catalog has and no English one does, whatever its accents. The guard shall name what it lets by, one by one with its reason: words that are English too, and what reads the names of before.

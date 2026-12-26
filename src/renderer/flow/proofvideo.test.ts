@@ -14,7 +14,7 @@ vi.mock('../components/Terminal', async () => {
 
 const URL_ = 'https://github.com/acme/shop-web/pull/41'
 const NO_VIDEO: ProofVideo = { url: URL_, forge: 'github', video: false }
-const construir: FlowStage = { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } }
+const construir: FlowStage = { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } }
 const BOXES: FlowBoxes = { total: 3, boxes: [{ index: 0, text: 'the main part', state: 'current', files: [] }] }
 const WHAT = 'La MR no lleva vídeo de prueba'
 
@@ -153,7 +153,7 @@ describe('proof video', () => {
   })
 
   it('tabs do not ask again and only the newest answer shows', async () => {
-    const { user, ask } = await boot({ aaaaaaa1: NO_VIDEO }, { stage: 'sin-libretto', others: [] })
+    const { user, ask } = await boot({ aaaaaaa1: NO_VIDEO }, { stage: 'no-libretto', others: [] })
     // Shown whatever the flow state, here a work without Libretto.
     await within(panel()).findByText(WHAT)
     await user.click(within(panel()).getByRole('tab', { name: 'Actividad' }))

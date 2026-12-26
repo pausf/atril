@@ -16,8 +16,8 @@ const block = (selector: string): string => blockOf(css, selector)
 const tokens = (selector: string): Record<string, string> => tokensOf(css, selector)
 const light = tokens(':root')
 const dark = tokens("[data-theme='dark']")
-const GRAFITO = "[data-palette='grafito']"
-const GRAFITO_DARK = "[data-palette='grafito'][data-theme='dark']"
+const GRAFITO = "[data-palette='graphite']"
+const GRAFITO_DARK = "[data-palette='graphite'][data-theme='dark']"
 // What the page really wears in Grafito: the original tokens with the Grafito overrides on top.
 const grafitoLight = { ...light, ...tokens(GRAFITO) }
 const grafitoDark = { ...dark, ...tokens(GRAFITO), ...tokens(GRAFITO_DARK) }
@@ -154,16 +154,16 @@ describe('theme', () => {
     await waitFor(() => expect(root.dataset['palette']).toBe('original'))
 
     await user.click(pick('Grafito'))
-    expect(root.dataset['palette']).toBe('grafito')
+    expect(root.dataset['palette']).toBe('graphite')
     expect(pressed()).toEqual(['Grafito'])
-    expect(api.ui.set).toHaveBeenLastCalledWith({ palette: 'grafito' })
+    expect(api.ui.set).toHaveBeenLastCalledWith({ palette: 'graphite' })
 
     // It survives a restart.
     unmount()
     delete root.dataset['palette']
     mockApi({}, stored)
     render(createElement(App))
-    await waitFor(() => expect(root.dataset['palette']).toBe('grafito'))
+    await waitFor(() => expect(root.dataset['palette']).toBe('graphite'))
   })
   it('colour literals live only in the token blocks', () => {
     // W1305: walk the rules by brace depth; a colour is fine only when its innermost rule is a token block.

@@ -6,6 +6,7 @@ import { createCost, lastWeek } from './cost'
 import { parseBoxes } from './flow/checklist'
 import { stageOf } from './flow/stage'
 import { atrilHome } from './paths'
+import { inEnglish } from './renamed'
 import type { Runner } from './run'
 
 const KEEP = 200
@@ -60,8 +61,8 @@ export async function stepTimes(rec: WorkspaceRecord, change: string, now: numbe
   }
   span('spec', rec.createdAt, criteria)
   span('plan', criteria, checklist)
-  span('construir', checklist, built)
-  span('cierre', built ?? checklist ?? criteria, now)
+  span('build', checklist, built)
+  span('wrapup', built ?? checklist ?? criteria, now)
   return steps
 }
 
@@ -88,7 +89,7 @@ export async function readHistory(): Promise<HistoryEntry[]> {
   for (const line of (await readLines()).reverse()) {
     try {
       const e = JSON.parse(line) as HistoryEntry
-      if (e && typeof e.branch === 'string' && typeof e.closedAt === 'number') out.push(e)
+      if (e && typeof e.branch === 'string' && typeof e.closedAt === 'number') out.push(inEnglish(e))
     } catch {
       continue
     }

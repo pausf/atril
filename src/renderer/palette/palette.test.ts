@@ -268,7 +268,7 @@ describe('command palette', () => {
       ['tema oscuro', { theme: 'dark' }],
       ['tema claro', { theme: 'light' }],
       ['tema automatico', { theme: 'auto' }],
-      ['paleta grafito', { palette: 'grafito' }],
+      ['paleta grafito', { palette: 'graphite' }],
       ['paleta original', { palette: 'original' }],
       ['idioma english', { language: 'en' }],
       ['idioma español', { language: 'es' }],
