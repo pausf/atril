@@ -8372,6 +8372,7 @@ button.skct[aria-pressed='true'] {
   cursor: default;
 }
 .ch-acts > span {
+  user-select: none;
   color: var(--sub);
   font-size: 12px;
   line-height: 1.3;

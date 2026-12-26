@@ -10,7 +10,7 @@ import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
 
-const ANSWER = '# Hecho\n\nHe tocado **dos** cosas:\n\n- una\n- otra'
+const ANSWER = '# Hecho\n\n```\nf() {\n  return x\n}\n```\n\nHe tocado **dos** cosas:\n\n- una\n- otra'
 const MINE = 'Hazlo así\n\ny ya\n\n- /home/given/w/1.png\n- ./docs/a.pdf'
 const MESSAGES: ChatMessage[] = [
   { kind: 'person', id: 'p', at: '2026-12-26T10:00:00.000Z', text: MINE },
@@ -90,7 +90,17 @@ it('an answer is quoted in the message box', async () => {
   expect([words().value, ...caret()]).toEqual(['> Vale.\n\n', true, 9, 9])
   await user.type(words(), 'No.{Enter}  {Enter}')
   await user.click(all('Citar')[0]!)
-  expect(words().value).toBe('> Vale.\n\nNo.\n\n> # Hecho\n> \n> He tocado **dos** cosas:\n> \n> - una\n> - otra\n\n')
+  expect(words().value).toBe('> Vale.\n\nNo.\n\n> # Hecho\n> \n> ```\n> f() {\n>   return x\n> }\n> ```\n> \n> He tocado **dos** cosas:\n> \n> - una\n> - otra\n\n')
+  await user.clear(words())
+
+  // While one is on its way: what is sent goes, what comes stays.
+  let answer: (r: { ok: true }) => void = () => undefined
+  vi.mocked(window.atril.status.compose).mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.type(words(), 'hola ')
+  await user.click(screen.getByRole('button', { name: 'Enviar' }))
+  await user.click(all('Citar')[1]!)
+  await act(async () => answer({ ok: true }))
+  expect(words().value).toBe('> Vale.\n\n')
   await user.clear(words())
 
   const md = document.querySelectorAll('.md')
@@ -99,6 +109,18 @@ it('an answer is quoted in the message box', async () => {
   select(bold, 0, bold, 3)
   await user.click(all('Citar')[0]!)
   expect(words().value).toBe('> dos\n\n')
+  // Three clicks on the last paragraph: the browser ends them at the start of what comes next.
+  const last = md[0]!.querySelectorAll('li')[1]!.firstChild!
+  await user.clear(words())
+  select(last, 0, document.querySelector('.ch-did')!, 0)
+  await user.click(all('Citar')[0]!)
+  expect(words().value).toBe('> otra\n\n')
+  // Its indentation is part of it.
+  const code = md[0]!.querySelector('code')!.firstChild!
+  await user.clear(words())
+  select(code, code.textContent!.indexOf('  return'), code, code.textContent!.length)
+  await user.click(all('Citar')[0]!)
+  expect(words().value).toBe('>   return x\n> }\n\n')
   // What is selected in another, or that goes out of this one either way, is none of it.
   for (const [a, b] of [[bold, bold], [bold, md[1]!.querySelector('p')!.firstChild!], [md[1]!.querySelector('p')!.firstChild!, bold]] as const) {
     await user.clear(words())

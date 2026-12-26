@@ -52,7 +52,7 @@ Out: copying a stretch of tools, a run of tests or the whole conversation; keepi
 
 - **W1616** Under each message of the agent and of the person the conversation shall have a button «Copiar el mensaje», seen while the pointer is over the message or the focus is in its buttons, which puts in the clipboard the message as it was written, with its Markdown (of the person's, the words, without the list of files W1608 adds), and says «Copiado» for two seconds, also to a screen reader; if the clipboard refuses it shall say «No se ha copiado». A message still arriving (W1486) and one still «Enviando…» shall have none; one sent that no longer says so and has not arrived (W1474) shall. Showing them shall move nothing. Ceiling: one test holds a case per clause; that they are seen on hover and on focus is read in the style, and that nothing moves is measured in the app.
   Proof: src/renderer/chat/again.test.tsx a message is copied as it was written
-- **W1617** Under each message of the agent there shall be «Citar», which adds to the message box, after what it holds without its last spaces and one empty line, or first when it holds nothing, what is selected inside that message, or its whole text when nothing is, each line after «> », then an empty line, and puts the focus and the caret at the end. A selection that begins or ends outside that message shall count as none.
+- **W1617** Under each message of the agent there shall be «Citar», which adds to the message box, after what it holds without its last spaces and one empty line, or first when it holds nothing, what is selected inside that message, or its whole text when nothing is, each line after «> », then an empty line, and puts the focus and the caret at the end. A selection with words from outside that message shall count as none; one that only ends at the start of what follows, as three clicks on the last paragraph do, shall not.
   Proof: src/renderer/chat/again.test.tsx an answer is quoted in the message box
 - **W1618** Under each message of the person, answers to a question apart, there shall be «Escribir otra vez», which adds its words to the message box in the way of W1617, without the «> », and to its files the ones the message gave (W1610), a picture shown as one if main can still read it (W1610) and by its name otherwise, with the focus and the caret at the end of the words. Past the 20 of W1605 it shall say what W1605 says.
   Proof: src/renderer/chat/again.test.tsx what was said comes back to the box
@@ -98,6 +98,10 @@ None.
 ## Spec review
 
 One cold spec-reviewer, seven findings, all settled above: what goes between the box's words and what comes, whether the list of files is copied, answers to a question, a sent message that never arrived, how a file that comes back looks, more than 20, and what proves the hover.
+
+## Review findings of the work
+
+One cold work-reviewer, three findings, all fixed, each with its case: three clicks on the last paragraph quoted the whole answer, the first selected line of code lost its indentation, and quoting while a message ended in a space was on its way kept its words in the box.
 
 ## Checklist
 

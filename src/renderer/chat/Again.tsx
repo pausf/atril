@@ -9,10 +9,16 @@ import { useT } from '../ui'
 export const BoxTakes = createContext(true)
 const SAID_MS = 2000
 
-/** W1617: what is selected inside `el`, whole; '' when it goes out of it. */
-function selectedIn(el: Element): string {
+/** W1617: what is selected inside the message before `row`, whole; '' when it goes out of it. */
+function selectedBefore(row: Element): string {
   const s = window.getSelection()
-  return s && el.contains(s.anchorNode) && el.contains(s.focusNode) ? s.toString().trim() : ''
+  if (!s?.rangeCount) return ''
+  const range = s.getRangeAt(0)
+  if (!row.previousElementSibling!.contains(range.startContainer)) return ''
+  // Three clicks on the last paragraph end at the start of what comes next, with nothing of it.
+  const past = range.cloneRange()
+  past.setStartAfter(row)
+  return past.toString().trim() ? '' : s.toString().replace(/^\n+|\s+$/g, '')
 }
 const quoted = (text: string): string => `${text.replace(/^/gm, '> ')}\n\n`
 
@@ -43,7 +49,7 @@ export function Again({ work, who, text }: { work: string; who: 'agent' | 'perso
         <Icon name="copy" size={15} />
       </button>
       {who === 'agent' && (
-        <button type="button" aria-label={t('Quote')} title={t('Quote')} disabled={!takes} onClick={() => toBox(quoted(selectedIn(row.current!.previousElementSibling!) || text))}>
+        <button type="button" aria-label={t('Quote')} title={t('Quote')} disabled={!takes} onClick={() => toBox(quoted(selectedBefore(row.current!) || text))}>
           <Icon name="quote" size={15} />
         </button>
       )}
