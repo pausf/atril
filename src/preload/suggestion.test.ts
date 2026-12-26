@@ -12,7 +12,7 @@ it('a comment is cut into its text and its changes', () => {
   // Not one: never closed, closed by less, another word, other numbers, wavy, or written inside another fence.
   for (const body of [`${F}suggestion\na`, `${F}\`suggestion\na\n${F}`, `${F}suggestions\na\n${F}`, `${F}ts\na\n${F}`, `${F}suggestion:-1\na\n${F}`, `${F}suggestion:-a+b\na\n${F}`, '~~~suggestion\na\n~~~', `~~~md\n${F}suggestion\na\n${F}\n~~~`, `  ${F}suggestion\n  a\n  ${F}`, `> ${F}suggestion\n> a\n> ${F}`, 'nada']) expect(piecesOf(body), body).toEqual([{ text: body }])
   // One with no word, first and among others.
-  for (const body of [`${F}\ncode\n${F}`, `antes\n${F}js\nx\n${F}\ndespués`]) expect(piecesOf(body), body).toEqual([{ text: body }])
+  for (const body of [`${F}\ncode\n${F}`, `${F}\n${F}suggestion\na\n${F}`, `antes\n${F}js\nx\n${F}\ndespués`]) expect(piecesOf(body), body).toEqual([{ text: body }])
   // Three ticks with more ticks after them open nothing.
   expect(changesOf(`${F}npm test${F} falla\n\n${F}suggestion\na\n${F}`)).toEqual([{ lines: ['a'] }])
   expect([piecesOf(''), piecesOf(' \n ')]).toEqual([[], []])
