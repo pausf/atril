@@ -9129,6 +9129,15 @@ button.skct[aria-pressed='true'] {
   grid-area: 2 / 2 / auto / -1;
   color: var(--sub);
 }
+.ch-links span {
+  display: inline;
+}
+.ch-links .bad {
+  color: var(--bad-text);
+}
+.ch-links .ok {
+  color: var(--ok-text);
+}
 .ch-files bdi + em::before {
   content: ' · ';
 }

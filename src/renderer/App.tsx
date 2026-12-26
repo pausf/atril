@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
+import { MrLinks } from './chat/Links'
 import { CodeLinks, useCode } from './code/useCode'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
@@ -238,6 +239,11 @@ function Shell() {
   const avisos = useAvisos()
   const [absence, closeAbsence] = useAbsence(avisos.items)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
+  const openMr = useCallback((url: string): void => {
+    setOpenUrl(url)
+    setScreen('mr')
+  }, [])
+  const mrLinks = useMemo(() => ({ lists: mrs.result, openMr }), [mrs.result, openMr])
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
   /** W1457: the project a new task was asked from. */
@@ -584,10 +590,7 @@ function Shell() {
       issues: inbox.issues,
       go,
       openWorkspace,
-      openMr: (url) => {
-        setOpenUrl(url)
-        setScreen('mr')
-      },
+      openMr,
       // Tareas' own button: Abrir trabajo when it already has one, Empezar otherwise (I20/I21).
       startTask: (issue) => {
         if (issue.workspaceId) return openWorkspace(issue.workspaceId)
@@ -682,6 +685,7 @@ function Shell() {
                   />
                 ) : (
                   <CodeLinks.Provider value={codeLinks}>
+                  <MrLinks.Provider value={mrLinks}>
                   <Workspace
                     ws={workspaces.find((w) => w.id === selected)}
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
@@ -701,6 +705,7 @@ function Shell() {
                       </>
                     }
                   />
+                  </MrLinks.Provider>
                   </CodeLinks.Provider>
                 )}
                 <FlowPanel

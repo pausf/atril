@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
+import { Links } from './Links'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { LiveCard, useLive } from './Live'
@@ -70,6 +71,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <Markdown text={m.text} live={live} />
         {!live && <Again work={of} who="agent" text={m.text} />}
         <Named workspaceId={of} text={m.text} />
+        {!live && <Links text={m.text} />}
       </>
     )
   if (m.kind === 'person')
@@ -79,6 +81,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <Said text={filesIn(m.text).words} />
         <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+        <Links text={filesIn(m.text).words} />
         <Again work={of} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )

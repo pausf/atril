@@ -5,6 +5,7 @@ import { createActivity } from './activity'
 import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
+import { serveLinks } from './links'
 import { serveCode } from './code'
 import { serveBack } from './checkpoint'
 import { createCost } from './cost'
@@ -988,6 +989,12 @@ app.whenReady().then(async () => {
   serveCode(ipcMain, codeOf, run)
   serveBack(ipcMain, run)
   serveChat(ipcMain, (url) => shell.openExternal(url))
+  serveLinks(ipcMain, async () => ({
+    mrs: lastMrs?.lists ?? null,
+    issues: lastInbox && 'issues' in lastInbox ? lastInbox.issues : [],
+    jira: (await secretStore.hasSecret('jira')).site,
+    gitlab: (await secretStore.hasSecret('gitlab')).site
+  }))
   const fakeSubs = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'subagents'
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))

@@ -18,6 +18,9 @@ Fifth landing of the visual conversation (visual-chat, box 5; files, pictures an
 
 ### Session 2026-12-26
 
+- Q: (spec-reviewer) one with `/files` after the number? → A: the same MR and one card: its `url` is cut at the number, as the lists have it (assumed)
+- Q: (spec-reviewer) which GitLab hosts? → A: `gitlab.com` and the connected one, which does not wait for the lists (assumed)
+- Q: (spec-reviewer) a card drawn before the lists are read? → A: asked again when they are (assumed)
 - Q: where do the title and the state come from? → A: from the last lists of tasks and MRs that Atril has already read; no request is made because a message holds a link: its text comes from a model and from outside, and must not make Atril call anywhere (assumed). If wrong: one request per card, only to the hosts the person connected.
 - Q: and one that is in no list? → A: its card says what its address says: the task's key, or the project and number of the MR, with no title and no state (assumed)
 - Q: Figma? → A: Atril has no Figma account: the card says the file's name, which its address carries, and «Figma» (assumed)
@@ -50,14 +53,17 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 
 ## Verification criteria
 
-- **W1641** When `atril:chat:links` is asked with a list of addresses, main shall answer, for each of the first 20 that is an `https:` address of one of these three kinds and in their order, one card, without making any request: `{ url, kind: 'mr', title?, project, number, state?, listed }` for a GitHub pull request (`github.com/<owner>/<repo>/pull/<n>`) or a GitLab merge request (`<host>/<group…>/<project>/-/merge_requests/<n>`, on `gitlab.com` or the host of an MR in the lists), anything after the number ignored; `{ url, kind: 'task', title?, key, state? }` for `<site>/browse/<KEY>` where the site is the connected Jira's; and `{ url, kind: 'figma', title }` for `figma.com` or `www.figma.com` at `/design/`, `/file/`, `/board/`, `/proto/` or `/slides/`, the title being the name in the address with its hyphens as spaces, «Figma» when there is none. An MR in the last lists read (the person's own, to review or followed) shall be `listed`, with its title and a state of `conflict`, `failing` (its checks), `ready` (mergeable), or none; a task in the last list read, with its title and its Jira status. Anything else shall have no card, and what is not a list of texts shall answer none.
+- **W1641** When `atril:chat:links` is asked with a list of addresses, main shall answer, without making any request, `{ url, kind, ref, title?, state?, tone?, here? }` for the first six different ones that are `https:` and of one of these kinds, in their order. `mr`: a GitHub pull request, `github.com/<owner>/<repo>/pull/<n>`, or a GitLab merge request, `<host>/<group…>/<project>/-/merge_requests/<n>`, the host being `gitlab.com` or the connected GitLab's; its `url` is the address up to the number, whatever comes after, and its `ref` is `<project>#<n>` or `<project>!<n>`. `task`: `<site>/browse/<KEY>`, the site being the connected Jira's; its `url` is the address up to the key, and its `ref`, the key. `figma`: `figma.com` or `www.figma.com` at `/design/`, `/file/`, `/board/`, `/proto/` or `/slides/`; its `url` is the address as it is, its `ref` is «Figma» and its title the name in it with its hyphens as spaces, none when it has none. An MR in the last lists read (the person's own, to review or followed) shall have its title, `here`, and its state in the person's language: in conflict, else its checks fail, else ready to merge, else none; a task in the last list read, its title and its Jira status. Anything else shall have no card, and what is not a list of texts shall answer none. An address counts by its whole origin.
   Proof: src/main/links.test.ts each address says what it is without asking anybody
-- **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show one card per different address of W1641 in its prose (outside code), at most six, in their order: an icon, the title (or the key, or `project` and number), and below what it is and its state in words. No card and no room for it while it is not known or when there is none. The card of a `listed` MR shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
+- **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show the cards W1641 answers for the links that its text draws (W1472), those in code left out: an icon, the title, or the `ref` when it has none, and below, the `ref` beside a title, and its state in words. There shall be no card and no room for it while it is not known, when there is none, or if it cannot be asked. It shall be asked again when the lists of MRs are read again. The card of one that is `here` shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
   Proof: src/renderer/chat/links.test.tsx a message shows what its links are
+- **W52** (amended) Main shall open in the browser only a link it returned from a create or that is in its latest MR listing — a link from an earlier listing no longer counts — and clone only into the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472) or of its card (W1642), an address whose parsed protocol is `http:` or `https:`.
+  Proof: src/main/forge/guards.test.ts only links and folders main handed out are accepted
+  Proof: src/main/chat.test.ts a link of the conversation opens only over http
 
 ## Approach
 
-`src/main/links.ts`: `cardOf(url, known)` is pure (an address, the last lists and the Jira site) and `serveLinks(ipc, known)` its door. `src/renderer/chat/Links.tsx`: `webNames(text)`, beside `mediaNames` in taste (code fences out, then every `https:` address, by the same rule as `Markdown`'s bare and named links), and `Links`, which asks once per message when it is close to being seen (`useNear`, as the captures do) and draws the cards. The way into the MR screen is App's `openUrl`, through a context like `CodeLinks`.
+`src/main/links.ts`: `cardsOf(urls, known)` is pure (addresses, the last lists, the two sites) and `serveLinks(ipc, known)` its door. `linksIn(text)` in `Markdown.tsx` walks what it draws and takes its links, so that a card and a link never disagree. `src/renderer/chat/Links.tsx` asks once per message and draws the cards with the look of the changed files' (W1498). The lists and the way into the MR screen (App's `openUrl`) reach it through a context, like `CodeLinks`.
 
 | Considered | Why it lost |
 |---|---|
@@ -68,11 +74,11 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 | Risk | What catches it |
 |---|---|
 | a host that looks like the real one | the host is compared whole; its cases are in the test |
-| the lists are not read yet | the card still says what its address says |
+| the lists are not read yet | the card says what its address says, and is asked again when they are |
 
 Rollback: revert; nothing is stored.
 
 ## Checklist
 
-- [ ] main tells what each address is · Closes: W1641
-- [ ] the cards under a message · waits on box 1 · Closes: W1642
+- [x] main tells what each address is · Closes: W1641
+- [x] the cards under a message · waits on box 1 · Closes: W1642
