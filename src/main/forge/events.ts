@@ -1,4 +1,4 @@
-import type { MrEvent } from '../../preload/api'
+import type { MrEvent, MrHappened } from '../../preload/api'
 
 /** What GitHub calls an account that no longer exists. */
 const GONE = 'ghost'
@@ -22,7 +22,7 @@ export interface GhEvent {
 /** A review's words without the marks that some bots leave first, which no forge shows. */
 const wordsOf = (body: string | null | undefined): string => (body ?? '').replace(/^(?:\s*<!--[\s\S]*?-->)+/, '').trim()
 
-function githubEvent(e: GhEvent): Pick<MrEvent, 'kind' | 'people' | 'n' | 'body'> | undefined {
+function githubEvent(e: GhEvent): MrHappened | undefined {
   switch (e.event) {
     case 'committed':
       return { kind: 'commits', n: 1 }
@@ -65,7 +65,7 @@ export interface GlSystemNote {
 }
 
 /** Always in English, whatever the person's language: GitLab keeps them so. */
-function gitlabEvent(body: string): Pick<MrEvent, 'kind' | 'people' | 'n'> | undefined {
+function gitlabEvent(body: string): MrHappened | undefined {
   const pushed = /^added (\d+) commit/.exec(body)
   if (pushed) return { kind: 'commits', n: Number(pushed[1]) }
   if (body.startsWith('requested review from ')) return { kind: 'asked', people: [...body.split('removed review request for')[0]!.matchAll(/@([\w.-]+)/g)].map((m) => m[1]!) }
@@ -79,7 +79,7 @@ function gitlabEvent(body: string): Pick<MrEvent, 'kind' | 'people' | 'n'> | und
 /** M102: GitLab writes them as notes of its own, among the discussions. */
 export function gitlabEvents(notes: GlSystemNote[]): MrEvent[] {
   return notes.flatMap((n) => {
-    const what = n.system ? gitlabEvent(n.body ?? '') : undefined
+    const what = n.system && n.body ? gitlabEvent(n.body) : undefined
     return what ? [{ id: String(n.id), who: n.author?.username ?? GONE, at: n.created_at, ...what }] : []
   })
 }

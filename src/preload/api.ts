@@ -663,18 +663,9 @@ export interface MrThread {
 }
 
 /** M100: what happened in the MR besides its comments. */
-export interface MrEvent {
-  id: string
-  kind: 'commits' | 'asked' | 'forced' | 'approved' | 'unapproved' | 'changes' | 'reviewed' | 'draft' | 'ready'
-  who: string
-  at: string
-  /** `asked`: people or teams. */
-  people?: string[]
-  /** `commits`: how many. */
-  n?: number
-  /** A reviewer's words. */
-  body?: string
-}
+export type MrEvent = { id: string; who: string; at: string } & MrHappened
+/** `people`: persons or teams; `body`: a reviewer's words. */
+export type MrHappened = { kind: 'commits'; n: number; body?: undefined } | { kind: 'asked'; people: string[]; body?: undefined } | { kind: 'forced' | 'approved' | 'unapproved' | 'changes' | 'reviewed' | 'draft' | 'ready'; body?: string }
 
 /** `more`: an endpoint had more than the 3 pages read (M19). `events`: absent when they were not asked for or could not be read. Errors are already in the person's language. */
 export type MrThreads = { threads: MrThread[]; more: boolean; events?: MrEvent[]; eventsCut?: true } | { error: string }

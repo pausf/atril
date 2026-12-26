@@ -8,12 +8,12 @@ const DRAWN: Record<MrEvent['kind'], IconName> = { commits: 'worktree', forced: 
 
 const listed = (t: T, names: string[]): string => (names.length > 1 ? t('{a} and {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1)! }) : names.join())
 
-function told(t: T, { kind, n, people }: MrEvent): string {
-  switch (kind) {
+function told(t: T, e: MrEvent): string {
+  switch (e.kind) {
     case 'commits':
-      return n === 1 ? t('pushed 1 commit') : t('pushed {n} commits', { n: n ?? 0 })
+      return e.n === 1 ? t('pushed 1 commit') : t('pushed {n} commits', { n: e.n })
     case 'asked':
-      return t('asked {people} to review it', { people: listed(t, people ?? []) })
+      return t('asked {people} to review it', { people: listed(t, e.people) })
     case 'forced':
       return t('rewrote the branch')
     case 'approved':
@@ -31,12 +31,12 @@ function told(t: T, { kind, n, people }: MrEvent): string {
   }
 }
 
-const JOINED: ReadonlyArray<MrEvent['kind']> = ['commits', 'asked', 'forced']
-
 /** M101: two neighbours that are one thing for whoever reads: pushes, requests or rewrites of one person. */
 export function joined(a: MrEvent, b: MrEvent): MrEvent | undefined {
-  if (a.kind !== b.kind || a.who !== b.who || !JOINED.includes(a.kind)) return undefined
-  return { ...b, ...(a.n && b.n && { n: a.n + b.n }), ...(a.people && b.people && { people: [...new Set([...a.people, ...b.people])] }) }
+  if (a.who !== b.who) return undefined
+  if (a.kind === 'commits' && b.kind === 'commits') return { ...b, n: a.n + b.n }
+  if (a.kind === 'asked' && b.kind === 'asked') return { ...b, people: [...new Set([...a.people, ...b.people])] }
+  return a.kind === 'forced' && b.kind === 'forced' ? b : undefined
 }
 
 /** M101: one line between the comments, with a reviewer's words under it. */
