@@ -21,6 +21,8 @@ describe('i18n catalog', () => {
     for (const [file, text] of source) {
       if (/\bt\(\s*`/.test(text)) templated.push(file)
       for (const m of text.matchAll(KEY)) used.add(unescape(m[2]!))
+      // What a tool asks leave for is said by the window, which gets it by its key.
+      if (file.endsWith('mcp/tools.ts')) for (const m of text.matchAll(/\bask\('([^']+)'/g)) used.add(m[1]!)
     }
     const holes = (s: string): string => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
     expect(templated, 'a template literal as a t() key').toEqual([])

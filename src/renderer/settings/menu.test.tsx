@@ -75,7 +75,7 @@ it('the index says how each stands', async () => {
   const types = (await window.atril.notify.get()).types
   const kinds = Object.keys(types).length
   vi.mocked(window.atril.notify.get).mockResolvedValue({ ...(await window.atril.notify.get()), types: Object.fromEntries(Object.keys(types).map((k, i) => [k, i < 2 ? 'mac' : 'list'])) } as NotifySettings)
-  vi.mocked(window.atril.mcp.get).mockResolvedValue({ on: true, address: 'x' })
+  vi.mocked(window.atril.mcp.get).mockResolvedValue({ on: true, acts: false, address: 'x' })
   render(alone())
   await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Pueden entrar', 'Fallos y diagnóstico']))
   cleanup()

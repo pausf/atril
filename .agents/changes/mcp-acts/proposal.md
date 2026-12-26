@@ -25,6 +25,16 @@ The second of two. `mcp-door` lets another AI look; this one lets it do what the
 - Q: and if the person is not there? → A: the call waits up to 50 s and then says it is still waiting, with a number to ask again with. The request lasts 10 minutes and then is a no (assumed)
 - Q: is there «always allow»? → A: no. A leave is for one thing, seen whole (assumed)
 
+### Session 2026-12-26, after the cold read
+
+- Q: a yes to «let the agent do it» could reach another request, minutes later → A: what is behind an id is read and shown when it is asked, and read again just before doing it; if it is not the same, it is not done (assumed)
+- Q: writing to an agent can do what a leave protects → A: what the agent does then asks as it always does, by its own permissions. Where it would not ask, it waits for leave here: words that begin with `!` or `/`, which its terminal runs, and an agent in auto mode (assumed)
+- Q: is saying no to an agent also a leave? → A: no: a no, or writing over what it asks, only stops it (assumed)
+- Q: an automation or the line the person saved in auto mode? → A: they are the person's: turning them on is seen whole and asked. What an outside AI writes for the line or a task cannot say auto (assumed)
+- Q: which need leave? → A: the list is MC14's, by name (assumed)
+- Q: the same call twice? → A: while the first waits, the same tool with the same arguments is the same request (assumed)
+- Q: files' bytes (`chat:give`)? → A: left out: a path in the message tells the agent the same (assumed)
+
 ## Outcomes
 
 - My robot writes to an agent, starts a task, passes the tests, and I see it happen in Atril.
@@ -41,6 +51,7 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 - What the person approves is what is done: the same arguments, shown whole, with nothing cut without saying so.
 - A handler that asks to be told `confirmed` is told so only after the person's yes.
+- What the band calls a thing comes from Atril, never from who asks: names and titles are read, not taken from the arguments.
 - Nothing of what a tool brings is drawn as anything but text.
 - No Claude call that the same button of the window would not make.
 
@@ -58,21 +69,29 @@ Out: always-allow; leave from the phone or from the Mac's notice itself; choosin
 
 ## Verification criteria
 
-- **MC13** While «Dejarlas hacer cosas» is off, the server shall not list any tool that changes something, and shall refuse its call by saying that the person has to turn it on; it shall be off until the person turns it on, and turning the door off shall turn it off too.
-  Proof: src/main/mcp/door.test.ts nothing is done until acting is turned on
-- **MC14** Every channel the window invokes shall be a tool that looks, a tool that acts, or be named among those left out with why; and every tool that publishes, deletes, installs, runs by itself later or answers a request for permission shall ask for leave. Ceiling: the list of those is written by hand in the test.
+- **MC8** (amended by mcp-acts) Every channel the window invokes shall be a tool that looks, a tool that acts, or be named among those left out with why; and the lists of works, projects, conversations, MRs, tasks, tests, notices, bots, automations, pods, skills and usage shall be tools that look. Ceiling: whether a channel only looks is judged by whoever lists it.
   Proof: src/main/mcp/tools.test.ts nothing of Atril is forgotten
+  Proof: src/main/mcp/tools.test.ts what can be looked at
+- **MC13** While «Dejarlas hacer cosas» is off, the server shall not list any tool that acts, and shall refuse its call by saying that the person has to turn it on; it shall be off until the person turns it on, and turning the door off shall turn it off too.
+  Proof: src/main/mcp/door.test.ts nothing is done until acting is turned on
+- **MC14** These tools shall ask for leave: allow_agent, close_work, forget_work, clean_up_work, go_back; create_split, tell_task, work_to_jira, idea_to_jira, drop_idea, prepare_project; take_out_of_line, turn_line; comment_line, reply_thread, resolve_thread, react, approve_mr, merge_mr, apply_change, create_mr, update_branch, publish_draft, send_draft; add_target, report_failure, publish_report; tell_bot, answer_bot, allow_bot, instruct_bot, add_routine, run_routine, turn_routine; save_automation, run_automation, turn_automation, delete_automation, limit_automations; set_skill, set_skills, create_skill, save_skill, copy_skill, delete_skill, change_plugin, add_marketplace; add_project, add_named_project, remove_project, set_project_carry, set_project_mode, clone_project, create_repository; set_notices, disconnect_forge, disconnect_jira; and write_to_agent when its words begin with `!` or `/` or its agent is in auto mode. No other tool that acts shall.
   Proof: src/main/mcp/tools.test.ts what asks for leave
-- **MC15** When a tool that needs no leave is called while acting is on, the server shall call the window's handler with the same arguments and answer what it answers; no agent shall start in auto mode.
+- **MC15** When a tool that needs no leave is called while acting is on, the server shall call the window's handler with the same arguments and answer what it answers. No tool shall take `auto` from who calls, however deep, but in an automation, which is seen whole.
   Proof: src/main/mcp/door.test.ts what needs no leave is done at once
-- **MC16** When a tool that needs leave is called, nothing shall be done until the person says yes in Atril; then it shall be done once, with the arguments shown, and its answer given to the one who asked.
+  Proof: src/main/mcp/tools.test.ts nobody starts an agent in auto mode from outside
+- **MC16** When a tool that needs leave is called, nothing shall be done until the person says yes in Atril; then it shall be done once, with the arguments shown, and its answer given to the one who asked. While it waits, the same call again shall be the same request.
   Proof: src/main/mcp/leave.test.ts it is done after the yes and only once
-- **MC17** If the person says no, or 10 minutes go by, or the door or acting is turned off, or Atril closes, then it shall not be done, and the one who asked shall be told which of them it was, Atril closed apart.
+- **MC22** Where the arguments only name a thing (an agent's request, an MR to merge, a draft, a bot's request, a routine, an automation, a change, a report, the line, a work), the thing itself shall be read and shown with the request; if it is not there, the call shall fail at once; and if on the yes it is not the same any more, it shall not be done and both shall be told that it changed.
+  Proof: src/main/mcp/leave.test.ts what changed since it was seen is not done
+  Proof: src/main/mcp/tools.test.ts what is behind each name is shown
+- **MC17** If the person says no, or 10 minutes go by, or acting is turned off, then it shall not be done and the one who asked shall be told which of them it was; if the key is changed, the door is turned off or Atril closes, it shall not be done.
   Proof: src/main/mcp/leave.test.ts without a yes nothing is done
-- **MC18** If the person has not answered 50 s after the call, then the tool shall answer that it is still waiting, with an `asked` number; `wait_for_leave` with that number shall wait again in the same way and give the answer of what was done. An answer shall be kept for 10 minutes after it is given.
+  Proof: src/main/mcp/door.test.ts who is put out leaves nothing waiting
+- **MC18** If a tool that acts has not ended 50 s after the call, then it shall answer whether it waits for the person or is being done, with an `asked` number; `wait_for_leave` with that number shall wait again in the same way and give the answer. It shall be kept for 10 minutes after it is given, and be given with acting off too.
   Proof: src/main/mcp/leave.test.ts the one who asked can come back for the answer
-- **MC19** When something waits for leave, Atril shall show over any screen a band that says what another AI wants to do, with every argument whole, a button that lets it be done and one that does not; with several, one at a time and how many more. It shall also give a notice «Otra IA pide permiso».
+- **MC19** When something waits for leave, Atril shall show over any screen, also in a window opened later, a band that says what another AI wants to do, with every argument and what is behind them whole, as text, a button that lets it be done and one that does not; one at a time and how many more. It shall take no focus, and its buttons shall not answer for the first 700 ms of each request. If what was let be done fails, the band shall say it with why until it is dismissed. It shall also give a notice «Otra IA pide permiso», that goes to the Mac unless the person changes it.
   Proof: src/renderer/mcp/leave.test.tsx what another AI wants is seen whole and answered
+  Proof: src/renderer/mcp/leave.test.tsx a press meant for one does not answer the next
   Proof: src/main/mcp/leave.test.ts the person is told
 - **MC20** If more than 20 requests are waiting, then a new one shall be refused at once.
   Proof: src/main/mcp/leave.test.ts it cannot be flooded
@@ -91,11 +110,11 @@ Touched: `src/main/mcp/{tools,door}.ts`, `src/renderer/settings/OtherAi.tsx`, th
 
 ### The approach
 
-- `Tool` gains `does?: true` and `leave?: string`: the title the band shows, an English key that `t()` translates in the window. An argument may be `fixed`: it is not in the schema and goes always as it says (`confirmed: true`, `auto: false`).
-- `createLeave({ changed, tell })`: `ask(title, args, run)` gives a number and keeps `{ title, args, run }`; `answer(id, yes)` runs it once or drops it; `wait(id, signal)` gives the result, a no, or `{ asked }` after 50 s. One timer for each. `shut()` refuses all.
-- The door, on a tool with `leave`, calls `leave.ask` and then `leave.wait`; without it, the handler.
-- The acting switch lives beside `on` in `mcp.json`. The channels of leave and of the switch are left out of the tools: nobody gives leave to themselves.
-- The band lists the arguments by name, as text, in a box that scrolls; its first focus is on «No», so an Enter given to something else approves nothing.
+- `LOOKS` and `ACTS` are two lists. An act gains `leave?: string`, the title the band shows, an English key that `t()` translates in the window; `when?(args, seen)`, for the one that only sometimes needs it; and `sees?: { channel, args, pick }`, the looking handler that tells what is behind the arguments. An argument with `is` is not in the schema and goes always as it says (`confirmed: true`, `auto: false`), or as what was seen says (a routine's name). Inside an object, the schema names each field and lets no other in.
+- `createLeave({ changed, tell })`: `ask({ title, args, seen, look, run })` gives a number; `answer(id, yes)` looks again, compares and runs it once, or drops it; `begin(run)` is for what needs none; `wait(id)` gives how it ended, or how it stands after 50 s. One timer for each. `shut()` refuses all.
+- The window asks for the list on opening and hears each change (`atril:leave:list`, `:answer`, `atril:leave:changed`); the switch is `atril:mcp:acts`. All of them are left out of the tools.
+- The acting switch lives beside `on` in `mcp.json`. Nobody gives leave to themselves.
+- The band lists the arguments by name, as text, in a box that scrolls. It takes no focus: who is writing goes on writing, and their Enter answers nothing.
 
 ### The alternatives it beat
 
@@ -111,8 +130,9 @@ Touched: `src/main/mcp/{tools,door}.ts`, `src/renderer/settings/OtherAi.tsx`, th
 | Risk | What catches it |
 |---|---|
 | somebody's comment convinces the outside AI to act | what goes out waits for the person with its words in sight (MC16, MC19) |
-| the person approves a different thing from what is done | the arguments are kept when asked and the band reads those (MC16) |
-| an Enter meant for the box approves | the focus is on «No» (MC19) |
+| the person approves a different thing from what is done | the arguments are kept when asked, and what is behind them is compared on the yes (MC16, MC22) |
+| an agent told to do what a leave protects | its own permissions; where it has none, leave (MC14). Ceiling: an agent the person let do something always does it for anybody who writes to it |
+| an Enter meant for the box approves | it takes no focus, and a press already on its way finds the buttons still (MC19) |
 | a robot asks in a loop | 20 at most (MC20), and turning acting off refuses all (MC17) |
 
 ### Validation and rollback
@@ -125,5 +145,5 @@ The leave is kept in main, not in the window: closing the window must not lose w
 
 ## Checklist
 
-- [ ] acting has its switch, and does what needs no leave · Closes: MC13, MC14, MC15, MC21
-- [ ] the leave: what goes out waits for the person · waits on box 1 · Closes: MC16, MC17, MC18, MC19, MC20
+- [x] another AI does what Atril does, behind its own switch, and what goes out waits for the person · Closes: MC8, MC13, MC14, MC15, MC16, MC17, MC18, MC19, MC20, MC21, MC22
+  Evidence: the tests of `src/main/mcp`, `src/renderer/mcp`, settings and notices, green (166); typecheck and lint clean · Mutation: pending

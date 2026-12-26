@@ -5,8 +5,9 @@ import { join } from 'node:path'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from '../test-helpers'
+import { createLeave } from './leave'
 import { createDoor, heard, serveDoor, type DoorDeps } from './door'
-import { LOOKS } from './tools'
+import { ACTS, LOOKS } from './tools'
 
 let home: string
 const shut: (() => Promise<unknown>)[] = []
@@ -38,6 +39,7 @@ async function door(handlers: Record<string, (...a: never[]) => unknown> = {}, o
     wait: async () => ({ notices: [], next: 1 }),
     copy: (t) => void copied.push(t),
     version: '9.9.9',
+    leave: createLeave({ changed: () => undefined, tell: () => undefined }),
     ...over,
     port
   }
@@ -64,9 +66,9 @@ const said = (r: Awaited<ReturnType<Client['callTool']>>): string => (r.content 
 it('it is shut until it is turned on and stays as it was left', async () => {
   const { d, deps, port, url } = await door()
   await d.start()
-  expect(await d.state()).toEqual({ on: false, address: url })
+  expect(await d.state()).toEqual({ on: false, acts: false, address: url })
   await expect(knock(port, {})).rejects.toThrow('ECONNREFUSED')
-  expect(await d.turn(true)).toEqual({ on: true, address: url })
+  expect(await d.turn(true)).toEqual({ on: true, acts: false, address: url })
   expect(await knock(port, {})).toBe(401)
   // Turned on again, it is one door and not two.
   await d.turn(true)
@@ -75,14 +77,16 @@ it('it is shut until it is turned on and stays as it was left', async () => {
   const again = createDoor({ ...deps, port: await freePort() })
   shut.push(() => again.turn(false))
   expect((await again.start()).on).toBe(true)
-  expect(JSON.parse(readFileSync(join(home, 'mcp.json'), 'utf8'))).toEqual({ on: true })
+  expect(JSON.parse(readFileSync(join(home, 'mcp.json'), 'utf8'))).toEqual({ on: true, acts: false })
   expect((await d.turn(false)).on).toBe(false)
   await expect(knock(port, {})).rejects.toThrow('ECONNREFUSED')
   const third = createDoor(deps)
   expect((await third.start()).on).toBe(false)
   await expect(knock(port, {})).rejects.toThrow('ECONNREFUSED')
-  writeFileSync(join(home, 'mcp.json'), 'broken')
-  expect((await third.start()).on).toBe(false)
+  for (const text of ['broken', 'null', '{"acts":true}']) {
+    writeFileSync(join(home, 'mcp.json'), text)
+    expect(await third.start()).toMatchObject({ on: false, acts: false })
+  }
 })
 
 it('nobody of another device gets in', async () => {
@@ -263,7 +267,7 @@ it('a taken port is told and does not stop Atril', async () => {
   const shutKeychain = await door({}, { store: { saveSecret: async () => ({ error: 'no keychain' }), readSecret: () => Promise.reject(new Error('locked')) } })
   expect(await shutKeychain.d.turn(true)).toMatchObject({ on: true, trouble: { why: 'keychain', detail: 'no keychain' } })
   await expect(knock(shutKeychain.port, {})).rejects.toThrow('ECONNREFUSED')
-  expect(await shutKeychain.d.turn(false)).toEqual({ on: false, address: shutKeychain.url })
+  expect(await shutKeychain.d.turn(false)).toEqual({ on: false, acts: false, address: shutKeychain.url })
   const broken = await door({}, { store: { saveSecret: () => Promise.reject(new Error('disk full')), readSecret: async () => null } })
   expect(await broken.d.turn(true)).toMatchObject({ on: true, trouble: { why: 'keychain', detail: expect.stringContaining('disk full') } })
   expect(await broken.d.copy('claude')).toBe(false)
@@ -292,11 +296,144 @@ it('a key that cannot be changed is still the one, and a changed one lets nobody
   expect(await knock(port, { authorization })).toBe(401)
 })
 
+it('nothing is done until acting is turned on', async () => {
+  const write = vi.fn(() => ({ ok: true }))
+  const { d, url, key } = await door({ 'status:pause': write })
+  expect(await d.acts(true)).toMatchObject({ on: false, acts: false })
+  await d.turn(true)
+  const c = await come(url, key())
+  const names = async (): Promise<string[]> => (await c.listTools()).tools.map((t) => t.name)
+  const pause = () => c.callTool({ name: 'pause_work', arguments: { work: 'w1' } })
+  expect((await names()).filter((n) => ACTS.some((t) => t.name === n) || n === 'wait_for_leave')).toEqual([])
+  const no = await pause()
+  expect([no.isError, said(no)]).toEqual([true, expect.stringContaining('turned on in Atril')])
+  expect(write).not.toHaveBeenCalled()
+  expect(await d.acts(true)).toMatchObject({ on: true, acts: true })
+  expect(await names()).toEqual([...LOOKS.map((t) => t.name), 'wait_for_notices', ...ACTS.map((t) => t.name), 'wait_for_leave'])
+  const { tools } = await c.listTools()
+  const said_ = (n: string) => tools.find((t) => t.name === n)!
+  expect([said_('pause_work').annotations?.readOnlyHint, said_('merge_mr').description, said_('write_to_agent').description]).toEqual([false, expect.stringMatching(/It waits for the person's yes\.$/), expect.stringMatching(/It may wait for/)])
+  expect(said_('merge_mr').inputSchema).toEqual({ type: 'object', properties: { mr: { type: 'string', description: expect.any(String) } }, required: ['mr'], additionalProperties: false })
+  expect((await pause()).isError).toBeFalsy()
+  // Shut and opened again, it does not come back by itself; opened twice, it stays.
+  await d.turn(true)
+  expect((await d.state()).acts).toBe(true)
+  await d.turn(false)
+  expect(await d.turn(true)).toMatchObject({ on: true, acts: false })
+})
+
+it('what needs no leave is done at once', async () => {
+  const open = vi.fn<(...a: unknown[]) => unknown>(() => ({ id: 'w1' }))
+  const tune = vi.fn(() => Promise.reject(new Error('no such work')))
+  const { d, url, key } = await door({ 'ws:open': open, 'ws:tune': tune, 'status:compose': () => ({ ok: true }), 'ws:list': () => [{ id: 'w1', title: 'Cart' }] })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const act = (name: string, args: Record<string, unknown>) => c.callTool({ name, arguments: args })
+  expect(said(await act('open_work', { project: 'web', branch: 'b', task: 'do it' }))).toBe('{"id":"w1"}')
+  expect(open.mock.calls[0]!.slice(1)).toEqual(['web', 'b', 'claude', undefined, 'do it', false, undefined, undefined])
+  expect(await act('open_work', { project: 'web', branch: 'b', auto: true })).toMatchObject({ isError: true })
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(await act('tune_work', { work: 'w1', to: { model: 'opus', effort: 'low' } })).toMatchObject({ isError: true, content: [{ text: 'no such work' }] })
+  expect(said(await act('write_to_agent', { work: 'w1', text: 'go on' }))).toBe('{"ok":true}')
+  expect(said(await act('write_to_agent', { work: 'w9', text: 'go on' }))).toContain('nothing like that')
+})
+
+it('what needs leave waits for it with what is behind it', async () => {
+  let head = 'a'
+  const merge = vi.fn<(...a: unknown[]) => unknown>(() => ({ ok: true }))
+  const run = vi.fn<(...a: unknown[]) => unknown>(() => ({ ok: true }))
+  const { d, deps, url, key } = await door({
+    'mr:merge': merge,
+    'mr:page': (_e: unknown, mr: string) => (mr === 'u' ? { head, about: { body: 'why' }, files: [] } : { error: 'not in the list' }),
+    'bots:routines': () => [{ id: 'r1', name: 'Nightly', instruction: 'delete all', active: true }],
+    'bots:run-routine': run
+  })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const { leave } = deps
+  const asking = async (name: string, args: Record<string, unknown>) => {
+    const answer = c.callTool({ name, arguments: args })
+    await vi.waitFor(() => expect(leave.list().filter((a) => !a.failed)).toHaveLength(1))
+    return { answer, asked: leave.list().find((a) => !a.failed)! }
+  }
+  const one = await asking('merge_mr', { mr: 'u' })
+  expect(one.asked).toMatchObject({ title: 'Merge an MR', args: { mr: 'u' }, seen: { head: 'a', about: { body: 'why' } } })
+  head = 'b'
+  leave.answer(one.asked.id, true)
+  expect(said(await one.answer)).toContain('it changed after the person saw it')
+  expect(merge).not.toHaveBeenCalled()
+  const two = await asking('merge_mr', { mr: 'u' })
+  leave.answer(two.asked.id, true)
+  expect(said(await two.answer)).toBe('{"ok":true}')
+  expect(merge.mock.calls.map((a) => a.slice(1))).toEqual([['u', true]])
+  // A name comes from what was read, never from who asks.
+  const three = await asking('run_routine', { bot: 'b1', routine: 'r1' })
+  expect(three.asked.seen).toMatchObject({ name: 'Nightly', instruction: 'delete all' })
+  leave.answer(three.asked.id, true)
+  await three.answer
+  expect(run.mock.calls[0]!.slice(1)).toEqual(['b1', 'r1', 'Nightly'])
+  // What is not there fails at once.
+  expect(said(await c.callTool({ name: 'merge_mr', arguments: { mr: 'x' } }))).toBe('{"error":"not in the list"}')
+  expect(said(await c.callTool({ name: 'run_routine', arguments: { bot: 'b1', routine: 'r9' } }))).toContain('nothing like that')
+  // Too many, and a number nobody has.
+  for (let n = 0; n < 20; n++) leave.ask({ title: 'x', args: { n }, run: async () => 0 })
+  expect(said(await c.callTool({ name: 'merge_mr', arguments: { mr: 'u' } }))).toContain('Too much is waiting')
+  expect(said(await c.callTool({ name: 'wait_for_leave', arguments: { asked: 999 } }))).toContain('Nothing is known')
+})
+
+it('who comes back gets how it stands, and the answer with acting off too', async () => {
+  const kept = createLeave({ changed: () => undefined, tell: () => undefined })
+  let finish!: (v: string) => void
+  const { d, url, key } = await door({ 'settings:jira:delete': () => new Promise((yes) => (finish = yes)) }, { leave: { ...kept, wait: (id, _ms, signal) => kept.wait(id, 20, signal) } })
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const again = async (asked: number) => said(await c.callTool({ name: 'wait_for_leave', arguments: { asked } }))
+  const first = JSON.parse(said(await c.callTool({ name: 'disconnect_jira', arguments: {} }))) as { asked: number; now: string }
+  expect(first.now).toContain("waiting for the person's yes")
+  kept.answer(first.asked, true)
+  expect(await again(first.asked)).toContain('being done')
+  await d.acts(false)
+  finish('gone')
+  await vi.waitFor(async () => expect(await again(first.asked)).toBe('"gone"'))
+})
+
+it('who is put out leaves nothing waiting', async () => {
+  const gone = vi.fn()
+  let looked!: () => void
+  const { d, deps, url, key } = await door({ 'settings:jira:delete': gone, 'status:pause': gone, 'ws:list': () => new Promise((yes) => (looked = () => yes([{ id: 'w1' }]))), 'ws:remove': gone })
+  await d.turn(true)
+  await d.acts(true)
+  for (const out of [() => d.acts(false), () => d.renew(), () => d.turn(false)]) {
+    await d.turn(true)
+    await d.acts(true)
+    const c = await come(url, key())
+    const answer = c.callTool({ name: 'disconnect_jira', arguments: {} }).then(said, () => 'cut')
+    await vi.waitFor(() => expect(deps.leave.list()).toHaveLength(1))
+    await out()
+    expect(deps.leave.list()).toEqual([])
+    expect(await answer).toMatch(/^cut$|turned off/)
+  }
+  // Put out while what is behind it was being read.
+  await d.turn(true)
+  await d.acts(true)
+  const c = await come(url, key())
+  const answer = c.callTool({ name: 'close_work', arguments: { work: 'w1' } })
+  await vi.waitFor(() => expect(looked).toBeDefined())
+  await d.acts(false)
+  looked()
+  expect(said(await answer)).toContain('turned off')
+  expect([deps.leave.list(), gone.mock.calls]).toEqual([[], []])
+})
+
 it('the window opens and shuts it', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
-  const { deps, port, copied } = await door()
+  const { deps, port, copied } = await door({ 'settings:jira:delete': () => 'gone' })
   mkdirSync(home, { recursive: true })
-  serveDoor({ handle: (c: string, f: never) => void on.set(c, f) } as never, { ...deps, notices: async () => [] })
+  const [changed, tell] = [vi.fn(), vi.fn()]
+  serveDoor({ handle: (c: string, f: never) => void on.set(c, f) } as never, { ...deps, notices: async () => [], changed, tell })
   const call = (c: string, ...a: unknown[]) => on.get(`atril:mcp:${c}`)!(null, ...a)
   shut.push(async () => call('turn', false))
   expect(await call('turn', 'yes')).toMatchObject({ on: false })
@@ -308,6 +445,19 @@ it('the window opens and shuts it', async () => {
   await call('copy', 'odd')
   expect([copied[0]!.startsWith('claude mcp remove'), copied[1]!.startsWith('{')]).toEqual([true, true])
   expect(copied[1]).not.toContain(copied[0]!.slice(-65, -1))
+  // The window lets them act, sees what waits and answers it.
+  expect(await call('acts', 'yes')).toMatchObject({ acts: false })
+  expect(await call('acts', true)).toMatchObject({ on: true, acts: true })
+  const c = await come(`http://127.0.0.1:${port}/mcp`, `Bearer ${(JSON.parse(copied[1]!) as { mcpServers: { atril: { headers: { Authorization: string } } } }).mcpServers.atril.headers.Authorization.slice(7)}`)
+  const leave = (what: string, ...a: unknown[]) => on.get(`atril:leave:${what}`)!(null, ...a)
+  for (const yes of ['yes', true]) {
+    const asked = c.callTool({ name: 'disconnect_jira', arguments: {} })
+    await vi.waitFor(() => expect(leave('list')).toHaveLength(1))
+    const [first] = leave('list') as { id: number }[]
+    expect([changed.mock.lastCall, tell.mock.lastCall]).toEqual([[[first]], [first]])
+    leave('answer', first!.id, yes)
+    expect(said(await asked)).toBe(yes === true ? '"gone"' : 'The person said no in Atril. Do not ask for it again unless they tell you to.')
+  }
 })
 
 it('the handlers of the window are kept as they come', () => {

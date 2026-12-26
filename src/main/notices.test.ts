@@ -222,7 +222,7 @@ describe('notification settings', () => {
   const file = (): string => join(process.env['ATRIL_HOME']!, 'notifications.json')
   const write = (v: unknown): void => writeFileSync(file(), typeof v === 'string' ? v : JSON.stringify(v))
   const DEFAULTS = {
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac' },
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac', leave: 'mac' },
     idleMinutes: 15,
     focus: true,
     group: true,
@@ -395,6 +395,17 @@ describe('agent notices', () => {
     // Both reach the Mac until somebody says otherwise, and its trial says what one says.
     expect([NOTIFY_DEFAULTS.auto, NOTIFY_DEFAULTS.quota]).toEqual(['mac', 'mac'])
     expect(example('auto')).toMatchObject({ kind: 'auto', title: 'Salud del repo', detail: '1 dependencia tiene un fallo de seguridad grave (pnpm-lock.yaml)' })
+  })
+
+  it('what another AI asks for leaves its notice, seen once it is answered', async () => {
+    const store = createNotices()
+    const [n] = await store.onLeave({ id: 4, title: 'Merge an MR' })
+    await store.onLeave({ id: 5, title: 'Disconnect Jira' })
+    await store.onBot({ id: 'b1', name: 'Ada' }, 'x')
+    expect(n).toMatchObject({ kind: 'leave', title: 'Merge an MR', vars: { asked: 4 }, read: false })
+    expect([typeOf('leave'), clickTarget(n!)]).toEqual(['leave', null])
+    await store.left([{ id: 5 }])
+    expect((await store.list()).map((x) => [x.kind, x.vars?.['asked'], x.read])).toEqual([['bot', undefined, false], ['leave', 5, false], ['leave', 4, true]])
   })
 
   it('a bot leaves its notice', async () => {

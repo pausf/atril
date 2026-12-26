@@ -984,7 +984,7 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot'
+export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot' | 'leave'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
 export interface Notice {
@@ -1009,7 +1009,7 @@ export interface Notice {
 }
 
 /** The notice types of Settings → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
-export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot'
+export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot' | 'leave'
 /** Mac: Notices and the Mac; list: only Notices; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -1941,6 +1941,8 @@ export interface PodsApi {
 /** MC1, MC11: the door for another AI. */
 export interface DoorState {
   on: boolean
+  /** MC13: those who come in may also do things. */
+  acts: boolean
   address: string
   /** MC12: turned on and yet shut. */
   trouble?: { why: 'taken' | 'keychain' | 'other'; detail: string }
@@ -1948,9 +1950,28 @@ export interface DoorState {
   last?: number
 }
 export type DoorCopy = 'claude' | 'other'
+/** MC19: what another AI wants to do. */
+export interface Asked {
+  id: number
+  /** An English key, for `t()`. */
+  title: string
+  args: Record<string, unknown>
+  seen?: unknown
+  /** Epoch ms. */
+  at: number
+  /** The person let it be done and it could not: why, or `changed`. */
+  failed?: string
+}
+export interface LeaveApi {
+  list(): Promise<Asked[]>
+  /** A no to one that failed takes it away. */
+  answer(id: number, yes: boolean): Promise<void>
+  onChange(cb: (asked: Asked[]) => void): () => void
+}
 export interface DoorApi {
   get(): Promise<DoorState>
   turn(on: boolean): Promise<DoorState>
+  acts(on: boolean): Promise<DoorState>
   /** A new key: whoever had the one before stays out. */
   renew(): Promise<DoorState>
   /** Main writes it in the clipboard, key and all: the window never sees it. */
@@ -2264,6 +2285,7 @@ export interface AtrilApi {
   bots: BotsApi
   pods: PodsApi
   mcp: DoorApi
+  leave: LeaveApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */
