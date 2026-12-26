@@ -175,6 +175,10 @@ const api: AtrilApi = {
     pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
     links: (urls) => ipcRenderer.invoke('atril:chat:links', urls),
+    places: (id) => ipcRenderer.invoke('atril:out:places', id),
+    share: (text, under) => ipcRenderer.invoke('atril:out:share', text, under),
+    picture: (part) => ipcRenderer.invoke('atril:out:picture', part),
+    toTask: (id, words) => ipcRenderer.invoke('atril:out:task', id, words),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
     onNews: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, news: ChatNews): void => cb(id, news)

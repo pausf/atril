@@ -1,11 +1,12 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatStep, OutPlaces } from '../../preload/api'
 import { filesIn } from '../given'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
-import { Links } from './Links'
+import { Links, MrLinks } from './Links'
+import { Places } from './Post'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { LiveCard, useLive } from './Live'
@@ -28,6 +29,7 @@ export interface Sent {
 const LATE_MS = 10_000
 const NEAR = 48
 const NOBODY: ReadonlySet<string> = new Set()
+const NOWHERE: OutPlaces = {}
 /** The Mac's «reduce motion» is the switch for every effect here. */
 const isCalm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
@@ -69,7 +71,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <>
         <Markdown text={m.text} live={live} />
-        {!live && <Again work={of} who="agent" text={m.text} />}
+        {!live && <Again work={of} id={m.id} who="agent" text={m.text} />}
         <Named workspaceId={of} text={m.text} />
         {!live && <Links text={m.text} />}
       </>
@@ -82,7 +84,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
         <Links text={filesIn(m.text).words} />
-        <Again work={of} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
+        <Again work={of} id={m.id} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
@@ -152,6 +154,11 @@ export interface ChatQa extends Pending {
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
 export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+  const way = useContext(MrLinks)
+  const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
+  useEffect(() => {
+    void window.atril.chat.places(id).catch(() => NOWHERE).then(setPlaces)
+  }, [id, way])
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -402,6 +409,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
   }
 
   return (
+    <Places.Provider value={places}>
     <section className="chat" aria-label={t('Conversation')}>
       <p className="sr-only" aria-live="polite">
         <span key={heard.n}>{heard.text}</span>
@@ -440,7 +448,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   <Said text={filesIn(s.text).words} />
                   <GivenFiles workspaceId={id} text={s.text} />
-                  {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} who="person" text={s.text} />}
+                  {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} id={String(s.key)} who="person" text={s.text} />}
                 </div>
               ))}
               </BoxTakes>
@@ -466,5 +474,6 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
         </button>
       )}
     </section>
+    </Places.Provider>
   )
 }

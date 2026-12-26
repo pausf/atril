@@ -309,3 +309,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/qa-entries.ts | ArrayDeclaration | ["Stryker was here"] — in place of no steps: a word is no step and is dropped; an equivalent mutant
 - src/main/qa-before.ts | StringLiteral | "Stryker was here!" — the content of `end`: only its date is read; an equivalent mutant
 - src/main/links.ts | MethodExpression | card.url.toUpperCase() — the key only tells two addresses apart, whichever case both are put in; an equivalent mutant
+- src/main/flow/comment.ts | Regex | /\*\*[^*]+\*\*$/ — the split leaves in one piece only what is bold from end to end, code, and words with no pair of asterisks; an equivalent mutant
+- src/main/flow/comment.ts | Regex | /^\*\*[^*]+\*\*/ — the same pieces: what begins in bold is all of it; an equivalent mutant
+- src/renderer/chat/Post.tsx | ArithmeticOperator | n - 1 — the number is only told apart from the one before, to draw again; an equivalent mutant
+- src/renderer/chat/Post.tsx | ConditionalExpression | true — with nothing on its way it awaits nothing and draws once more the same; an equivalent mutant
+- src/renderer/chat/Post.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
