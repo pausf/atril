@@ -28,3 +28,8 @@ export const claudeDir = (): string => envPath('ATRIL_CLAUDE_DIR', () => join(ho
 // Dev and tests: src/main and out/main both sit two levels under the repo root.
 export const resourcesDir = (): string =>
   process.versions.electron && !process.defaultApp ? process.resourcesPath : join(__dirname, '../../resources')
+
+/** BT9: where an app of the person's may be installed. */
+export function appDirs(): string[] {
+  return ['/Applications', join(homedir(), 'Applications')]
+}

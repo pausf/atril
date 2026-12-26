@@ -5,8 +5,8 @@ import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
-import { BOT_ICONS, type BotIcon } from '../preload/bot-icons'
-import { atrilHome, automationDir } from './paths'
+import { toFace } from '../preload/bot-faces'
+import { appDirs, atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
 const KEEP = 200
@@ -26,16 +26,20 @@ interface Stored {
   talks: Record<string, Turn[]>
   /** What waited and was already told. */
   told: string[]
-  icons: Record<string, BotIcon | undefined>
+  /** As kept: read through `toFace`, so a damaged one counts as none. */
+  faces: Record<string, unknown>
 }
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
+const PAGE = 'https://openbot.run'
+const isInstalled = (apps: string[]): Promise<boolean> => Promise.any(apps.map((d) => access(join(d, 'OpenBot.app')))).then(() => true, () => false)
+
 /** No address to call, or nobody there: nothing was sent. */
 class Away extends Error {
-  constructor(readonly state: 'missing' | 'off') {
+  constructor(readonly state: 'missing' | 'off', readonly installed = false) {
     super(state)
   }
 }
@@ -47,7 +51,7 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
-const nothing = (): Stored => ({ talks: {}, told: [], icons: {} })
+const nothing = (): Stored => ({ talks: {}, told: [], faces: {} })
 const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
@@ -86,13 +90,15 @@ export function scheduleOf(raw: unknown): BotSchedule | undefined {
 }
 
 interface Deps {
+  /** Where an app may be installed. */
+  apps?: string[]
   /** V27: something waits for the person, or a bot an automation woke has answered. */
   tell: (bot: { id: string; name: string }, text: string) => void
   changed: () => void
   now?: () => number
 }
 
-export function createBots({ tell, changed, now = Date.now }: Deps) {
+export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: Deps) {
   let state: Promise<Stored> | undefined
   let queue: Promise<unknown> = Promise.resolve()
   let seen: { id: string; name: string; waits: BotWait[] }[] = []
@@ -104,7 +110,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       async (raw) => {
         try {
           const s = JSON.parse(String(raw)) as Partial<Stored>
-          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, icons: obj(s.icons) as Stored['icons'] }
+          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, faces: obj(s.faces) }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
           return nothing()
@@ -138,7 +144,8 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     try {
       ;[url, token] = (await Promise.all(['url', 'token'].map(async (f) => (await readFile(join(automationDir(), f), 'utf8')).trim()))) as [string, string]
     } catch {
-      throw new Away(await access(dirname(automationDir())).then(() => 'off' as const, () => 'missing' as const))
+      const opened = await access(dirname(automationDir())).then(() => true, () => false)
+      throw opened ? new Away('off') : new Away('missing', await isInstalled(apps))
     }
     if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(url)) throw new Error(t('OpenBot gives an address that is not on this Mac.'))
     const clean = (s: string): string => s.replaceAll(token, '•••')
@@ -211,7 +218,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       await follow()
     } catch (err) {
       seen = []
-      why = err instanceof Away ? { state: err.state } : { state: 'error', detail: err instanceof Error ? err.message : String(err) }
+      why = err instanceof Away ? { state: err.state, ...(err.installed && { installed: true }) } : { state: 'error', detail: err instanceof Error ? err.message : String(err) }
     }
     if (JSON.stringify([seen, why]) !== before) changed()
   }
@@ -292,8 +299,12 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     get: async (): Promise<Bots> => {
       if (why === undefined && seen.length === 0) await lookOnce()
       if (why) return why
-      const { talks, icons } = await read()
-      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...(icons[b.id] && { icon: icons[b.id]! }), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
+      const { talks, faces } = await read()
+      const face = (id: string): Pick<Bot, 'face'> => {
+        const kept = toFace(faces[id])
+        return kept ? { face: kept } : {}
+      }
+      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...face(b.id), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
     },
     watch: (on: unknown): void => {
       watched = on === true
@@ -343,12 +354,13 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
         return err instanceof Away || err instanceof Refused ? said(err) : { error: t('I do not know whether it arrived: look at it in OpenBot.'), detail: (err as Error).message }
       }
     },
-    setIcon: async (botId: unknown, icon: unknown): Promise<BotResult> => {
+    setFace: async (botId: unknown, raw: unknown): Promise<BotResult> => {
       const id = known(botId)
       if (!id) return gone()
-      const one = BOT_ICONS.find((x) => x === icon)
+      const face = toFace(raw)
+      if (!face) return { error: t('Atril cannot draw that face.') }
       await change((s) => {
-        s.icons[id] = one
+        s.faces[id] = face
       })
       return { ok: true }
     },
@@ -388,14 +400,15 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   }
 }
 
-/** BT9: the app, or its page when it is not on this Mac. */
-export async function openOpenBot(run: Runner, browse: (url: string) => Promise<void>): Promise<BotResult> {
-  if ((await run('open', ['-a', 'OpenBot'])).code !== 0) await browse('https://openbot.run')
+/** BT18: its download for this Mac's chip, or the app, and its page when it does not open. */
+export async function openOpenBot(run: Runner, browse: (url: string) => Promise<void>, download: boolean, arch: string = process.arch): Promise<BotResult> {
+  if (download) await browse(`${PAGE}/download/macos/latest${arch === 'x64' ? '?arch=x64' : ''}`)
+  else if ((await run('open', ['-a', 'OpenBot'])).code !== 0) await browse(PAGE)
   return { ok: true }
 }
 
 export type BotsMain = ReturnType<typeof createBots>
-export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open: () => Promise<BotResult>): void {
+export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open: (download: boolean) => Promise<BotResult>): void {
   ipc.handle('atril:bots:get', () => b.get())
   ipc.on('atril:bots:watch', (_e, on: unknown) => b.watch(on))
   ipc.handle('atril:bots:send', (_e, id: unknown, text: unknown) => b.send(id, text))
@@ -405,16 +418,16 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
   ipc.handle('atril:bots:add-routine', (_e, id: unknown, draft: unknown) => b.addRoutine(id, draft as BotRoutineDraft))
   ipc.handle('atril:bots:turn-routine', (_e, id: unknown, routine: unknown, on: unknown) => b.turnRoutine(id, routine, on))
   ipc.handle('atril:bots:run-routine', (_e, id: unknown, routine: unknown, name: unknown) => b.runRoutine(id, routine, name))
-  ipc.handle('atril:bots:icon', (_e, id: unknown, icon: unknown) => b.setIcon(id, icon))
+  ipc.handle('atril:bots:face', (_e, id: unknown, face: unknown) => b.setFace(id, face))
   ipc.handle('atril:bots:profile', (_e, id: unknown, to: unknown) => b.profile(id, to))
   ipc.handle('atril:bots:instructions', (_e, id: unknown) => b.instructions(id))
   ipc.handle('atril:bots:instruct', (_e, id: unknown, text: unknown, expected: unknown) => b.instruct(id, text, expected))
-  ipc.handle('atril:bots:open', () => open())
+  ipc.handle('atril:bots:open', (_e, download: unknown) => open(download === true))
 }
 
 export function startBots(ipc: Pick<IpcMain, 'handle' | 'on'>, { run, browse, tell, push, still }: { run: Runner; browse: (url: string) => Promise<void>; tell: Deps['tell']; push: () => void; still: boolean }): BotsMain {
   const bots = createBots({ tell, changed: push })
-  serveBots(ipc, bots, () => openOpenBot(run, browse))
+  serveBots(ipc, bots, (download) => openOpenBot(run, browse, download))
   if (!still) bots.start()
   return bots
 }

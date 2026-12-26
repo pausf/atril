@@ -47,6 +47,8 @@ const api: AtrilApi = {
     resolve: (url, threadId, resolved) => ipcRenderer.invoke('atril:mr:resolve', url, threadId, resolved),
     suggest: (url, threadId, hint) => ipcRenderer.invoke('atril:mr:suggest', url, threadId, hint),
     fixThread: (url, threadId) => ipcRenderer.invoke('atril:mr:fixThread', url, threadId),
+    commentLine: (url, note) => ipcRenderer.invoke('atril:mr:commentLine', url, note),
+    fixLines: (url, fix) => ipcRenderer.invoke('atril:mr:fixLines', url, fix),
     review: (url) => ipcRenderer.invoke('atril:mr:review', url),
     draftsOf: (url) => ipcRenderer.invoke('atril:mr:draftsOf', url),
     publishDraft: (url, id) => ipcRenderer.invoke('atril:mr:publishDraft', url, id),
@@ -237,11 +239,11 @@ const api: AtrilApi = {
     addRoutine: (id, draft) => ipcRenderer.invoke('atril:bots:add-routine', id, draft),
     turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
     runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
-    setIcon: (id, icon) => ipcRenderer.invoke('atril:bots:icon', id, icon),
+    setFace: (id, face) => ipcRenderer.invoke('atril:bots:face', id, face),
     profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
     instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
     instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
-    open: () => ipcRenderer.invoke('atril:bots:open'),
+    open: (download) => ipcRenderer.invoke('atril:bots:open', download),
     onChange: (cb) => {
       const h = (): void => cb()
       ipcRenderer.on('atril:bots:changed', h)

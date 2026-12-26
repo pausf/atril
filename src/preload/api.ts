@@ -1,5 +1,5 @@
 import type { Palette } from './themes'
-import type { BotIcon } from './bot-icons'
+import type { BotFace } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
 export interface ToolReport {
   tool: string
@@ -229,13 +229,13 @@ export interface BotProfile {
 export interface Bot {
   id: string
   name: string
-  /** BT12: the one chosen in Atril. */
-  icon?: BotIcon
+  /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
+  face?: BotFace
   waits: BotWait[]
   turns: BotTurn[]
 }
 /** BT1, BT9: the bots, or why there are none. */
-export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing' | 'off' } | { state: 'error'; detail: string }
+export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
 export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
 export interface BotRoutine {
   id: string
@@ -263,15 +263,14 @@ export interface BotsApi {
   addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
-  /** BT12: none takes it away. */
-  setIcon(botId: string, icon?: BotIcon): Promise<BotResult>
+  setFace(botId: string, face: BotFace): Promise<BotResult>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
   /** BT14: `expected` is the text that was read. */
   instruct(botId: string, text: string, expected: string): Promise<BotResult>
-  /** OpenBot itself, or its page when it is not there. */
-  open(): Promise<BotResult>
+  /** OpenBot itself, or its page when it does not open; `download` goes for the app instead. */
+  open(download?: boolean): Promise<BotResult>
   onChange(listener: () => void): () => void
 }
 
@@ -665,6 +664,24 @@ export type MrReply = { comment: MrComment } | { error: string; detail?: string;
 type MrRefusal = Exclude<MrReply, { comment: MrComment }>
 export type MrResolveResult = { resolved: boolean } | MrRefusal
 export type MrSuggestResult = { text: string } | MrRefusal
+export type MrLineResult = { posted: true } | MrRefusal
+/** M76: a comment for one line of the diff; `old` is that line's number before the change, on a line it does not touch. */
+export interface MrLineNote {
+  head: string
+  file: string
+  oldFile: string
+  line: number
+  old?: number
+  body: string
+}
+/** M77: what the agent is told about some lines. */
+export interface MrLinesFix {
+  file: string
+  from: number
+  to: number
+  code: string
+  words: string
+}
 export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
@@ -722,7 +739,7 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
+  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
@@ -747,6 +764,10 @@ export interface MrApi {
   suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
   /** M61: types the thread into the one agent on the MR's branch. */
   fixThread(url: string, threadId: string): Promise<MrFixThreadResult>
+  /** M76: posts one comment on a line, only while the MR is still at `head`. */
+  commentLine(url: string, note: MrLineNote): Promise<MrLineResult>
+  /** M77: types the person's words about some lines into the one agent on the MR's branch. */
+  fixLines(url: string, fix: MrLinesFix): Promise<MrFixThreadResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
@@ -1584,6 +1605,8 @@ export interface UiState {
   assumedOk?: Record<string, true>
   /** W1447: per work, the commit the person accepted on «Por revisar»; merges key by key. */
   reviewed?: Record<string, string>
+  /** M80: per MR, the files marked as seen and what each held; an MR's files replace each other, the last 200 MRs stay. */
+  seen?: Record<string, Record<string, string>>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */
