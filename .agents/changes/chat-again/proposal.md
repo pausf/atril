@@ -18,7 +18,7 @@ From «taking things out» and «talking easily» of the approved chat sketch, w
 
 ### Session 2026-12-26
 - Q: a menu over the message, a bar that floats over a selection, or buttons under it? → A: small buttons under it, shown on hover and on focus, as «Volver aquí» is today; a floating bar cannot be reached with the keyboard (assumed)
-- Q: words or drawings on the buttons? → A: drawings, with their name on hover and for a screen reader, in the free space: under an answer they fit in the gap there is, and beside the person's bubble at its left, where «Volver aquí» is not (assumed)
+- Q: words or drawings on the buttons? → A: drawings, with their name on hover and for a screen reader, in the free space: under an answer in the gap there is, and beside the person's bubble at its left, where «Volver aquí» is not (assumed)
 - Q: quote what? → A: what is selected in that message, or the whole of it (assumed)
 - Q: does writing again undo what came after? → A: no: that is «Volver aquí» (W1542). It only brings the words and the files back to the box (assumed)
 - Q: is what the box holds lost? → A: never: what comes goes after it (assumed)
@@ -71,7 +71,7 @@ React 19, vitest with jsdom. Touches `Chat.tsx`, `given.ts`, `styles.css`, `i18n
 
 ### The approach
 
-`addWords(work, words, paths)` in `given.ts` appends to the draft, and asks `chat.media` for the pictures. The focus goes to the box by its id (`composerId`), after React has drawn it. The buttons are transparent until hovered or focused, like «Volver aquí». Under an answer they sit in the gap between messages; the person's hang at the left of the bubble. Whether the box takes a message reaches them by a context, so the messages are not drawn again.
+`addWords(work, words, paths)` in `given.ts` appends to the draft, and asks `chat.media` for the pictures. The focus goes to the box by its id (`composerId`), after React has drawn it. The buttons are transparent until hovered or focused, like «Volver aquí». Under an answer they sit in the gap between messages, 10 px taller for them; the person's hang at the left of the bubble, and what is said after copying covers them there, as nothing else fits beside a wide bubble. Whether the box takes a message reaches them by a context, so the messages are not drawn again.
 
 ### The alternatives it beat
 
@@ -85,7 +85,7 @@ React 19, vitest with jsdom. Touches `Chat.tsx`, `given.ts`, `styles.css`, `i18n
 | Risk | What catches it |
 |---|---|
 | a long conversation gets slower | `Message` stays memoised: the buttons take stable props |
-| the row under each message makes the conversation taller | measured in the app: the gaps stay as they are |
+| the row under each message makes the conversation taller | measured in the app: 10 px after each answer |
 
 ### Validation and rollback
 

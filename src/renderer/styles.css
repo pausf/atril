@@ -8328,14 +8328,14 @@ button.skct[aria-pressed='true'] {
   color: inherit;
   font-size: 12px;
 }
-/* W1616: in the gap there already is between an answer and what follows, so nothing moves. */
+/* W1616: always there and only seen on hover, so nothing moves. */
 .ch-acts {
   z-index: 1;
   display: flex;
   gap: 2px;
   align-items: center;
   height: 24px;
-  margin: -16px 0 -24px;
+  margin: -16px 0 -14px;
 }
 /* The person's, beside the bubble: what is under it is «Go back to here». */
 .ch-me > .ch-acts {
@@ -8374,7 +8374,21 @@ button.skct[aria-pressed='true'] {
 .ch-acts > span {
   color: var(--sub);
   font-size: 12px;
+  line-height: 1.3;
   white-space: nowrap;
+}
+/* Beside a wide bubble there is only room for the buttons: over them, in two lines if need be. */
+.ch-me > .ch-acts > span:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  width: 60px;
+  min-height: 24px;
+  background: var(--win);
+  text-align: right;
+  white-space: normal;
 }
 
 .ch-back {
