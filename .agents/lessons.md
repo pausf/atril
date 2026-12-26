@@ -2235,7 +2235,31 @@ Class: should-fix · rare · sticks
 A list filtered by the states that are drawn lost the one that takes an approval back, and one page passed for all of them.
 Check: src/main/forge/page.test.ts «the page says whether you approved it»
 
+## 2026-12-26 · mr-branches · 6→7
+Class: blocks · rare · sticks
+What fails is undone only if it was ours: an unfinished merge can show no change at all, and undoing after our own failure threw it away. Look for it before starting, not after failing.
+Check: src/main/forge/branches.test.ts «main is brought in once and only when it can»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · rare · sticks
+A command that failed was read by its empty output, and empty meant clean. The code is read before the words.
+Check: src/main/forge/branches.test.ts «a branch that cannot be compared»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+What a card knew and watched for died with it when another page took its place. What must outlive a view lives above it.
+Check: src/renderer/mr/branches.test.ts «a branch is brought up to date»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+Two addresses of one place were compared as text: a port, an alias of ssh, a second door. A place is compared once it has been resolved.
+Check: src/main/forge/branches.test.ts «where each branch stands»
 ## 2026-12-26 · mr-apply · 6→7
 Class: should-fix · sometimes · sticks
 Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
 Check: src/main/forge/apply.test.ts «a proposed change is applied once»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: nit · sometimes · sticks
+A mutant stayed alive in the report after its test could see it: the mutation tool keeps the results of tests whose own text has not changed, and what had changed was the double they share. After changing a double, delete `.mutation/stryker-incremental.json` before running it.
+Check: none — the tool cannot tell which tests a shared double serves
