@@ -1,6 +1,5 @@
 # mr-create: an MR from a branch, written with the AI
 
-Queued: after mr-branches
 Targets: mr
 Durable decisions: the four in Prior decisions
 
@@ -114,6 +113,9 @@ One cold reader of the work, 2026-12-26, ten:
 
 ## Checklist
 
-- [ ] the page and creating it · Closes: M89, M90, M92, M93
-- [ ] written with the AI · waits on box 1 · Closes: M91
-- [ ] who reviews · waits on box 1 · Closes: M94
+- [x] the page and creating it · Closes: M89, M90, M92, M93
+  Evidence: whole unit project 1065 passed on main, then 163 of the forge and MR tests with the last cases; driven in the real app with a real push and a GitLab of our own · Mutation: act-helpers.ts 100.0% (7/7), act.ts 100.0% (34/34), branches.ts 100.0% (19/19), newmr.ts 98.9% (517/523), talk.ts 100.0% (2/2), Branches.tsx 100.0% (40/40), MrScreen.tsx 94.5% (52/55), NewMr.tsx 97.4% (338/347); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] written with the AI · waits on box 1 · Closes: M91
+  Evidence: whole unit project 1065 passed on main, then 163 of the forge and MR tests with the last cases; driven in the real app with a real push and a GitLab of our own · Mutation: act-helpers.ts 100.0% (7/7), act.ts 100.0% (34/34), branches.ts 100.0% (19/19), newmr.ts 98.9% (517/523), talk.ts 100.0% (2/2), Branches.tsx 100.0% (40/40), MrScreen.tsx 94.5% (52/55), NewMr.tsx 97.4% (338/347); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] who reviews · waits on box 1 · Closes: M94
+  Evidence: whole unit project 1065 passed on main, then 163 of the forge and MR tests with the last cases; driven in the real app with a real push and a GitLab of our own · Mutation: act-helpers.ts 100.0% (7/7), act.ts 100.0% (34/34), branches.ts 100.0% (19/19), newmr.ts 98.9% (517/523), talk.ts 100.0% (2/2), Branches.tsx 100.0% (40/40), MrScreen.tsx 94.5% (52/55), NewMr.tsx 97.4% (338/347); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
