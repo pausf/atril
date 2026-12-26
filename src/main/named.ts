@@ -12,9 +12,9 @@ export async function namesOf(id: string, run: Runner = defaultRun): Promise<str
   const [all, gone] = await Promise.all([ls('--cached', '--others', '--exclude-standard'), ls('--deleted')])
   if (all.code !== 0 || gone.code !== 0) return []
   const deleted = new Set(gone.stdout.split('\0'))
-  // One in conflict comes several times. Another repo inside ends in «/». A backquote would end the name in the message.
+  // What ends both lists is an empty name, so it is among the deleted. One in conflict comes several times. Another repo inside ends in «/». A backquote would end the name in the message.
   // eslint-disable-next-line no-control-regex
-  return [...new Set(all.stdout.split('\0'))].filter((f) => f !== '' && !deleted.has(f) && !f.endsWith('/') && !/[\x00-\x1f\x7f`]/.test(f)).slice(0, MOST)
+  return [...new Set(all.stdout.split('\0'))].filter((f) => !deleted.has(f) && !f.endsWith('/') && !/[\x00-\x1f\x7f`]/.test(f)).slice(0, MOST)
 }
 
 export function serveNames(ipc: Pick<IpcMain, 'handle'>): void {

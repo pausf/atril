@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AgentWait } from '../preload/api'
 import { App } from './App'
+import { matching, wordAt } from './mention'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
@@ -69,7 +70,13 @@ it('an at sign offers the files of the work', async () => {
   await user.keyboard('{Backspace>3/}')
   expect(files()).toEqual(['README.md'])
   // Escape: not again for this one.
-  await user.keyboard('{Escape}m')
+  const out = vi.fn()
+  window.addEventListener('keydown', out)
+  await user.keyboard('{Escape}')
+  expect(out).not.toHaveBeenCalled()
+  await user.keyboard('m')
+  window.removeEventListener('keydown', out)
+  expect(out).toHaveBeenCalledTimes(1)
   expect([words().value, list(), document.activeElement === words()]).toEqual(['uno\n@readm\ndos', null, true])
   // The focus out of the box.
   await user.clear(words())
@@ -80,6 +87,9 @@ it('an at sign offers the files of the work', async () => {
   // Inside a word, and pasted.
   await user.clear(words())
   await user.type(words(), 'pau@re')
+  expect(list()).toBeNull()
+  await user.clear(words())
+  await user.type(words(), '@a pau@')
   expect(list()).toBeNull()
   await user.clear(words())
   await user.paste('@')
@@ -121,8 +131,13 @@ it('what is chosen is written in its place', async () => {
   await user.keyboard('{Backspace}@session')
   const option = (): Element | null => document.getElementById(words().getAttribute('aria-activedescendant')!)
   expect([marked(), words().getAttribute('aria-controls'), option()?.getAttribute('title')]).toEqual(['a/session.ts', list()!.id, 'a/session.ts'])
+  const seen = vi.spyOn(Element.prototype, 'scrollIntoView')
   await user.keyboard('{ArrowDown}')
   expect([marked(), option()?.getAttribute('title')]).toEqual(['src/auth/session.ts', 'src/auth/session.ts'])
+  expect([seen.mock.contexts.map((e) => (e as HTMLElement).title), seen.mock.lastCall]).toEqual([['src/auth/session.ts'], [{ block: 'nearest' }]])
+  // The caret moved within the word keeps the one marked.
+  fireEvent.select(words())
+  expect(marked()).toBe('src/auth/session.ts')
   await user.keyboard('{ArrowUp}{ArrowUp}')
   expect(marked()).toBe('session/two')
   await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
@@ -162,6 +177,18 @@ it('what is chosen is written in its place', async () => {
   await waitFor(() => expect(marked()).toBe('solo.ts'))
   await user.keyboard('{ArrowUp}{Enter}')
   expect(words().value).toBe('`solo.ts` ')
+  // Late, and shorter than what it takes the place of: the last one is marked.
+  let late!: (names: string[]) => void
+  vi.mocked(window.atril.chat.names).mockReturnValueOnce(new Promise((r) => (late = r))).mockResolvedValueOnce(FILES)
+  await user.clear(words())
+  await user.type(words(), '@')
+  await user.clear(words())
+  await user.type(words(), '@')
+  await waitFor(() => expect(files()).toHaveLength(8))
+  await user.keyboard('{ArrowUp}')
+  await act(async () => late(['x.ts', 'yy.ts']))
+  expect(marked()).toBe('yy.ts')
+  await user.clear(words())
   // Its own scroll bar takes nothing away.
   await user.type(words(), '@')
   await screen.findByRole('listbox')
@@ -193,4 +220,10 @@ it('another work can be named', async () => {
   vi.spyOn(window.atril.workspaces, 'list').mockResolvedValue({ problem: { error: 'x', fix: 'reveal' } } as never)
   await again.type(words(), '@ses')
   expect(within(list()!).getAllByRole('option')).toHaveLength(6)
+})
+
+it('the word is the one at its place, and the best name goes first', () => {
+  expect([wordAt('a @talmente', 0, 3), wordAt('nada', 0, 3), wordAt('@tal', 0, 3)]).toEqual([null, null, 'tal'])
+  const [starts, holds] = [{ name: 'abc', path: 'long/abc' }, { name: 'xab', path: 'xab' }]
+  expect([matching([starts, holds], 'ab', 9), matching([holds, starts], 'ab', 9)]).toEqual([[starts, holds], [starts, holds]])
 })
