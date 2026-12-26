@@ -127,8 +127,10 @@ describe('reactions', () => {
     expect(await gl.s.react(GL, '8', '👍', true)).toEqual(no('GitLab'))
     errors = undefined
     expect(await gl.s.react(GL, '8', '👍', true)).toEqual(no('GitLab'))
+    // One that nobody has left there yet has its name too.
+    expect(gl.written().at(-1)).toEqual(['awardEmojiAdd', { id: gid, name: 'thumbsup' }])
     // An answer without that MR is of ours to know, and it is not said as the forge's.
-    await expect((await forge({}, () => ({ data: { repository: { pullRequest: null } } }))).s.react(GH, '20', '👍', true)).rejects.toThrow()
+    await expect((await forge({}, () => ({ data: { repository: { pullRequest: null } } }))).s.react(GH, '20', '👍', true)).rejects.toThrow('of null')
     const out = await forge({}, () => new Response('x', { status: 500 }))
     expect(await out.s.react(GL, '8', '👍', true)).toMatchObject({ error: expect.stringContaining('GitLab') })
   })
