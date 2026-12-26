@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SubagentEntry } from '../preload/api'
 import { run } from './run'
-import { parseSubagentLog } from './subagent-log'
+import { parseSubagentLog, toolArg } from './subagent-log'
 import { createSubagents } from './subagents'
 import { cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock, untilWatched } from './test-helpers'
 import { openWorktree, removeWorkspace } from './workspaces'
@@ -204,6 +204,9 @@ describe('subagents', () => {
     // The prompt as a plain string.
     expect(parseSubagentLog([line('user', 'haz X\ny Y'), line('user', 'no')].join('\n'))).toEqual([{ kind: 'prompt', text: 'haz X\ny Y' }])
     // Only the last 500 parsed lines.
+    // What a tool worked on is told by the first of these it has.
+    const keys = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt']
+    expect(keys.map((_, i) => toolArg(Object.fromEntries(keys.slice(i).reverse().map((k) => [k, k])), 80))).toEqual(keys)
     const long = parseSubagentLog(Array.from({ length: 600 }, (_, i) => line('assistant', [{ type: 'text', text: `t${i}` }])).join('\n'))
     expect(long).toHaveLength(500)
     expect(long[0]).toEqual({ kind: 'text', text: 't100' })
