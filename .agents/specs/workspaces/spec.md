@@ -831,6 +831,10 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 - Dropping three files and a screenshot on the conversation, or pasting a screenshot, puts them over the message box, each with its name or its picture and a way to take it out. The message sent names where they are, and the agent opens them.
 - What is half written in a work is there on coming back from another.
 
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- Typing «@ses» in the message box shows the files whose path has it and the works whose name has it; Enter writes the chosen one and the person goes on writing.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1763,6 +1767,12 @@ In: the message box of a work's conversation; files, folders, and PNG, JPEG, GIF
 
 Out: `@` to name a file, a task or another work; links that become cards; files in the answer to a question (its road is one line of 2,000 characters); the bots' conversations; keeping drafts across restarts.
 
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+In: the message box of a work, for a message.
+
+Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, W1601); the box while it answers a question; the bots' conversations.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2486,6 +2496,11 @@ its ceiling of lines.
 - What is sent goes through `status.compose`, unchanged.
 - The window never writes files: main saves the pictures, and trusts neither the name, the size nor the type it is told.
 - `src/main/index.ts` is at its limit of lines.
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- The window asks main for the names; main runs git in the work's folder, reads no file and trusts no name.
+- `src/main/index.ts` is at its limit of lines: the handler is registered with the conversation's.
 
 ## Prior decisions
 
@@ -6199,6 +6214,25 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: is what is half written kept when Atril closes? → A: no, only between works; as today for the requests about the code (assumed)
 - Q: does the sent message show its files? → A: yes: driven in the app, the bubble was six lines of folders. W1610 shows the picture or the name; until then it was out of scope (assumed)
 
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- The path between backquotes, as in the log.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `@path`, for Claude Code to attach the file | its own list could take the Enter that sends |
+| filtering in main at each key | a round trip a key, for a list that fits in memory |
+| the command palette's list | it is a dialog, and takes the focus from the words |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: what is written in the message, `@path` or the path? → A: the path between backquotes. Claude Code opens its own list at a typed «@», and the Enter Atril sends after the text could choose from it instead of sending; plain text cannot (assumed)
+- Q: what can be named? → A: the files of the work and the other works. Jira tasks and bots wait: the agent cannot open either by its name (assumed)
+- Q: which files? → A: what git follows and what is new and not ignored, as they are when the list opens (assumed)
+- Q: where does it open? → A: over the message box, as wide as it (assumed)
+- Q: does the box stay at two lines? → A: no: driven in the app, naming a work filled them and hid the words before. It grows (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8377,3 +8411,16 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1610** Where a message of the person ends as W1608 writes one, an empty line and then only lines «- {path}» whose path starts with «./» or with «/» and a folder, the conversation shall show, in place of those lines, each file: a picture kept by W1606, or a picture or film inside the work's folder, as W1506 shows it; any other, or one that is no longer there, by its name, with its whole path on hover. Any other list shall be shown as written. Main shall read for the window, besides what W1506 allows, only the pictures kept for that same work. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx a message shows its files and not their paths
   Proof: src/main/media.test.ts a picture given is read only for its work
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- **W1611** While the box is for a message (W1605), when the person types «@» at the start or after a space or a line break, the box shall show over itself a list of what can be named, which follows what is typed after the «@» up to the next space or line break: at most eight files, first those whose name starts with it, then those whose name has it, then those whose path has it, whatever the case or the accents; the shorter path first, then by alphabet. The list shall go with Escape, which leaves the words and does not open again for that «@», when nothing matches, when the caret leaves that word, and when the focus leaves the box. An «@» inside a word shall open nothing, nor shall one that was not typed now: pasted, already there when the caret comes to it, or in words that waited for their work (W1609). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx an at sign offers the files of the work
+- **W1612** While the list is open, ↓ and ↑ shall move through it, round its ends, Enter and Tab alone, with no other key held, shall choose the marked one, the first at first, and a press shall choose the pressed one, without the box losing the focus; ⌘↩ shall send as always. Choosing a file shall put its path between backquotes, and a space if there is none after, in the place of the «@» and what follows it up to that space or line break, with the caret after. The box shall tell a screen reader that it has a list, whether it is open and which one is marked. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx what is chosen is written in its place
+- **W1613** The list shall have, after its files, up to four of the other works whose name or branch matches, in the order of W1611 with the branch in the path's place, each with its project; choosing one shall write its name, its branch and its folder: «{name}» (`{branch}`, `{folder}`), the folder from the work's own when they are side by side (`../{folder}`).
+  Proof: src/renderer/mention.test.tsx another work can be named
+- **W1614** When the window asks main for the files of a work, main shall answer the paths git follows and the new ones it does not ignore, each once, without those deleted from the disk nor those with a control character or a backquote in their path, at most 20,000; for a work that does not exist, or when git fails, none.
+  Proof: src/main/named.test.ts the files of a work are what git knows
+- **W1615** The message box shall grow with its words from two lines to a third of the window's height, less in one under 840 px high but never under three lines, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
+  Proof: src/renderer/look.test.ts the message box grows with its words
