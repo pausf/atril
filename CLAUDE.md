@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-talk` (M57): the MR's conversation
+`mr-manager` (M69): the MR manager
 
 ## Next
 

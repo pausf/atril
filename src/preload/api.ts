@@ -560,6 +560,10 @@ export interface MrItem {
   head?: string
   /** Comments as the listing counts them: GitHub's search `comments`, GitLab's `user_notes_count`. */
   notes?: number
+  /** GitHub only: comments on lines, that `notes` leaves out. */
+  lineNotes?: number
+  /** M71: threads that wait for you; unset when it could not be read. */
+  waiting?: number
   /** The source branch (GitHub `head.ref` from the detail call, GitLab `source_branch`). */
   branch?: string
   /** M39, from the detail call: the target branch, and whether the forge says it merges or conflicts; unknown is unset. */

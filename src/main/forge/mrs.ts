@@ -52,6 +52,7 @@ interface GhPull {
   additions?: number
   deletions?: number
   changed_files?: number
+  review_comments?: number
   /** Search hits only. */
   comments?: number
 }
@@ -135,14 +136,14 @@ async function details(forge: ForgeId, get: Get, row: Row): Promise<void> {
   const p = r.body as GhPull
   // M39: GitHub computes `mergeable` apart; null while it does, and then neither shows.
   Object.assign(row, p.base?.ref && { target: p.base.ref }, p.mergeable === true && GH_MERGEABLE.includes(p.mergeable_state ?? '') && { mergeable: true }, p.mergeable === false && { conflict: true })
-  Object.assign(row, { added: p.additions, removed: p.deletions, files: p.changed_files }, p.head?.sha && { head: p.head.sha }, p.head?.ref && { branch: p.head.ref })
+  Object.assign(row, { added: p.additions, removed: p.deletions, files: p.changed_files }, p.review_comments && { lineNotes: p.review_comments }, p.head?.sha && { head: p.head.sha }, p.head?.ref && { branch: p.head.ref })
   // No head sha, no check runs to ask for: CI stays unknown rather than a false forge error.
   if (!p.head?.sha) return
   const runs = await get(`${row.ref.replace(/\/pulls\/\d+$/, '')}/commits/${p.head.sha}/check-runs?per_page=100`)
   if (runs) row.ci = ciGithub((runs.body as { check_runs?: [] }).check_runs ?? [])
 }
 
-async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
+export async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
   let next = 0
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
     while (next < items.length) await fn(items[next++]!)

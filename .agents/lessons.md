@@ -2108,6 +2108,21 @@ Check: src/renderer/mr/talk.test.ts «a comment shows whatever was filtered or n
 Class: should-fix · rare · sticks
 Other people's words between quotes lose their own quote marks first, or they step out of them.
 Check: src/main/forge/fixci.test.ts «a thread is handed to the agent once»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: blocks · rare · self-heals
+An extra read hung on a listing can break the listing: what only adds a number catches everything, a body that is not JSON included.
+Check: src/main/forge/waiting.test.ts «the threads that wait are counted once per change»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: should-fix · sometimes · sticks
+«With no score» is a fact about the score, not one state among five: the failed ones have none either. The test had been written from the code.
+Check: src/renderer/mr/manager.test.ts «the ones with no score are scored at once»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: nit · always · sticks
+Changing a text on screen, look for it in every criterion of the spec, not only in the ones the change names.
+Check: none — the specs quote texts of earlier dates on purpose
 ## 2026-12-25 · themes · 6→7
 Class: should-fix · sometimes · sticks
 An element that redefines a token for itself also changes what is drawn outside it: its focus ring took the card's colour on the window's ground.
