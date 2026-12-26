@@ -304,3 +304,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/Reactions.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's list never changes with either: it runs once
 - src/renderer/mr/Reactions.tsx | ConditionalExpression | true — `setError(undefined)` where there is no error shows nothing, as before; the other conditions of the file have their case
 - src/main/forge/reactions.ts | ArrayDeclaration | ["Stryker was here"] — in place of no groups: a word has no content that is known; an equivalent mutant
+- src/main/qa.ts | BlockStatement | {} — the catch of `readRunning` answers `undefined` in place of null: whoever asks only looks whether there is one; an equivalent mutant
