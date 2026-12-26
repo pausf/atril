@@ -278,7 +278,8 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const status = lens.reviewing ? t('Reviewing…') : score.state === 'queued' ? t('Queued') : score.state === 'running' ? t('Scoring…') : ''
   const failed = data && ('rejected' in data ? { error: t('Atril could not open this MR.'), detail: '', fix: 'retry' as const } : 'error' in data ? data : null)
   const seen = ui?.seen?.[m.url] ?? {}
-  const all = threads && 'threads' in threads ? threads.threads : []
+  const got = threads && 'threads' in threads ? threads : undefined
+  const all = got?.threads ?? []
   const placed = place(files, all, lens.data?.drafts ?? [])
   const gone = new Set(placed.talk.filter((x) => x.gone).map((x) => x.th.id))
   const yours = all.filter((x) => x.yourTurn).length
@@ -457,7 +458,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
               </p>
             )}
             {threads && 'threads' in threads && threads.more && <p className="f-note">{t('There are more on {forge}: “Your turn to reply” may be incomplete', { forge: NAME[m.forge] })}</p>}
-            <Talk m={m} about={data && 'files' in data ? data.about : undefined} threads={all} thread={thread} openOnly={openOnly} setOpenOnly={setOpenOnly} onQuote={quote}>
+            <Talk m={m} about={data && 'files' in data ? data.about : undefined} threads={all} events={got?.events ?? []} cut={got?.eventsCut && t('More has happened on {forge} than fits here', { forge: NAME[m.forge] })} thread={thread} openOnly={openOnly} setOpenOnly={setOpenOnly} onQuote={quote}>
               {threads && 'threads' in threads && all.length === 0 && placed.talkDrafts.length === 0 && <p className="f-note">{t('No comments.')}</p>}
               {placed.talkDrafts.map(draft)}
               <section className="mr-new" aria-label={t('Write a comment')}>

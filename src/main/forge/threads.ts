@@ -3,6 +3,7 @@ import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
 import { netProblem, type NetProblem } from '../net-problem'
+import { githubEvents, gitlabEvents, type GhEvent } from './events'
 import { postLine } from './linecomments'
 import { Failure as Refused } from './scores'
 
@@ -214,24 +215,26 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
   const issueRef = (ref: string): string => ref.replace(/\/pulls\/(\d+)$/, '/issues/$1')
 
   return {
-    async read(url: string): Promise<MrThreads> {
+    /** `happened` (M100): what happened too, which costs GitHub up to three requests more. */
+    async read(url: string, happened = false): Promise<MrThreads> {
       try {
         const s = await session(url)
         const { tgt, call, you } = s
         if (tgt.forge === 'github') {
-          const [review, issue, resolved] = await Promise.all([
+          const [review, issue, resolved, log] = await Promise.all([
             pages<GhComment>(call, `${tgt.ref}/comments`),
             pages<GhComment>(call, `${issueRef(tgt.ref)}/comments`),
             // M58: without their state the threads are still worth reading.
-            states(s).catch(() => new Map<string, { resolved: boolean }>())
+            states(s).catch(() => new Map<string, { resolved: boolean }>()),
+            happened ? pages<GhEvent>(call, `${issueRef(tgt.ref)}/timeline`).catch(() => undefined) : undefined
           ])
           const { drafts, general } = github(review.items, issue.items)
           const known = drafts.map((d) => ({ ...d, ...(resolved.has(d.id) && { resolved: resolved.get(d.id)!.resolved }) }))
-          return { threads: finish(known, general, 'github', you, tgt.author), more: review.more || issue.more }
+          return { threads: finish(known, general, 'github', you, tgt.author), more: review.more || issue.more, ...(log && { events: githubEvents(log.items), ...(log.more && { eventsCut: true as const }) }) }
         }
         const r = await pages<GlDiscussion>(call, `${tgt.ref}/discussions`)
         const { drafts, general } = gitlab(r.items)
-        return { threads: finish(drafts, general, 'gitlab', you, tgt.author), more: r.more }
+        return { threads: finish(drafts, general, 'gitlab', you, tgt.author), more: r.more, ...(happened && { events: gitlabEvents(r.items.flatMap((d) => d.notes ?? [])) }) }
       } catch (err) {
         if (err instanceof Failure) return { error: err.message }
         throw err

@@ -601,7 +601,7 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('atril:mr:threads', (_e, url: unknown): Promise<MrThreads> =>
     // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-thread|mr-lens photographs two believable threads.
-    SNAPSHOT && /^mr-(thread|lens)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '') ? Promise.resolve(fakeThreads()) : threads.read(typeof url === 'string' ? url : '')
+    SNAPSHOT && /^mr-(thread|lens)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '') ? Promise.resolve(fakeThreads()) : threads.read(typeof url === 'string' ? url : '', true)
   )
   // W174: the QA screen's MR, from the last listing when it is under a minute old.
   const qaPublish = createQaPublish({

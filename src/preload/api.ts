@@ -662,8 +662,22 @@ export interface MrThread {
   yourTurn: boolean
 }
 
-/** `more`: an endpoint had more than the 3 pages read (M19). Errors are already in the person's language. */
-export type MrThreads = { threads: MrThread[]; more: boolean } | { error: string }
+/** M100: what happened in the MR besides its comments. */
+export interface MrEvent {
+  id: string
+  kind: 'commits' | 'asked' | 'forced' | 'approved' | 'unapproved' | 'changes' | 'reviewed' | 'draft' | 'ready'
+  who: string
+  at: string
+  /** `asked`: people or teams. */
+  people?: string[]
+  /** `commits`: how many. */
+  n?: number
+  /** A reviewer's words. */
+  body?: string
+}
+
+/** `more`: an endpoint had more than the 3 pages read (M19). `events`: absent when they were not asked for or could not be read. Errors are already in the person's language. */
+export type MrThreads = { threads: MrThread[]; more: boolean; events?: MrEvent[]; eventsCut?: true } | { error: string }
 /** `detail` and `fix` when the forge itself failed (W150). */
 export type MrReply = { comment: MrComment } | { error: string; detail?: string; fix?: NetFix }
 
