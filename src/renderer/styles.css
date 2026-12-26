@@ -9217,6 +9217,91 @@ button.skct[aria-pressed='true'] {
   background: var(--hover);
   color: var(--text);
 }
+.live {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.live.mine {
+  border-color: var(--run);
+  box-shadow: inset 0 0 0 1px var(--run);
+}
+/* A phone is taller than the conversation: who has it, and giving it back, stay in sight. */
+.live header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  background: var(--card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.live header span,
+.live-mine {
+  color: var(--sub);
+}
+.live-mine {
+  margin: 0;
+}
+.live-mine:empty {
+  position: absolute;
+}
+.live header .btn {
+  margin-left: auto;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.live > img {
+  justify-self: center;
+  max-width: 100%;
+  max-height: clamp(300px, 100vh - 500px, 640px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.live > img.hand {
+  cursor: pointer;
+}
+.live-wait {
+  margin: 0;
+  padding: 40px 0;
+  color: var(--sub);
+  text-align: center;
+}
+.live-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-row p {
+  flex: 1;
+  margin: 0;
+  color: var(--sub);
+}
+.live-row input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+.live-error {
+  margin: 0;
+  color: var(--bad-text);
+}
 .ch-end {
   display: flex;
   flex-wrap: wrap;

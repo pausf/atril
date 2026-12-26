@@ -2375,6 +2375,20 @@ Class: should-fix · rare · self-heals
 A launch that asks the system several things can take long on a busy Mac, and a button that only turns grey looks broken: say what is being waited for, and give a limit to whatever the launch can do without.
 Check: src/renderer/qa-screen.test.ts «the button says that the QA is starting»
 
+## 2026-12-26 · chat-live · 6→7
+Class: blocks · sometimes · sticks
+Which tab is in front was taken from the order of a list, and the double was made with that same belief: with two tabs a password could go to the one behind. An order that decides where something is written is measured in the real program, with more than one.
+Check: src/main/qa-live.test.ts «the screen under test is seen on the three platforms»
+
+## 2026-12-26 · chat-live · 6→7
+Class: should-fix · sometimes · sticks
+A folder that keeps what the person signs into was removed only by one button. What keeps a session is removed by every way in which its owner can end.
+Check: src/main/qa-live.test.ts «what the person signed into goes with the qa»
+
+## 2026-12-26 · chat-live · 6→7
+Class: should-fix · sometimes · sticks
+«Busy» threw away what the person did meanwhile, without a word. On something that takes its time, what is done next waits its turn.
+Check: src/renderer/chat/live.test.tsx «the person takes the device and gives it back»
 ## 2026-12-26 · mr-events · 6→7
 Class: nit · rare · sticks
 A parameter that defaults to «no» is lost in silence when its one caller stops passing it: the call that turns a feature on goes where a test can see its arguments, not in the wiring of `index.ts`.

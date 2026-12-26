@@ -9,6 +9,7 @@ import { atrilHome, userHome } from './paths'
 import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget } from '../preload/api'
 import type { Runner } from './run'
 import { hasPane, killPane, splitCommand } from './tmux'
+import { emptyProfile, forgetQa, profileDir, runningFile } from './qa-profile'
 import { qaTargets } from './qa-targets'
 import { readRecords } from './workspaces'
 
@@ -70,7 +71,7 @@ function sdkPaths(tool: string): string[] {
 }
 
 /** The first way to call `tool` that answers, or null. */
-async function which(tool: string, run: Runner): Promise<string | null> {
+export async function which(tool: string, run: Runner): Promise<string | null> {
   // `xcrun` is also in the Command Line Tools, that have no simulators: only an Xcode finds `simctl`.
   const asked: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version'], xcrun: ['--find', 'simctl'] }
   for (const cmd of [tool, ...sdkPaths(tool)]) if ((await run(cmd, asked[tool]!)).code === 0) return cmd
@@ -137,7 +138,23 @@ const qaDir = (): string => join(atrilHome(), 'qa')
 export const shotsDir = (id: string): string => join(qaDir(), id)
 const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
 export const reportFile = (id: string): string => join(shotsDir(id), 'report.json')
+function browserFile(id: string): string {
+  return join(qaDir(), `${id}.browser.json`)
+}
 const holdsFile = (): string => join(qaDir(), 'devices.json')
+
+/** W1621: what a QA was launched on: the target on screen can change while it runs. */
+export interface QaRunning {
+  platform: QaPlatform
+  device?: { id: string; name: string }
+}
+export async function readRunning(id: string): Promise<QaRunning | null> {
+  try {
+    return JSON.parse(await readFile(runningFile(id), 'utf8')) as QaRunning
+  } catch {
+    return null
+  }
+}
 
 type Holds = Record<string, string>
 
@@ -190,12 +207,14 @@ const release = (id: string): Promise<void> =>
     return { value: undefined, write: mine.length > 0 }
   })
 
-function mcpConfig(platform: QaPlatform, shots: string, bridge: boolean): object {
+function mcpConfig(platform: QaPlatform, id: string, bridge: boolean): object {
+  const shots = shotsDir(id)
   const mobile = { command: 'npx', args: ['-y', MOBILE] }
   switch (platform) {
     case 'chrome':
+      return { mcpServers: { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'chrome', '--user-data-dir', profileDir(id), '--config', browserFile(id), '--output-dir', shots] } } }
     case 'safari':
-      return { mcpServers: { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', platform === 'chrome' ? 'chrome' : 'webkit', '--isolated', '--output-dir', shots] } } }
+      return { mcpServers: { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'webkit', '--isolated', '--output-dir', shots] } } }
     case 'android':
       return { mcpServers: { 'mobile-mcp': mobile } }
     case 'ios':
@@ -313,7 +332,11 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     const shots = shotsDir(id)
     await mkdir(shots, { recursive: true })
     const config = join(qaDir(), `${id}.mcp.json`)
-    await writeFile(config, JSON.stringify(mcpConfig(target.platform, shots, checked.bridge), null, 2) + '\n')
+    await writeFile(config, JSON.stringify(mcpConfig(target.platform, id, checked.bridge), null, 2) + '\n')
+    await emptyProfile(id)
+    // Port 0: the browser picks a free one and writes it in its profile.
+    await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }))
+    await writeFile(runningFile(id), JSON.stringify({ platform: target.platform, ...(device && { device: { id: device.id, name: device.name } }) }))
     const prompt = await qaPrompt(target, device, ws.path, ws.branch, ws.baseCommit, shots, id, request, checked.bridge)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')
@@ -346,6 +369,7 @@ export async function stopQa(id: string, run: Runner): Promise<QaResult> {
   const pane = (await text(paneFile(id)))?.trim()
   if (pane && (await hasPane(id, pane, run))) await killPane(pane, run)
   await rm(paneFile(id), { force: true })
+  await forgetQa(id)
   await release(id)
   return { ok: true }
 }

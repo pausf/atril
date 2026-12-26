@@ -1372,7 +1372,26 @@ export type QaPublishResult = { url: string } | { error: string; detail?: string
 /** W241: no rows and no token when no criterion has a shot. */
 export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { error: string; detail?: string; fix?: NetFix | 'recheck' }
 
+/** W1622: `src` is missing while there is nothing to see yet. */
+export interface QaLive {
+  platform: QaPlatform
+  /** One QA of the work, told from the one before. */
+  run: string
+  device?: string
+  held: boolean
+  src?: string
+}
+/** W1624: `press` in parts of the picture, from 0 to 1. */
+export type QaTouch = { press: [number, number] } | { write: string } | { enter: true } | { scroll: 'up' | 'down' }
+
 export interface QaApi {
+  /** null: nothing of that work can be seen live. */
+  live(workspaceId: string): Promise<QaLive | null>
+  take(workspaceId: string): Promise<QaResult>
+  give(workspaceId: string): Promise<QaResult>
+  touch(workspaceId: string, act: QaTouch): Promise<QaResult>
+  /** Brings the Simulator to the front, for an iPhone. */
+  simulator(workspaceId: string): Promise<QaResult>
   /** null: no such workspace. */
   report(workspaceId: string): Promise<QaReport | null>
   /** `criterion` null: test them all again (W116). */
