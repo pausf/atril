@@ -2542,3 +2542,9 @@ Accepted: at most a suggestion is missing, and loading the page before brings it
 
 The last turn is cut from what is loaded, and its start may not be.
 Check: none — accepted
+
+## 2026-12-27 · terminal-helper · 6→7
+Class: blocks · always · sticks
+
+The terminal could not open in a new checkout until somebody ran `pnpm run rebuild` (noted before, in words only), and each drive showed it as if it were the stand-in's fault. An error on screen in a drive is followed to its cause before it is called part of the set-up.
+Check: src/main/packaging.test.ts «the terminal's helper can run»

@@ -16,7 +16,7 @@
     "mutate": "node scripts/mutate.mjs",
     "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks && chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
