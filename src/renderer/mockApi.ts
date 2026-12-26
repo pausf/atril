@@ -394,6 +394,8 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       resolve: vi.fn(async (_url: string, _id: string, resolved: boolean): Promise<MrResolveResult> => ({ resolved })),
       suggest: vi.fn<AtrilApi['mr']['suggest']>(async () => ({ text: 'Tienes razón, lo miro.' })),
       commentLine: vi.fn<AtrilApi['mr']['commentLine']>(async () => ({ posted: true })),
+      applyChange: vi.fn<AtrilApi['mr']['applyChange']>(async () => ({ done: true })),
+      approve: vi.fn<AtrilApi['mr']['approve']>(async () => ({ done: true })),
       fixLines: vi.fn<AtrilApi['mr']['fixLines']>(async () => ({ sent: 'feat/x' })),
       fixThread: vi.fn<AtrilApi['mr']['fixThread']>(async (url) => (o.ciAgents?.[url] ? { sent: o.ciAgents[url]! } : { error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })),
       review: vi.fn(async (url: string): Promise<MrDraftsResult> => {

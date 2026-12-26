@@ -1,3 +1,4 @@
+import assert from 'node:assert'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSecretStore, type Encryptor } from '../credentials/store'
 import { setLang } from '../lang'
@@ -141,6 +142,27 @@ describe('mr threads', () => {
       ]
     })
     expect(lab.calls.map((c) => c.url.pathname + c.url.search)).toEqual([`/api/v4${GL_REF}/discussions?per_page=100&page=1`])
+  })
+
+  it('a thread over several lines says where it starts', async () => {
+    const one = async (o: Record<string, unknown>) => {
+      const r = await (await threads(fakeForge({ [`${GH_REF}/comments`]: { pages: [[ghc(1, 'eva', 1, { path: 'a.ts', diff_hunk: '+x', side: 'RIGHT', ...o })]] } }))).read(GH_URL)
+      const { from, mixed, line, outdated } = 'threads' in r ? r.threads[0]! : assert.fail()
+      return { from, mixed, line, outdated }
+    }
+    expect(await one({ line: 9, start_line: 7, start_side: 'RIGHT' })).toEqual({ from: 7, line: 9 })
+    expect(await one({ line: 9, start_line: 7, start_side: null })).toEqual({ from: 7, line: 9 })
+    expect(await one({ line: 9, start_line: null })).toEqual({ line: 9 })
+    expect(await one({ line: 9, start_line: 7, start_side: 'LEFT' })).toEqual({ mixed: true, line: 9 })
+    // Outdated, its numbers are of another commit.
+    expect(await one({ line: null, original_line: 9, start_line: 7, start_side: 'RIGHT' })).toEqual({ line: 9, outdated: true })
+  })
+
+  it('gitlab says which changes were applied', async () => {
+    const notes = [gln(1, 'eva', 1, { suggestions: [{ appliable: false, applied: true }, { appliable: true, applied: false }, { appliable: false, applied: false }] }), gln(2, 'eva', 2, { suggestions: [] }), gln(3, 'eva', 3), gln(4, 'eva', 4, { suggestions: null, body: null })]
+    const r = await (await threads(fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd', individual_note: false, notes }]] } }))).read(GL_URL)
+    expect('threads' in r && r.threads[0]!.comments.map((c) => c.changes)).toEqual([['applied', 'open', 'closed'], undefined, undefined, undefined])
+    expect('threads' in r && r.threads[0]!.comments[3]!.body).toBe('')
   })
 
   it('threads are capped', async () => {
