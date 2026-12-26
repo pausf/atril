@@ -632,8 +632,7 @@ app.whenReady().then(async () => {
     listed: (url) => guards.threadTarget(url) !== undefined,
     post: (url, body) => threads.reply(url, 'general', body),
     send: (id, text) => replyToAgent(id, text, run),
-    workspaces: () => listWorkspaces(run),
-    threads: threads.read
+    workspaces: () => listWorkspaces(run), threads: threads.read
   })
   const waiting = serveTalk(ipcMain, { ...threads, ...lenses, suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs believable drafts without Claude or a forge.

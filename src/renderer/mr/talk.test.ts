@@ -219,6 +219,7 @@ describe('the conversation of an mr', () => {
     expect(tabs()).toEqual([['false', ''], ['true', 'on']])
     await s.user.click(within(s.view).getByRole('tab', { name: /^Conversación/ }))
     expect(document.activeElement!.getAttribute('role')).toBe('tab')
+    expect(tabs()).toEqual([['true', 'on'], ['false', '']])
   })
 
   it('a thread is resolved, folded and reopened', async () => {
