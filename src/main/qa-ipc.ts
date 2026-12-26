@@ -23,5 +23,6 @@ export function serveQa(ipc: Pick<IpcMain, 'handle'>, run: Runner, shrink: Param
   on('take', live.take)
   on('give', live.give)
   on('touch', live.touch)
+  on('point', live.point)
   on('simulator', live.simulator)
 }

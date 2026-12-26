@@ -9749,6 +9749,13 @@ button.skct[aria-pressed='true'] {
 .live header .btn {
   margin-left: auto;
 }
+.live header .btn + .btn {
+  margin-left: 0;
+}
+.live header .btn[aria-pressed='true'] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
 .live-dot {
   width: 8px;
   height: 8px;
@@ -9789,6 +9796,9 @@ button.skct[aria-pressed='true'] {
 }
 .live img.hand {
   cursor: pointer;
+}
+.live.aim img {
+  cursor: crosshair;
 }
 .live-wait {
   margin: 0;

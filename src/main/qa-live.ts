@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { QaLive, QaPlatform, QaResult, QaTouch } from '../preload/api'
+import type { QaLive, QaPlace, QaPlatform, QaPointed, QaResult, QaTouch } from '../preload/api'
+import { saveGiven } from './given'
 import { t } from './lang'
 import { qaPane, which } from './qa'
+import { atPoint } from './qa-page'
 import { emptyProfile, profileDir, readRunning, type QaRunning } from './qa-profile'
 import type { Runner } from './run'
 import { CONTROL, pressKey, sendText } from './tmux'
@@ -12,6 +14,10 @@ import { readRecords } from './workspaces'
 
 const LIMIT_MS = 5000
 const MAX_WRITE = 500
+/** What is seen around what is pointed at. */
+const AROUND = 24
+const MAX_SAID = 120
+const MAX_SELECTOR = 300
 
 type Send = (method: string, params?: object) => Promise<Record<string, unknown>>
 
@@ -91,6 +97,30 @@ export function touchOf(v: unknown): QaTouch | null {
   if (typeof a.write === 'string') return a.write !== '' && a.write.length <= MAX_WRITE && a.write.search(CONTROL) < 0 && !/[\n\t]/.test(a.write) ? { write: a.write } : null
   if (a.enter === true) return { enter: true }
   return a.scroll === 'up' || a.scroll === 'down' ? { scroll: a.scroll } : null
+}
+
+/** W1657: the answer comes from a page, so it is only words. */
+export function placeOf(v: unknown): QaPlace & { x: number; y: number } {
+  const p = v as Record<'path' | 'selector' | 'words', unknown>
+  const said = (s: unknown): string => String(s).replace(/[\p{C}\s`\u00ab\u00bb]+/gu, ' ').trim()
+  const cut = (s: string): string => (s.length > MAX_SAID ? `${s.slice(0, MAX_SAID - 1)}…` : s)
+  const { x, y, w, h, tag } = v as { x: number; y: number; w: number; h: number; tag: string }
+  if (![x, y, w, h].every(Number.isFinite) || !/^[a-z0-9-]{1,60}$/i.test(tag)) throw new Error()
+  const selector = said(p.selector)
+  return { path: cut(said(p.path)), selector: selector.length > MAX_SELECTOR ? `…${selector.slice(1 - MAX_SELECTOR)}` : selector, tag, words: cut(said(p.words)), w: Math.round(w), h: Math.round(h), x, y }
+}
+
+/** W1656: what is at that point, and its picture. */
+async function pointOn(send: Send, [px, py]: [number, number]): Promise<{ picture: Buffer; place: QaPlace }> {
+  const v = (await send('Page.getLayoutMetrics'))['cssVisualViewport'] as { clientWidth: number; clientHeight: number; pageX: number; pageY: number }
+  const { frameTree } = (await send('Page.getFrameTree')) as { frameTree: { frame: { id: string } } }
+  // A world of its own: the page's code cannot change what it is asked with.
+  const { executionContextId: contextId } = await send('Page.createIsolatedWorld', { frameId: frameTree.frame.id })
+  const { result } = (await send('Runtime.evaluate', { expression: `(${atPoint})(${px * v.clientWidth}, ${py * v.clientHeight})`, contextId, returnByValue: true })) as { result: { value?: unknown } }
+  const { x, y, ...place } = placeOf(result.value)
+  const [left, top] = [Math.max(x - AROUND, 0), Math.max(y - AROUND, 0)]
+  const clip = { x: v.pageX + left, y: v.pageY + top, width: Math.min(x + place.w + AROUND, v.clientWidth) - left, height: Math.min(y + place.h + AROUND, v.clientHeight) - top, scale: 1 }
+  return { picture: Buffer.from((await send('Page.captureScreenshot', { format: 'png', clip }))['data'] as string, 'base64'), place }
 }
 
 interface Deps {
@@ -201,7 +231,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     await input(`swipe ${px(0.5, w)} ${px(from, h)} ${px(0.5, w)} ${px(to, h)} 300`)
   }
 
-  const gone = (): QaResult => ({ error: t('There is no QA running in this work') })
+  const gone = (): Exclude<QaResult, { ok: true }> => ({ error: t('There is no QA running in this work') })
 
   return {
     /** W1633: `only` is the one platform to look at; all of them without it. */
@@ -249,6 +279,22 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
         return { ok: true }
       } catch {
         // W1628: nothing of what was written is said.
+        return cannot
+      }
+    },
+    /** W1656, W1658: it only looks, so whoever has the screen keeps it. */
+    async point(id: string, platform: unknown, at: unknown): Promise<QaPointed> {
+      const act = touchOf({ press: at })
+      const on = await running(id)
+      if (!on) return gone()
+      const cannot = { error: t('That could not be pointed at') }
+      const r = on.all.find((x) => x.platform === platform)
+      if (!act || !('press' in act) || !r) return cannot
+      try {
+        const { picture: seen, place } = r.platform === 'chrome' ? await onPage(id, limitMs, (send) => pointOn(send, act.press)) : { picture: await picture(id, r), place: undefined }
+        const kept = await saveGiven(id, seen, run)
+        return 'path' in kept ? { picture: kept.path, ...(place && { place }) } : cannot
+      } catch {
         return cannot
       }
     },

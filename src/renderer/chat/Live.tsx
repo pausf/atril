@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
-import type { QaLive, QaPlatform, QaResult, QaScreen, QaTouch } from '../../preload/api'
+import { useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import type { QaLive, QaPlatform, QaPointed, QaResult, QaScreen, QaTouch } from '../../preload/api'
 import { useT, type T } from '../ui'
+import { BoxTakes, toBox } from './Again'
 
 const AGAIN_MS = 1000
 const IDLE_MS = 5000
@@ -47,7 +48,14 @@ export function useLive(id: string, on: boolean): Live {
 
 const nameOf = ({ platform, device }: QaScreen): string => (device && device !== NAMES[platform] ? `${NAMES[platform]} · ${device}` : NAMES[platform])
 
-/** One device: its picture, that is pressed while the person has it. */
+/** W1661: where it is, in one line. */
+function lineOf(t: T, s: QaScreen, r: Exclude<QaPointed, { error: string }>, [x, y]: [number, number]): string {
+  if (!r.place) return t('On {name}, at {x} % from the left and {y} % from the top', { name: nameOf(s), x: Math.round(x * 100), y: Math.round(y * 100) })
+  const place = t('In Chrome, on `{path}`: `{selector}` ({tag}, {w} × {h} px)', { ...r.place })
+  return r.place.words ? t('{place}; the page says «{words}»', { place, words: r.place.words }) : place
+}
+
+/** One device: its picture, that is pressed while the person has it or points at it. */
 function Screen({ s, t, onPress }: { s: QaScreen; t: T; onPress: ((at: [number, number]) => void) | undefined }) {
   if (!s.src) return <p className="live-wait">{t('Starting up…')}</p>
   const press = (e: MouseEvent): void => {
@@ -66,6 +74,28 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
   const [text, setText] = useState('')
   const [pressed, setPressed] = useState<QaPlatform>()
   const { held, screens } = live
+  const takes = useContext(BoxTakes)
+  // W1660: each time it is turned on is another: an answer to one that was left is dropped.
+  const [aim, setAim] = useState<{ asked: boolean } | null>(null)
+  const now = useRef(aim)
+  const turn = (to: { asked: boolean } | null): void => {
+    now.current = to
+    setAim(to)
+    setError('')
+  }
+  const pointAt = async (s: QaScreen, at: [number, number]): Promise<void> => {
+    const mine = now.current!
+    if (mine.asked) return
+    mine.asked = true
+    setError('')
+    const r = await window.atril.qa.point(id, s.platform, at).catch((): QaPointed => ({ error: t('That could not be pointed at') }))
+    if (now.current !== mine) return
+    mine.asked = false
+    if ('error' in r) return setError(r.error)
+    turn(null)
+    toBox(id, lineOf(t, s, r, at), [r.picture], t)
+  }
+  const aiming = aim !== null && takes
   const shown = screens.filter((s) => only === undefined || s.platform === only)
   const able = shown.filter((s) => s.platform !== 'ios')
   const to = (able.find((s) => s.platform === pressed) ?? able[0])?.platform
@@ -88,7 +118,9 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
     if (await ask(() => (held ? window.atril.qa.give(id) : window.atril.qa.take(id)))) onHeld(!held)
     setPassing(false)
   }
-  const pressOn = ({ platform }: QaScreen): ((at: [number, number]) => void) | undefined => {
+  const pressOn = (s: QaScreen): ((at: [number, number]) => void) | undefined => {
+    const { platform } = s
+    if (aiming) return (at) => void pointAt(s, at)
     if (!held || platform === 'ios') return undefined
     return (at) => {
       setPressed(platform)
@@ -125,7 +157,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
   )
   const label = several && to ? t('Write on {name}', { name: NAMES[to] }) : undefined
   return (
-    <section className={held ? 'live mine' : 'live'} aria-label={t('Live')}>
+    <section className={['live', held && 'mine', aiming && 'aim'].filter(Boolean).join(' ')} aria-label={t('Live')} onKeyDown={(e) => e.key === 'Escape' && aiming && turn(null)}>
       <header>
         <i className="live-dot" aria-hidden="true" />
         <b>{t('Live')}</b>
@@ -140,6 +172,11 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
             ))}
           </div>
         )}
+        {takes && screens.some((s) => s.src) && (
+          <button type="button" className="btn" aria-pressed={aiming} onClick={() => turn(aiming ? null : { asked: false })}>
+            {t('Point at')}
+          </button>
+        )}
         {(held || screens.some((s) => s.src)) && (
           <button type="button" className="btn" aria-disabled={passing} onClick={() => void pass()}>
             {held ? t('Give it back to Claude') : t('Take control')}
@@ -147,7 +184,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
         )}
       </header>
       <p className="live-mine" role="status">
-        {held ? t('You have it. Claude will see what you leave on the screen.') : ''}
+        {aiming ? t('Press on the picture what you want to change') : held ? t('You have it. Claude will see what you leave on the screen.') : ''}
       </p>
       {screens.length === 1 ? (
         pictures

@@ -221,6 +221,7 @@ const api: AtrilApi = {
     take: (id) => ipcRenderer.invoke('atril:qa:take', id),
     give: (id) => ipcRenderer.invoke('atril:qa:give', id),
     touch: (id, platform, act) => ipcRenderer.invoke('atril:qa:touch', id, platform, act),
+    point: (id, platform, at) => ipcRenderer.invoke('atril:qa:point', id, platform, at),
     simulator: (id) => ipcRenderer.invoke('atril:qa:simulator', id),
     launch: (id, key) => ipcRenderer.invoke('atril:qa:launch', id, key),
     stop: (id) => ipcRenderer.invoke('atril:qa:stop', id),

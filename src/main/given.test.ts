@@ -41,5 +41,5 @@ it('a picture given is kept for the agent', async () => {
   serveGiven({ handle: (name: string, fn: unknown) => void handlers.set(name, fn as never) } as never)
   expect(await handlers.get('atril:chat:give')!(null, 'w2', bytes(PNG))).toEqual({ path: expect.stringContaining('/w2/') })
   expect(await handlers.get('atril:chat:give')!(null, undefined, bytes(PNG))).toEqual({ refused: 'gone' })
-  expect(vi.mocked(flowWorkspace)).toHaveBeenLastCalledWith('undefined')
+  expect(vi.mocked(flowWorkspace)).toHaveBeenLastCalledWith('undefined', undefined)
 })
