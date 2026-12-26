@@ -2,7 +2,7 @@
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { AgentWait, Given, QuickAnswer } from '../preload/api'
+import type { AgentWait, ChatMessage, Given, QuickAnswer, WorkMedia } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -22,15 +22,16 @@ vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 let n = 0
 let one = ''
 let two = ''
-async function boot(o: { wait?: AgentWait; stopped?: boolean } = {}) {
+async function boot(o: { wait?: AgentWait; stopped?: boolean; messages?: ChatMessage[]; media?: Record<string, WorkMedia> } = {}) {
   mockSystemTheme(false, true)
   n += 1
   one = `aaaaaaa${n}`
   two = `bbbbbbb${n}`
   const waits: Record<string, AgentWait> = o.wait ? { [one]: o.wait } : {}
   const first = { ...workspace(one, 'PF-1'), alive: !o.stopped }
-  mockApi({ workspaces: [first, workspace(two, 'PF-2')], states: { [one]: o.wait ? 'needs-you' : o.stopped ? 'stopped' : 'done', [two]: 'done' }, waits, chat: { [one]: { messages: [], more: false, cursor: '' } } })
+  mockApi({ workspaces: [first, workspace(two, 'PF-2')], states: { [one]: o.wait ? 'needs-you' : o.stopped ? 'stopped' : 'done', [two]: 'done' }, waits, chat: { [one]: { messages: o.messages ?? [], more: false, cursor: '' } }, media: o.media ?? {} })
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
+  vi.stubGlobal('IntersectionObserver', class { constructor(private readonly seen: (e: { isIntersecting: boolean }[]) => void) {} observe(): void { this.seen([{ isIntersecting: true }]) } disconnect(): void {} })
   const user = userEvent.setup()
   render(<App />)
   await go(user, 1)
@@ -149,7 +150,7 @@ it('the message says where its files are', async () => {
   let answer!: (r: QuickAnswer) => void
   compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
   await user.click(send())
-  const said = 'mira\n\n- /given/1.png\n- src/dentro.ts\n- /disk/con espacio.pdf'
+  const said = 'mira\n\n- /given/1.png\n- ./src/dentro.ts\n- /disk/con espacio.pdf'
   expect(compose.mock.calls).toEqual([[one, said]])
   // Refused all stays; accepted, what came meanwhile.
   await act(async () => answer({ error: 'Ese agente ya no está', fix: 'reopen' }))
@@ -216,4 +217,35 @@ it('what is half written waits for its work', async () => {
   await act(async () => answer({ ok: true }))
   await go(user, 1)
   expect([words().value, items()]).toEqual(['', []])
+})
+
+it('a message shows its files and not their paths', async () => {
+  const img = (src: string): WorkMedia => ({ kind: 'image', src })
+  const said = (id: string, text: string): ChatMessage => ({ kind: 'person', id, at: '', text })
+  const { compose, user } = await boot({
+    messages: [
+      said('a', 'Como aquí\n\n- /home/given/w/1.png\n- ./docs/plano.png\n- /disk/con espacio.pdf\n- /disk/borrada.png\n- /disk/carpeta'),
+      said('b', 'Haz:\n\n- primero esto\n- luego /disk/x'),
+      said('c', 'Uno:\n- /disk/pegado.txt'),
+      said('d', 'Orden:\n\n- /compact'),
+      said('e', '- ./a.ts\n\nfin')
+    ],
+    media: { '/home/given/w/1.png': img('data:image/png;base64,QQ=='), './docs/plano.png': img('data:image/png;base64,Qg==') }
+  })
+  const mine = await screen.findAllByRole('article', { name: 'Tú' })
+  const a = within(mine[0]!)
+  await waitFor(() => expect(a.getAllByRole('button').map((b) => [b.getAttribute('aria-label'), b.querySelector('img')?.src])).toEqual([['Captura 1 de 5', 'data:image/png;base64,QQ=='], ['Captura 2 de 5', 'data:image/png;base64,Qg==']]))
+  expect(mine[0]!.firstChild?.textContent).toBe('Como aquí')
+  expect([...mine[0]!.querySelectorAll('.shots-name')].map((e) => [e.textContent, e.getAttribute('title')])).toEqual([
+    ['con espacio.pdf', '/disk/con espacio.pdf'],
+    ['borrada.png', '/disk/borrada.png'],
+    ['carpeta', '/disk/carpeta']
+  ])
+  expect(mine.slice(1).map((m) => m.textContent)).toEqual(['Haz:\n\n- primero esto\n- luego /disk/x', 'Uno:\n- /disk/pegado.txt', 'Orden:\n\n- /compact', '- ./a.ts\n\nfin'])
+  // The one just sent, the same.
+  compose.mockReturnValueOnce(new Promise(() => undefined))
+  await drop(file('nuevo.txt'))
+  await user.click(send())
+  const last = screen.getAllByRole('article', { name: 'Tú' }).at(-1)!
+  expect([last.firstChild?.textContent, last.querySelector('.shots-name')?.textContent]).toEqual(['Mira esto:', 'nuevo.txt'])
 })

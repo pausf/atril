@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
+import { filesIn } from '../given'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
@@ -8,7 +9,7 @@ import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { useReports, type Pending } from '../qa/useReports'
 import { backTo, GoBack, Moved, useBack } from './GoBack'
-import { Named, Shots } from './Shots'
+import { GivenFiles, Named, Shots } from './Shots'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, turnsOf } from './turns'
@@ -72,7 +73,8 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
-        <Said text={m.text} />
+        <Said text={filesIn(m.text).words} />
+        <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
       </div>
     )
@@ -426,7 +428,8 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
               )}
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
-                  <Said text={s.text} />
+                  <Said text={filesIn(s.text).words} />
+                  <GivenFiles workspaceId={id} text={s.text} />
                   {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
                 </div>
               ))}

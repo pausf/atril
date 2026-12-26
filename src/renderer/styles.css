@@ -9460,6 +9460,17 @@ button.skct[aria-pressed='true'] {
   background: var(--hover);
   color: var(--text);
 }
+.shots-name {
+  max-width: 100%;
+  padding: 4px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .shots video {
   width: 100%;
   aspect-ratio: 16 / 9;

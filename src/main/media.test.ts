@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, ChatPage } from '../preload/api'
 import { chatPage, serveChat } from './chat'
 import { serveMedia, shot, typeOf, workMedia } from './media'
+import { givenDir } from './paths'
 import { LONGEST } from './transcript'
 import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
@@ -219,5 +220,20 @@ describe('pictures of a conversation', () => {
     const [one] = await messages()
     expect(await handlers.get('atril:chat:shot')!(null, 'w1', shots(one!)![0])).toBe('data:image/png;base64,QUFB')
     expect(await handlers.get('atril:chat:shot')!(null, undefined, 3)).toBeNull()
+  })
+
+  it('a picture given is read only for its work', async () => {
+    const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
+    serveMedia({ handle: (name: string, fn: unknown) => void handlers.set(name, fn as never) } as never)
+    const root = tmp()
+    find.mockImplementation(async (id: string) => (id === 'w1' || id === 'w2' ? { path: root } : undefined))
+    const given = (id: string): string => {
+      mkdirSync(join(givenDir(), id), { recursive: true })
+      writeFileSync(join(givenDir(), id, 'a.png'), Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'))
+      return join(givenDir(), id, 'a.png')
+    }
+    const [one, two] = [given('w1'), given('w2')]
+    const ask = (id: string, name: string): Promise<unknown> => handlers.get('atril:chat:media')!(null, id, name)
+    expect([await ask('w1', one), await ask('w1', two), await ask('w1', join(givenDir(), 'w1', '..', 'w2', 'a.png')), await ask('w9', one)]).toEqual([expect.objectContaining({ kind: 'image' }), null, null, null])
   })
 })

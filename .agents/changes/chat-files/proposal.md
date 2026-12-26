@@ -61,10 +61,13 @@ Out: `@` to name a file, a task or another work; links that become cards; showin
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W1607** The settings file Atril passes to the agents of its works shall name the folder of those pictures as an additional one, and it shall exist by then. The QA agent, which gets no settings file, is out.
   Proof: src/main/agent.test.ts claude loads the hooks file that reports agent state
-- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. Ceiling: one test holds a case per clause.
+- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it, with «./» before. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx the message says where its files are
 - **W1609** When the person goes to another work and comes back, the words and the files not sent shall be in the box as they left them, each work its own. A message on its way when they left shall still be on its way on coming back, with «Enviar» disabled; accepted, it shall not be offered again, and refused, it shall be there with the reason. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx what is half written waits for its work
+- **W1610** Where a message of the person ends as W1608 writes one, an empty line and then only lines «- {path}» whose path starts with «./» or with «/» and a folder, the conversation shall show, in place of those lines, each file: a picture kept by W1606, or a picture or film inside the work's folder, as W1506 shows it; any other, or one that is no longer there, by its name, with its whole path on hover. Any other list shall be shown as written. Main shall read for the window, besides what W1506 allows, only the pictures kept for that same work. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx a message shows its files and not their paths
+  Proof: src/main/media.test.ts a picture given is read only for its work
 
 ## Approach
 
@@ -115,4 +118,5 @@ One cold spec-reviewer, seven findings, all settled above: files in an answer (W
 ## Checklist
 
 - [ ] files and pictures come into the box and the agent is told where they are · Closes: W204, W1605, W1606, W1607, W1608
+- [ ] the conversation shows the files of a message, not their paths · waits on box 1 · Closes: W1610
 - [ ] what is half written waits for its work · waits on box 1 · Closes: W1609
