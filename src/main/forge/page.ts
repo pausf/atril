@@ -25,14 +25,23 @@ interface Parsed extends MrPageFile {
 }
 
 /** One file of a unified diff, from its `diff --git` line to the next. */
+/** Git puts a tab after a name with spaces, and quotes one with bytes of its own: `"caf\303\251.ts"`. */
+function nameOf(raw: string): string {
+  const s = raw.replace(/\t$/, '')
+  if (!s.startsWith('"')) return s
+  return s.slice(1, -1).replace(/(?:\\[0-7]{3})+|\\(.)/g, (all, one?: string) => one ?? Buffer.from(all.slice(1).split('\\').map((n) => parseInt(n, 8))).toString())
+}
+
 function parseFile(chunk: string, cut: boolean): Parsed {
   const rows = chunk.split('\n')
   const header = /^diff --git a\/(.+) b\/(.+)$/.exec(rows[0] ?? '')
-  const file: Parsed = { path: header?.[2] ?? '', oldPath: header?.[1] ?? '', added: 0, removed: 0, lines: [] }
+  const quoted = nameOf(/"b\/(?:[^"\\]|\\.)*"$/.exec(rows[0] ?? '')?.[0] ?? '').slice(2)
+  const file: Parsed = { path: header?.[2] ?? quoted, oldPath: header?.[1] ?? quoted, added: 0, removed: 0, lines: [] }
   let oldN = 0
   let newN = 0
   let inHunk = false
-  for (const row of rows.slice(1)) {
+  for (const raw of rows.slice(1)) {
+    const row = inHunk ? raw : raw.replace(/^(--- |\+\+\+ |rename from |rename to )(.+)$/, (_, what: string, name: string) => what + nameOf(name))
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(row)
     if (hunk) {
       inHunk = true

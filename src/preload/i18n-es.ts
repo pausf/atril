@@ -874,6 +874,7 @@ export const ES: Record<string, string> = {
   'Write a comment of up to 60,000 characters': 'Escribe un comentario de hasta 60.000 caracteres',
   'The forge did not take a comment on that line': 'La forja no aceptó un comentario en esa línea',
   'That line is not in this MR': 'Esa línea no es de esta MR',
+  'The code has been read again: point at the line once more. Your words are still there.': 'El código se ha vuelto a leer: señala la línea otra vez. Tus palabras siguen ahí.',
   'Write what you want it to do, in 4,000 characters at most': 'Escribe qué quieres que haga, en 4.000 caracteres como mucho',
   'In {file}, line {from}: “{code}”. {words}': 'En {file}, línea {from}: «{code}». {words}',
   'In {file}, lines {from}-{to}: “{code}”. {words}': 'En {file}, líneas {from}-{to}: «{code}». {words}',

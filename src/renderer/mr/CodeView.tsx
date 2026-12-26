@@ -65,7 +65,7 @@ export interface CodeActions {
   pick: Pick | null
   /** The box of the pick, and what was said of the last one: under its last line. */
   box: ReactNode
-  told: { path: string; i: number; text: string } | null
+  told: { file: MrPageFile; i: number; text: string } | null
   seen: (f: MrPageFile) => boolean
   onSeen: (f: MrPageFile, seen: boolean) => void
 }
@@ -75,8 +75,8 @@ function File({ f, forge, placed, thread, draft, on, folded, onFold }: { f: MrPa
   const [stop, setStop] = useState<number | null>(null)
   const gaps = gapsOf(f.lines)
   const first = f.lines.findIndex((l) => l.new !== undefined)
-  const pick = on.pick?.path === f.path ? on.pick : null
-  const told = on.told?.path === f.path ? on.told : null
+  const pick = on.pick?.file === f ? on.pick : null
+  const told = on.told?.file === f ? on.told : null
   const unsettled = (ths: MrThread[] = []): MrThread[] => (folded ? ths.filter((x) => x.resolved !== true) : ths)
   const step = (e: KeyboardEvent<HTMLElement>): void => {
     const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0

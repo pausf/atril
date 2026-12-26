@@ -162,3 +162,27 @@ it('a note on a line goes to the ai', async () => {
   expect(s.fix.mock.lastCall).toEqual([URL_, { file: 'src/b.ts', from: 12, to: 13, code: 'const a = 1\nuse(`a`)', words: 'Ponle otro nombre' }])
   expect([s.note.mock.calls.length, screen.queryByRole('textbox', { name: /^Comentar src/ })]).toEqual([0, null])
 })
+
+it('code read again lets go of the line and keeps the words', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const was = { files: FILES, head: 'h1', reviewers: { error: 'GitHub no responde', fix: 'retry' as const } }
+  const s = await code({ pages: { [URL_]: was } })
+  await s.user.click(s.line(14))
+  await s.user.type(s.box('14'), 'Sobre tail')
+  // Fewer lines, then none, then as many with other code: never on what was not pointed at.
+  const first = FILES[0]!
+  const others: MrPageFile[] = [{ ...first, lines: first.lines.slice(0, 1) }, { ...first, lines: [], cut: true }, { ...first, lines: first.lines.map((l) => ({ ...l, text: `otro ${l.text}` })) }]
+  for (const f of others) {
+    vi.mocked(s.api.mrApi.page).mockResolvedValueOnce({ ...was, head: 'h2', files: [f] })
+    await s.user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Volver a comprobar' }))
+    expect((await screen.findByText('El código se ha vuelto a leer: señala la línea otra vez. Tus palabras siguen ahí.')).getAttribute('role')).toBe('status')
+    expect([screen.queryByRole('textbox', { name: /^Comentar src/ }), document.querySelectorAll('.mr-ln.on').length]).toEqual([null, 0])
+  }
+  // The words are still unsent.
+  await s.user.click(screen.getByRole('button', { name: '‹ Tus MR' }))
+  expect(confirm).toHaveBeenCalledOnce()
+  await s.user.click(screen.getByRole('button', { name: 'Comentar la línea 12' }))
+  expect([s.box('12').value, screen.queryByText(/se ha vuelto a leer/)]).toEqual(['Sobre tail', null])
+  await s.user.click(screen.getByRole('button', { name: 'Comentar' }))
+  expect(s.note.mock.calls).toEqual([[URL_, { head: 'h2', file: 'src/b.ts', oldFile: 'src/a.ts', line: 12, old: 10, body: 'Sobre tail' }]])
+})

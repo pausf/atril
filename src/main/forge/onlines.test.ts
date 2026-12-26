@@ -2,6 +2,8 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { SecretStore } from '../credentials/store'
 import { setLang } from '../lang'
+import type { Runner } from '../run'
+import { sendText } from '../tmux'
 import { createLenses } from './lenses'
 import { serveTalk } from './talk'
 import { createThreads } from './threads'
@@ -94,6 +96,18 @@ it('a note on a line goes to the agent once', async () => {
   expect(a.typed).toHaveLength(3)
   expect(await agents({ branch: 'other' }).lenses.fixLines(GH, one)).toEqual({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })
   expect(await agents({ send: 'gone' }).lenses.fixLines(GH, one)).toHaveProperty('error')
+})
+
+it('nothing in the code acts on the terminal', async () => {
+  const a = agents()
+  await a.lenses.fixLines(GH, { file: 'src/\x1bb.ts', from: 1, to: 1, code: 'a\x1b[A\x03\x15rm -rf x', words: 'Mira\x04 esto' })
+  // The terminal's own door drops them, whoever calls; both when tmux types it and when it has to paste it.
+  for (const code of [0, 1]) {
+    const run = vi.fn<Runner>(async (_cmd, args) => ({ code: args.includes('-l') ? code : 0, stdout: '', stderr: 'client is read-only' }))
+    expect(await sendText('%1', a.typed[0]!, run)).toBe(true)
+    const [typed, pasted] = [run.mock.calls.find((c) => c[1].includes('-l'))![1].at(-1), run.mock.calls.find((c) => c[2]?.input)?.[2]?.input]
+    expect([typed, pasted]).toEqual(['En src/b.ts, línea 1: «a[Arm -rf x». Mira esto', code ? typed : undefined])
+  }
 })
 
 it('main takes a note on a line only whole', async () => {

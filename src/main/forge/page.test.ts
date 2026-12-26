@@ -122,6 +122,13 @@ describe('mr page', () => {
     // A «---» inside a hunk is an added line, not a header.
     expect(files[2]!.lines.at(-1)).toEqual({ kind: 'added', new: 2, text: '--- not a header' })
 
+    // Names with spaces end in a tab, and those with accents or quotes come quoted, by the bytes.
+    const odd = String.raw`"b/caf\303\251 \"dos\".ts"`
+    const named = (rows: string) => parseDiff(rows).map((f) => [f.path, f.oldPath, f.lines.length])
+    expect(named('diff --git a/a b.ts b/a b.ts\n--- a/a b.ts\t\n+++ b/a b.ts\t\n@@ -1 +1 @@\n-x\n+++ b/no.ts\t\n')).toEqual([['a b.ts', 'a b.ts', 2]])
+    expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\n--- ${odd.replace('b/', 'a/')}\n+++ ${odd}\n@@ -1 +1 @@\n-x\n+y\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 2]])
+    expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\nBinary files differ\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 0]])
+
     // GitLab's unsent file.
     const gl = parseDiff('diff --git a/big.json b/big.json\n--- a/big.json\n+++ b/big.json\n\\ GitLab did not send this file: too large\n')
     expect(gl).toEqual([{ path: 'big.json', oldPath: 'big.json', added: 0, removed: 0, lines: [], tooLarge: true }])

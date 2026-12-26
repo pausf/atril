@@ -1,8 +1,8 @@
 import type { MrPageFile, MrPageLine } from '../../preload/api'
 
-/** The lines a person points at (M75): `from` is the one pressed first, `a` and `b` the ends, as places in the file's lines. */
+/** The lines a person points at (M75): `from` is the one pressed first, `a` and `b` the ends, as places in the lines of that very reading of the file. */
 export interface Pick {
-  path: string
+  file: MrPageFile
   from: number
   a: number
   b: number
@@ -23,15 +23,15 @@ export function gapsOf(lines: MrPageLine[]): Set<number> {
 
 /** M75: with ⇧, from the line pressed first to this one, inside one hunk of one file; otherwise only this one. */
 export function pickOf(f: MrPageFile, i: number, was: Pick | null): Pick {
-  if (was?.path === f.path) {
+  if (was?.file === f) {
     const [a, b] = [Math.min(was.from, i), Math.max(was.from, i)]
     if (![...gapsOf(f.lines)].some((g) => g > a && g <= b)) return { ...was, a, b }
   }
-  return { path: f.path, from: i, a: i, b: i }
+  return { file: f, from: i, a: i, b: i }
 }
 
 /** What the pick says to the forge and to the agent: only the lines the file still has. */
-export function taken(f: MrPageFile, p: Pick): { from: number; to: number; at: string; code: string; old?: number } {
+export function taken({ file: f, ...p }: Pick): { from: number; to: number; at: string; code: string; old?: number } {
   const lines = f.lines.slice(p.a, p.b + 1).filter((l) => l.new !== undefined)
   const last = lines.at(-1)!
   const [from, to] = [lines[0]!.new!, last.new!]

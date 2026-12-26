@@ -46,8 +46,8 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const [tab, setTab] = useState<'code' | 'talk'>('talk')
   const [openOnly, setOpenOnly] = useState(false)
   const [replies, setReplies] = useState<Record<string, ReplyState>>({})
-  const [pick, setPick] = useState<Pick | null>(null)
-  const [told, setTold] = useState<{ path: string; i: number; text: string } | null>(null)
+  const [pointed, setPick] = useState<Pick | null>(null)
+  const [told, setTold] = useState<{ file: MrPageFile; i: number; text: string } | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const closeLine = useRef<() => boolean>(() => false)
   const { ui, setSeen } = useUi()
@@ -142,8 +142,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const files = data && 'files' in data ? data.files : []
   const head = data && 'files' in data ? data.head : undefined
   const line = reply(LINE)
-  const picked = pick && files.find((f) => f.path === pick.path)
-  const lines = pick && picked && taken(picked, pick)
+  // The code read again may be other code: what was pointed at is let go, and only that.
+  const pick = pointed && files.includes(pointed.file) ? pointed : null
+  const lines = pick && taken(pick)
   // M75: closed, the focus goes back to its line; words in it are asked about first.
   closeLine.current = () => {
     if (!pick || tab !== 'code') return false
@@ -163,13 +164,13 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const said = (text: string | null): void => {
     setPick(null)
     setReplies((all) => ({ ...all, [LINE]: { text: '' } }))
-    setTold(text ? { path: pick!.path, i: pick!.b, text } : null)
+    setTold(text ? { file: pick!.file, i: pick!.b, text } : null)
   }
   // M76: the forge says where the comment sits, so the threads are read again.
   const comment = async (): Promise<void> => {
     patch(LINE, { sending: true, error: '', alone: false })
     const { old, to } = lines!
-    const r = await window.atril.mr.commentLine(m.url, { head: head!, file: picked!.path, oldFile: picked!.oldPath, line: to, ...(old && { old }), body: bodyOf(lines!, line.text) }).catch(failure)
+    const r = await window.atril.mr.commentLine(m.url, { head: head!, file: pick!.file.path, oldFile: pick!.file.oldPath, line: to, ...(old && { old }), body: bodyOf(lines!, line.text) }).catch(failure)
     if ('error' in r) return patch(LINE, { sending: false, error: r.error })
     const now = await window.atril.mr.threads(m.url).catch(failure)
     if ('threads' in now) setThreads(now)
@@ -179,7 +180,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const ask = async (): Promise<void> => {
     patch(LINE, { sending: true, error: '', alone: false })
     const { from, to, code } = lines!
-    const r = await window.atril.mr.fixLines(m.url, { file: picked!.path, from, to, code, words: line.text }).catch(failure)
+    const r = await window.atril.mr.fixLines(m.url, { file: pick!.file.path, from, to, code, words: line.text }).catch(failure)
     if ('error' in r) return patch(LINE, { sending: false, error: r.error, alone: 'none' in r })
     said(t('Sent to {rama}', { rama: r.sent }))
   }
@@ -364,6 +365,11 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
             <LensDrafts s={lens} drafts={placed.top} />
             {data === null && <div className="empty">{t('Loading the code…')}</div>}
             {data && 'cut' in data && data.cut && <p className="f-note">{t('Too large to show here: open it in {forge}', { forge: NAME[m.forge] })}</p>}
+            {files.length > 0 && !lines && !line.sending && line.text.trim() && (
+              <p className="f-note" role="status">
+                {t('The code has been read again: point at the line once more. Your words are still there.')}
+              </p>
+            )}
             <CodeView forge={m.forge} files={files} placed={placed} thread={thread} draft={draft}
               on={{
                 onPick: head ? point : undefined,

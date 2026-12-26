@@ -2147,3 +2147,18 @@ Check: src/main/automations.test.ts «what is read is already kept»
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+A place kept as an index outlives the list it was taken from: read again, it points at something else or at nothing. Keep the thing itself, and it is gone when its list is.
+Check: src/renderer/mr/lines.test.ts «code read again lets go of the line and keeps the words»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+The terminal's safe way in cleaned the text only on one of its two roads. What makes an input safe goes at the door, before the roads part.
+Check: src/main/forge/onlines.test.ts «nothing in the code acts on the terminal»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: should-fix · rare · sticks
+Git writes a file's name in its own way when it has spaces, accents or quotes; a parser proved only with plain names loses those files in silence.
+Check: src/main/forge/page.test.ts «a diff parses into files with both line numbers»

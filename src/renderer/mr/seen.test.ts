@@ -26,7 +26,7 @@ afterEach(() => {
 
 async function code(stored: UiState, files: MrPageFile[]) {
   cleanup()
-  mockApi({ mrs: lists({ review: [mr] }), pages: { [URL_]: { files, reviewers: [], head: 'h1' } }, threads: { [URL_]: { threads: [th('1', { resolved: false }), th('2', { resolved: true }), th('3', { line: undefined }), th('4', { file: 'big.json', resolved: false }), th('5', { line: 90, resolved: false })], more: false } } }, stored)
+  mockApi({ mrs: lists({ review: [mr] }), pages: { [URL_]: { files, reviewers: [], head: 'h1' } }, threads: { [URL_]: { threads: [th('1', { resolved: false }), th('2', { resolved: true }), th('3', { line: undefined }), th('4', { file: 'big.json', resolved: false }), th('5', { line: 90, resolved: false })], more: false } }, drafts: { [URL_]: { head: 'h1', stale: false, canSend: false, drafts: [{ id: 'd1', lens: 'tests', severity: 'nit', file: 'a.ts', line: 1, text: 'borrador de la línea', state: 'open' }] } } }, stored)
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
@@ -49,10 +49,13 @@ it('a file is marked as seen', async () => {
   expect(within(s.list).getByText('0 de 2 vistos')).toBeTruthy()
   expect(within(s.region('big.json')).queryByRole('checkbox')).toBeNull()
 
+  await s.user.click(within(s.region('a.ts')).getByRole('button', { name: 'Comentar la línea 1' }))
+  await s.user.keyboard('a medias')
   await s.user.click(s.seen('a.ts'))
   expect(s.state('a.ts')).toEqual([true, 'false', false])
   expect(within(s.list).getByText('1 de 2 vistos')).toBeTruthy()
-  // Folded, what is not resolved still shows.
+  // Folded, what is not resolved still shows, and so do its drafts and what is being written.
+  expect([within(s.region('a.ts')).getByText('borrador de la línea').tagName, (within(s.region('a.ts')).getByRole('textbox', { name: 'Comentar a.ts:1' }) as HTMLTextAreaElement).value]).toEqual(['P', 'a medias'])
   expect(['hilo 1', 'hilo 3', 'hilo 2'].map((x) => !!within(s.region('a.ts')).queryByText(x))).toEqual([true, true, false])
   // Its name folds and unfolds without touching «Visto».
   await s.user.click(s.fold('a.ts'))
