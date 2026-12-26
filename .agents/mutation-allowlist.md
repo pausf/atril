@@ -319,3 +319,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Find.tsx | StringLiteral | "Stryker was here!" — words to light that no message has, as good as none; an equivalent mutant
 - src/main/kept.ts | StringLiteral | "" — without an encoding it is a Buffer, and JSON.parse reads it the same; an equivalent mutant
 - src/main/kept.ts | BlockStatement | {} — only a disk that fills up between the two steps leaves the file to take away, and no test fills one
+- src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(messages.at(-1)?.at ?? '') — only another answer when a person's press and an agent's message fall in the same millisecond, and either order is as true

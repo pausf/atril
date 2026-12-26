@@ -8905,6 +8905,33 @@ button.skct[aria-pressed='true'] {
 .chat:has(.ch-pic) .ch-new {
   opacity: 0;
 }
+/* W1651: over the message box, in the messages' column. */
+.ch-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--talk);
+  margin: 0 auto;
+  padding: 8px 0 4px;
+}
+.ch-next > button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ch-next > button:hover {
+  background: var(--hover);
+}
+.ch-next > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
 /* W1648 */
 .ch-found {
   outline: 2px solid var(--run);
