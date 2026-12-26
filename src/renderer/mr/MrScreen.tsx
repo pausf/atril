@@ -142,9 +142,9 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
       ))}
       {!opened && (
         <div className="mr-tabs mr-views" role="tablist" onKeyDown={tabKeys}>
-          {(['mrs', 'branches'] as const).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={tab === v} tabIndex={tab === v ? 0 : -1} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>
-              {v === 'mrs' ? t('MR') : t('Branches')}
+          {(['mrs', 'branches'] as const).map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+              {id === 'mrs' ? t('MR') : t('Branches')}
             </button>
           ))}
         </div>
