@@ -820,6 +820,12 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 - When a turn is seen ending, it says how long it took, how many files and how many steps.
 - A conversation of several days says where each day starts.
 
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- Pointing at a line and pressing «Hazlo más simple» is two presses, and Claude knows which line and what it says.
+- Several things seen in one reading go in one message.
+- Nothing written is lost by looking at another file.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1740,6 +1746,12 @@ In: the chat's messages (W1467–W1490), light and dark, in the twelve themes, a
 
 Out: notes on the code (next landing); the subagent's panel (W1527); the message box; a card for a file only read; the lines of a change inside the conversation; how a past turn ended (only a turn seen ending says so, W1490).
 
+### Pointing at the code (code-asks, 26 dic 2026)
+
+In: the panel's Code (W1496), its three widths and the twelve themes; mouse and keyboard.
+
+Out: a removed line (the agent's file no longer has it); the MR's code, which has its own (M75–M77); a request on a whole file; keeping them after Atril closes; showing in the chat which lines a message was about other than by its text.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2451,6 +2463,12 @@ its ceiling of lines.
 - Every animation stays inside the block that «reduce motion» turns off (W1487).
 - No new colour token.
 - What the person reads stays in place when the cards above it come, change or go with the branch: the browser's own scroll anchoring, seen in the real app.
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- The words and the code reach the agent through `status.compose` (W204), which pastes and strips control characters; no new door in main.
+- One press sends once: what is on its way cannot be sent again.
+- No new colour token.
 
 ## Prior decisions
 
@@ -6116,6 +6134,32 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: the ring of light while it works? → A: three dots, as the sketch; the ring goes (assumed)
 - Q: do the icons of the steps replace the words? → A: on screen; the words stay as each icon's title and for a screen reader (assumed)
 
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- A request about code is a message like any other: it shows in the conversation as sent (W1474) and goes through the message box's own door. (2026-12-26, assumed)
+- Kept requests live in the window's memory, by work, outside the panel. Ceiling: they go when Atril closes; on disk with the message box's text the day either is lost by somebody. (2026-12-26, assumed)
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep putting `path:line` in the message box | One line at a time, no code quoted, and the words end far from the line |
+| The MR's `LineBox` and `pickOf` for both | They live on hunks and on a forge; what is shared is one fence, which is taken from there |
+| Sending each kept request as its own message | The agent would start on the first and take the rest as interruptions |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: what becomes of W1503, where «+» put `path:line` in the message box? → A: the box under the line takes its place; it does the same with fewer steps, and can be kept (assumed)
+- Q: does «Ask Claude» in the box send the kept ones too? → A: no, only the one being written; the bar at the foot sends the kept ones, all in one message (assumed)
+- Q: do kept requests outlive closing Atril? → A: no, as the text in the message box; they do outlive another file, tab or work (assumed)
+- Q: a kept request whose lines have changed since? → A: it keeps the code it was written on, which is what the agent gets, and shows under the line with that number; with none, only in the bar's list (assumed)
+- Q: the quoted code, how long? → A: whole, in a fence: the message is pasted, not typed, and the agent reads it as written. Past 2,000 characters it is cut and says so (assumed)
+- Q: asking while the agent waits for an answer? → A: nothing is sent from the code until it has it: main would step over a permission to write (assumed)
+- Q: (spec-reviewer) a ready-made request with words already written? → A: the three show only while the box is empty (assumed)
+- Q: (spec-reviewer) «+» on another line or file with words in the box? → A: there is one box per work: it moves there with its words, as in the MR (M75) (assumed)
+- Q: (spec-reviewer) when is the code quoted taken? → A: when the lines are pointed at, and kept with the words: the agent gets what the person saw (assumed)
+- Q: (spec-reviewer) «Cambiar» with the box in use? → A: it takes the request back into the box, so it waits until the box is empty; from there it is a request being written like any other (assumed)
+- Q: (spec-reviewer) a kept one whose file or line is not on screen? → A: the bar lists them all, so none is sent unseen (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8040,9 +8084,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/code.test.ts a name in the conversation opens its code
 - **W1502** When the person presses ⌘E with a work selected, the window shall show the «Code» tab, or go back to «Libretto» when «Code» is in sight. Every way into the tab shall unfold the panel (W1460) or open the drawer (W522). Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts the code is one key away
-- **W1503** When the person presses «+» on a line that is not a removed one, the window shall put «{path}:{line} » at the end of what the message box holds, with the focus in it, bringing the centre back if it was hidden and closing the drawer. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/code.test.ts a line of code starts a message
-
+- **W1503** When the person presses «+» on a line that is not a removed one, the panel's Code shall mark that line and open under it a box that says the file's name and the line, with the focus in it; pressing another with ⇧, or dragging from a «+» or a number to another line, shall take all between them, whichever way, removed ones aside, and leave the box under the last. Lines folded between them shall be taken too. Escape, or «Cancelar», shall close it, asking first when there are words in it; whenever the box or a kept request goes with the focus in it, the focus shall go back to its line, or to the bar when the line is not on screen. The file written again under the box shall leave the person writing where they were, and what is asked, kept too, shall go with its lines to the nearest place that says the same; where none does, it shall stay at its number. A work has one box: pointing at another line, in this file or another, shall move it there with its words. Another file, tab or work on screen shall leave it where it was. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx a line takes a request
+  Proof: src/renderer/code/asks.test.tsx escape in the box is not the drawer’s
+  Proof: src/renderer/code/asks.test.tsx the code written again leaves the person writing
 ### Pictures and videos in the chat (chat-media, 25 dic 2026)
 
 - **W1504** A message of the person's, sent while the agent was busy or not, shall carry in `shots`, in order, one reference per image of its content, also when it has no text, and a stretch of tools one per image of its tools' results, whichever page the result is in; both only for PNG, JPEG, GIF and WebP written as base64, in a line of 16 MB or less. A message with none shall carry no `shots`, and none shall carry a picture. Ceiling: one test holds a case per clause.
@@ -8263,3 +8308,15 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/seen.test.tsx the files of a turn are cards that open the code
 - **W1604** When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was; and in a column where the foot of the message box does not fit in one row, the context line (W1475) shall take a row of its own. Ceiling: jsdom has no layout; the test gives the sizes and reads the rule, and the look is seen in the real app.
   Proof: src/renderer/chat/seen.test.tsx a narrower window keeps the end in sight
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- **W1601** While it has no words, the box shall have «Explícame esto», «Hazlo más simple» and «Quítalo», which send those words at once; and always «Pedírselo a Claude» (also ⌘↩), which sends what is written and is disabled without words. What is sent shall be one message, `{path}:{n}` or `{path}:{a}-{b}`, the code as it was when pointed at, in a fence longer than any run of backticks in it, cut at 2,000 characters with «…», and the words. It shall show in the conversation as W1474 says, there and in the messages already said with the code between fences drawn as code, the box shall close once main accepts it, with «Enviado a Claude» at the foot until another line is pointed at, and with an error stay with its words and the reason; meanwhile nothing in the box can be pressed again, nor the box closed or moved. What is sent shows under everything said, the end of the turn too. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx a request goes to the agent with its lines
+  Proof: src/renderer/code/asks.test.tsx a request that does not go stays
+  Proof: src/renderer/code/asks.test.tsx a long piece of code goes cut
+  Proof: src/renderer/chat/seen.test.tsx the end says how long, how many files and steps
+- **W1602** «Añadir otra» shall keep the request under its lines, with the line, its words, «Cambiar» (which takes it back into the box, and is disabled while the box has words) and «Quitar», and close the box; a folded stretch that holds one shall be unfolded. While there are kept ones, of any file of the work, a bar at the foot of the panel shall say how many, list them all on a press with file, line, words and «Quitar», and its button, «Pedírselo a Claude» or «Pedirle las {n} a Claude», shall send them all as one message, each as W1601 writes it, numbered when they are more than one, in the order they were kept. While they are on their way they cannot be changed, removed nor sent again, also after leaving the tab and coming back; accepted, those sent shall go, and one kept meanwhile shall stay; refused, all shall stay with the reason in the bar, also while something else is written. Each file's tab shall say how many it holds. They shall stay when the file, the tab or the work changes, and one whose line or file is not there any more shall be only in the bar's list; the box being written, at the end of the code. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx several requests go together
+- **W1603** If the agent waits for a permission or an answer, or main refuses because the work is stopped, when the box or the bar are asked to send, then nothing shall be sent, the words shall stay, and it shall say why, with «Volver a abrir» when it is stopped. Pointing, writing and keeping shall go on meanwhile. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx nothing is sent to an agent that cannot take it
