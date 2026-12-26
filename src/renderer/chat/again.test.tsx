@@ -5,7 +5,9 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AgentWait, ChatMessage, WorkMedia } from '../../preload/api'
+import { turn } from '../../../test/wait'
 import { App } from '../App'
+import { draftOf } from '../given'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => null }))
@@ -57,17 +59,30 @@ it('a message is copied as it was written', async () => {
   write.mockRejectedValueOnce(new Error('no'))
   await user.click(all('Copiar el mensaje')[1]!)
   await waitFor(() => expect(said()).toEqual(['No se ha copiado']))
-  // Pressed again it starts to count again.
-  await user.click(all('Copiar el mensaje')[1]!)
-  await waitFor(() => expect(said()).toEqual(['Copiado']))
 
-  // On its way it has none; when it has not come in ten seconds, it does.
   vi.useFakeTimers({ shouldAdvanceTime: true })
+  // An answer that ends with a list of paths is copied with it.
+  act(() => push(id, { messages: [{ kind: 'agent', id: 'c', at: '2026-12-26T10:05:00.000Z', text: 'Hecho:\n\n- ./a.png' }] }))
+  await waitFor(() => expect(all('Copiar el mensaje')).toHaveLength(5))
+  await user.click(all('Copiar el mensaje').at(-1)!)
+  expect(write.mock.lastCall).toEqual(['Hecho:\n\n- ./a.png'])
+  // On its way it has none; when it has not come in ten seconds, it does.
   await user.type(words(), 'nuevo{Meta>}{Enter}{/Meta}')
   const last = (): HTMLElement => screen.getAllByRole('article', { name: 'Tú' }).at(-1)!
   expect([last().textContent, within(last()).queryAllByRole('button').length]).toEqual(['nuevoEnviando…', 0])
   await act(async () => void vi.advanceTimersByTime(10_100))
   expect(within(last()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Copiar el mensaje', 'Escribir otra vez'])
+
+  // Pressed again it starts to count again.
+  const pass = (ms: number): Promise<void> => act(async () => void vi.advanceTimersByTime(ms))
+  await pass(3000)
+  await user.click(all('Copiar el mensaje')[1]!)
+  await pass(1500)
+  await user.click(all('Copiar el mensaje')[1]!)
+  await pass(1000)
+  expect(said()).toEqual(['Copiado'])
+  await pass(1100)
+  expect(said()).toEqual([])
 
   const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
   expect(css).toMatch(/\n\.ch-acts > button \{[^}]*opacity: 0;/)
@@ -86,8 +101,10 @@ it('a message still arriving has no buttons', async () => {
 it('an answer is quoted in the message box', async () => {
   const user = await boot()
   expect(all('Citar')).toHaveLength(2)
+  window.getSelection()!.removeAllRanges()
   await user.click(all('Citar')[1]!)
   expect([words().value, ...caret()]).toEqual(['> Vale.\n\n', true, 9, 9])
+  expect(draftOf(id).files).toEqual([])
   await user.type(words(), 'No.{Enter}  {Enter}')
   await user.click(all('Citar')[0]!)
   expect(words().value).toBe('> Vale.\n\nNo.\n\n> # Hecho\n> \n> ```\n> f() {\n>   return x\n> }\n> ```\n> \n> He tocado **dos** cosas:\n> \n> - una\n> - otra\n\n')
@@ -121,6 +138,17 @@ it('an answer is quoted in the message box', async () => {
   select(code, code.textContent!.indexOf('  return'), code, code.textContent!.length)
   await user.click(all('Citar')[0]!)
   expect(words().value).toBe('>   return x\n> }\n\n')
+  // The browser puts blank lines around what is selected across blocks.
+  await user.clear(words())
+  select(bold, 0, bold, 3)
+  vi.spyOn(window.getSelection()!, 'toString').mockReturnValueOnce('\n\n  uno\n\n')
+  await user.click(all('Citar')[0]!)
+  expect(words().value).toBe('>   uno\n\n')
+  // It starts in this one and ends in the next.
+  await user.clear(words())
+  select(bold, 0, md[1]!.querySelector('p')!.firstChild!, 2)
+  await user.click(all('Citar')[0]!)
+  expect(words().value).toMatch(/^> # Hecho\n/)
   // What is selected in another, or that goes out of this one either way, is none of it.
   for (const [a, b] of [[bold, bold], [bold, md[1]!.querySelector('p')!.firstChild!], [md[1]!.querySelector('p')!.firstChild!, bold]] as const) {
     await user.clear(words())
@@ -140,6 +168,7 @@ it('what was said comes back to the box', async () => {
   const list = screen.getByRole('list', { name: 'Archivos del mensaje' })
   await waitFor(() => expect(within(list).getByRole('img', { name: '1.png' }).getAttribute('src')).toBe('data:image/png;base64,QQ=='))
   expect(within(list).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['', 'a.pdf'])
+  expect(draftOf(id).note).toBe('')
   await user.click(all('Escribir otra vez')[0]!)
   expect(words().value).toBe('Hazlo así\n\ny ya\n\nHazlo así\n\ny ya')
   for (let i = 0; i < 9; i++) await user.click(all('Escribir otra vez')[0]!)
@@ -147,11 +176,19 @@ it('what was said comes back to the box', async () => {
   expect(screen.getByText('En un mensaje caben 20 archivos: el resto se ha quedado fuera.')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Enviar' }))
   expect(vi.mocked(window.atril.status.compose).mock.lastCall![1].split('\n').slice(-2)).toEqual(['- /home/given/w/1.png', '- ./docs/a.pdf'])
+  cleanup()
+  // Only a picture is shown: a video and a file that is gone keep their names.
+  const again = await boot({ media: { './v.mp4': { kind: 'video', src: 'data:video/mp4;base64,QQ==' } }, messages: [{ kind: 'person', id: 'v', at: '2026-12-26T10:00:00.000Z', text: 'mira\n\n- ./v.mp4\n- ./gone.png' }] })
+  await again.click(all('Escribir otra vez')[0]!)
+  await act(turn)
+  expect(draftOf(id).files.map((f) => [f.name, f.src])).toEqual([['v.mp4', undefined], ['gone.png', undefined]])
 })
 
 it('nothing comes to a box that takes no message', async () => {
-  const disabled = (): boolean[] => ['Copiar el mensaje', 'Citar', 'Escribir otra vez'].map((b) => all(b)[0]!.disabled)
+  const names = ['Copiar el mensaje', 'Citar', 'Escribir otra vez']
+  const disabled = (): boolean[] => names.map((b) => all(b)[0]!.disabled)
   await boot()
+  expect(names.map((b) => all(b)[0]!.title)).toEqual(names)
   expect(disabled()).toEqual([false, false, false])
   cleanup()
   await boot({ stopped: true })

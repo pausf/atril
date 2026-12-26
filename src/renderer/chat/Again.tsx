@@ -11,14 +11,14 @@ const SAID_MS = 2000
 
 /** W1617: what is selected inside the message before `row`, whole; '' when it goes out of it. */
 function selectedBefore(row: Element): string {
-  const s = window.getSelection()
-  if (!s?.rangeCount) return ''
+  const s = window.getSelection()!
+  if (!s.rangeCount) return ''
   const range = s.getRangeAt(0)
   if (!row.previousElementSibling!.contains(range.startContainer)) return ''
   // Three clicks on the last paragraph end at the start of what comes next, with nothing of it.
   const past = range.cloneRange()
   past.setStartAfter(row)
-  return past.toString().trim() ? '' : s.toString().replace(/^\n+|\s+$/g, '')
+  return past.toString() ? '' : s.toString().replace(/^\n+|\s+$/g, '')
 }
 const quoted = (text: string): string => `${text.replace(/^/gm, '> ')}\n\n`
 
@@ -39,7 +39,6 @@ export function Again({ work, who, text }: { work: string; who: 'agent' | 'perso
     flushSync(() => addWords(work, more, paths, t))
     const box = document.getElementById(composerId(work)) as HTMLTextAreaElement
     box.focus()
-    box.setSelectionRange(box.value.length, box.value.length)
     box.scrollTop = box.scrollHeight
   }
   return (
