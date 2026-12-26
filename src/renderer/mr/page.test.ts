@@ -295,7 +295,7 @@ describe('the mr page', () => {
     for (const gone of ['hilo t4', 'hilo t5', 'hilo t6', 'borrador d3', 'borrador d4', 'borrador d5']) expect(within(view).queryByText(gone)).toBeNull()
 
     // M24, M47: the files in one, every comment in the other with your turns.
-    expect(within(view).getAllByRole('tab').map((x) => x.textContent)).toEqual(['Conversación 8 · te toca 1', 'Código 4'])
+    expect(within(view).getAllByRole('tab').map((x) => x.textContent)).toEqual(['Conversación 8 · te toca 1', 'Código 4', 'Commits', 'Pruebas'])
     await user.click(within(view).getByRole('tab', { name: /^Conversación/ }))
     const talk = within(view).getByRole('tabpanel')
     const note = 'Esa línea ya no está en el diff'

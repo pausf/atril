@@ -60,7 +60,7 @@ describe('the conversation of an mr', () => {
       drafts: [{ id: 'x', lens: 'tests', severity: 'nit', text: 'borrador x', state: 'open', file: 'src/z.ts', line: 3 }]
     })
     await s.thread('hilo a')
-    expect(within(s.view).getAllByRole('tab').map((t) => [t.textContent, t.getAttribute('aria-selected')])).toEqual([['Conversación 5 · te toca 1', 'true'], ['Código 0', 'false']])
+    expect(within(s.view).getAllByRole('tab').map((t) => [t.textContent, t.getAttribute('aria-selected')])).toEqual([['Conversación 5 · te toca 1', 'true'], ['Código 0', 'false'], ['Commits', 'false'], ['Pruebas', 'false']])
 
     const all = within(s.view).getByRole('tabpanel').textContent!
     const order = ['Hay más en GitHub', 'la abrió hace 2 d', 'Por qué', 'Todo', 'Sin resolver 1', 'src/b.ts', 'texto 20', 'hilo a', 'texto 21', 'hilo d', 'borrador x']
@@ -211,7 +211,7 @@ describe('the conversation of an mr', () => {
     await s.press(await s.thread('hilo 11'), 'Citar')
     expect(s.box(s.end()).value).toBe('> hilo 11\n\n')
     expect(document.activeElement).toBe(s.box(s.end()))
-    const tabs = () => within(s.view).getAllByRole('tab').map((t) => [t.getAttribute('aria-selected'), t.className])
+    const tabs = () => within(s.view).getAllByRole('tab').slice(0, 2).map((t) => [t.getAttribute('aria-selected'), t.className])
     expect(tabs()).toEqual([['true', 'on'], ['false', '']])
     // Coming back later, no box takes the focus by itself.
     await s.user.click(within(s.view).getByRole('tab', { name: /^Código/ }))
