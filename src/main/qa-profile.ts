@@ -3,8 +3,12 @@ import { join } from 'node:path'
 import type { QaPlatform } from '../preload/api'
 import { atrilHome } from './paths'
 
-export const shotsDir = (id: string): string => join(atrilHome(), 'qa', id)
-export const reportFile = (id: string): string => join(shotsDir(id), 'report.json')
+export function shotsDir(id: string): string {
+  return join(atrilHome(), 'qa', id)
+}
+export function reportFile(id: string): string {
+  return join(shotsDir(id), 'report.json')
+}
 /** W1637: the captures of the run before. */
 export const beforeDir = (id: string): string => join(atrilHome(), 'qa', `${id}.before`)
 /** W1621: what a work's QA was launched on. */
