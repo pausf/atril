@@ -138,7 +138,9 @@ const qaDir = (): string => join(atrilHome(), 'qa')
 export const shotsDir = (id: string): string => join(qaDir(), id)
 const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
 export const reportFile = (id: string): string => join(shotsDir(id), 'report.json')
-const browserFile = (id: string): string => join(qaDir(), `${id}.browser.json`)
+function browserFile(id: string): string {
+  return join(qaDir(), `${id}.browser.json`)
+}
 const holdsFile = (): string => join(qaDir(), 'devices.json')
 
 /** W1621: what a QA was launched on: the target on screen can change while it runs. */
@@ -379,8 +381,8 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     await writeFile(config, JSON.stringify({ mcpServers: Object.assign({}, ...platforms.map((p) => mcpServers(p, id, bridge))) as object }, null, 2) + '\n')
     await emptyProfile(id)
     // Port 0: the browser picks a free one and writes it in its profile.
-    await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }) + '\n')
-    await writeFile(runningFile(id), JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) }))) + '\n')
+    await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }))
+    await writeFile(runningFile(id), JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) }))))
     const prompt = await qaPrompt(target, places, ws.path, ws.branch, ws.baseCommit, shots, id, request, bridge)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')

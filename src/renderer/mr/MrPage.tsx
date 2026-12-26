@@ -14,6 +14,7 @@ import { bodyOf, digest, pickOf, taken, type Pick } from './range'
 import { RevisarMenu, type Level } from './RevisarMenu'
 import { SideCards } from './SideCards'
 import { Talk } from './Talk'
+import type { OnReact } from './Reactions'
 import { Box, Thread, type BoxActions, type ReplyState } from './Thread'
 
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
@@ -134,6 +135,19 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     const r = await window.atril.mr.resolve(m.url, id, resolved).catch(failure)
     patch(id, { sending: false, ...('error' in r && { error: r.error }) })
     if ('resolved' in r) setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => (x.id === id ? { ...x, resolved: r.resolved } : x)) } : d))
+  }
+  // M106: what main answers is what shows, in every tab.
+  const sent = useRef(new Map<string, ReturnType<OnReact>>())
+  const react: OnReact = async (id, emoji, on) => {
+    // Another tab draws the comment again, without what it was waiting for.
+    const going = sent.current.get(id)
+    if (going) return going
+    const asked = window.atril.mr.react(m.url, id, emoji, on).catch(failure)
+    sent.current.set(id, asked)
+    const r = await asked
+    sent.current.delete(id)
+    if ('reactions' in r) setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => ({ ...x, comments: x.comments.map((c) => (c.id === id ? { ...c, reactions: r.reactions } : c)) })) } : d))
+    return r
   }
   const fix = async (id: string): Promise<void> => {
     patch(id, { sending: true, error: '', sentTo: '', alone: false })
@@ -278,7 +292,8 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const status = lens.reviewing ? t('Reviewing…') : score.state === 'queued' ? t('Queued') : score.state === 'running' ? t('Scoring…') : ''
   const failed = data && ('rejected' in data ? { error: t('Atril could not open this MR.'), detail: '', fix: 'retry' as const } : 'error' in data ? data : null)
   const seen = ui?.seen?.[m.url] ?? {}
-  const all = threads && 'threads' in threads ? threads.threads : []
+  const got = threads && 'threads' in threads ? threads : undefined
+  const all = got?.threads ?? []
   const placed = place(files, all, lens.data?.drafts ?? [])
   const gone = new Set(placed.talk.filter((x) => x.gone).map((x) => x.th.id))
   const yours = all.filter((x) => x.yourTurn).length
@@ -299,6 +314,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
         onFix: mine && th.file ? () => void fix(th.id) : undefined,
         onWork: work?.kind === 'continue' ? () => void openWork() : undefined,
         onQuote: quote,
+        onReact: react,
         onApply:
           mine && head
             ? (comment, nth, change) => setAsking({ title: t('Apply this change in {branch}?', { branch: m.branch ?? '' }), sub: t('A commit goes up in your name.'), yes: t('Apply'), run: () => apply(th.id, { comment, nth, change }) })
@@ -457,7 +473,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
               </p>
             )}
             {threads && 'threads' in threads && threads.more && <p className="f-note">{t('There are more on {forge}: “Your turn to reply” may be incomplete', { forge: NAME[m.forge] })}</p>}
-            <Talk m={m} about={data && 'files' in data ? data.about : undefined} threads={all} thread={thread} openOnly={openOnly} setOpenOnly={setOpenOnly} onQuote={quote}>
+            <Talk m={m} about={data && 'files' in data ? data.about : undefined} threads={all} events={got?.events ?? []} cut={got?.eventsCut && t('More has happened on {forge} than fits here', { forge: NAME[m.forge] })} thread={thread} openOnly={openOnly} setOpenOnly={setOpenOnly} onQuote={quote} onReact={react}>
               {threads && 'threads' in threads && all.length === 0 && placed.talkDrafts.length === 0 && <p className="f-note">{t('No comments.')}</p>}
               {placed.talkDrafts.map(draft)}
               <section className="mr-new" aria-label={t('Write a comment')}>

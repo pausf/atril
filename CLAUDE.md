@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`devices-ready` (W1597, W1620): QA
+`mr-reactions` (M103–M106): MR
 
 ## Next
 

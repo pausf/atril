@@ -2404,3 +2404,27 @@ Check: src/renderer/chat/live.test.tsx «the three devices are seen side by side
 Class: should-fix · rare · sticks
 Several lists were joined into one to look for a culprit, and one that was not in the way came out. What was decided list by list is explained list by list.
 Check: src/main/qa.test.ts «a qa that lacks one of its devices starts nothing and keeps none»
+## 2026-12-26 · mr-events · 6→7
+Class: nit · rare · sticks
+A parameter that defaults to «no» is lost in silence when its one caller stops passing it: the call that turns a feature on goes where a test can see its arguments, not in the wiring of `index.ts`.
+Check: src/main/forge/talk.test.ts «the channels of a thread take only what they expect»
+
+## 2026-12-26 · mr-events · 6→7
+Class: should-fix · sometimes · sticks
+A text written in the contract and changed while building stays different in the two, and the test follows the code: when a sentence of the screen changes, the criterion changes in the same commit.
+Check: none — the words of a criterion are read by the cold reviewer
+
+## 2026-12-26 · mr-reactions · 6→7
+Class: should-fix · sometimes · sticks
+A button that takes itself away takes the focus with it, and the next Escape is read by whatever is behind: whoever removes what was pressed says where the focus goes.
+Check: src/renderer/mr/reactions.test.tsx «a comment is answered with a reaction»
+
+## 2026-12-26 · mr-reactions · 6→7
+Class: should-fix · rare · sticks
+A menu that listens for its keys loses them when a press on its own edge leaves the focus outside: the menu itself takes the focus (`tabIndex={-1}`).
+Check: src/renderer/mr/reactions.test.tsx «escape closes the reactions and not the mr»
+
+## 2026-12-26 · mr-reactions · 6→7
+Class: should-fix · rare · self-heals
+«Being sent» kept in what is drawn is forgotten when a tab draws it again: what must not be sent twice is remembered where it is sent from.
+Check: src/renderer/mr/reactions.test.tsx «a comment sends one reaction at a time, whatever the tab»
