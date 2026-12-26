@@ -2143,6 +2143,15 @@ Class: should-fix · rare · self-heals
 A state changed in memory before it is written is seen by whoever reads meanwhile: a run read as finished still refused to run. Reading waits for the queue of writes.
 Check: src/main/automations.test.ts «what is read is already kept»
 
+## 2026-12-26 · bot-faces · 6→7
+Class: nit · always · sticks
+A group where one is chosen is made of native radios: `role="radio"` on a button promises arrows that nobody wrote.
+Check: src/renderer/bots/edit.test.tsx «a bot gets its face»
+
+## 2026-12-26 · bot-faces · 6→7
+Class: nit · always · sticks
+A screen that changes takes its line of the user map with it.
+Check: none — no test reads what a screen offers against the map
 ## 2026-12-26 · themes · gates
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
