@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -116,7 +118,10 @@ it('each row opens its place on the forge', async () => {
   s.mr.checks.mockResolvedValue({ checks: [check('e2e', 'failed', { group: 'test', seconds: 90 }), check('lint', 'failed', { optional: true, seconds: 7 }), check('build', 'running'), check('deploy', 'waiting'), check('unit', 'passed'), check('docs', 'skipped')] })
   await s.tab('Pruebas')
   expect(s.pane().getAllByRole('listitem').map((e) => e.textContent)).toEqual(['Fallae2etest · 1 min 30 sVer registro', 'Fallalint7 s · puede fallarVer registro', 'En cursobuildVer registro', 'EsperandodeployVer registro', 'PasaunitVer registro', 'SaltadadocsVer registro'])
-  expect(s.pane().getAllByRole('listitem').map((e) => e.querySelector('.tag')!.className)).toEqual(['tag bad', 'tag bad', 'tag run', 'tag', 'tag ok', 'tag'])
+  expect(s.pane().getAllByRole('listitem').map((e) => e.querySelector('.tag')!.className)).toEqual(['tag ci-fail', 'tag ci-fail', 'tag ci-running', 'tag', 'tag ci-pass', 'tag'])
+  // The colours hold wherever the tag is.
+  const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+  for (const [k, colour] of [['fail', 'bad-text'], ['pass', 'text'], ['running', 'run-text']]) expect(css).toMatch(new RegExp(`\\n\\.tag\\.ci-${k} \\{[^}]*color: var\\(--${colour}\\)`))
   await s.user.click(s.pane().getByRole('button', { name: 'Ver registro: e2e' }))
   expect(window.atril.chat.open).toHaveBeenLastCalledWith('https://h/e2e')
 })

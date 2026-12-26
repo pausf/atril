@@ -120,8 +120,9 @@ export function Commits({ m }: { m: MrItem }) {
   )
 }
 
-const TONE: Record<MrCheck['state'], string> = { failed: 'tag bad', running: 'tag run', waiting: 'tag', passed: 'tag ok', skipped: 'tag' }
-const said = (t: T): Record<MrCheck['state'], string> => ({ failed: t('Failing@@check'), running: t('Running@@check'), waiting: t('Waiting@@check'), passed: t('Passing@@check'), skipped: t('Skipped@@check') })
+/** As the CI's own state is told in the listing. */
+const TONE: Record<MrCheck['state'], string> = { failed: 'tag ci-fail', running: 'tag ci-running', waiting: 'tag', passed: 'tag ci-pass', skipped: 'tag' }
+const said = (t: T): Record<MrCheck['state'], string> => ({ failed: t('Failing'), running: t('In progress'), waiting: t('Waiting@@check'), passed: t('Passing'), skipped: t('Skipped@@check') })
 const goes = (c: MrCheck): boolean => c.state === 'running' || c.state === 'waiting'
 
 export function Checks({ m }: { m: MrItem }) {

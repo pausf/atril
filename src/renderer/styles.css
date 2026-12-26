@@ -3720,18 +3720,15 @@ button.auto-last:hover {
   align-items: center;
   gap: 6px;
 }
-.mr-row .ci-fail,
-.mr-ci .ci-fail {
+.tag.ci-fail {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.mr-row .ci-pass,
-.mr-ci .ci-pass {
+.tag.ci-pass {
   background: var(--ok-bg);
   color: var(--text);
 }
-.mr-row .ci-running,
-.mr-ci .ci-running {
+.tag.ci-running {
   color: var(--run-text);
 }
 /* A row plus its score cell (M12, M15). */
