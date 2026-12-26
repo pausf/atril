@@ -136,7 +136,8 @@ describe('launchQa', () => {
   const playwright = (browser: string, shots: string) => ({
     mcpServers: { playwright: { command: 'npx', args: ['-y', '@playwright/mcp@0.0.84', '--browser', browser, ...(browser === 'chrome' ? ['--user-data-dir', `${shots}.chrome`, '--config', `${shots}.browser.json`] : ['--isolated']), '--output-dir', shots] } }
   })
-  const mobile = { command: 'npx', args: ['-y', '@mobilenext/mobile-mcp@1.0.16'] }
+  // It only writes under the folder it starts in.
+  const mobile = (id: string) => ({ command: '/bin/sh', args: ['-c', 'cd "$0" && exec npx -y @mobilenext/mobile-mcp@1.0.16', join(home, 'qa', id)] })
   const android = (): string => project({ 'settings.gradle': '', 'app/src/main/AndroidManifest.xml': '<manifest/>' })
   const ios = (): string => project({ 'Shop.xcodeproj/': null })
 
@@ -173,12 +174,14 @@ describe('launchQa', () => {
     expect(await readRunning('webqa001')).toEqual([{ platform: 'chrome' }, ...phones])
     expect(devices()).toEqual({ Pixel_8: 'webqa001', 'UDID-17': 'webqa001' })
     const xcode = { command: 'xcrun', args: ['mcpbridge'] }
-    expect(mcpOf('webqa001')).toEqual({ mcpServers: { ...playwright('chrome', join(home, 'qa', 'webqa001')).mcpServers, xcode, 'mobile-mcp': mobile } })
+    expect(mcpOf('webqa001')).toEqual({ mcpServers: { ...playwright('chrome', join(home, 'qa', 'webqa001')).mcpServers, xcode, 'mobile-mcp': mobile('webqa001') } })
     const said = promptOf(f.splits[0]!)
     expect(said).toContain('Eres el QA de este workspace en Chrome, Android y iOS a la vez')
     expect(said).toContain('- Chrome: abre la app en un puerto libre con el navegador de Playwright.')
-    expect(said).toContain('- Android: usa solo Pixel_8, reservado para este workspace; si no está encendido, arráncalo con «emulator -avd Pixel_8». Llévalo con mobile-mcp. Abre la app en su propio navegador, en 10.0.2.2 y el puerto de la app.')
-    expect(said).toContain("- iOS: usa solo iPhone 17, reservado para este workspace; si no está encendido, arráncalo con «xcrun simctl boot UDID-17». Llévalo con mobile-mcp y el MCP de Xcode. Abre la app en su propio navegador, en localhost y el puerto de la app.")
+    expect(said).toContain('- Android: usa solo Pixel_8, reservado para este workspace; si no está encendido, arráncalo con «emulator -avd Pixel_8». Llévalo con mobile-mcp. Abre la app en su propio navegador, en 10.0.2.2 y el puerto de la app, que tiene que escuchar en 127.0.0.1.')
+    // A bare name would leave it in the project.
+    expect(said).toContain(`Guarda una captura de cada paso, dando su ruta entera: ${join(home, 'qa', 'webqa001')}/ y un nombre que empiece por la plataforma`)
+    expect(said).toContain("- iOS: usa solo iPhone 17, reservado para este workspace; si no está encendido, arráncalo con «xcrun simctl boot UDID-17». Llévalo con mobile-mcp y el MCP de Xcode. Abre la app en su propio navegador, en localhost y el puerto de la app, que tiene que escuchar en 127.0.0.1.")
     expect(said).toContain('puede tardar dos minutos')
 
     // The app of both phones, from the iPhone: its own first, and nothing of a browser. Another work's pane ends first.
@@ -188,7 +191,7 @@ describe('launchQa', () => {
     await setOther('expqa001', 'ios', true)
     expect(await launchQa('expqa001', f.run)).toEqual({ ok: true })
     expect(await readRunning('expqa001')).toEqual(phones)
-    expect(mcpOf('expqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(mcpOf('expqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('expqa001') } })
     const app = promptOf(f.splits[1]!)
     expect(app).toContain('en Android y iOS a la vez')
     expect(app).not.toMatch(/navegador|10\.0\.2\.2|MCP de Xcode/)
@@ -199,7 +202,7 @@ describe('launchQa', () => {
   })
 
   it('a qa that lacks one of its devices starts nothing and keeps none', async () => {
-    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa001', ios(), 'ios'), rec('iosqa002', ios(), 'ios'))
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa001', ios(), 'ios'), rec('iosqa002', ios(), 'ios'), rec('andqa001', android()))
     const f = fake()
     await setOther('webqa001', 'android', true)
     await setOther('webqa001', 'ios', true)
@@ -211,6 +214,12 @@ describe('launchQa', () => {
     // Every iPhone is another work's: the Android is not kept, and «Ver el otro QA» opens that work.
     await launchQa('iosqa001', f.run)
     await launchQa('iosqa002', f.run)
+    await nothing('open-workspace')
+    expect(await runFix('webqa001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: 'iosqa001' })
+    // An Android of another work is not in the way while there is a free one.
+    f.avds = 'Pixel_7\nPixel_8\n'
+    await launchQa('andqa001', f.run)
+    expect(devices()).toMatchObject({ Pixel_7: 'andqa001' })
     await nothing('open-workspace')
     expect(await runFix('webqa001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: 'iosqa001' })
     // What is missing is said before what is taken, Android first.
@@ -274,12 +283,12 @@ describe('launchQa', () => {
 
     // Case: android, mobile-mcp, and the reserved device named in the prompt.
     expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('andqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(mcpOf('andqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('andqa001') } })
     for (const part of ['Android', './gradlew installDebug', 'Pixel_8', 'emulator -avd Pixel_8', join(qa, 'andqa001')]) expect(promptOf(f.splits.at(-1)!)).toContain(part)
 
     // Case: ios, Xcode's own MCP and mobile-mcp, and the reserved simulator.
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile('iosqa001') } })
     for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17', 'mobile-mcp y el MCP de Xcode', 'dos minutos']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
     for (const other of f.splits.slice(0, -1)) expect(promptOf(other)).not.toMatch(/dos minutos|Xcode/)
     // Not finding it can take long, and the QA works without it.
@@ -288,7 +297,7 @@ describe('launchQa', () => {
     expect(await stopQa('iosqa001', f.run)).toEqual({ ok: true })
     f.missing = new Set(['mcpbridge'])
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('iosqa001') } })
     expect(promptOf(f.splits.at(-1)!)).toContain('dos minutos')
     expect(promptOf(f.splits.at(-1)!)).not.toContain('MCP de Xcode')
     expect(promptOf(f.splits.at(-1)!)).toContain(' con mobile-mcp.')

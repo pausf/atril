@@ -9236,6 +9236,10 @@ button.skct[aria-pressed='true'] {
   margin: 0;
   color: var(--sub);
 }
+.live-row label {
+  color: var(--sub);
+  font-size: 12px;
+}
 .live-row input {
   flex: 1;
   min-width: 0;

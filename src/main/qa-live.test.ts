@@ -426,17 +426,27 @@ describe('a device under test, live', () => {
     expect((await q.live('all'))!.screens).toEqual([all[0], and, all[2]])
     f.fails = ''
 
+    // At once: one that does not answer does not hold the others back.
+    await browser('all', { mute: true })
+    f.files = []
+    let over = false
+    const late = q.live('all').finally(() => (over = true))
+    await vi.waitFor(() => expect(f.files).toHaveLength(2))
+    expect(over).toBe(false)
+    expect((await late)!.screens).toEqual([web, ...all.slice(1)])
+    const page2 = await browser('all')
+
     // Each touch goes to its own, with its own size, and to none that is not of this QA.
     await q.take('all')
     expect(f.typed()).toEqual([['%7', 'Escape']])
     shrink.mockImplementation((b) => ({ jpeg: Buffer.from(b), ...(b.toString() === 'android' ? { w: 100, h: 200 } : { w: 9, h: 9 }) }))
     await q.live('all')
     shrink.mockImplementation(small)
-    page.asked.length = 0
+    page2.asked.length = 0
     expect(await q.touch('all', 'android', { press: [0.5, 0.5] })).toEqual({ ok: true })
-    expect([f.phone(), page.asked]).toEqual([['-s emulator-5556 shell input tap 50 100'], []])
+    expect([f.phone(), page2.asked]).toEqual([['-s emulator-5556 shell input tap 50 100'], []])
     expect(await q.touch('all', 'chrome', { write: 'ñ' })).toEqual({ ok: true })
-    expect([f.phone().length, page.asked.at(-1)!.params]).toEqual([1, { text: 'ñ' }])
+    expect([f.phone().length, page2.asked.at(-1)!.params]).toEqual([1, { text: 'ñ' }])
     for (const p of ['ios', 'safari', undefined, 'x']) expect(await q.touch('all', p, { enter: true })).toEqual({ error: 'No se ha podido hacer eso en la pantalla' })
     expect(await q.simulator('all')).toEqual({ ok: true })
   })

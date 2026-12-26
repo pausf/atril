@@ -2389,3 +2389,18 @@ Check: src/main/qa-live.test.ts «what the person signed into goes with the qa»
 Class: should-fix · sometimes · sticks
 «Busy» threw away what the person did meanwhile, without a word. On something that takes its time, what is done next waits its turn.
 Check: src/renderer/chat/live.test.tsx «the person takes the device and gives it back»
+
+## 2026-12-26 · chat-three · 6→7
+Class: should-fix · always · sticks
+The phone's tool had never been able to save a capture where the prompt asked: only the doubles had been tried, and they write anywhere. A path given to another's tool is tried once on the real one.
+Check: src/main/qa.test.ts «a qa on several devices has the tools and the device of each»
+
+## 2026-12-26 · chat-three · 6→7
+Class: should-fix · sometimes · sticks
+A placeholder said where the text would go, and went away with the first letter. What tells the target of an action is seen while the action can be done.
+Check: src/renderer/chat/live.test.tsx «the three devices are seen side by side and used one at a time»
+
+## 2026-12-26 · chat-three · 6→7
+Class: should-fix · rare · sticks
+Several lists were joined into one to look for a culprit, and one that was not in the way came out. What was decided list by list is explained list by list.
+Check: src/main/qa.test.ts «a qa that lacks one of its devices starts nothing and keeps none»

@@ -216,9 +216,13 @@ it('the three devices are seen side by side and used one at a time', async () =>
     await user.pointer({ target: img, coords: { clientX: 5, clientY: 5 }, keys: '[MouseLeft]' })
   }
   expect([box()!.placeholder, box()!.getAttribute('aria-label')]).toEqual(['Escribir en Chrome', 'Escribir en Chrome'])
-  await user.type(box()!, 'a{Enter}')
+  // Said also while there is something written.
+  const where = () => card()!.querySelector('form label')?.firstChild!.textContent
+  await user.type(box()!, 'a')
+  expect(where()).toBe('Chrome')
+  await user.type(box()!, '{Enter}')
   await press(1)
-  expect(box()!.placeholder).toBe('Escribir en Android')
+  expect([box()!.placeholder, where()]).toEqual(['Escribir en Android', 'Android'])
   await press(2)
   await user.type(box()!, 'b{Enter}')
   await user.click(button('Bajar')!)
@@ -227,6 +231,7 @@ it('the three devices are seen side by side and used one at a time', async () =>
 
   // With one shown, it is the one.
   await user.click(tab('Chrome'))
+  expect(where()).toBeUndefined()
   await user.type(box()!, '{Enter}')
   expect([vi.mocked(s.qaApi.touch).mock.lastCall, box()!.placeholder, button('Abrir el simulador')]).toEqual([['w1', 'chrome', { enter: true }], 'Pulsa en la imagen, o escribe aquí y dale a Intro', null])
   await user.click(tab('iPhone'))

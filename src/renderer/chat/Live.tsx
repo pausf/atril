@@ -166,7 +166,8 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
       )}
       {held && to && (
         <form className="live-row" onSubmit={(e) => void write(e, to)}>
-          <input value={text} maxLength={500} aria-label={label ?? t('Write on the screen')} placeholder={label ?? t('Press on the picture, or write here and Enter')} onChange={(e) => setText(e.target.value)} />
+          {label && <label htmlFor="live-text">{NAMES[to]}</label>}
+          <input id="live-text" value={text} maxLength={500} aria-label={label ?? t('Write on the screen')} placeholder={label ?? t('Press on the picture, or write here and Enter')} onChange={(e) => setText(e.target.value)} />
           <button type="button" className="btn" aria-label={t('Scroll up')} title={t('Scroll up')} onClick={() => void touch(to, { scroll: 'up' })}>
             ↑
           </button>

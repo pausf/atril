@@ -218,7 +218,8 @@ const release = (id: string): Promise<void> =>
 
 function mcpServers(platform: QaPlatform, id: string, bridge: boolean): object {
   const shots = shotsDir(id)
-  const mobile = { command: 'npx', args: ['-y', MOBILE] }
+  // mobile-mcp only writes under the folder it starts in, or the temporary ones.
+  const mobile = { command: '/bin/sh', args: ['-c', `cd "$0" && exec npx -y ${MOBILE}`, shots] }
   switch (platform) {
     case 'chrome':
       return { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'chrome', '--user-data-dir', profileDir(id), '--config', browserFile(id), '--output-dir', shots] } }
@@ -250,7 +251,7 @@ function placeLine({ platform, device }: Place, web: boolean, bridge: boolean): 
   const use = t('use only {device}, reserved for this workspace; if it is not running, start it with “{boot}”. Drive it with {tools}.', { device: device.name, boot: device.boot, tools: toolsOf(platform, bridge) })
   // Each reaches this Mac by its own name.
   const host = platform === 'android' ? '10.0.2.2' : 'localhost'
-  return web ? `${at}${use} ${t("Open the app in its own browser, at {host} and the app's port.", { host })}` : at + use
+  return web ? `${at}${use} ${t("Open the app in its own browser, at {host} and the app's port, which must listen on 127.0.0.1.", { host })}` : at + use
 }
 
 /** W84, W119: the prompt names the platform, the device, the change, and asks for a report.json per criterion; `request` goes last (W116). */
@@ -263,7 +264,7 @@ export async function qaPrompt(target: QaTarget, places: Place[], path: string, 
   const names = places.map((p) => PLATFORM_LABEL[p.platform])
   const device = places[0]!.device
   const several = places.length > 1 && [
-    t("You are this workspace's QA on {some} and {last} at once. Start the app with “{command}” and go through {target} on every one of them: a criterion passes only when it passes on all, and its note says where it fails. Save a screenshot of every step in {shots}, its name starting with the platform: chrome, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, some: names.slice(0, -1).join(', '), last: names.at(-1)! }),
+    t("You are this workspace's QA on {some} and {last} at once. Start the app with “{command}” and go through {target} on every one of them: a criterion passes only when it passes on all, and its note says where it fails. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, chrome, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, some: names.slice(0, -1).join(', '), last: names.at(-1)! }),
     places.map((p) => placeLine(p, target.platform === 'chrome', bridge)).join('\n')
   ].join('\n\n')
   const alone = !device
@@ -391,16 +392,19 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
   }
 }
 
-/** W125: «Ver el otro QA» opens the workspace whose live QA holds the first of the person's devices. */
+/** W125: «Ver el otro QA» opens the workspace whose live QA holds what is missing: one with a device free is not in the way. */
 export async function deviceHolder(id: string, run: Runner): Promise<string | null> {
   const listed = await qaTargets(id)
   const target = listed?.targets.find((x) => x.key === listed.chosen)
   if (!target) return null
-  const list = (await Promise.all(platformsOf(target).filter(isPhone).map(async (p) => pressable(await listDevices(p, run))))).flat()
+  const lists = await Promise.all(platformsOf(target).filter(isPhone).map(async (p) => pressable(await listDevices(p, run))))
   const held = await readHolds()
-  for (const d of list) {
-    const by = held[d.id]
-    if (by && by !== id && /^[\w-]+$/.test(by) && (await qaLive(by, run))) return by
+  for (const list of lists) {
+    const by = await Promise.all(list.map(async ({ id: device }) => {
+      const who = held[device]
+      return who && who !== id && /^[\w-]+$/.test(who) && (await qaLive(who, run)) ? who : null
+    }))
+    if (by[0] && !by.includes(null)) return by[0]
   }
   return null
 }
