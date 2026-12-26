@@ -41,7 +41,7 @@ const section = async (title: RegExp): Promise<HTMLElement> => (await screen.fin
 
 async function openMr(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
-  return { mine: await section(/^Mías/), review: await section(/^Me toca revisar/), following: await section(/^Sigo/) }
+  return { mine: await section(/^Esperando a otros/), review: await section(/^Te toca a ti/), following: screen.queryByRole('button', { name: /^Sigo/ })?.closest('section') as HTMLElement }
 }
 
 describe('mr scores in the window', () => {
@@ -86,7 +86,8 @@ describe('mr scores in the window', () => {
     const s = await openMr(user)
 
     // Each row's state.
-    const line = (sec: HTMLElement, i: number) => within(sec).getAllByRole('button', { name: /^Título|Calendario|Antigua/ })[i]!.closest('.mr-line') as HTMLElement
+    // By name: the order on screen follows the criticality (M70).
+    const line = (sec: HTMLElement, i: number) => within(sec).getByRole('button', { name: new RegExp(`^${sec.textContent!.includes('Esperando') ? ['Calendario', `Título de ${u(2)}`, `Título de ${u(3)}`][i] : [`Título de ${u(4)}`, 'Antigua', `Título de ${u(6)}`][i]}`) }).closest('.mr-line') as HTMLElement
     expect(await within(s.mine).findByRole('button', { name: /M · D4 · R2/ })).toBeTruthy()
     expect(line(s.mine, 1).textContent).toContain('En cola')
     expect(line(s.mine, 2).textContent).toContain('Puntuando…')
@@ -118,7 +119,7 @@ describe('mr scores in the window', () => {
 
     // A stale score says so in the card too; the inbox is behind «‹ Tus MR» while a page is open (M43).
     await user.click(screen.getByRole('button', { name: '‹ Tus MR' }))
-    await user.click(within(line(await section(/^Me toca revisar/), 1)).getByRole('button', { name: /M · D4 · R2/ }))
+    await user.click(within(line(await section(/^Te toca a ti/), 1)).getByRole('button', { name: /M · D4 · R2/ }))
     await screen.findByRole('region', { name: 'Antigua' })
     expect(card().textContent).toContain('De un commit anterior')
     expect(card().textContent).not.toContain('Claude vio')
@@ -126,7 +127,7 @@ describe('mr scores in the window', () => {
     expect(api.mrApi.score).toHaveBeenCalledWith(u(5))
     // Asked again, the row reads its new state.
     await user.click(screen.getByRole('button', { name: '‹ Tus MR' }))
-    const review = await section(/^Me toca revisar/)
+    const review = await section(/^Te toca a ti/)
     await vi.waitFor(() => expect(line(review, 1).textContent).toContain('En cola'))
   })
 })

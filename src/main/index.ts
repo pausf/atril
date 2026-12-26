@@ -32,7 +32,7 @@ import { createOpenMr, workOfNotice, type MrEntry } from './forge/openmr'
 import { createOutcome } from './forge/outcome'
 import { createQueue, createScorer } from './forge/scores'
 import { createSuggest } from './forge/suggest'
-import { serveTalk } from './forge/talk'
+import { createActs, serveTalk } from './forge/talk'
 import { createThreads } from './forge/threads'
 import { createPage, parseDiff } from './forge/page'
 import { createMerge } from './forge/merge'
@@ -468,7 +468,7 @@ app.whenReady().then(async () => {
   const listAllMrs = async (): Promise<MrLists> => {
     // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr|avisos|palette photographs believable lists without any forge.
     const fake = SNAPSHOT && /^(mr|avisos|palette)/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '')
-    const r = fake ? fakeMrs() : await listMrs(secretStore, fetch, guards.scorable, guards.threadable)
+    const r = fake ? fakeMrs() : await waiting.fill(await listMrs(secretStore, fetch, guards.scorable, guards.threadable))
     guards.listed([...r.mine, ...r.review, ...r.following].map((m) => m.url))
     // Each list holds an MR once and Mías comes first, so the first list an URL is seen in is its own.
     latestMrs = new Map()
@@ -634,7 +634,7 @@ app.whenReady().then(async () => {
     send: (id, text) => replyToAgent(id, text, run),
     workspaces: () => listWorkspaces(run), threads: threads.read
   })
-  serveTalk(ipcMain, { ...threads, ...lenses, suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
+  const waiting = serveTalk(ipcMain, { ...threads, ...lenses, ...createActs({ run, queue, store: secretStore, list: (url) => latestMrs.get(url)?.list, target: guards.threadTarget }), suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs believable drafts without Claude or a forge.
   const fakeLens = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'mr-lens'
   const text = (v: unknown): string => (typeof v === 'string' ? v : '')

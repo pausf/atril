@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-talk` (M57): the MR's conversation
+`chat-at` (W1611–W1615): @
 
 ## Next
 

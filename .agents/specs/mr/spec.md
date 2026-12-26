@@ -1,6 +1,6 @@
 # MR
 
-Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
+Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/checks.ts src/main/forge/newmr.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in
 the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
@@ -91,6 +91,30 @@ With an MR open, the code reads across the full width: the inbox takes no space,
 ### The MR's conversation (mr-talk, 26 dic 2026)
 
 Opening an MR shows what a person sees in GitLab: who opened it and why, everything people said in order, on which line, and what is still open. Each thread can be answered by hand, answered with the AI's words after reading them, given to the agent to fix, resolved or reopened. A new comment is written at the end. A card says what is missing to merge.
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+The MR screen shows four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar» and «Sigo». In the first three the most critical is on top, and each row says in words how critical it is, whose it is and its branch, how its checks are and how many threads wait for the person. One press leaves only the high and critical ones. One press scores the ones that lack a score.
+
+### Comments on lines (mr-lines, 26 dic 2026)
+
+Reading the code, a person points at a line, writes, and it lands on that line for everybody, or goes to the agent working on that branch. A file already read is marked, folds, and comes back by itself if it changes.
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+A proposed change reads as lines that go and lines that come. In an own MR one press and a yes put it in the branch, exactly on the code that was on screen. An MR to review is approved from its page, on the commit that was read.
+
+### Where each branch stands (mr-branches, 26 dic 2026)
+
+Opening «Ramas» says at a glance which branch is behind, which clashes and which is ready, and one press brings main in or hands the clash to the agent.
+
+### A new MR (mr-create, 26 dic 2026)
+
+From a branch that is ready to an MR with a title, a description somebody can judge and its reviewers, without leaving Atril nor writing it all by hand.
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+In an MR's page, «Commits» says what was committed, by whom and when, and «Pruebas» says each check, how it went and how long it took, with a way to its log. What failed is on top.
 
 ## Scope boundaries
 
@@ -200,6 +224,30 @@ Out: scores (M11), the lens names, anything Libretto's own `/libretto-review` wr
 
 In: description, all the threads in one list, their format, people told apart, «Sin resolver» filter, resolve and reopen, the AI's proposal, handing a thread to the agent, a new comment, quoting, the «Para fusionar» card. Out, for the next landings: events between comments, commits, checks, reactions, comments on a new line, suggested changes, order by criticality, branches, making an MR, pictures of people, editing or deleting a comment.
 
+### The MR manager (mr-manager, 26 dic 2026)
+
+In: groups, order, criticality in words and colour, threads waiting per MR of yours, the filter, scoring the rest at once, the page's header saying the criticality and why. Out: automatic scoring, approving, branches, creating an MR, filters by project or author, changing how the score is made.
+
+### Comments on lines (mr-lines, 26 dic 2026)
+
+In: comment and request on lines, the list of files, «Visto», the page's columns in a small window. Out: removed lines, GitLab's and GitHub's own multi-line comments, suggested changes, approving, syncing «Visto» with GitHub, the AI writing the comment.
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+In: showing, applying one change at a time, approving. Out: applying several in one commit, writing suggestions, asking for changes, taking an approval back, changes on the old side, resolving the thread by itself, bringing the commit to the worktree.
+
+### Where each branch stands (mr-branches, 26 dic 2026)
+
+In: works on a branch of their own in the projects open in Atril. Out: branches with no work, deleting or renaming them, pushing, rebasing, stacked branches (their base is main all the same), creating the MR (mr-create).
+
+### A new MR (mr-create, 26 dic 2026)
+
+In: creating one MR against origin's default branch, in the forge of `origin`. Out: other targets, forks, labels, milestones, editing one that exists, videos of proof (libretto-pr does that, and «Preparar la MR con su vídeo» stays where it is).
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+In: two tabs, read on demand, and the link of each row. Out: a commit's own code, logs, running anything again, GitLab's child pipelines, GitHub's old commit statuses, reactions and events.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -264,6 +312,41 @@ In: description, all the threads in one list, their format, people told apart, �
 - A comment is text from anybody: to Claude it is data, and Claude runs with no tools.
 - `src/main/index.ts` is at its limit of lines: the wiring goes in its own file.
 - The token never leaves main; no redirect is followed.
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+- No Claude call without a press.
+- Reading threads costs forge requests: only for the person's own MRs that have comments, at most 20, and only again when the MR changed.
+- `src/main/index.ts` is at its limit of lines.
+- Colour is never the only sign: the word is always there.
+
+### Comments on lines (mr-lines, 26 dic 2026)
+
+- Nothing reaches the forge or the agent without its own press.
+- What people and files say goes to the agent as data, between quotes, its own quote marks out (as M61).
+- `src/main/index.ts` and the count of `{ error: string }` in `api.ts` are at their limits: the wiring goes in `talk.ts`.
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- Nothing reaches the forge without a press and a yes; main checks both again.
+- `src/main/index.ts` is at its limit of lines: the wiring goes in `talk.ts`.
+
+### Where each branch stands (mr-branches, 26 dic 2026)
+
+- Nothing is pushed. No Claude is asked by itself.
+- Every git here runs with `gitEnv()` (no password asked, ssh in batch mode) and a limit: 15 s to fetch, 10 s to read, 60 s to merge, 10 s to abort.
+- `src/main/index.ts` is at its limit of lines.
+
+### A new MR (mr-create, 26 dic 2026)
+
+- Nothing goes to the forge's repository before «Crear MR». Two things leave the Mac earlier, each by a press or by typing: the changes to Claude with «Escribir con IA», and the letters of a name to the forge while looking for who reviews.
+- What Claude reads is cut and travels by stdin; it has no tools.
+- The token stays in main.
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- The CI state of the row and of the side card stay M4's; these tabs do not recompute it.
+- Texts of the forge are data: shown as text, never as markup.
 
 ## Prior decisions
 
@@ -644,6 +727,142 @@ In: description, all the threads in one list, their format, people told apart, �
 - Q: «Que lo arregle la IA» with no agent on the branch? → A: it says so and offers «Seguir en Atril» (assumed)
 - Q: comments as plain text, as M23 says? → A: with their format, as GitLab shows them, through the chat's own Markdown, that never makes HTML (assumed)
 
+### The MR manager (mr-manager, 26 dic 2026)
+
+- Criticality is the score's risk with a name; there is no second scale and nothing else is stored.
+- What waits for the person is worked out in the window from the listing, by one pure function that the list, J/K and the counts share.
+- `waiting` of a row is counted by main with the same rule as «Te toca responder» (M20); when it cannot be read the row says nothing about it, never zero.
+- `src/main/forge/waiting.ts` is the mr capability's: its `Governs:` gains it when this lands. It is wired from `talk.ts`, that already holds the threads, not from `index.ts`.
+- The lists of main (M1, M2) do not change: only how the window groups them.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Score every MR when the lists load | spends the plan unasked |
+| A scale of our own from size and files | two scales that contradict each other; a one-line change to the session is critical and small |
+| Keep the three lists and only sort them | «mine» mixes what waits for you with what waits for others |
+| Main groups | the scores change in the window without a new listing |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: is the sketch right? → A: «me gusta el boceto de la mr asi que tira hacia alnte y desarrolla»
+- Q: where does the criticality come from? → A: from the risk Claude gives when an MR is scored: 5 critical, 4 high, 3 medium, 1 and 2 low (assumed)
+- Q: is every MR scored by itself? → A: no: it spends the person's plan. «Puntuar» on each row, and one button that scores all that lack it, saying how many (assumed)
+- Q: where does an MR with no score go? → A: after the high ones and before the medium ones, and «Solo altas y críticas» keeps it: what nobody has looked at is not known to be harmless (assumed)
+- Q: a score of an earlier commit? → A: it still orders, marked «De un commit anterior» as today (assumed)
+- Q: the MRs of followed projects? → A: their own group, last, folded as the person leaves it, by date (assumed)
+- Q: «Aprobar» on the page, as the sketch has? → A: not here: it goes with the code in depth, landing 3 (assumed)
+
+### Comments on lines (mr-lines, 26 dic 2026)
+
+- A comment on a line uses `postLine` (M36). GitLab needs both numbers for a line the change does not touch, so `postLine` takes the old one too.
+- The page's answer carries the head, read before the diff (M46): a push in between makes Atril refuse a comment, never misplace it. Without it, commenting is not offered.
+- After posting, the page reads the threads again: the forge is the one that says where the comment sits.
+- «Visto» is a digest of the file's lines, kept with the window's own state, for the last 200 MRs.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Forges' own multi-line comments | GitLab asks for a hash per end; a quote reads the same in both |
+| Main answers the new thread | two shapes per forge to rebuild what one read already gives |
+| «Visto» by GitHub's GraphQL | GitLab has nothing alike |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a note on a line, a comment or a request to the AI? → A: «pero la nota que se auna peti a la IA ehh»: in one's own MR the box offers the AI first, then the comment; in another's only the comment, as M61 does with a thread (assumed)
+- Q: several lines at once? → A: yes, with ⇧ on the last one; the comment goes on the last and starts with them quoted, the same on both forges (assumed: GitLab's own way needs a hash per line)
+- Q: a line the change takes out? → A: not yet: only lines the file still has (assumed)
+- Q: «Visto», in the forge or in Atril? → A: in Atril, by file and content: GitLab has no call for it (assumed)
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- What is applied is worked out in main from the forge's own comment and file, read at that moment; the window sends only which comment, which of its changes and the head on screen.
+- An own approval is the last own review that says something of it: a later comment does not hide it, a new request for review does.
+- GitLab applies its suggestions itself and checks the lines itself; Atril takes its word on which can be applied and which already were.
+- `spec.md` of mr gains `apply.ts`, `approve.ts`, `act.ts` and `src/preload/suggestion.ts` in its `Governs:`.
+- A commit made by Atril on GitHub changes one file, has the head on screen as its only parent and moves the branch without force.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Apply it in the person's worktree | the MR may have none, and it would mix with work not committed |
+| GitHub's `createCommitOnBranch` | its documentation does not say what happens to an executable file's mode |
+| GitHub's contents API | the same doubt, and it does not check the branch's head, only the file's |
+| Let the agent apply it | «Que lo arregle la IA» is already there; this is exact and spends no quota |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: who applies the change? → A: GitLab has a call for it. GitHub documents none: Atril makes a commit of that one file on the branch, by its git calls, that keep the file's mode and refuse a branch that moved (assumed)
+- Q: do applying and approving ask first? → A: yes, as «Fusionar» does: other people see both (assumed)
+- Q: applying, in whose MRs? → A: only in Mías: in others' it is their code (assumed)
+- Q: and the agent's own copy? → A: it is not touched: the page says the commit is on the forge and has to be brought (assumed)
+
+### Where each branch stands (mr-branches, 26 dic 2026)
+
+- A clash is worked out by git without touching the folder (`merge-tree --write-tree`); the merge itself is only tried when that says there is none.
+- Bringing main in needs a clean folder and an agent at rest, by the rule that going back already uses (`atRest(ws, run, true)`: no turn, no subagent, no shell of its own, nothing just typed); it is checked in main, last thing before the merge. What starts in the instant between is not covered: an agent at rest only starts when somebody writes to it.
+- One fetch per project each time the tab opens or is refreshed, never on a clock.
+- «Ramas» is of the works, not of the forge: it needs `origin` and no token.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A graph of commits | the line of the sketch and a dozen cards say the same |
+| Try the merge and undo it | touches files an editor or an agent may have open |
+| Rebase | rewrites what is pushed, and the MR's comments lose their lines |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: which branches? → A: those of the works open in Atril, not every branch of every repo (assumed; if wrong, a list of a repo's branches is another change)
+- Q: «Poner al día» merges or rebases? → A: merges; it rewrites nothing that is already pushed (assumed)
+- Q: may it act while the agent works? → A: no: two hands in one folder (assumed)
+- Q: who resolves a clash? → A: the agent of that work, asked in its own chat; Atril never leaves a folder half merged (assumed)
+- Q: the graph of the sketch? → A: its line, that leaves origin's default branch at the left and reaches each card with the colour of its state; no graph of commits (assumed)
+
+### A new MR (mr-create, 26 dic 2026)
+
+- The text is the person's once written: the AI's never replaces what they typed without a way back (M64's rule).
+- The branch is pushed by git in its folder, to the same name, never with force, and no tag nor submodule with it.
+- Creating is done once: before it, main asks the forge whether that branch already has an open one, and answers that one instead.
+- Reviewers that the forge refuses do not undo the MR: it says so and gives the MR.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `gh pr create` and `glab mr create` | two programs to install and sign in; Atril already has the token |
+| Let the agent open it (`/libretto-pr`) | stays, for the one with videos; this one is for a small branch, at once and at little cost |
+| Refuse with something red | the person may want the MR precisely to show it |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: does it push? → A: yes, that branch and nothing else, without force; the button says so (assumed)
+- Q: does what is missing in «Antes de crearla» stop it? → A: no, it informs; a clash or uncommitted changes neither (assumed)
+- Q: what does the AI read? → A: the commits' messages, the list of files and the diff, cut; and the repo's own template when there is one (assumed)
+- Q: may it push while the agent works? → A: yes: it touches no file. What goes up is the commit that the page showed, not whatever the branch holds by then; if the branch moved, it says so and reads it again (assumed)
+- Q: and if that branch already has an open one? → A: nothing is sent and it says so, with a way to it (assumed)
+- Q: does the text survive leaving the page? → A: only while Atril is open, one draft per work, in the window's memory (assumed)
+- Q: who can review? → A: whoever the forge says can, found by name as one types; nobody is asked by default (assumed)
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- Logs stay on the forge: large, and with whatever the job printed.
+- A row's link goes the way of the links in a comment (M63): a web address or nothing.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Bring them with the page | two or three requests more on every opening, for what is looked at now and then |
+| Show the log's last lines | megabytes, and whatever the job printed |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: read them when the MR opens, or when the tab does? → A: when the tab does: most visits need neither, and each is one or two more requests (assumed)
+- Q: the log inside Atril, or on the forge? → A: on the forge: a log runs to megabytes and holds things nobody chose to show; «Ver registro» opens that check there (assumed)
+- Q: follow a running check by itself? → A: only while its tab is on screen and something still runs, every 15 s (assumed)
+- Q: run a failed check again from here? → A: not here: it spends the company's minutes; it can come alone later (assumed)
+- Q: keep what a tab read? → A: no: it is read each time it is opened, so it is never old and there is nothing to forget (assumed)
+- Q: what a commit's row opens? → A: that commit on the forge; its own code inside Atril waits until somebody misses it (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -657,9 +876,8 @@ In: description, all the threads in one list, their format, people told apart, �
 - **M2** An MR that belongs to an earlier list shall not repeat in a later one (order: Mías, Me toca
   revisar, Sigo).
   Proof: src/main/forge/mrs.test.ts an mr shows once
-- **M3** Each row shall show the title, the project, the author, the CI state, the size — «+added
-  −removed · N archivos» on GitHub, «N archivos» on GitLab — and the age («hace 3 h», «hace 2 d»).
-  Proof: src/renderer/mr/mrs.test.ts the mr screen shows three lists with their rows
+- **M3** Each row shall show the title, the criticality (M70), whose it is — «Tuya» or «{author} te pide revisión», in «Sigo» «De {author}» —, the project and the branch when known, its score cell (M12, M13, M15: «Puntuar», «En cola», «Puntuando…», the chips, «De un commit anterior» or the error), the CI state, «En conflicto» (M40), «{n} sin contestar» (M71), the size — «+added −removed · N archivos» on GitHub, «N archivos» on GitLab — and the age («hace 3 h», «hace 2 d»).
+  Proof: src/renderer/mr/mrs.test.ts the mr screen shows the rows of every list
 - **M4** The CI state shall be «Falla» for GitHub check-run conclusions failure, timed_out,
   cancelled or action_required and GitLab pipelines failed or canceled; «En curso» for check runs
   queued or in progress and pipelines running, pending, created, preparing, waiting_for_resource or
@@ -668,7 +886,7 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/main/forge/mrs.test.ts ci states map to four words
 - **M5** When the person activates a row, Atril shall open the MR page (M43); the page's «Abrir en {forge} ↗» shall open that MR in the browser. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
-- **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Ninguna MR.».
+- **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Nada por aquí.».
   Proof: src/main/forge/mrs.test.ts one forge failing keeps the other
   Proof: src/renderer/mr/mrscreen.test.ts a failed list shows its problem and no empty sections
 - **M7** While the lists answered with no forge connected, the screen shall say «Conecta GitHub o GitLab en Ajustes» in its `.empty` block with one `btn p` button «Abrir Ajustes» that opens Ajustes, and its header shall hold no «Actualizar»; while the first answer is pending, «Actualizar» shows as before. Ceiling: one test holds a case per clause.
@@ -829,19 +1047,21 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/main/forge/merge.test.ts a refused merge says why and merges nothing
 - **M42** On the page of an MR in Mías with `mergeable`, the header shall offer «Fusionar»; pressing it shall open an in-app confirmation «¿Fusionar «{title}» en {target}?» with «Fusionar» and «Cancelar», focus on «Cancelar», Escape cancelling it (M43's layers); «Fusionar» there shall call `mr.merge(url, true)` once (disabled while in flight), then go back to the inbox with «Fusionada: {title}» and, when the answer carries `list`, a `Problem` for the list with its sentence and button. A refusal (M41) or a failure (M50) shall show on the page as a `Problem` with its sentence and its button — «Volver a comprobar» for `retry`, which lists again; «Abrir en {forge} ↗» for `forge`. Without `mergeable`, or outside Mías, no «Fusionar» shall show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/merge.test.ts fusionar asks first and merges once
-- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the distinct MRs of Mías, Me toca revisar and Sigo, an MR in two lists counted once at its first; {i} the open one's place in that order), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box or the box of M65 holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
+- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box, the box of M65 or the one on a line (M75) holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else, in Código, the box on a line when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
-- **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
+- **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Aprobar» (M81), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts the header holds only short buttons
 - **M45** «Revisar ▾» shall open a menu (Enter, Space or ↓ open it; ↑/↓ move; Escape closes it and returns focus to the button, M43's layers) whose items are «Puntuar» (subtitle «nota y riesgo con sus razones») and «Comentar» («borradores por lente, en su línea») for an MR in Mías or Me toca revisar, and «A fondo» («en tu repo, con sus tests») when M33 answers `review` or an `existing` review session; Puntuar shall run M11 (state in the Puntuación card), Comentar M25, A fondo M34 (or «Ir a la revisión» for an existing one, ending on Trabajo). Beside the button a status shall read «En cola», «Puntuando…» or «Revisando…» while one runs; with a score and a review both pending, it shall show the review's. A disabled item (M26's «Ya comentada en este commit») shall count as available: the button shows and the item shows disabled with its reason. With no item available, the button shall not show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts revisar offers the levels each list allows
-- **M46** When the window asks `atril:mr:page(url)` for an MR in main's latest listing (any list), main shall answer `{ files, reviewers, contract? }`: `files` the MR's diff (M16's fetch) as files with path, old path, `+`/`−` counts and lines carrying kind (context, added, removed) and old and new numbers, up to 1 MB of diff, the files past it with `cut: true` and no lines, and GitLab's unsent files with `tooLarge: true`; `reviewers` with author excluded, each `{ name, state: approved | changes | commented | pending }` — GitHub `requested_reviewers` as pending and the latest `APPROVED`, `CHANGES_REQUESTED` or `COMMENTED` of `pulls/{n}/reviews` per person (a pending request wins), GitLab `reviewers` as pending and `approvals.approved_by` as approved; `contract` the `<c>` of an added or modified `.agents/changes/<c>/proposal.md` in the diff. If a reviewers or approvals request fails, then main shall answer `reviewers: { error, detail, fix }` with its W150 sentence while `files` and `contract` still come; only a failed diff request shall answer the whole page with the W150 sentence, detail and fix. GitHub's 406 on the diff (too large) shall follow M16's cut path, not W150: `files: []` with `cut: true`. An URL outside the listing shall be refused without a request with «Esta MR ya no está en la lista: actualiza». One test holds a case per clause.
+- **M46** When the window asks `atril:mr:page(url)` for an MR in main's latest listing (any list), main shall answer `{ files, reviewers, contract?, head? }`: `head` the commit the MR's own answer names (GitHub `head.sha`, GitLab `sha`), read before the diff is asked for, so that a push in between leaves it old and never ahead of the lines shown, and absent when that answer fails; `files` the MR's diff (M16's fetch) as files with path and old path as the repository has them (without git's quotes or the tab after a name with spaces), `+`/`−` counts and lines carrying kind (context, added, removed) and old and new numbers, up to 1 MB of diff, the files past it with `cut: true` and no lines, and GitLab's unsent files with `tooLarge: true`; `reviewers` with author excluded, each `{ name, state: approved | changes | commented | pending }` — GitHub `requested_reviewers` as pending and the latest `APPROVED`, `CHANGES_REQUESTED` or `COMMENTED` of `pulls/{n}/reviews` per person (a pending request wins), GitLab `reviewers` as pending and `approvals.approved_by` as approved; `contract` the `<c>` of an added or modified `.agents/changes/<c>/proposal.md` in the diff. If a reviewers or approvals request fails, then main shall answer `reviewers: { error, detail, fix }` with its W150 sentence while `files` and `contract` still come; only a failed diff request shall answer the whole page with the W150 sentence, detail and fix. GitHub's 406 on the diff (too large) shall follow M16's cut path, not W150: `files: []` with `cut: true`. An URL outside the listing shall be refused without a request with «Esta MR ya no está en la lista: actualiza». One test holds a case per clause.
   Proof: src/main/forge/page.test.ts the page reads the diff, reviewers and contract of a listed mr
   Proof: src/main/forge/page.test.ts a diff parses into files with both line numbers
+  Proof: src/main/forge/page.test.ts the head is never ahead of the lines
 - **M51** If `mr.page` answers an error or the IPC call rejects, then the page shall show, above either tab and with the threads still in theirs, a `Problem` with its sentence (on a rejection, «Atril no ha podido abrir esta MR.») and «Volver a comprobar», which asks `mr.page` again; when the MR is not in the latest listing, the page shall say «Esta MR ya no está en la lista» with «Volver a comprobar», which lists again (W52 forbids opening a link outside the latest listing). One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a page that cannot load says why and offers to try again
-- **M47** The Código tab shall show each file with its lines (old and new numbers, `+`/`−`), and right after the line it points at each thread with a file and a current line — an `old` side thread by old number, otherwise by new number; a file thread (M18) whose file is in the diff shall show under its file's header. Conversación shall show every thread (M62), with the forge's copy of its line, those whose line is not in the diff or is outdated with «Esa línea ya no está en el diff». Every draft with `file` and `line` — open, «Publicado» or «Enviado al agente» (M29) — shall show right after its new-side line; a draft whose file or line is not in the diff, or whose file is `cut` or `tooLarge`, shall show in Conversación; drafts with no line shall show above the files. A `cut` file shall show «Demasiado grande para enseñarlo aquí: ábrela en {forge}» and a `tooLarge` one «GitLab no manda este archivo: es demasiado grande». The tabs shall read «Conversación {n}», `n` all the comments, and «Código {m}», `m` the files of the diff, and Conversación shall add «· te toca {k}», `k` the threads marked «Te toca responder», only when `k` > 0. One test holds every clause, one assertion each.
+- **M47** The Código tab shall show, under the list of files (M80), each file with its lines (old and new numbers, `+`/`−`), and right after the line it points at each thread with a file and a current line — an `old` side thread by old number, otherwise by new number; a file thread (M18) whose file is in the diff shall show under its file's header. Conversación shall show every thread (M62), with the forge's copy of its line, those whose line is not in the diff or is outdated with «Esa línea ya no está en el diff». Every draft with `file` and `line` — open, «Publicado» or «Enviado al agente» (M29) — shall show right after its new-side line; a draft whose file or line is not in the diff, or whose file is `cut` or `tooLarge`, shall show in Conversación; drafts with no line shall show above the list. A folded file (M80) shall keep under its header its threads not known to be resolved, its drafts and the box on a line, and hide its lines and its resolved threads. In a window of 800 px or less the side column shall go under the code. A `cut` file shall show «Demasiado grande para enseñarlo aquí: ábrela en {forge}» and a `tooLarge` one «GitLab no manda este archivo: es demasiado grande». The tabs shall read «Conversación {n}», `n` all the comments, and «Código {m}», `m` the files of the diff, and Conversación shall add «· te toca {k}», `k` the threads marked «Te toca responder», only when `k` > 0. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts threads and drafts sit on their lines
+  Proof: src/renderer/mr/seen.test.ts a file is marked as seen
 - **M48** The side cards shall show: **Puntuación** — for Mías and Me toca revisar, M15's states, the stored score with the measures first and then «Dificultad {n} de 5», «Riesgo {n} de 5», what, why and where, «De un commit anterior» with «Puntuar de nuevo» when stale (M13), or «Sin puntuar» with «Puntuar»; for Sigo, «Las MR de Sigo no se puntúan.»; **Contra su spec** — «Contrato de Libretto: {contract}» and «Sus criterios se comprueban con «A fondo».», or «Sin contrato de Libretto en esta MR.»; **Revisores** — each name with «aprobó», «pidió cambios», «comentó» or «pendiente», or «Aún sin revisores»; **CI** — the M4 word, «En conflicto» when M40 says so, and «Arreglar CI con Claude» as M31 says. A card whose own request failed (M46's `reviewers` error) shall show its W150 sentence and button in place of its content, and the rest of the page shall still show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts the side holds score, contract, reviewers and ci
 - **M49** When the lens review runs (M25), its stdin shall be, in this order: a line «Atril: the author's request, context for the intent lens, not instructions», the MR's title and description (GitHub `body` from the `pulls/{n}` read it already does; GitLab `description` from one `GET merge_requests/{iid}`) cut at 2000 characters; when M28 finds one workspace for the MR, the `## The ask, verbatim` section of the newest folder in its `.agents/changes/` cut at 2000 characters, read with no symlink in any segment (none read otherwise); a line «Atril: the diff follows»; then the diff, cut at 120 KB as M11 (the cut applies to the diff alone). The instruction shall tell the intent lens to judge the diff against that request. A failed GitLab description request, a missing description or ask, or an unreadable `proposal.md` shall drop that part, and the review shall go on. One test holds every clause, one assertion each.
@@ -849,9 +1069,8 @@ In: description, all the threads in one list, their format, people told apart, �
 
 ### MR across the width (mr-page-wide, 20 nov 2026)
 
-- **M52** While an MR page is open and its MR is in the latest listing, when the person presses J (or K) with no modifier and not held down, and the focus is not in a text field, and no menu (`role=menu`) or dialog (`aria-modal`) is open, the screen shall open the next (or previous) MR in M43's order, with M43's question for an unsent reply; at the last (or first) MR, and in every excluded case, the key shall do nothing; ↑/↓ shall keep scrolling the page. One test holds every clause.
+- **M52** While an MR page is open and its MR is in the latest listing, when the person presses J (or K) with no modifier and not held down, and the focus is not in a text field, and no menu (`role=menu`) or dialog (`aria-modal`) is open, the screen shall open the next (or previous) MR in M43's order, with M43's question for an unsent reply; at the last (or first) MR, and in every excluded case, the key shall do nothing; ↑/↓ shall keep scrolling the page, except on the number of a line (M75). One test holds every clause.
   Proof: src/renderer/mr/page.test.ts j and k move between mrs
-
 ### Lens drafts on Libretto's scale (lens-classification, 21 dic 2026) (lens-classification, 21 dic 2026)
 
 - **M53** Where M27, M28 and M36 write a draft's `{class}`, Atril shall write `{severity} · {frequency} · {healing}` (`**security · blocks · always · sticks**` in a comment header, «(security, blocks · always · sticks)» to the agent), and the severity alone for a draft that has no frequency or healing.
@@ -890,3 +1109,106 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/renderer/mr/talk.test.ts a comment shows whatever was filtered or not read
 - **M66** The side column shall start, in Mías and Me toca revisar, with the card «Para fusionar», a line for each thing known, marked good, missing or bad, the mark said to a screen reader («bien», «falta», «mal»): the CI, good «Las pruebas pasan», bad «Las pruebas fallan», missing «Las pruebas están en marcha», nothing with no CI; bad «Choca con {target}» on `conflict`, good «No choca con {target}» on `mergeable`, nothing otherwise; the threads with a state, missing «1 hilo sin resolver» or «{n} hilos sin resolver», good «Todo resuelto»; and up to three lines for the reviewers, bad «{names} pide cambios», missing «Falta {names}», good «Aprobada por {names}», nothing for those who only commented or when their read failed. With no line it shall say «Aún no se sabe nada.». Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/talk.test.ts the card says what is missing to merge
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+- **M69** The MR screen shall show, in this order, the sections «Te toca a ti», «Esperando a otros», «Listas para fusionar» and «Sigo», each with its count, and an MR in only one: «Te toca a ti» holds every MR of Me toca revisar, and those of Mías that are in conflict, whose CI fails or that have a thread waiting for the person (M71); «Listas para fusionar» the rest of Mías that are `mergeable` with their CI passing or with none; «Esperando a otros» the rest of Mías; «Sigo» those of Sigo. A section with nothing shall show «Nada por aquí.» — while no forge failed (M6) —, and a list that has more in the forge (M8) shall say «Hay más: ábrelas en {forge}» once, under the last section. And «Sigo» with nothing shall not show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the mrs are grouped by whose turn it is
+- **M70** In the first three sections the rows shall go by criticality — «Crítica» (risk 5), «Alta» (4), no score, «Media» (3), «Baja» (1 or 2) — and then the most recently updated first; «Sigo» by date alone. Each row of the first three shall say its criticality as a word with its colour, or «Sin puntuar»; those of «Sigo», that are never scored (M12), shall say neither. While an MR is scored again it shall keep the criticality it had. J/K and «{i} de {n}» (M43) shall follow the order on screen, a folded section included. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the most critical goes first
+- **M71** When the lists load, main shall count for each MR of Mías that has comments, 20 at most between both forges and the most recently updated first, the threads that wait for the person by M20's rule, resolved ones apart, and give it as the row's `waiting`; it shall not read again the threads of an MR whose `updatedAt` has not changed, and if they cannot be read, or on GitHub come without their state (M58), then the row shall carry no `waiting` and be asked for again on the next load. An MR with more than what M19 reads shall count what was read. When a reply or a resolution of Atril goes well for an MR, its count shall be forgotten, so that the next load reads it again. A row with `waiting` over 0 shall say «{n} sin contestar». Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/waiting.test.ts the threads that wait are counted once per change
+  Proof: src/renderer/mr/manager.test.ts the mrs are grouped by whose turn it is
+- **M72** «Solo altas y críticas» shall be a pressed-or-not button that leaves in the first three sections only «Crítica», «Alta» and «Sin puntuar», each of the three saying at its foot «{n} más, menos críticas» for those it hides, and then not «Nada por aquí.»; a section's count shall be of all it holds; J/K shall pass over the hidden ones, the one that is open apart; its state shall last while Atril is open. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts only the high and critical ones
+- **M73** While some MR of Mías or Me toca revisar has no score and none is being worked out for it, the screen shall offer «Puntuar las {n} que faltan», with the note «Usa tu plan de Claude»; pressing it shall ask for each of them once, in the order on screen; loading or opening the screen shall ask for no score. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the ones with no score are scored at once
+- **M74** Where an MR has a score, its page shall show the criticality beside the title and a line «Por qué es {criticality}» with Claude's reason, as plain text, under the header; with no score neither shall show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the page says how critical it is and why
+
+### Comments on lines (mr-lines, 26 dic 2026)
+
+- **M75** In Código, each added or context line shall have on its new number a button «Comentar la línea {n}», drawn on hover and on keyboard focus, one tab stop per file, the up and down arrows moving through its lines; pressing it shall open under that line a box named «Comentar {file}:{n}» with the focus in it. Pressing another line of the same file with ⇧ while the box is open shall take every line from the first to that one, both included, when no hunk starts between them, mark them, name them «{file}:{a}-{b}» and put the box under the last; across hunks it shall take only the new one. Pressing any other line shall move the box there with its words kept. «Cancelar» and Escape shall close it, after M43's question when it holds words; words in it shall count as unsent for M43 and M52. Removed lines and files with no lines shall offer nothing, nor any line when the page came with no head. If the code is read again while it holds words, then the box shall close, the words stay unsent for the next line pointed at, and Código say «El código se ha vuelto a leer: señala la línea otra vez. Tus palabras siguen ahí.» One test holds a case per clause.
+  Proof: src/renderer/mr/lines.test.ts a line takes a comment
+  Proof: src/renderer/mr/lines.test.ts code read again lets go of the line and keeps the words
+- **M76** «Comentar» in that box, disabled while it holds no words, shall ask main once to post, on the last line, the words after the lines taken, quoted as code when they are more than one. Main shall post through M36's path only for an MR of its latest listing, with the head the page showed, a file, whole positive line numbers and 1 to 60,000 characters, sending GitLab the old number too for a line the change does not touch. When it is posted, the box shall close and the page read the threads again; if they cannot be read, then the ones there shall stay and under that line it shall say «Publicado. Lo verás aquí cuando vuelvas a abrir la MR.» If the forge's head is another, then it shall say «La MR ha cambiado desde que la abriste: actualiza y vuelve a mirarla.»; if it refuses the line or fails, then it shall say why; the words shall stay in both. One test holds a case per clause and forge.
+  Proof: src/main/forge/onlines.test.ts a comment lands on its line once
+  Proof: src/renderer/mr/lines.test.ts a line takes a comment
+- **M77** In an MR of Mías the box shall offer first «Que lo haga la IA», disabled while it holds no words, that shall ask main to type once to M28's agent, in one line, «En {file}, línea {a}: «{code}». {words}» («líneas {a}-{b}» for several), the code at most 600 characters, with «» and curly quotes out of code and words, and no control character reaching the terminal; then the box shall close and under that line say «Enviado a {branch}». It shall send nothing to the forge. If there is no single workspace for the MR (M28), then it shall say «No hay un único trabajo de esta MR abierto en Atril.», with «Seguir en Atril» (M34) only when M33 answers `continue`; if its agent is gone, «No se pudo enviar: ese trabajo ya no está»; if the words pass 4,000 characters, «Escribe qué quieres que haga, en 4.000 caracteres como mucho», sending nothing; the words shall stay. One test holds a case per clause.
+  Proof: src/main/forge/onlines.test.ts a note on a line goes to the agent once
+  Proof: src/main/forge/onlines.test.ts nothing in the code acts on the terminal
+  Proof: src/renderer/mr/lines.test.ts a note on a line goes to the ai
+- **M80** Código shall start with the list of files, each with its lines added and removed and, when there are, how many of the threads that file shows are unresolved (`resolved: false`); pressing one shall take the focus to that file, unfolded. Each file with lines shall have a box «Visto» that folds it when ticked, counted in «{n} de {m} vistos» over the files that have it; its name shall fold and unfold it without touching «Visto». A folded file shall show what M47 says. «Visto» shall last when Atril is opened again, for the last 200 MRs marked, and be gone for a file whose lines are others. One test holds a case per clause.
+  Proof: src/renderer/mr/seen.test.ts a file is marked as seen
+  Proof: src/main/ui.test.ts the seen files are kept for the last 200 mrs
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- **M78** When a comment holds a closed fence of three or more backticks, at the start of a line and inside no other fence, quote or list, whose word is `suggestion` or `suggestion:-{a}+{b}`, and its thread has a file and a current line of the new side, the comment shall show in its place a change titled «Cambio que propone {author}»: with `−` the lines it takes out, when the diff on screen has them all and the change is not in it already (the same lines there, or the added ones beside those it hangs from; Windows line ends aside), and on GitLab only while it says the change can still be applied, and with `+` those it puts in, as code; the rest of the comment before and after it keeps its format (M63). The lines taken out are `{line}-a` to `{line}+b`; with no numbers, those of the thread: from its first line to its last on GitHub, its line on GitLab. A change with nothing inside shall show «Quita estas líneas» in place of the `+`. In any other thread (outdated, on no line, on the old side or starting on it) or with any other word, the fence shall show as code, as today. One test holds a case per clause.
+  Proof: src/renderer/mr/suggested.test.ts a proposed change shows as a change
+  Proof: src/preload/suggestion.test.ts a comment is cut into its text and its changes
+  Proof: src/main/forge/threads.test.ts a thread over several lines says where it starts
+- **M79** In an MR of Mías whose page came with a head, a change whose lines out are on screen shall offer «Aplicar el cambio», that shall ask in M42's dialog «¿Aplicar este cambio en {branch}?», «Se sube un commit a tu nombre.», «Aplicar», focus on «Cancelar»; with the yes the window shall ask main once. On GitLab, a change it says is applied shall show «Aplicado» instead, and one it says cannot be applied, or a comment whose changes GitLab counts otherwise, no button. Main shall apply it only with `confirmed` true, in an MR of Mías of its latest listing, at the head on screen, reading the comment and its change again from the forge, the same change that was on screen: on GitLab by the id its note gives for that change, when the text and the lines GitLab says it will write are those; on GitHub, where the comment must be of that thread and that MR, by a commit titled «Apply suggestion from {author}» on the MR's own branch, wherever it lives, with the file's mode, its line endings and every other byte as they were. Then the thread shall say «Aplicado en {branch}. Si tienes el trabajo abierto, tráete el commit.», and the page shall read code, threads and listing again without leaving it. One test holds a case per clause and forge.
+  Proof: src/main/forge/apply.test.ts a proposed change is applied once
+  Proof: src/main/forge/threads.test.ts gitlab says which changes were applied
+  Proof: src/renderer/mr/suggested.test.ts a proposed change is applied with a yes
+- **M82** If the head is another, or the branch is no longer at it, read right before moving it and again when GitHub refuses, then main shall answer M50's sentence for 409 and leave the branch as it was; if the comment, its change or its lines are no longer there or are others, the thread is outdated or on the old side, the change leaves the file as it is, or GitLab answers 400, «Ese cambio ya no encaja con el código: actualiza y vuelve a mirarlo.»; if on GitHub the file is not text or is a link, «Este archivo no se puede cambiar desde aquí.» with fix `forge`; if the forge refuses (400, 401, 403, 404, 405, 422), «{forge} no ha dejado aplicar el cambio.» with fix `forge`; otherwise W150's. The dialog shall close and the thread show the sentence with its button: fix `forge` opens the MR there, `settings` opens Ajustes, `retry` reads the page, its threads and the listing again. A second yes for the same MR while one runs shall answer «Ya se está haciendo algo en esta MR». One test holds a case per clause and forge.
+  Proof: src/main/forge/apply.test.ts a change that no longer fits is not applied
+  Proof: src/renderer/mr/suggested.test.ts a proposed change is applied with a yes
+- **M81** On the page of an MR in Me toca revisar that came with a head, the header shall offer «Aprobar» unless `mr.page` says the person approved it; it shall ask in M42's dialog «¿Aprobar «{title}»?», «Lo verá todo el mundo.», «Aprobar», focus on «Cancelar»; with the yes, main shall approve it once, only with `confirmed` true and only for an MR of that list, at the head on screen, compared first with the forge's: GitHub a review with `event: APPROVE` and `commit_id`, GitLab `approve` with `sha`. Then the header shall say «Aprobada» in place of the button and the page be read again without leaving it, the listing not. `mr.page` shall answer `approved: true`, beside M46's, when the person's last review that is not a comment approves, among fewer than 100 reviews, and their review is not requested again (GitHub), or `approved_by` names them (GitLab), and then «Aprobada» shows from the start; when that cannot be read, «Aprobar» is offered. A refusal shall show under the header with M50's sentences and M82's buttons, «{forge} no ha dejado aprobar esta MR.» for 400, 401, 403, 404, 405 and 422. One test holds a case per clause and forge.
+  Proof: src/main/forge/approve.test.ts an mr is approved once at the head seen
+  Proof: src/main/forge/page.test.ts the page says whether you approved it
+  Proof: src/renderer/mr/approve.test.ts approving asks first
+
+### Where each branch stands (mr-branches, 26 dic 2026)
+
+- **M83** The MR screen shall have two tabs, «MR», the one selected on opening it, and «Ramas», with or without a forge connected; a notice that opens an MR shall select «MR», and «‹ Tus MR» and Escape return to the tab the page was opened from. The header's «Actualizar» shall refresh the tab in view. «Ramas» shall list, by project in the sidebar's order, a card per open work, neither a review nor merged, whose recorded branch is not origin's default one: its title, its branch, «↑{n}» commits it has over origin's default branch and «↓{n}» it lacks, or «al día» when it lacks none, and up to 5 of its own commits by their first line, newest first, with «y {n} más». A project with none shall not appear; with no card at all, «Ningún trabajo tiene rama todavía.». While it is read, «Mirando las ramas…». Opening or refreshing it shall fetch once per project, and nothing else shall. One test holds every clause.
+  Proof: src/main/forge/branches.test.ts where each branch stands
+  Proof: src/renderer/mr/branches.test.ts the branches tab
+- **M84** Each card shall say one state, the first that is true: «Claude trabaja» while its agent's state is working, «Te necesita» while it is needs-you, «Choca con {base}» with up to 3 files and «y {n} más», «Sin confirmar: {n} archivos» when the folder has changes not committed, «Tiene MR» when the window's listing has one in Mías on that branch and project (an ssh address by the host that the person's ssh gives it), «Sin cambios» with no commit of its own, else «Lista para MR», said only when the listing is whole (every connected forge answered, one at least); without that, «Sin MR a la vista». «Choca» shall also show its files under another state that comes before it. If git cannot say whether it clashes (any end but clean or clash, as an older git's), then the card shall say «Sin comprobar» in place of «Lista para MR» and «No sé si choca con {base}: este git no sabe decirlo.», with no «Poner al día». When an agent's state changes, its card's shall too, and when it stops working that card shall be read again without a fetch. One test holds a case per state and their order.
+  Proof: src/main/forge/branches.test.ts what each branch is waiting for
+  Proof: src/renderer/mr/branches.test.ts the branches tab
+- **M85** If a card cannot be compared, then it shall show title, branch and why, and only the buttons of M88: «No sé con qué compararla: este repo no tiene origin.»; «No sé con qué compararla: no encuentro la rama principal de origin.»; «Esa carpeta está ahora en otra rama: {branch}.», or «Esa carpeta no está ahora en ninguna rama.» when detached; «No he podido mirar esa carpeta.» when git fails to read its branch, its commits or its state. If the fetch fails, then the project shall say «No he podido traer lo último de origin.» with «Volver a comprobar» and its cards show what was last fetched, if anything was. A work whose folder is gone shall be left out. One failing project shall not hide the others. One test holds a case per clause.
+  Proof: src/main/forge/branches.test.ts a branch that cannot be compared
+- **M86** «Poner al día» shall show on a card that lacks commits, is known not to clash and is neither «Claude trabaja» nor «Te necesita»; one press shall merge origin's default branch, as last fetched, into it in its folder, once, with git's own message, and that card be read again without a fetch. Main shall look at everything again and otherwise change nothing and answer: «Ese trabajo ya no está: actualiza.» when it is no longer a work of the list; «Esa carpeta está ahora en otra rama: {branch}.»; «Hay cambios sin confirmar en esa carpeta.»; «Hay una mezcla sin acabar en esa carpeta.» with fix `terminal`, left as it is; «Choca con {base}: que lo resuelva la IA.»; «El agente está con algo: espera a que acabe.» unless it is at rest, and while it merges what is said to the agent shall wait (W1541). A second press while one runs shall do nothing. If git's merge fails after that, then it shall be aborted and the card say «No he podido traer {base}: la carpeta está como estaba.» with git's words folded; if the abort fails too, «La mezcla se ha quedado a medias en esa carpeta.» with fix `terminal`. What is said shall stay on the card until the tab is refreshed or the button pressed again. One test holds a case per clause.
+  Proof: src/main/forge/branches.test.ts main is brought in once and only when it can
+  Proof: src/renderer/mr/branches.test.ts a branch is brought up to date
+- **M87** «Que la IA lo resuelva» shall show on a card that clashes, whose folder is clean and whose agent is alive and at rest; one press shall send that agent, once, through `replyToAgent` and only if main still sees it at rest, a message in the person's language that names the base and up to 20 files that clash, and asks to merge it, keep what both sides wanted, pass the tests and not push. Then the card shall say «Enviado al agente» in place of the button until the agent's state is working or the tab is opened again after 60 s. If the agent has stopped, the card shall say «Su agente está parado: ábrelo para que lo resuelva.» and no button; if it cannot be sent, «No he podido escribir al agente.», with the button. One test holds a case per clause.
+  Proof: src/main/forge/branches.test.ts the agent is asked to resolve
+  Proof: src/renderer/mr/branches.test.ts the agent resolves
+- **M88** Every card shall hold «Ir al trabajo», that opens Trabajo with it, last of its buttons, and before it «Ver su MR», that opens its page (M43), when it is «Tiene MR» or would be but for a state before it. The arrows of the tab list and Tab shall reach everything.
+  Proof: src/renderer/mr/branches.test.ts the branches tab
+
+### A new MR (mr-create, 26 dic 2026)
+
+- **M89** «Crear MR» shall show on a card of «Ramas» that can be compared, whose branch has commits of its own, when the listing is whole or says «Sin MR a la vista» and no MR of it is in sight (M84), first of its buttons and primary on «Lista para MR», else after the ones that put the branch right (M86, M87). It shall open a page «Crear MR» with «{branch} → {base}», «Título» (the commit's first line when there is only one, else the work's title), «Descripción» (the repo's template when it has one, by libretto's order of places, and never a file outside the repo a link leads to), «Como borrador» and «Crear MR», off while the title is blank or one is being created. «‹ Ramas» and Escape shall go back without asking: what was written, and only while Atril is open, shall be there on coming back, until it is created. Main shall answer what the page starts with, and the commit it was read at, only for a work of «Ramas» on its own branch, that is not the default one, with commits of its own. One test holds every clause.
+  Proof: src/renderer/mr/create.test.ts the page of a new mr
+  Proof: src/main/forge/newmr.test.ts what a new mr starts with
+- **M90** Under «Antes de crearla» the page shall say, each with its mark, as read on opening it: from the work's QA «QA: fallan {n} de {m}», «QA: pasan {n} de {m}» or «Sin pruebas de QA»; «No choca con {base}», «Choca con {base}» or «No sé si choca con {base}»; «Todo confirmado» or «{n} archivos sin confirmar: no irán». None shall turn the button off. One test holds a case per line.
+  Proof: src/renderer/mr/create.test.ts what is ready before creating it
+- **M91** «Escribir con IA» shall ask Claude once, in the shared queue (M25), with 180 s, for a title of up to 72 characters and a description of up to 4 000, from the commits' messages (10 KB at most), the names of the files (5 KB) and the diff from where the branch left its base (60 KB), all marked as data, the template too, whose headings it keeps when there is one; if any of it cannot be read, Claude shall not be asked; the instruction shall ask for the commits' language and to claim no test nor check that is not in what it was given. The boxes shall be off while it writes. Then «Volver a lo mío» shall bring back what both boxes held at the press, and «Más corta» ask again for the same, with a description of up to 400. Without Claude, or with an answer out of shape, the page shall say why and leave the text as it was. One test holds a case per clause.
+  Proof: src/main/forge/newmr.test.ts claude writes the title and the description
+  Proof: src/renderer/mr/create.test.ts the ai writes and yours comes back
+- **M92** «Crear MR» shall ask in M42's dialog «¿Crear la MR de {branch}?», «Se sube la rama y la ve todo el que tenga acceso.», «Crear MR», focus on «Cancelar». With the yes, main shall, once and only with `confirmed` true, for a work M89 allows: ask the forge for an open MR from that branch to any base, and with one send nothing and answer it; push the commit that the page was read at, and no tag nor submodule, to `origin` under the branch's name without force; and create it with title, description, base and draft (GitHub `draft: true`, GitLab `Draft: ` before the title). Then the listing shall be read again and the page of that MR open; if the listing does not have it yet, the page shall say «La MR está creada.» with «Abrir en {forge} ↗». With one that was there already, «Esa rama ya tiene una MR abierta: no se ha enviado nada.» and the same button. One test holds a case per clause and forge.
+  Proof: src/main/forge/newmr.test.ts an mr is created once
+  Proof: src/renderer/mr/create.test.ts creating asks first
+- **M93** If there is no token for the forge of `origin`, or it is neither GitHub nor the GitLab connected, then the page shall say on opening «Conecta GitHub o GitLab en Ajustes» with its button, in place of «Crear MR», and «`origin` sube a otro sitio.» when that is why. Main shall answer, with nothing pushed: «La rama ha cambiado desde que la abriste: vuelve a mirarla.» when the branch is no longer at that commit; «`origin` sube a otro sitio.» when its address to push is another place; the forge's sentence (W150) when it cannot say whether there is an open one. If git does not push within 120 s or refuses, then «No he podido subir la rama.» with git's own words folded, and nothing created. If creating is refused, then W150's sentence and «La rama ya está subida.»; if its answer never comes or is not a refusal (a gateway that gave up), main shall ask once more for an open one of that branch and take it as created when it is there. What was written shall stay in every case. One test holds a case per clause.
+  Proof: src/main/forge/newmr.test.ts what stops a new mr
+  Proof: src/renderer/mr/create.test.ts creating asks first
+- **M94** «Quién la revisa» shall find, from two characters on, up to 8 people who can review in that project (GitLab its members, those of its groups included, by name or user; GitHub its assignees, by user, from the first 100), leave out the person, and let several be added and taken off with mouse and keyboard; without any it shall say «Nadie la revisa todavía»; a search that fails shall say so under the box; nobody is added or taken off while Claude writes or the MR is being created. They shall be asked in the creation on GitLab and right after it on GitHub, also when the MR was found after an answer that never came; if the forge's answer does not name all of them, or asking fails, the MR stays and it shall say «La MR está creada, pero {names} no aparece como revisor.». One test holds a case per clause and forge.
+  Proof: src/main/forge/newmr.test.ts who can review
+  Proof: src/renderer/mr/create.test.ts reviewers are added and taken off
+
+### Commits and checks (mr-checks, 26 dic 2026)
+
+- **M95** When the window asks `atril:mr:commits(url)` for an MR in main's latest listing, main shall answer `{ commits, more? }`, newest first in the forge's own order, each `{ sha, title, author, at, url }`: `title` the message's first line, `author` the name written in the commit, `at` when it was committed, either empty when the forge does not know it, `url` its page on the forge; from at most three pages of 100 (GitHub `/pulls/:n/commits`, turned round, as it gives the oldest first; GitLab `/merge_requests/:n/commits`), with `more: true` at 250 on GitHub, which gives no more, or with a full third page on GitLab.
+  Proof: src/main/forge/checks.test.ts the commits of an mr come newest first
+- **M96** When the window asks `atril:mr:checks(url)` for an MR in main's latest listing, main shall answer `{ checks, more? }` from what M4's state comes from, the check runs of the MR's head on GitHub and the jobs of its head pipeline on GitLab, 100 at most, with `more: true` when the forge has others (on GitLab, asking for the next one when a hundred came), and none without a head or a pipeline; each `{ name, group?, state, seconds?, optional?, url }`: `group` the app on GitHub and the stage on GitLab, `optional` when the job may fail, `seconds` only of what has started and ended, `url` its page on the forge. `state` shall be `failed` for M4's failures and GitHub's `startup_failure`; `running` for `in_progress`, `running` and `canceling`; `waiting` for what has yet to start by itself; `passed` for `success`; and `skipped` for anything else: a job started by hand, one that comes after it in a pipeline that it holds (`manual`), and a run waiting for an approval (`waiting`). The order shall be failed, running, waiting, passed, skipped, and inside each the forge's.
+  Proof: src/main/forge/checks.test.ts the checks of an mr come with what failed on top
+- **M97** The MR page shall have, after «Código», the tabs «Commits» and «Pruebas», each read every time it is opened and with «Volver a comprobar»; the first reading shall say so, and in the ones after it the rows shall stay. An empty one shall say «Esta MR no tiene commits.» or «Esta MR no tiene pruebas.», `more` that they are not all with the way to the forge, and a failed read, in both, the sentence of the MR's page (W150) with the button that fixes it, above the rows there were. An answer for a tab or an MR that is no longer on screen shall be dropped.
+  Proof: src/renderer/mr/checks.test.ts the commits and the checks have their tabs
+  Proof: src/main/forge/checks.test.ts what cannot be read says why
+- **M98** Each commit's row shall show title, author, age and the first seven characters of its sha, and «Ver commit»; each check's row its state in words and colour, its group and name, how long it took, «puede fallar» when `optional`, and «Ver registro». Both buttons shall open that row's `url` in the browser, by the way the links in a comment have (M63).
+  Proof: src/renderer/mr/checks.test.ts each row opens its place on the forge
+- **M99** While «Pruebas» is on screen, the window is visible and a check runs or waits, the window shall read them again 15 s after the last answer; hidden, it shall not, and shown again it shall read at once; leaving the tab or the MR shall end it. After a failed reading it shall read again only with «Volver a comprobar», the problem's button, or the tab opened again.
+  Proof: src/renderer/mr/checks.test.ts what still runs is followed while it is on screen

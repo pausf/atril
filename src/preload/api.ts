@@ -1,6 +1,7 @@
 import type { Palette } from './themes'
-import type { BotIcon } from './bot-icons'
+import type { BotFace } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
+import type { Change } from './suggestion'
 export interface ToolReport {
   tool: string
   ok: boolean
@@ -229,13 +230,13 @@ export interface BotProfile {
 export interface Bot {
   id: string
   name: string
-  /** BT12: the one chosen in Atril. */
-  icon?: BotIcon
+  /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
+  face?: BotFace
   waits: BotWait[]
   turns: BotTurn[]
 }
 /** BT1, BT9: the bots, or why there are none. */
-export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing' | 'off' } | { state: 'error'; detail: string }
+export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
 export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
 export interface BotRoutine {
   id: string
@@ -263,15 +264,14 @@ export interface BotsApi {
   addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
-  /** BT12: none takes it away. */
-  setIcon(botId: string, icon?: BotIcon): Promise<BotResult>
+  setFace(botId: string, face: BotFace): Promise<BotResult>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
   /** BT14: `expected` is the text that was read. */
   instruct(botId: string, text: string, expected: string): Promise<BotResult>
-  /** OpenBot itself, or its page when it is not there. */
-  open(): Promise<BotResult>
+  /** OpenBot itself, or its page when it does not open; `download` goes for the app instead. */
+  open(download?: boolean): Promise<BotResult>
   onChange(listener: () => void): () => void
 }
 
@@ -560,6 +560,10 @@ export interface MrItem {
   head?: string
   /** Comments as the listing counts them: GitHub's search `comments`, GitLab's `user_notes_count`. */
   notes?: number
+  /** GitHub only: comments on lines, that `notes` leaves out. */
+  lineNotes?: number
+  /** M71: threads that wait for you; unset when it could not be read. */
+  waiting?: number
   /** The source branch (GitHub `head.ref` from the detail call, GitLab `source_branch`). */
   branch?: string
   /** M39, from the detail call: the target branch, and whether the forge says it merges or conflicts; unknown is unset. */
@@ -631,6 +635,8 @@ export interface MrComment {
   /** ISO 8601. */
   at: string
   body: string
+  /** M79, GitLab only: how it says each proposed change is, in their order. */
+  changes?: Array<'open' | 'applied' | 'closed'>
 }
 
 /** M18: one discussion. `id` 'general' holds the comments on no line; GitLab alone says `resolved`. */
@@ -639,6 +645,10 @@ export interface MrThread {
   forge: ForgeId
   file?: string
   line?: number
+  /** M78: GitHub's first line, in a thread over several. */
+  from?: number
+  /** M78, GitHub only: its first line is a number of the old side, so no change of it can be placed. */
+  mixed?: true
   /** M18: `old` when the line is a number of the old side (GitHub `LEFT`, GitLab `old_line` alone). */
   side?: 'old'
   /** M18: GitHub's `line` is null, so `line` is the original one and no longer in the diff. */
@@ -661,6 +671,34 @@ export type MrReply = { comment: MrComment } | { error: string; detail?: string;
 type MrRefusal = Exclude<MrReply, { comment: MrComment }>
 export type MrResolveResult = { resolved: boolean } | MrRefusal
 export type MrSuggestResult = { text: string } | MrRefusal
+export type MrLineResult = { posted: true } | MrRefusal
+/** M76: a comment for one line of the diff; `old` is that line's number before the change, on a line it does not touch. */
+export interface MrLineNote {
+  head: string
+  file: string
+  oldFile: string
+  line: number
+  old?: number
+  body: string
+}
+/** M77: what the agent is told about some lines. */
+export interface MrLinesFix {
+  file: string
+  from: number
+  to: number
+  code: string
+  words: string
+}
+/** M79: one change of one comment, and the head that was on screen. */
+export interface MrChangeRef {
+  thread: string
+  comment: string
+  nth: number
+  head: string
+  /** As it was on screen: a comment can be edited. */
+  change: Change
+}
+export type MrActResult = { done: true } | Exclude<MrMergeResult, { merged: true }>
 export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
@@ -718,13 +756,113 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
+  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; /** M81: the person approved it, and nobody asked them again. */ approved?: true; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
 export type MrMergeResult = { merged: true; list?: { error: string; detail: string; fix: NetFix } } | { error: string; detail?: string; fix: NetFix }
 
+/** M83–M85: where the branch of an open work stands against origin's default one. */
+export type BranchCard = { id: string; title: string; branch: string } & (
+  | {
+      why?: undefined
+      base: string
+      ahead: number
+      behind: number
+      /** Its own newest ones, by their first line. */
+      commits: string[]
+      dirty: number
+      /** The files that clash; null when this git cannot tell. */
+      clash: string[] | null
+      state: AgentState
+      /** Nothing of the agent's can touch its files now. */
+      rest: boolean
+    }
+  /** Why it cannot be compared; `on` is the branch its folder is on now, empty for none. */
+  | { why: 'origin' | 'main' | 'unread' }
+  | { why: 'elsewhere'; on: string }
+)
+export interface BranchProject {
+  id: string
+  /** Where `origin` is, as `host/group/name` in lower case; none without it. */
+  origin?: string
+  /** The fetch failed: the cards show what was last fetched. */
+  stale: boolean
+  cards: BranchCard[]
+}
+/** M86, M87: the card as it is after the press, or why not. */
+export type BranchActResult = { card: BranchCard } | { error: string; detail?: string; fix?: 'terminal'; card?: BranchCard }
+
+/** M94: somebody the forge says can review; `id` is what it asks them by. */
+export interface NewMrPerson {
+  id: string
+  name: string
+}
+export type NewMrRefusal = { error: string; detail?: string; fix?: 'settings' | 'retry' }
+/** M89, M90: what the page of a new MR starts with. */
+export interface NewMrStart {
+  branch: string
+  base: string
+  /** The commit it was read at: the one that goes up. */
+  head: string
+  title: string
+  body: string
+  forge?: ForgeId
+  /** M93: without a forge, why no MR can be made here. */
+  no?: NewMrRefusal
+  /** None when nothing was tested. */
+  qa?: { pass: number; fail: number; of: number }
+  clash: string[] | null
+  dirty: number
+}
+export interface NewMrAsk {
+  head: string
+  title: string
+  body: string
+  draft: boolean
+  reviewers: NewMrPerson[]
+}
+/** M92–M94: `missing` are the ones that were asked and the forge does not name. */
+export type NewMrResult = { created: string; missing: string[] } | { already: string } | (NewMrRefusal & { pushed?: true })
+
+/** M95. `at` is when it was committed. */
+export interface MrCommit {
+  sha: string
+  title: string
+  author: string
+  at: string
+  url: string
+}
+export interface MrUnread {
+  error: string
+  detail?: string
+  fix?: NetFix
+}
+export type MrCommits = { commits: MrCommit[]; more?: true } | MrUnread
+/** M96: `group` is GitHub's app or GitLab's stage. */
+export interface MrCheck {
+  name: string
+  group?: string
+  state: 'failed' | 'running' | 'waiting' | 'passed' | 'skipped'
+  seconds?: number
+  optional?: true
+  url: string
+}
+export type MrChecks = { checks: MrCheck[]; more?: true } | MrUnread
+
 export interface MrApi {
+  /** M95: read when its tab is opened. */
+  commits(url: string): Promise<MrCommits>
+  /** M96. */
+  checks(url: string): Promise<MrChecks>
+  /** M89: what a new MR of that work starts with. */
+  newStart(id: string): Promise<NewMrStart | NewMrRefusal>
+  /** M91: Claude writes the title and the description. */
+  newWrite(id: string, short: boolean): Promise<{ title: string; body: string } | NewMrRefusal>
+  /** M94. */
+  newPeople(id: string, query: string): Promise<{ people: NewMrPerson[] } | NewMrRefusal>
+  /** M92: pushes that commit and creates the MR. */
+  newCreate(id: string, ask: NewMrAsk, confirmed: boolean): Promise<NewMrResult>
   list(): Promise<MrLists>
   /** Opens an MR of the latest listing in the browser; anything else is ignored (W52). */
   open(url: string): Promise<void>
@@ -743,6 +881,22 @@ export interface MrApi {
   suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
   /** M61: types the thread into the one agent on the MR's branch. */
   fixThread(url: string, threadId: string): Promise<MrFixThreadResult>
+  /** M76: posts one comment on a line, only while the MR is still at `head`. */
+  commentLine(url: string, note: MrLineNote): Promise<MrLineResult>
+  /** M77: types the person's words about some lines into the one agent on the MR's branch. */
+  fixLines(url: string, fix: MrLinesFix): Promise<MrFixThreadResult>
+  /** M79: puts a proposed change in the branch of an own MR, only with `confirmed` true. */
+  applyChange(url: string, change: MrChangeRef, confirmed: boolean): Promise<MrActResult>
+  /** M81: approves an MR of Me toca revisar at `head`, only with `confirmed` true. */
+  approve(url: string, head: string, confirmed: boolean): Promise<MrActResult>
+  /** M83: fetches once per project. */
+  branches(): Promise<BranchProject[]>
+  /** M84: one card again, without a fetch; null when its work is gone. */
+  branch(id: string): Promise<BranchCard | null>
+  /** M86: brings origin's default branch into a work's own. */
+  updateBranch(id: string): Promise<BranchActResult>
+  /** M87: asks the work's agent to solve what clashes. */
+  solveBranch(id: string): Promise<BranchActResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
@@ -1536,6 +1690,8 @@ export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
 /** W1506: a picture or a video as a `data:` address; `big` is over 25 MB. */
 export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
 
+/** W1606: a picture kept for an agent, or why it was not. */
+export type Given = { path: string } | { refused: 'gone' | 'kind' | 'big' | 'disk' }
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
@@ -1545,6 +1701,12 @@ export interface ChatApi {
   shot(workspaceId: string, ref: string): Promise<string | null>
   /** W1506: a file a message names, from inside the work's folder. */
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
+  /** W1614: the files of the work, from its folder. */
+  names(workspaceId: string): Promise<string[]>
+  /** W1606: keeps a picture where the work's agent can open it. */
+  give(workspaceId: string, bytes: Uint8Array): Promise<Given>
+  /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */
+  pathOf(file: File): string
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
@@ -1574,6 +1736,8 @@ export interface UiState {
   assumedOk?: Record<string, true>
   /** W1447: per work, the commit the person accepted on «Por revisar»; merges key by key. */
   reviewed?: Record<string, string>
+  /** M80: per MR, the files marked as seen and what each held; an MR's files replace each other, the last 200 MRs stay. */
+  seen?: Record<string, Record<string, string>>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */

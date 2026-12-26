@@ -12,7 +12,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `qa` · QA (QA): live testing per work, each criterion Pass / Fail / Untested, screenshots, bug reports.
 - `avisos` · Avisos (Notices): feed of what changed in MRs and agents; unread badge.
 - `automations` · Automations (Automatizaciones): what Atril does by itself, its times, the weekly limit and what each run found.
-- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (icon, name, title, description, instructions). Its number is how many wait for you. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
+- `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (character, colour, own picture, name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, diagnostics, failures.
 
@@ -20,7 +20,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 
 Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted while on other screens so terminals survive; from 1240 px its sidebar stays visible beside them (`.work.beside`), and choosing a work there opens it.
 - «Qué me toca» is in the window's top bar, on every screen (agents needing you, tasks to start; «⌘↩ siguiente» on Trabajo and Tareas); in focus mode the focus bar takes its place.
-- Sidebar (see Sidebar), centre `Workspace` (one header line: title, repo and state, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», under it the model and effort button (`.eff-chip`, opens «Modelo y esfuerzo») and «Compactar»), right Libretto panel.
+- Sidebar (see Sidebar), centre `Workspace` (one header line: title, repo and state, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», under it the model and effort button (`.eff-chip`, opens «Modelo y esfuerzo»), «Añadir archivos» (`.add-files`; also dropped on the column or pasted; `.given`), «@» names a file or a work (`.mentions`) and «Compactar»), right Libretto panel.
 - First launch with no work: «Primeros pasos» card: six steps that tick themselves («Instalar lo que falta» and «Iniciar sesión» open Terminal; the next required one has the primary button); «Ya lo tengo» dismisses.
 - Stopped agent: «Volver a abrir» / «Seguir con más esfuerzo».
 Selectors:
@@ -46,10 +46,13 @@ Selectors:
 ## MR (`mr`)
 
 Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
-- Three tabs/lists: «Mías», «Me toca revisar», «Sigo»; rows show CI (Pasa / Falla / En curso / Sin CI), «{n} archivos», «En conflicto», score chip with «Puntuar».
-- Click a row: MR page (`‹ Tus MR` goes back; J/K next/previous). Opens on «Conversación» (description, «Todo» / «Sin resolver n», threads, box «Escribe un comentario»), then «Código»; a thread offers «Contestar» / «Que conteste la IA» (then «Enviar»), «Que lo arregle la IA», «Resolver» / «Reabrir», «Citar»; side cards «Para fusionar», «Puntuación», «Contra su spec», «Revisores», «CI».
+- Four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar», «Sigo», the most critical first; rows say «Crítica» / «Alta» / «Media» / «Baja» / «Sin puntuar», «{n} sin contestar», «En conflicto», CI (Pasa / Falla / En curso / Sin CI), size, score chip with «Puntuar». Above them «Solo altas y críticas» and «Puntuar las {n} que faltan».
+- An MR's page also has «Commits» and «Pruebas» (`getByRole('tab', { name: 'Pruebas' })`), read when opened: rows `.mr-rows li` with «Ver commit» / «Ver registro» (the forge, in the browser) and «Volver a comprobar»; «Pruebas» reads itself again every 15 s while something runs.
+- Tabs «MR» / «Ramas» (`getByRole('tab', { name: 'Ramas' })`). «Ramas»: one card per work with a branch (`.br-card`, `getByRole('listitem', { name: <title>, exact: true })`), by project, hanging from its base branch: a tag (Claude trabaja, Tiene MR, Choca con main, Lista para MR…), commits ahead and behind, its latest commits, and buttons «Poner al día», «Que la IA lo resuelva», «Ver su MR», «Ir al trabajo», «Crear MR». The last opens the page «Crear MR» (`getByRole('region', { name: 'Crear MR' })`): title, description with «Escribir con IA», what is ready, who reviews it, draft; «Crear MR» asks first.
+- Click a row: MR page (`‹ Tus MR` goes back; J/K next/previous). Opens on «Conversación» (description, «Todo» / «Sin resolver n», threads, box «Escribe un comentario»), then «Código» (nav «Archivos» with «n de m vistos», checkbox «Visto» per file, a line's number «Comentar la línea n», ⇧ for several, box «Comentar file:n» with «Que lo haga la IA» in one's own MRs, «Comentar», «Cancelar»); a thread offers «Contestar» / «Que conteste la IA» (then «Enviar»), «Que lo arregle la IA», «Resolver» / «Reabrir», «Citar»; side cards «Para fusionar», «Puntuación», «Contra su spec», «Revisores», «CI».
 - Top buttons: «Revisar ▾» menu (Puntuar, Comentar, A fondo), «Fusionar» (opens confirm), «Abrir en {forge} ↗», «Arreglar CI con Claude».
 - Lens drafts per lens (Intención, Seguridad, Diseño, Fiabilidad, Tests): «Publicar», «Mandar al agente», «Descartar».
+- A comment with a proposed change shows it as a card (`.mr-change`, «Cambio que propone {author}», − and + lines); in one's own MRs «Aplicar el cambio» asks first (dialog «¿Aplicar este cambio en {branch}?») and then says «Aplicado». In «Me toca revisar» the header offers «Aprobar» (dialog «¿Aprobar «{title}»?»), then «Aprobada».
 - Snapshot views `mr-score`, `mr-thread`, `mr-lens` open the first row.
 Selectors:
 - `[data-tour="mr"]`, `[data-tour="mr-tools"]`, `.mr-screen`, `.mr-page`, `.mr-file`, `.mr-thread`
@@ -93,6 +96,12 @@ Selectors:
 - `[data-tour="avisos"]`, `.avisos-filter`, `.avisos-list`
 - `getByRole('list', { name: 'Avisos' })`, `getByRole('group', { name: 'Filtrar por tipo' })`
 - `getByRole('button', { name: 'Marcar todo leído' })`
+
+## Reading the conversation (the chat)
+
+- `.ch-me` a bubble of the person's; `.ch-who` «Claude» and the hour before what the agent says or does; `.ch-day` where each day starts.
+- The panel's «Código»: «+» (`Pedir algo sobre la línea n`), a number, ⇧ or a drag marks lines and opens `.ask-box` («Qué pedirle a Claude», «Explícame esto» / «Hazlo más simple» / «Quítalo», «Cancelar», «Añadir otra», «Pedírselo a Claude» ⌘↩). Kept ones: `.ask-kept` under their lines («Cambiar», «Quitar») and `.ask-bar` at the foot («n peticiones sin enviar», «Pedirle las n a Claude»).
+- `.ch-did` a stretch of steps: icons with their count, what failed apart; its line opens the list. `.ch-files` after a turn: a card per file changed, which opens the panel's Code; «N más» past six. `.ch-end` «Ha terminado» with time, files and steps, only when the turn was seen ending.
 
 ## Going back to a message (the chat)
 
@@ -181,7 +190,9 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Buscar (palette) | `CmdOrCtrl+K` | see Command palette |
 | Tour | Help → Tutorial | see Tour |
 | Cerrar trabajo (inline confirm, `.ws-confirm`) | «Cerrar trabajo…» on a live work, or Mac notification | «Cerrar», «Cancelar» |
-| ¿Fusionar «{title}» en {target}? (`MergeConfirm`) | «Fusionar» on an MR page | «Cancelar», confirm |
+| ¿Fusionar «{title}» en {target}? (`Confirm`) | «Fusionar» on an MR page | «Cancelar», confirm |
+| ¿Aplicar este cambio en {branch}? (`Confirm`) | «Aplicar el cambio» in a comment of one's own MR | «Cancelar», «Aplicar» |
+| ¿Aprobar «{title}»? (`Confirm`) | «Aprobar» on an MR to review | «Cancelar», «Aprobar» |
 | Crear repo (`CreateRepo`, `newrepo-title`) | Ajustes «＋ Crear repo…» (snapshot `create-repo`) | Dónde, Nombre, Descripción, Visibilidad (Privado / Público), «Clonar y añadir a Atril», «Cancelar»/«Cerrar», «Crear» |
 | Revisar y aprobar (`ApprovalModal`) | Agent card asking for approval | «Seguir», «Cambiar el documento», «Parar» |
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |

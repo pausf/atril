@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { WorkMedia } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useModalKeys } from '../flow/modalKeys'
+import { filesIn } from '../given'
 import { useT } from '../ui'
 
 const NEWEST = 4
@@ -144,7 +145,13 @@ export function Named({ workspaceId, text }: { workspaceId: string; text: string
   return names.length === 0 ? null : <Files workspaceId={workspaceId} names={names} />
 }
 
-function Files({ workspaceId, names }: { workspaceId: string; names: string[] }) {
+/** W1610: the files the person gave with a message; what cannot be shown goes by its name. */
+export function GivenFiles({ workspaceId, text }: { workspaceId: string; text: string }) {
+  const names = useMemo(() => filesIn(text).paths, [text])
+  return names.length === 0 ? null : <Files workspaceId={workspaceId} names={names} given />
+}
+
+function Files({ workspaceId, names, given = false }: { workspaceId: string; names: string[]; given?: boolean }) {
   const t = useT()
   const [got, setGot] = useState<Record<string, WorkMedia | null>>({})
   const [open, setOpen] = useState<number | null>(null)
@@ -159,16 +166,24 @@ function Files({ workspaceId, names }: { workspaceId: string; names: string[] })
   const shown = names.flatMap((name) => (got[name] ? [{ name, ...got[name] }] : []))
   const pictures = shown.flatMap((m) => ('src' in m && m.kind === 'image' ? [m] : []))
   return (
-    <div className="shots" ref={el} hidden={shown.length === 0 && Object.keys(got).length === names.length}>
+    <div className="shots" ref={el} hidden={!given && shown.length === 0 && Object.keys(got).length === names.length}>
       {shown.map((m) => {
         if ('big' in m) return <p key={m.name}>{t('{name} is over 25 MB: open it from its folder.', { name: m.name })}</p>
         if (m.kind === 'video') return <video key={m.name} src={m.src} controls preload="metadata" aria-label={m.name} onError={() => put(m.name, null)} />
         return (
-          <button type="button" className="shot" key={m.name} aria-label={m.name} title={m.name} onClick={() => setOpen(pictures.findIndex((p) => p.name === m.name))}>
+          <button type="button" className="shot" key={m.name} aria-label={given ? t('Capture {n} of {total}', { n: names.indexOf(m.name) + 1, total: names.length }) : m.name} title={m.name} onClick={() => setOpen(pictures.findIndex((p) => p.name === m.name))}>
             <img src={m.src} alt="" onError={() => put(m.name, null)} />
           </button>
         )
       })}
+      {given &&
+        names
+          .filter((name) => got[name] === null)
+          .map((name) => (
+            <span className="shots-name" key={name} title={name}>
+              {name.slice(name.lastIndexOf('/') + 1)}
+            </span>
+          ))}
       {open !== null && pictures[open] && <Large srcs={pictures.map((m) => m.src)} at={open} onMove={setOpen} onClose={() => setOpen(null)} />}
     </div>
   )

@@ -1,8 +1,10 @@
-import type { MrComment, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
+import type { MrComment, MrLineNote, MrLineResult, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
 import { netProblem, type NetProblem } from '../net-problem'
+import { postLine } from './linecomments'
+import { Failure as Refused } from './scores'
 
 /** What main keeps per listed row (all three lists): the API path never leaves main. */
 export interface ThreadTarget {
@@ -12,6 +14,8 @@ export interface ThreadTarget {
 }
 
 const PAGES = 3
+/** What GitHub takes in one comment is 65,536. */
+const COMMENT_CHARS = 60_000
 const GENERAL = 'general'
 
 interface GhComment {
@@ -20,6 +24,8 @@ interface GhComment {
   path?: string
   line?: number | null
   original_line?: number | null
+  start_line?: number | null
+  start_side?: string | null
   side?: string
   diff_hunk?: string
   user?: { login?: string }
@@ -35,6 +41,7 @@ interface GlNote {
   author?: { username?: string }
   created_at: string
   body?: string
+  suggestions?: Array<{ appliable?: boolean; applied?: boolean }>
   position?: { new_path?: string | null; old_path?: string | null; new_line?: number | null; old_line?: number | null }
 }
 interface GlDiscussion {
@@ -58,11 +65,14 @@ class Failure extends Error {
 /** W150 for a post: the sentence, and when the forge answered, its code and its fix. */
 const failed = ({ problem: p }: Failure): { error: string; detail?: string; fix?: NetProblem['fix'] } => ({ error: p.error, ...(p.detail && { detail: p.detail }), ...(p.fix && { fix: p.fix }) })
 
+const changes = (c: GhComment | GlNote): Pick<MrComment, 'changes'> => ('suggestions' in c && c.suggestions?.length ? { changes: c.suggestions.map((s) => (s.applied ? 'applied' : s.appliable ? 'open' : 'closed')) } : {})
+
 const comment = (c: GhComment | GlNote): MrComment => ({
   id: String(c.id),
   author: ('user' in c && c.user?.login) || c.author?.username || '',
   at: c.created_at,
-  body: c.body ?? ''
+  body: c.body ?? '',
+  ...changes(c)
 })
 
 type Draft = Omit<MrThread, 'yourTurn'>
@@ -97,6 +107,7 @@ function github(review: GhComment[], issue: GhComment[]): { drafts: Draft[]; gen
       ...(root.path && { file: root.path }),
       ...(line != null && { line }),
       ...(root.line == null && line != null && { outdated: true as const }),
+      ...(root.line != null && root.start_line != null && (root.start_side === 'LEFT' ? { mixed: true as const } : { from: root.start_line })),
       ...(root.side === 'LEFT' && { side: 'old' as const }),
       ...(code && { code }),
       comments: cs.map(comment)
@@ -242,6 +253,23 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
         return { comment: comment((await res.json()) as GhComment) }
       } catch (err) {
         if (err instanceof Failure) return failed(err)
+        throw err
+      }
+    },
+
+    /** M76: one comment on a line, posted once and only at the commit the person was reading. */
+    async commentLine(url: string, note: MrLineNote): Promise<MrLineResult> {
+      if (!note.body.trim() || note.body.length > COMMENT_CHARS) return { error: t('Write a comment of up to 60,000 characters') }
+      const tgt = target(url)
+      if (!tgt) return { error: t('This MR is no longer in the list: refresh') }
+      const secret = await store.readSecret(tgt.forge).catch(() => undefined)
+      if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' }
+      try {
+        const r = await postLine(tgt, secret, fetchImpl, note)
+        if (r === 'posted') return { posted: true }
+        return { error: r === 'moved' ? t('The MR has changed since you opened it: refresh and look at it again.') : t('The forge did not take a comment on that line') }
+      } catch (err) {
+        if (err instanceof Refused) return { error: err.message }
         throw err
       }
     },

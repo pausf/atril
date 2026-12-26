@@ -398,6 +398,11 @@ describe('workspaces', () => {
     if (!('workspace' in r)) throw new Error(r.error)
     const ws = r.workspace
     expect(existsSync(join(home, 'auto', ws.session))).toBe(true)
+    // The pictures given to it go with it, and another's stay.
+    for (const id of [ws.id, 'other']) mkdirSync(join(home, 'given', id), { recursive: true })
+    writeFileSync(join(home, 'given', ws.id, 'a.png'), '')
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    for (const name of [ws.session, 'other']) writeFileSync(join(home, 'subagents', `${name}.json`), '')
     rmSync(ws.path, { recursive: true, force: true })
     const calls: string[][] = []
     const spy: Runner = (cmd, args, opts) => {
@@ -406,6 +411,7 @@ describe('workspaces', () => {
     }
 
     expect(await forgetWorkspace(ws.id, spy)).toEqual({ ok: true })
+    expect([readdirSync(join(home, 'given')), readdirSync(join(home, 'subagents'))]).toEqual([['other'], ['other.json']])
     expect(calls.filter((c) => c[0] === 'git')).toEqual([
       ['git', '-C', repo, 'worktree', 'unlock', ws.path],
       ['git', '-C', repo, 'worktree', 'prune']

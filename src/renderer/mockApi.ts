@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { BranchProject, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -114,6 +114,8 @@ interface Options {
   /** What `chat.shot` and `chat.media` answer, by reference and by path. */
   shots?: Record<string, string>
   media?: Record<string, WorkMedia>
+  /** What `chat.names` answers, by work. */
+  names?: Record<string, string[]>
   /** Each work's changed files; what `code.file` answers, by path. */
   code?: Record<string, CodeChange[]>
   codeFiles?: Record<string, WorkFile>
@@ -127,6 +129,8 @@ interface Options {
   scores?: Record<string, MrScoreState>
   /** What mr.threads answers per URL; missing means no threads. */
   threads?: Record<string, MrThreads>
+  /** What mr.branches answers (M83). */
+  branches?: BranchProject[]
   /** What mr.draftsOf answers per URL; missing means no review yet. The lens actions change it in place. */
   drafts?: Record<string, MrDrafts>
   /** What mr.review answers per URL (stored unless it is an error); missing means no findings. */
@@ -245,7 +249,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } }, p.seen && { seen: { ...stored.seen, ...p.seen } })
       return withLang()
     })
   }
@@ -362,7 +366,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       addRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       turnRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       runRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
-      setIcon: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      setFace: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       profile: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
       instructions: vi.fn(async (): Promise<{ text: string } | { error: string }> => ({ text: '' })),
       instruct: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
@@ -393,6 +397,20 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       reply: vi.fn(async (_url: string, _id: string, body: string): Promise<MrReply> => ({ comment: { id: 'new', author: 'pau', at: new Date().toISOString(), body } })),
       resolve: vi.fn(async (_url: string, _id: string, resolved: boolean): Promise<MrResolveResult> => ({ resolved })),
       suggest: vi.fn<AtrilApi['mr']['suggest']>(async () => ({ text: 'Tienes razón, lo miro.' })),
+      commentLine: vi.fn<AtrilApi['mr']['commentLine']>(async () => ({ posted: true })),
+      applyChange: vi.fn<AtrilApi['mr']['applyChange']>(async () => ({ done: true })),
+      approve: vi.fn<AtrilApi['mr']['approve']>(async () => ({ done: true })),
+      commits: vi.fn<AtrilApi['mr']['commits']>(async () => ({ commits: [] })),
+      checks: vi.fn<AtrilApi['mr']['checks']>(async () => ({ checks: [] })),
+      newStart: vi.fn<AtrilApi['mr']['newStart']>(async () => ({ error: 'x' })),
+      newWrite: vi.fn<AtrilApi['mr']['newWrite']>(async () => ({ error: 'x' })),
+      newPeople: vi.fn<AtrilApi['mr']['newPeople']>(async () => ({ people: [] })),
+      newCreate: vi.fn<AtrilApi['mr']['newCreate']>(async () => ({ error: 'x' })),
+      branches: vi.fn<AtrilApi['mr']['branches']>(async () => o.branches ?? []),
+      branch: vi.fn<AtrilApi['mr']['branch']>(async () => null),
+      updateBranch: vi.fn<AtrilApi['mr']['updateBranch']>(async () => ({ error: 'x' })),
+      solveBranch: vi.fn<AtrilApi['mr']['solveBranch']>(async () => ({ error: 'x' })),
+      fixLines: vi.fn<AtrilApi['mr']['fixLines']>(async () => ({ sent: 'feat/x' })),
       fixThread: vi.fn<AtrilApi['mr']['fixThread']>(async (url) => (o.ciAgents?.[url] ? { sent: o.ciAgents[url]! } : { error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })),
       review: vi.fn(async (url: string): Promise<MrDraftsResult> => {
         const r = o.review?.[url] ?? { head: 'h1', stale: false, canSend: false, drafts: [] }
@@ -515,6 +533,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       open: vi.fn(async () => undefined),
       shot: vi.fn(async (_id: string, ref: string) => o.shots?.[ref] ?? null),
       media: vi.fn(async (_id: string, path: string) => o.media?.[path] ?? null),
+      names: vi.fn(async (id: string) => o.names?.[id] ?? []),
+      give: vi.fn(async (id: string): Promise<Given> => ({ path: `/given/${id}/1.png` })),
+      pathOf: vi.fn((file: File) => (file.type.startsWith('image/') ? '' : `/disk/${file.name}`)),
       onNews: (cb: (id: string, news: ChatNews) => void) => {
         chatListeners.add(cb)
         return () => chatListeners.delete(cb)

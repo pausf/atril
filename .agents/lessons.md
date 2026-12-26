@@ -2108,6 +2108,21 @@ Check: src/renderer/mr/talk.test.ts «a comment shows whatever was filtered or n
 Class: should-fix · rare · sticks
 Other people's words between quotes lose their own quote marks first, or they step out of them.
 Check: src/main/forge/fixci.test.ts «a thread is handed to the agent once»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: blocks · rare · self-heals
+An extra read hung on a listing can break the listing: what only adds a number catches everything, a body that is not JSON included.
+Check: src/main/forge/waiting.test.ts «the threads that wait are counted once per change»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: should-fix · sometimes · sticks
+«With no score» is a fact about the score, not one state among five: the failed ones have none either. The test had been written from the code.
+Check: src/renderer/mr/manager.test.ts «the ones with no score are scored at once»
+
+## 2026-12-26 · mr-manager · 6→7
+Class: nit · always · sticks
+Changing a text on screen, look for it in every criterion of the spec, not only in the ones the change names.
+Check: none — the specs quote texts of earlier dates on purpose
 ## 2026-12-25 · themes · 6→7
 Class: should-fix · sometimes · sticks
 An element that redefines a token for itself also changes what is drawn outside it: its focus ring took the card's colour on the window's ground.
@@ -2128,6 +2143,15 @@ Class: should-fix · rare · self-heals
 A state changed in memory before it is written is seen by whoever reads meanwhile: a run read as finished still refused to run. Reading waits for the queue of writes.
 Check: src/main/automations.test.ts «what is read is already kept»
 
+## 2026-12-26 · bot-faces · 6→7
+Class: nit · always · sticks
+A group where one is chosen is made of native radios: `role="radio"` on a button promises arrows that nobody wrote.
+Check: src/renderer/bots/edit.test.tsx «a bot gets its face»
+
+## 2026-12-26 · bot-faces · 6→7
+Class: nit · always · sticks
+A screen that changes takes its line of the user map with it.
+Check: none — no test reads what a screen offers against the map
 ## 2026-12-26 · themes · gates
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
@@ -2147,3 +2171,186 @@ Check: none — a reading; the cold review asks it
 Class: nit · rare · sticks
 A list filtered in one place and whole in another gives two answers to «which one is first»: one function filters for both.
 Check: src/main/qa.test.ts «every launch problem comes with its fix»
+## 2026-12-26 · chat-seen · 6→7
+Class: should-fix · sometimes · sticks
+A new background under what was already there: its focus ring and its grey texts were measured on the old one, and the ring was the colour of the bubble. Changing a background is changing the contrast of everything inside.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · chat-seen · 6→7
+Class: should-fix · sometimes · sticks
+A rule for «all the rows with a border» listed them by hand and one was missing. The drive had no run of tests in its conversation, so nobody saw it.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · chat-seen · 6→7
+Class: nit · rare · sticks
+What is put between two messages by its place and what is put by its time (a day, a card) meet in the same gap: the order has to be told by the time of both.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · code-asks · 6→7
+Class: blocks · rare · sticks
+While a message was on its way its buttons were disabled, but not the key that does the same as one of them. What cannot be pressed cannot be typed either.
+Check: src/renderer/code/asks.test.tsx «a request goes to the agent with its lines»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · sometimes · sticks
+A box drawn inside a list keyed by line numbers was made anew when a line went in above it. The contract named the risk («the file is written again under an open box») and the test that caught it was not written.
+Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · always · sticks
+Each button that takes away what it is in needs to say where the focus goes; it was thought of for the box and not for the kept ones.
+Check: src/renderer/code/asks.test.tsx «several requests go together»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · sometimes · sticks
+A text format read with only the shape Atril writes: people write the same format with its other shapes (a fence with its language, an empty one).
+Check: src/renderer/code/asks.test.tsx «a request goes to the agent with its lines»
+
+## 2026-12-26 · chat-files · 6→7
+Class: blocks · always · sticks
+A test that changes the environment deleted the value instead of putting back the one it found, and the next test in its file needed it.
+Check: src/main/agent.test.ts «claude keeps the person's own skills»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · sometimes · sticks
+What was in the box became kept by work, and with it a reason that until then went by itself when the box was made again. On moving a state to live longer, each thing in it needs its own end written down.
+Check: src/renderer/given.test.tsx «why it did not go is kept for a message, and not for an answer»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · rare · sticks
+What was sent was looked for by the object, and the object is replaced when its picture arrives: things in a store are looked for by their id.
+Check: src/renderer/given.test.tsx «the message says where its files are»
+
+## 2026-12-26 · chat-files · 6→7
+Class: should-fix · always · sticks
+An amended criterion kept the proof of the old one, which knew nothing of the new clauses.
+Check: src/renderer/look.test.ts «the message box holds its tools and a round send button»
+
+## 2026-12-26 · chat-at · 6→7
+Class: should-fix · sometimes · sticks
+A list that opens many times kept the mark of the time before, and Enter chose what nobody had marked. What opens again starts again: its state is put back on opening, not on each way of closing it.
+Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
+
+## 2026-12-26 · chat-at · 6→7
+Class: should-fix · sometimes · sticks
+`\s` was used for «a space», and a line break is one too.
+Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
+## 2026-12-26 · get-openbot · 6→7
+Class: should-fix · sometimes · sticks
+One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
+Check: src/main/bots.test.ts «openbot is opened, or its download»
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+A place kept as an index outlives the list it was taken from: read again, it points at something else or at nothing. Keep the thing itself, and it is gone when its list is.
+Check: src/renderer/mr/lines.test.ts «code read again lets go of the line and keeps the words»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+The terminal's safe way in cleaned the text only on one of its two roads. What makes an input safe goes at the door, before the roads part.
+Check: src/main/forge/onlines.test.ts «nothing in the code acts on the terminal»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: should-fix · rare · sticks
+Git writes a file's name in its own way when it has spaces, accents or quotes; a parser proved only with plain names loses those files in silence.
+Check: src/main/forge/page.test.ts «a diff parses into files with both line numbers»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: blocks · sometimes · sticks
+«Already there» was compared line by line with what goes out, so a change that adds lines was never there and could be written twice. An action that can be pressed again needs a test that presses it again on its own result.
+Check: src/preload/suggestion.test.ts «a change that is already in the code is seen»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+The window sent which comment, not what it said, and somebody can edit it in between. What a person confirms travels with the yes.
+Check: src/main/forge/apply.test.ts «a change that no longer fits is not applied»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Lines were compared with their Windows line end on one side only, and cut without it on the other. Bytes are tested with that ending, with no last line break and with the mark at the start.
+Check: src/main/forge/apply.test.ts «lines are replaced and nothing else»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+«Without force» stops a branch that went on, not one that went back. The tip is read right before it is moved.
+Check: src/main/forge/apply.test.ts «a change that no longer fits is not applied»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+A list filtered by the states that are drawn lost the one that takes an approval back, and one page passed for all of them.
+Check: src/main/forge/page.test.ts «the page says whether you approved it»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: blocks · rare · sticks
+What fails is undone only if it was ours: an unfinished merge can show no change at all, and undoing after our own failure threw it away. Look for it before starting, not after failing.
+Check: src/main/forge/branches.test.ts «main is brought in once and only when it can»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · rare · sticks
+A command that failed was read by its empty output, and empty meant clean. The code is read before the words.
+Check: src/main/forge/branches.test.ts «a branch that cannot be compared»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+What a card knew and watched for died with it when another page took its place. What must outlive a view lives above it.
+Check: src/renderer/mr/branches.test.ts «a branch is brought up to date»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+Two addresses of one place were compared as text: a port, an alias of ssh, a second door. A place is compared once it has been resolved.
+Check: src/main/forge/branches.test.ts «where each branch stands»
+
+## 2026-12-26 · mr-create · 6→7
+Class: blocks · sometimes · sticks
+What was picked while an answer was on its way was lost: the answer was joined to the state as it was at the press. What comes later is joined to what there is when it comes.
+Check: src/renderer/mr/create.test.ts «reviewers are added and taken off»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · always · sticks
+A test that reads what reached the other side does not tell a forced push of whatever is there from the push of the commit that was read. A promise not to do something needs the case where doing it would show.
+Check: src/main/forge/newmr.test.ts «an mr is created once»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · rare · sticks
+A template of the repo that is a link could bring a file of the Mac into a text that is sent to the forge. What a repo names is read only once its real path is inside it.
+Check: src/main/forge/newmr.test.ts «what a new mr starts with»
+
+## 2026-12-26 · mr-create · 6→7
+Class: should-fix · rare · sticks
+Only a «no» is a refusal: a 504 after creating says as little as silence, and has to be looked at again before it is told as a failure.
+Check: src/main/forge/newmr.test.ts «what stops a new mr»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: blocks · always · sticks
+Three tests passed and the run was red: a rejected promise made before its use counts as unhandled. A double that fails is made in the call (`mockImplementationOnce`), and a run is judged by its exit code, never by «passed».
+Check: src/renderer/mr/checks.test.ts «the commits and the checks have their tabs»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · rare · sticks
+A full page is not proof of another one, and one odd row must not take the whole list down. Each list from a forge is tried full to the brim and with its nullable fields null.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: nit · rare · sticks
+What is read again «while it waits» needs to know who it waits for: what waits for a person never ends by itself.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
+Check: src/main/forge/apply.test.ts «a proposed change is applied once»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: nit · sometimes · sticks
+A mutant stayed alive in the report after its test could see it: the mutation tool keeps the results of tests whose own text has not changed, and what had changed was the double they share. After changing a double, delete `.mutation/stryker-incremental.json` before running it.
+Check: none — the tool cannot tell which tests a shared double serves
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · often · sticks
+The recorder gave every frame at least 0.04 s, so a page with a spinner (sixty frames a second) was filmed about 2.4
+times slower than it ran, in a video that says it has its real timing; its test held the floor as right. A floor on each part of a sum changes the sum:
+join the parts that are too small, do not stretch them.
+Check: scripts/cdp-record.test.ts «frames»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · rare · sticks
+A request that only moved with its code was taken for one that had gone, and the focus went to it with nobody asking: what is the same thing in a list is told by its id, never by its object, which changes with any of its fields.
+Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»

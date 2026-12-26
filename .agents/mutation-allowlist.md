@@ -251,3 +251,47 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/MrPage.tsx | LogicalOperator | d || 'threads' in d — a thread is only resolved from the threads on screen; an equivalent mutant
 - src/renderer/mr/Thread.tsx | StringLiteral | `` — a space for the eye, and the classes of the tags: seen in the video, not in a test
 - src/renderer/mr/Thread.tsx | StringLiteral | "Stryker was here!" — a class no style has, on a resolved tag; an equivalent mutant
+- src/main/forge/waiting.ts | ObjectLiteral | {} — the mark of a reading that has not ended: only its identity counts, and its date matches none; an equivalent mutant
+- src/main/forge/waiting.ts | StringLiteral | "Stryker was here!" — the same mark's date, that matches no MR's; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | LogicalOperator | level || known — the level comes out of the score, so there is one when there is the other; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | ObjectLiteral | {} — the page takes any state it does not know as not scored; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | StringLiteral | "" — the same state without its name; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | ConditionalExpression | true — the open one is always in the order, one line above; the check is the compiler's; an equivalent mutant
+- src/renderer/mr/useMrs.tsx | ArrayDeclaration | ["Stryker was here"] — deps that never change; an equivalent mutant
+- src/renderer/mr/useMrs.tsx | ArrayDeclaration | [] — `put` never changes; an equivalent mutant
+- src/main/forge/page.ts | MethodExpression | s.endsWith('"') — git quotes a name that has a quote in it, so one that ends in a quote also starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /(--- |\+\+\+ |rename from |rename to )(.+)/ — no header line has one of these further in than another; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArithmeticOperator | (line.focus ?? 0) - 1 — any other number takes the focus to the box; an equivalent mutant
+- src/renderer/mr/CodeView.tsx | ArrayDeclaration | ["Stryker was here"] — in place of no threads: a word is not unresolved, so it is not counted; an equivalent mutant
+- src/main/forge/page.ts | Regex | /diff --git a\/(.+) b\/(.+)$/ — the diff is cut right before each «diff --git», so the row starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /^diff --git a\/(.+) b\/(.+)/ — it is one row and the last group is greedy, so it reaches the end; an equivalent mutant
+- src/main/forge/apply.ts | StringLiteral | "Stryker was here!" — a comment with no words, read for its changes: a word has none either; an equivalent mutant
+- src/main/forge/apply.ts | ConditionalExpression | false — a comment on no line, which the compiler asks about: with no line there are none to replace, so it does not fit all the same; an equivalent mutant
+- src/main/forge/page.ts | StringLiteral | "Stryker was here!" — a review with no state: neither word is a state; an equivalent mutant
+- src/preload/suggestion.ts | ArrayDeclaration | ["Stryker was here"] — a row that opens nothing: only the second and third of it are read; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ArrayDeclaration | ["Stryker was here"] — a file that is not in the diff: a word has no line number, so nobody finds it; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ConditionalExpression | false — a line that is gone has no number in the new code, so it is kept under none and nobody finds it; an equivalent mutant
+- src/main/forge/branches.ts | ArrayDeclaration | ["Stryker was here"] — an address with no host: only the second and third of it are read; an equivalent mutant
+- src/main/forge/branches.ts | ObjectLiteral | {} — the answer of a fetch that is not made: whoever asked for it reads only whether it went well, and that is not read here; an equivalent mutant
+- src/main/forge/branches.ts | StringLiteral | "Stryker was here!" — the words of that same answer, which nobody reads; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of what never changes, any constant array is the same, and a list with no projects yet, whose one odd entry is no work; an equivalent mutant
+- src/renderer/mr/Branches.tsx | BooleanLiteral | true — reading, before the tab is opened: opening it says so anyway, and nobody sees it until then; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ConditionalExpression | true — the state of a branch that cannot be compared, which has none to read; an equivalent mutant
+- src/main/forge/newmr.ts | ArrayDeclaration | ["Stryker was here"] — a folder with no templates, whose odd entry is no `.md`, and an answer that names no reviewers, whose odd one has no id: nobody is taken for somebody asked; an equivalent mutant
+- src/main/forge/newmr.ts | MethodExpression | (await readdir(join(root, place)).catch((): string[] => [])).filter(n => n.endsWith('.md')) — on this Mac a folder is read in order already; sorted anyway, because nothing promises it
+- src/main/forge/newmr.ts | BlockStatement | {} — a catch that answers undefined, the same as one that answers nothing; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | BooleanLiteral | false — whether the page is here, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | ArrayDeclaration | [] — deps that do not change while the page is there: its work is its key, and the language is changed in another screen; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | ArrayDeclaration | ["Stryker was here"] — the keys' deps: any constant array listens once, the same as `[]`; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | StringLiteral | "Stryker was here!" — the words of a page that is not read yet, which are not shown; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | LogicalOperator | !making || left — on opening the page of the work just left: the buttons it looks for are not there; an equivalent mutant
+- src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/Checks.tsx | ArrayDeclaration | [] — deps that do not change while the tab is there: the MR is its key, and the language is changed in another screen; an equivalent mutant
+- src/main/forge/checks.ts | StringLiteral | "Stryker was here!" — what is said when the forge refuses a write, and here nothing is written; an equivalent mutant
+- src/renderer/byWork.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
+- src/renderer/code/asks.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/given.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ArrayDeclaration | ["Stryker was here"] — nothing is listed before the first «@», which empties both lists; an equivalent mutant
+- src/renderer/components/Mentions.tsx | StringLiteral | "Stryker was here!" — the word before the first «@», which is read again as it is typed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ConditionalExpression | false — with no «@» open, a word found is kept with its place still at none, and nothing is listed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | CallExpression | ; — closing the list as one is chosen: moving the caret closes it too, a moment later
