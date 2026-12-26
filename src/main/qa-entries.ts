@@ -5,17 +5,17 @@ import { reportFile, shotsDir } from './qa-profile'
 
 const MAX_TEXT = 400
 const MAX_STEPS = 30
-const MAX_FILE = 1024 * 1024
 const STATUSES = ['pass', 'fail', 'untested'] as const
-const VIEW = /^[a-z0-9][a-z0-9-]{0,39}$/
 
-const cut = (v: unknown): string => (typeof v === 'string' ? v.slice(0, MAX_TEXT) : '')
+function cut(v: unknown): string {
+  return typeof v === 'string' ? v.slice(0, MAX_TEXT) : ''
+}
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** A step's screenshot counts only as a bare file name of the QA folder: never a path, never a link. */
 async function shotOf(dir: string, name: unknown): Promise<{ shot: string; shotAt: number } | null> {
-  if (typeof name !== 'string' || name === '' || name === '..' || /[\\/\0]/.test(name)) return null
-  const st = await lstat(join(dir, name)).catch(() => null)
+  if (typeof name !== 'string' || /[\\/\0]/.test(name)) return null
+  const st = await lstat(join(dir, name)).catch(() => undefined)
   return st?.isFile() ? { shot: name, shotAt: st.mtimeMs } : null
 }
 
@@ -24,8 +24,8 @@ async function validStep(dir: string, raw: unknown): Promise<QaStep | null> {
   const { ms, view } = raw
   return {
     text: cut(raw['text']),
-    ...(typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 && { ms }),
-    ...(typeof view === 'string' && VIEW.test(view) && { view }),
+    ...(Number.isFinite(ms) && (ms as number) >= 0 && { ms: ms as number }),
+    ...(typeof view === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(view) && { view }),
     ...(await shotOf(dir, raw['shot']))
   }
 }
@@ -33,11 +33,11 @@ async function validStep(dir: string, raw: unknown): Promise<QaStep | null> {
 /** W114: report.json is a model's text: only what validates is answered. */
 export async function readEntries(id: string, ids: Set<string>): Promise<{ entries: QaEntry[]; at: number }> {
   const file = reportFile(id)
-  const st = await lstat(file).catch(() => null)
-  if (!st?.isFile() || st.size > MAX_FILE) return { entries: [], at: 0 }
+  const st = await lstat(file).catch(() => undefined)
+  if (!st?.isFile() || st.size > 1024 * 1024) return { entries: [], at: 0 }
   let parsed: unknown
   try {
-    parsed = JSON.parse(await readFile(file, 'utf8'))
+    parsed = JSON.parse(String(await readFile(file)))
   } catch {
     return { entries: [], at: 0 }
   }
@@ -45,12 +45,13 @@ export async function readEntries(id: string, ids: Set<string>): Promise<{ entri
   if (!Array.isArray(list)) return { entries: [], at: st.mtimeMs }
   const byId = new Map<string, QaEntry>()
   for (const raw of list) {
-    if (!isObject(raw) || typeof raw['id'] !== 'string' || !ids.has(raw['id'])) continue
+    const own = isObject(raw) && (raw['id'] as string)
+    if (!own || !ids.has(own)) continue
     const status = STATUSES.find((s) => s === raw['status'])
     if (!status) continue
     const steps = (await Promise.all((Array.isArray(raw['steps']) ? raw['steps'] : []).slice(0, MAX_STEPS).map((s) => validStep(shotsDir(id), s)))).filter((s): s is QaStep => s !== null)
-    byId.delete(raw['id'])
-    byId.set(raw['id'], { id: raw['id'], status, note: cut(raw['note']), steps })
+    byId.delete(own)
+    byId.set(own, { id: own, status, note: cut(raw['note']), steps })
   }
   return { entries: [...byId.values()], at: st.mtimeMs }
 }

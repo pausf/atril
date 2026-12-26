@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { launchQa } from './qa'
@@ -125,6 +125,17 @@ it('a criterion answers its screen before and now only when it changed', async (
   expect(await ask('w1', 'W1')).toEqual(pair('two', 'TWO'))
   report({ W1: [['b.png', 'pay', 'TWO'], ['a.png', 'cart', 'ONE']] })
   expect(await ask('w1', 'W1')).toEqual(pair('one', 'ONE'))
+  // Gone back to, it is the last one.
+  report({ W1: [['a.png', 'cart', 'ONE'], ['b.png', 'pay', 'TWO'], ['a.png', 'cart', 'ONE']] })
+  expect(await ask('w1', 'W1')).toEqual(pair('one', 'ONE'))
+  // What is left of a work that is no more is nobody's.
+  for (const part of ['', '.before', '.live']) cpSync(join(home, 'qa', `w1${part}`), join(home, 'qa', `w9${part}`), { recursive: true, preserveTimestamps: true })
+  expect(await ask('w9', 'W1')).toBeNull()
+  // Up to two megabytes.
+  report({ W1: [['a.png', 'cart', 'x'.repeat(2 * 1024 * 1024)]] })
+  expect(await ask('w1', 'W1')).not.toBeNull()
+  report({ W1: [['a.png', 'cart', 'x'.repeat(2 * 1024 * 1024 + 1)]] })
+  expect(await ask('w1', 'W1')).toBeNull()
   // Another device, another screen, one with no name.
   report({ W1: [['ios-a.png', 'cart', 'ONE'], ['n.png', undefined, 'x'], ['z.png', 'new', 'x']] })
   expect(await ask('w1', 'W1')).toBeNull()
@@ -156,12 +167,30 @@ it('no pair is of two devices nor of two criteria', async () => {
   report({ W1: [['android-b.png', 'cart', 'ANDROID'], ['a.png', 'cart', 'who']] })
   expect(await beforeOf('w1', 'W1')).toEqual(pair('android', 'ANDROID'))
 
+  // Nor is it kept, and a name says its device only at its start.
+  await qaRetest('w1', null, run)
+  expect(kept()).toEqual(['c-W1/android.cart.png'])
+  on('ios')
+  report({ W1: [['my-android-a.png', 'cart', 'IPHONE']] })
+  await qaRetest('w1', null, run)
+  expect(kept()).toEqual(['c-W1/ios.cart.png'])
+  on('android')
+  report({ W1: [['android-b.png', 'cart', 'android']] })
+  await qaRetest('w1', null, run)
+
   // One from before the device there is now is of none; the same device again is the same.
   on('android')
   report({ W1: [['android-b.png', 'cart', 'ANDROID']] })
   ago('w1/android-b.png', 60)
   expect(await beforeOf('w1', 'W1')).toBeNull()
   ago('w1.live', 90)
+  expect(await beforeOf('w1', 'W1')).toEqual(pair('android', 'ANDROID'))
+
+  // At the very moment it still counts, at both ends.
+  const same = (file: string) => utimesSync(join(home, 'qa', file), 2000, 2000)
+  mkdirSync(join(home, 'qa', 'w1.before', 'c-W1'), { recursive: true })
+  writeFileSync(join(home, 'qa', 'w1.before', 'c-W1', 'end'), '')
+  for (const f of ['w1/android-b.png', 'w1.live', 'w1.before/c-W1/end']) same(f)
   expect(await beforeOf('w1', 'W1')).toEqual(pair('android', 'ANDROID'))
 
   // W1 again: what is written from then on under a name of W2's is W1's.
