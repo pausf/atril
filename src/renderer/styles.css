@@ -3026,6 +3026,15 @@ button.auto-last:hover {
 .mr-row .tag {
   white-space: nowrap;
 }
+.mr-screen .tgroup p.f-note,
+.mr-screen .tgroup ~ p.f-note {
+  margin: 4px 0 0 2px;
+}
+/* The cards end at the same place whatever goes beside them. */
+.mr-line > .mr-score {
+  min-width: 84px;
+  justify-content: flex-end;
+}
 .mr-ci {
   display: inline-flex;
   align-items: center;
