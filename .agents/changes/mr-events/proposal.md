@@ -92,8 +92,10 @@ None.
 
 ## Checklist
 
-- [ ] what happened on GitHub, read and shown · Closes: M100, M101
-- [ ] what happened on GitLab, read and shown · waits on box 1 · Closes: M102
+- [x] what happened on GitHub, read and shown · Closes: M100, M101
+  Evidence: red first by mutation, then green: events.test.ts, threads.test.ts, talk.test.ts, renderer events.test.tsx; read on two real public timelines; seen in the app against a GitLab of our own · Mutation: events.ts 100.0% (124/124), Happened.tsx 100.0% (85/85), talk.ts 100.0% (9/9), threads.ts 96.0% (24/25), MrPage.tsx 95.0% (19/20), Talk.tsx 100.0% (34/34); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] what happened on GitLab, read and shown · waits on box 1 · Closes: M102
+  Evidence: red first by mutation, then green: events.test.ts, threads.test.ts, talk.test.ts, renderer events.test.tsx; read on two real public timelines; seen in the app against a GitLab of our own · Mutation: events.ts 100.0% (124/124), Happened.tsx 100.0% (85/85), talk.ts 100.0% (9/9), threads.ts 96.0% (24/25), MrPage.tsx 95.0% (19/20), Talk.tsx 100.0% (34/34); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
