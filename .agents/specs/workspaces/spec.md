@@ -3790,7 +3790,7 @@ its ceiling of lines.
 - Q: (cold review) order with `reopen-work` → A: this branch comes from landed `reopen-work`; `reopenWorkspace` goes through the same reader.
 - Q: What fix is offered for a damaged file? → A: «Mostrar en Finder» (the file selected); Atril does not rewrite or delete it on its own, and does not invent a copy it does not have (assumed).
 - Q: What counts as «wrong shape»? → A: `workspaces` or `repos` that is not a list, or an entry without a text `id`, `path` (and `branch`, `session` for workspaces) (assumed).
-- Q: And a damaged `ui.json` (finding 14)? → A: out of scope: it only repeats the tutorial, nothing is lost (assumed).
+- Q: And a damaged `ui.json` (finding 14)? → A: out of scope: it only repeats the tutorial, nothing is lost (assumed). No longer so: it holds the saved requests, and W1551 sets a damaged one aside.
 
 ### Libretto models (libretto-models, 11 nov 2026)
 
