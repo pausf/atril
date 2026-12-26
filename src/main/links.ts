@@ -25,11 +25,11 @@ function mrCard(url: string, ref: string, { mrs }: Known): LinkCard {
   return { url: m?.url ?? url, kind: 'mr', ref, ...(m && { title: m.title, ...stateOf(m), here: true }) }
 }
 
-function figmaName(name: string): string {
+function figmaName(name: string): string | undefined {
   try {
     return decodeURIComponent(name).replaceAll('-', ' ').trim()
   } catch {
-    return ''
+    // Not a name anybody could read.
   }
 }
 

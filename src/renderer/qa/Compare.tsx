@@ -9,7 +9,7 @@ export function Compare({ id, criterion, at }: { id: string; criterion: string; 
   const [line, setLine] = useState(50)
   useEffect(() => {
     let live = true
-    void window.atril.qa.before(id, criterion).catch(() => null).then((p) => live && setPair(p))
+    void window.atril.qa.before(id, criterion).catch(() => undefined).then((p) => live && setPair(p ?? null))
     return () => {
       live = false
     }
