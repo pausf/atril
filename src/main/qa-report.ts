@@ -6,6 +6,7 @@ import type { JiraCreds } from './credentials/check'
 import { t } from './lang'
 import { createIssue } from './libretto'
 import { launchQa, qaPane, reportFile, shotsDir } from './qa'
+import { isHeld } from './qa-live'
 import { qaTargets } from './qa-targets'
 import { readCriteria } from './qa-criteria'
 import type { Runner } from './run'
@@ -93,6 +94,7 @@ export async function qaRetest(id: string, criterion: string | null, run: Runner
   const request = found
     ? t('Test only criterion {id}: {text}. Update report.json.', { id: found.id, text: found.text.replace(/\.+$/, '') })
     : t('Test all the criteria again and update report.json.')
+  if (await isHeld(id, run)) return { error: t('You have the screen: give it back to Claude first') }
   const pane = await qaPane(id, run)
   if (!pane) return launchQa(id, run, request)
   return (await sendText(pane, request, run)) ? { ok: true } : { error: t('Could not write to the QA pane') }

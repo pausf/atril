@@ -132,10 +132,35 @@ describe('launchQa', () => {
   const promptOf = (split: string[]): string => split.at(-1)!
   const mcpOf = (id: string): unknown => JSON.parse(readFileSync(join(home, 'qa', `${id}.mcp.json`), 'utf8'))
   const devices = (): unknown => JSON.parse(readFileSync(join(home, 'qa', 'devices.json'), 'utf8'))
-  const playwright = (browser: string, shots: string) => ({ mcpServers: { playwright: { command: 'npx', args: ['-y', '@playwright/mcp@0.0.84', '--browser', browser, '--isolated', '--output-dir', shots] } } })
+  const playwright = (browser: string, shots: string) => ({
+    mcpServers: { playwright: { command: 'npx', args: ['-y', '@playwright/mcp@0.0.84', '--browser', browser, ...(browser === 'chrome' ? ['--user-data-dir', `${shots}.chrome`, '--config', `${shots}.browser.json`] : ['--isolated']), '--output-dir', shots] } }
+  })
   const mobile = { command: 'npx', args: ['-y', '@mobilenext/mobile-mcp@1.0.16'] }
   const android = (): string => project({ 'settings.gradle': '', 'app/src/main/AndroidManifest.xml': '<manifest/>' })
   const ios = (): string => project({ 'Shop.xcodeproj/': null })
+
+  it('a chrome qa can be looked at and a safari one cannot', async () => {
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('andqa001', android()), rec('iosqa001', ios()))
+    const f = fake()
+    const at = (name: string): string => join(home, 'qa', name)
+    const runs = (id: string): unknown => JSON.parse(readFileSync(at(`${id}.live`), 'utf8'))
+    // What another browser left there does not count for this one.
+    mkdirSync(at('webqa001.chrome'), { recursive: true })
+    writeFileSync(at('webqa001.chrome/DevToolsActivePort'), '1\n/devtools/browser/old')
+    expect(await launchQa('webqa001', f.run)).toEqual({ ok: true })
+    expect(existsSync(at('webqa001.chrome'))).toBe(false)
+    expect(JSON.parse(readFileSync(at('webqa001.browser.json'), 'utf8'))).toEqual({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } })
+    expect(runs('webqa001')).toEqual({ platform: 'chrome' })
+    mkdirSync(at('webqa001.chrome'))
+    await stopQa('webqa001', f.run)
+    expect([existsSync(at('webqa001.chrome')), existsSync(at('webqa001.live'))]).toEqual([false, false])
+    expect(await launchQa('webqa001', f.run, undefined, 'safari:')).toEqual({ ok: true })
+    expect(runs('webqa001')).toEqual({ platform: 'safari' })
+    expect(JSON.stringify(mcpOf('webqa001'))).not.toMatch(/user-data-dir|browser\.json/)
+    await launchQa('andqa001', f.run)
+    await launchQa('iosqa001', f.run)
+    expect([runs('andqa001'), runs('iosqa001')]).toEqual([{ platform: 'android', device: { id: 'Pixel_8', name: 'Pixel_8' } }, { platform: 'ios', device: { id: 'UDID-17', name: 'iPhone 17' } }])
+  })
 
   it('live qa starts one scoped agent with its tools', async () => {
     const web = project({ 'package.json': pkg({ scripts: ['dev'] }), 'pnpm-lock.yaml': '', '.agents/changes/add-cart/proposal.md': '# add-cart' })

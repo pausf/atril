@@ -13,10 +13,11 @@ import { serveSpend } from './spend'
 import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
-import { launchQa, qaStatus, stopQa } from './qa'
-import { createQaDone, qaBug, qaReport, qaRetest } from './qa-report'
+import { launchQa } from './qa'
+import { serveQa } from './qa-ipc'
+import { smallPicture } from './small-picture'
+import { createQaDone, qaBug } from './qa-report'
 import { runFix } from './qa-fix'
-import { addManual, chooseTarget, removeManual } from './qa-targets'
 import { createAvisos, NOTIFY_DEFAULTS, patchNotifySettings, readNotifySettings, workName } from './avisos'
 import { agentState, answerLanded, createStatus, leftWait, optionCount, pauseAgent, replyFromNotice, replyToAgent, resumeAgent, composeAgent, compactAgent } from './status'
 import { getLang, setLang, t } from './lang'
@@ -764,7 +765,7 @@ app.whenReady().then(async () => {
     return saveDoc(ws.path, await agentState(ws, run), change, name, text, mtimeMs)
   })
   // W84: only a press reaches launch; nothing here starts a QA on its own.
-  ipcMain.handle('atril:qa:status', (_e, id: unknown) => qaStatus(String(id), run))
+  serveQa(ipcMain, run, smallPicture)
   // W181: a launch arms one «QA terminada»; the report is looked at only while something is armed.
   const qaDone = createQaDone((id, p, f) => {
     void readRecordsOrNone().then((recs) => {
@@ -781,13 +782,7 @@ app.whenReady().then(async () => {
     if ('ok' in r) qaDone.arm(String(id), at)
     return r
   })
-  ipcMain.handle('atril:qa:stop', (_e, id: unknown) => stopQa(String(id), run))
-  ipcMain.handle('atril:qa:report', (_e, id: unknown) => qaReport(String(id), run))
-  ipcMain.handle('atril:qa:choose', (_e, id: unknown, key: unknown) => chooseTarget(String(id), key))
-  ipcMain.handle('atril:qa:manual', (_e, id: unknown, req: unknown) => addManual(String(id), req))
-  ipcMain.handle('atril:qa:unmanual', (_e, id: unknown, key: unknown) => removeManual(String(id), key))
   ipcMain.handle('atril:qa:fix', (_e, id: unknown, fix: unknown) => runFix(String(id), fix, { run, open: (url) => shell.openExternal(url) }))
-  ipcMain.handle('atril:qa:retest', (_e, id: unknown, criterion: unknown) => qaRetest(String(id), typeof criterion === 'string' ? criterion : null, run))
   ipcMain.handle('atril:qa:bug', async (_e, id: unknown, req: QaBugRequest) =>
     qaBug(String(id), req, { run, creds: await savedJira(), board: (await secretStore.hasSecret('jira')).board ?? null })
   )

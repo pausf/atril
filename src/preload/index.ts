@@ -208,6 +208,11 @@ const api: AtrilApi = {
   },
   qa: {
     status: (id) => ipcRenderer.invoke('atril:qa:status', id),
+    live: (id) => ipcRenderer.invoke('atril:qa:live', id),
+    take: (id) => ipcRenderer.invoke('atril:qa:take', id),
+    give: (id) => ipcRenderer.invoke('atril:qa:give', id),
+    touch: (id, act) => ipcRenderer.invoke('atril:qa:touch', id, act),
+    simulator: (id) => ipcRenderer.invoke('atril:qa:simulator', id),
     launch: (id, key) => ipcRenderer.invoke('atril:qa:launch', id, key),
     stop: (id) => ipcRenderer.invoke('atril:qa:stop', id),
     report: (id) => ipcRenderer.invoke('atril:qa:report', id),
