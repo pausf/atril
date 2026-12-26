@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { ChatFinds, ChatPage } from '../preload/api'
+import type { ChatFinds, ChatMessage, ChatPage, ChatSaid } from '../preload/api'
 import { chatPage } from './chat'
 import { findIn, serveFind } from './chat-find'
 import { cleanTmp, tmp } from './test-helpers'
@@ -29,7 +29,7 @@ const write = (...lines: string[]): void => {
   writeFileSync(join(home, 's.jsonl'), lines.join(''))
 }
 const always = (): boolean => true
-const find = (words: string): Promise<ChatFinds | null> => findIn(chatPage, 'w1', words, always)
+const find = (words: string): Promise<ChatFinds | null> => findIn(chatPage, 'w1', words, always, 100)
 const pieces = async (words: string): Promise<string[]> => {
   const r = await find(words)
   if (!r || 'unreadable' in r) throw new Error('unreadable')
@@ -88,7 +88,7 @@ it('a new search stops the one before', async () => {
   const waits: ((p: ChatPage) => void)[] = []
   const page = vi.fn<(id: string, cursor?: string) => Promise<ChatPage>>(() => new Promise((r) => waits.push(r)))
   let ask: (e: { sender: { id: number } }, id: unknown, words: unknown) => Promise<ChatFinds | null> = () => Promise.resolve(null)
-  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page)
+  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page, async () => [])
   const says = (text: string, more: boolean): ChatPage => ({ messages: [{ kind: 'agent', id: text, at: '', text }], more, cursor: 'c' })
   const first = ask({ sender: { id: 1 } }, 'w1', 'uno')
   const other = ask({ sender: { id: 2 } }, 'w1', 'uno')
@@ -103,4 +103,59 @@ it('a new search stops the one before', async () => {
   expect(page.mock.lastCall).toEqual(['w1', 'c'])
   waits[3]!(says('uno', false))
   expect(await other).toMatchObject({ found: [{ id: 'uno' }, { id: 'uno' }] })
+})
+
+/** The search over every work, and how many conversations are being read at once. */
+function everywhere(pages: Record<string, (cursor?: string) => ChatPage | Promise<ChatPage>>, ids = Object.keys(pages)) {
+  let ask!: (e: { sender: { id: number } }, words: unknown) => Promise<ChatSaid[] | null>
+  const seen = { now: 0, most: 0, asked: [] as string[] }
+  const page = async (id: string, cursor?: string): Promise<ChatPage> => {
+    seen.asked.push(`${id} ${cursor ?? ''}`)
+    seen.most = Math.max(seen.most, ++seen.now)
+    await Promise.resolve()
+    seen.now--
+    return pages[id]!(cursor)
+  }
+  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find-all' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page, async () => ids)
+  return { seen, ask: (words: unknown, window = 1) => ask({ sender: { id: window } }, words) }
+}
+/** `n` messages of a work, one a minute, the last one `from` minutes in. */
+const talk = (work: string, n: number, from: number): ChatMessage[] => Array.from({ length: n }, (_, i) => ({ kind: 'agent', id: `${work}${i}`, at: new Date(Date.UTC(2026, 11, 26, 0, from - n + 1 + i)).toISOString(), text: `la sesión ${i}` }))
+const page = (messages: ChatMessage[], cursor?: string): ChatPage => ({ messages, more: cursor !== undefined, cursor: cursor ?? '' })
+
+it('what was said is found whatever the work', async () => {
+  const { ask, seen } = everywhere({ a: () => page(talk('a', 7, 100)), b: () => page(talk('b', 1, 98)), c: () => page([{ kind: 'agent', id: 'c', at: '', text: 'nada' }]) })
+  const r = (await ask(' SESION '))!
+  // The latest first, whatever its work; at most five of each.
+  expect(r.map((x) => `${x.work} ${x.id}`)).toEqual(['a a6', 'a a5', 'a a4', 'b b0', 'a a3', 'a a2'])
+  expect(r[0]).toEqual({ work: 'a', id: 'a6', at: '2026-12-26T01:40:00.000Z', who: 'agent', before: 'la ', match: 'sesión', after: ' 6' })
+  // Two letters are half the dictionary.
+  seen.asked = []
+  expect([await ask('se'), await ask('**se**'), seen.asked]).toEqual([[], [], []])
+  expect(await ask('ses')).toHaveLength(6)
+
+  // Thirty in all, and four conversations at a time.
+  const ids = Array.from({ length: 9 }, (_, i) => `w${i}`)
+  const many = everywhere(Object.fromEntries(ids.map((id, i) => [id, () => page(talk(id, 5, 10 * (i + 1)))])))
+  const all = (await many.ask('sesion'))!
+  expect([all.length, all[0]!.id, all[29]!.id, many.seen.most]).toEqual([30, 'w84', 'w30', 4])
+})
+
+it('a conversation that cannot be read does not stop the rest', async () => {
+  const { ask } = everywhere({ gone: () => ({ unreadable: 'x' }), bad: () => Promise.reject(new Error('x')), half: (cursor) => (cursor ? { unreadable: 'x' } : page(talk('h', 1, 1), 'c')), ok: () => page(talk('o', 1, 5)) })
+  expect((await ask('sesion'))!.map((x) => x.work)).toEqual(['ok'])
+})
+
+it('only the last words asked for go on', async () => {
+  const waits: (() => void)[] = []
+  const wait = (cursor?: string): ChatPage | Promise<ChatPage> => (cursor ? page(talk('a', 1, 1)) : new Promise((ok) => waits.push(() => ok(page([], 'c')))))
+  const slow = everywhere({ a: wait, b: wait, c: wait, d: wait, e: () => page([]) })
+  const [first, other] = [slow.ask('sesion'), slow.ask('sesion', 2)]
+  await vi.waitFor(() => expect(waits).toHaveLength(8))
+  const second = slow.ask('otra')
+  await vi.waitFor(() => expect(waits).toHaveLength(12))
+  waits.forEach((go) => go())
+  expect([await first, await second, (await other)!.length]).toEqual([null, [], 4])
+  // Nor did the first one read on, or start another conversation.
+  expect(['a c', 'e '].map((x) => slow.seen.asked.filter((y) => y === x).length)).toEqual([2, 2])
 })

@@ -176,6 +176,7 @@ const api: AtrilApi = {
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
     links: (urls) => ipcRenderer.invoke('atril:chat:links', urls),
     find: (id, words) => ipcRenderer.invoke('atril:chat:find', id, words),
+    findAll: (words) => ipcRenderer.invoke('atril:chat:find-all', words),
     kept: (id) => ipcRenderer.invoke('atril:chat:kept', id),
     keep: (id, m, on) => ipcRenderer.invoke('atril:chat:keep', id, m, on),
     places: (id) => ipcRenderer.invoke('atril:out:places', id),

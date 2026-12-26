@@ -16,6 +16,13 @@ export interface Goal {
   state: 'looking' | 'there' | 'gone'
 }
 
+/** W1668: a message to go to that was found elsewhere: in which work, and by which words. */
+export interface GoTo {
+  of: string
+  id: string
+  words: string
+}
+
 /** Marks the words where the text has them in one piece, changing nothing of what is drawn; answers how to take it off. */
 export function light(el: Element, words: string): () => void {
   const sought = fold(flat(words))
@@ -36,11 +43,11 @@ export function light(el: Element, words: string): () => void {
 }
 
 /** W1647, W1650: the box over the conversation. `asked` changes each time it is asked for. */
-export function Find({ id, asked, goal, onGo, onClose }: { id: string; asked: number; goal: Goal | null; onGo: (id: string, words: string) => void; onClose: () => void }) {
+export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; asked: number; /** What it opens with. */ by?: string | undefined; goal: Goal | null; onGo: (id: string, words: string) => void; onClose: () => void }) {
   const t = useT()
   const locale = useLocale()
   const { kept, keep } = useContext(Keeping)
-  const [words, setWords] = useState('')
+  const [words, setWords] = useState(by)
   const [got, setGot] = useState<{ of: string; finds: ChatFinds } | null>(null)
   const [refused, setRefused] = useState(false)
   const box = useRef<HTMLInputElement>(null)

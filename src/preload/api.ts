@@ -1826,6 +1826,8 @@ export interface ChatFound {
 }
 /** `more`: there were others further back. */
 export type ChatFinds = { found: ChatFound[]; more: boolean } | { unreadable: string }
+/** W1662: the same, in which work. */
+export type ChatSaid = ChatFound & { work: string }
 /** W1649: a copy, as Claude Code deletes its conversations. */
 export interface KeptMessage {
   id: string
@@ -1873,6 +1875,8 @@ export interface ChatApi {
   links(urls: string[]): Promise<LinkCard[]>
   /** W1646: null when the same window has asked for others since. */
   find(workspaceId: string, words: string): Promise<ChatFinds | null>
+  /** W1662: in every work, the latest first; null as above. */
+  findAll(words: string): Promise<ChatSaid[] | null>
   kept(workspaceId: string): Promise<KeptMessage[]>
   /** W1649: keeps a message, or takes it away. */
   keep(workspaceId: string, message: KeptMessage, on: boolean): Promise<KeptAnswer>

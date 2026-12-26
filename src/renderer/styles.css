@@ -5868,6 +5868,21 @@ button.mr-reaction:hover {
   color: var(--sub);
   font-size: 12px;
 }
+/* What was said, and in which work under it. */
+.pl-label mark {
+  background: none;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline 2px var(--run);
+}
+.pl-label small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+.pl-empty:empty {
+  margin: 0;
+}
 .pl-empty {
   margin: 8px 12px 12px;
   color: var(--sub);

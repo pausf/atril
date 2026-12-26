@@ -120,7 +120,7 @@ describe('command palette', () => {
     await user.clear(box())
     await user.type(box(), 'festivos nada')
     expect(labels()).toEqual([])
-    expect(screen.getByText('Nada coincide con «festivos nada»')).toBeTruthy()
+    expect(await screen.findByText('Nada coincide con «festivos nada»')).toBeTruthy()
 
     // At most 50, after filtering and with an empty box.
     cleanup()

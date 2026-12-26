@@ -1,10 +1,10 @@
-import type { AgentState, JiraIssue, MrLists, Palette, Theme, WorkspaceView } from '../../preload/api'
+import type { AgentState, ChatSaid, JiraIssue, MrLists, Palette, Theme, WorkspaceView } from '../../preload/api'
 import { stateOf } from '../agents'
 import { translate, type LangChoice } from '../../preload/i18n'
 import type { ConnectionId } from '../settings/Settings'
 import type { Screen } from '../components/Rail'
 
-export type ItemKind = 'screen' | 'action' | 'workspace' | 'mr' | 'task'
+export type ItemKind = 'screen' | 'action' | 'workspace' | 'mr' | 'task' | 'message'
 
 export interface PaletteItem {
   id: string
@@ -16,6 +16,8 @@ export interface PaletteItem {
   /** Workspaces only: drawn beside the label as the sidebar writes it (W744). */
   state?: AgentState
   merged?: boolean
+  /** W1666: what was said in a work; the label is the work's. */
+  said?: ChatSaid
 }
 
 export const MAX_SHOWN = 50
@@ -100,6 +102,14 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ...mrs.map((m): PaletteItem => ({ id: `mr:${m.url}`, kind: 'mr', label: `${m.title} · ${m.project}`, run: () => s.openMr(m.url) })),
     ...s.issues.map((i): PaletteItem => ({ id: `task:${i.key}`, kind: 'task', label: `${i.key} ${i.summary}`, run: () => s.startTask(i) }))
   ]
+}
+
+/** W1666: what was said, each with its work's own name; one whose work is not in the list is left out. */
+export function saidItems(items: PaletteItem[], said: ChatSaid[], go: (m: ChatSaid) => void): PaletteItem[] {
+  return said.flatMap((m): PaletteItem[] => {
+    const work = items.find((i) => i.id === `ws:${m.work}`)
+    return work ? [{ id: `said:${m.work}:${m.id}`, kind: 'message', label: work.label, said: m, run: () => go(m) }] : []
+  })
 }
 
 export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
