@@ -17,7 +17,7 @@ describe('new work dialog', () => {
   it('a repo whose folder is gone is marked and cannot be picked', async () => {
     const repo = (id: string, health: 'ok' | 'missing' | 'not-git') => ({ id, path: `/r/${id}`, mode: 'worktree', reason: '', health })
     mockApi({}, undefined, { repos: { list: async () => [repo('shop-web', 'ok'), repo('acme-docs', 'missing'), repo('notes', 'not-git')] } })
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     const select = (await screen.findByLabelText('Repo')) as HTMLSelectElement
     await screen.findByRole('option', { name: 'shop-web' })
     const options = [...select.options].map((o) => [o.textContent, o.disabled])
@@ -31,13 +31,13 @@ describe('new work dialog', () => {
 
     // A single repo is preselected only when it is there; then nothing is picked and Empezar stays off.
     mockApi({}, undefined, { repos: { list: async () => [repo('acme-docs', 'missing')] } })
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     await screen.findByRole('option', { name: 'acme-docs · carpeta no encontrada' })
     expect((screen.getByLabelText('Repo') as HTMLSelectElement).value).toBe('')
     expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true)
     cleanup()
     mockApi({}, undefined, { repos: { list: async () => [repo('shop-web', 'ok')] } })
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     await waitFor(() => expect((screen.getByLabelText('Repo') as HTMLSelectElement).value).toBe('shop-web'))
   })
 
@@ -50,7 +50,7 @@ describe('new work dialog', () => {
     mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '', health: 'ok' }] }, workspaces: { open } })
     const onStarted = vi.fn(async () => undefined)
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted }))
 
     await user.type(screen.getByRole('textbox', { name: /Qué hay que hacer/ }), 'haz un QA')
     await user.clear(await screen.findByLabelText('Rama'))
@@ -77,7 +77,7 @@ describe('new work dialog', () => {
       .mockResolvedValueOnce({ workspace: { id: 'w2', branch: 'solo' } as WorkspaceView })
     mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'in-place', reason: '', health: 'ok' }] }, workspaces: { open } })
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     await user.type(await screen.findByLabelText('Rama'), 'solo')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
     await user.click(await screen.findByRole('button', { name: 'Usar un worktree esta vez' }))
@@ -87,7 +87,7 @@ describe('new work dialog', () => {
     const open = vi.fn().mockResolvedValue({ workspace: { id: 'w3', branch: 'b' } as WorkspaceView })
     mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }] }, workspaces: { open } })
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     const model = screen.getByLabelText<HTMLSelectElement>('Modelo')
     const effort = screen.getByLabelText<HTMLSelectElement>('Esfuerzo')
     const shown = (): HTMLElement | null => screen.queryByText(/Sugerido:/)
@@ -117,7 +117,7 @@ describe('new work dialog', () => {
     const terminal = vi.fn().mockResolvedValue({ ok: true })
     mockApi({}, undefined, { repos: { list: async () => [{ id: 'shop-web', path: '/r', mode: 'worktree', reason: '', health: 'ok' }] }, workspaces: { open, terminal } })
     const user = userEvent.setup()
-    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: () => undefined, onStarted: async () => undefined }))
+    render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined }))
     await user.type(await screen.findByLabelText('Rama'), 'x')
     await user.click(screen.getByRole('button', { name: 'Empezar' }))
 
@@ -155,7 +155,7 @@ describe('new work dialog', () => {
       if (refusal.fix === 'settings') expect(openSettings).toHaveBeenCalledTimes(settingsCalls)
       else expect(installTool).toHaveBeenLastCalledWith('git')
     }
-    const withNav = (el: ReturnType<typeof createElement>) => createElement(NavigationContext.Provider, { value: { openSettings, openWorkspace: () => undefined } }, el)
+    const withNav = (el: ReturnType<typeof createElement>) => createElement(NavigationContext.Provider, { value: { openSettings: () => undefined, openRepos: openSettings, openWorkspace: () => undefined } }, el)
     const issue: JiraIssue = { key: 'PF-1', summary: 'x', type: 'Task', status: 'To Do', statusId: '1', project: 'PF', components: [], group: 'todo' }
 
     let settingsCalls = 0
@@ -163,7 +163,7 @@ describe('new work dialog', () => {
       if (refusal.fix === 'settings') settingsCalls++
       // New work.
       api((a) => (a.workspaces.open = vi.fn().mockResolvedValue(refusal)))
-      render(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onOpenSettings: openSettings, onStarted: async () => undefined }))
+      render(withNav(createElement(OwnTaskDialog, { textOptional: true, onClose: () => undefined, onStarted: async () => undefined })))
       await user.type(await screen.findByLabelText('Rama'), 'x')
       await user.click(screen.getByRole('button', { name: 'Empezar' }))
       await press(refusal)

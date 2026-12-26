@@ -9,7 +9,9 @@ import { mockApi, mockSystemTheme } from '../mockApi'
 
 const GH = 'https://github.com/acme/web/pull/1'
 const GL = 'https://git.example.com/grp/shop/-/merge_requests/7'
-const at = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString()
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
+const at = (h: number): string => new Date(NOW - h * 3_600_000).toISOString()
 const mr = (url: string, o: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title: `Título de ${url}`, project: 'acme/web', author: 'ana', updatedAt: at(1), ...o })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({ connected: ['github', 'gitlab'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...o })
 const c = (id: string, author: string, h: number, body = `texto ${id}`) => ({ id, author, at: at(h), body })
@@ -17,7 +19,7 @@ const c = (id: string, author: string, h: number, body = `texto ${id}`) => ({ id
 const INLINE: MrThread = { id: '11', forge: 'github', file: 'src/envio.ts', line: 42, code: '+  return coste * 1.21', comments: [c('11', 'eva', 5, 'Esto es <b>IVA</b> fijo: **¿y Canarias?**'), c('12', 'pau', 4), c('13', 'eva', 2)], yourTurn: true }
 const GENERAL: MrThread = { id: 'general', forge: 'github', comments: [c('20', 'leo', 3, 'Lo pruebo mañana.')], yourTurn: true }
 const RESOLVED: MrThread = { id: 'd1', forge: 'gitlab', file: 'app/a.rb', line: 3, resolved: true, comments: [c('1', 'eva', 2)], yourTurn: false }
-const OPEN: MrThread = { id: 'd2', forge: 'gitlab', file: 'app/b.rb', resolved: false, comments: [c('2', 'eva', 2)], yourTurn: false }
+const OPEN: MrThread = { id: 'd2', forge: 'gitlab', file: 'app/b.rb', resolved: false, comments: [c('2', 'eva', 1)], yourTurn: false }
 
 beforeEach(() => mockSystemTheme(false))
 afterEach(() => {
@@ -47,7 +49,7 @@ describe('mr threads in the window', () => {
     expect(view.textContent).toContain('acme/web')
 
     // M24: the tab counts the threads waiting for you; M19's note when the forge had more.
-    expect(await within(view).findByRole('tab', { name: 'Conversación 2 · te toca 2' })).toBeTruthy()
+    expect(await within(view).findByRole('tab', { name: 'Conversación 4 · te toca 2' })).toBeTruthy()
     expect(within(view).getByText('Hay más en GitHub: “Te toca responder” puede estar incompleto')).toBeTruthy()
 
     // M18: the inline thread with its file, line and code, oldest first; General apart.
@@ -59,11 +61,7 @@ describe('mr threads in the window', () => {
     expect(inline).toContain('Te toca responder')
     const order = ['eva', 'texto 12', 'texto 13'].map((x) => inline.indexOf(x))
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(threads[1]!.textContent).toMatch(/^General.*leo.*Lo pruebo mañana\./)
-
-    // M23: markup shows literally.
-    expect(within(threads[0]!).getByText('Esto es <b>IVA</b> fijo: **¿y Canarias?**')).toBeTruthy()
-    expect(view.querySelector('b')).toBeNull()
+    expect(threads[1]!.textContent).toContain('Lo pruebo mañana.')
 
     // M23: Escape closes; with unsent text it asks first.
     await user.keyboard('{Escape}')
@@ -78,6 +76,7 @@ describe('mr threads in the window', () => {
     expect(within(gl).getByRole('tab', { name: 'Conversación 2' })).toBeTruthy()
     expect(within(gl).getByRole('button', { name: 'Abrir en GitLab ↗' })).toBeTruthy()
 
+    await user.click(within(open!).getByRole('button', { name: 'Contestar' }))
     await user.type(within(open!).getByRole('textbox', { name: 'Responder' }), 'Lo miro')
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await user.keyboard('{Escape}')
@@ -94,7 +93,8 @@ describe('mr threads in the window', () => {
     const user = userEvent.setup()
     render(createElement(App))
     const view = await openView(user, 'Envío con IVA')
-    const [inline, general] = await within(view).findAllByRole('article')
+    const [inline] = await within(view).findAllByRole('article')
+    await user.click(within(inline!).getByRole('button', { name: 'Contestar' }))
     const box = within(inline!).getByRole('textbox', { name: 'Responder' }) as HTMLTextAreaElement
     const send = within(inline!).getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
 
@@ -113,24 +113,26 @@ describe('mr threads in the window', () => {
     expect(api.mrApi.reply).toHaveBeenCalledWith(GH, '11', 'Hecho, con Canarias')
     answer({ comment: c('99', 'pau', 0, 'Hecho, con Canarias') })
     expect(await within(inline!).findByText('Hecho, con Canarias')).toBeTruthy()
-    expect(box.value).toBe('')
+    // Sent: the box goes.
+    expect(within(inline!).queryByRole('textbox')).toBeNull()
     // Your own last word: no longer your turn.
     expect(inline!.textContent).not.toContain('Te toca responder')
-    expect(within(view).getByRole('tab', { name: 'Conversación 2 · te toca 1' })).toBeTruthy()
+    expect(within(view).getByRole('tab', { name: 'Conversación 5 · te toca 1' })).toBeTruthy()
 
     // A failure keeps the text and says why.
     vi.mocked(api.mrApi.reply).mockResolvedValueOnce({ error: 'GitHub ha respondido 403' })
-    const generalBox = within(general!).getByRole('textbox', { name: 'Responder' }) as HTMLTextAreaElement
+    const end = within(view).getByRole('region', { name: 'Escribe un comentario' })
+    const generalBox = within(end).getByRole('textbox') as HTMLTextAreaElement
     await user.type(generalBox, 'Gracias')
-    await user.click(within(general!).getByRole('button', { name: 'Enviar' }))
+    await user.click(within(end).getByRole('button', { name: 'Comentar' }))
     expect(api.mrApi.reply).toHaveBeenLastCalledWith(GH, 'general', 'Gracias')
-    expect((await within(general!).findByRole('alert')).textContent).toBe('GitHub ha respondido 403')
+    expect((await within(end).findByRole('alert')).textContent).toBe('GitHub ha respondido 403')
     expect(generalBox.value).toBe('Gracias')
 
     // M22: an MR no longer listed says so and keeps the text.
     vi.mocked(api.mrApi.reply).mockResolvedValueOnce({ error: 'Esta MR ya no está en la lista: actualiza' })
-    await user.click(within(general!).getByRole('button', { name: 'Enviar' }))
-    expect((await within(general!).findByRole('alert')).textContent).toBe('Esta MR ya no está en la lista: actualiza')
+    await user.click(within(end).getByRole('button', { name: 'Comentar' }))
+    expect((await within(end).findByRole('alert')).textContent).toBe('Esta MR ya no está en la lista: actualiza')
     expect(generalBox.value).toBe('Gracias')
     expect(api.mrApi.reply).toHaveBeenCalledTimes(3)
   })

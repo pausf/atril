@@ -46,7 +46,7 @@ describe('watchFlow', () => {
     watcher = await watchFlow({ path, baseCommit: base, run, onChange: (s) => ((got = s), calls++) })
     // W1324: macOS arms the watch late; a probe in the change folder moves its mtime, so the watcher answers.
     await untilWatched(dir, () => calls, undefined, 700)
-    await tellsWithin(1000, () => writeFileSync(join(dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n'), () => got?.stage === 'terminado')
+    await tellsWithin(1000, () => writeFileSync(join(dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n'), () => got?.stage === 'done')
   })
 
   it('agents dir appearing leaves sin libretto', async () => {
@@ -59,7 +59,7 @@ describe('watchFlow', () => {
       writeFileSync(join(dir, 'proposal.md'), '# c\n')
     }
     await tellsWithin(1000, write, () => got?.change === 'c')
-    expect(got).toMatchObject({ stage: 'entrada', change: 'c' })
+    expect(got).toMatchObject({ stage: 'intake', change: 'c' })
   })
 })
 
@@ -80,7 +80,7 @@ describe('createFlowHub', () => {
       // The rows ask for every work; then the person opens one, and then none.
       for (const id of ['a', 'b', 'a', null]) await hub.select(id)
       for (const id of ['a', 'b']) await untilWatched(works[id]!.dir, () => told[id]!.length, undefined, 700)
-      const done = (id: string): FlowStage | undefined => told[id]!.find((s) => s.stage === 'terminado')
+      const done = (id: string): FlowStage | undefined => told[id]!.find((s) => s.stage === 'done')
       writeFileSync(join(works['b']!.dir, 'proposal.md'), '## Approach\n\n## Checklist\n- [x] a\n')
       await until(() => done('b'))
 

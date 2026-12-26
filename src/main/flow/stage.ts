@@ -42,21 +42,21 @@ export async function changeFolders(changes: string, { queued = false }: { queue
 
 export async function stageOf(workspacePath: string, baseCommit: string, run: Runner): Promise<FlowStage> {
   const agents = join(workspacePath, '.agents')
-  if (!(await exists(agents))) return { stage: 'sin-libretto', others: [] }
+  if (!(await exists(agents))) return { stage: 'no-libretto', others: [] }
 
   const [latest, ...others] = await changeFolders(join(agents, 'changes'))
   if (!latest) {
     const ahead = await run('git', ['-C', workspacePath, 'rev-list', '--count', `${baseCommit}..HEAD`])
-    return { stage: ahead.code === 0 && Number(ahead.stdout) > 0 ? 'aterrizado' : 'entrada', others: [] }
+    return { stage: ahead.code === 0 && Number(ahead.stdout) > 0 ? 'landed' : 'intake', others: [] }
   }
 
   const dir = join(agents, 'changes', latest)
   const checklist = await readChecklist(dir)
   let stage: StageName
-  if (checklist) stage = checklist.closed === checklist.total ? 'terminado' : 'construir'
+  if (checklist) stage = checklist.closed === checklist.total ? 'done' : 'build'
   else {
     const proposal = await readFile(join(dir, 'proposal.md'), 'utf8').catch(() => null)
-    if (proposal === null || !/^##\s+Verification criteria\b/m.test(proposal)) stage = 'entrada'
+    if (proposal === null || !/^##\s+Verification criteria\b/m.test(proposal)) stage = 'intake'
     else stage = /^##\s+Approach\b/m.test(proposal) ? 'plan' : 'spec'
   }
   return checklist ? { stage, change: latest, others, checklist } : { stage, change: latest, others }

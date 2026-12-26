@@ -419,14 +419,14 @@ export function Libretto() {
 /** W653: Terminal at the repo for git, W159's two shared fixes, «Volver a intentar» for a rejected call; nothing else gets a button. */
 function LbProblem({ e, repoId }: { e: LbError; repoId: string | null }) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const fix = e.fix === 'terminal' || e.fix === 'settings' || e.fix === 'git' ? e.fix : undefined
   return (
     <Problem
       what={e.error}
       cant={e.cant}
       fix={e.retry ? t('Try again') : fixLabel(t, fix)}
-      onFix={() => (e.retry ? e.retry() : sharedFix(fix, openSettings) || void (repoId && window.atril.workspaces.terminal({ repoId })))}
+      onFix={() => (e.retry ? e.retry() : sharedFix(fix, openRepos) || void (repoId && window.atril.workspaces.terminal({ repoId })))}
       detail={e.detail ?? ''}
     />
   )

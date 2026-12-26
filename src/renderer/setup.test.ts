@@ -190,7 +190,7 @@ describe('first-run setup', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    // 4's button goes to Ajustes, where Jira is connected.
+    // 4's button goes to Settings, where Jira is connected.
     await user.click(within(step('Conecta Jira')).getByRole('button', { name: 'Ir a Ajustes' }))
     expect(await screen.findByRole('region', { name: 'Conexiones' })).toBeTruthy()
 
@@ -209,7 +209,7 @@ describe('first-run setup', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(card()).not.toBeNull())
 
-    // «Comprobando…» until the doctor answers; 3's button goes to Ajustes, where repos are added.
+    // «Comprobando…» until the doctor answers; 3's button goes to Settings, where repos are added.
     cleanup()
     const fresh = mockApi({ repos: [] })
     let answer: (r: DoctorReport) => void = () => {}

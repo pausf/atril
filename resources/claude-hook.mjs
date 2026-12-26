@@ -151,7 +151,7 @@ function keepTranscript(home, name, path) {
 const QUESTION = (q) => ({
   question: text(q?.question),
   header: text(q?.header),
-  options: Array.isArray(q?.options) ? q.options.map((o) => ({ label: text(o?.label), description: text(o?.description) })) : [],
+  options: Array.isArray(q?.options) ? q.options.map((o) => ({ label: text(o?.label), description: text(o?.description), ...(text(o?.preview) && { preview: o.preview.slice(0, 8000) }) })) : [],
   multiSelect: q?.multiSelect === true
 })
 const run = (cmd, args, { env, timeoutMs }) =>

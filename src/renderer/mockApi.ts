@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Line, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck } from '../preload/api'
+import type { Line, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -114,6 +114,8 @@ interface Options {
   /** What `chat.shot` and `chat.media` answer, by reference and by path. */
   shots?: Record<string, string>
   media?: Record<string, WorkMedia>
+  /** What `chat.names` answers, by work. */
+  names?: Record<string, string[]>
   /** Each work's changed files; what `code.file` answers, by path. */
   code?: Record<string, CodeChange[]>
   codeFiles?: Record<string, WorkFile>
@@ -127,6 +129,8 @@ interface Options {
   scores?: Record<string, MrScoreState>
   /** What mr.threads answers per URL; missing means no threads. */
   threads?: Record<string, MrThreads>
+  /** What mr.branches answers (M83). */
+  branches?: BranchProject[]
   /** What mr.draftsOf answers per URL; missing means no review yet. The lens actions change it in place. */
   drafts?: Record<string, MrDrafts>
   /** What mr.review answers per URL (stored unless it is an error); missing means no findings. */
@@ -141,10 +145,10 @@ interface Options {
   merges?: Record<string, MrMergeResult | (() => Promise<MrMergeResult>)>
   /** What mr.ciAgent answers per URL (the agent's branch); missing means no agent. */
   ciAgents?: Record<string, string>
-  /** What avisos.closable answers per notice id; missing means no work to close. */
+  /** What notices.closable answers per notice id; missing means no work to close. */
   closable?: Record<string, string>
   /** The stored notices, newest first; markRead changes them in place. */
-  avisos?: Aviso[]
+  notices?: Notice[]
   /** What libretto.state answers per repo id; missing means a repo without Libretto. */
   libretto?: Record<string, LibrettoState>
   /** What libretto.queue and libretto.start answer; missing means done (start opens a live workspace on feat/<name>). */
@@ -207,7 +211,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   Object.assign(stored, o.ui)
   // W1470: most tests are about the terminal; the chat's own ask for it.
   if (!o.chat) stored.folded = { terminal: false, ...stored.folded }
-  let menu: ((a: MenuAction) => void) | undefined
+  const menu = new Set<(a: MenuAction) => void>()
   let notified: ((id: string) => void) | undefined
   const stateListeners = new Set<(id: string, state: AgentState) => void>()
   const activityListeners = new Set<(id: string, lines: ActivityLine[]) => void>()
@@ -230,22 +234,22 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     drafts.set(url, next)
     return next
   }
-  const avisoListeners = new Set<(items: Aviso[]) => void>()
-  let avisos = o.avisos ?? []
+  const noticeListeners = new Set<(items: Notice[]) => void>()
+  let notices = o.notices ?? []
   const notifySettings: NotifySettings = {
     idleMinutes: 15,
     focus: true,
     group: true,
     quiet: { on: false, from: '19:00', to: '09:00', days: ['sat', 'sun'] },
     ...o.notify,
-    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', ...o.notify?.types }
+    types: { ask: 'mac', done: 'mac', stopped: 'mac', idle: 'list', radar: 'list', qa: 'mac', review: 'list', comment: 'list', ci: 'mac', cipass: 'list', merged: 'list', following: 'list', opened: 'list', quota: 'mac', auto: 'mac', bot: 'mac', ...o.notify?.types }
   }
   // The mock is a Spanish Mac: Sistema resolves to Spanish, as main would there.
   const withLang = (): UiState => ({ ...stored, folded: { ...stored.folded }, lang: stored.language === 'en' ? 'en' : 'es' })
   const ui = {
     get: vi.fn(async () => withLang()),
     set: vi.fn(async (p: Partial<UiState>) => {
-      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } })
+      Object.assign(stored, p, { folded: { ...stored.folded, ...p.folded } }, p.bigDismissed && { bigDismissed: { ...stored.bigDismissed, ...p.bigDismissed } }, p.assumedOk && { assumedOk: { ...stored.assumedOk, ...p.assumedOk } }, p.reviewed && { reviewed: { ...stored.reviewed, ...p.reviewed } }, p.seen && { seen: { ...stored.seen, ...p.seen } })
       return withLang()
     })
   }
@@ -269,8 +273,11 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       setOverview: vi.fn(),
       setBig: vi.fn(),
       onAction: vi.fn((cb: (a: MenuAction) => void) => {
-        menu = cb
-        return off
+        menu.add(cb)
+        return () => {
+          menu.delete(cb)
+          off()
+        }
       })
     },
     doctor: async () => o.doctor ?? [],
@@ -359,6 +366,23 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       },
       onChange: vi.fn(() => () => {})
     },
+    bots: {
+      get: vi.fn(async (): Promise<Bots> => ({ state: 'missing' })),
+      watch: vi.fn(),
+      send: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      answer: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      allow: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      routines: vi.fn(async (): Promise<BotRoutine[] | { error: string }> => []),
+      addRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      turnRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      runRoutine: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      setFace: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      profile: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      instructions: vi.fn(async (): Promise<{ text: string } | { error: string }> => ({ text: '' })),
+      instruct: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      open: vi.fn(async (): Promise<BotResult> => ({ ok: true })),
+      onChange: vi.fn(() => () => {})
+    },
     open: {
       places: vi.fn(async () => ({ near: [], folder: '/r' })),
       repos: vi.fn(async (): Promise<ForgeRepos> => ({ unconnected: true })),
@@ -381,6 +405,24 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       },
       threads: vi.fn(async (url: string): Promise<MrThreads> => o.threads?.[url] ?? { threads: [], more: false }),
       reply: vi.fn(async (_url: string, _id: string, body: string): Promise<MrReply> => ({ comment: { id: 'new', author: 'pau', at: new Date().toISOString(), body } })),
+      resolve: vi.fn(async (_url: string, _id: string, resolved: boolean): Promise<MrResolveResult> => ({ resolved })),
+      react: vi.fn<AtrilApi['mr']['react']>(async (_url, _id, emoji, on) => ({ reactions: on ? [{ emoji, n: 1, mine: true, who: [] }] : [] })),
+      suggest: vi.fn<AtrilApi['mr']['suggest']>(async () => ({ text: 'Tienes razón, lo miro.' })),
+      commentLine: vi.fn<AtrilApi['mr']['commentLine']>(async () => ({ posted: true })),
+      applyChange: vi.fn<AtrilApi['mr']['applyChange']>(async () => ({ done: true })),
+      approve: vi.fn<AtrilApi['mr']['approve']>(async () => ({ done: true })),
+      commits: vi.fn<AtrilApi['mr']['commits']>(async () => ({ commits: [] })),
+      checks: vi.fn<AtrilApi['mr']['checks']>(async () => ({ checks: [] })),
+      newStart: vi.fn<AtrilApi['mr']['newStart']>(async () => ({ error: 'x' })),
+      newWrite: vi.fn<AtrilApi['mr']['newWrite']>(async () => ({ error: 'x' })),
+      newPeople: vi.fn<AtrilApi['mr']['newPeople']>(async () => ({ people: [] })),
+      newCreate: vi.fn<AtrilApi['mr']['newCreate']>(async () => ({ error: 'x' })),
+      branches: vi.fn<AtrilApi['mr']['branches']>(async () => o.branches ?? []),
+      branch: vi.fn<AtrilApi['mr']['branch']>(async () => null),
+      updateBranch: vi.fn<AtrilApi['mr']['updateBranch']>(async () => ({ error: 'x' })),
+      solveBranch: vi.fn<AtrilApi['mr']['solveBranch']>(async () => ({ error: 'x' })),
+      fixLines: vi.fn<AtrilApi['mr']['fixLines']>(async () => ({ sent: 'feat/x' })),
+      fixThread: vi.fn<AtrilApi['mr']['fixThread']>(async (url) => (o.ciAgents?.[url] ? { sent: o.ciAgents[url]! } : { error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })),
       review: vi.fn(async (url: string): Promise<MrDraftsResult> => {
         const r = o.review?.[url] ?? { head: 'h1', stale: false, canSend: false, drafts: [] }
         if (!('error' in r)) drafts.set(url, r)
@@ -418,22 +460,22 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       openSystem: vi.fn(async () => undefined),
       onOpen: () => () => undefined
     },
-    avisos: {
-      list: vi.fn(async () => avisos),
+    notices: {
+      list: vi.fn(async () => notices),
       markRead: vi.fn(async (ids: string[] | 'all') => {
-        avisos = avisos.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n))
-        return avisos
+        notices = notices.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n))
+        return notices
       }),
       // As main does: the agent notices of that workspace are read and every window hears it.
       seen: vi.fn(async (id: string) => {
-        avisos = avisos.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'stuck', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
-        avisoListeners.forEach((l) => l(avisos))
-        return avisos
+        notices = notices.map((n) => (n.workspaceId === id && ['ask', 'done', 'idle', 'stuck', 'agent'].includes(n.kind) ? { ...n, read: true } : n))
+        noticeListeners.forEach((l) => l(notices))
+        return notices
       }),
       closable: vi.fn(async (id: string) => o.closable?.[id] ?? null),
-      onChange: (cb: (items: Aviso[]) => void) => {
-        avisoListeners.add(cb)
-        return () => avisoListeners.delete(cb)
+      onChange: (cb: (items: Notice[]) => void) => {
+        noticeListeners.add(cb)
+        return () => noticeListeners.delete(cb)
       }
     },
     settings: {
@@ -499,9 +541,20 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         if (page) queueMicrotask(() => chatListeners.forEach((cb) => cb(id!, { page })))
       }),
       page: vi.fn(async (_id: string, cursor: string) => o.chatPages?.[cursor] ?? { messages: [], more: false, cursor: '' }),
+      links: vi.fn(async (): Promise<LinkCard[]> => []),
+      find: vi.fn(async (): Promise<ChatFinds | null> => ({ found: [], more: false })),
+      kept: vi.fn(async (): Promise<KeptMessage[]> => []),
+      keep: vi.fn(async (_id: string, m: KeptMessage, on: boolean): Promise<KeptAnswer> => ({ kept: on ? [m] : [] })),
+      places: vi.fn(async (): Promise<OutPlaces> => ({})),
+      share: vi.fn(async () => true),
+      picture: vi.fn(async () => true),
+      toTask: vi.fn(async (): Promise<ToJiraResult> => ({ key: 'WEB-1' })),
       open: vi.fn(async () => undefined),
       shot: vi.fn(async (_id: string, ref: string) => o.shots?.[ref] ?? null),
       media: vi.fn(async (_id: string, path: string) => o.media?.[path] ?? null),
+      names: vi.fn(async (id: string) => o.names?.[id] ?? []),
+      give: vi.fn(async (id: string): Promise<Given> => ({ path: `/given/${id}/1.png` })),
+      pathOf: vi.fn((file: File) => (file.type.startsWith('image/') ? '' : `/disk/${file.name}`)),
       onNews: (cb: (id: string, news: ChatNews) => void) => {
         chatListeners.add(cb)
         return () => chatListeners.delete(cb)
@@ -532,6 +585,11 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     },
     qa: {
       status: vi.fn(async (id: string) => qa.get(id) ?? null),
+      live: vi.fn(async (): Promise<QaLive | null> => null),
+      take: vi.fn(async (): Promise<QaResult> => ({ ok: true })),
+      give: vi.fn(async (): Promise<QaResult> => ({ ok: true })),
+      touch: vi.fn(async (): Promise<QaResult> => ({ ok: true })),
+      simulator: vi.fn(async (): Promise<QaResult> => ({ ok: true })),
       launch: vi.fn(async (id: string): Promise<QaLaunchResult> => {
         if (o.qaLaunch) return o.qaLaunch
         setLive(id, true)
@@ -543,6 +601,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       }),
       report: vi.fn(async (id: string) => reports.get(id) ?? null),
       retest: vi.fn(async (): Promise<QaResult> => o.qaRetest ?? { ok: true }),
+      before: vi.fn(async (): Promise<QaPair | null> => null),
       bug: vi.fn(async (): Promise<QaBugResult> => o.qaBug ?? { key: 'QA-1' }),
       // The choice is the repo's: every report listing that key opens on it.
       choose: vi.fn(async (id: string, key: string) => {
@@ -566,6 +625,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         }
         return targetsOf(id)
       }),
+      other: vi.fn(async (id: string) => targetsOf(id)),
       fix: vi.fn(async () => ({ ok: true as const })),
       mrFor: vi.fn(async (id: string): Promise<QaMr> => o.qaMrs?.[id] ?? null),
       preparePublish: vi.fn(async (id: string): Promise<QaPrepared> => (o.qaPrepare ? o.qaPrepare(id) : { rows: [], token: null })),
@@ -655,12 +715,12 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     snapshotWorkspace: async () => false
   } as unknown as AtrilApi
   window.atril = over ? (merge(api, over) as unknown as AtrilApi) : api
-  const { menu: menuApi, jira, workspaces: ws, repos: reposApi, flow: flowApi, forge: forgeApi, mr: mrApi, avisos: avisosApi, status: statusApi, qa: qaApi, libretto: librettoApi, radar: radarApi, refine } = window.atril
-  return { ui, chat: window.atril.chat, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, avisosApi, statusApi, librettoApi, refine,
-    pushAvisos: (items: Aviso[]) => {
-      avisos = items
-      avisoListeners.forEach((cb) => cb(items))
-    }, menu: (a: MenuAction) => menu?.(a), clickNotification: (id: string) => notified?.(id),
+  const { menu: menuApi, jira, workspaces: ws, repos: reposApi, flow: flowApi, forge: forgeApi, mr: mrApi, notices: noticesApi, status: statusApi, qa: qaApi, libretto: librettoApi, radar: radarApi, refine } = window.atril
+  return { ui, chat: window.atril.chat, qaApi, radarApi, setQa: (id: string, q: QaStatus | null) => qa.set(id, q), setReport: (id: string, r: QaReport | null) => reports.set(id, r), stored, menuApi, jira, ws, reposApi, flowApi, forgeApi, mrApi, noticesApi, statusApi, librettoApi, refine,
+    pushNotices: (items: Notice[]) => {
+      notices = items
+      noticeListeners.forEach((cb) => cb(items))
+    }, menu: (a: MenuAction) => menu.forEach((cb) => cb(a)), clickNotification: (id: string) => notified?.(id),
     pushState: (id: string, state: AgentState) => stateListeners.forEach((cb) => cb(id, state)),
     pushChat: (id: string, news: ChatNews) => chatListeners.forEach((cb) => cb(id, news)),
     chatHeard: () => chatListeners.size,
@@ -693,11 +753,12 @@ export function mockSystemTheme(dark: boolean, wide = false): { setDark(v: boole
   return {
     setDark(v) {
       isDark = v
-      listeners.forEach((cb) => cb({ matches: v } as MediaQueryListEvent))
+      // A copy, as a browser does: xterm.js takes its own off and on again while it is told.
+      Array.from(listeners).forEach((cb) => cb({ matches: v } as MediaQueryListEvent))
     },
     setWide(v) {
       wide = v
-      listeners.forEach((cb) => cb({ matches: isDark } as MediaQueryListEvent))
+      Array.from(listeners).forEach((cb) => cb({ matches: isDark } as MediaQueryListEvent))
     }
   }
 }

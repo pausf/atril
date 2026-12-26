@@ -89,7 +89,7 @@ describe('jira summary', () => {
     render(createElement(App))
     await user.click(rail(/^Tareas/))
     await user.click(await screen.findByRole('button', { name: 'Conecta Jira' }))
-    // Ajustes shows, its Jira row already open on the token form.
+    // Settings shows, its Jira row already open on the token form.
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
     expect(await screen.findByLabelText('Token')).toBeTruthy()
     // Leaving and coming back by the rail finds it closed again.
@@ -126,7 +126,7 @@ describe('jira summary', () => {
     expect(screen.queryByRole('button', { name: 'Abrir Ajustes' })).toBeNull()
     cleanup()
 
-    // A rejected token, though saved: the person fixes it in Ajustes.
+    // A rejected token, though saved: the person fixes it in Settings.
     show({ error: 'failed', message: 'Jira ha rechazado tu token.', detail: 'HTTP 401', fix: 'settings' }, async () => {})
     expect(screen.getByRole('alert').textContent).not.toContain('Conecta Jira en Ajustes')
     expect(screen.queryByRole('button', { name: 'Volver a comprobar' })).toBeNull()

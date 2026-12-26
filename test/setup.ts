@@ -37,5 +37,8 @@ process.env['PATH'] = `${refuse}:${process.env['PATH'] ?? ''}`
 // W1327: kill this file's tmux servers when it ends, even one a timed-out test started after its afterEach.
 afterAll(killMine)
 
+// Chromium's answers with a promise and jsdom has none: an effect that returned it took the whole window down (25 dec).
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as Element['scrollIntoView']
+
 // A busy Mac takes more than Testing Library's 1 s to paint the whole App; a real miss still fails, 4 s later.
 if (typeof document !== 'undefined') (await import('@testing-library/dom')).configure({ asyncUtilTimeout: 5000 })

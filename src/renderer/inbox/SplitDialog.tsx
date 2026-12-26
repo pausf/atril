@@ -33,7 +33,7 @@ interface Props {
   onClose: () => void
   /** «Empezar» on a task that is one piece. */
   onStart: () => void
-  /** Something was created: Tareas has new rows. */
+  /** Something was created: Tasks has new rows. */
   onCreated: () => void
 }
 
@@ -190,7 +190,7 @@ export function SplitDialog({ issue: { key }, onClose, onStart, onCreated }: Pro
             fix={proposal && failed.fix === 'retry' ? undefined : fixLabel(t, failed.fix)}
             onFix={() => {
               if (failed.fix !== 'settings') return void ask()
-              // Tareas goes with the dialog, and asks Jira again when it is back.
+              // Tasks goes with the dialog, and asks Jira again when it is back.
               ;(nav.openJiraSettings ?? nav.openSettings)()
             }}
             detail={failed.detail ?? ''}

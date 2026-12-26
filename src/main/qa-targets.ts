@@ -112,7 +112,13 @@ export async function findTargets(root: string): Promise<{ targets: QaTarget[]; 
   return { targets: once((await detected(root)).sort(byFolder)), note: file ? t('.atril/qa.json cannot be read: using what I detect') : null }
 }
 
-type Store = Record<string, { chosen?: string; manual: QaManualRequest[] }>
+interface Entry {
+  chosen?: string
+  manual: QaManualRequest[]
+  /** W1630: by target. */
+  also?: Record<string, QaPlatform[]>
+}
+type Store = Record<string, Entry>
 const storeFile = (): string => join(atrilHome(), 'qa-targets.json')
 
 async function readStore(): Promise<Store> {
@@ -127,7 +133,7 @@ async function readStore(): Promise<Store> {
 // Two saves at once must not both read the old file and lose one.
 let queue: Promise<unknown> = Promise.resolve()
 
-function update(repoId: string, change: (e: { chosen?: string; manual: QaManualRequest[] }) => void): Promise<void> {
+function update(repoId: string, change: (e: Entry) => void): Promise<void> {
   const next = queue.then(async () => {
     const store = await readStore()
     const entry = { manual: [], ...store[repoId] }
@@ -140,6 +146,12 @@ function update(repoId: string, change: (e: { chosen?: string; manual: QaManualR
   })
   queue = next.catch(() => undefined)
   return next
+}
+
+/** W1630: the phones a target can have beside it: a page, both; an app, the one that opens with the same order. */
+function othersOf(x: QaTarget, all: QaTarget[], also: unknown): QaTarget['others'] {
+  const could = (['android', 'ios'] as const).filter((p) => x.platform === 'chrome' || (x.platform !== 'safari' && p !== x.platform && all.some((y) => y.platform === p && y.dir === x.dir && y.command === x.command)))
+  return could.length > 0 ? could.map((platform) => ({ platform, on: Array.isArray(also) && also.includes(platform) })) : undefined
 }
 
 const recordOf = async (id: string) => (await readRecords()).find((r) => r.id === id && r.mode !== 'review')
@@ -157,7 +169,7 @@ export async function qaTargets(id: string): Promise<QaTargets | null> {
   const mine = new Set(manual.map((m) => m.key))
   const targets = [...found.filter((x) => !mine.has(x.key)), ...manual]
   const chosen = targets.find((x) => x.key === entry?.chosen)?.key ?? targets[0]?.key ?? null
-  return { targets, chosen, note }
+  return { targets: targets.map((x) => ({ ...x, others: othersOf(x, targets, entry?.also?.[x.key]) })), chosen, note }
 }
 
 /** W122: a hand-picked target replaces any of the repo's with the same platform and folder. */
@@ -188,6 +200,21 @@ export async function chooseTarget(id: string, key: unknown): Promise<QaTargets 
   if (typeof key !== 'string' || key.length > 300) return { error: t('That target does not exist') }
   await update(ws.repoId, (e) => {
     e.chosen = key
+  })
+  return (await qaTargets(id))!
+}
+
+/** W1630: one more device for the chosen target, or one less. */
+export async function setOther(id: string, platform: unknown, on: unknown): Promise<QaTargets | { error: string }> {
+  const ws = await recordOf(id)
+  if (!ws) return { error: t('That work no longer exists') }
+  const listed = (await qaTargets(id))!
+  const target = listed.targets.find((x) => x.key === listed.chosen)
+  const other = target?.others?.find((o) => o.platform === platform)?.platform
+  if (!target || !other) return { error: t('This target cannot be tested there too') }
+  await update(ws.repoId, (e) => {
+    const rest = (e.also?.[target.key] ?? []).filter((p) => p !== other)
+    e.also = { ...e.also, [target.key]: on === true ? [...rest, other] : rest }
   })
   return (await qaTargets(id))!
 }

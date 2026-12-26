@@ -8,27 +8,27 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`open-anywhere` (W1543): a project from a URL or a forge
+`chat-links` (W1641–W1642): chat
 
 ## Next
 
 1. Lead several agents, with Libretto as the harness: 3 tasks at once without losing focus. In order: start in
    5 minutes (left: publish a `.dmg`); Libretto easy for
    newcomers; Codex as second agent.
-2. Last: end-to-end QA (real app, fake forges and Jira) and a guided list for Pau (`bocetos/qa-final.html`).
+2. Last: end-to-end QA and a guided list for Pau (`bocetos/qa-final.html`).
 
 ## Untested with real data
 
 - A real forge: listing MRs, a score, Libretto drafts, publishing a draft on its line, merging (GitHub squash, GitLab), GitLab fields (`detailed_merge_status`, `has_conflicts`, `target_branch`), reviewers, old-side threads.
-- Crash reports (real GitHub); plugin commands (real `claude` CLI); refine-request (real Claude).
-- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and Atril's free-text delivery into it (W640, W650); a card answer reading Sent within 4 s (W339); Esc pausing cleanly; "Pick up where you left off." read as a new message; a lens review reading the request as context.
+- Crash reports (real GitHub); a real OpenBot; plugin commands (real `claude` CLI); refine-request (real Claude).
+- Claude Code's selector: a typed digit + Enter (quick replies, "Allow" = 1) and Atril's free-text delivery into it (W640, W650); a card reading Sent within 4 s (W339); Esc pausing cleanly; a real question with previews, Escape closing its prompt; "Pick up where you left off." read as a new message; a lens review reading the request.
 - Live QA with a real agent, browser and emulator (doubles only so far); "Start" sending `/libretto:write-spec <name>`; "Pass to Jira"; "Publish to KEY"; «Split…»; the Jira board; auto mode asking before a push; replying from a Mac notice.
 - Fewer go-on cards: real Claude Code honouring `{"decision":"block"}` on Stop and sending `stop_hook_active` and `cwd`; the cap of 5 cutting for real; the last transcript text written before Stop.
 - Idle reminder with a real background shell (W600); answered means working (W460): no hook between a permission grant and the end of its tool; what an Escape-deny leaves (W463).
 - «Abrir Acceso a Llaveros» (`open -b com.apple.keychainaccess`) and a real rejected-IPC error on screen (W654–W664).
 - An empty Mac: Homebrew's installer, `claude auth login` (W1437–W1439).
 - `pnpm dist` and the installed `.dmg` (`bocetos/instalar.html` §4), bundled `libretto`, exec bits.
-- The stop before code (W870): the real `review-spec` question at stage `construir` with a «stop…» option; a label in other words is not seen.
+- The stop before code (W870): the real `review-spec` question at stage `build` with a «stop…» option; a label in other words is not seen.
 - «Compactar» on a real Claude Code: `/compact` typed (W913), the `compact_boundary` line (W910).
 - Red/green dots (W1121): a real failed Bash's `is_error` and saved-output file.
 - `idle` (W1162): no real hook before a prompt.

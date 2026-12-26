@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Palette, Theme, UiState } from '../preload/api'
+import { sideOf } from '../preload/themes'
 import { translate, type Lang, type LangChoice } from '../preload/i18n'
 
 interface UiContextValue {
   /** null until ui.json has been read. */
   ui: UiState | null
+  /** The side a theme with both is worn with now. */
+  chosen: 'light' | 'dark'
   setTheme(theme: Theme): void
   setPalette(palette: Palette): void
   /** Main answers with the resolved language, which the window then speaks (W48). */
@@ -15,11 +18,14 @@ interface UiContextValue {
   setLibrettoRepo(id: string): void
   /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
   accept(id: string, commit: string): void
+  /** M80: the files of an MR marked as seen, each with what it held. */
+  setSeen(url: string, files: Record<string, string>): void
 }
 
 const noop = (): void => {}
 export const UiContext = createContext<UiContextValue>({
   ui: null,
+  chosen: 'light',
   setTheme: noop,
   setPalette: noop,
   setLanguage: noop,
@@ -27,7 +33,8 @@ export const UiContext = createContext<UiContextValue>({
   markTutorialSeen: noop,
   dismissSetup: noop,
   setLibrettoRepo: noop,
-  accept: noop
+  accept: noop,
+  setSeen: noop
 })
 
 export const useUi = (): UiContextValue => useContext(UiContext)
@@ -70,25 +77,28 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', on)
   }, [])
 
-  const theme = ui?.theme ?? 'auto'
-  useEffect(() => {
-    document.documentElement.dataset['theme'] = resolveTheme(theme, systemDark)
-  }, [theme, systemDark])
-
   const palette = ui?.palette ?? 'original'
+  const chosen = resolveTheme(ui?.theme ?? 'auto', systemDark)
+  const side = sideOf(palette) ?? chosen
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = side
+  }, [side])
+
   useEffect(() => {
     document.documentElement.dataset['palette'] = palette
   }, [palette])
 
   const patch = useCallback((p: Partial<UiState>): void => {
-    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed } } : u))
+    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed }, seen: { ...u.seen, ...p.seen } } : u))
     void window.atril.ui.set(p).catch(() => undefined)
   }, [])
 
   const value = useMemo<UiContextValue>(
     () => ({
       ui,
-      setTheme: (t) => patch({ theme: t }),
+      chosen,
+      // W1593: asked for from the palette, where a one-sided theme could not show it.
+      setTheme: (t) => patch({ theme: t, ...(sideOf(palette) && { palette: 'original' }) }),
       setPalette: (p) => {
         // Set in the click itself (W73), not after the re-render.
         document.documentElement.dataset['palette'] = p
@@ -102,9 +112,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
       markTutorialSeen: () => patch({ tutorialSeen: true }),
       dismissSetup: () => patch({ setupDismissed: true }),
       setLibrettoRepo: (id) => patch({ librettoRepo: id }),
-      accept: (id, commit) => patch({ reviewed: { [id]: commit } })
+      accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
+      setSeen: (url, files) => patch({ seen: { [url]: files } })
     }),
-    [ui, patch]
+    [ui, chosen, palette, patch]
   )
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }

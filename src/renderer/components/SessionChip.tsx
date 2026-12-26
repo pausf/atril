@@ -11,7 +11,7 @@ const initials = (name: string): string =>
     .map((w) => w[0]!.toUpperCase())
     .join('')
 
-/** `refreshOn` changes when the person may have saved or deleted the token (leaving Ajustes). */
+/** `refreshOn` changes when the person may have saved or deleted the token (leaving Settings). */
 export function SessionChip({ refreshOn }: { refreshOn?: unknown }) {
   const { openSettings } = useContext(NavigationContext)
   const t = useT()
