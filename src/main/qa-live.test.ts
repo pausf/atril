@@ -4,10 +4,11 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { QaPlatform } from '../preload/api'
+import type { QaPlatform, QaTouch } from '../preload/api'
 import { setLang } from './lang'
 import { serveQa } from './qa-ipc'
-import { createQaLive, isHeld, touchOf } from './qa-live'
+import { createQaLive as create, isHeld, touchOf } from './qa-live'
+import { readRunning } from './qa'
 import { qaRetest } from './qa-report'
 import type { Runner, RunOptions } from './run'
 import { cleanTmp, tmp } from './test-helpers'
@@ -34,9 +35,23 @@ const servers: Array<() => void> = []
 const seed = (...ids: string[]): void =>
   writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: ids.map((id) => ({ id, repoId: 'demo', branch: 'feat/x', mode: 'worktree', path: home, baseCommit: 'abc123', agent: 'claude', session: `atril-${id}`, paneId: '%1' })) }))
 const DEVICE = { android: { id: 'Pixel_8', name: 'Pixel 8' }, ios: { id: 'UDID-17', name: 'iPhone 17' } } as const
-function launched(id: string, platform: QaPlatform, pane = '%7'): void {
+const on = (platform: QaPlatform): object => ({ platform, ...(platform in DEVICE && { device: DEVICE[platform as 'ios'] }) })
+function launched(id: string, platform: QaPlatform | QaPlatform[], pane = '%7'): void {
   writeFileSync(join(home, 'qa', `${id}.pane`), `${pane}\n`)
-  writeFileSync(join(home, 'qa', `${id}.live`), JSON.stringify({ platform, ...(platform in DEVICE && { device: DEVICE[platform as 'ios'] }) }))
+  writeFileSync(join(home, 'qa', `${id}.live`), JSON.stringify([platform].flat().map(on)))
+}
+/** For a QA on one device: its only screen, and what is done goes to it. */
+function createQaLive(deps: Parameters<typeof create>[0]) {
+  const q = create(deps)
+  const live = async (id: string) => {
+    const now = await q.live(id)
+    if (!now) return null
+    const { screens, ...rest } = now
+    expect(screens).toHaveLength(1)
+    return { ...rest, ...screens[0]! }
+  }
+  const only = async (id: string): Promise<QaPlatform | undefined> => (await readRunning(id))[0]?.platform
+  return { ...q, live, touch: async (id: string, act: QaTouch | object) => q.touch(id, await only(id), act) }
 }
 
 /** A browser as far as this needs: one page, that says what it is asked. */
@@ -118,7 +133,8 @@ function mac() {
   const phone = (): string[] => f.calls.filter((c) => c[4]?.startsWith('input')).map((c) => c.slice(1).join(' '))
   return Object.assign(f, { typed, phone })
 }
-const shrink = vi.fn((b: Buffer) => ({ jpeg: Buffer.from(`small ${b.toString()}`), w: 1080, h: 2400 }))
+const small = (b: Buffer) => ({ jpeg: Buffer.from(`small ${b.toString()}`), w: 1080, h: 2400 })
+const shrink = vi.fn(small)
 const seen = (what: string): string => `data:image/jpeg;base64,${Buffer.from(`small ${what}`).toString('base64')}`
 
 describe('a device under test, live', () => {
@@ -227,14 +243,15 @@ describe('a device under test, live', () => {
     serveQa({ handle: (ch: string, h: never) => void on.set(ch, h) }, f.run, shrink)
     const ask = (what: string, ...a: unknown[]) => on.get(`atril:qa:${what}`)!(null, ...a)
     const profile = join(home, 'qa', 'web.chrome')
-    expect(await ask('live', 'web')).toMatchObject({ platform: 'chrome', src: seen('page') })
+    expect(await ask('live', 'web')).toMatchObject({ screens: [{ platform: 'chrome', src: seen('page') }] })
+    expect(await ask('live', 'web', 'ios')).toMatchObject({ screens: [{ platform: 'chrome' }] })
     expect(await ask('take', 'web')).toEqual({ ok: true })
-    expect(await ask('touch', 'web', { enter: true })).toEqual({ ok: true })
+    expect(await ask('touch', 'web', 'chrome', { enter: true })).toEqual({ ok: true })
     expect(await ask('give', 'web')).toEqual({ ok: true })
     expect(await ask('simulator', 'web')).toHaveProperty('error')
     expect(existsSync(profile)).toBe(true)
     // What the screen of the QA asks for comes by here too.
-    expect([...on.keys()].map((k) => k.slice('atril:qa:'.length))).toEqual(['status', 'stop', 'report', 'retest', 'choose', 'manual', 'unmanual', 'live', 'take', 'give', 'touch', 'simulator'])
+    expect([...on.keys()].map((k) => k.slice('atril:qa:'.length))).toEqual(['status', 'stop', 'report', 'retest', 'choose', 'manual', 'unmanual', 'other', 'live', 'take', 'give', 'touch', 'simulator'])
     expect(await ask('status', 'web')).toMatchObject({ live: true, shots: [] })
     expect(await ask('report', 'web')).toMatchObject({ entries: [], branch: 'feat/x' })
     expect(await ask('retest', 'web', 'W1')).toEqual({ error: 'Ese criterio ya no está en el cambio' })
@@ -410,6 +427,57 @@ describe('a device under test, live', () => {
     expect(f.calls).toEqual([])
     await q.give('web')
     expect(await qaRetest('web', null, f.run)).toEqual({ ok: true })
+  })
+
+  it('several screens are seen, and only the ones asked for', async () => {
+    seed('all')
+    launched('all', ['chrome', 'android', 'ios'])
+    const page = await browser('all')
+    const f = mac()
+    const q = create({ run: f.run, shrink, limitMs: 500 })
+    const [web, and, ios] = [{ platform: 'chrome' }, { platform: 'android', device: 'Pixel 8' }, { platform: 'ios', device: 'iPhone 17' }]
+    const all = [{ ...web, src: seen('page') }, { ...and, src: seen('android') }, { ...ios, src: seen('iphone') }]
+    expect(await q.live('all')).toEqual({ run: '%7', held: false, screens: all })
+
+    // Only one, and nothing is asked of the others; what is no platform has none.
+    f.calls = []
+    page.asked.length = 0
+    expect(await q.live('all', 'ios')).toEqual({ run: '%7', held: false, screens: [web, and, all[2]] })
+    expect([f.calls.map((c) => c[0]), page.asked]).toEqual([['xcrun'], []])
+    expect((await q.live('all', 'safari'))!.screens).toEqual([web, and, ios])
+
+    // Two questions at once take one picture of each.
+    f.files = []
+    const two = await Promise.all([q.live('all', 'ios'), q.live('all')])
+    expect([two[0]!.screens, two[1]!.screens, f.files.length]).toEqual([[web, and, all[2]], all, 2])
+    // One that fails leaves the others.
+    f.fails = 'screencap'
+    expect((await q.live('all'))!.screens).toEqual([all[0], and, all[2]])
+    f.fails = ''
+
+    // At once: one that does not answer does not hold the others back.
+    await browser('all', { mute: true })
+    f.files = []
+    let over = false
+    const late = q.live('all').finally(() => (over = true))
+    await vi.waitFor(() => expect(f.files).toHaveLength(2))
+    expect(over).toBe(false)
+    expect((await late)!.screens).toEqual([web, ...all.slice(1)])
+    const page2 = await browser('all')
+
+    // Each touch goes to its own, with its own size, and to none that is not of this QA.
+    await q.take('all')
+    expect(f.typed()).toEqual([['%7', 'Escape']])
+    shrink.mockImplementation((b) => ({ jpeg: Buffer.from(b), ...(b.toString() === 'android' ? { w: 100, h: 200 } : { w: 9, h: 9 }) }))
+    await q.live('all')
+    shrink.mockImplementation(small)
+    page2.asked.length = 0
+    expect(await q.touch('all', 'android', { press: [0.5, 0.5] })).toEqual({ ok: true })
+    expect([f.phone(), page2.asked]).toEqual([['-s emulator-5556 shell input tap 50 100'], []])
+    expect(await q.touch('all', 'chrome', { write: 'ñ' })).toEqual({ ok: true })
+    expect([f.phone().length, page2.asked.at(-1)!.params]).toEqual([1, { text: 'ñ' }])
+    for (const p of ['ios', 'safari', undefined, 'x']) expect(await q.touch('all', p, { enter: true })).toEqual({ error: 'No se ha podido hacer eso en la pantalla' })
+    expect(await q.simulator('all')).toEqual({ ok: true })
   })
 
   it('a browser that does not answer is not waited for', async () => {

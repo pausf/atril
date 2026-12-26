@@ -148,11 +148,12 @@ export interface QaRunning {
   platform: QaPlatform
   device?: { id: string; name: string }
 }
-export async function readRunning(id: string): Promise<QaRunning | null> {
+export async function readRunning(id: string): Promise<QaRunning[]> {
   try {
-    return JSON.parse(await readFile(runningFile(id), 'utf8')) as QaRunning
+    // One launched before there could be several says only its own.
+    return [JSON.parse(await readFile(runningFile(id), 'utf8')) as QaRunning | QaRunning[]].flat()
   } catch {
-    return null
+    return []
   }
 }
 
@@ -160,8 +161,8 @@ type Holds = Record<string, string>
 
 async function readHolds(): Promise<Holds> {
   try {
-    const v = JSON.parse(await readFile(holdsFile(), 'utf8')) as unknown
-    return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Holds) : {}
+    // Each names a file of ours: only what an id can be.
+    return Object.fromEntries(Object.entries(JSON.parse(await readFile(holdsFile(), 'utf8')) as Holds).filter(([, by]) => /^[\w-]+$/.test(by)))
   } catch {
     return {}
   }
@@ -186,17 +187,27 @@ function withHolds<T>(fn: (held: Holds) => Promise<{ value: T; write: boolean }>
   return next
 }
 
-/** W124: a hold counts while its workspace is starting or its QA pane lives. */
-function reserve(id: string, devices: QaDevice[], run: Runner): Promise<QaDevice | null> {
-  return withHolds(async (held) => {
-    for (const d of devices) {
-      const by = held[d.id]
-      if (by && by !== id && /^[\w-]+$/.test(by) && (starting.has(by) || (await qaLive(by, run)))) continue
-      for (const [k, v] of Object.entries(held)) if (v === id) delete held[k]
-      held[d.id] = id
-      return { value: d, write: true }
+/** W124: the other workspace that has each device; a hold counts while its workspace is starting or its QA pane lives. */
+function holders(id: string, list: QaDevice[], held: Holds, run: Runner): Promise<(string | null)[]> {
+  return Promise.all(list.map(async (d) => {
+    const by = held[d.id] ?? id
+    return by !== id && (starting.has(by) || (await qaLive(by, run))) ? by : null
+  }))
+}
+
+/** W1631: one device of each list, or the first list with none free and who has its first; then nothing is held. */
+function reserve(id: string, lists: QaDevice[][], run: Runner): Promise<QaDevice[] | { taken: number; by: string }> {
+  return withHolds<QaDevice[] | { taken: number; by: string }>(async (held) => {
+    const mine: QaDevice[] = []
+    for (const [i, list] of lists.entries()) {
+      const by = await holders(id, list, held, run)
+      const free = list[by.indexOf(null)]
+      if (!free) return { value: { taken: i, by: by[0]! }, write: false }
+      mine.push(free)
     }
-    return { value: null, write: false }
+    for (const [k, v] of Object.entries(held)) if (v === id) delete held[k]
+    for (const d of mine) held[d.id] = id
+    return { value: mine, write: true }
   })
 }
 
@@ -207,18 +218,19 @@ const release = (id: string): Promise<void> =>
     return { value: undefined, write: mine.length > 0 }
   })
 
-function mcpConfig(platform: QaPlatform, id: string, bridge: boolean): object {
+function mcpServers(platform: QaPlatform, id: string, bridge: boolean): object {
   const shots = shotsDir(id)
-  const mobile = { command: 'npx', args: ['-y', MOBILE] }
+  // mobile-mcp only writes under the folder it starts in, or the temporary ones.
+  const mobile = { command: '/bin/sh', args: ['-c', `cd "$0" && exec npx -y ${MOBILE}`, shots] }
   switch (platform) {
     case 'chrome':
-      return { mcpServers: { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'chrome', '--user-data-dir', profileDir(id), '--config', browserFile(id), '--output-dir', shots] } } }
+      return { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'chrome', '--user-data-dir', profileDir(id), '--config', browserFile(id), '--output-dir', shots] } }
     case 'safari':
-      return { mcpServers: { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'webkit', '--isolated', '--output-dir', shots] } } }
+      return { playwright: { command: 'npx', args: ['-y', PLAYWRIGHT, '--browser', 'webkit', '--isolated', '--output-dir', shots] } }
     case 'android':
-      return { mcpServers: { 'mobile-mcp': mobile } }
+      return { 'mobile-mcp': mobile }
     case 'ios':
-      return { mcpServers: { ...(bridge && { xcode: { command: 'xcrun', args: ['mcpbridge'] } }), 'mobile-mcp': mobile } }
+      return { ...(bridge && { xcode: { command: 'xcrun', args: ['mcpbridge'] } }), 'mobile-mcp': mobile }
   }
 }
 
@@ -226,23 +238,49 @@ export const PLATFORM_LABEL: Record<QaPlatform, string> = { chrome: 'Chrome', sa
 
 const REPORT_SHAPE = '{"criteria":[{"id":"W1","status":"pass","note":"one sentence","steps":[{"text":"what you did","ms":1200,"shot":"captura.png","view":"login"}]}]}'
 
+function toolsOf(platform: QaPlatform, bridge: boolean): string {
+  return platform === 'ios' && bridge ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp'
+}
+
+/** What a QA is launched on: a browser has no device. */
+interface Place {
+  platform: QaPlatform
+  device?: QaDevice
+}
+
+/** W1632: one line per device, with how to reach it. */
+function placeLine({ platform, device }: Place, web: boolean, bridge: boolean): string {
+  const at = `- ${PLATFORM_LABEL[platform]}: `
+  if (!device) return at + t("open the app on a free port with Playwright's browser.")
+  const use = t('use only {device}, reserved for this workspace; if it is not running, start it with “{boot}”. Drive it with {tools}.', { device: device.name, boot: device.boot, tools: toolsOf(platform, bridge) })
+  // Each reaches this Mac by its own name.
+  const host = platform === 'android' ? '10.0.2.2' : 'localhost'
+  return web ? `${at}${use} ${t("Open the app in its own browser, at {host} and the app's port, which must listen on 127.0.0.1.", { host })}` : at + use
+}
+
 /** W84, W119: the prompt names the platform, the device, the change, and asks for a report.json per criterion; `request` goes last (W116). */
-export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: string, branch: string, base: string, shots: string, id: string, request: string | undefined, bridge: boolean): Promise<string> {
+export async function qaPrompt(target: QaTarget, places: Place[], path: string, branch: string, base: string, shots: string, id: string, request: string | undefined, bridge: boolean): Promise<string> {
   const { change, criteria } = await readCriteria(path)
   const what = change
     ? t("what the change's spec in {proposal} promises", { proposal: join(path, '.agents', 'changes', change, 'proposal.md') })
     : t('what branch {branch} changes against its base ({base})', { branch, base })
   const vars = { platform: PLATFORM_LABEL[target.platform], command: target.command, target: what, shots }
-  const intro = !device
+  const names = places.map((p) => PLATFORM_LABEL[p.platform])
+  const device = places[0]!.device
+  const several = places.length > 1 && [
+    t("You are this workspace's QA on {some} and {last} at once. Start the app with “{command}” and go through {target} on every one of them: a criterion passes only when it passes on all, and its note says where it fails. Save a screenshot of every step, giving its whole path: {shots}/ and a name that starts with the platform, chrome, android or ios. Do not change code or commit; when done, sum up what works and what does not.", { ...vars, some: names.slice(0, -1).join(', '), last: names.at(-1)! }),
+    places.map((p) => placeLine(p, target.platform === 'chrome', bridge)).join('\n')
+  ].join('\n\n')
+  const alone = !device
     ? t("You are this workspace's QA on {platform}. Start the app with “{command}” on a free port, open it with Playwright's browser and go through {target}. Save a screenshot of every step in {shots} (no file name, Playwright leaves them there). Do not change code or commit; when done, sum up what works and what does not.", vars)
     : t("You are this workspace's QA on {platform}. Use only {device}, reserved for this workspace (the others belong to other QA runs); if it is not running, start it with “{boot}”. Start the app with “{command}” and go through {target} with {tools}. Save a PNG screenshot of every step in {shots} with mobile-mcp's screenshot tool. Do not change code or commit; when done, sum up what works and what does not.", {
         ...vars,
         device: device.name,
         boot: device.boot,
-        tools: bridge ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp'
+        tools: toolsOf(target.platform, bridge)
       })
-  const parts = [intro]
-  if (target.platform === 'ios') parts.push(t('The first call on a simulator can take two minutes, while mobile-mcp installs its helper: wait for it.'))
+  const parts = [several || alone]
+  if (places.some((p) => p.platform === 'ios')) parts.push(t('The first call on a simulator can take two minutes, while mobile-mcp installs its helper: wait for it.'))
   if (criteria.length > 0) {
     parts.push(
       t('After each criterion, write the report to {report} and rewrite it whole every time, in this shape: {shape}. "status" is pass, fail or untested; "shot" is the name of a screenshot in {shots}, with no path; "view" names the screen the screenshot shows in lowercase letters, digits and hyphens, and the same screen always has the same name. The criteria:', {
@@ -273,13 +311,21 @@ const starting = new Set<string>()
 const fail = (what: string, cant: string, fix: QaFix, detail: string): QaLaunchResult => ({ error: what, problem: { what, cant, fix, detail } })
 
 /** W125: the first problem in this order stops the launch, before anything starts. */
-async function problemOf(target: QaTarget, run: Runner): Promise<{ problem: QaLaunchResult } | { bridge: boolean }> {
-  const { missing, bridge } = await tools(target.platform, run)
+async function problemOf(platform: QaPlatform, run: Runner): Promise<{ problem: QaLaunchResult } | { bridge: boolean }> {
+  const { missing, bridge } = await tools(platform, run)
   const detail = t('Missing: {tools}', { tools: missing.join(', ') })
   if (missing.includes('node')) return { problem: fail(t('Node is missing'), t('You cannot test live: the QA tools run on Node'), 'install-node', detail) }
-  if (missing.length > 0 && target.platform === 'android') return { problem: fail(t('The Android SDK is missing'), t('You cannot test on Android'), 'install-android-studio', detail) }
+  if (missing.length > 0 && platform === 'android') return { problem: fail(t('The Android SDK is missing'), t('You cannot test on Android'), 'install-android-studio', detail) }
   if (missing.length > 0) return { problem: fail(t('Xcode is missing'), t('You cannot test on iOS without it'), 'update-xcode', detail) }
   return { bridge }
+}
+
+function isPhone(p: QaPlatform): boolean {
+  return p === 'android' || p === 'ios'
+}
+/** W1631: its own first. */
+function platformsOf(target: QaTarget): QaPlatform[] {
+  return [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)]
 }
 
 /** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. */
@@ -300,44 +346,48 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
   starting.add(id)
   try {
     if (await qaLive(id, run)) return { error: t('A QA is already running in this work') }
-    const checked = await problemOf(target, run)
-    if ('problem' in checked) return checked.problem
-    if (!(await lstat(join(ws.path, target.dir)).then((st) => st.isDirectory(), () => false)))
-      return fail(t('The folder {dir} does not exist in this workspace', { dir: target.dir }), t('You cannot test it live until you choose how to open it'), 'pick-manual', join(ws.path, target.dir))
-    let device: QaDevice | null = null
-    // A browser QA holds no device: one left from an earlier mobile run is freed here.
-    if (target.platform !== 'android' && target.platform !== 'ios') await release(id)
-    else {
-      const android = target.platform === 'android'
-      const list = await listDevices(target.platform, run)
+    const platforms = platformsOf(target)
+    const phones = platforms.filter(isPhone)
+    const lists: QaDevice[][] = []
+    let bridge = false
+    for (const platform of platforms) {
+      const checked = await problemOf(platform, run)
+      if ('problem' in checked) return checked.problem
+      bridge ||= checked.bridge
+      if (!(await lstat(join(ws.path, target.dir)).then((st) => st.isDirectory(), () => undefined)))
+        return fail(t('The folder {dir} does not exist in this workspace', { dir: target.dir }), t('You cannot test it live until you choose how to open it'), 'pick-manual', join(ws.path, target.dir))
+      if (!isPhone(platform)) continue
+      const list = await listDevices(platform, run)
       const usable = await pressable(list)
       if (list.length > 0 && usable.length === 0)
         return fail(t('Your Android emulators are too old'), t('You cannot test on Android until you create one'), 'create-avd', t('{names}: Android 8.1 or older, where nothing can be pressed', { names: list.map((d) => d.name).join(', ') }))
       if (list.length === 0)
-        return android
+        return platform === 'android'
           ? fail(t('You have no Android emulator'), t('You cannot test on Android until you create one'), 'create-avd', t('emulator -list-avds returned none'))
           : fail(t('There is no iPhone simulator'), t('You cannot test on iOS until you have one'), 'open-xcode', t('xcrun simctl list devices available listed no iPhone'))
-      device = await reserve(id, usable, run)
-      if (!device) {
-        const by = (await readHolds())[usable[0]!.id]
-        const branch = (await readRecords()).find((r) => r.id === by)?.branch ?? by ?? ''
-        return fail(
-          android ? t('Every emulator is in use by another QA') : t('Every simulator is in use by another QA'),
-          t('You cannot test this workspace until another QA finishes'),
-          'open-workspace',
-          t('{branch} is using {device}', { device: usable[0]!.name, branch })
-        )
-      }
+      lists.push(usable)
     }
+    // A browser QA holds no device: one left from an earlier mobile run is freed here.
+    const got = await reserve(id, lists, run)
+    if ('taken' in got) {
+      const branch = (await readRecords()).find((r) => r.id === got.by)?.branch ?? got.by
+      return fail(
+        phones[got.taken] === 'android' ? t('Every emulator is in use by another QA') : t('Every simulator is in use by another QA'),
+        t('You cannot test this workspace until another QA finishes'),
+        'open-workspace',
+        t('{branch} is using {device}', { device: lists[got.taken]![0]!.name, branch })
+      )
+    }
+    const places: Place[] = platforms.map((platform) => (isPhone(platform) ? { platform, device: got[phones.indexOf(platform)]! } : { platform }))
     const shots = shotsDir(id)
     await mkdir(shots, { recursive: true })
     const config = join(qaDir(), `${id}.mcp.json`)
-    await writeFile(config, JSON.stringify(mcpConfig(target.platform, id, checked.bridge), null, 2) + '\n')
+    await writeFile(config, JSON.stringify({ mcpServers: Object.assign({}, ...platforms.map((p) => mcpServers(p, id, bridge))) as object }, null, 2) + '\n')
     await emptyProfile(id)
     // Port 0: the browser picks a free one and writes it in its profile.
     await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }))
-    await writeFile(runningFile(id), JSON.stringify({ platform: target.platform, ...(device && { device: { id: device.id, name: device.name } }) }))
-    const prompt = await qaPrompt(target, device, ws.path, ws.branch, ws.baseCommit, shots, id, request, checked.bridge)
+    await writeFile(runningFile(id), JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) }))))
+    const prompt = await qaPrompt(target, places, ws.path, ws.branch, ws.baseCommit, shots, id, request, bridge)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')
     return { ok: true }
@@ -348,16 +398,16 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
   }
 }
 
-/** W125: «Ver el otro QA» opens the workspace whose live QA holds the first of the person's devices. */
+/** W125: «Ver el otro QA» opens the workspace whose live QA holds what is missing: one with a device free is not in the way. */
 export async function deviceHolder(id: string, run: Runner): Promise<string | null> {
   const listed = await qaTargets(id)
   const target = listed?.targets.find((x) => x.key === listed.chosen)
-  if (!target || (target.platform !== 'android' && target.platform !== 'ios')) return null
-  const list = await pressable(await listDevices(target.platform, run))
+  if (!target) return null
+  const lists = await Promise.all(platformsOf(target).filter(isPhone).map(async (p) => pressable(await listDevices(p, run))))
   const held = await readHolds()
-  for (const d of list) {
-    const by = held[d.id]
-    if (by && by !== id && /^[\w-]+$/.test(by) && (await qaLive(by, run))) return by
+  for (const list of lists) {
+    const by = await holders(id, list, held, run)
+    if (by[0] && !by.includes(null)) return by[0]
   }
   return null
 }

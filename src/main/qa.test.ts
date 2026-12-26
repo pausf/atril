@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resourcesDir } from './paths'
-import { detectQa, launchQa, qaLive, qaStatus, stopQa } from './qa'
+import { detectQa, deviceHolder, launchQa, qaLive, qaStatus, readRunning, stopQa } from './qa'
 import { runFix } from './qa-fix'
+import { setOther } from './qa-targets'
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { turn } from '../../test/wait'
@@ -135,7 +136,8 @@ describe('launchQa', () => {
   const playwright = (browser: string, shots: string) => ({
     mcpServers: { playwright: { command: 'npx', args: ['-y', '@playwright/mcp@0.0.84', '--browser', browser, ...(browser === 'chrome' ? ['--user-data-dir', `${shots}.chrome`, '--config', `${shots}.browser.json`] : ['--isolated']), '--output-dir', shots] } }
   })
-  const mobile = { command: 'npx', args: ['-y', '@mobilenext/mobile-mcp@1.0.16'] }
+  // It only writes under the folder it starts in.
+  const mobile = (id: string) => ({ command: '/bin/sh', args: ['-c', 'cd "$0" && exec npx -y @mobilenext/mobile-mcp@1.0.16', join(home, 'qa', id)] })
   const android = (): string => project({ 'settings.gradle': '', 'app/src/main/AndroidManifest.xml': '<manifest/>' })
   const ios = (): string => project({ 'Shop.xcodeproj/': null })
 
@@ -150,16 +152,110 @@ describe('launchQa', () => {
     expect(await launchQa('webqa001', f.run)).toEqual({ ok: true })
     expect(existsSync(at('webqa001.chrome'))).toBe(false)
     expect(JSON.parse(readFileSync(at('webqa001.browser.json'), 'utf8'))).toEqual({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } })
-    expect(runs('webqa001')).toEqual({ platform: 'chrome' })
+    expect(runs('webqa001')).toEqual([{ platform: 'chrome' }])
     mkdirSync(at('webqa001.chrome'))
     await stopQa('webqa001', f.run)
     expect([existsSync(at('webqa001.chrome')), existsSync(at('webqa001.live'))]).toEqual([false, false])
     expect(await launchQa('webqa001', f.run, undefined, 'safari:')).toEqual({ ok: true })
-    expect(runs('webqa001')).toEqual({ platform: 'safari' })
+    expect(runs('webqa001')).toEqual([{ platform: 'safari' }])
     expect(JSON.stringify(mcpOf('webqa001'))).not.toMatch(/user-data-dir|browser\.json/)
     await launchQa('andqa001', f.run)
     await launchQa('iosqa001', f.run)
-    expect([runs('andqa001'), runs('iosqa001')]).toEqual([{ platform: 'android', device: { id: 'Pixel_8', name: 'Pixel_8' } }, { platform: 'ios', device: { id: 'UDID-17', name: 'iPhone 17' } }])
+    expect([runs('andqa001'), runs('iosqa001')]).toEqual([[{ platform: 'android', device: { id: 'Pixel_8', name: 'Pixel_8' } }], [{ platform: 'ios', device: { id: 'UDID-17', name: 'iPhone 17' } }]])
+  })
+
+  it('a qa on several devices has the tools and the device of each', async () => {
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('expqa001', project({ 'app.json': '{}', 'package.json': pkg({ deps: ['expo'] }) }), 'exp'))
+    const f = fake()
+    await setOther('webqa001', 'ios', true)
+    await setOther('webqa001', 'android', true)
+    expect(await launchQa('webqa001', f.run)).toEqual({ ok: true })
+    const phones = [{ platform: 'android', device: { id: 'Pixel_8', name: 'Pixel_8' } }, { platform: 'ios', device: { id: 'UDID-17', name: 'iPhone 17' } }]
+    expect(await readRunning('webqa001')).toEqual([{ platform: 'chrome' }, ...phones])
+    expect(devices()).toEqual({ Pixel_8: 'webqa001', 'UDID-17': 'webqa001' })
+    const xcode = { command: 'xcrun', args: ['mcpbridge'] }
+    expect(mcpOf('webqa001')).toEqual({ mcpServers: { ...playwright('chrome', join(home, 'qa', 'webqa001')).mcpServers, xcode, 'mobile-mcp': mobile('webqa001') } })
+    const said = promptOf(f.splits[0]!)
+    expect(said).toContain('Eres el QA de este workspace en Chrome, Android y iOS a la vez')
+    expect(said).toContain('- Chrome: abre la app en un puerto libre con el navegador de Playwright.')
+    expect(said).toContain('- Android: usa solo Pixel_8, reservado para este workspace; si no está encendido, arráncalo con «emulator -avd Pixel_8». Llévalo con mobile-mcp. Abre la app en su propio navegador, en 10.0.2.2 y el puerto de la app, que tiene que escuchar en 127.0.0.1.')
+    // A bare name would leave it in the project.
+    expect(said).toContain(`Guarda una captura de cada paso, dando su ruta entera: ${join(home, 'qa', 'webqa001')}/ y un nombre que empiece por la plataforma`)
+    expect(said).toContain("- iOS: usa solo iPhone 17, reservado para este workspace; si no está encendido, arráncalo con «xcrun simctl boot UDID-17». Llévalo con mobile-mcp y el MCP de Xcode. Abre la app en su propio navegador, en localhost y el puerto de la app, que tiene que escuchar en 127.0.0.1.")
+    expect(said).toContain('puede tardar dos minutos')
+
+    // The app of both phones, from the iPhone: its own first, and nothing of a browser. Another work's pane ends first.
+    await stopQa('webqa001', f.run)
+    expect(devices()).toEqual({})
+    f.missing = new Set(['mcpbridge'])
+    await setOther('expqa001', 'ios', true)
+    expect(await launchQa('expqa001', f.run)).toEqual({ ok: true })
+    expect(await readRunning('expqa001')).toEqual(phones)
+    expect(mcpOf('expqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('expqa001') } })
+    const app = promptOf(f.splits[1]!)
+    expect(app).toMatch(/\S\n\n- Android: usa solo Pixel_8, .*\n- iOS: usa solo iPhone 17, /)
+    expect(app).toContain('en Android y iOS a la vez')
+    expect(app).not.toMatch(/navegador|10\.0\.2\.2|MCP de Xcode/)
+
+    // One launched before there were several; and none.
+    writeFileSync(join(home, 'qa', 'webqa001.live'), '{"platform":"safari"}')
+    expect([await readRunning('webqa001'), await readRunning('nobody00')]).toEqual([[{ platform: 'safari' }], []])
+  })
+
+  it('a device belongs to a work, and never to a name that is none', async () => {
+    seed(rec('andqa001', android()), rec('andqa002', android()))
+    const f = fake()
+    expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
+    expect([await deviceHolder('andqa001', f.run), await deviceHolder('andqa002', f.run)]).toEqual([null, 'andqa001'])
+    // Its pane closed by hand, it launches again on the same.
+    f.panes = ['%1']
+    expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
+    // The file touched by hand: a path is no work, though it leads to a live one.
+    writeFileSync(join(home, 'qa', 'devices.json'), '{"Pixel_8":"x/../andqa001"}')
+    expect(await launchQa('andqa002', f.run)).toEqual({ ok: true })
+    expect(devices()).toEqual({ Pixel_8: 'andqa002' })
+  })
+
+  it('a qa that lacks one of its devices starts nothing and keeps none', async () => {
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa001', ios(), 'ios'), rec('iosqa002', ios(), 'ios'), rec('andqa001', android()))
+    const f = fake()
+    await setOther('webqa001', 'android', true)
+    await setOther('webqa001', 'ios', true)
+    const nothing = async (fix: string): Promise<void> => {
+      const file = join(home, 'qa', 'devices.json')
+      // As it is written: it is not even touched.
+      writeFileSync(file, JSON.stringify(devices()))
+      const [splits, had] = [f.splits.length, readFileSync(file, 'utf8')]
+      expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { fix } })
+      expect([f.splits.length, readFileSync(file, 'utf8'), existsSync(join(home, 'qa', 'webqa001.live'))]).toEqual([splits, had, false])
+    }
+    // Every iPhone is another work's: the Android is not kept, and «Ver el otro QA» opens that work.
+    await launchQa('iosqa001', f.run)
+    await launchQa('iosqa002', f.run)
+    await nothing('open-workspace')
+    expect(await runFix('webqa001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: 'iosqa001' })
+    expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { what: 'Todos los simuladores están ocupados por otro QA', detail: 'iPhone 17 lo usa feat/iosqa001' } })
+    // A target without phones misses none.
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa002', ios(), 'ios'), rec('andqa001', android()), rec('pageqa01', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'page'), rec('noneqa01', project({ 'README.md': 'x' }), 'none'))
+    expect([await deviceHolder('pageqa01', f.run), await deviceHolder('noneqa01', f.run)]).toEqual([null, null])
+    // The work that has it may be gone from the list with its QA still open.
+    expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { detail: 'iPhone 17 lo usa iosqa001' } })
+    // An Android of another work is not in the way while there is a free one.
+    f.avds = 'Pixel_7\nPixel_8\n'
+    await launchQa('andqa001', f.run)
+    expect(devices()).toMatchObject({ Pixel_7: 'andqa001' })
+    await nothing('open-workspace')
+    expect(await runFix('webqa001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: 'iosqa001' })
+    // What is missing is said before what is taken, Android first.
+    f.missing = new Set(['xcrun'])
+    await nothing('update-xcode')
+    f.avds = ''
+    await nothing('create-avd')
+    // Without them, it is the QA of always.
+    await setOther('webqa001', 'android', false)
+    await setOther('webqa001', 'ios', false)
+    expect(await launchQa('webqa001', f.run)).toEqual({ ok: true })
+    expect(promptOf(f.splits.at(-1)!)).not.toContain('a la vez')
   })
 
   it('live qa starts one scoped agent with its tools', async () => {
@@ -211,12 +307,12 @@ describe('launchQa', () => {
 
     // Case: android, mobile-mcp, and the reserved device named in the prompt.
     expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('andqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(mcpOf('andqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('andqa001') } })
     for (const part of ['Android', './gradlew installDebug', 'Pixel_8', 'emulator -avd Pixel_8', join(qa, 'andqa001')]) expect(promptOf(f.splits.at(-1)!)).toContain(part)
 
     // Case: ios, Xcode's own MCP and mobile-mcp, and the reserved simulator.
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile('iosqa001') } })
     for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17', 'mobile-mcp y el MCP de Xcode', 'dos minutos']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
     for (const other of f.splits.slice(0, -1)) expect(promptOf(other)).not.toMatch(/dos minutos|Xcode/)
     // Not finding it can take long, and the QA works without it.
@@ -225,7 +321,7 @@ describe('launchQa', () => {
     expect(await stopQa('iosqa001', f.run)).toEqual({ ok: true })
     f.missing = new Set(['mcpbridge'])
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
-    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('iosqa001') } })
     expect(promptOf(f.splits.at(-1)!)).toContain('dos minutos')
     expect(promptOf(f.splits.at(-1)!)).not.toContain('MCP de Xcode')
     expect(promptOf(f.splits.at(-1)!)).toContain(' con mobile-mcp.')
@@ -397,7 +493,7 @@ describe('launchQa', () => {
       // A chosen target whose folder is not in this worktree: «Elegir a mano», never tmux's own error.
       writeFileSync(join(home, 'qa-targets.json'), JSON.stringify({ gone: { chosen: 'chrome:apps/gone', manual: [{ key: 'chrome:apps/gone', platform: 'chrome', dir: 'apps/gone', command: 'pnpm dev', why: 'Lo elegiste a mano', source: 'manual' }] } }))
       seed(rec('prb00001', project({ 'README.md': 'x' })), rec('prb00002', android()), rec('prb00003', ios()), rec('prb00004', android()), rec('prb00005', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('prb00006', project({ 'README.md': 'x' }), 'gone'))
-      expect(await problem('prb00006')).toMatchObject({ fix: 'pick-manual' })
+      expect(await problem('prb00006')).toEqual({ what: 'La carpeta apps/gone no existe en este trabajo', cant: 'No puedes probarlo en vivo hasta que elijas cómo abrirlo', fix: 'pick-manual', detail: expect.stringMatching(/\/apps\/gone$/) as string })
 
       // Nothing started for any problem: the one split is prb00004's.
       expect(f.splits).toHaveLength(1)

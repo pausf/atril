@@ -149,7 +149,7 @@ describe('the report', () => {
     expect(entry!.steps.map((s) => s.view ?? null)).toEqual(['login', 'cart-2', null, null, null, null, 'x'.repeat(40), null, null])
     expect(entry!.steps[2]).toEqual({ text: 's2' })
 
-    const prompt = await qaPrompt({ key: 'web', platform: 'chrome', dir: '', command: 'pnpm dev' } as QaTarget, null, path, 'feat/x', 'abc', '/shots', 'qrep0001', undefined, false)
+    const prompt = await qaPrompt({ key: 'web', platform: 'chrome', dir: '', command: 'pnpm dev' } as QaTarget, [{ platform: 'chrome' }], path, 'feat/x', 'abc', '/shots', 'qrep0001', undefined, false)
     expect(prompt).toContain('"view"')
     expect(prompt).toContain('«view»')
   })

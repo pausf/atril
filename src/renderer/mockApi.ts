@@ -606,6 +606,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         }
         return targetsOf(id)
       }),
+      other: vi.fn(async (id: string) => targetsOf(id)),
       fix: vi.fn(async () => ({ ok: true as const })),
       mrFor: vi.fn(async (id: string): Promise<QaMr> => o.qaMrs?.[id] ?? null),
       preparePublish: vi.fn(async (id: string): Promise<QaPrepared> => (o.qaPrepare ? o.qaPrepare(id) : { rows: [], token: null })),

@@ -1254,6 +1254,8 @@ export interface QaTarget {
   command: string
   why: string
   source: 'detected' | 'file' | 'manual'
+  /** W1630: the phones that can be tested along with it, and which are chosen; absent when none can. */
+  others?: Array<{ platform: QaPlatform; on: boolean }>
 }
 
 export interface QaTargets {
@@ -1288,6 +1290,7 @@ export interface QaStatus {
 }
 
 export type QaResult = { ok: true } | { error: string }
+export type QaTargetsResult = QaTargets | { error: string }
 
 /** W125: the fixes main knows; the window sends only one of these names. */
 export type QaFix = 'pick-manual' | 'install-node' | 'install-android-studio' | 'create-avd' | 'update-xcode' | 'open-xcode' | 'open-workspace'
@@ -1374,11 +1377,15 @@ export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { erro
 
 /** W1622: `src` is missing while there is nothing to see yet. */
 export interface QaLive {
-  platform: QaPlatform
   /** One QA of the work, told from the one before. */
   run: string
-  device?: string
   held: boolean
+  screens: QaScreen[]
+}
+/** W1633: `src` only when it was asked for and gave one. */
+export interface QaScreen {
+  platform: QaPlatform
+  device?: string
   src?: string
 }
 /** W1624: `press` in parts of the picture, from 0 to 1. */
@@ -1386,10 +1393,10 @@ export type QaTouch = { press: [number, number] } | { write: string } | { enter:
 
 export interface QaApi {
   /** null: nothing of that work can be seen live. */
-  live(workspaceId: string): Promise<QaLive | null>
+  live(workspaceId: string, only?: QaPlatform): Promise<QaLive | null>
   take(workspaceId: string): Promise<QaResult>
   give(workspaceId: string): Promise<QaResult>
-  touch(workspaceId: string, act: QaTouch): Promise<QaResult>
+  touch(workspaceId: string, platform: QaPlatform, act: QaTouch): Promise<QaResult>
   /** Brings the Simulator to the front, for an iPhone. */
   simulator(workspaceId: string): Promise<QaResult>
   /** null: no such workspace. */
@@ -1405,10 +1412,12 @@ export interface QaApi {
   fix(workspaceId: string, fix: QaFix): Promise<QaFixResult>
   stop(workspaceId: string): Promise<QaResult>
   /** W123: the tab pressed, remembered for the repo. */
-  choose(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  choose(workspaceId: string, key: string): Promise<QaTargetsResult>
   /** W122: «Elegir a mano»; refused with a sentence. */
-  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargets | { error: string }>
-  unmanual(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargetsResult>
+  unmanual(workspaceId: string, key: string): Promise<QaTargetsResult>
+  /** W1630: one more device for the chosen target, or one less. */
+  other(workspaceId: string, platform: QaPlatform, on: boolean): Promise<QaTargetsResult>
   /** W174: the work's MR among the person's own (Mías), by repo and branch. */
   mrFor(workspaceId: string): Promise<QaMr>
   /** W170: one general comment with the QA's result on that MR. */

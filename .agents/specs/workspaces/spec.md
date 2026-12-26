@@ -847,6 +847,12 @@ QA on an iPhone starts with any Xcode that has a simulator. QA on Android never 
 
 While a QA runs, whoever is in that work's conversation sees the screen it is testing. If something is off, or a sign-in is needed, they take over, do it there, and give it back.
 
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- In a web project the person ticks «Android» and «iPhone» once; from then on «Probar en vivo» tests the page in Chrome and in both phones, with one agent.
+- The card «En directo» has a tab per device and «Los tres» (or «Los dos»), with every screen side by side.
+- Taking the screen takes all of them: the agent is one.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1799,6 +1805,10 @@ In: which tools iOS needs, which emulators count, one sentence in the prompt. Ou
 
 In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices at once, dragging, recording it, Safari, keys other than text and Enter.
 
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+In: chrome with android and ios; android with ios where the same folder and command give both. Out: safari (it has no picture), two devices of one platform, a report per device, starting without a device that is missing.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2542,6 +2552,13 @@ its ceiling of lines.
 - Nothing of Claude's is spent by looking: the pictures come from the device, never from the agent.
 - No picture is kept, on this Mac or on the device, and nothing is written to the shots folder, that is the agent's.
 - The browser's port listens on 127.0.0.1 only, on a profile of its own, empty at each launch and removed with «Detener QA».
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- Quota: nothing starts that the person did not press; one `claude`.
+- A picture is taken only of what is on screen: with one tab open, only that device is asked.
+- The devices of another work's QA are never used (W124).
+- 16 GB Macs: two phones and a browser are heavy; the box says so.
 
 ## Prior decisions
 
@@ -6334,6 +6351,18 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: a retest pressed while the person has the screen? → A: refused, saying to give it back first: both would act on it at once (assumed)
 - Q: and Safari? → A: Playwright's WebKit has no such port: no card, its captures as today (assumed)
 
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- One agent with the tools of each platform, never one per device: mobile-mcp already drives Android and iPhone, by device.
+- The hold is of the pane, not of a device: Escape stops the agent, so all its screens are the person's.
+- `.live` keeps a list; one written before this change, with a single platform, reads as a list of one.
+
+#### Decision log, answers as given (2026-12-26)
+- Q: three QA agents, or one with the three devices? → A: one: a third of the plan's use, one report, one pane (assumed; if wrong, each device gets its own pane and report)
+- Q: where are the others chosen? → A: boxes «También en» in the QA card, remembered per project; none by default (assumed)
+- Q: what does a criterion say when it fails on one of them? → A: it fails, and its note says where (assumed)
+- Q: a device that cannot be used? → A: the QA does not start and says why, as today: a green that left one out without a word would be believed (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8567,3 +8596,22 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/live.test.tsx the conversation shows the device under test
 - **W1626** Once there is a picture, «Tomar el control» shall take the screen (W1623) and turn into «Devolvérselo a Claude»; while held, the card shall be marked and say that the person has it and that Claude will see what they leave on the screen, a press on the picture shall go to the device, and there shall be a box whose Enter writes what it has and, when it is empty, presses Enter on the device, and two buttons to scroll. On an iPhone, instead of those, «Abrir el simulador», that shall bring the Simulator to the front, and the card shall name the iPhone to press on. What is done while something is on its way shall go after it, in its order. An error shall be said in the card and go with the next press. The box shall be emptied as it is sent, and what could not be written shall come back to it, before what was written since. All but pressing on a point of the picture shall be reachable with the keyboard. (ceiling: a point needs a pointer; with several iPhones on, the Simulator shows them all)
   Proof: src/renderer/chat/live.test.tsx the person takes the device and gives it back
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- **W1630** Every target that main answers shall have `others`, the phones that can be tested along with it, each with whether it is chosen: `android` and `ios` for a chrome one; for an android or ios one, the other when a target has it with the same folder and command; and no `others` otherwise. `atril:qa:other` (work, platform, on) shall add or take that one platform for the chosen target in `qa-targets.json`, kept per repo and target key, so what is ticked for the web changes nothing of the native app; one that is not in its `others` shall be refused with nothing written.
+  Proof: src/main/qa-targets.test.ts the other devices of a target are chosen once per project
+- **W1631** (amends W84, W124, W125, W1597, W1621) When a QA launches with others chosen, main shall first look, platform by platform (the target's own, then android, then ios), for a missing tool or no usable device, in W125's order, and only then reserve a device per phone all at once: if one is held by another work, none is kept and the answer is W125's «Ver el otro QA», which shall open a work that holds a device of the platform that has none free. With a problem nothing shall start. The MCP file shall have the servers of each platform, W1597's bridge included wherever there is an iPhone, and mobile-mcp shall start in the QA's own folder, as it writes captures nowhere else, and `.live` shall have a list with one `{ platform, device? }` each, in that order; one with a single object, written before this change, shall be read as a list of one.
+  Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
+  Proof: src/main/qa.test.ts a qa that lacks one of its devices starts nothing and keeps none
+- **W1632** (amends W84, W119) The prompt of such a QA shall name each device with how to start it and the tools it has, say that every criterion is tested on all of them, that it passes only when it passes on all and that its note says where it fails, and that each capture is saved by its whole path in the QA's folder, its name starting with the platform; for a chrome target, it shall also say that the Android reaches the app at `10.0.2.2` and the iPhone at `localhost`, in the phone's own browser, and that the app must listen on 127.0.0.1. W1597's sentence shall go wherever there is an iPhone. With no others chosen, the prompt shall be the one of W84 and W119.
+  Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
+- **W1633** (amends W1622, W1624) `atril:qa:live` shall take the platforms to look at and answer `{ run, held, screens }`, with one screen per entry of `.live` but Safari's, always and in its order, with `platform`, `device?` and, for those asked that gave a picture, `src`; all of them looked at at once, one that fails or is late leaving the others as they are. Two questions at once shall take one picture of each platform, whoever asked for it. `atril:qa:touch` shall take the platform of the screen touched, and refuse one that is not in `.live`.
+  Proof: src/main/qa-live.test.ts several screens are seen, and only the ones asked for
+- **W1634** While the chosen target has `others`, the QA card shall show «También en» with a box per platform, ticked as they say, disabled while the QA runs, and with two phones in the launch «Dos móviles a la vez piden mucho a un Mac de 16 GB».
+  Proof: src/renderer/qa/also.test.tsx the other devices are chosen in the qa card
+  Proof: src/renderer/qa-screen.test.ts one more device for the target, but not while it runs
+- **W1635** (amends W1625, W1626) With more than one screen, the card «En directo» shall have a tab list with one per platform and, last and chosen at first, «Los dos» or «Los tres»; it shall ask only for the ones shown. Each screen shall keep its last picture of that `run` while it is not asked for or gives none, and say «Arrancando…» until it has one. With them all, each picture shall have its device's name under it. «Tomar el control» shall be offered once any of the screens has a picture. The tabs shall be used with the arrows as the others of the app.
+  Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
+- **W1636** (amends W1626) While held, a press on a picture shall go to its device. With one device shown, the box, the arrows and Enter shall go to it, and an iPhone shall have «Abrir el simulador» in their place. With them all, they shall go to the last one pressed that is not an iPhone, the first such at the start, said in the box («Escribir en Android») and, also with something written, beside it («Android»), and «Abrir el simulador» shall be there too when there is an iPhone.
+  Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
