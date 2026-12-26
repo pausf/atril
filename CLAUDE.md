@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-apply` (M44, M78, M79, M81, M82): apply
+`mr-branches` (M83–M88): branches
 
 ## Next
 
