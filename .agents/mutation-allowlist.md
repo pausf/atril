@@ -254,6 +254,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/forge/waiting.ts | ObjectLiteral | {} — the mark of a reading that has not ended: only its identity counts, and its date matches none; an equivalent mutant
 - src/main/forge/waiting.ts | StringLiteral | "Stryker was here!" — the same mark's date, that matches no MR's; an equivalent mutant
 - src/renderer/mr/MrPage.tsx | LogicalOperator | level || known — the level comes out of the score, so there is one when there is the other; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | ObjectLiteral | {} — the page takes any state it does not know as not scored; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | StringLiteral | "" — the same state without its name; an equivalent mutant
 - src/renderer/mr/MrScreen.tsx | ConditionalExpression | true — the open one is always in the order, one line above; the check is the compiler's; an equivalent mutant
 - src/renderer/mr/useMrs.tsx | ArrayDeclaration | ["Stryker was here"] — deps that never change; an equivalent mutant
 - src/renderer/mr/useMrs.tsx | ArrayDeclaration | [] — `put` never changes; an equivalent mutant
