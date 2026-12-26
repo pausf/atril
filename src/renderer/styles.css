@@ -6928,6 +6928,9 @@ button.fx-bt {
 .mr-page .f-note {
   margin: 0;
 }
+.mr-page .f-note.mr-onl {
+  margin: 6px 12px;
+}
 .mr-file-h {
   display: flex;
   gap: 8px;
