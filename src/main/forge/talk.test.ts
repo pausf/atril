@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setLang } from '../lang'
-import { serveTalk } from './talk'
+import { createActs, serveTalk } from './talk'
 
 beforeEach(() => setLang('es'))
 afterEach(() => setLang('es'))
@@ -47,8 +47,15 @@ it('the channels that act in your name take only what they expect', async () => 
   expect([d.applyChange.mock.calls, d.approve.mock.calls]).toEqual(seen)
 
   const gone = { error: 'Esta MR ya no está en la lista: actualiza', fix: 'retry' }
-  for (const bad of [null, undefined, 'x', {}, { ...what, thread: '../9' }, { ...what, comment: 8 }, { ...what, comment: '' }, { ...what, head: 'a/b' }, { ...what, nth: -1 }, { ...what, nth: 0.5 }, { ...what, nth: '0' }, { ...what, change: undefined }, { ...what, change: { lines: 'a' } }, { ...what, change: { lines: [1] } }, { ...what, change: { lines: [], above: 1 } }, { ...what, change: { lines: [], above: -1, below: 0 } }, { ...what, change: { lines: [], above: 0, below: 0.5 } }]) expect(await call('applyChange', 'u', bad, true)).toEqual(gone)
+  for (const bad of [null, undefined, 'x', {}, { ...what, thread: '../9' }, { ...what, comment: 8 }, { ...what, comment: '' }, { ...what, head: 'a/b' }, { ...what, nth: -1 }, { ...what, nth: 0.5 }, { ...what, nth: '0' }, { ...what, change: undefined }, { ...what, change: { lines: 'a' } }, { ...what, change: { lines: [1] } }, { ...what, change: { lines: [], above: 1 } }, { ...what, change: { lines: [], below: 1 } }, { ...what, change: { lines: [], above: -1, below: 0 } }, { ...what, change: { lines: [], above: 0, below: 0.5 } }]) expect(await call('applyChange', 'u', bad, true)).toEqual(gone)
   expect(await call('applyChange', 7, what, true)).toEqual(gone)
   for (const a of [[7, 'abc'], ['u', 7], ['u', 'x y'], ['u', '']]) expect(await call('approve', ...a, true)).toEqual(gone)
   expect([d.applyChange.mock.calls, d.approve.mock.calls]).toEqual(seen)
+})
+
+it('the two things done in your name ask for the mr to be listed', async () => {
+  const acts = createActs({ list: () => undefined, target: () => undefined } as unknown as Parameters<typeof createActs>[0])
+  const gone = { error: 'Esta MR ya no está en la lista: actualiza', fix: 'retry' }
+  expect(await acts.approve('u', 'abc', true)).toEqual(gone)
+  expect(await acts.applyChange('u', { thread: 'd1', comment: '8', nth: 0, head: 'abc', change: { lines: [] } }, true)).toEqual(gone)
 })

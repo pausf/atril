@@ -159,9 +159,10 @@ describe('mr threads', () => {
   })
 
   it('gitlab says which changes were applied', async () => {
-    const notes = [gln(1, 'eva', 1, { suggestions: [{ appliable: false, applied: true }, { appliable: true, applied: false }, { appliable: false, applied: false }] }), gln(2, 'eva', 2, { suggestions: [] }), gln(3, 'eva', 3)]
+    const notes = [gln(1, 'eva', 1, { suggestions: [{ appliable: false, applied: true }, { appliable: true, applied: false }, { appliable: false, applied: false }] }), gln(2, 'eva', 2, { suggestions: [] }), gln(3, 'eva', 3), gln(4, 'eva', 4, { suggestions: null, body: null })]
     const r = await (await threads(fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd', individual_note: false, notes }]] } }))).read(GL_URL)
-    expect('threads' in r && r.threads[0]!.comments.map((c) => c.changes)).toEqual([['applied', 'open', 'closed'], undefined, undefined])
+    expect('threads' in r && r.threads[0]!.comments.map((c) => c.changes)).toEqual([['applied', 'open', 'closed'], undefined, undefined, undefined])
+    expect('threads' in r && r.threads[0]!.comments[3]!.body).toBe('')
   })
 
   it('threads are capped', async () => {

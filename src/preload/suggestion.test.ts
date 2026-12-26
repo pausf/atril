@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { alreadyIn, changesOf, piecesOf, rangeOf } from './suggestion'
+import { alreadyIn, changesOf, piecesOf, rangeOf, sameChange } from './suggestion'
 
 const F = '```'
 
@@ -11,6 +11,8 @@ it('a comment is cut into its text and its changes', () => {
   expect(changesOf(`${F}suggestion\na\n${F}\n${F}suggestion:-0+0\nb\n${F}`)).toEqual([{ lines: ['a'] }, { lines: ['b'], above: 0, below: 0 }])
   // Not one: never closed, closed by less, another word, other numbers, wavy, or written inside another fence.
   for (const body of [`${F}suggestion\na`, `${F}\`suggestion\na\n${F}`, `${F}suggestions\na\n${F}`, `${F}ts\na\n${F}`, `${F}suggestion:-1\na\n${F}`, `${F}suggestion:-a+b\na\n${F}`, '~~~suggestion\na\n~~~', `~~~md\n${F}suggestion\na\n${F}\n~~~`, `  ${F}suggestion\n  a\n  ${F}`, `> ${F}suggestion\n> a\n> ${F}`, 'nada']) expect(piecesOf(body), body).toEqual([{ text: body }])
+  // One with no word, first and among others.
+  for (const body of [`${F}\ncode\n${F}`, `antes\n${F}js\nx\n${F}\ndespués`]) expect(piecesOf(body), body).toEqual([{ text: body }])
   // Three ticks with more ticks after them open nothing.
   expect(changesOf(`${F}npm test${F} falla\n\n${F}suggestion\na\n${F}`)).toEqual([{ lines: ['a'] }])
   expect([piecesOf(''), piecesOf(' \n ')]).toEqual([[], []])
@@ -26,5 +28,11 @@ it('a change that is already in the code is seen', () => {
   // The same lines, with Windows line ends, and added after, before or around the one they hang from.
   expect([inside('a\nb\nc', 2, 2, 'b'), inside('a\nb\r\nc', 2, 2, 'b'), inside('a\nb\nX\nc', 2, 2, 'b', 'X'), inside('a\nX\nb\nc', 3, 3, 'X', 'b'), inside('X\nb\nY', 2, 2, 'X', 'b', 'Y')]).toEqual([true, true, true, true, true])
   // Another text, part of it, fewer lines than go, none, and lines nobody has seen.
-  expect([inside('a\nb\nc', 2, 2, 'x'), inside('a\nb\nc', 2, 2, 'b', 'X'), inside('a\nb\nc', 2, 3, 'b'), inside('a\nb', 2, 2), inside('a\nb', 2, 2, 'b', 'undefined')]).toEqual([false, false, false, false, false])
+  expect([inside('a\nb\nc', 2, 2, 'x'), inside('a\nb\nc', 2, 2, 'b', 'X'), inside('a\nb\nc', 2, 3, 'b'), inside('a\nb', 2, 2), inside('a\nb', 2, 2, 'b', 'undefined'), inside('a\rb', 1, 1, 'ab')]).toEqual([false, false, false, false, false, false])
+})
+
+it('two readings of a change are told apart', () => {
+  const one = { lines: ['a'], above: 1, below: 2 }
+  expect(sameChange(one, { ...one, lines: ['a'] })).toBe(true)
+  for (const other of [{ ...one, above: 0 }, { ...one, below: 0 }, { ...one, lines: ['a', 'b'] }, { ...one, lines: ['b'] }]) expect(sameChange(one, other), JSON.stringify(other)).toBe(false)
 })

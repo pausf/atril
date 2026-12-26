@@ -40,17 +40,19 @@ it('approving asks first', async () => {
   await waitFor(() => expect(s.button('Aprobar')).toBeTruthy())
   let dialog = await s.ask()
   expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancelar' }))
+  expect(dialog.tabIndex).toBe(-1)
   await s.user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).toBeNull()
   await s.user.click(within(await s.ask()).getByRole('button', { name: 'Cancelar' }))
   expect(s.api.approve).not.toHaveBeenCalled()
 
   // Refused: it is said under the header, with its button, and «Aprobar» stays.
-  vi.mocked(s.api.approve).mockResolvedValueOnce({ error: 'La MR ha cambiado desde que la abriste: actualiza y vuelve a mirarla.', fix: 'retry' })
+  vi.mocked(s.api.approve).mockResolvedValueOnce({ error: 'La MR ha cambiado desde que la abriste: actualiza y vuelve a mirarla.', detail: 'HTTP 409', fix: 'retry' })
   await s.user.click(within(await s.ask()).getByRole('button', { name: 'Aprobar' }))
   let alert = await within(s.view).findByRole('alert')
   expect(alert.textContent).toContain('La MR ha cambiado desde que la abriste')
   expect(alert.textContent).toContain('La MR sigue sin tu aprobación.')
+  expect(alert.textContent).toContain('HTTP 409')
   // «Volver a comprobar» reads the page, its threads and the listing again.
   vi.mocked(s.api.page).mockResolvedValue({ ...PAGE, head: 'h2' } as MrPage)
   const before = [s.api.page, s.api.threads, s.api.list].map((f) => vi.mocked(f as () => unknown).mock.calls.length)

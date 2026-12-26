@@ -34,7 +34,7 @@ const openbot = async (fail?: Parameters<typeof startFake>[0]['fail']): Promise<
 const set = (now: () => number = Date.now) => {
   const tell = vi.fn()
   const changed = vi.fn()
-  return { b: createBots({ tell, changed, now }), tell, changed }
+  return { b: createBots({ tell, changed, now, apps: [join(home, 'none'), join(home, 'apps')] }), tell, changed }
 }
 const bots = (r: Bots): Bot[] => (r.state === 'ok' ? r.bots : [])
 /** One answer that OpenBot's stand-in would never give. */
@@ -425,14 +425,35 @@ it('what a check found goes as data, and its answer is told', async () => {
   expect(tell.mock.calls.slice(1).map(([, text]) => text)).toEqual(['Ha fallado: sin sesión', 'Ha fallado', 'Se ha parado', 'Se ha parado: límite', 'a medias', 'OpenBot ya no sabe nada de este mensaje.'])
 })
 
-it('OpenBot is opened, or its page', async () => {
-  const browse = vi.fn(async () => undefined)
+it('an openbot that was never opened is told from none', async () => {
+  const { b } = set()
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing' })
+  // A folder of applications without it is not it.
+  mkdirSync(join(home, 'apps'))
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing' })
+  mkdirSync(join(home, 'apps/OpenBot.app'))
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing', installed: true })
+  // Opened once, it is there wherever it was installed.
+  mkdirSync(app)
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'off' })
+})
+
+it('openbot is opened, or its download', async () => {
+  const browse = vi.fn<(url: string) => Promise<void>>(async () => undefined)
   const run = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))
-  expect(await openOpenBot(run, browse)).toEqual({ ok: true })
+  expect(await openOpenBot(run, browse, false)).toEqual({ ok: true })
   expect([run.mock.calls, browse.mock.calls]).toEqual([[['open', ['-a', 'OpenBot']]], []])
+  // An app in the bin is not downloaded again by «Open».
   run.mockResolvedValueOnce({ code: 1, stdout: '', stderr: '' })
-  await openOpenBot(run, browse)
-  expect(browse).toHaveBeenCalledWith('https://openbot.run')
+  await openOpenBot(run, browse, false)
+  await openOpenBot(run, browse, true, 'arm64')
+  await openOpenBot(run, browse, true, 'x64')
+  expect(browse.mock.calls).toEqual([['https://openbot.run'], ['https://openbot.run/download/macos/latest'], ['https://openbot.run/download/macos/latest?arch=x64']])
+  expect(run).toHaveBeenCalledTimes(2)
 })
 
 it('the window reaches each thing by its channel', async () => {
@@ -440,8 +461,11 @@ it('the window reaches each thing by its channel', async () => {
   const { b } = set()
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const add = (name: string, fn: (...a: unknown[]) => unknown): void => void on.set(name.replace('atril:bots:', ''), fn)
-  serveBots({ handle: add, on: add } as never, b, async () => ({ error: 'x' }))
+  const opened: boolean[] = []
+  serveBots({ handle: add, on: add } as never, b, async (download) => (opened.push(download), { error: 'x' }))
   const go = (name: string, ...a: unknown[]): unknown => on.get(name)!(null, ...a)
+  for (const v of [undefined, 'true', true]) await go('open', v)
+  expect(opened).toEqual([false, false, true])
   expect(await go('get')).toMatchObject({ state: 'ok' })
   expect(await go('send', 'agent-ada', 'hola')).toEqual({ ok: true })
   expect(await go('answer', 'agent-ada', 'p', {})).toEqual({ error: 'Eso ya no espera respuesta.' })
@@ -574,7 +598,7 @@ it('Atril looks by itself while it is open, except for a photograph', async () =
   start(true)
   vi.advanceTimersByTime(3000)
   const b = start(false)
-  expect([vi.getTimerCount(), await on.get('atril:bots:open')!(), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
+  expect([vi.getTimerCount(), await on.get('atril:bots:open')!({}), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
   vi.advanceTimersByTime(1000)
   await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(1))
   expect(asked(f, '/v1/agents')).toBe(1)

@@ -55,6 +55,7 @@ it('a proposed change shows as a change', async () => {
   let s = await open([th(`Mejor **así**:\n\n${fence('OCHO\nY MÁS\n')}\n\n¿Te parece?`)])
   const [change] = s.changes()
   expect(change!.getAttribute('aria-label')).toBe('Cambio que propone marta')
+  expect(change!.firstElementChild!.textContent).toBe('Cambio que propone marta')
   expect(s.rows(change!)).toEqual(['−ocho', '+OCHO', '+Y MÁS'])
   expect([...change!.querySelectorAll('.mr-ln')].map((l) => l.className)).toEqual(['mr-ln removed', 'mr-ln added', 'mr-ln added'])
   const text = s.view.querySelector('.mr-comment')!.textContent!
@@ -100,7 +101,7 @@ it('a proposed change shows as a change', async () => {
 })
 
 it('a proposed change is applied with a yes', async () => {
-  const two = `${fence('A\n')}\n${fence('B\n')}`
+  const two = `Mira:\n\n${fence('A\n')}\n${fence('B\n')}`
   const s = await open([th('nada', { comments: [said('nada'), said(two, 'c2', 'leo')] })])
   const ask = async (i = 1) => {
     await s.user.click(within(s.changes()[i]!).getByRole('button', { name: 'Aplicar el cambio' }))

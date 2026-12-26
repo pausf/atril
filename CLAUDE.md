@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-lines` (M75–M77, M80): comments on lines
+`get-openbot` (BT9, BT18): OpenBot in 3 steps
 
 ## Next
 

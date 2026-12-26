@@ -18,7 +18,7 @@ export function linesOut(change: Change, th: MrThread, file: MrPageFile | undefi
 export function Suggested({ author, change, out, applied, onApply }: { author: string; change: Change; out: string[] | null; applied: boolean; onApply?: (() => void) | undefined }) {
   const t = useT()
   const row = (kind: 'added' | 'removed', sign: string) => (text: string, i: number) => (
-    <div key={`${kind}${i}`} className={`mr-ln ${kind}`}>
+    <div key={i} className={`mr-ln ${kind}`}>
       <span className="ln-c">{sign}</span>
       <code>{text}</code>
     </div>

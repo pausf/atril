@@ -2157,6 +2157,10 @@ Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
 
+## 2026-12-26 · get-openbot · 6→7
+Class: should-fix · sometimes · sticks
+One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
+Check: src/main/bots.test.ts «openbot is opened, or its download»
 ## 2026-12-26 · mr-lines · 6→7
 Class: blocks · rare · sticks
 A place kept as an index outlives the list it was taken from: read again, it points at something else or at nothing. Keep the thing itself, and it is gone when its list is.
@@ -2236,3 +2240,7 @@ Check: src/main/forge/newmr.test.ts «what a new mr starts with»
 Class: should-fix · rare · sticks
 Only a «no» is a refusal: a 504 after creating says as little as silence, and has to be looked at again before it is told as a failure.
 Check: src/main/forge/newmr.test.ts «what stops a new mr»
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
+Check: src/main/forge/apply.test.ts «a proposed change is applied once»
