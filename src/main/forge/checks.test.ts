@@ -33,6 +33,10 @@ it('the commits of an mr come newest first', async () => {
   const l = await made({ [`GET ${LP}/commits`]: [lab(2), lab(1)] })
   expect(await l.commits(GL_URL)).toEqual({ commits: [2, 1].map((n) => ({ sha: `l${n}`, title: `c${n}`, author: 'Leo', at, url: `https://l/${n}` })) })
 
+  // A commit whose author or committer GitHub does not know.
+  const odd = await made({ [`GET ${HP}/commits`]: [{ ...hub(1), commit: { message: 'x', author: null, committer: null } }] })
+  expect(await odd.commits(GH_URL)).toEqual({ commits: [{ sha: 'h1', title: 'x', author: '', at: '', url: 'https://h/1' }] })
+
   // Page after page, up to three; what is left out is said.
   for (const [url, path, one, total, pages, more] of [
     [GH_URL, HP, hub, 249, 3, undefined],
@@ -52,14 +56,14 @@ it('the commits of an mr come newest first', async () => {
 it('the checks of an mr come with what failed on top', async () => {
   const run = (name: string, status: string, conclusion: string | null = null) => ({ name, status, conclusion, html_url: `https://h/${name}`, app: { name: 'CI' }, started_at: at, completed_at: conclusion && '2026-12-01T10:01:30Z' })
   const runs = [
-    run('ok', 'completed', 'success'), run('neutral', 'completed', 'neutral'), run('stale', 'completed', 'stale'), run('cola', 'queued'), run('pide', 'requested'), run('va', 'in_progress'),
+    run('ok', 'completed', 'success'), run('neutral', 'completed', 'neutral'), run('stale', 'completed', 'stale'), run('cola', 'queued'), run('pide', 'requested'), run('va', 'in_progress'), run('visto bueno', 'waiting'),
     ...['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'].map((c) => run(c, 'completed', c))
   ]
-  const h = await made({ [`GET ${HP}`]: { head: { sha: 'abc' } }, [`GET ${RUNS}`]: { total_count: 11, check_runs: runs } })
+  const h = await made({ [`GET ${HP}`]: { head: { sha: 'abc' } }, [`GET ${RUNS}`]: { total_count: 12, check_runs: runs } })
   const r = await h.checks(GH_URL)
   expect('checks' in r && r.checks.map((c) => [c.name, c.state])).toEqual([
     ...['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'].map((c) => [c, 'failed']),
-    ['va', 'running'], ['cola', 'waiting'], ['pide', 'waiting'], ['ok', 'passed'], ['neutral', 'skipped'], ['stale', 'skipped']
+    ['va', 'running'], ['cola', 'waiting'], ['pide', 'waiting'], ['ok', 'passed'], ['neutral', 'skipped'], ['stale', 'skipped'], ['visto bueno', 'skipped']
   ])
   expect(r).not.toHaveProperty('more')
   expect('checks' in r && [r.checks[0], r.checks[5]]).toEqual([{ name: 'failure', group: 'CI', state: 'failed', seconds: 90, url: 'https://h/failure' }, { name: 'va', group: 'CI', state: 'running', url: 'https://h/va' }])
@@ -80,8 +84,15 @@ it('the checks of an mr come with what failed on top', async () => {
     { name: 'lint', group: 'test', state: 'failed', seconds: 7, optional: true, url: 'https://l/lint' }
   ])
   expect([got, l.calls.at(-1)!.query]).toEqual([expect.not.objectContaining({ more: true }), '?per_page=100'])
-  const full = await made({ [`GET ${LP}`]: { head_pipeline: { id: 9, project_id: 33 } }, [`GET ${JOBS}`]: many(100, (i) => job(`j${i}`, 'success')) })
-  expect(await full.checks(GL_URL)).toMatchObject({ more: true })
+  // A hundred may be all of them: the next one is asked for.
+  for (const [rest, more] of [[[], undefined], [[job('j101', 'success')], true]] as const) {
+    const full = await made({ [`GET ${LP}`]: { head_pipeline: { id: 9, project_id: 33 } }, [`GET ${JOBS}`]: (n: number) => (n === 2 ? rest : many(100, (i) => job(`j${i}`, 'success'))) })
+    const r = await full.checks(GL_URL)
+    expect(['checks' in r && r.checks.length, 'more' in r ? r.more : undefined, full.calls.at(-1)!.query]).toEqual([100, more, '?per_page=1&page=101'])
+  }
+  // Held by a job of a person's, what comes after it does not start by itself.
+  const held = await made({ [`GET ${LP}`]: { head_pipeline: { id: 9, project_id: 33, status: 'manual' } }, [`GET ${JOBS}`]: [job('deploy', 'created'), job('ok', 'pending')] })
+  expect(await held.checks(GL_URL)).toMatchObject({ checks: [{ name: 'ok', state: 'waiting' }, { name: 'deploy', state: 'skipped' }] })
 
   // Nothing has run: one request and no rows.
   for (const [url, path, mr] of [[GH_URL, HP, {}], [GL_URL, LP, { head_pipeline: null }]] as const) {

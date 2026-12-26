@@ -58,7 +58,7 @@ it('the commits and the checks have their tabs', async () => {
     ['Commits', 'commits', 'Leyendo los commits…', 'Esta MR no tiene commits.', COMMITS, '<b>suma</b> el IVA'],
     ['Pruebas', 'checks', 'Leyendo las pruebas…', 'Esta MR no tiene pruebas.', { checks: [check('unit', 'passed')] }, 'unit']
   ] as const) {
-    const api = s.mr[what] as unknown as { mockReturnValueOnce: (v: unknown) => void; mock: { calls: unknown[] } }
+    const api = s.mr[what] as unknown as { mockReturnValueOnce: (v: unknown) => void; mockImplementationOnce: (f: () => unknown) => void; mock: { calls: unknown[] } }
     const first = later<unknown>()
     api.mockReturnValueOnce(first.it)
     await s.tab(name)
@@ -95,10 +95,20 @@ it('the commits and the checks have their tabs', async () => {
     await old.go(one)
     expect(s.text()).not.toContain(shown)
     // Main itself failing is told too.
-    api.mockReturnValueOnce(Promise.reject(new Error('x')))
+    api.mockImplementationOnce(() => Promise.reject(new Error('x')))
     await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
     expect(s.pane().getByRole('alert').textContent).toContain('Atril no ha podido hacerlo.')
   }
+  // Nor does the answer of one MR reach the next.
+  const left = later<MrChecks>()
+  s.mr.checks.mockReturnValueOnce(left.it)
+  await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
+  await s.user.click(screen.getByRole('button', { name: /Tus MR/ }))
+  await s.user.click(await screen.findByRole('button', { name: /^Otra/ }))
+  s.mr.checks.mockResolvedValueOnce({ checks: [] })
+  await s.tab('Pruebas')
+  await left.go({ checks: [check('ajena', 'passed')] })
+  expect([s.mr.checks.mock.calls.at(-1), s.text()]).toEqual([[TWO], 'Esta MR no tiene pruebas.Volver a comprobar'])
   // The token: Settings is where it is fixed.
   s.mr.commits.mockResolvedValueOnce({ error: 'GitHub ha rechazado tu token.', fix: 'settings' })
   await s.tab('Commits')
@@ -108,10 +118,11 @@ it('the commits and the checks have their tabs', async () => {
 
 it('each row opens its place on the forge', async () => {
   const s = await open()
-  s.mr.commits.mockResolvedValue(COMMITS)
+  s.mr.commits.mockResolvedValue({ commits: [...COMMITS.commits, { sha: '0123456789', title: 'sin firma', author: '', at: '', url: 'https://h/c2' }] })
   await s.tab('Commits')
-  const [row] = s.pane().getAllByRole('listitem')
+  const [row, bare] = s.pane().getAllByRole('listitem')
   expect(row!.textContent).toBe('<b>suma</b> el IVAEva · hace 3 h · abcdef1Ver commit')
+  expect(bare!.textContent).toBe('sin firma0123456Ver commit')
   await s.user.click(within(row!).getByRole('button', { name: 'Ver commit: <b>suma</b> el IVA' }))
   expect(window.atril.chat.open).toHaveBeenLastCalledWith('https://h/c1')
 
@@ -176,6 +187,15 @@ it('what still runs is followed while it is on screen', async () => {
   await see(false)
   await see(true)
   expect(n()).toBe(9)
+  // Leaving the MR ends it too.
+  say('running')
+  await act(async () => s.pane().getByRole('button', { name: 'Volver a comprobar' }).click())
+  await act(async () => screen.getByRole('button', { name: /Tus MR/ }).click())
+  await wait(60_000)
+  await see(false)
+  await see(true)
+  expect(n()).toBe(10)
+  await act(async () => screen.getByRole('button', { name: /^Envío con IVA/ }).click())
   // Commits are never followed.
   s.mr.commits.mockResolvedValue(COMMITS satisfies MrCommits)
   await press('Commits')

@@ -14,7 +14,8 @@ const GH_COMMITS = 250
 interface GhCommit {
   sha: string
   html_url: string
-  commit: { message: string; author: { name: string }; committer: { date: string } }
+  /** Null when git knows no name or date for it. */
+  commit: { message: string; author: { name: string } | null; committer: { date: string } | null }
 }
 interface GlCommit {
   id: string
@@ -46,11 +47,15 @@ type State = MrCheck['state']
 const ORDER: State[] = ['failed', 'running', 'waiting', 'passed', 'skipped']
 
 function ghState({ status, conclusion }: GhRun): State {
+  // Held until somebody approves it.
+  if (status === 'waiting') return 'skipped'
   if (status !== 'completed') return status === 'in_progress' ? 'running' : 'waiting'
   if ([...GH_FAIL, 'startup_failure'].includes(conclusion!)) return 'failed'
   return conclusion === 'success' ? 'passed' : 'skipped'
 }
-function glState(status: string): State {
+/** `held`: the pipeline waits for a job of a person's, and what comes after does not start by itself. */
+function glState(status: string, held: boolean): State {
+  if (held && status === 'created') return 'skipped'
   if (GL_FAIL.includes(status)) return 'failed'
   if (status === 'running' || status === 'canceling') return 'running'
   if (GL_RUNNING.includes(status)) return 'waiting'
@@ -73,7 +78,7 @@ async function paged<T>(call: Call, path: string): Promise<T[]> {
 async function commitsOf(github: boolean, ref: string, call: Call): Promise<{ commits: MrCommit[]; more?: true }> {
   if (github) {
     const all = await paged<GhCommit>(call, `${ref}/commits`)
-    const commits = all.map(({ sha, html_url, commit: c }) => ({ sha, title: c.message.split('\n')[0]!, author: c.author.name, at: c.committer.date, url: html_url }))
+    const commits = all.map(({ sha, html_url, commit: c }) => ({ sha, title: c.message.split('\n')[0]!, author: c.author?.name ?? '', at: c.committer?.date ?? '', url: html_url }))
     return { commits: commits.reverse(), ...(all.length >= GH_COMMITS && { more: true }) }
   }
   const all = await paged<GlCommit>(call, `${ref}/commits`)
@@ -91,11 +96,12 @@ async function checksOf(github: boolean, ref: string, call: Call): Promise<{ che
     more = total_count > check_runs.length
   } else {
     // The one the listing's state comes from (M4); in a fork it is of another project.
-    const pipeline = (await call<{ head_pipeline?: { id: number; project_id: number } | null }>(ref)).head_pipeline
+    const pipeline = (await call<{ head_pipeline?: { id: number; project_id: number; status: string } | null }>(ref)).head_pipeline
     if (!pipeline) return { checks: [] }
-    const jobs = await call<GlJob[]>(`/projects/${pipeline.project_id}/pipelines/${pipeline.id}/jobs?per_page=${FULL}`)
-    checks = jobs.map((j) => ({ name: j.name, group: j.stage, state: glState(j.status), ...took(j.started_at, j.finished_at), ...(j.allow_failure && { optional: true as const }), url: j.web_url }))
-    more = jobs.length === FULL
+    const path = `/projects/${pipeline.project_id}/pipelines/${pipeline.id}/jobs`
+    const jobs = await call<GlJob[]>(`${path}?per_page=${FULL}`)
+    checks = jobs.map((j) => ({ name: j.name, group: j.stage, state: glState(j.status, pipeline.status === 'manual'), ...took(j.started_at, j.finished_at), ...(j.allow_failure && { optional: true as const }), url: j.web_url }))
+    more = jobs.length === FULL && (await call<GlJob[]>(`${path}?per_page=1&page=${FULL + 1}`)).length > 0
   }
   return { checks: ORDER.flatMap((s) => checks.filter((c) => c.state === s)), ...(more && { more: true }) }
 }

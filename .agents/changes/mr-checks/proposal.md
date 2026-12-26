@@ -45,9 +45,9 @@ In: two tabs, read on demand, and the link of each row. Out: a commit's own code
 
 ## Verification criteria
 
-- **M95** When the window asks `atril:mr:commits(url)` for an MR in main's latest listing, main shall answer `{ commits, more? }`, newest first in the forge's own order, each `{ sha, title, author, at, url }`: `title` the message's first line, `author` the name written in the commit, `at` when it was committed, `url` its page on the forge; from at most three pages of 100 (GitHub `/pulls/:n/commits`, turned round, as it gives the oldest first; GitLab `/merge_requests/:n/commits`), with `more: true` at 250 on GitHub, which gives no more, or with a full third page on GitLab.
+- **M95** When the window asks `atril:mr:commits(url)` for an MR in main's latest listing, main shall answer `{ commits, more? }`, newest first in the forge's own order, each `{ sha, title, author, at, url }`: `title` the message's first line, `author` the name written in the commit, `at` when it was committed, either empty when the forge does not know it, `url` its page on the forge; from at most three pages of 100 (GitHub `/pulls/:n/commits`, turned round, as it gives the oldest first; GitLab `/merge_requests/:n/commits`), with `more: true` at 250 on GitHub, which gives no more, or with a full third page on GitLab.
   Proof: src/main/forge/checks.test.ts the commits of an mr come newest first
-- **M96** When the window asks `atril:mr:checks(url)` for an MR in main's latest listing, main shall answer `{ checks, more? }` from what M4's state comes from, the check runs of the MR's head on GitHub and the jobs of its head pipeline on GitLab, 100 at most, with `more: true` when the forge has others, and none without a head or a pipeline; each `{ name, group?, state, seconds?, optional?, url }`: `group` the app on GitHub and the stage on GitLab, `optional` when the job may fail, `seconds` only of what has started and ended, `url` its page on the forge. `state` shall be `failed` for M4's failures and GitHub's `startup_failure`; `running` for `in_progress`, `running` and `canceling`; `waiting` for what has yet to start by itself; `passed` for `success`; and `skipped` for anything else, a job started by hand included. The order shall be failed, running, waiting, passed, skipped, and inside each the forge's.
+- **M96** When the window asks `atril:mr:checks(url)` for an MR in main's latest listing, main shall answer `{ checks, more? }` from what M4's state comes from, the check runs of the MR's head on GitHub and the jobs of its head pipeline on GitLab, 100 at most, with `more: true` when the forge has others (on GitLab, asking for the next one when a hundred came), and none without a head or a pipeline; each `{ name, group?, state, seconds?, optional?, url }`: `group` the app on GitHub and the stage on GitLab, `optional` when the job may fail, `seconds` only of what has started and ended, `url` its page on the forge. `state` shall be `failed` for M4's failures and GitHub's `startup_failure`; `running` for `in_progress`, `running` and `canceling`; `waiting` for what has yet to start by itself; `passed` for `success`; and `skipped` for anything else: a job started by hand, one that comes after it in a pipeline that it holds (`manual`), and a run waiting for an approval (`waiting`). The order shall be failed, running, waiting, passed, skipped, and inside each the forge's.
   Proof: src/main/forge/checks.test.ts the checks of an mr come with what failed on top
 - **M97** The MR page shall have, after «Código», the tabs «Commits» and «Pruebas», each read every time it is opened and with «Volver a comprobar»; the first reading shall say so, and in the ones after it the rows shall stay. An empty one shall say «Esta MR no tiene commits.» or «Esta MR no tiene pruebas.», `more` that they are not all with the way to the forge, and a failed read, in both, the sentence of the MR's page (W150) with the button that fixes it, above the rows there were. An answer for a tab or an MR that is no longer on screen shall be dropped.
   Proof: src/renderer/mr/checks.test.ts the commits and the checks have their tabs
@@ -90,6 +90,16 @@ None.
 ## Spec review
 
 One cold reader, 2026-12-26, ten points, all settled above: what each state of the forge becomes, which pipeline, what `more` says, whose name and date, the errors of the checks, the group and the link on GitHub, when each tab reads, and what follows a failure. The two boxes were one use: they are one now.
+
+## Review findings
+
+One cold reader of the work, 2026-12-26: four findings and one question, all fixed.
+
+- A rejection made before its use left the proof of M97 red with its three tests passed: it is made on the call now, and the run is judged by its exit code.
+- A hundred jobs that were all of them said that they were not all: the next one is asked for.
+- A commit without a known author or committer took the whole tab down.
+- Changing MR with an answer on its way, or with something running, had no test.
+- What waits for a person was read again every 15 seconds for ever: it is `skipped`.
 
 ## Checklist
 

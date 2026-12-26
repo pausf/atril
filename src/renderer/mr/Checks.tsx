@@ -110,7 +110,7 @@ export function Commits({ m }: { m: MrItem }) {
           <div>
             <b>{c.title}</b>
             <span className="sub">
-              {c.author} · {ago(t, Date.parse(c.at) / 1000, Date.now())} · <span className="mono">{c.sha.slice(0, 7)}</span>
+              {[c.author, c.at && ago(t, Date.parse(c.at) / 1000, Date.now())].filter(Boolean).map((x) => `${x} · `).join('')}<span className="mono">{c.sha.slice(0, 7)}</span>
             </span>
           </div>
           <Go to={c.url} what={t('See commit')} name={c.title} />

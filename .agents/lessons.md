@@ -2227,3 +2227,18 @@ Check: src/main/forge/newmr.test.ts «what a new mr starts with»
 Class: should-fix · rare · sticks
 Only a «no» is a refusal: a 504 after creating says as little as silence, and has to be looked at again before it is told as a failure.
 Check: src/main/forge/newmr.test.ts «what stops a new mr»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: blocks · always · sticks
+Three tests passed and the run was red: a rejected promise made before its use counts as unhandled. A double that fails is made in the call (`mockImplementationOnce`), and a run is judged by its exit code, never by «passed».
+Check: src/renderer/mr/checks.test.ts «the commits and the checks have their tabs»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · rare · sticks
+A full page is not proof of another one, and one odd row must not take the whole list down. Each list from a forge is tried full to the brim and with its nullable fields null.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
+
+## 2026-12-26 · mr-checks · 6→7
+Class: nit · rare · sticks
+What is read again «while it waits» needs to know who it waits for: what waits for a person never ends by itself.
+Check: src/main/forge/checks.test.ts «the checks of an mr come with what failed on top»
