@@ -2224,3 +2224,8 @@ Check: src/main/forge/branches.test.ts «where each branch stands»
 Class: should-fix · sometimes · sticks
 Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
 Check: src/main/forge/apply.test.ts «a proposed change is applied once»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: nit · sometimes · sticks
+A mutant stayed alive in the report after its test could see it: the mutation tool keeps the results of tests whose own text has not changed, and what had changed was the double they share. After changing a double, delete `.mutation/stryker-incremental.json` before running it.
+Check: none — the tool cannot tell which tests a shared double serves
