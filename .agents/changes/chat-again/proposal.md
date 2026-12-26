@@ -105,6 +105,9 @@ One cold work-reviewer, three findings, all fixed, each with its case: three cli
 
 ## Checklist
 
-- [ ] copy a message · Closes: W1616
-- [ ] quote an answer · waits on box 1 · Closes: W1617
-- [ ] write again what was said · waits on box 2 · Closes: W1618, W1619
+- [x] copy a message · Closes: W1616
+  Evidence: whole unit project 1106 passed; mutation of the lines changed, and Again.tsx run again whole after its last case; driven in the real app at 1240x820 and 900x640 in both themes: with the pointer over a message its buttons show and nothing moves, and copying, quoting a selection and writing again were read back · Mutation: Again.tsx 100.0% (70/70), given.ts 98.1% (51/52), Chat.tsx 88.2% (15/17), Composer.tsx 100.0% (18/18), Workspace.tsx 100.0% (11/11); survivors justified in the allowlist
+- [x] quote an answer · waits on box 1 · Closes: W1617
+  Evidence: whole unit project 1106 passed; mutation of the lines changed, and Again.tsx run again whole after its last case; driven in the real app at 1240x820 and 900x640 in both themes: with the pointer over a message its buttons show and nothing moves, and copying, quoting a selection and writing again were read back · Mutation: Again.tsx 100.0% (70/70), given.ts 98.1% (51/52), Chat.tsx 88.2% (15/17), Composer.tsx 100.0% (18/18), Workspace.tsx 100.0% (11/11); survivors justified in the allowlist
+- [x] write again what was said · waits on box 2 · Closes: W1618, W1619
+  Evidence: whole unit project 1106 passed; mutation of the lines changed, and Again.tsx run again whole after its last case; driven in the real app at 1240x820 and 900x640 in both themes: with the pointer over a message its buttons show and nothing moves, and copying, quoting a selection and writing again were read back · Mutation: Again.tsx 100.0% (70/70), given.ts 98.1% (51/52), Chat.tsx 88.2% (15/17), Composer.tsx 100.0% (18/18), Workspace.tsx 100.0% (11/11); survivors justified in the allowlist
