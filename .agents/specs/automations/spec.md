@@ -12,6 +12,10 @@ I open «Automatizaciones», pick a template, say in which project and when, and
 that use my plan stay off until I press their switch. When one finds something I get a notice; pressing it opens the run,
 and from there the task. I see every run: when, what it found, how long it took.
 
+### Ten themes (themes, 25 dic 2026)
+
+A run seen as finished can be run again at once, without «Ya se está ejecutando».
+
 ## Scope boundaries
 
 ### Automations (add-automations, 25 dic 2026)
@@ -21,6 +25,10 @@ Out: running with Atril closed; saved requests without a time (`saved-asks`); se
 OpenBot's own routines (`openbot-bots`); the tests of the main branch; what a run cost in % of the week, which the plan
 does not say per work (its tokens are in the work, as for any other).
 
+### Ten themes (themes, 25 dic 2026)
+
+Out: the order of the runs and what each one keeps.
+
 ## Constraints
 
 ### Automations (add-automations, 25 dic 2026)
@@ -28,6 +36,10 @@ does not say per work (its tokens are in the work, as for any other).
 - Nothing that uses Claude runs without a switch the person turned on (the no-automatic-calls rule).
 - Atril never merges, pushes or publishes in a run, and the request tells the agent the same.
 - The checks run fixed commands with an argument array; what the window sends is validated in main.
+
+### Ten themes (themes, 25 dic 2026)
+
+None new.
 
 ## Prior decisions
 
@@ -63,6 +75,10 @@ does not say per work (its tokens are in the work, as for any other).
 
 
 - Q: «muchas opciones»: which? → A: fourteen templates in five groups, all but two requests that only read; and trying one when saving it (assumed)
+
+### Ten themes (themes, 25 dic 2026)
+
+- Reading waits for the queue of changes, rather than the queue telling twice: there is one place where the screen reads (assumed, 2026-12-25).
 
 ## Task breakdown
 
@@ -100,3 +116,8 @@ does not say per work (its tokens are in the work, as for any other).
 - **AU18** Where there are bots, the form of a check (`repo` or `stuck`) shall offer «Avisar a un bot», none to begin with, and, with one, what to ask it, 1 to 2000 characters, required; main shall keep both with the automation and refuse them in an `ask`. Naming a bot, changing it or what is asked shall leave the automation off, and its label shall be «Usa el plan de tu bot» instead of «Gratis»; one whose bot is gone shall go on checking and say so in the run that would have told it. Its run shall offer «Ver al bot», which opens the conversation. Ceiling: one test holds a case per clause.
   Proof: src/main/automations.test.ts a bot is named with what it is asked
   Proof: src/renderer/automations/automations.test.tsx an automation names a bot
+
+### Ten themes (themes, 25 dic 2026)
+
+- **AU19** When the automations are read while a change of theirs is being written, main shall answer once it is on disk: a run just started shall read as running, and one read as finished shall accept another run at once.
+  Proof: src/main/automations.test.ts what is read is already kept
