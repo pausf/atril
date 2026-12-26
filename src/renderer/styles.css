@@ -3769,7 +3769,7 @@ button.auto-last:hover {
   margin-right: auto;
 }
 /* Its content is one column under a header that goes from side to side; what floats keeps its own size. */
-.tasks-screen:not(.settings) > :not(.screen-head, .modal, .skd, .skw-back, .sumup) {
+.tasks-screen:not(.settings) > :not(.screen-head, .modal, .skd, .skw-back, .sumup, .leave) {
   width: calc(100% - 48px);
   max-width: 960px;
   margin-inline: auto;
