@@ -4088,6 +4088,20 @@ button.auto-last:hover {
 .mr-about .md {
   margin-top: 8px;
 }
+.mr-event {
+  margin-left: 14px;
+  color: var(--sub);
+}
+.mr-event .icon {
+  flex: none;
+}
+.mr-event .who {
+  color: var(--text);
+}
+.mr-event .md {
+  margin: 4px 0 0 24px;
+  color: var(--text);
+}
 .mr-only {
   display: flex;
   gap: 4px;

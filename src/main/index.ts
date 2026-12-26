@@ -599,10 +599,6 @@ app.whenReady().then(async () => {
     // ponytail: dev-only, the MR photos read a fake page; their fake listing never reaches main's targets.
     SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW']?.startsWith('mr') ? Promise.resolve(fakePage()) : mrPage.read(typeof url === 'string' ? url : '')
   )
-  ipcMain.handle('atril:mr:threads', (_e, url: unknown): Promise<MrThreads> =>
-    // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-thread|mr-lens photographs two believable threads.
-    SNAPSHOT && /^mr-(thread|lens)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '') ? Promise.resolve(fakeThreads()) : threads.read(typeof url === 'string' ? url : '')
-  )
   // W174: the QA screen's MR, from the last listing when it is under a minute old.
   const qaPublish = createQaPublish({
     run,
@@ -634,7 +630,9 @@ app.whenReady().then(async () => {
     send: (id, text) => replyToAgent(id, text, run),
     workspaces: () => listWorkspaces(run), threads: threads.read
   })
-  const waiting = serveTalk(ipcMain, { ...threads, ...lenses, ...createActs({ run, queue, store: secretStore, list: (url) => latestMrs.get(url)?.list, target: guards.threadTarget }), suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
+  // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-thread|mr-lens photographs two believable threads.
+  const talked = SNAPSHOT && /^mr-(thread|lens)$/.test(process.env['ATRIL_SNAPSHOT_VIEW'] ?? '') ? { read: async () => fakeThreads() } : {}
+  const waiting = serveTalk(ipcMain, { ...threads, ...talked, ...lenses, ...createActs({ run, queue, store: secretStore, list: (url) => latestMrs.get(url)?.list, target: guards.threadTarget }), suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs believable drafts without Claude or a forge.
   const fakeLens = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'mr-lens'
   const text = (v: unknown): string => (typeof v === 'string' ? v : '')

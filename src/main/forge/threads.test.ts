@@ -1,11 +1,13 @@
 import assert from 'node:assert'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MrItem } from '../../preload/api'
 import { createSecretStore, type Encryptor } from '../credentials/store'
 import { setLang } from '../lang'
 import { cleanTmp, tmp } from '../test-helpers'
 import { createForgeGuards } from './guards'
 import { listMrs } from './mrs'
 import { createThreads, type ThreadTarget } from './threads'
+import { createWaiting } from './waiting'
 
 const TOKEN = 'ghp_super-secret-forge-token'
 const GL = 'https://git.example.com'
@@ -142,6 +144,40 @@ describe('mr threads', () => {
       ]
     })
     expect(lab.calls.map((c) => c.url.pathname + c.url.search)).toEqual([`/api/v4${GL_REF}/discussions?per_page=100&page=1`])
+  })
+
+  it('the window gets what happened and the counts do not ask for it', async () => {
+    const TIMELINE = '/repos/acme/api/issues/7/timeline'
+    const push = (sha: string, m: number) => ({ event: 'committed', sha, author: { name: 'eva' }, committer: { date: at(m) } })
+    const review = { [`${GH_REF}/comments`]: { pages: [[ghc(1, 'eva', 1, { path: 'a.ts', line: 1 })]] } }
+    const forge = fakeForge({ ...review, [TIMELINE]: { pages: [[push('a', 1)], [push('b', 2)]] } })
+    const s = await threads(forge)
+    const asked = () => forge.calls.filter((c) => c.url.pathname === TIMELINE).length
+    expect(await s.read(GH_URL, true)).toMatchObject({ more: false, threads: [{ id: '1' }], events: [{ id: 'a', n: 1 }, { id: 'b' }] })
+    expect(asked()).toBe(2)
+    expect(await s.read(GH_URL)).not.toHaveProperty('events')
+    const mine = { url: GH_URL, forge: 'github', notes: 1, updatedAt: at(1) } as MrItem
+    await createWaiting(s.read).fill({ connected: [], mine: [mine], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] })
+    expect(asked()).toBe(2)
+
+    // Cut at three pages: it says so, and «Te toca responder» is as complete as it was.
+    const long = await (await threads(fakeForge({ ...review, [TIMELINE]: { pages: [[push('a', 1)], [], []], next: true } }))).read(GH_URL, true)
+    expect(long).toMatchObject({ more: false, eventsCut: true, events: [{ id: 'a' }] })
+    expect(await s.read(GH_URL, true)).not.toHaveProperty('eventsCut')
+
+    // The timeline fails: the threads come all the same.
+    const down = fakeForge(review)
+    const f = (async (input: URL, init: RequestInit) => (input.pathname === TIMELINE ? new Response('{}', { status: 403 }) : down.f(input, init))) as typeof fetch
+    const without = await createThreads({ store: await connected(), fetchImpl: f, target: (u) => targets[u] }).read(GH_URL, true)
+    expect(without).toMatchObject({ more: false, threads: [{ id: '1' }] })
+    expect(without).not.toHaveProperty('events')
+
+    // GitLab's come in the discussions: no other request, and no note of its own is a comment.
+    const lab = fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd1', individual_note: true, notes: [gln(6, 'eva', 5, { system: true, body: 'added 2 commits' })] }, { id: 'd2' }, { id: 'd3', individual_note: true, notes: [gln(7, 'ana', 6)] }]] } })
+    const g = await threads(lab)
+    expect(await g.read(GL_URL, true)).toMatchObject({ threads: [{ id: 'general', comments: [{ id: '7' }] }], events: [{ id: '6', kind: 'commits', who: 'eva', at: at(5), n: 2 }] })
+    expect(lab.calls).toHaveLength(1)
+    expect(await g.read(GL_URL)).not.toHaveProperty('events')
   })
 
   it('a thread over several lines says where it starts', async () => {
