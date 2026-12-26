@@ -3667,6 +3667,9 @@ button.auto-last:hover {
   gap: 6px;
   margin-bottom: 8px;
 }
+.mr-card .f-note + input[type='search'] {
+  margin-top: 8px;
+}
 .new-people .tag {
   border: 0;
   font: inherit;
