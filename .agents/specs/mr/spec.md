@@ -1,6 +1,6 @@
 # MR
 
-Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
+Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in
 the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.

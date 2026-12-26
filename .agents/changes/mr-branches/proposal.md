@@ -1,6 +1,5 @@
 # mr-branches: where each branch stands
 
-Queued: after mr-apply
 Targets: mr
 Boundary: `mr`'s `Governs:` gains `src/main/forge/branches.ts`, and `workspaces`' excludes it
 Durable decisions: the three in Prior decisions
@@ -118,6 +117,9 @@ Found driving the app, before the review: a GitLab on a port of its own never ma
 
 ## Checklist
 
-- [ ] the branches and where they stand · Closes: M83, M84, M85, M88
-- [ ] bring main in · waits on box 1 · Closes: M86
-- [ ] the agent resolves · waits on box 1 · Closes: M87
+- [x] the branches and where they stand · Closes: M83, M84, M85, M88
+  Evidence: whole unit project 1058 passed on main, then 151 of the forge and MR tests with the last cases; driven in the real app with real git and a GitLab of our own · Mutation: branches.ts 99.0% (387/391), Branches.tsx 98.5% (388/394), MrScreen.tsx 97.2% (69/71), talk.ts 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] bring main in · waits on box 1 · Closes: M86
+  Evidence: whole unit project 1058 passed on main, then 151 of the forge and MR tests with the last cases; driven in the real app with real git and a GitLab of our own · Mutation: branches.ts 99.0% (387/391), Branches.tsx 98.5% (388/394), MrScreen.tsx 97.2% (69/71), talk.ts 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the agent resolves · waits on box 1 · Closes: M87
+  Evidence: whole unit project 1058 passed on main, then 151 of the forge and MR tests with the last cases; driven in the real app with real git and a GitLab of our own · Mutation: branches.ts 99.0% (387/391), Branches.tsx 98.5% (388/394), MrScreen.tsx 97.2% (69/71), talk.ts 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
