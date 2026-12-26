@@ -9,7 +9,7 @@ import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 type Answer = { copied: true } | { error: string; detail?: string }
 
-const stage = (change?: string): FlowStage => (change ? { stage: 'construir', change, others: [] } : { stage: 'entrada', others: [] })
+const stage = (change?: string): FlowStage => (change ? { stage: 'build', change, others: [] } : { stage: 'intake', others: [] })
 
 async function boot(flows: Record<string, FlowStage>, report: (id: string) => Promise<Answer>) {
   const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('bbbbbbb2', 'PF-2', false), workspace('ccccccc3', 'PF-3', false)], states: { aaaaaaa1: 'working', bbbbbbb2: 'working', ccccccc3: 'working' }, flows })

@@ -3,7 +3,7 @@ import type { Effort, JiraIssue, Model, RepoView, StartProposal, WorkRefusal, Wo
 import { Icon } from '../components/Icon'
 import { effortOptions, modelOptions } from '../components/models'
 import { useStartWith } from './startWith'
-import { type Failed, fixLabel, Problem, rejection, sharedFix } from '../components/Problem'
+import { type Failed, fixLabel, Problem, rejection, startFix } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { ModePicker } from './ModePicker'
 import { suggest, type Suggestion } from './suggest'
@@ -16,13 +16,15 @@ interface Props {
   /** The workspace exists: refresh lists. Returns once the app knows about it. */
   onStarted: (ws: WorkspaceView) => Promise<void>
   onOpenWorkspace: (id: string) => void
+  /** Asked from the board: it starts and the person stays there. */
+  stay?: boolean
 }
 
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled)'
 
-export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Props) {
+export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace, stay }: Props) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const dialog = useRef<HTMLDivElement>(null)
   const lastRepo = useRef<string | undefined>(undefined)
   const [repos, setRepos] = useState<RepoView[] | null>(null)
@@ -89,6 +91,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
       if ('error' in r) return r.fix ? setProblem(r) : setError(r.error)
       await onStarted(r.workspace)
       if (r.transitionError) setWarning({ ws: r.workspace, text: r.transitionError })
+      else if (stay) onClose()
       else onOpenWorkspace(r.workspace.id)
     } catch (e) {
       setFailed({ what: t("Atril couldn't start the work."), detail: rejection(e), retry: () => void submit(worktree) })
@@ -206,7 +209,7 @@ export function StartDialog({ issue, onClose, onStarted, onOpenWorkspace }: Prop
             cant={t("I haven't created the work.")}
             fix={fixLabel(t, problem.fix)}
             busy={busy}
-            onFix={() => sharedFix(problem.fix, openSettings) || void (problem.fix === 'worktree' ? submit(true) : problem.fix === 'reveal' ? window.atril.revealState(problem.file ?? 'repos') : openTerminal())}
+            onFix={() => startFix(problem, { repos: () => (onClose(), openRepos()), worktree: () => void submit(true), terminal: () => void openTerminal() })}
             detail={problem.detail ?? ''}
           />
         )}

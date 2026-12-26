@@ -1,7 +1,6 @@
 # project-talk
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the three in Prior decisions below
 

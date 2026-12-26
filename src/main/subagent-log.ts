@@ -1,7 +1,6 @@
 import type { SubagentLine } from '../preload/api'
 
 // W69: Claude Code's transcript format is internal and undocumented; every field is checked by type and anything else is skipped.
-const ARG_KEYS = ['file_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt']
 const MAX_ARG = 80
 const RESULT_LINES = 3
 const MAX_LINES = 500
@@ -13,7 +12,7 @@ const blocks = (content: unknown): Block[] => (Array.isArray(content) ? content.
 /** What a tool was used on, in one line. */
 export function toolArg(raw: unknown, max: number): string | undefined {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const arg = ARG_KEYS.map((k) => input[k]).find((v): v is string => typeof v === 'string')
+  const arg = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt'].map((k) => input[k]).find((v): v is string => typeof v === 'string')
   return arg?.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 

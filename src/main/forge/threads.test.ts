@@ -1,10 +1,13 @@
+import assert from 'node:assert'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MrItem } from '../../preload/api'
 import { createSecretStore, type Encryptor } from '../credentials/store'
 import { setLang } from '../lang'
 import { cleanTmp, tmp } from '../test-helpers'
 import { createForgeGuards } from './guards'
 import { listMrs } from './mrs'
 import { createThreads, type ThreadTarget } from './threads'
+import { createWaiting } from './waiting'
 
 const TOKEN = 'ghp_super-secret-forge-token'
 const GL = 'https://git.example.com'
@@ -39,13 +42,17 @@ const ghc = (id: number, user: string, m: number, o: Record<string, unknown> = {
 const gln = (id: number, user: string, m: number, o: Record<string, unknown> = {}) => ({ id, author: { username: user }, created_at: at(m), body: `n${id}`, system: false, resolvable: false, ...o })
 
 /** A fake forge answering per path with pages; `next` says more pages exist after the last one. */
-function fakeForge(routes: Record<string, { pages: unknown[][]; next?: boolean }>, o: { post?: Response | (() => Response); down?: boolean } = {}) {
+function fakeForge(routes: Record<string, { pages: unknown[][]; next?: boolean }>, o: { post?: Response | (() => Response); down?: boolean; graphql?: (q: { query: string; variables: Record<string, unknown> }) => unknown } = {}) {
   const calls: Array<{ method: string; url: URL; body?: unknown; init: RequestInit }> = []
   const f = async (input: URL | string, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(String(input))
     const method = init.method ?? 'GET'
     calls.push({ method, url, init, ...(init.body !== undefined && { body: JSON.parse(String(init.body)) }) })
     if (o.down) throw Object.assign(new TypeError(`fetch failed ${url}`), { cause: { code: 'ECONNRESET' } })
+    if (url.pathname === '/graphql') {
+      const r = o.graphql?.(JSON.parse(String(init.body)))
+      return r instanceof Response ? r : new Response(JSON.stringify(r ?? {}), { status: 200 })
+    }
     if (method === 'POST') {
       const r = typeof o.post === 'function' ? o.post() : o.post
       if (r) return r
@@ -103,7 +110,7 @@ describe('mr threads', () => {
         { id: 'general', forge: 'github', comments: [{ id: '21', author: 'eva', at: at(7), body: 'c21' }, { id: '20', author: 'leo', at: at(9), body: 'c20' }], yourTurn: false }
       ]
     })
-    expect(forge.calls.map((c) => `${c.url.pathname}?${c.url.search.slice(1)}`)).toEqual([`${GH_REF}/comments?per_page=100&page=1`, '/repos/acme/api/issues/7/comments?per_page=100&page=1'])
+    expect(forge.calls.filter((c) => c.method === 'GET').map((c) => `${c.url.pathname}?${c.url.search.slice(1)}`)).toEqual([`${GH_REF}/comments?per_page=100&page=1`, '/repos/acme/api/issues/7/comments?per_page=100&page=1'])
     // The token goes in a header, never in a URL, and no redirect is followed.
     for (const c of forge.calls) {
       expect(c.url.href).not.toContain(TOKEN)
@@ -137,6 +144,61 @@ describe('mr threads', () => {
       ]
     })
     expect(lab.calls.map((c) => c.url.pathname + c.url.search)).toEqual([`/api/v4${GL_REF}/discussions?per_page=100&page=1`])
+  })
+
+  it('the window gets what happened and the counts do not ask for it', async () => {
+    const TIMELINE = '/repos/acme/api/issues/7/timeline'
+    const push = (sha: string, m: number) => ({ event: 'committed', sha, author: { name: 'eva' }, committer: { date: at(m) } })
+    const review = { [`${GH_REF}/comments`]: { pages: [[ghc(1, 'eva', 1, { path: 'a.ts', line: 1 })]] } }
+    const forge = fakeForge({ ...review, [TIMELINE]: { pages: [[push('a', 1)], [push('b', 2)]] } })
+    const s = await threads(forge)
+    const asked = () => forge.calls.filter((c) => c.url.pathname === TIMELINE).length
+    expect(await s.read(GH_URL, true)).toMatchObject({ more: false, threads: [{ id: '1' }], events: [{ id: 'a', n: 1 }, { id: 'b' }] })
+    expect(asked()).toBe(2)
+    expect(await s.read(GH_URL)).not.toHaveProperty('events')
+    const mine = { url: GH_URL, forge: 'github', notes: 1, updatedAt: at(1) } as MrItem
+    await createWaiting(s.read).fill({ connected: [], mine: [mine], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] })
+    expect(asked()).toBe(2)
+
+    // Cut at three pages: it says so, and «Te toca responder» is as complete as it was.
+    const long = await (await threads(fakeForge({ ...review, [TIMELINE]: { pages: [[push('a', 1)], [], []], next: true } }))).read(GH_URL, true)
+    expect(long).toMatchObject({ more: false, eventsCut: true, events: [{ id: 'a' }] })
+    expect(await s.read(GH_URL, true)).not.toHaveProperty('eventsCut')
+
+    // The timeline fails: the threads come all the same.
+    const down = fakeForge(review)
+    const f = (async (input: URL, init: RequestInit) => (input.pathname === TIMELINE ? new Response('{}', { status: 403 }) : down.f(input, init))) as typeof fetch
+    const without = await createThreads({ store: await connected(), fetchImpl: f, target: (u) => targets[u] }).read(GH_URL, true)
+    expect(without).toMatchObject({ more: false, threads: [{ id: '1' }] })
+    expect(without).not.toHaveProperty('events')
+
+    // GitLab's come in the discussions: no other request, and no note of its own is a comment.
+    const lab = fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd1', individual_note: true, notes: [gln(6, 'eva', 5, { system: true, body: 'added 2 commits' })] }, { id: 'd2' }, { id: 'd3', individual_note: true, notes: [gln(7, 'ana', 6)] }]] } })
+    const g = await threads(lab)
+    expect(await g.read(GL_URL, true)).toMatchObject({ threads: [{ id: 'general', comments: [{ id: '7' }] }], events: [{ id: '6', kind: 'commits', who: 'eva', at: at(5), n: 2 }] })
+    expect(lab.calls.filter((c) => c.method === 'GET')).toHaveLength(1)
+    expect(await g.read(GL_URL)).not.toHaveProperty('events')
+  })
+
+  it('a thread over several lines says where it starts', async () => {
+    const one = async (o: Record<string, unknown>) => {
+      const r = await (await threads(fakeForge({ [`${GH_REF}/comments`]: { pages: [[ghc(1, 'eva', 1, { path: 'a.ts', diff_hunk: '+x', side: 'RIGHT', ...o })]] } }))).read(GH_URL)
+      const { from, mixed, line, outdated } = 'threads' in r ? r.threads[0]! : assert.fail()
+      return { from, mixed, line, outdated }
+    }
+    expect(await one({ line: 9, start_line: 7, start_side: 'RIGHT' })).toEqual({ from: 7, line: 9 })
+    expect(await one({ line: 9, start_line: 7, start_side: null })).toEqual({ from: 7, line: 9 })
+    expect(await one({ line: 9, start_line: null })).toEqual({ line: 9 })
+    expect(await one({ line: 9, start_line: 7, start_side: 'LEFT' })).toEqual({ mixed: true, line: 9 })
+    // Outdated, its numbers are of another commit.
+    expect(await one({ line: null, original_line: 9, start_line: 7, start_side: 'RIGHT' })).toEqual({ line: 9, outdated: true })
+  })
+
+  it('gitlab says which changes were applied', async () => {
+    const notes = [gln(1, 'eva', 1, { suggestions: [{ appliable: false, applied: true }, { appliable: true, applied: false }, { appliable: false, applied: false }] }), gln(2, 'eva', 2, { suggestions: [] }), gln(3, 'eva', 3), gln(4, 'eva', 4, { suggestions: null, body: null })]
+    const r = await (await threads(fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd', individual_note: false, notes }]] } }))).read(GL_URL)
+    expect('threads' in r && r.threads[0]!.comments.map((c) => c.changes)).toEqual([['applied', 'open', 'closed'], undefined, undefined, undefined])
+    expect('threads' in r && r.threads[0]!.comments[3]!.body).toBe('')
   })
 
   it('threads are capped', async () => {
@@ -238,5 +300,69 @@ describe('mr threads', () => {
     const calls = forge.calls.length
     expect(await s.reply(`${GL}/grp/shop/-/merge_requests/1`, 'general', 'hola')).toEqual(gone)
     expect(forge.calls).toHaveLength(calls)
+  })
+
+  const states = (nodes: Array<[string, number, boolean]>, next?: string) => ({
+    data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: !!next, endCursor: next ?? null }, nodes: nodes.map(([id, db, isResolved]) => ({ id, isResolved, comments: { nodes: [{ databaseId: db }] } })) } } } }
+  })
+  const TWO = { [`${GH_REF}/comments`]: { pages: [[ghc(1, 'eva', 1, { path: 'a.ts', line: 1 }), ghc(5041702916, 'leo', 2, { path: 'b.ts', line: 2 }), ghc(3, 'leo', 3, { path: 'c.ts', line: 3 })]] }, '/repos/acme/api/issues/7/comments': { pages: [[ghc(20, 'leo', 9)]] } }
+
+  it('github says which threads are resolved', async () => {
+    const pages = [states([['N1', 1, true]], 'c1'), states([['N2', 5041702916, false]], 'c2'), states([['N9', 99, true]], 'c3'), states([['N3', 3, true]])]
+    const forge = fakeForge(TWO, { graphql: () => pages.shift() })
+    const r = await (await threads(forge)).read(GH_URL)
+    // The third page is the last one asked for, so thread 3 comes without a state; «General» never has one.
+    expect('threads' in r && r.threads.map((x) => [x.id, x.resolved, 'resolved' in x])).toEqual([['1', true, true], ['5041702916', false, true], ['3', undefined, false], ['general', undefined, false]])
+    const asked = forge.calls.filter((c) => c.url.pathname === '/graphql')
+    expect(asked.map((c) => (c.body as { variables: unknown }).variables)).toEqual([{ owner: 'acme', repo: 'api', number: 7 }, { owner: 'acme', repo: 'api', number: 7, after: 'c1' }, { owner: 'acme', repo: 'api', number: 7, after: 'c2' }])
+    expect((asked[0]!.body as { query: string }).query).toContain('reviewThreads(first:100,after:$after)')
+    expect([asked[0]!.url.href, asked[0]!.method, (asked[0]!.init.headers as Record<string, string>)['Content-Type']]).toEqual(['https://api.github.com/graphql', 'POST', 'application/json'])
+
+    // Refused or gone: the threads come all the same.
+    // A thread GraphQL does not tell whole costs no other its state, nor does an answer with no page of its own.
+    const odd = [null, { nodes: null }, { nodes: [] }, { nodes: [null] }].map((comments) => ({ id: 'N0', isResolved: true, comments }))
+    const reviewThreads = { nodes: [...odd, { id: 'N1', isResolved: true, comments: { nodes: [{ databaseId: 1 }] } }] }
+    const some = await (await threads(fakeForge(TWO, { graphql: () => ({ data: { repository: { pullRequest: { reviewThreads } } } }) }))).read(GH_URL)
+    expect('threads' in some && some.threads.map((x) => x.resolved)).toEqual([true, undefined, undefined, undefined])
+    for (const graphql of [() => new Response('{}', { status: 502 }), () => ({ errors: [{ message: 'no' }], ...states([['N1', 1, true]]) }), () => ({}), () => ({ data: {} })]) {
+      const bare = await (await threads(fakeForge(TWO, { graphql }))).read(GH_URL)
+      expect('threads' in bare && bare.threads.map((x) => 'resolved' in x)).toEqual([false, false, false, false])
+    }
+  })
+
+  it('a thread is resolved and reopened', async () => {
+    const known = states([['N1', 1, false], ['N2', 5041702916, true]])
+    const forge = fakeForge({}, { graphql: (q) => (q.query.startsWith('mutation') ? { data: { ok: {} } } : known) })
+    const s = await threads(forge)
+    expect(await s.resolve(GH_URL, '5041702916', false)).toEqual({ resolved: false })
+    expect(await s.resolve(GH_URL, '1', true)).toEqual({ resolved: true })
+    const orders = forge.calls.map((c) => c.body as { query: string; variables: unknown }).filter((b) => b.query.startsWith('mutation'))
+    expect(orders).toEqual([
+      { query: 'mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{isResolved}}}', variables: { id: 'N2' } },
+      { query: 'mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}', variables: { id: 'N1' } }
+    ])
+    // Not among GitHub's: nothing is ordered.
+    const before = forge.calls.length
+    expect(await s.resolve(GH_URL, '77', true)).toEqual({ error: 'Ese hilo no es de esta MR' })
+    expect(forge.calls.slice(before).map((c) => (c.body as { query: string }).query.startsWith('mutation'))).toEqual([false])
+    // A 200 with errors is a refusal.
+    const no = await threads(fakeForge({}, { graphql: (q) => (q.query.startsWith('mutation') ? { data: { x: null }, errors: [{ message: 'forbidden' }] } : known) }))
+    expect(await no.resolve(GH_URL, '1', true)).toEqual({ error: 'GitHub no lo ha permitido.', fix: 'forge' })
+
+    // No such MR for GraphQL: the thread is not there. Words that are not an answer are nobody's sentence.
+    for (const repository of [null, { pullRequest: null }, { pullRequest: { reviewThreads: null } }]) expect(await (await threads(fakeForge({}, { graphql: () => ({ data: { repository } }) }))).resolve(GH_URL, '1', true)).toEqual({ error: 'Ese hilo no es de esta MR' })
+    await expect((await threads(fakeForge({}, { graphql: () => new Response('<html>') }))).resolve(GH_URL, '1', true)).rejects.toThrow(SyntaxError)
+
+    const lab = fakeForge({})
+    const gl = await threads(lab)
+    expect(await gl.resolve(GL_URL, 'ab12', true)).toEqual({ resolved: true })
+    expect(await gl.resolve(GL_URL, 'ab12', false)).toEqual({ resolved: false })
+    expect(lab.calls.map((c) => [c.method, c.url.pathname + c.url.search])).toEqual([['PUT', `/api/v4${GL_REF}/discussions/ab12?resolved=true`], ['PUT', `/api/v4${GL_REF}/discussions/ab12?resolved=false`]])
+    for (const id of ['general', '../x', 'ab12?x', 'x/ab12']) expect(await gl.resolve(GL_URL, id, true)).toEqual({ error: 'Ese hilo no es de esta MR' })
+    expect(lab.calls).toHaveLength(2)
+
+    // Out of the listing, and a forge that does not answer.
+    expect(await (await threads(lab, () => undefined)).resolve(GL_URL, 'ab12', true)).toEqual({ error: 'Esta MR ya no está en la lista: actualiza' })
+    expect(await (await threads(fakeForge({}, { down: true }))).resolve(GL_URL, 'ab12', true)).toMatchObject({ error: expect.stringContaining('GitLab'), detail: expect.anything() })
   })
 })

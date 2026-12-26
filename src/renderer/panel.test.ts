@@ -50,7 +50,7 @@ it('the Libretto panel hides at any width and stays hidden', async () => {
 
   // Hidden means out of the layout and the tab order, its track given to the centre.
   expect(wide).toMatch(/\.body\.no-panel \{\s+grid-template-columns: 288px 1fr;/)
-  expect(wide).toMatch(/\.body\.focus\.no-panel \{\s+grid-template-columns: 1fr;/)
+  expect(wide).toMatch(/\.body\.no-side\.no-panel \{\s+grid-template-columns: 1fr;/)
   expect(wide).toMatch(/\.body\.no-panel \.col\.right \{\s+display: none;/)
 })
 
@@ -87,7 +87,7 @@ it('the panel follows the window as it grows', async () => {
 it('copying the report brings back a hidden panel', async () => {
   const user = userEvent.setup()
   mockSystemTheme(false, true)
-  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flows: { aaaaaaa1: { stage: 'construir', change: 'x', others: [] } } })
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], flows: { aaaaaaa1: { stage: 'build', change: 'x', others: [] } } })
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
   await user.click(button())

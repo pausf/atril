@@ -60,7 +60,7 @@ async function open({ entries = E, messages = [said('uno', 100), said('dos', 80)
     {
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2', false)],
       states: { aaaaaaa1: stopped ? 'stopped' : 'working' },
-      flow: boxes ? { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'la caja' } } : { stage: 'entrada', others: [] },
+      flow: boxes ? { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'la caja' } } : { stage: 'intake', others: [] },
       ...(boxes && { boxes, boxDiff: '@@ -1 +1 @@\n-uno\n+dos\n' }),
       chat: { aaaaaaa1: { messages, more, cursor: 'c' }, aaaaaaa2: { messages: [said('otro', 1)], more: false, cursor: '' } },
       subagents: { aaaaaaa1: entries },

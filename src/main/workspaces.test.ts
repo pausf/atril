@@ -387,8 +387,10 @@ describe('workspaces', () => {
     expect(alive()).toBe(true)
     expect((await readRecords()).map((w) => w.id)).toEqual([ws.id])
 
+    // The others stay in the list.
+    await writeRecords([{ ...ws, id: 'other' }, ...(await readRecords())])
     expect(await forgetWorkspace(ws.id)).toEqual({ ok: true })
-    expect(await readRecords()).toEqual([])
+    expect((await readRecords()).map((w) => w.id)).toEqual(['other'])
   })
 
   it('forgetting a broken work runs no git', async () => {
@@ -396,6 +398,11 @@ describe('workspaces', () => {
     if (!('workspace' in r)) throw new Error(r.error)
     const ws = r.workspace
     expect(existsSync(join(home, 'auto', ws.session))).toBe(true)
+    // The pictures given to it go with it, and another's stay.
+    for (const id of [ws.id, 'other']) mkdirSync(join(home, 'given', id), { recursive: true })
+    writeFileSync(join(home, 'given', ws.id, 'a.png'), '')
+    mkdirSync(join(home, 'subagents'), { recursive: true })
+    for (const name of [ws.session, 'other']) writeFileSync(join(home, 'subagents', `${name}.json`), '')
     rmSync(ws.path, { recursive: true, force: true })
     const calls: string[][] = []
     const spy: Runner = (cmd, args, opts) => {
@@ -404,6 +411,7 @@ describe('workspaces', () => {
     }
 
     expect(await forgetWorkspace(ws.id, spy)).toEqual({ ok: true })
+    expect([readdirSync(join(home, 'given')), readdirSync(join(home, 'subagents'))]).toEqual([['other'], ['other.json']])
     expect(calls.filter((c) => c[0] === 'git')).toEqual([
       ['git', '-C', repo, 'worktree', 'unlock', ws.path],
       ['git', '-C', repo, 'worktree', 'prune']
@@ -708,8 +716,11 @@ describe('workspaces', () => {
 
       // No session and no transcript: the same model and effort, from scratch, in the same folder.
       tmuxOut(sock, 'kill-session', '-t', `=${session}`)
+      await writeRecords([...(await readRecords()), { ...r.workspace, id: 'other' }])
       const plain = await reopenWorkspace(id, {}, spy.run)
       if (!('workspace' in plain)) throw new Error(plain.error)
+      expect((await readRecords()).map((w) => w.id)).toEqual([id, 'other'])
+      await writeRecords((await readRecords()).slice(0, 1))
       const fresh = spy.argvs.at(-1)!
       expect(fresh).not.toContain('--continue')
       expect(flag(fresh, '--model')).toBe('sonnet')

@@ -31,14 +31,14 @@ const message = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: '
 const onClose = vi.fn()
 const onStarted = vi.fn(async () => undefined)
 const dialog = (): HTMLTextAreaElement => {
-  render(<OwnTaskDialog onClose={onClose} onOpenSettings={() => undefined} onStarted={onStarted} />)
+  render(<OwnTaskDialog onClose={onClose} onStarted={onStarted} />)
   return screen.getByRole('textbox', { name: '¿Qué hay que hacer?' })
 }
 const names = (): (string | null)[] => [...document.querySelectorAll('.asks-use b')].map((b) => b.textContent)
 
 it('a saved request fills the box', async () => {
   const user = userEvent.setup()
-  render(<Composer workspaceId="w1" stopped={false} />)
+  render(<Composer workspaceId="box1" folder="/w" stopped={false} />)
   await user.click(chip())
   await card().findByRole('button', { name: /^Subir/ })
   expect(names()).toEqual(['Avisar', 'Subir'])
@@ -56,13 +56,13 @@ it('a saved request fills the box', async () => {
   expect(message().value).toBe('Sube la rama')
   expect(compose).not.toHaveBeenCalled()
   cleanup()
-  const { rerender } = render(<Composer workspaceId="w1" stopped />)
+  const { rerender } = render(<Composer workspaceId="w1" folder="/w" stopped />)
   expect(chip()).toHaveProperty('disabled', true)
   // The agent stops with the panel open: there is no box to put anything in.
-  rerender(<Composer workspaceId="w1" stopped={false} />)
+  rerender(<Composer workspaceId="w1" folder="/w" stopped={false} />)
   await user.click(chip())
   expect(shut()).toBe(false)
-  rerender(<Composer workspaceId="w1" stopped />)
+  rerender(<Composer workspaceId="w1" folder="/w" stopped />)
   expect(shut()).toBe(true)
   cleanup()
 
@@ -78,7 +78,7 @@ it('a saved request fills the box', async () => {
 
 it('a saved request asks for its blanks', async () => {
   const user = userEvent.setup()
-  render(<Composer workspaceId="w1" stopped={false} />)
+  render(<Composer workspaceId="box2" folder="/w" stopped={false} />)
   await user.click(chip())
   await user.click(await card().findByRole('button', { name: /^Avisar/ }))
   expect(card().getAllByRole('textbox').map((i) => i.closest('label')!.textContent)).toEqual(['cliente', 'tema'])
@@ -121,7 +121,7 @@ it('a saved request asks for its blanks', async () => {
 it('what is written is saved with a name', async () => {
   const user = userEvent.setup()
   asks = {}
-  render(<Composer workspaceId="w1" stopped={false} />)
+  render(<Composer workspaceId="box3" folder="/w" stopped={false} />)
   await user.click(chip())
   expect(await card().findByText(/^Aún no tienes ninguna/)).toBeTruthy()
   expect(card().queryByRole('textbox')).toBeNull()

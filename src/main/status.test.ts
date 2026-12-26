@@ -243,9 +243,9 @@ describe('status notices', () => {
 
   it('several stops in one pass are one Mac notice', async () => {
     const { createStatus } = await import('./status')
-    const { createAvisos } = await import('./avisos')
+    const { createNotices } = await import('./notices')
     const works = [await open(SLEEP, 'feat/a'), await open(SLEEP, 'feat/b')]
-    const avisos = createAvisos()
+    const notices = createNotices()
     const stopped = vi.fn()
     const status = createStatus({ onChange: () => {}, notify: () => {}, stopped })
     await status.refresh()
@@ -253,12 +253,12 @@ describe('status notices', () => {
     await settle(status, () => stopped.mock.calls.length, 1)
     // One call for the pass, with both: main turns it into one Mac notification.
     expect(stopped.mock.calls.map((c) => c[0].map((w: WorkspaceView) => w.branch).sort())).toEqual([['feat/a', 'feat/b']])
-    // Avisos keeps one per workspace; the Mac gets a single notification for both, as main wires it.
+    // Notices keeps one per workspace; the Mac gets a single notification for both, as main wires it.
     const added = []
-    for (const w of stopped.mock.calls[0]![0] as WorkspaceView[]) added.push(...(await avisos.onAgent(w, 'stopped')))
-    expect((await avisos.list()).map((n) => [n.kind, n.title]).sort()).toEqual([['stopped', 'feat/a'], ['stopped', 'feat/b']])
+    for (const w of stopped.mock.calls[0]![0] as WorkspaceView[]) added.push(...(await notices.onAgent(w, 'stopped')))
+    expect((await notices.list()).map((n) => [n.kind, n.title]).sort()).toEqual([['stopped', 'feat/a'], ['stopped', 'feat/b']])
     const { createNotifier } = await import('./notify')
-    const { readNotifySettings } = await import('./avisos')
+    const { readNotifySettings } = await import('./notices')
     const made: Array<{ title: string; body: string }> = []
     const notifier = createNotifier({
       make: (o) => (made.push({ title: o.title, body: o.body }), { on: () => {}, show: () => {} }),

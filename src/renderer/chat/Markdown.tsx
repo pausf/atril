@@ -162,6 +162,19 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
   return out
 }
 
+/** W1642: the addresses of the links a text draws, in their order. */
+export function linksIn(text: string): string[] {
+  const out: string[] = []
+  const walk = (node: ReactNode): void => {
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (!isValidElement<{ url?: string; children?: ReactNode }>(node)) return
+    if (node.type === Link) out.push(node.props.url!)
+    else walk(node.props.children)
+  }
+  walk(parse(text))
+  return out
+}
+
 const WORD_MS = 400
 /** Past this many words a message arrives by blocks. */
 const MANY = 600
@@ -193,13 +206,13 @@ export function pace(text: string): { words: boolean; gap: number; ms: number } 
   return { words: byWords, gap, ms: parts * gap + WORD_MS }
 }
 
-/** W1472: what agents write, as React elements: no text ever becomes HTML. `live`: W1486, it is arriving now. */
-export const Markdown = memo(function Markdown({ text, live = false }: { text: string; live?: boolean }) {
+/** W1472: what agents write, as React elements: no text ever becomes HTML. `live`: W1486, it is arriving now. `plain`: not an agent's message, with no name of its own (M63). */
+export const Markdown = memo(function Markdown({ text, live = false, plain = false }: { text: string; live?: boolean; plain?: boolean }) {
   const t = useT()
   const drawn = parse(text)
   const { words, gap } = pace(text)
   return (
-    <div className="md" role="article" aria-label={t('The agent')} style={live ? ({ '--gap': `${gap}ms` } as CSSProperties) : undefined}>
+    <div className="md" {...(!plain && { role: 'article', 'aria-label': t('The agent') })} style={live ? ({ '--gap': `${gap}ms` } as CSSProperties) : undefined}>
       {!live ? drawn : words ? byWord(drawn, { n: 0, k: 0 }) : byBlock(drawn)}
     </div>
   )

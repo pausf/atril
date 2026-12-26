@@ -35,7 +35,7 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
 }) {
   const t = useT()
   // The way M35 goes to «Ajustes → Repos».
-  const { openSettings: onSettings } = useContext(NavigationContext)
+  const { openSettings: onSettings, openRepos = onSettings } = useContext(NavigationContext)
   const [live, setLive] = useState<Live | null>(null)
   /** By the name asked to main: 'running' or its error; each new report starts them again. */
   const [asked, setAsked] = useState<Record<string, string>>({})
@@ -88,7 +88,7 @@ export function Setup({ report, active, onTools, onNewWork, onDismiss }: {
           ? { note: t('I cannot check it') }
           : inTerminal('claude-login', t('Sign in'), t('Continue in Terminal…')))
     },
-    { name: t('Add a repo'), done: live?.repos ?? null, button: toSettings, onClick: onSettings },
+    { name: t('Add a repo'), done: live?.repos ?? null, button: toSettings, onClick: openRepos },
     { name: t('Connect Jira'), done: live?.jira ?? null, optional: true, button: toSettings, onClick: onSettings },
     { name: t('Connect GitHub or GitLab'), done: live?.forge ?? null, optional: true, button: toSettings, onClick: onSettings },
     { name: t('Open your first workspace'), button: t('New work'), onClick: onNewWork }

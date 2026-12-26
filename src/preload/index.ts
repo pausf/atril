@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -44,6 +44,24 @@ const api: AtrilApi = {
     scoreOf: (urls) => ipcRenderer.invoke('atril:mr:scoreOf', urls),
     threads: (url) => ipcRenderer.invoke('atril:mr:threads', url),
     reply: (url, threadId, body) => ipcRenderer.invoke('atril:mr:reply', url, threadId, body),
+    resolve: (url, threadId, resolved) => ipcRenderer.invoke('atril:mr:resolve', url, threadId, resolved),
+    react: (url, commentId, emoji, on) => ipcRenderer.invoke('atril:mr:react', url, commentId, emoji, on),
+    suggest: (url, threadId, hint) => ipcRenderer.invoke('atril:mr:suggest', url, threadId, hint),
+    fixThread: (url, threadId) => ipcRenderer.invoke('atril:mr:fixThread', url, threadId),
+    commentLine: (url, note) => ipcRenderer.invoke('atril:mr:commentLine', url, note),
+    fixLines: (url, fix) => ipcRenderer.invoke('atril:mr:fixLines', url, fix),
+    applyChange: (url, change, confirmed) => ipcRenderer.invoke('atril:mr:applyChange', url, change, confirmed),
+    approve: (url, head, confirmed) => ipcRenderer.invoke('atril:mr:approve', url, head, confirmed),
+    commits: (url) => ipcRenderer.invoke('atril:mr:commits', url),
+    checks: (url) => ipcRenderer.invoke('atril:mr:checks', url),
+    newStart: (id) => ipcRenderer.invoke('atril:mr:newStart', id),
+    newWrite: (id, short) => ipcRenderer.invoke('atril:mr:newWrite', id, short),
+    newPeople: (id, query) => ipcRenderer.invoke('atril:mr:newPeople', id, query),
+    newCreate: (id, ask, confirmed) => ipcRenderer.invoke('atril:mr:newCreate', id, ask, confirmed),
+    branches: () => ipcRenderer.invoke('atril:mr:branches'),
+    branch: (id) => ipcRenderer.invoke('atril:mr:branch', id),
+    updateBranch: (id) => ipcRenderer.invoke('atril:mr:updateBranch', id),
+    solveBranch: (id) => ipcRenderer.invoke('atril:mr:solveBranch', id),
     review: (url) => ipcRenderer.invoke('atril:mr:review', url),
     draftsOf: (url) => ipcRenderer.invoke('atril:mr:draftsOf', url),
     publishDraft: (url, id) => ipcRenderer.invoke('atril:mr:publishDraft', url, id),
@@ -73,15 +91,15 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:notify:open', h)
     }
   },
-  avisos: {
-    list: () => ipcRenderer.invoke('atril:avisos:list'),
-    markRead: (ids) => ipcRenderer.invoke('atril:avisos:markRead', ids),
-    seen: (id) => ipcRenderer.invoke('atril:avisos:seen', id),
-    closable: (id) => ipcRenderer.invoke('atril:avisos:closable', id),
+  notices: {
+    list: () => ipcRenderer.invoke('atril:notices:list'),
+    markRead: (ids) => ipcRenderer.invoke('atril:notices:markRead', ids),
+    seen: (id) => ipcRenderer.invoke('atril:notices:seen', id),
+    closable: (id) => ipcRenderer.invoke('atril:notices:closable', id),
     onChange: (cb) => {
-      const h = (_e: Electron.IpcRendererEvent, items: Aviso[]): void => cb(items)
-      ipcRenderer.on('atril:avisos:changed', h)
-      return () => ipcRenderer.removeListener('atril:avisos:changed', h)
+      const h = (_e: Electron.IpcRendererEvent, items: Notice[]): void => cb(items)
+      ipcRenderer.on('atril:notices:changed', h)
+      return () => ipcRenderer.removeListener('atril:notices:changed', h)
     }
   },
   libretto: {
@@ -152,7 +170,18 @@ const api: AtrilApi = {
     follow: (id) => ipcRenderer.send('atril:chat:follow', id),
     shot: (id, ref) => ipcRenderer.invoke('atril:chat:shot', id, ref),
     media: (id, path) => ipcRenderer.invoke('atril:chat:media', id, path),
+    names: (id) => ipcRenderer.invoke('atril:chat:names', id),
+    give: (id, bytes) => ipcRenderer.invoke('atril:chat:give', id, bytes),
+    pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
+    links: (urls) => ipcRenderer.invoke('atril:chat:links', urls),
+    find: (id, words) => ipcRenderer.invoke('atril:chat:find', id, words),
+    kept: (id) => ipcRenderer.invoke('atril:chat:kept', id),
+    keep: (id, m, on) => ipcRenderer.invoke('atril:chat:keep', id, m, on),
+    places: (id) => ipcRenderer.invoke('atril:out:places', id),
+    share: (text, under) => ipcRenderer.invoke('atril:out:share', text, under),
+    picture: (part) => ipcRenderer.invoke('atril:out:picture', part),
+    toTask: (id, words) => ipcRenderer.invoke('atril:out:task', id, words),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
     onNews: (cb) => {
       const h = (_e: Electron.IpcRendererEvent, id: string, news: ChatNews): void => cb(id, news)
@@ -188,14 +217,21 @@ const api: AtrilApi = {
   },
   qa: {
     status: (id) => ipcRenderer.invoke('atril:qa:status', id),
+    live: (id, only) => ipcRenderer.invoke('atril:qa:live', id, only),
+    take: (id) => ipcRenderer.invoke('atril:qa:take', id),
+    give: (id) => ipcRenderer.invoke('atril:qa:give', id),
+    touch: (id, platform, act) => ipcRenderer.invoke('atril:qa:touch', id, platform, act),
+    simulator: (id) => ipcRenderer.invoke('atril:qa:simulator', id),
     launch: (id, key) => ipcRenderer.invoke('atril:qa:launch', id, key),
     stop: (id) => ipcRenderer.invoke('atril:qa:stop', id),
     report: (id) => ipcRenderer.invoke('atril:qa:report', id),
     retest: (id, criterion) => ipcRenderer.invoke('atril:qa:retest', id, criterion),
+    before: (id, criterion) => ipcRenderer.invoke('atril:qa:before', id, criterion),
     bug: (id, req) => ipcRenderer.invoke('atril:qa:bug', id, req),
     choose: (id, key) => ipcRenderer.invoke('atril:qa:choose', id, key),
     manual: (id, req) => ipcRenderer.invoke('atril:qa:manual', id, req),
     unmanual: (id, key) => ipcRenderer.invoke('atril:qa:unmanual', id, key),
+    other: (id, platform, on) => ipcRenderer.invoke('atril:qa:other', id, platform, on),
     fix: (id, fix) => ipcRenderer.invoke('atril:qa:fix', id, fix),
     mrFor: (id) => ipcRenderer.invoke('atril:qa:mrFor', id),
     preparePublish: (id) => ipcRenderer.invoke('atril:qa:preparePublish', id),
@@ -230,6 +266,27 @@ const api: AtrilApi = {
       const h = (): void => cb()
       ipcRenderer.on('atril:auto:changed', h)
       return () => ipcRenderer.removeListener('atril:auto:changed', h)
+    }
+  },
+  bots: {
+    get: () => ipcRenderer.invoke('atril:bots:get'),
+    watch: (on) => ipcRenderer.send('atril:bots:watch', on),
+    send: (id, text) => ipcRenderer.invoke('atril:bots:send', id, text),
+    answer: (id, request, answers) => ipcRenderer.invoke('atril:bots:answer', id, request, answers),
+    allow: (id, request, yes) => ipcRenderer.invoke('atril:bots:allow', id, request, yes),
+    routines: (id) => ipcRenderer.invoke('atril:bots:routines', id),
+    addRoutine: (id, draft) => ipcRenderer.invoke('atril:bots:add-routine', id, draft),
+    turnRoutine: (id, routine, on) => ipcRenderer.invoke('atril:bots:turn-routine', id, routine, on),
+    runRoutine: (id, routine, name) => ipcRenderer.invoke('atril:bots:run-routine', id, routine, name),
+    setFace: (id, face) => ipcRenderer.invoke('atril:bots:face', id, face),
+    profile: (id, to) => ipcRenderer.invoke('atril:bots:profile', id, to),
+    instructions: (id) => ipcRenderer.invoke('atril:bots:instructions', id),
+    instruct: (id, text, expected) => ipcRenderer.invoke('atril:bots:instruct', id, text, expected),
+    open: (download) => ipcRenderer.invoke('atril:bots:open', download),
+    onChange: (cb) => {
+      const h = (): void => cb()
+      ipcRenderer.on('atril:bots:changed', h)
+      return () => ipcRenderer.removeListener('atril:bots:changed', h)
     }
   },
   harness: {

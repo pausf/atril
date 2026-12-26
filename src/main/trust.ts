@@ -63,7 +63,7 @@ async function update(transform: (c: Config) => Config, file: string, attempts: 
     const tmp = `${file}.atril-${randomUUID()}.tmp`
     await writeFile(tmp, next, { mode: 0o600 })
     if ((await signature(file)) !== before) {
-      await rm(tmp, { force: true })
+      await rm(tmp)
       continue
     }
     await rename(tmp, file)

@@ -9,7 +9,9 @@ import { mockApi, mockSystemTheme } from '../mockApi'
 
 const GH = 'https://github.com/acme/web/pull/1'
 const FOLLOWED = 'https://github.com/acme/web/pull/2'
-const at = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString()
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
+const at = (h: number): string => new Date(NOW - h * 3_600_000).toISOString()
 const mr = (url: string, o: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title: `Título de ${url}`, project: 'acme/web', author: 'ana', updatedAt: at(1), ...o })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({ connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...o })
 const draft = (id: string, o: Partial<MrDraft> = {}): MrDraft => ({ id, lens: 'security', severity: 'blocks', frequency: 'always', healing: 'sticks', text: `texto ${id}`, state: 'open', ...o })
@@ -24,7 +26,9 @@ afterEach(() => {
 async function openView(user: ReturnType<typeof userEvent.setup>, title: string) {
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }))
-  return screen.findByRole('region', { name: title })
+  const view = await screen.findByRole('region', { name: title })
+  await user.click(within(view).getByRole('tab', { name: /^Código/ }))
+  return view
 }
 
 describe('mr lens drafts in the window', () => {

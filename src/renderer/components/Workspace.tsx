@@ -1,8 +1,9 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import type { Carried, CarryFail, RemoveResult, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { fullName, nameOf } from '../projects'
 import { Chat, type Sent, type ChatQa } from '../chat/Chat'
+import { take } from '../given'
 import { useFolded, useT } from '../ui'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { NavigationContext } from '../settings/navigation'
@@ -10,10 +11,11 @@ import { RadarLine } from './RadarLine'
 import { StateLabel } from './StateLabel'
 import { useRadar } from '../radar'
 import { Terminal } from './Terminal'
-import { AgentCard } from './AgentCard'
+import { AgentCard, type Asks } from './AgentCard'
 import { ContextLine } from './Compact'
 import { EffortButton } from './Effort'
-import { Composer } from './Composer'
+import { Composer, takesFiles } from './Composer'
+import { tellChat } from '../code/asks'
 import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
@@ -23,7 +25,7 @@ export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
   const t = useT()
-  const { openSettings } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings } = useContext(NavigationContext)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<Exclude<WorkspaceResult, { workspace: WorkspaceView }> | null>(null)
   const reopen = (more: boolean): void => {
@@ -52,7 +54,7 @@ function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: 
           cant={t('Its agent does not go on until you reopen it.')}
           fix={fixLabel(t, refusal.fix)}
           onFix={() =>
-            sharedFix(refusal.fix, openSettings) ||
+            sharedFix(refusal.fix, openRepos) ||
             void (refusal.fix === 'forget'
               ? onForget(ws.id)
               : refusal.fix === 'reveal'
@@ -133,18 +135,48 @@ export function Workspace({
   const radar = useRadar()
   // W1470: kept with the other folds: the terminal is folded away until the person asks for it.
   const [chat, toggleChat] = useFolded('terminal', true)
+  /** W1647: how many times the search was asked for, while it is open. */
+  const [find, setFind] = useState({ of: '', n: 0 })
+  const onFind = useEffectEvent((): void => {
+    if (!ws || document.querySelector('[aria-modal="true"]')) return
+    if (!chat) toggleChat()
+    setFind((f) => ({ of: ws.id, n: f.n + 1 }))
+  })
+  useEffect(() => window.atril.menu.onAction((a) => a.kind === 'find' && onFind()), [])
+  const endFind = useCallback(() => setFind({ of: '', n: 0 }), [])
+  useEffect(() => endFind, [ws?.id, endFind])
   const [sent, setSent] = useState<{ of: string; items: Sent[] }>({ of: '', items: [] })
   const serial = useRef(0)
   const onLanded = useCallback((key: number) => setSent((s) => ({ ...s, items: s.items.filter((x) => x.key !== key) })), [])
+  // W1568: told by the card, which knows what the agent waits for.
+  const [asks, setAsks] = useState<Asks>(null)
   const id = ws?.id ?? ''
   const onSending = (text: string): (() => void) => {
     const key = ++serial.current
     setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
     return () => onLanded(key)
   }
+  useEffect(() => {
+    tellChat.set(id, onSending)
+    return () => void tellChat.delete(id)
+  })
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
+  // W1605: files held over the column, while there is a box to take them.
+  const [over, setOver] = useState(false)
+  const takes = (e: DragEvent): boolean => ws !== undefined && !big && takesFiles(stopped, asks) && e.dataTransfer.types.includes('Files')
+  const held = (e: DragEvent): void => {
+    if (!takes(e)) return
+    e.preventDefault()
+    setOver(true)
+  }
+  const dropped = (e: DragEvent): void => {
+    setOver(false)
+    if (!takes(e)) return
+    e.preventDefault()
+    take(id, [...e.dataTransfer.files], t)
+  }
   return (
-    <main className="col center">
+    <main className="col center" onDragOver={held} onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false)} onDrop={dropped}>
       <div className="whead">
         <div className="wname">
         <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
@@ -194,14 +226,9 @@ export function Workspace({
               onForget={onForget}
             />
           )}
-          {ws && stateOf(states, ws) === 'needs-you' && (
-            <div className="term-ask">
-              <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} focusComposer />
-            </div>
-          )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} id={ws.id} talk={ws.talk} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} />
+            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} onFound={endFind} />
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
@@ -214,7 +241,12 @@ export function Workspace({
           )}
         </div>
       </div>
-      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} stopped={stopped} onSending={onSending} tools={
+      {ws && !big && stateOf(states, ws) === 'needs-you' && (
+        <div className="term-ask">
+          <AgentCard key={ws.id} workspaceId={ws.id} activityAt={latest[ws.id]?.at} onAsks={setAsks} />
+        </div>
+      )}
+      {ws && !big && <Composer key={ws.id} workspaceId={ws.id} folder={ws.path} over={over} stopped={stopped} asks={asks} onSending={onSending} tools={
         <>
           {ws.talk && (
             <button type="button" className="btn" onClick={() => void window.atril.open.request(ws.id).catch(() => '').then((text) => onTask?.(ws.repoId, text))}>

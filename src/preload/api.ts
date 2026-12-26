@@ -1,4 +1,7 @@
+import type { Palette } from './themes'
+import type { BotFace } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
+import type { Change } from './suggestion'
 export interface ToolReport {
   tool: string
   ok: boolean
@@ -147,6 +150,8 @@ export interface AutomationDraft {
   repoId?: string
   when: When
   text?: string
+  /** AU18: the bot a check wakes with what it finds, and what it is asked. */
+  bot?: { id: string; name: string; ask: string }
 }
 export interface Automation extends AutomationDraft {
   id: string
@@ -155,6 +160,8 @@ export interface Automation extends AutomationDraft {
   since: number
   /** AU6: the work of its last request; it waits while that is open. */
   workspaceId?: string
+  /** BT7: what its bot was last sent. */
+  sent?: string[]
 }
 export interface AutomationRun {
   id: string
@@ -167,6 +174,8 @@ export interface AutomationRun {
   state: 'running' | 'fine' | 'found' | 'failed' | 'skipped' | 'started'
   lines: string[]
   workspaceId?: string
+  /** BT7: the bot it woke. */
+  botId?: string
 }
 export interface Automations {
   items: Automation[]
@@ -179,7 +188,7 @@ export interface Automations {
   /** The file was damaged and set aside with this name. */
   aside?: string
 }
-export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' }
+export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
 
 /** AU11: a task left in line, as «Nueva tarea» would start it. */
 export interface LineDraft {
@@ -226,6 +235,85 @@ export interface AutomationsApi {
     turn(on: boolean): Promise<boolean>
   }
   onChange(cb: () => void): () => void
+}
+
+/** BT1: how it goes with a message sent from Atril; `lost`, OpenBot no longer knows of it. */
+export type BotTurnState = 'queued' | 'running' | 'completed' | 'failed' | 'interrupted' | 'cancelled' | 'lost'
+export interface BotTurn {
+  id: string
+  at: number
+  /** Who began it: the person, one of its routines run from here, or an automation. */
+  by: 'me' | 'routine' | 'auto'
+  text: string
+  state: BotTurnState
+  answer?: string
+  error?: string
+}
+export interface BotQuestion {
+  id: string
+  question: string
+  detail?: string
+  /** None: it takes text. */
+  options: { label: string; description?: string }[]
+  several: boolean
+}
+/** BT5: what waits for the person. `inOpenBot`, it only takes the answer there. */
+export type BotWait =
+  | { id: string; kind: 'ask'; questions: BotQuestion[]; inOpenBot?: false }
+  | { id: string; kind: 'allow'; what: string; command?: string; cwd?: string; reason?: string; writes?: string; permissions?: string; inOpenBot?: false }
+  | { id: string; kind: 'there'; inOpenBot: true }
+/** BT13: only what the person changed. */
+export interface BotProfile {
+  name?: string
+  title?: string
+  description?: string
+}
+export interface Bot {
+  id: string
+  name: string
+  /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
+  face?: BotFace
+  waits: BotWait[]
+  turns: BotTurn[]
+}
+/** BT1, BT9: the bots, or why there are none. */
+export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
+export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
+export interface BotRoutine {
+  id: string
+  name: string
+  instruction: string
+  active: boolean
+  /** Undefined: one of its other kinds, which Atril does not make. */
+  schedule?: BotSchedule
+}
+export interface BotRoutineDraft {
+  name: string
+  instruction: string
+  schedule: BotSchedule
+}
+/** `inOpenBot`: that one is only answered there. */
+export type BotResult = { ok: true } | { error: string; detail?: string; inOpenBot?: true }
+export interface BotsApi {
+  get(): Promise<Bots>
+  /** BT4: whether «Bots» is on screen. */
+  watch(on: boolean): void
+  send(botId: string, text: string): Promise<BotResult>
+  answer(botId: string, requestId: string, answers: Record<string, string[]>): Promise<BotResult>
+  allow(botId: string, requestId: string, yes: boolean): Promise<BotResult>
+  routines(botId: string): Promise<BotRoutine[] | Exclude<BotResult, { ok: true }>>
+  addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
+  turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
+  runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
+  setFace(botId: string, face: BotFace): Promise<BotResult>
+  /** BT13: what is empty stays as OpenBot has it. */
+  profile(botId: string, to: BotProfile): Promise<BotResult>
+  instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
+  /** BT14: `expected` is the text that was read. */
+  instruct(botId: string, text: string, expected: string): Promise<BotResult>
+  /** OpenBot itself, or its page when it does not open; `download` goes for the app instead. */
+  open(download?: boolean): Promise<BotResult>
+  onChange(listener: () => void): () => void
 }
 
 export type RepoResult = { ok: true } | { error: string } | StateProblem
@@ -306,7 +394,7 @@ export interface WorkspaceView extends WorkspaceRecord {
 /**
  * W7/W8: `fix: 'worktree'` means opening again with `worktree: true` gets past it; `'terminal'` opens Terminal in the
  * folder (W131/W132); `'forget'` drops a work whose folder is gone (W133); `'reveal'` shows `file` in Finder (W147);
- * `'settings'` opens Ajustes (W155); `'git'` installs Xcode's tools (W156).
+ * `'settings'` opens Settings (W155); `'git'` installs Xcode's tools (W156).
  * `detail` is git's or tmux's own output.
  */
 export type WorkFix = 'trust' | 'worktree' | 'terminal' | 'forget' | 'reveal' | 'settings' | 'git'
@@ -395,7 +483,7 @@ export interface StartRequest extends StartIssue {
 /** The workspace stays open when only the Jira transition failed. */
 export type StartResult = { workspace: WorkspaceView; transitionError?: string } | WorkRefusal
 
-/** One section of Tareas: a board column or a status category, already ordered and filtered in main. */
+/** One section of Tasks: a board column or a status category, already ordered and filtered in main. */
 export interface InboxGroup {
   id: string
   title: string
@@ -405,7 +493,7 @@ export interface InboxGroup {
 
 export interface InboxNotice {
   text: string
-  /** Shows a link that opens Ajustes. */
+  /** Shows a link that opens Settings. */
   settings?: boolean
   /** I18: the code, folded under «Ver detalle». */
   detail?: string
@@ -515,6 +603,10 @@ export interface MrItem {
   head?: string
   /** Comments as the listing counts them: GitHub's search `comments`, GitLab's `user_notes_count`. */
   notes?: number
+  /** GitHub only: comments on lines, that `notes` leaves out. */
+  lineNotes?: number
+  /** M71: threads that wait for you; unset when it could not be read. */
+  waiting?: number
   /** The source branch (GitHub `head.ref` from the detail call, GitLab `source_branch`). */
   branch?: string
   /** M39, from the detail call: the target branch, and whether the forge says it merges or conflicts; unknown is unset. */
@@ -586,6 +678,11 @@ export interface MrComment {
   /** ISO 8601. */
   at: string
   body: string
+  /** M79, GitLab only: how it says each proposed change is, in their order. */
+  changes?: Array<'open' | 'applied' | 'closed'>
+  /** M103: absent when they could not be read; `canReact` when the forge lets the person. */
+  reactions?: MrReaction[]
+  canReact?: true
 }
 
 /** M18: one discussion. `id` 'general' holds the comments on no line; GitLab alone says `resolved`. */
@@ -594,6 +691,10 @@ export interface MrThread {
   forge: ForgeId
   file?: string
   line?: number
+  /** M78: GitHub's first line, in a thread over several. */
+  from?: number
+  /** M78, GitHub only: its first line is a number of the old side, so no change of it can be placed. */
+  mixed?: true
   /** M18: `old` when the line is a number of the old side (GitHub `LEFT`, GitLab `old_line` alone). */
   side?: 'old'
   /** M18: GitHub's `line` is null, so `line` is the original one and no longer in the diff. */
@@ -607,10 +708,59 @@ export interface MrThread {
   yourTurn: boolean
 }
 
-/** `more`: an endpoint had more than the 3 pages read (M19). Errors are already in the person's language. */
-export type MrThreads = { threads: MrThread[]; more: boolean } | { error: string }
+/** M103: `who` at most 5, without the person. */
+export interface MrReaction {
+  emoji: string
+  n: number
+  mine: boolean
+  who: string[]
+}
+/** M104: the comment's, as they stand after it. */
+export type MrReactResult = { reactions: MrReaction[] } | MrRefusal
+
+/** M100: what happened in the MR besides its comments. */
+export type MrEvent = { id: string; who: string; at: string } & MrHappened
+/** `people`: persons or teams; `body`: a reviewer's words. */
+export type MrHappened = { kind: 'commits'; n: number; body?: undefined } | { kind: 'asked'; people: string[]; body?: undefined } | { kind: 'forced' | 'approved' | 'unapproved' | 'changes' | 'reviewed' | 'draft' | 'ready'; body?: string }
+
+/** `more`: an endpoint had more than the 3 pages read (M19). `events`: absent when they were not asked for or could not be read. Errors are already in the person's language. */
+export type MrThreads = { threads: MrThread[]; more: boolean; events?: MrEvent[]; eventsCut?: true } | { error: string }
 /** `detail` and `fix` when the forge itself failed (W150). */
 export type MrReply = { comment: MrComment } | { error: string; detail?: string; fix?: NetFix }
+
+/** M59–M61: what a thread's own actions answer; `none`: no agent of Atril's is on the MR's branch. */
+type MrRefusal = Exclude<MrReply, { comment: MrComment }>
+export type MrResolveResult = { resolved: boolean } | MrRefusal
+export type MrSuggestResult = { text: string } | MrRefusal
+export type MrLineResult = { posted: true } | MrRefusal
+/** M76: a comment for one line of the diff; `old` is that line's number before the change, on a line it does not touch. */
+export interface MrLineNote {
+  head: string
+  file: string
+  oldFile: string
+  line: number
+  old?: number
+  body: string
+}
+/** M77: what the agent is told about some lines. */
+export interface MrLinesFix {
+  file: string
+  from: number
+  to: number
+  code: string
+  words: string
+}
+/** M79: one change of one comment, and the head that was on screen. */
+export interface MrChangeRef {
+  thread: string
+  comment: string
+  nth: number
+  head: string
+  /** As it was on screen: a comment can be edited. */
+  change: Change
+}
+export type MrActResult = { done: true } | Exclude<MrMergeResult, { merged: true }>
+export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
 /** M53: Libretto's three words for a finding. */
@@ -667,13 +817,113 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; contract?: string }
+  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; /** M81: the person approved it, and nobody asked them again. */ approved?: true; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
 export type MrMergeResult = { merged: true; list?: { error: string; detail: string; fix: NetFix } } | { error: string; detail?: string; fix: NetFix }
 
+/** M83–M85: where the branch of an open work stands against origin's default one. */
+export type BranchCard = { id: string; title: string; branch: string } & (
+  | {
+      why?: undefined
+      base: string
+      ahead: number
+      behind: number
+      /** Its own newest ones, by their first line. */
+      commits: string[]
+      dirty: number
+      /** The files that clash; null when this git cannot tell. */
+      clash: string[] | null
+      state: AgentState
+      /** Nothing of the agent's can touch its files now. */
+      rest: boolean
+    }
+  /** Why it cannot be compared; `on` is the branch its folder is on now, empty for none. */
+  | { why: 'origin' | 'main' | 'unread' }
+  | { why: 'elsewhere'; on: string }
+)
+export interface BranchProject {
+  id: string
+  /** Where `origin` is, as `host/group/name` in lower case; none without it. */
+  origin?: string
+  /** The fetch failed: the cards show what was last fetched. */
+  stale: boolean
+  cards: BranchCard[]
+}
+/** M86, M87: the card as it is after the press, or why not. */
+export type BranchActResult = { card: BranchCard } | { error: string; detail?: string; fix?: 'terminal'; card?: BranchCard }
+
+/** M94: somebody the forge says can review; `id` is what it asks them by. */
+export interface NewMrPerson {
+  id: string
+  name: string
+}
+export type NewMrRefusal = { error: string; detail?: string; fix?: 'settings' | 'retry' }
+/** M89, M90: what the page of a new MR starts with. */
+export interface NewMrStart {
+  branch: string
+  base: string
+  /** The commit it was read at: the one that goes up. */
+  head: string
+  title: string
+  body: string
+  forge?: ForgeId
+  /** M93: without a forge, why no MR can be made here. */
+  no?: NewMrRefusal
+  /** None when nothing was tested. */
+  qa?: { pass: number; fail: number; of: number }
+  clash: string[] | null
+  dirty: number
+}
+export interface NewMrAsk {
+  head: string
+  title: string
+  body: string
+  draft: boolean
+  reviewers: NewMrPerson[]
+}
+/** M92–M94: `missing` are the ones that were asked and the forge does not name. */
+export type NewMrResult = { created: string; missing: string[] } | { already: string } | (NewMrRefusal & { pushed?: true })
+
+/** M95. `at` is when it was committed. */
+export interface MrCommit {
+  sha: string
+  title: string
+  author: string
+  at: string
+  url: string
+}
+export interface MrUnread {
+  error: string
+  detail?: string
+  fix?: NetFix
+}
+export type MrCommits = { commits: MrCommit[]; more?: true } | MrUnread
+/** M96: `group` is GitHub's app or GitLab's stage. */
+export interface MrCheck {
+  name: string
+  group?: string
+  state: 'failed' | 'running' | 'waiting' | 'passed' | 'skipped'
+  seconds?: number
+  optional?: true
+  url: string
+}
+export type MrChecks = { checks: MrCheck[]; more?: true } | MrUnread
+
 export interface MrApi {
+  /** M95: read when its tab is opened. */
+  commits(url: string): Promise<MrCommits>
+  /** M96. */
+  checks(url: string): Promise<MrChecks>
+  /** M89: what a new MR of that work starts with. */
+  newStart(id: string): Promise<NewMrStart | NewMrRefusal>
+  /** M91: Claude writes the title and the description. */
+  newWrite(id: string, short: boolean): Promise<{ title: string; body: string } | NewMrRefusal>
+  /** M94. */
+  newPeople(id: string, query: string): Promise<{ people: NewMrPerson[] } | NewMrRefusal>
+  /** M92: pushes that commit and creates the MR. */
+  newCreate(id: string, ask: NewMrAsk, confirmed: boolean): Promise<NewMrResult>
   list(): Promise<MrLists>
   /** Opens an MR of the latest listing in the browser; anything else is ignored (W52). */
   open(url: string): Promise<void>
@@ -686,6 +936,30 @@ export interface MrApi {
   threads(url: string): Promise<MrThreads>
   /** Posts one reply to a thread of that MR as the person (M21). */
   reply(url: string, threadId: string, body: string): Promise<MrReply>
+  /** M59. */
+  resolve(url: string, threadId: string, resolved: boolean): Promise<MrResolveResult>
+  /** M60: Claude's words for a reply, `new` for a comment on no thread; posts nothing. */
+  /** M104: puts a reaction on a comment, or takes it away. */
+  react(url: string, commentId: string, emoji: string, on: boolean): Promise<MrReactResult>
+  suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
+  /** M61: types the thread into the one agent on the MR's branch. */
+  fixThread(url: string, threadId: string): Promise<MrFixThreadResult>
+  /** M76: posts one comment on a line, only while the MR is still at `head`. */
+  commentLine(url: string, note: MrLineNote): Promise<MrLineResult>
+  /** M77: types the person's words about some lines into the one agent on the MR's branch. */
+  fixLines(url: string, fix: MrLinesFix): Promise<MrFixThreadResult>
+  /** M79: puts a proposed change in the branch of an own MR, only with `confirmed` true. */
+  applyChange(url: string, change: MrChangeRef, confirmed: boolean): Promise<MrActResult>
+  /** M81: approves an MR of Me toca revisar at `head`, only with `confirmed` true. */
+  approve(url: string, head: string, confirmed: boolean): Promise<MrActResult>
+  /** M83: fetches once per project. */
+  branches(): Promise<BranchProject[]>
+  /** M84: one card again, without a fetch; null when its work is gone. */
+  branch(id: string): Promise<BranchCard | null>
+  /** M86: brings origin's default branch into a work's own. */
+  updateBranch(id: string): Promise<BranchActResult>
+  /** M87: asks the work's agent to solve what clashes. */
+  solveBranch(id: string): Promise<BranchActResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
@@ -710,12 +984,12 @@ export interface MrApi {
 }
 
 /** `agent` is a notice stored before `ask` and `done` were apart. */
-export type AvisoKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto'
+export type NoticeKind = 'review' | 'comment' | 'ci' | 'cipass' | 'following' | 'opened' | 'gone' | 'merged' | 'closed' | 'agent' | 'ask' | 'done' | 'stuck' | 'stopped' | 'idle' | 'radar' | 'qa' | 'quota' | 'auto' | 'bot'
 
 /** One notice; `title` is the MR's title or the work's name (its Jira key, else its branch), never translated. */
-export interface Aviso {
+export interface Notice {
   id: string
-  kind: AvisoKind
+  kind: NoticeKind
   /** Epoch ms. */
   at: number
   read: boolean
@@ -734,9 +1008,9 @@ export interface Aviso {
   vars?: Record<string, string | number | null>
 }
 
-/** The 14 notice types of Ajustes → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
-export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto'
-/** Mac: Avisos and the Mac; list: only Avisos; mute: neither. */
+/** The notice types of Settings → Notificaciones; `merged` also rules `closed` and `gone`, `ask` the legacy `agent`. */
+export type NotifyType = 'ask' | 'done' | 'stopped' | 'idle' | 'radar' | 'qa' | 'review' | 'comment' | 'ci' | 'cipass' | 'merged' | 'following' | 'opened' | 'quota' | 'auto' | 'bot'
+/** Mac: Notices and the Mac; list: only Notices; mute: neither. */
 export type NotifyRoute = 'mac' | 'list' | 'mute'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 /** V7: `$ATRIL_HOME/notifications.json`. */
@@ -758,7 +1032,7 @@ export interface NotifyPatch {
 }
 
 /** W194: what a Mac notification asks the window to open. */
-export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
+export type NotifyTarget = { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 export type NotifyPermission = 'allowed' | 'blocked' | 'unknown'
 export interface NotifyApi {
   /** V7. */
@@ -769,23 +1043,23 @@ export interface NotifyApi {
   test(type: NotifyType): Promise<'shown' | 'blocked'>
   /** W192. */
   permission(): Promise<NotifyPermission>
-  /** W192: Ajustes del Sistema → Notificaciones. */
+  /** W192: Settings del Sistema → Notificaciones. */
   openSystem(): Promise<void>
   /** Returns the unsubscribe function. */
   onOpen(cb: (target: NotifyTarget) => void): () => void
 }
 
-export interface AvisosApi {
+export interface NoticesApi {
   /** Newest first. */
-  list(): Promise<Aviso[]>
+  list(): Promise<Notice[]>
   /** Returns the list after marking. */
-  markRead(ids: string[] | 'all'): Promise<Aviso[]>
+  markRead(ids: string[] | 'all'): Promise<Notice[]>
   /** V21: the person opened that workspace; its agent notices are read. */
-  seen(workspaceId: string): Promise<Aviso[]>
+  seen(workspaceId: string): Promise<Notice[]>
   /** V15: the work a merged or closed MR's notice can close (W187's match), or null. */
   closable(id: string): Promise<string | null>
   /** Returns the unsubscribe function. */
-  onChange(cb: (items: Aviso[]) => void): () => void
+  onChange(cb: (items: Notice[]) => void): () => void
 }
 
 export type ForgeStatus = { saved: false } | { saved: true; account?: string; site?: string }
@@ -804,7 +1078,8 @@ export interface QuickReplies {
 export interface WaitQuestion {
   question: string
   header: string
-  options: { label: string; description: string }[]
+  /** `preview`: what the agent sent to compare it by, as it came (W74). */
+  options: { label: string; description: string; preview?: string }[]
   multiSelect: boolean
 }
 export type WaitKind = 'question' | 'permission' | 'turn-end'
@@ -998,8 +1273,8 @@ export interface HistoryEntry {
 export interface HistorySteps {
   spec?: number
   plan?: number
-  construir?: number
-  cierre?: number
+  build?: number
+  wrapup?: number
 }
 
 export interface HistoryApi {
@@ -1022,6 +1297,8 @@ export interface QaTarget {
   command: string
   why: string
   source: 'detected' | 'file' | 'manual'
+  /** W1630: the phones that can be tested along with it, and which are chosen; absent when none can. */
+  others?: Array<{ platform: QaPlatform; on: boolean }>
 }
 
 export interface QaTargets {
@@ -1056,6 +1333,7 @@ export interface QaStatus {
 }
 
 export type QaResult = { ok: true } | { error: string }
+export type QaTargetsResult = QaTargets | { error: string }
 
 /** W125: the fixes main knows; the window sends only one of these names. */
 export type QaFix = 'pick-manual' | 'install-node' | 'install-android-studio' | 'create-avd' | 'update-xcode' | 'open-xcode' | 'open-workspace'
@@ -1140,11 +1418,42 @@ export type QaPublishResult = { url: string } | { error: string; detail?: string
 /** W241: no rows and no token when no criterion has a shot. */
 export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { error: string; detail?: string; fix?: NetFix | 'recheck' }
 
+/** W1622: `src` is missing while there is nothing to see yet. */
+export interface QaLive {
+  /** One QA of the work, told from the one before. */
+  run: string
+  held: boolean
+  screens: QaScreen[]
+}
+/** W1633: `src` only when it was asked for and gave one. */
+export interface QaScreen {
+  platform: QaPlatform
+  device?: string
+  src?: string
+}
+/** W1624: `press` in parts of the picture, from 0 to 1. */
+export type QaTouch = { press: [number, number] } | { write: string } | { enter: true } | { scroll: 'up' | 'down' }
+
+/** W1638: the same screen, by the run before and by this one; two data URLs. */
+export interface QaPair {
+  before: string
+  now: string
+}
+
 export interface QaApi {
+  /** null: nothing of that work can be seen live. */
+  live(workspaceId: string, only?: QaPlatform): Promise<QaLive | null>
+  take(workspaceId: string): Promise<QaResult>
+  give(workspaceId: string): Promise<QaResult>
+  touch(workspaceId: string, platform: QaPlatform, act: QaTouch): Promise<QaResult>
+  /** Brings the Simulator to the front, for an iPhone. */
+  simulator(workspaceId: string): Promise<QaResult>
   /** null: no such workspace. */
   report(workspaceId: string): Promise<QaReport | null>
   /** `criterion` null: test them all again (W116). */
   retest(workspaceId: string, criterion: string | null): Promise<QaResult>
+  /** null: that criterion ends on no screen that changed. */
+  before(workspaceId: string, criterion: string): Promise<QaPair | null>
   bug(workspaceId: string, req: QaBugRequest): Promise<QaBugResult>
   /** null: no such workspace. */
   status(workspaceId: string): Promise<QaStatus | null>
@@ -1154,10 +1463,12 @@ export interface QaApi {
   fix(workspaceId: string, fix: QaFix): Promise<QaFixResult>
   stop(workspaceId: string): Promise<QaResult>
   /** W123: the tab pressed, remembered for the repo. */
-  choose(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  choose(workspaceId: string, key: string): Promise<QaTargetsResult>
   /** W122: «Elegir a mano»; refused with a sentence. */
-  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargets | { error: string }>
-  unmanual(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargetsResult>
+  unmanual(workspaceId: string, key: string): Promise<QaTargetsResult>
+  /** W1630: one more device for the chosen target, or one less. */
+  other(workspaceId: string, platform: QaPlatform, on: boolean): Promise<QaTargetsResult>
   /** W174: the work's MR among the person's own (Mías), by repo and branch. */
   mrFor(workspaceId: string): Promise<QaMr>
   /** W170: one general comment with the QA's result on that MR. */
@@ -1167,7 +1478,7 @@ export interface QaApi {
   publish(workspaceId: string, token?: string): Promise<QaPublishResult>
 }
 
-export type StageName = 'sin-libretto' | 'entrada' | 'spec' | 'plan' | 'construir' | 'terminado' | 'aterrizado'
+export type StageName = 'no-libretto' | 'intake' | 'spec' | 'plan' | 'build' | 'done' | 'landed'
 
 export interface Checklist {
   file: string
@@ -1387,6 +1698,20 @@ export interface LibrettoApi {
 
 export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' | 'settings' }
 
+/** W1645: the work's task, and its MR as the lists know it. */
+export interface OutPlaces {
+  task?: string
+  mr?: { url: string; ref: string }
+}
+
+/** A part of the page, in its own pixels. */
+export interface OutPart {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export type ToJiraResult = { key: string } | { error: string; detail?: string; fix?: NetFix }
 
 export interface FlowApi {
@@ -1447,14 +1772,16 @@ export type MenuAction =
   | { kind: 'select'; index: number }
   | { kind: 'tutorial' }
   | { kind: 'palette' }
+  | { kind: 'sidebar' }
   | { kind: 'focusMode' }
   | { kind: 'back' }
   | { kind: 'overview' }
   | { kind: 'bigCode' }
   | { kind: 'code' }
+  | { kind: 'find' }
 
 export type Theme = 'light' | 'dark' | 'auto'
-export type Palette = 'original' | 'grafito'
+export type { Palette }
 
 /** W1463: one tool the agent used. */
 export interface ChatStep {
@@ -1474,8 +1801,44 @@ export type ChatPage = { messages: ChatMessage[]; more: boolean; cursor: string 
 /** W1466: a whole last page in place of what there was, or messages to add, or to replace by id. */
 export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
 
+/** W1646: a message with the words looked for, and what is around them. */
+export interface ChatFound {
+  id: string
+  at: string
+  who: 'person' | 'agent'
+  before: string
+  match: string
+  after: string
+}
+/** `more`: there were others further back. */
+export type ChatFinds = { found: ChatFound[]; more: boolean } | { unreadable: string }
+/** W1649: a copy, as Claude Code deletes its conversations. */
+export interface KeptMessage {
+  id: string
+  at: string
+  who: 'person' | 'agent'
+  text: string
+}
+/** The latest message first; `full` at 200. */
+export type KeptAnswer = { kept: KeptMessage[] } | { refused: 'full' | 'disk' }
+
 /** W1506: a picture or a video as a `data:` address; `big` is over 25 MB. */
 export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
+
+/** W1606: a picture kept for an agent, or why it was not. */
+export type Given = { path: string } | { refused: 'gone' | 'kind' | 'big' | 'disk' }
+/** W1641: what a link of the conversation is, by its address and what Atril has already read. */
+export interface LinkCard {
+  url: string
+  kind: 'mr' | 'task' | 'figma'
+  ref: string
+  title?: string
+  /** In the person's language, or as Jira says it. */
+  state?: string
+  tone?: 'bad' | 'ok'
+  /** An MR of the lists: it opens in its screen. */
+  here?: true
+}
 
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
@@ -1486,6 +1849,27 @@ export interface ChatApi {
   shot(workspaceId: string, ref: string): Promise<string | null>
   /** W1506: a file a message names, from inside the work's folder. */
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
+  /** W1614: the files of the work, from its folder. */
+  names(workspaceId: string): Promise<string[]>
+  /** W1606: keeps a picture where the work's agent can open it. */
+  give(workspaceId: string, bytes: Uint8Array): Promise<Given>
+  /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */
+  pathOf(file: File): string
+  /** W1641: up to six, and nothing is asked of anybody. */
+  links(urls: string[]): Promise<LinkCard[]>
+  /** W1646: null when the same window has asked for others since. */
+  find(workspaceId: string, words: string): Promise<ChatFinds | null>
+  kept(workspaceId: string): Promise<KeptMessage[]>
+  /** W1649: keeps a message, or takes it away. */
+  keep(workspaceId: string, message: KeptMessage, on: boolean): Promise<KeptAnswer>
+  /** W1645: where a message of the work can be posted. */
+  places(workspaceId: string): Promise<OutPlaces>
+  /** W1643: opens the Mac's own menu under that part of the page; false when it did not. */
+  share(text: string, under: OutPart): Promise<boolean>
+  /** W1644: that part of the page as a picture in the clipboard; false when there is none. */
+  picture(part: OutPart): Promise<boolean>
+  /** F60: one new comment in the work's Jira task. */
+  toTask(workspaceId: string, words: string): Promise<ToJiraResult>
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void
@@ -1517,6 +1901,8 @@ export interface UiState {
   assumedOk?: Record<string, true>
   /** W1447: per work, the commit the person accepted on «Por revisar»; merges key by key. */
   reviewed?: Record<string, string>
+  /** M80: per MR, the files marked as seen and what each held; an MR's files replace each other, the last 200 MRs stay. */
+  seen?: Record<string, Record<string, string>>
   /** K16: the person ticked «No volver a preguntar» on the first skills write; only `true` is kept. */
   skillsWriteOk?: true
   /** W216: «Enviar los fallos a GitHub como PR» (crash R6); only `'on'` is kept, anything else reads as off. */
@@ -1536,7 +1922,7 @@ export interface UiApi {
 export interface MenuApi {
   /** Tells main which workspace the menu's split items act on, and how many exist. */
   setState(selected: string | null, count: number): void
-  /** Whether «Siguiente» (⌘↩) is enabled: Trabajo or Tareas shown and something waiting. */
+  /** Whether «Siguiente» (⌘↩) is enabled: Trabajo or Tasks shown and something waiting. */
   setNext(enabled: boolean): void
   /**
    * Whether the window is in focus mode, so main keeps needs-you notifications quiet while it is in front (W78),
@@ -1772,7 +2158,7 @@ export interface AtrilApi {
   libretto: LibrettoApi
   forge: ForgeApi
   mr: MrApi
-  avisos: AvisosApi
+  notices: NoticesApi
   notify: NotifyApi
   status: StatusApi
   nextup: NextUpApi
@@ -1792,6 +2178,7 @@ export interface AtrilApi {
   repos: ReposApi
   open: OpenApi
   automations: AutomationsApi
+  bots: BotsApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

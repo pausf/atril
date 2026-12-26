@@ -20,7 +20,7 @@ const entry = (branch: string, closedAt: number, more: Partial<HistoryEntry> = {
   branch,
   repoId: 'shop-web',
   mode: 'worktree',
-  stage: 'aterrizado',
+  stage: 'landed',
   closedAt,
   cost: null,
   ...more
@@ -46,9 +46,9 @@ describe('history', () => {
     const t0 = noon(0)
     const history: HistoryEntry[] = [
       entry('feat/short', t0, { createdAt: t0 - 30, cost: { tokens: 850, usd: 0.42, unpriced: [] } }),
-      entry('feat/minutes', t0, { createdAt: t0 - 45 * 60, stage: 'construir', cost: { tokens: 12_345, usd: 0.004, unpriced: [] } }),
+      entry('feat/minutes', t0, { createdAt: t0 - 45 * 60, stage: 'build', cost: { tokens: 12_345, usd: 0.004, unpriced: [] } }),
       entry('feat/hours', noon(1), { createdAt: noon(1) - (2 * 3600 + 5 * 60), cost: { tokens: 0, usd: null, unpriced: [] } }),
-      entry('feat/days', noon(3), { createdAt: noon(3) - (3 * 86400 + 4 * 3600), stage: 'sin-libretto', jiraKey: 'SHOP-9' }),
+      entry('feat/days', noon(3), { createdAt: noon(3) - (3 * 86400 + 4 * 3600), stage: 'no-libretto', jiraKey: 'SHOP-9' }),
       // Before W95 there was no createdAt: no «duró».
       entry('feat/old', noon(10), { stage: 'spec' }),
       ...Array.from({ length: 20 }, (_, i) => entry(`old/${i}`, noon(20 + i)))
@@ -91,10 +91,10 @@ describe('history', () => {
     const headline = (): string | undefined => document.querySelector('.hist-slowest')?.textContent ?? undefined
 
     const history: HistoryEntry[] = [
-      entry('feat/all', t0, { steps: { spec: 30, plan: 600, construir: 7200, cierre: 2 * 86400 } }),
-      entry('feat/some', t0, { steps: { construir: 5400, spec: 3600 } }),
-      entry('feat/plain', t0, { stage: 'sin-libretto' }),
-      entry('feat/close', t0, { steps: { cierre: 59 } })
+      entry('feat/all', t0, { steps: { spec: 30, plan: 600, build: 7200, wrapup: 2 * 86400 } }),
+      entry('feat/some', t0, { steps: { build: 5400, spec: 3600 } }),
+      entry('feat/plain', t0, { stage: 'no-libretto' }),
+      entry('feat/close', t0, { steps: { wrapup: 59 } })
     ]
     const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')], history })
     const user = userEvent.setup()
@@ -119,7 +119,7 @@ describe('history', () => {
     expect(rows()[0]?.closest('.hist-list')?.previousElementSibling?.className).toBe('hist-slowest')
 
     // A tie goes to the earlier step.
-    const tied = (b: string): HistoryEntry => entry(b, t0, { steps: { spec: 600, plan: 60, construir: 600 } })
+    const tied = (b: string): HistoryEntry => entry(b, t0, { steps: { spec: 600, plan: 60, build: 600 } })
     act(() => api.pushHistory([tied('t/1'), tied('t/2'), tied('t/3')]))
     expect(headline()).toBe('Donde más tiempo se va: Spec (mediana 10 min)')
 
@@ -138,7 +138,7 @@ describe('history', () => {
 
   it('merged works lead the Finished section and count with it', async () => {
     const t0 = noon(0)
-    const tied = (b: string): HistoryEntry => entry(b, t0, { steps: { spec: 600, plan: 60, construir: 600 } })
+    const tied = (b: string): HistoryEntry => entry(b, t0, { steps: { spec: 600, plan: 60, build: 600 } })
     mockApi({
       workspaces: [{ ...workspace('aaaaaaa1', 'PF-1'), merged: true as const }, { ...workspace('aaaaaaa2', 'PF-2'), merged: true as const }],
       history: [tied('feat/a'), tied('feat/b'), tied('feat/c')]

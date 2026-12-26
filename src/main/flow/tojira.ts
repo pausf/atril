@@ -37,13 +37,22 @@ export function contractDoc(change: string, docs: { name: string; text: string }
   }
 }
 
+/** One comment on that task: a new one, or `kept` written again. */
+export const sendComment = (creds: JiraCreds, key: string, body: object, { kept }: { kept?: string }, fetchImpl: typeof fetch = fetch): Promise<Response> =>
+  fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${kept ? `/${encodeURIComponent(kept)}` : ''}`, new URL(creds.site).origin), {
+    method: kept ? 'PUT' : 'POST',
+    headers: { Authorization: `Basic ${Buffer.from(`${creds.email}:${creds.token}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+    signal: AbortSignal.timeout(10_000)
+  })
+
 /** F56, F57: one comment per work and change, found again by the id the work's record keeps. */
 export function createToJira(o: {
   find: (id: string) => Promise<{ path: string; jiraKey?: string; jiraComments?: Record<string, string> } | undefined>
   creds: () => Promise<JiraCreds | null>
   fetchImpl?: typeof fetch
 }): { publish(id: string): Promise<ToJiraResult> } {
-  const { fetchImpl = fetch } = o
+  const { fetchImpl } = o
   const publish = async (id: string): Promise<ToJiraResult> => {
     const ws = await o.find(id)
     if (!ws?.jiraKey || !KEY_RE.test(ws.jiraKey)) return { error: t('This work has no Jira task.') }
@@ -56,17 +65,10 @@ export function createToJira(o: {
     const creds = await o.creds()
     if (!creds) return { error: t('Connect Jira in Settings.'), fix: 'settings' }
     try {
-      const send = (method: 'POST' | 'PUT', comment = ''): Promise<Response> =>
-        fetchImpl(new URL(`/rest/api/3/issue/${key}/comment${comment}`, new URL(creds.site).origin), {
-          method,
-          headers: { Authorization: `Basic ${Buffer.from(`${creds.email}:${creds.token}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ body }),
-          signal: AbortSignal.timeout(10_000)
-        })
       const kept = ws.jiraComments?.[docs.change]
-      let res = kept ? await send('PUT', `/${encodeURIComponent(kept)}`) : await send('POST')
+      let res = await sendComment(creds, key, body, kept ? { kept } : {}, fetchImpl)
       // Someone deleted it in Jira.
-      if (kept && res.status === 404) res = await send('POST')
+      if (kept && res.status === 404) res = await sendComment(creds, key, body, {}, fetchImpl)
       if (!res.ok) return netProblem('Jira', { status: res.status })
       const { id: comment } = (await res.json()) as { id?: unknown }
       if (typeof comment !== 'string') return { error: t('Jira did not return the comment.') }

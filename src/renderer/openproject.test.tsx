@@ -171,13 +171,16 @@ it('a clone goes on in the background', async () => {
   expect(await bar.findByText('Clonando web…')).toBeTruthy()
   const rail = within(screen.getByRole('navigation', { name: 'Pantallas' }))
   await user.click(rail.getByRole('button', { name: 'MR' }))
+  // With the sidebar hidden, one that ends does not bring it back; going to it does.
+  await user.click(bar.getByRole('button', { name: 'Barra lateral' }))
   const here = document.activeElement
   await act(async () => ends[1]!({ error: 'git no ha podido.', detail: 'fatal: no', command: 'git clone x' }))
   repos.push(repo('api'))
   vi.useFakeTimers({ shouldAdvanceTime: true })
   await act(async () => ends[0]!({ id: 'api' }))
   expect([document.activeElement, screen.queryByRole('dialog')]).toEqual([here, null])
-  expect(bar.getAllByRole('button').slice(0, 2).map((b) => b.textContent)).toEqual(['api está listo', 'No se ha podido clonar web'])
+  expect(document.querySelector('.col.left')).toBeNull()
+  expect(bar.getAllByRole('button').slice(1, 3).map((b) => b.textContent)).toEqual(['api está listo', 'No se ha podido clonar web'])
 
   // It goes to its group; it leaves by itself too.
   const clock = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { useFolded, useT } from '../ui'
 import { JiraSummary, type InboxState } from '../inbox/Inbox'
@@ -21,9 +22,11 @@ interface Props {
   onNewTask: (repoId?: string) => void
   onTalk: (repoId: string) => Promise<WorkRefusal | undefined>
   onOpenProject: () => void
+  /** BT11: under what scrolls, always in sight. */
+  bots?: ReactNode
 }
 
-export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemove, onForget, inbox, onOpenTasks, onNewTask, onTalk, onOpenProject }: Props) {
+export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemove, onForget, inbox, onOpenTasks, onNewTask, onTalk, onOpenProject, bots }: Props) {
   const t = useT()
   // W560, W561: a merged work is finished, so it leaves its project for «Finished» without being closed.
   const done = workspaces.filter((w) => w.merged)
@@ -45,6 +48,7 @@ export function Sidebar({ repos, workspaces, problem, selected, onSelect, onRemo
         <Projects repos={repos} workspaces={workspaces} damaged={problem !== null} onNewTask={onNewTask} onTalk={onTalk} {...list} />
         <History finished={done.length}>{done.length > 0 && <WorkspaceList workspaces={done} {...list} onAsked={() => finishedFolded && toggleFinished()} />}</History>
       </div>
+      {bots}
       <div className="side-foot">
         <button type="button" className="btn" onClick={onOpenProject}>
           <Icon name="folder" size={16} /> {t('Open project')}

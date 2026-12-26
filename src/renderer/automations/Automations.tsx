@@ -30,20 +30,21 @@ const tabOf = (id: string): Tab => (id === 'line' ? 'line' : 'runs')
 interface Props {
   repos: RepoView[]
   /** V26: the run a notice is about; a new object each time. */
-  shown: { id: string | null }
+  shown: { id: string } | undefined
   /** The works there are, to know whether a run's is still open. */
   works: ReadonlyMap<string, AgentState>
   onOpenWorkspace: (id: string) => void
   onTask: (repoId: string | undefined, text: string) => void
+  onBot: (id: string) => void
 }
 
-export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Props) {
+export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBot }: Props) {
   const t = useT()
   const locale = useLocale()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState<{ error: string; detail: string; retry?: () => void } | null>(null)
-  const [tab, setTab] = useState<Tab>(shown.id ? tabOf(shown.id) : 'list')
-  const [lit, setLit] = useState(shown.id)
+  const [tab, setTab] = useState<Tab>('list')
+  const [lit, setLit] = useState<string>()
   const [only, setOnly] = useState('')
   const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
   const row = useRef<HTMLLIElement>(null)
@@ -64,9 +65,9 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
     setLit(id)
   }
   useEffect(() => {
-    if (shown.id) show(shown.id)
+    if (shown) show(shown.id)
   }, [shown])
-  useEffect(() => row.current?.scrollIntoView?.({ block: 'center' }), [lit, tab, data !== null])
+  useEffect(() => void row.current?.scrollIntoView({ block: 'center' }), [lit, tab, !data])
 
   const ask = (call: Promise<AutomationResult>): void =>
     void call.then(
@@ -75,7 +76,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
     )
   const go = (to: Tab): void => {
     setTab(to)
-    document.getElementById(`auto-tab-${to}`)?.focus()
+    document.getElementById(`auto-tab-${to}`)!.focus()
   }
   const onTabKey = (e: KeyboardEvent): void => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
@@ -88,7 +89,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
   const on = items.filter((a) => a.on).length
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
-  const cost = (kind: Automation['kind']) => (kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
+  const cost = ({ kind, bot }: AutomationDraft) => (bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
 
   const limit = data && (
       <p className="auto-limit">
@@ -138,10 +139,11 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
                       <div className="auto-what">
                         <b title={a.name}>{a.name}</b>
                         <span className="auto-meta">
-                          {cost(a.kind)}
+                          {cost(a)}
                           <span>{whenText(t, locale, a.when)}</span>
                           <span>{a.repoId ?? t('All the projects')}</span>
                         </span>
+                        {(last?.state === 'skipped' || last?.state === 'failed') && <p className="auto-why">{last.lines[0]}</p>}
                       </div>
                       <div className="auto-acts">
                         {last ? (
@@ -173,7 +175,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
                     <button key={draft.name} type="button" onClick={() => setForm(draft)}>
                       <b>{draft.name}</b>
                       <span>{about}</span>
-                      {cost(draft.kind)}
+                      {cost(draft)}
                     </button>
                   ))}
                 </div>
@@ -225,6 +227,11 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask }: Pr
                     {r.state === 'found' && (
                       <button type="button" className="btn" onClick={() => onTask(r.repoId, [`${r.name}:`, ...r.lines.map((l) => `- ${l}`)].join('\n').slice(0, 2000))}>
                         {t('Create task')}
+                      </button>
+                    )}
+                    {r.botId && (
+                      <button type="button" className="btn" onClick={() => onBot(r.botId!)}>
+                        {t('See the bot')}
                       </button>
                     )}
                     {r.workspaceId && works.has(r.workspaceId) && (

@@ -75,7 +75,7 @@ describe('contract to Jira', () => {
   it('the contract reads as a Jira document', () => {
     const docs = [
       { name: 'proposal.md', text: PROPOSAL },
-      { name: 'spec-avisos.md', text: SPEC }
+      { name: 'spec-notices.md', text: SPEC }
     ]
     const text = (s: string, strong = false) => ({ type: 'text', text: s, ...(strong && { marks: [{ type: 'strong' }] }) })
     const head = (level: number, s: string) => ({ type: 'heading', attrs: { level }, content: [text(s)] })

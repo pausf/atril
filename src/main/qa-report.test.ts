@@ -109,7 +109,25 @@ describe('the report', () => {
       { id: 'W3', status: 'untested', note: 'n/a', steps: [] }
     ])
 
-    // The last entry per id wins.
+    // What is not a step is none, what is not a note is empty, and a time is one that can be.
+    write(`{"criteria":[{"id":"W1","status":"fail","note":7,"steps":[null,"x",{"text":7},{"text":"a","ms":0},{"text":"b","ms":-1},{"text":"c","ms":1e999},{"text":"d","ms":"5"}]},{"id":7,"status":"pass"},{"id":"W2","status":"pass","steps":"x"}]}`)
+    expect(await entries()).toStrictEqual([
+      { id: 'W1', status: 'fail', note: '', steps: [{ text: 'a', ms: 0 }, { text: 'b' }, { text: 'c' }, { text: 'd' }] },
+      { id: 'W2', status: 'pass', note: '', steps: [] }
+    ])
+
+    // Up to a megabyte.
+    const body = JSON.stringify({ criteria: [{ id: 'W1', status: 'pass' }] })
+    write(body.padEnd(1024 * 1024))
+    expect(await entries()).toHaveLength(1)
+    write(body.padEnd(1024 * 1024 + 1))
+    expect(await qaReport('qrep0001', none)).toMatchObject({ entries: [], at: 0 })
+    write('{ not json')
+    expect((await qaReport('qrep0001', none))!.at).toBe(0)
+
+    // The last entry per id wins, in its place.
+    write({ criteria: [{ id: 'W1', status: 'fail' }, { id: 'W2', status: 'pass' }, { id: 'W1', status: 'pass' }] })
+    expect((await entries())!.map((e) => [e.id, e.status])).toEqual([['W2', 'pass'], ['W1', 'pass']])
     write({ criteria: [{ id: 'W1', status: 'fail', note: 'first' }, { id: 'W1', status: 'pass', note: 'second' }] })
     expect(await entries()).toEqual([{ id: 'W1', status: 'pass', note: 'second', steps: [] }])
 
@@ -149,7 +167,7 @@ describe('the report', () => {
     expect(entry!.steps.map((s) => s.view ?? null)).toEqual(['login', 'cart-2', null, null, null, null, 'x'.repeat(40), null, null])
     expect(entry!.steps[2]).toEqual({ text: 's2' })
 
-    const prompt = await qaPrompt({ key: 'web', platform: 'chrome', dir: '', command: 'pnpm dev' } as QaTarget, null, path, 'feat/x', 'abc', '/shots', 'qrep0001')
+    const prompt = await qaPrompt({ key: 'web', platform: 'chrome', dir: '', command: 'pnpm dev' } as QaTarget, [{ platform: 'chrome' }], path, 'feat/x', 'abc', '/shots', 'qrep0001', undefined, false)
     expect(prompt).toContain('"view"')
     expect(prompt).toContain('«view»')
   })

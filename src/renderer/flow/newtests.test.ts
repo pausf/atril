@@ -47,7 +47,7 @@ afterEach(() => {
 describe('new tests', () => {
   it('new tests show a dot per verdict', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    const { api } = await boot(stage('construir'), FILES)
+    const { api } = await boot(stage('build'), FILES)
     const section = await screen.findByRole('region', { name: 'Pruebas nuevas' })
     // After the boxes.
     const boxes = screen.getByRole('list', { name: /casillas/i })
@@ -84,16 +84,16 @@ describe('new tests', () => {
     expect(rule('.rg.red')).toMatch(/background:\s*var\(--bad\)/)
     expect(rule('.rg.both')).toMatch(/var\(--bad\) 50%, var\(--ok\) 50%/)
     expect((css.match(/\n\s+--ok:/g) ?? []).length).toBe((css.match(/\n\s+--bad:/g) ?? []).length)
-    expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(4)
+    expect((css.match(/\n\s+--bad:/g) ?? []).length).toBe(14)
   })
 
   it('there is no section without files, outside the flow or before construir', async () => {
-    await boot(stage('construir'), { files: [] })
+    await boot(stage('build'), { files: [] })
     await screen.findByRole('list', { name: /casillas/i })
     expect(screen.queryByRole('region', { name: 'Pruebas nuevas' })).toBeNull()
     cleanup()
 
-    await boot(stage('construir'), null)
+    await boot(stage('build'), null)
     await screen.findByRole('list', { name: /casillas/i })
     expect(screen.queryByRole('region', { name: 'Pruebas nuevas' })).toBeNull()
     cleanup()
@@ -105,16 +105,16 @@ describe('new tests', () => {
     cleanup()
 
     // Terminado with no checklist still shows it.
-    await boot(stage('terminado', false), FILES, { boxes: [], total: 0 })
+    await boot(stage('done', false), FILES, { boxes: [], total: 0 })
     expect(await screen.findByRole('region', { name: 'Pruebas nuevas' })).toBeTruthy()
     cleanup()
 
-    await boot(stage('aterrizado', false), FILES, { boxes: [], total: 0 })
+    await boot(stage('landed', false), FILES, { boxes: [], total: 0 })
     expect(await screen.findByRole('region', { name: 'Pruebas nuevas' })).toBeTruthy()
   })
 
   it('a failed listing shows a problem that retries', async () => {
-    const { api, user } = await boot(stage('construir'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'fatal: bad revision' })
+    const { api, user } = await boot(stage('build'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'fatal: bad revision' })
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('No he podido leer las pruebas nuevas de este trabajo.')
     expect(alert.textContent).toContain('Sus puntos rojo y verde no se ven hasta que se lean.')
@@ -139,7 +139,7 @@ describe('new tests', () => {
   })
 
   it('an error then a null answer leaves nothing, and a rejected ask is a problem', async () => {
-    const { api, user } = await boot(stage('construir'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'x' })
+    const { api, user } = await boot(stage('build'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'x' })
     const ask = api.flowApi.tests as unknown as ReturnType<typeof vi.fn>
     await screen.findByRole('alert')
     ask.mockResolvedValueOnce(null)
@@ -158,7 +158,7 @@ describe('new tests', () => {
   })
 
   it('volver a intentar asks at once even while a poll ask is pending', async () => {
-    const { api, user } = await boot(stage('construir'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'x' })
+    const { api, user } = await boot(stage('build'), { error: 'No he podido leer las pruebas nuevas de este trabajo.', detail: 'x' })
     const ask = api.flowApi.tests as unknown as ReturnType<typeof vi.fn>
     const alert = await screen.findByRole('alert')
     // The next ask hangs (a poll's), then the press asks again and its answer shows.

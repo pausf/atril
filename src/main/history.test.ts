@@ -73,7 +73,7 @@ describe('history', () => {
     const after = Math.floor(Date.now() / 1000)
     const [line, ...rest] = lines()
     expect(rest).toEqual([])
-    expect(line).toMatchObject({ branch: 'feat/done', repoId: 'demo', jiraKey: 'SHOP-7', mode: 'worktree', change: 'add-thing', stage: 'construir', createdAt: rec?.createdAt })
+    expect(line).toMatchObject({ branch: 'feat/done', repoId: 'demo', jiraKey: 'SHOP-7', mode: 'worktree', change: 'add-thing', stage: 'build', createdAt: rec?.createdAt })
     expect(line?.['closedAt']).toBeGreaterThanOrEqual(rec?.createdAt ?? 0)
     expect(line?.['closedAt']).toBeLessThanOrEqual(after)
     expect(line?.['cost']).toMatchObject({ tokens: 1500 })
@@ -81,7 +81,7 @@ describe('history', () => {
     expect(readFileSync(join(home, 'history.jsonl'), 'utf8')).not.toContain(ws.path)
 
     // An old record without createdAt, and the 200 cap: the oldest line goes, trimmed after appending.
-    const seed = Array.from({ length: 199 }, (_, i) => JSON.stringify({ branch: `old/${i}`, repoId: 'demo', mode: 'worktree', stage: 'aterrizado', closedAt: i, cost: null }))
+    const seed = Array.from({ length: 199 }, (_, i) => JSON.stringify({ branch: `old/${i}`, repoId: 'demo', mode: 'worktree', stage: 'landed', closedAt: i, cost: null }))
     writeFileSync(join(home, 'history.jsonl'), [JSON.stringify(line), ...seed].join('\n') + '\n')
     const old = await open('feat/old')
     await writeRecords((await readRecords()).map((r) => (r.id === old.id ? { ...r, createdAt: undefined } : r)))
@@ -89,7 +89,7 @@ describe('history', () => {
     let all = lines()
     expect(all).toHaveLength(200)
     expect(all[0]).toMatchObject({ branch: 'old/0' })
-    expect(all[199]).toMatchObject({ branch: 'feat/old', stage: 'sin-libretto', cost: null })
+    expect(all[199]).toMatchObject({ branch: 'feat/old', stage: 'no-libretto', cost: null })
     expect(all[199]).not.toHaveProperty('createdAt')
 
     // One write at a time: two removals at once both keep their line.
@@ -173,16 +173,16 @@ describe('history', () => {
     const entry = await historyEntry(record(path, base), run)
     const after = Math.floor(Date.now() / 1000)
     expect(entry.change).toBe('add-thing')
-    expect(entry.steps).toMatchObject({ spec: 400, plan: 600, construir: 2000 })
-    expect(entry.steps?.cierre).toBeGreaterThanOrEqual(before - (T + 3000))
-    expect(entry.steps?.cierre).toBeLessThanOrEqual(after - (T + 3000))
+    expect(entry.steps).toMatchObject({ spec: 400, plan: 600, build: 2000 })
+    expect(entry.steps?.wrapup).toBeGreaterThanOrEqual(before - (T + 3000))
+    expect(entry.steps?.wrapup).toBeLessThanOrEqual(after - (T + 3000))
 
     // Closing is the moment given; a box re-opened and closed again moves the last mark.
     writeProposal(path, 'add-thing', CRIT + boxes(true, false))
     commitAt(path, T + 3600, 'reopen')
     writeProposal(path, 'add-thing', CRIT + boxes(true, true))
     commitAt(path, T + 3700, 'close again')
-    expect(await stepTimes(record(path, base), 'add-thing', T + 5000, run)).toEqual({ spec: 400, plan: 600, construir: 2700, cierre: 1300 })
+    expect(await stepTimes(record(path, base), 'add-thing', T + 5000, run)).toEqual({ spec: 400, plan: 600, build: 2700, wrapup: 1300 })
 
     // A work without a Libretto change has no steps.
     const plain = repo()
@@ -194,13 +194,13 @@ describe('history', () => {
     const a = repo()
     writeProposal(a.path, 'c', CRIT)
     commitAt(a.path, T + 400, 'spec')
-    expect(await stepTimes(record(a.path, a.base, { createdAt: undefined }), 'c', T + 1000, run)).toEqual({ cierre: 600 })
+    expect(await stepTimes(record(a.path, a.base, { createdAt: undefined }), 'c', T + 1000, run)).toEqual({ wrapup: 600 })
 
     // Spec and checklist in one commit: a plan of 0 is kept; no box closed, no «construir».
     const b = repo()
     writeProposal(b.path, 'c', CRIT + boxes(false))
     commitAt(b.path, T + 400, 'all at once')
-    expect(await stepTimes(record(b.path, b.base), 'c', T + 1000, run)).toEqual({ spec: 400, plan: 0, cierre: 600 })
+    expect(await stepTimes(record(b.path, b.base), 'c', T + 1000, run)).toEqual({ spec: 400, plan: 0, wrapup: 600 })
 
     // A commit dated before the work was opened (a rebase): that step is left out, never negative.
     const c = repo()
@@ -208,7 +208,7 @@ describe('history', () => {
     commitAt(c.path, T - 50, 'spec')
     writeProposal(c.path, 'c', CRIT + boxes(true))
     commitAt(c.path, T + 100, 'built')
-    expect(await stepTimes(record(c.path, c.base), 'c', T + 1000, run)).toEqual({ plan: 150, construir: 0, cierre: 900 })
+    expect(await stepTimes(record(c.path, c.base), 'c', T + 1000, run)).toEqual({ plan: 150, build: 0, wrapup: 900 })
 
     // A landed change (the document removed) skips that commit; commits before the base never count.
     const d = repo()
@@ -219,7 +219,7 @@ describe('history', () => {
     commitAt(d.path, T + 300, 'built')
     rmSync(join(d.path, '.agents'), { recursive: true })
     commitAt(d.path, T + 800, 'land')
-    expect(await stepTimes(record(d.path, base), 'c', T + 1000, run)).toEqual({ spec: 300, plan: 0, construir: 0, cierre: 700 })
+    expect(await stepTimes(record(d.path, base), 'c', T + 1000, run)).toEqual({ spec: 300, plan: 0, build: 0, wrapup: 700 })
 
     // No commit to the document at all: no steps, and the line has none.
     const e = repo()

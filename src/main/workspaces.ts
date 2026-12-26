@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, lstat, mkdir, realpath, rename, rm as unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import type { Agent, Aviso, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
+import type { Agent, Notice, Carried, CarryFail, Effort, FlowBoxes, Model, RemoveResult, WorkRefusal, WorkspaceRecord, WorkspaceResult, WorkspaceView } from '../preload/api'
 import { boxDiff, boxRanges } from './flow/boxes'
 import { quietly } from './flow/quiet'
 import { agentArgv, hasLessons, EFFORTS } from './agent'
@@ -13,7 +13,8 @@ import { newest } from './transcript'
 import { trustFolder } from './trust'
 import { hasPane, hasSession, killSession, newSession, paneDead, sessionListed, sessionName } from './tmux'
 import { checkpoints } from '../../resources/checkpoint.mjs'
-import { atrilHome } from './paths'
+import { atrilHome, givenDir } from './paths'
+import { beforeDir, forgetQa } from './qa-profile'
 import { appendHistory, historyEntry } from './history'
 import { t } from './lang'
 import { inTerminal } from './doctor'
@@ -143,7 +144,7 @@ async function setMerged(ids: Set<string>): Promise<void> {
 }
 
 /** W306: the work each added `merged` notice belongs to, by W187's match. */
-export async function markMergedFrom(added: Aviso[], closable: (a: Aviso) => Promise<string | undefined>): Promise<void> {
+export async function markMergedFrom(added: Notice[], closable: (a: Notice) => Promise<string | undefined>): Promise<void> {
   const ids = new Set<string>()
   for (const a of added) {
     if (a.kind !== 'merged') continue
@@ -202,9 +203,9 @@ const startIdle = async (id: string): Promise<void> => {
   await writeFile(join(home(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'idle', at: Math.floor(Date.now() / 1000) }) + '\n')
 }
 
-/** W60, W65 and W92: what the hook keeps by session name dies with the workspace. */
+/** W60, W65, W92, W1606 and W1637: what is kept for a workspace dies with it. */
 const dropFiles = (id: string): Promise<unknown> =>
-  Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id))].map((f) => unlink(f, { force: true })))
+  Promise.all([forgetQa(id), ...[autoMarker(id), beforeDir(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id)), join(givenDir(), id)].map((f) => unlink(f, { force: true, recursive: true }))])
 
 const inside = (root: string, p: string): boolean => p === root || p.startsWith(root + sep)
 

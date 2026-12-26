@@ -3,6 +3,7 @@ import { constants } from 'node:fs'
 import { open, realpath } from 'node:fs/promises'
 import { isAbsolute, join, sep } from 'node:path'
 import type { WorkMedia } from '../preload/api'
+import { givenDir } from './paths'
 import { LONGEST, newest, obj, picturesOf } from './transcript'
 import { flowWorkspace } from './workspaces'
 
@@ -90,6 +91,8 @@ export function serveMedia(ipc: Pick<IpcMain, 'handle'>): void {
   ipc.handle('atril:chat:shot', (_e, id: unknown, ref: unknown) => shot(String(id), String(ref)))
   ipc.handle('atril:chat:media', async (_e, id: unknown, name: unknown) => {
     const work = typeof name === 'string' ? await flowWorkspace(String(id)) : undefined
-    return work ? workMedia(work.path, name as string) : null
+    if (!work) return null
+    // W1610: besides what is in the work, the pictures given for it.
+    return (await workMedia(work.path, name as string)) ?? workMedia(join(givenDir(), String(id)), name as string)
   })
 }
