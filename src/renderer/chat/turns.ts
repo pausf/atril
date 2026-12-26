@@ -20,8 +20,8 @@ export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: bool
   const cards: Turns['cards'] = new Map()
   let last: Turns['last'] = { ms: NaN, files: 0, steps: 0 }
   for (let from = 0; from < messages.length; ) {
-    const next = messages.findIndex((m, i) => i > from && asks(m))
-    const end = next < 0 ? messages.length : next
+    const next = messages.slice(from + 1).findIndex(asks)
+    const end = next < 0 ? messages.length : from + 1 + next
     const turn = messages.slice(from, end)
     const steps = turn.flatMap((m) => (m.kind === 'did' ? m.steps : []))
     const touched = [...new Set(steps.flatMap((s) => (EDITS.test(s.name) && !s.failed ? (changed(files, s.arg, folder) ?? []) : [])))]
