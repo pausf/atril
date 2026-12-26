@@ -17,7 +17,7 @@ it('the threads that wait are counted once per change', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const reply = vi.fn(async (): Promise<{ comment: never } | { error: string }> => ({ error: 'no' }))
   const resolve = vi.fn(async () => ({ resolved: true }))
-  const { fill } = serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, { read, reply, resolve, suggest: vi.fn(), fixThread: vi.fn() })
+  const { fill } = serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, { read, reply, resolve, suggest: vi.fn(), fixThread: vi.fn(), commentLine: vi.fn(), fixLines: vi.fn() })
   const waiting = async (mine: MrItem[], review: MrItem[] = []) => {
     const r = await fill(lists(mine, review))
     return [...r.mine, ...r.review].map((m) => m.waiting)
