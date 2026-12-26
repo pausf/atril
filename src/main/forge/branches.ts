@@ -24,7 +24,6 @@ interface Base {
 /** `host/group/name` of any way git writes an address, without who signs in. */
 const placeOf = (url: string): string =>
   url
-    .trim()
     .replace(/^[a-z+]+:\/\//i, '')
     .replace(/^[^@/]*@/, '')
     .replace(/^([^:/]+)(?::\d+\/|:)/, '$1/')
@@ -34,7 +33,7 @@ const placeOf = (url: string): string =>
 /** The other door that each forge has for ssh. */
 const DOORS: Record<string, string> = { 'ssh.github.com': 'github.com', 'altssh.gitlab.com': 'gitlab.com' }
 
-const short = (ref: string): string => ref.replace(/^origin\//, '')
+const short = (ref: string): string => ref.slice(ref.indexOf('/') + 1)
 
 /** M83–M87: where the branch of each open work stands against origin's default one. */
 export function createBranches(run: Runner = defaultRun) {
@@ -44,10 +43,10 @@ export function createBranches(run: Runner = defaultRun) {
   /** `host/group/name` with the name as it is written. An address over ssh may say an alias of the person's: ssh says which host it is, without calling it. */
   async function hosted(url: string): Promise<string> {
     const place = placeOf(url)
-    const [, host, rest] = /^([\w.-]+)(\/.*)$/.exec(place) ?? []
+    const [, host, rest] = /^([\w.-]+)(\/.*)/.exec(place) ?? []
     if (!host || /^https?:/i.test(url)) return place.replace(/^[^/]*/, (h) => h.toLowerCase())
     const r = await run('ssh', ['-G', '--', host], { timeoutMs: READ_MS })
-    const real = ((r.code === 0 && /^hostname (\S+)$/m.exec(r.stdout)?.[1]) || host).toLowerCase()
+    const real = ((r.code === 0 && /^hostname (\S+)/m.exec(r.stdout)?.[1]) || host).toLowerCase()
     return `${DOORS[real] ?? real}${rest!}`
   }
 
@@ -83,7 +82,7 @@ export function createBranches(run: Runner = defaultRun) {
       atRest(ws, run, true)
     ])
     if (counts.code !== 0 || log.code !== 0 || status.code !== 0) return { ...own, why: 'unread' }
-    const [behind = 0, ahead = 0] = counts.stdout.split(/\s+/).map(Number)
+    const [behind = 0, ahead = 0] = counts.stdout.split('\t').map(Number)
     return {
       ...own,
       base: short(ref),
@@ -148,7 +147,8 @@ export function createBranches(run: Runner = defaultRun) {
     if (await half()) return { error: t('There is an unfinished merge in that folder.'), fix: 'terminal' }
     const merged = await at(['merge', '--no-edit', ref], MERGE_MS)
     if (merged.code !== 0) {
-      if (await half()) await at(['merge', '--abort'])
+      // With nothing halfway it does nothing.
+      await at(['merge', '--abort'])
       const status = await at(['status', '--porcelain'])
       const detail = (merged.stderr || merged.stdout).trim()
       if ((await half()) || status.code !== 0 || status.stdout) return { error: t('The merge was left halfway in that folder.'), detail, fix: 'terminal' }

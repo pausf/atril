@@ -7,11 +7,12 @@ import { cleanTmp, git, killTmux, makeRegisteredRepo, tmp, tmuxSock } from '../t
 import { writeRecords } from '../workspaces'
 import { createBranches } from './branches'
 
-const agent = vi.hoisted(() => ({ state: 'done' as string, rest: true, held: false, said: [] as string[][], answer: 'sent' }))
+const agent = vi.hoisted(() => ({ state: 'done' as string, rest: true, moving: false, held: false, said: [] as string[][], answer: 'sent' }))
 vi.mock('../status', () => ({
   agentState: async () => agent.state as AgentState,
-  atRest: async () => agent.rest,
+  atRest: async (_ws: unknown, _run: unknown, sure?: boolean) => agent.rest && sure === true,
   whileAtRest: async (_ws: unknown, _run: unknown, act: () => Promise<unknown>) => {
+    if (agent.moving) return 'moving'
     if (!agent.rest) return 'busy'
     agent.held = true
     return act().finally(() => (agent.held = false))
@@ -24,7 +25,7 @@ let home: string
 let repo: string
 let bare: string
 beforeEach(() => {
-  Object.assign(agent, { state: 'done', rest: true, held: false, said: [], answer: 'sent' })
+  Object.assign(agent, { state: 'done', rest: true, moving: false, held: false, said: [], answer: 'sent' })
   sock = tmuxSock()
   home = tmp()
   process.env['ATRIL_TMUX_SOCKET'] = sock
@@ -67,9 +68,9 @@ async function work(id: string, over: Partial<WorkspaceRecord> = {}): Promise<st
   await writeRecords(records)
   return path
 }
-const spied = (): { run: Runner; calls: Array<{ args: string[]; env: NodeJS.ProcessEnv | undefined }> } => {
-  const calls: Array<{ args: string[]; env: NodeJS.ProcessEnv | undefined }> = []
-  return { calls, run: (cmd, args, o) => (cmd === 'git' && calls.push({ args, env: o?.env }), run(cmd, args, o)) }
+const spied = (): { run: Runner; calls: Array<{ args: string[]; env: NodeJS.ProcessEnv | undefined; ms: number | undefined }> } => {
+  const calls: Array<{ args: string[]; env: NodeJS.ProcessEnv | undefined; ms: number | undefined }> = []
+  return { calls, run: (cmd, args, o) => (cmd === 'git' && calls.push({ args, env: o?.env, ms: o?.timeoutMs }), run(cmd, args, o)) }
 }
 const cards = async (b = createBranches()): Promise<BranchCard[]> => (await b.branches()).flatMap((p) => p.cards)
 
@@ -102,14 +103,16 @@ it('where each branch stands', async () => {
   expect(f.calls.some((c) => c.args.includes('fetch'))).toBe(false)
   // Where origin is, however it is written and without who signs in.
   // An alias of the person's ssh is the host it stands for.
-  const places = ['https://u:clave@Git.acme.dev/Shop/web.git', 'git@git.acme.dev:shop/web.git', 'ssh://git@git.acme.dev:2222/shop/web/', 'git@Shop-Work:shop/web.git', 'ssh://git@Shop-Work/shop/web']
+  const places = ['https://git.acme.dev/shop/web.git', 'http://git.acme.dev/shop/web', 'https://u:clave@Git.acme.dev/Shop/web.git', 'git@git.acme.dev:shop/web.git', 'ssh://git@git.acme.dev:2222/shop/web/', 'git@Shop-Work:shop/web.git', 'ssh://git@Shop-Work/shop/web']
   const asked: string[][] = []
-  const ssh = (args: string[]) => (asked.push(args), args.at(-1) === 'Shop-Work' ? { code: 0, stdout: 'user git\nhostname git.acme.dev\nport 22\n', stderr: '' } : { code: 255, stdout: 'hostname x', stderr: '' })
-  const put: Runner = async (cmd, args, o) => (cmd === 'ssh' ? ssh(args) : args.includes('get-url') ? { code: 0, stdout: `${places[0]}\n`, stderr: '' } : args.includes('fetch') ? { code: 0, stdout: '', stderr: '' } : run(cmd, args, o))
+  const waits = new Set<unknown>()
+  const ssh = (args: string[]) => (asked.push(args), args.at(-1) === 'Shop-Work' ? { code: 0, stdout: 'user git\ncanonicalizehostname false\nhostname git.acme.dev\nport 22\n', stderr: '' } : args.at(-1) === 'mudo' ? { code: 0, stdout: '', stderr: '' } : { code: 255, stdout: 'hostname x', stderr: '' })
+  const put: Runner = async (cmd, args, o) => (cmd === 'ssh' ? (waits.add(o?.timeoutMs), ssh(args)) : args.includes('get-url') ? { code: 0, stdout: `${places[0]}\n`, stderr: '' } : args.includes('fetch') ? { code: 0, stdout: '', stderr: '' } : run(cmd, args, o))
   for (; places[0]; places.shift()) expect((await createBranches(put).branches())[0]!.origin).toBe('git.acme.dev/shop/web')
   expect(asked.map((a) => a.join(' '))).toEqual(['-G -- git.acme.dev', '-G -- git.acme.dev', '-G -- Shop-Work', '-G -- Shop-Work'])
+  expect([...waits]).toEqual([10_000])
   // The forges' other door for ssh, and a folder, which has no host.
-  for (const [url, place] of [['ssh://git@ssh.github.com:443/acme/web.git', 'github.com/acme/web'], ['ssh://git@altssh.gitlab.com:443/acme/web.git', 'gitlab.com/acme/web'], ['/srv/git/web.git', '/srv/git/web']]) {
+  for (const [url, place] of [['ssh://git@ssh.github.com:443/acme/web.git', 'github.com/acme/web'], ['ssh://git@altssh.gitlab.com:443/acme/web.git', 'gitlab.com/acme/web'], ['git@mudo:shop/web.git', 'mudo/shop/web'], ['ssh://git@Shop-Work/https:/web', 'git.acme.dev/https:/web'], ['/srv/git/web.git', '/srv/git/web'], ['/srv/a@b/git://web//', '/srv/a@b/git://web']]) {
     places[0] = url!
     expect((await createBranches(put).branches())[0]!.origin).toBe(place)
   }
@@ -121,7 +124,13 @@ it('where each branch stands', async () => {
   writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'other', path: root }, { id: 'demo', path: repo }] }))
   records.push({ ...records[0]!, id: 'z', repoId: 'other', branch: 'feat/z', path: root })
   await writeRecords(records)
-  expect((await createBranches().branches()).map((p) => p.id)).toEqual(['other', 'demo'])
+  // One of a project that is no longer registered, and one whose own folder is gone, are read from the work's.
+  records.push({ ...records[0]!, id: 'q', repoId: 'nobody' }, { ...records[0]!, id: 'v', repoId: 'moved' })
+  await writeRecords(records)
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'other', path: root }, { id: 'demo', path: repo }, { id: 'moved', path: join(home, 'nada') }] }))
+  const every = await createBranches().branches()
+  expect(every.map((p) => [p.id, p.cards.map((c) => c.id)])).toEqual([['other', ['z']], ['demo', ['a', 'b']], ['moved', ['v']], ['nobody', ['q']]])
+  expect(every.map((p) => p.cards[0]!.why)).toEqual(['origin', undefined, undefined, undefined])
 })
 
 it('what each branch is waiting for', async () => {
@@ -140,6 +149,7 @@ it('what each branch is waiting for', async () => {
   const old: Runner = async (cmd, args, o) => (args.includes('merge-tree') ? { code: 129, stdout: '', stderr: 'usage' } : run(cmd, args, o))
   expect((await cards(createBranches(old)))[0]).toMatchObject({ clash: null })
   expect(await createBranches(old).updateBranch('a')).toMatchObject({ error: 'No sé si choca con main: este git no sabe decirlo.' })
+  expect(await createBranches(old).solveBranch('a')).toMatchObject({ error: 'Ya no choca: actualiza.' })
 })
 
 it('a branch that cannot be compared', async () => {
@@ -174,6 +184,7 @@ it('a branch that cannot be compared', async () => {
   expect([p!.stale, p!.cards.map((c) => c.why)]).toEqual([true, ['main', 'main']])
   git(repo, 'remote', 'remove', 'origin')
   ;[p] = await createBranches().branches()
+  expect('origin' in p!).toBe(false)
   expect([p!.stale, p!.origin, p!.cards.map((c) => c.why)]).toEqual([false, undefined, ['origin', 'origin']])
   expect(await createBranches().updateBranch('a')).toMatchObject({ error: 'Ese trabajo ya no está: actualiza.' })
 })
@@ -199,7 +210,9 @@ it('main is brought in once and only when it can', async () => {
   rmSync(join(a, 'suelto.txt'))
   agent.rest = false
   expect(await no()).toBe('El agente está con algo: espera a que acabe.')
-  agent.rest = true
+  Object.assign(agent, { rest: true, moving: true })
+  expect(await no()).toBe('El agente está con algo: espera a que acabe.')
+  agent.moving = false
   // Somebody left a merge of their own to finish: it is not ours to undo.
   git(repo, 'branch', 'side', 'main')
   const side = tmp()
@@ -215,12 +228,25 @@ it('main is brought in once and only when it can', async () => {
   const hook = join(repo, '.git/hooks/pre-merge-commit')
   writeFileSync(hook, '#!/bin/sh\necho no quiero >&2\nexit 1\n')
   chmodSync(hook, 0o755)
-  expect(await createBranches().updateBranch('a')).toMatchObject({ error: 'No he podido traer main: la carpeta está como estaba.', detail: expect.stringContaining('no quiero') })
+  const failed = await createBranches().updateBranch('a')
+  expect(failed).toMatchObject({ error: 'No he podido traer main: la carpeta está como estaba.', detail: expect.stringMatching(/^no quiero[^]*\S$/) })
   expect([tip(), git(a, 'status', '--porcelain')]).toEqual([before, ''])
   // And when it cannot be undone, it says so.
   const stuck: Runner = async (cmd, args, o) => (args.includes('--abort') ? { code: 1, stdout: '', stderr: '' } : run(cmd, args, o))
   expect(await createBranches(stuck).updateBranch('a')).toMatchObject({ error: 'La mezcla se ha quedado a medias en esa carpeta.', fix: 'terminal' })
   git(a, 'merge', '--abort')
+  // Each of the three signs is enough by itself.
+  const after = (status: { code: number; stdout: string }, abort: boolean): Runner => {
+    let undone = false
+    return async (cmd, args, o) => {
+      if (args.includes('--abort')) return (undone = true), abort ? run(cmd, args, o) : { code: 1, stdout: '', stderr: '' }
+      return undone && args.includes('status') ? { ...status, stderr: '' } : run(cmd, args, o)
+    }
+  }
+  for (const [status, abort] of [[{ code: 0, stdout: '' }, false], [{ code: 128, stdout: '' }, true], [{ code: 0, stdout: ' M x\n' }, true]] as const) {
+    expect(await createBranches(after(status, abort)).updateBranch('a')).toMatchObject({ error: 'La mezcla se ha quedado a medias en esa carpeta.' })
+    if (!abort) git(a, 'merge', '--abort')
+  }
   rmSync(hook)
 
   // Once, without a fetch, and the card as it is now.
@@ -232,6 +258,7 @@ it('main is brought in once and only when it can', async () => {
   expect(two).toBe(one)
   expect(one).toMatchObject({ card: { id: 'a', behind: 0, ahead: 2, clash: [] } })
   expect(held).toEqual([true])
+  expect([s.calls.find((c) => c.args.includes('merge'))!.ms, s.calls.find((c) => c.args.includes('MERGE_HEAD'))!.ms]).toEqual([60_000, 10_000])
   expect(s.calls.some((c) => c.args.includes('fetch') || c.args.includes('push'))).toBe(false)
   expect(readFileSync(join(a, 'main.txt'), 'utf8')).toBe('m')
   expect(git(a, 'log', '-1', '--format=%s').trim()).toMatch(/^Merge remote-tracking branch 'origin\/main'/)

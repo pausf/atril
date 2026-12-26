@@ -180,7 +180,7 @@ function Card({ c, b, mr, listed, whole, onMr, onNew }: { c: BranchCard; b: Bran
             {t('See its MR')}
           </button>
         )}
-        <button type="button" className="btn" onClick={() => openWorkspace?.(c.id)}>
+        <button type="button" className="btn" onClick={() => openWorkspace!(c.id)}>
           {t('Go to the work')}
         </button>
       </div>
