@@ -9,7 +9,9 @@ import { mockApi, mockSystemTheme } from '../mockApi'
 import { toneOf } from './Comment'
 
 const GH = 'https://github.com/acme/web/pull/1'
-const at = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString()
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
+const at = (h: number): string => new Date(NOW - h * 3_600_000).toISOString()
 const MR: MrItem = { forge: 'github', url: GH, title: 'Envío con IVA', project: 'acme/web', author: 'ana', updatedAt: at(1), target: 'main', branch: 'feat/iva' }
 const c = (id: string, author: string, h: number, body = `texto ${id}`) => ({ id, author, at: at(h), body })
 const th = (id: string, h: number, o: Partial<MrThread> = {}): MrThread => ({ id, forge: 'github', file: 'src/envio.ts', line: 42, comments: [c(`c${id}`, 'eva', h, `hilo ${id}`)], yourTurn: false, ...o })
