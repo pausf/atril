@@ -3,6 +3,7 @@ import type { ForgeId, MrActResult, MrChangeRef, MrDraft, MrItem, MrListName, Mr
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
+import { Checks, Commits } from './Checks'
 import { CodeView, place } from './CodeView'
 import { Criticality, levelName } from './Criticality'
 import { criticalityOf } from './groups'
@@ -17,6 +18,7 @@ import { Box, Thread, type BoxActions, type ReplyState } from './Thread'
 
 const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 
+type Tab = 'talk' | 'code' | 'commits' | 'checks'
 type Loaded = PageData | { rejected: true }
 /** M65: the box at the end of the conversation, among the threads' boxes. */
 const NEW = 'new'
@@ -44,7 +46,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const [approved, setApproved] = useState(false)
   const [data, setData] = useState<Loaded | null>(null)
   const [threads, setThreads] = useState<MrThreads | null>(null)
-  const [tab, setTab] = useState<'code' | 'talk'>('talk')
+  const [tab, setTab] = useState<Tab>('talk')
   const [openOnly, setOpenOnly] = useState(false)
   const [replies, setReplies] = useState<Record<string, ReplyState>>({})
   const [pointed, setPick] = useState<Pick | null>(null)
@@ -192,7 +194,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     onMine: () => setReplies((all) => ({ ...all, [id]: { text: all[id]!.mine!, open: true } }))
   })
   // The boxes of the other tab are drawn again: none of them takes the focus.
-  const show = (to: 'code' | 'talk'): void => {
+  const show = (to: Tab): void => {
     setReplies((all) => Object.fromEntries(Object.entries(all).map(([id, r]) => [id, { ...r, focus: 0 }])))
     setTab(to)
   }
@@ -396,6 +398,12 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
           <button type="button" role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => show('code')}>
             {`${t('Code')} ${files.length}`}
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'commits'} className={tab === 'commits' ? 'on' : ''} onClick={() => show('commits')}>
+            {t('Commits')}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'checks'} className={tab === 'checks' ? 'on' : ''} onClick={() => show('checks')}>
+            {t('Checks@@mr')}
+          </button>
         </div>
         {failed && (
           <Problem
@@ -407,7 +415,11 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
             detail={failed.detail ?? ''}
           />
         )}
-        {tab === 'code' ? (
+        {tab === 'commits' ? (
+          <Commits key={m.url} m={m} />
+        ) : tab === 'checks' ? (
+          <Checks key={m.url} m={m} />
+        ) : tab === 'code' ? (
           <div role="tabpanel" className="mr-pane">
             <LensDrafts s={lens} drafts={placed.top} />
             {data === null && <div className="empty">{t('Loading the code…')}</div>}

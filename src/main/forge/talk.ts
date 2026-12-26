@@ -5,6 +5,7 @@ import type { ActDeps } from './act'
 import { createApply } from './apply'
 import { createApprove } from './approve'
 import { createBranches } from './branches'
+import { createChecks, serveChecks } from './checks'
 import { createNewMr, serveNewMr, type NewMrDeps } from './newmr'
 import { createWaiting } from './waiting'
 
@@ -19,11 +20,12 @@ interface Deps {
   applyChange: (url: string, change: MrChangeRef, confirmed: boolean) => Promise<MrActResult>
   approve: (url: string, head: string, confirmed: boolean) => Promise<MrActResult>
   newMr: ReturnType<typeof createNewMr>
+  looks: ReturnType<typeof createChecks>
 }
 
-/** M79, M81, M92: what is done in the forge in the person's name. */
-export function createActs(deps: ActDeps & Omit<NewMrDeps, 'fetchImpl'>): Pick<Deps, 'applyChange' | 'approve' | 'newMr'> {
-  return { applyChange: createApply(deps), approve: createApprove(deps), newMr: createNewMr(deps) }
+/** M79, M81, M92: what is done in the forge in the person's name, and M95, M96 what is read there on demand. */
+export function createActs(deps: ActDeps & Omit<NewMrDeps, 'fetchImpl'>): Pick<Deps, 'applyChange' | 'approve' | 'newMr' | 'looks'> {
+  return { applyChange: createApply(deps), approve: createApprove(deps), newMr: createNewMr(deps), looks: createChecks(deps) }
 }
 
 const some = (v: unknown): v is string => typeof v === 'string' && v !== ''
@@ -85,5 +87,6 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, bra
   ipc.handle('atril:mr:updateBranch', (_e, id: unknown) => updateBranch(String(id)))
   ipc.handle('atril:mr:solveBranch', (_e, id: unknown) => solveBranch(String(id)))
   serveNewMr(ipc, d.newMr)
+  serveChecks(ipc, d.looks)
   return waiting
 }
