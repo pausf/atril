@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-create` (M89–M94): a new MR
+`mr-checks` (M95–M99): checks
 
 ## Next
 
