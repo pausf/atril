@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`themes` (W1589): ten colour themes
+`mr-lines` (M75–M77, M80): comments on lines
 
 ## Next
 

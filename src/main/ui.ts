@@ -33,7 +33,7 @@ const COMMIT = /^[0-9a-f]{40,64}$/
 const SEEN_MRS = 200
 /** M80: an MR with no file left is gone; the ones touched last are at the end. */
 function seenOf(v: unknown): UiState['seen'] {
-  const mrs = Object.entries(entries(v, (x): x is object => typeof x === 'object' && x !== null)).map(([url, files]) => [url, entries(files, (x): x is string => typeof x === 'string')] as const)
+  const mrs = Object.entries(entries(v, (x): x is object => typeof x === 'object')).map(([url, files]) => [url, entries(files, (x): x is string => typeof x === 'string')] as const)
   return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
 }
 

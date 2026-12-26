@@ -48,12 +48,17 @@ it('a file is marked as seen', async () => {
   expect(within(s.list).getAllByRole('button').map((b) => b.textContent)).toEqual(['a.ts1 sin resolver+1 −0', 'b.ts+1 −0', 'big.json1 sin resolver+900 −3'])
   expect(within(s.list).getByText('0 de 2 vistos')).toBeTruthy()
   expect(within(s.region('big.json')).queryByRole('checkbox')).toBeNull()
+  const big = s.region('big.json')
+  expect([within(big).queryByRole('button', { name: 'big.json' }), big.querySelector('.mr-lines'), big.querySelector('h3 > span')!.getAttribute('tabindex'), big.querySelector('.mr-file-n')!.textContent]).toEqual([null, null, '-1', '+900 −3'])
+  const threads = () => s.region('a.ts').querySelectorAll('.mr-thread').length
+  expect([threads(), within(s.list).getAllByRole('button').map((b) => b.className)]).toEqual([3, ['', '', '']])
 
   await s.user.click(within(s.region('a.ts')).getByRole('button', { name: 'Comentar la línea 1' }))
   await s.user.keyboard('a medias')
   await s.user.click(s.seen('a.ts'))
   expect(s.state('a.ts')).toEqual([true, 'false', false])
   expect(within(s.list).getByText('1 de 2 vistos')).toBeTruthy()
+  expect([threads(), within(s.list).getAllByRole('button').map((b) => b.className)]).toEqual([2, ['seen', '', '']])
   // Folded, what is not resolved still shows, and so do its drafts and what is being written.
   expect([within(s.region('a.ts')).getByText('borrador de la línea').tagName, (within(s.region('a.ts')).getByRole('textbox', { name: 'Comentar a.ts:1' }) as HTMLTextAreaElement).value]).toEqual(['P', 'a medias'])
   expect(['hilo 1', 'hilo 3', 'hilo 2'].map((x) => !!within(s.region('a.ts')).queryByText(x))).toEqual([true, true, false])
@@ -65,7 +70,9 @@ it('a file is marked as seen', async () => {
   // The list takes the focus there, unfolded.
   await s.user.click(within(s.list).getByRole('button', { name: /^b\.ts/ }))
   expect([document.activeElement === s.fold('b.ts'), s.state('b.ts')]).toEqual([true, [false, 'true', true]])
+  // «Visto» folds what had been unfolded by hand.
   await s.user.click(s.seen('b.ts'))
+  expect(s.state('b.ts')).toEqual([true, 'false', false])
 
   // It lasts, and is gone for the file that changed.
   const again = await code(stored, FILES('otro'))
