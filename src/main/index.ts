@@ -6,6 +6,7 @@ import { createAway } from './away'
 import { createSubagents } from './subagents'
 import { serveChat } from './chat'
 import { serveLinks } from './links'
+import { serveOut } from './out'
 import { serveCode } from './code'
 import { serveBack } from './checkpoint'
 import { createCost } from './cost'
@@ -59,7 +60,7 @@ import type { JiraCreds } from './credentials/check'
 import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
-import { createToJira } from './flow/tojira'
+import { serveJira } from './flow/comment'
 import type { Aviso, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
@@ -753,8 +754,7 @@ app.whenReady().then(async () => {
   const report = createReport({ find: (id) => flowWorkspace(id, run), base: (ws) => workBase(ws, run), run, write: (text) => clipboard.writeText(text) })
   ipcMain.handle('atril:flow:report', (_e, id: unknown) => report.copy(String(id)))
   ipcMain.handle('atril:flow:review', (_e, id: unknown) => report.review(String(id)))
-  const toJira = createToJira({ find: (id) => flowWorkspace(id, run), creds: savedJira })
-  ipcMain.handle('atril:flow:toJira', (_e, id: unknown) => toJira.publish(String(id)))
+  serveJira(ipcMain, { find: (id) => flowWorkspace(id, run), creds: savedJira })
   ipcMain.handle('atril:flow:tests', (_e, id: unknown) => (typeof id === 'string' ? redGreen.tests(id, run) : null))
   ipcMain.handle('atril:flow:save', async (_e, id: string, change: unknown, name: unknown, text: unknown, mtimeMs: unknown) => {
     const ws = await flowWorkspace(id, run)
@@ -992,9 +992,9 @@ app.whenReady().then(async () => {
   serveLinks(ipcMain, async () => ({
     mrs: lastMrs?.lists ?? null,
     issues: lastInbox && 'issues' in lastInbox ? lastInbox.issues : [],
-    jira: (await secretStore.hasSecret('jira')).site,
-    gitlab: (await secretStore.hasSecret('gitlab')).site
+    jira: (await secretStore.hasSecret('jira')).site, gitlab: (await secretStore.hasSecret('gitlab')).site
   }))
+  serveOut(ipcMain, { find: async (id) => (await listWorkspaces(run)).find((w) => w.id === id), lists: () => lastMrs?.lists ?? null, run })
   const fakeSubs = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'subagents'
   ipcMain.handle('atril:subagents:get', (_e, id: string) => (fakeSubs ? fakeSubagents() : subagents.get(String(id))))
   ipcMain.handle('atril:subagents:log', (_e, id: string, agentId: string) => (fakeSubs ? fakeSubagentLog() : subagents.log(String(id), String(agentId))))

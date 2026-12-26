@@ -1655,6 +1655,20 @@ export interface LibrettoApi {
 
 export type LibrettoInitResult = { ok: true } | { error: string; detail?: string; fix?: 'terminal' | 'settings' }
 
+/** W1645: the work's task, and its MR as the lists know it. */
+export interface OutPlaces {
+  task?: string
+  mr?: { url: string; ref: string }
+}
+
+/** A part of the page, in its own pixels. */
+export interface OutPart {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export type ToJiraResult = { key: string } | { error: string; detail?: string; fix?: NetFix }
 
 export interface FlowApi {
@@ -1778,6 +1792,14 @@ export interface ChatApi {
   pathOf(file: File): string
   /** W1641: up to six, and nothing is asked of anybody. */
   links(urls: string[]): Promise<LinkCard[]>
+  /** W1645: where a message of the work can be posted. */
+  places(workspaceId: string): Promise<OutPlaces>
+  /** W1643: opens the Mac's own menu under that part of the page; false when it did not. */
+  share(text: string, under: OutPart): Promise<boolean>
+  /** W1644: that part of the page as a picture in the clipboard; false when there is none. */
+  picture(part: OutPart): Promise<boolean>
+  /** F60: one new comment in the work's Jira task. */
+  toTask(workspaceId: string, words: string): Promise<ToJiraResult>
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void

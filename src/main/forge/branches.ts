@@ -51,6 +51,12 @@ export function createBranches(run: Runner = defaultRun) {
     return `${DOORS[real] ?? real}${rest!}`
   }
 
+  /** Where the project's origin is, to be compared with an MR's; undefined with none. */
+  async function origin(path: string): Promise<string | undefined> {
+    const url = await git('git', ['-C', path, 'remote', 'get-url', 'origin'])
+    return url.code === 0 ? (await hosted(url.stdout.trim())).toLowerCase() : undefined
+  }
+
   /** With `fetch` false, as last fetched. */
   async function baseOf(path: string, fetch: boolean): Promise<Base> {
     let stale = false
@@ -61,8 +67,7 @@ export function createBranches(run: Runner = defaultRun) {
       stale = r.code !== 0
       return r
     })
-    const url = await git('git', ['-C', path, 'remote', 'get-url', 'origin'])
-    return { ref: found?.ref ?? null, stale, origin: url.code === 0 ? (await hosted(url.stdout.trim())).toLowerCase() : undefined }
+    return { ref: found?.ref ?? null, stale, origin: await origin(path) }
   }
 
   async function cardOf(ws: WorkspaceView, { ref, origin }: Base): Promise<BranchCard> {
@@ -202,6 +207,7 @@ export function createBranches(run: Runner = defaultRun) {
     solveBranch: once(ask),
     look: again,
     hosted,
+    origin,
     git
   }
 }

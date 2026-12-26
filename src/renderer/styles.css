@@ -8892,6 +8892,43 @@ button.skct[aria-pressed='true'] {
   white-space: normal;
 }
 
+/* While it is copied as a picture: hidden without losing the focus nor moving anything. */
+.ch-pic .md-code-h button,
+.ch-pic + .ch-acts {
+  opacity: 0;
+}
+.ch-post {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.ch-post textarea {
+  field-sizing: content;
+  min-height: 72px;
+  max-height: 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  resize: none;
+}
+.ch-post textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+}
+.ch-post-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 .ch-back {
   align-self: flex-end;
   height: 20px;

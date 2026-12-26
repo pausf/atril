@@ -1,11 +1,12 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatStep } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatStep, OutPlaces } from '../../preload/api'
 import { filesIn } from '../given'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
-import { Links } from './Links'
+import { Links, MrLinks } from './Links'
+import { Places } from './Post'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
 import { LiveCard, useLive } from './Live'
@@ -28,6 +29,7 @@ export interface Sent {
 const LATE_MS = 10_000
 const NEAR = 48
 const NOBODY: ReadonlySet<string> = new Set()
+const NOWHERE: OutPlaces = {}
 /** The Mac's «reduce motion» is the switch for every effect here. */
 const isCalm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
@@ -152,6 +154,15 @@ export interface ChatQa extends Pending {
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
 export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+  const way = useContext(MrLinks)
+  const [places, setPlaces] = useState<{ of: string; at: OutPlaces }>({ of: id, at: {} })
+  useEffect(() => {
+    let live = true
+    void window.atril.chat.places(id).catch(() => ({})).then((at) => live && setPlaces({ of: id, at }))
+    return () => {
+      live = false
+    }
+  }, [id, way])
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -402,6 +413,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
   }
 
   return (
+    <Places.Provider value={places.of === id ? places.at : NOWHERE}>
     <section className="chat" aria-label={t('Conversation')}>
       <p className="sr-only" aria-live="polite">
         <span key={heard.n}>{heard.text}</span>
@@ -466,5 +478,6 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
         </button>
       )}
     </section>
+    </Places.Provider>
   )
 }
