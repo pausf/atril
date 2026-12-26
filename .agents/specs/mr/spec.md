@@ -120,6 +120,10 @@ In an MR's page, «Commits» says what was committed, by whom and when, and «Pr
 
 Whoever opens an MR reads, in order and among the comments, who was asked to review, what was pushed and when, who approved or asked for changes and what they wrote.
 
+### Reactions to an MR's comments (mr-reactions, 26 dic 2026)
+
+Whoever reads a comment sees who reacted and how, and can say «lo he visto» or «me gusta» with one press, without writing.
+
 ## Scope boundaries
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -256,6 +260,10 @@ In: two tabs, read on demand, and the link of each row. Out: a commit's own code
 
 In: reading and showing. Out: reactions; answering a review's words (the box at the end is the way); labels, titles, mentions; merged, closed and reopened; which commits each push had (the Commits tab has them).
 
+### Reactions to an MR's comments (mr-reactions, 26 dic 2026)
+
+In: the comments of threads and the general ones, on GitHub and GitLab. Out: the description's reactions; a reviewer's words that come as an event (M100); searching any emoji; notices.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -360,6 +368,11 @@ In: reading and showing. Out: reactions; answering a review's words (the box at 
 
 - On GitHub one to three requests more when an MR is opened, none in the list; none on GitLab. If they fail, the conversation shows as today.
 - What the forge brings is text: never HTML, never a picture loaded (M63).
+
+### Reactions to an MR's comments (mr-reactions, 26 dic 2026)
+
+- One GraphQL request more on GitHub and one on GitLab when the MR opens, none in the list. If it fails, the comments show as today, with no reactions and no way to add one.
+- A press is a write in the person's name: only from their press, once each.
 
 ## Prior decisions
 
@@ -897,6 +910,25 @@ In: reading and showing. Out: reactions; answering a review's words (the box at 
 - Q: a review with words? → A: its line and the words under it, as in the forge (assumed)
 - Q: reactions here too? → A: apart: they are written as well as read (assumed)
 
+### Reactions to an MR's comments (mr-reactions, 26 dic 2026)
+
+- Reactions are read apart from the threads and joined to each comment by its id: a failure of theirs costs only them.
+- A press sends «put» or «take away», never «toggle»: with what the window saw out of date, a toggle does the opposite of what was pressed.
+- The forge's own ids stay in main: the window gives the comment's id, and main looks for it among those of that MR before writing.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| REST | GitHub's counts do not say which are yours, and taking one away needs its id; GitLab asks note by note |
+| GitLab's `awardEmojiToggle` | does the opposite when the window is out of date |
+| An emoji picker | a dependency for what six solve |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: which can be added? → A: six, in this order: 👍 🎉 ❤️ 😄 👀 🚀; what others put shows whatever it is (assumed)
+- Q: ask before sending one? → A: no: it is one press and another undoes it, as in the forge (assumed)
+- Q: does a reaction count as answering? → A: no: «Te toca responder» stays (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -1081,8 +1113,9 @@ In: reading and showing. Out: reactions; answering a review's words (the box at 
   Proof: src/main/forge/merge.test.ts a refused merge says why and merges nothing
 - **M42** On the page of an MR in Mías with `mergeable`, the header shall offer «Fusionar»; pressing it shall open an in-app confirmation «¿Fusionar «{title}» en {target}?» with «Fusionar» and «Cancelar», focus on «Cancelar», Escape cancelling it (M43's layers); «Fusionar» there shall call `mr.merge(url, true)` once (disabled while in flight), then go back to the inbox with «Fusionada: {title}» and, when the answer carries `list`, a `Problem` for the list with its sentence and button. A refusal (M41) or a failure (M50) shall show on the page as a `Problem` with its sentence and its button — «Volver a comprobar» for `retry`, which lists again; «Abrir en {forge} ↗» for `forge`. Without `mergeable`, or outside Mías, no «Fusionar» shall show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/merge.test.ts fusionar asks first and merges once
-- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box, the box of M65 or the one on a line (M75) holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else, in Código, the box on a line when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
+- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box, the box of M65 or the one on a line (M75) holds text. Escape shall close only the topmost layer: the menu of a comment's reactions (M106) when open, else the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else, in Código, the box on a line when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
+  Proof: src/renderer/mr/reactions.test.tsx escape closes the reactions and not the mr
 - **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Aprobar» (M81), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts the header holds only short buttons
 - **M45** «Revisar ▾» shall open a menu (Enter, Space or ↓ open it; ↑/↓ move; Escape closes it and returns focus to the button, M43's layers) whose items are «Puntuar» (subtitle «nota y riesgo con sus razones») and «Comentar» («borradores por lente, en su línea») for an MR in Mías or Me toca revisar, and «A fondo» («en tu repo, con sus tests») when M33 answers `review` or an `existing` review session; Puntuar shall run M11 (state in the Puntuación card), Comentar M25, A fondo M34 (or «Ir a la revisión» for an existing one, ending on Trabajo). Beside the button a status shall read «En cola», «Puntuando…» or «Revisando…» while one runs; with a score and a review both pending, it shall show the review's. A disabled item (M26's «Ya comentada en este commit») shall count as available: the button shows and the item shows disabled with its reason. With no item available, the button shall not show. One test holds every clause, one assertion each.
@@ -1128,8 +1161,9 @@ In: reading and showing. Out: reactions; answering a review's words (the box at 
   Proof: src/main/forge/suggest.test.ts the ai proposes and never posts
 - **M61** When the window asks `atril:mr:fixThread(url, threadId)`, main shall type into M28's agent one line naming the file and the line, asking it to fix what was said there, run the tests and tell the person before pushing, and then each comment as its author and its words between « », the oldest left out while the comments pass 4000 characters, line breaks as spaces and their own « » “ ” as ", and answer `{ sent: branch }`. If there is no such agent, then main shall answer `{ error, none: true }`; if the MR is not in the latest listing, the thread is not in the MR or the agent is gone, `{ error }`. While one is on its way for a thread, a second shall be refused. Ceiling: one test holds a case per clause.
   Proof: src/main/forge/fixci.test.ts a thread is handed to the agent once
-- **M62** When an MR page opens, it shall open on «Conversación», the first of the tabs, holding in this order: M19's note when there are more; the description with its author and age (nothing when `about` is absent, «Sin descripción.» when its body is empty); the filter «Todo» and «Sin resolver {n}», `n` the threads with `resolved: false`, shown when some thread has a state; the threads and the general comments, oldest first by their first comment; the drafts M47 leaves there; and the box of M65. «Sin resolver» shall leave of the threads and general comments only those `n`, and the rest as it was. Each general comment shall be an entry of its own with «Citar» and no other action, the box at the end being the way to answer, and the last one shall carry «Te toca responder» when M20 marks «General». Ceiling: one test holds a case per clause.
+- **M62** When an MR page opens, it shall open on «Conversación», the first of the tabs, holding in this order: M19's note when there are more; the description with its author and age (nothing when `about` is absent, «Sin descripción.» when its body is empty); the filter «Todo» and «Sin resolver {n}», `n` the threads with `resolved: false`, shown when some thread has a state; the threads and the general comments, oldest first by their first comment; the drafts M47 leaves there; and the box of M65. «Sin resolver» shall leave of the threads and general comments only those `n`, and the rest as it was. Each general comment shall be an entry of its own with «Citar», its reactions (M106) and no other action, the box at the end being the way to answer, and the last one shall carry «Te toca responder» when M20 marks «General». Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/talk.test.ts the conversation reads as in the forge
+  Proof: src/renderer/mr/reactions.test.tsx a comment is answered with a reaction
 - **M63** Each comment shall show a round initial whose colour comes from the author's name, always the same (hidden from a screen reader), the author, «Autor» when they opened the MR, its age, and its body with format. HTML in it shall show literally, no picture shall load, and a link shall open in the browser. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/talk.test.ts a comment shows its format and never its html
 - **M64** Each thread shall offer «Contestar» and «Que conteste la IA». «Contestar» shall open the box with the focus in it; the box shall also show while it holds text. «Que conteste la IA» — «Que lo escriba la IA» once the box is open — shall put the proposal in the box, sending what the person typed as the hint (asked again over its own words, still the person's), say «Escribiendo…» meanwhile with the box disabled, and after it offer «Volver a lo mío» when something had been typed. A failure shall show in that thread and keep the text. What is typed in one tab shall be in the other. Ceiling: one test holds a case per clause.
@@ -1257,3 +1291,16 @@ In: reading and showing. Out: reactions; answering a review's words (the box at 
   Proof: src/main/forge/events.test.ts what happened on gitlab is read from its notes
 - **M101** The conversation (M62) shall show each event among its entries by its date, as a line with a drawing hidden from a screen reader, who, what and its age: «{who} pidió revisión a {people}», «{who} subió 1 commit» or «{n} commits», «{who} reescribió la rama», «{who} la aprobó», «{who} quitó su aprobación», «{who} pidió cambios», «{who} la revisó», «{who} la marcó como borrador», «{who} la marcó como lista»; with `body`, its words under the line as M63 shows a comment's. Consecutive entries of `commits`, `asked` or `forced` by the same person shall be one, with the sum of the commits or everyone asked once, and the last one's age. With `eventsCut`, the note «En {forge} han pasado más cosas que no caben aquí» shall show after the last entry. «Sin resolver» shall leave no event. With events and no comment, «Sin comentarios.» shall still show. Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/events.test.tsx the conversation says what has happened
+
+### Reactions to an MR's comments (mr-reactions, 26 dic 2026)
+
+- **M103** When the window asks for an MR's threads, each comment that can be told shall carry `reactions`, a list of `{ emoji, n, mine, who }` with those that somebody left, most first and, with the same count, in the order of the forge, `who` at most 5 names without the person's; and `canReact` when the forge says that the person can. On GitHub from one GraphQL request; on GitLab from one, its first 100 comments without counting GitLab's own notes, those with no `emoji` as `:name:`. A comment beyond what that request brings shall come without `reactions`. If the request fails or answers `errors`, then no comment shall have any and the threads shall come. The count of what waits (M71) and the proposal of an answer (M60) shall not ask for them. Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/reactions.test.ts the reactions of both forges come with their comments
+- **M104** When the window asks `atril:mr:react(url, commentId, emoji, on)`, main shall look for that comment in a new reading of M103's and send the forge one order: `addReaction` or `removeReaction` on GitHub, `awardEmojiAdd` or `awardEmojiRemove` on GitLab, none when it is already so; and answer `{ reactions }` as they stand after it, each where it was. If the MR is not in the latest listing, the comment is not there, the emoji is not one of the six nor one the comment has with a name the forge takes, or the forge refuses, then it shall answer an error in the person's language, with nothing written. Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/reactions.test.ts a reaction is put and taken away once
+- **M105** Each comment with `reactions` shall show them under its words, the emoji and its count, whose name says the emoji, how many and who: the names it has, «tú» last when one is the person's, and «y {n} más» for those not named («👍 9: ana, leo y 7 más», «👍 2: ana y tú»). Without `canReact` they shall be no buttons. A comment with none and without `canReact` shall look as today. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/reactions.test.tsx a comment shows its reactions
+- **M106** With `canReact` each shall be a button, pressed when it is the person's, and a press shall put it, or take it away when it is theirs (M104); and a button «Reaccionar» — under the words with the reactions, or, when there is none, beside «Citar», seen with the pointer on the comment or the focus in it — shall open a menu with the six, those of the person's checked, where a press does the same and closes it. While one is being sent, that comment's shall take no other press, in any tab. When the one pressed goes, the focus shall go to «Reaccionar» unless the person has taken it elsewhere. The answer of main shall be what shows; a refusal shall be said under that comment, in a thread as in a general one, and leave its reactions as they were. The menu shall open with the focus on the first, ←/→ move among them, and Escape, Tab or a press outside close it, the focus going back to «Reaccionar» on Escape and after choosing. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/reactions.test.tsx a comment is answered with a reaction
+  Proof: src/renderer/mr/reactions.test.tsx a comment sends one reaction at a time, whatever the tab
+  Proof: src/renderer/mr/reactions.test.tsx the button that waits is seen with the pointer or the focus in the comment
