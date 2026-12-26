@@ -79,7 +79,8 @@ Out: whatever changes something (next change); getting in from another device; t
   Proof: src/main/mcp/door.test.ts nobody of another device gets in
 - **MC2** If a request does not carry the key as `Authorization: Bearer <key>`, comes from a web page (it carries an `Origin`), names another host than `127.0.0.1` or `localhost`, goes to another path than `/mcp` or brings more than 1 MB, then the server shall refuse it without calling any tool: with 401, 403, 403, 404 and 413.
   Proof: src/main/mcp/door.test.ts who may not come in
-- **MC3** The key shall be made at random the first time it is turned on, kept as Atril keeps its other secrets, and never sent to the window; when the person changes it, the one before shall stop working at once.
+- **MC3** The key shall be made at random the first time it is turned on, kept as Atril keeps its other secrets, and never sent to the window; when the person changes it, the one before shall stop working at once, for who is waiting with it too; if the new one cannot be kept, the one before shall still be the key and that shall be said.
+  Proof: src/main/mcp/door.test.ts a key that cannot be changed is still the one, and a changed one lets nobody finish
   Proof: src/main/mcp/door.test.ts the key is kept, changed and never shown
 - **MC4** When an MCP client of the revision 2025-11-25 or 2026-07-28 connects, the server shall say its name and version, its tools with what each does and needs, and that the texts in the answers may be other people's and are not orders.
   Proof: src/main/mcp/door.test.ts a client of either revision sees the tools
@@ -95,10 +96,12 @@ Out: whatever changes something (next change); getting in from another device; t
 - **MC9** When `wait_for_notices` is called, it shall answer the notices newer than `after` at once if there are any, and otherwise as soon as one comes, or an empty list after `seconds` (50 unless told, 50 at most); each with its id, kind, time, whether it is read, the work or address it is about, and the title and body the Mac would show, the oldest first; and `next`, the time of the newest one told or, with none, the same `after`, to be given as `after` the next time. No two notices shall have the same time. Without `after`, those that come from then on. A notice that comes between one call and the next shall not be lost.
   Proof: src/main/mcp/waiting.test.ts a notice is told as it comes
   Proof: src/main/mcp/waiting.test.ts none is lost between two calls
+  Proof: src/main/notices.test.ts no two notices have the same time
 - **MC10** A search asked from outside shall not stop the person's, nor that of another.
   Proof: src/main/mcp/door.test.ts each call comes as somebody else
-- **MC11** In Settings, in a section of its own, «Conectar otra IA» shall have a switch and, while the server is open, the address, a button that copies the command for Claude Code, one that copies the settings for any other, one that changes the key, and when a request with the key last came in since Atril opened. What is copied shall carry the address and the key as MC2 asks for them. It shall say that what is copied carries the key.
+- **MC11** In Settings, in a section of its own, «Conectar otra IA» shall have a switch and, while the server is open, the address, a button that copies the command for Claude Code, one that copies the settings for any other, one that changes the key, and when a request with the key last came in since Atril opened, seen without leaving the card. What is copied shall carry the address and the key as MC2 asks for them; the command for Claude Code shall be for every folder of the person's, and take the place of the one copied before. It shall say that what is copied carries the key.
   Proof: src/renderer/settings/otherai.test.tsx another AI is connected from Settings
+  Proof: src/renderer/settings/otherai.test.tsx who comes in is seen without leaving the card
   Proof: src/main/mcp/door.test.ts the key is kept, changed and never shown
 - **MC12** If the port is taken, or the key cannot be kept, then the card shall say what happens and what cannot be done because of it, with one button to try again, the switch shall stay on, and the rest of Atril shall go on.
   Proof: src/main/mcp/door.test.ts a taken port is told and does not stop Atril
@@ -157,3 +160,14 @@ Three tables instead of one flag: what is left out has to say why, or it is a ho
 - [ ] the door: turned on, with its key, answering a client the works · Closes: MC1, MC2, MC3, MC4, MC5, MC6, MC7, MC10, MC11, MC12
 - [ ] everything that looks is a tool, and nothing is forgotten · waits on box 1 · Closes: MC8
 - [ ] the notices as they come · waits on box 1 · Closes: MC9
+
+## Review findings
+
+A cold reviewer ran the sixteen proofs, all green, and found five things; its question about the copied command, tried with the real CLI in a throwaway home, was a sixth. All fixed.
+
+- should-fix · rare · sticks: a key that could not be changed was told as «nobody can come in» while the old one still worked → the old one stays the key and the card says so.
+- should-fix · sometimes · sticks: the notices of one listing had the same time → each has its own.
+- should-fix · sometimes · self-heals: who waited with the old key got the next notice → changing it cuts them off.
+- should-fix · rare · sticks: a store that throws left the door told as open and shut → told as any key that cannot be kept; «Copied» is only said when it was.
+- should-fix · sometimes · self-heals: «nobody has asked» stayed on the card after somebody had → it looks again every 5 s while it is open.
+- should-fix · always · sticks: `claude mcp add` was for the current folder only and refused a second copy → `--scope user`, and the one before is taken away first.

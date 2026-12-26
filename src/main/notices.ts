@@ -171,7 +171,8 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     const types = (await settings()).types
     // Always after the one before: who waits for notices asks for those after a time (MC9).
     const at = Math.max(Date.now(), (s.items[0]?.at ?? 0) + 1)
-    const added = found.filter((n) => types[typeOf(n.kind)] !== 'mute').map((n) => ({ ...n, id: randomUUID(), at, read: false }))
+    const heard = found.filter((n) => types[typeOf(n.kind)] !== 'mute')
+    const added = heard.map((n, i) => ({ ...n, id: randomUUID(), at: at + heard.length - 1 - i, read: false }))
     s.items.unshift(...added)
     return added
   }

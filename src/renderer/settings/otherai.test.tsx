@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DoorState } from '../../preload/api'
@@ -73,12 +73,14 @@ it('why the door did not open is said', async () => {
   expect(await card.findByText(address)).toBeTruthy()
   expect(card.queryByRole('alert')).toBeNull()
 
-  // A key that could not be changed is not said to be.
-  vi.mocked(mcp.renew).mockResolvedValueOnce({ on: true, address, trouble: { why: 'keychain', detail: 'x' } })
-  await press('Cambiar la clave')
+  // Nothing to copy is not said to be copied.
+  vi.mocked(mcp.copy).mockResolvedValueOnce(false)
+  await press('Copiar para Claude Code')
   await card.findByRole('alert')
-  expect(card.queryByText(/Clave cambiada/)).toBeNull()
+  expect(card.getByRole('status').textContent).toBe('')
   await press('Volver a intentar')
+  await waitFor(() => expect(card.getByRole('status').textContent).toContain('terminal'))
+  vi.mocked(mcp.copy).mockClear()
   // What fails on the way is tried again as it was.
   vi.mocked(mcp.copy).mockRejectedValueOnce(new Error('gone'))
   await press('Copiar para otra IA')
@@ -86,9 +88,11 @@ it('why the door did not open is said', async () => {
   await press('Volver a intentar')
   await waitFor(() => expect(card.getByRole('status').textContent).toContain('otra IA'))
   expect([card.queryByRole('alert'), vi.mocked(mcp.copy).mock.calls]).toEqual([null, [['other'], ['other']]])
+  // The key from before still lets them in: that is what is said.
   vi.mocked(mcp.renew).mockRejectedValueOnce(new Error('gone'))
   await press('Cambiar la clave')
-  await card.findByRole('alert')
+  expect((await card.findByRole('alert')).textContent).toContain('Todo sigue como estaba.')
+  expect([card.queryByText(address) !== null, card.queryByText(/Clave cambiada/)]).toEqual([true, null])
   await press('Volver a intentar')
   await waitFor(() => expect(card.getByRole('status').textContent).toContain('Clave cambiada'))
 })
@@ -100,4 +104,37 @@ it('the switch waits until it is known how it was left', async () => {
   await press('Volver a intentar')
   await waitFor(() => expect(sw.hasAttribute('disabled')).toBe(false))
   expect([mcp.get, mcp.turn].map((f) => vi.mocked(f).mock.calls.length)).toEqual([2, 0])
+})
+
+it('who comes in is seen without leaving the card', async () => {
+  const { mcp, card } = await boot({ on: true, address })
+  await card.findByText(/Nadie ha pedido nada/)
+  vi.useFakeTimers()
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  try {
+    cleanup()
+    render(<App />)
+    await later(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }))
+    await later(0)
+    vi.mocked(mcp.get).mockResolvedValue({ on: true, address, last: Date.now() })
+    await later(4999)
+    expect(screen.queryByText(/Última petición: ahora/)).toBeNull()
+    await later(1)
+    expect(screen.getByText(/Última petición: ahora/)).toBeTruthy()
+    // What was asked before turning it off does not turn it on again; and off, nothing is asked.
+    let old!: (s: DoorState) => void
+    vi.mocked(mcp.get).mockImplementationOnce(() => new Promise((yes) => (old = yes)))
+    await later(5000)
+    const now = screen.getByRole('switch', { name: 'Dejarlas entrar', hidden: true })
+    fireEvent.click(now)
+    await later(0)
+    await act(async () => old({ on: true, address }))
+    expect(now.getAttribute('aria-checked')).toBe('false')
+    vi.mocked(mcp.get).mockClear()
+    await later(20_000)
+    expect(mcp.get).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -526,3 +526,12 @@ describe('the quota', () => {
     expect((await a.list()).map((n) => n.kind)).toEqual(['quota', 'quota', 'quota'])
   })
 })
+
+it('no two notices have the same time', async () => {
+  const a = createNotices()
+  await a.onListing(lists({}))
+  await a.onListing(lists({ mine: [mr(GH(1)), mr(GH(2)), mr(GH(3))] }))
+  const times = (await a.list()).map((n) => n.at)
+  // The newest first, as they are listed.
+  expect([times.length, new Set(times).size, times.slice().sort((x, y) => y - x)]).toEqual([3, 3, times])
+})
