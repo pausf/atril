@@ -8912,6 +8912,10 @@ button.skct[aria-pressed='true'] {
   border-radius: 8px;
   scroll-margin-top: 20px;
 }
+/* As wide as the messages: its outline would be cut. */
+.md.ch-found {
+  margin-right: 8px;
+}
 ::highlight(found) {
   text-decoration: underline 3px var(--run);
 }

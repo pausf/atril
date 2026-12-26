@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatStep, KeptMessage, OutPlaces } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatPage, ChatStep, KeptMessage, OutPlaces } from '../../preload/api'
 import { filesIn } from '../../preload/words'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
@@ -251,22 +251,31 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     }
   }, [id, again, settle])
 
-  const older = useCallback((): void => {
+  /** Each time something is asked for; another number, and nobody waits for it. */
+  const asked = useRef(0)
+  /** The page before; with `to`, all of them until its message, drawn at once: one by one, 5,000 messages took 48 s. */
+  const older = useCallback(async (to?: string): Promise<void> => {
     if (before === null || asking.current) return
     asking.current = true
-    void window.atril.chat
-      .page(id, before)
-      .then((page) => {
-        // A new transcript came in the meantime: what was asked for is from the other one.
-        if (!asking.current) return
-        asking.current = false
+    const mine = ++asked.current
+    const got: ChatMessage[][] = []
+    let cursor: string | null = before
+    try {
+      do {
+        const page: ChatPage = await window.atril.chat.page(id, cursor)
+        // A new transcript came in the meantime, or the search was closed: nobody waits for it.
+        if (!asking.current || mine !== asked.current) return
         if ('unreadable' in page) return setUnreadable(page.unreadable)
-        const el = box.current
-        hold.current = el ? el.scrollHeight - el.scrollTop : null
-        setMessages((was) => [...page.messages, ...(was ?? [])])
-        setBefore(page.more ? page.cursor : null)
-      })
-      .finally(() => (asking.current = false))
+        got.unshift(page.messages)
+        cursor = page.more ? page.cursor : null
+      } while (to !== undefined && cursor !== null && !got[0]!.some((m) => m.id === to))
+      const el = box.current
+      hold.current = el ? el.scrollHeight - el.scrollTop : null
+      setMessages((was) => [...got.flat(), ...(was ?? [])])
+      setBefore(cursor)
+    } finally {
+      if (mine === asked.current) asking.current = false
+    }
   }, [id, before])
 
   // W1489: the stretch of tools under way is open; it folds only with the end on screen, so nobody reading further up is moved.
@@ -313,16 +322,17 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     if (goal?.state !== 'looking' || (messages === null && unreadable === null)) return
     if (messages?.some((m) => m.id === goal.id)) setGoal({ ...goal, state: 'there' })
     else if (unreadable !== null || before === null) setGoal({ ...goal, state: 'gone' })
-    else older()
+    else void older(goal.id)
   }, [goal, messages, before, unreadable, older])
   useLayoutEffect(() => {
     if (goal?.state !== 'there') return
     const el = box.current!
     const said = [...el.querySelectorAll<HTMLElement>('[data-message]')].find((x) => x.dataset['message'] === goal.id)!.nextElementSibling as HTMLElement
     said.tabIndex = -1
+    // Before scrolling: it is what leaves room for the outline.
+    said.classList.add('ch-found')
     said.scrollIntoView({ block: 'start' })
     said.focus({ preventScroll: true })
-    said.classList.add('ch-found')
     atEnd.current = false
     pinned.current = el.scrollTop
     const off = light(said, goal.words)
@@ -472,9 +482,11 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
           goal={goal}
           onGo={(to, words) => {
             settle()
+            asking.current = false
             setGoal({ id: to, words, state: 'looking' })
           }}
           onClose={() => {
+            asking.current = false
             setGoal(null)
             onFound!()
             toBox()
@@ -499,7 +511,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
           ) : (
             <>
               {before !== null && (
-                <button type="button" className="btn ch-older" onClick={older}>
+                <button type="button" className="btn ch-older" onClick={() => void older()}>
                   {t('Show earlier messages')}
                 </button>
               )}

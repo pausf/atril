@@ -136,6 +136,7 @@ it('it goes to a message however far back it is', async () => {
   await user.click(press(/a2$/))
   await waitFor(() => expect(shown()).not.toBeNull())
   expect(vi.mocked(chat.page).mock.calls).toEqual([[id, 'b'], [id, 'a']])
+  expect([...document.querySelectorAll('[data-message]')].map((x) => (x as HTMLElement).dataset['message'])).toEqual(['a1', 'a2', 'b1', 'b2', 'c1', 'c2'])
   expect([shown()!.textContent, document.activeElement === shown(), top.mock.calls.at(-1)![1]]).toEqual([expect.stringContaining('a con una sesión'), true, { block: 'start' }])
   expect([lit.get('found')!.toString(), lit.get('found')!.startContainer.textContent]).toEqual(['sesión', 'a con una sesión'])
   expect([press(/a2$/).getAttribute('aria-current'), press(/c2$/).getAttribute('aria-current'), box()!.value]).toEqual(['true', null, 'sesion'])
@@ -194,6 +195,11 @@ it('closing it while it asks stops asking', async () => {
   await user.click(press('Cerrar'))
   await act(async () => page({ messages: [said('b', 'b')], more: true, cursor: 'a' }))
   expect(chat.page).toHaveBeenCalledTimes(1)
+  // What came of it is not drawn, and the button asks again.
+  expect(document.querySelectorAll('[data-message]')).toHaveLength(1)
+  await user.click(screen.getByRole('button', { name: 'Ver mensajes anteriores' }))
+  await act(async () => page({ messages: [said('b', 'b')], more: true, cursor: 'a' }))
+  expect([document.querySelectorAll('[data-message]').length, vi.mocked(chat.page).mock.calls.length]).toEqual([2, 2])
 })
 
 it('a message is kept from under it', async () => {
@@ -228,7 +234,7 @@ it('what is kept is found again, also without its conversation', async () => {
   vi.mocked(first.chat.kept).mockResolvedValue(kept)
   first.open()
   await waitFor(() => expect(rows()).toHaveLength(2))
-  expect(rows()[0]).toMatch(/# Título largo .{100,130}Quitar$/)
+  expect(rows()[0]).toMatch(/\d\dTítulo largo .{100,130}Quitar$/)
   expect(panel().querySelector('mark')).toBeNull()
   await first.user.click(press(/quita la sesión$/))
   await waitFor(() => expect(shown()!.textContent).toContain('quita la sesión'))
@@ -245,7 +251,7 @@ it('what is kept is found again, also without its conversation', async () => {
   vi.mocked(chat.kept).mockResolvedValue(kept)
   open()
   await waitFor(() => expect(rows()).toHaveLength(2))
-  await user.click(press(/# Título/))
+  await user.click(press(/Título/))
   expect(status()).toBe('Ese mensaje ya no está en la conversación')
   expect(panel().querySelector('.fi-whole')!.textContent).toBe(kept[0]!.text)
 })

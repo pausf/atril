@@ -51,6 +51,11 @@ it('the words are found in the whole conversation', async () => {
   expect(await pieces('  sesion ')).toEqual([`agent ${'a'.repeat(59)} [sesion] ${'b'.repeat(59)}`, 'person la [sesión] de ana', 'agent La [sesión] ya no está', 'person Quita la [SESIÓN] del carrito'])
   expect(await pieces('SESIÓN\n del')).toEqual(['person Quita la [SESIÓN del] carrito'])
   expect(await find('la sesión de a')).toEqual({ found: [{ id: 'u3:0', at: '2026-12-26T10:00:03.000Z', who: 'person', before: '', match: 'la sesión de a', after: 'na' }], more: false })
+  // What Markdown puts in is not words, and may cut one.
+  write(agent('## Las `rutas`\n\nla **se**sión #1'))
+  expect(await pieces('sesion')).toEqual(['agent Las rutas la [sesión] #1'])
+  expect(await pieces('**sesión** `#')).toEqual(['agent Las rutas la [sesión #]1'])
+
   // Letters of two units before it do not move the place.
   write(agent('😀İ ñandú'))
   expect(await pieces('NANDU')).toEqual(['agent 😀İ [ñandú]'])

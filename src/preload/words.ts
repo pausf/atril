@@ -8,7 +8,7 @@ export function filesIn(text: string): { words: string; paths: string[] } {
 export function fold(text: string): string {
   return text.replace(/[^\0-\x7f]/gu, (c) => (c.length > 1 ? c : c.normalize('NFD').charAt(0).toLowerCase().charAt(0))).toLowerCase()
 }
-/** In one line, and each letter with its accent as one character. */
+/** In one line, without the marks of Markdown for bold, code and headings, and each letter with its accent as one character. */
 export function flat(text: string): string {
-  return text.normalize('NFC').replace(/\s+/g, ' ').trim()
+  return text.normalize('NFC').replace(/\*\*|`|^ {0,3}#{1,6} /gm, '').replace(/\s+/g, ' ').trim()
 }
