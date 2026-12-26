@@ -188,7 +188,7 @@ it('nothing comes to a box that takes no message', async () => {
   const names = ['Copiar el mensaje', 'Citar', 'Escribir otra vez']
   const disabled = (): boolean[] => names.map((b) => all(b)[0]!.disabled)
   await boot()
-  expect(names.map((b) => all(b)[0]!.title)).toEqual(names)
+  expect(names.map((b) => [all(b)[0]!.title, all(b)[0]!.ariaLabel])).toEqual(names.map((n) => [n, n]))
   expect(disabled()).toEqual([false, false, false])
   cleanup()
   await boot({ stopped: true })
