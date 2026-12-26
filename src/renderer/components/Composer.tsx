@@ -1,33 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useT } from '../ui'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { Icon } from './Icon'
 import { ReplyProblem } from './Problem'
-
-const boxes = new Map<string, (text: string) => void>()
-/** W1503: puts a text at the end of what a work's message box holds, and the person in it. */
-export const addToMessage = (workspaceId: string, text: string): void => boxes.get(workspaceId)?.(text)
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
 export function Composer({ workspaceId, stopped, tools, asks = null, onSending }: { workspaceId: string; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const box = useRef<HTMLTextAreaElement>(null)
-  const added = useRef(false)
-  useEffect(() => {
-    boxes.set(workspaceId, (more) => {
-      added.current = true
-      setText((was) => (was === '' || /\s$/.test(was) ? was : `${was} `) + more)
-    })
-    return () => void boxes.delete(workspaceId)
-  }, [workspaceId])
-  useLayoutEffect(() => {
-    if (!added.current) return
-    added.current = false
-    box.current?.focus()
-    box.current?.setSelectionRange(text.length, text.length)
-  }, [text])
   const [problem, setProblem] = useState<{ error: string; fix?: 'reopen' } | null>(null)
 
   // A failed answer belongs to its question: nothing offers to send it as the next one's.
@@ -65,7 +46,6 @@ export function Composer({ workspaceId, stopped, tools, asks = null, onSending }
     <form className="composer" onSubmit={submit}>
       <div className="composer-row">
         <textarea
-          ref={box}
           id={composerId(workspaceId)}
           rows={2}
           aria-label={t('Write to the agent')}

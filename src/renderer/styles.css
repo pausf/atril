@@ -9186,6 +9186,107 @@ button.skct[aria-pressed='true'] {
 .code-fold:hover {
   color: var(--text);
 }
+.code-l i {
+  cursor: pointer;
+}
+.code-l.on {
+  background: var(--ask-bg);
+  box-shadow: inset 2px 0 var(--ring);
+}
+/* A drag takes lines, not text. */
+.code-box.dragging {
+  user-select: none;
+}
+.code-files b {
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--ask-bg);
+  color: var(--you-text);
+  font-size: 11px;
+}
+/* W1503, W1602: what is asked about the lines above. */
+.ask-box,
+.ask-kept {
+  margin: 6px 10px 8px 36px;
+  padding: 10px;
+  border: 1px solid var(--ring);
+  border-radius: 12px;
+  background: var(--bg);
+  font: 13px/1.45 -apple-system, sans-serif;
+}
+.ask-kept {
+  border-color: var(--you);
+}
+.ask-box > p:first-child,
+.ask-kept > p:first-child {
+  margin: 0 0 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.ask-kept > p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ask-box textarea {
+  width: 100%;
+  resize: vertical;
+}
+.ask-ready,
+.ask-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ask-ready .btn {
+  border-radius: 14px;
+  font-size: 12px;
+}
+.ask-acts {
+  justify-content: flex-end;
+}
+.ask-kept .ask-acts {
+  margin-top: 0;
+}
+.ask-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  background: var(--rail);
+}
+.ask-bar details {
+  flex: 1;
+  min-width: 140px;
+}
+.ask-bar details[open] {
+  flex-basis: 100%;
+}
+.ask-bar summary {
+  cursor: pointer;
+}
+.ask-bar ul {
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ask-bar li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.ask-bar > p {
+  margin: 0;
+}
 .code-name {
   display: inline;
   padding: 0;

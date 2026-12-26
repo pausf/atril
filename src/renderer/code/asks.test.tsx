@@ -1,0 +1,309 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { AgentWait, CodeChange, MrPageLine, QuickAnswer, WorkFile } from '../../preload/api'
+import { App } from '../App'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { change } from './asks'
+
+const same = (n: number, from = 1): MrPageLine[] => Array.from({ length: n }, (_, i) => ({ kind: 'context', old: from + i, new: from + i, text: `igual ${from + i}` }))
+const file = (path: string): CodeChange => ({ path, status: 'M', added: 1, removed: 1, at: path === 'src/a.ts' ? 20 : 10 })
+const A: MrPageLine[] = [...same(12), { kind: 'removed', old: 13, text: 'viejo' }, { kind: 'added', new: 13, text: 'usa ```` y `x`' }, ...same(5, 14)]
+const FILES = [file('src/a.ts'), file('b.ts')]
+
+let work = 0
+let id = ''
+async function boot(o: { wide?: boolean; wait?: AgentWait } = {}) {
+  mockSystemTheme(false, o.wide ?? true)
+  id = `aaaaaaa${++work}`
+  const codeFiles: Record<string, WorkFile> = { 'src/a.ts': { path: 'src/a.ts', lines: A }, 'b.ts': { path: 'b.ts', lines: [{ kind: 'added', new: 1, text: 'uno' }] } }
+  const code: Record<string, CodeChange[]> = { [id]: FILES }
+  const waits: Record<string, AgentWait> = {}
+  if (o.wait) waits[id] = o.wait
+  const api = mockApi({ workspaces: [workspace(id, 'PF-1'), workspace('bbbbbbb1', 'PF-2')], states: { [id]: 'done', bbbbbbb1: 'done' }, code, codeFiles, waits, chat: { [id]: { messages: [], more: false, cursor: '' } } })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  if (o.wide !== false) await user.click(tab())
+  return { api, user, code, codeFiles, waits, compose: vi.mocked(window.atril.status.compose) }
+}
+const tab = (): HTMLElement => screen.getByRole('tab', { name: /^Código/ })
+const btn = (name: string | RegExp, on: HTMLElement = document.body): HTMLButtonElement => within(on).getByRole('button', { name })
+const plus = (n: number): HTMLElement => btn(`Pedir algo sobre la línea ${n}`)
+const box = (name: string): HTMLElement => screen.getByRole('group', { name })
+const words = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Qué pedirle a Claude' })
+const open = (): boolean => screen.queryByRole('textbox', { name: 'Qué pedirle a Claude' }) !== null
+const marked = (): (string | null)[] => [...document.querySelectorAll('.code-l.on > span:last-child')].map((x) => x.textContent)
+const above = (el: HTMLElement): string | null => el.previousElementSibling!.textContent
+const shift = async (user: ReturnType<typeof userEvent.setup>, n: number): Promise<void> => {
+  await user.keyboard('{Shift>}')
+  await user.click(plus(n))
+  await user.keyboard('{/Shift}')
+}
+const later = (ms = 3000): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+})
+afterEach(() => {
+  cleanup()
+  change(id, { open: null, kept: [], going: [], problem: null, sent: false })
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+it('a line takes a request', async () => {
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const { user, code, codeFiles } = await boot()
+  await screen.findByText('viejo')
+  await user.click(plus(13))
+  expect([document.activeElement === words(), marked(), above(box('a.ts, línea 13'))]).toEqual([true, ['usa ```` y `x`'], expect.stringContaining('usa')])
+  // Nothing written: Escape closes it without a word, back on its line.
+  await user.keyboard('{Escape}')
+  expect([open(), document.activeElement === plus(13), ask.mock.calls.length, marked()]).toEqual([false, true, 0, []])
+
+  // With ⇧ both ways, from the one pressed first; the removed one and the folded ones between do not matter.
+  await user.click(plus(13))
+  await user.type(words(), 'mejor así')
+  await shift(user, 15)
+  expect([marked(), above(box('a.ts, líneas 13-15')), words().value]).toEqual([['usa ```` y `x`', 'igual 14', 'igual 15'], expect.stringContaining('igual 15'), 'mejor así'])
+  await shift(user, 11)
+  expect(marked()).toEqual(['igual 11', 'igual 12', 'usa ```` y `x`'])
+  expect(above(box('a.ts, líneas 11-13'))).toContain('usa')
+  // Without it, that line alone, by its number too; the text of a line is only to be read.
+  await user.click(screen.getByText('igual 16'))
+  expect(marked()).toHaveLength(3)
+  await user.click(screen.getByText('16', { selector: 'i' }))
+  expect([marked(), words().value, document.activeElement === words()]).toEqual([['igual 16'], 'mejor así', true])
+  await user.click(screen.getByText('13', { selector: '.removed i' }))
+  expect(marked()).toEqual(['igual 16'])
+
+  // Dragged over, they are marked, and taken on letting go anywhere.
+  const num = (n: number): HTMLElement => screen.getByText(String(n), { selector: '.context i' })
+  fireEvent.pointerDown(num(17))
+  fireEvent.pointerOver(screen.getByText('igual 14'))
+  fireEvent.pointerOver(screen.getByText('viejo'))
+  expect([marked(), document.querySelector('.code-box')!.className]).toEqual([['igual 14', 'igual 15', 'igual 16', 'igual 17'], 'code-box dragging'])
+  expect(box('a.ts, línea 16')).toBeTruthy()
+  fireEvent.pointerUp(document.body)
+  expect([box('a.ts, líneas 14-17').contains(document.activeElement), document.querySelector('.code-box')!.className]).toEqual([true, 'code-box'])
+  // Let go where it began it is a press, and going over the lines afterwards is nothing.
+  fireEvent.pointerDown(num(15))
+  fireEvent.pointerUp(document.body)
+  fireEvent.pointerOver(screen.getByText('igual 18'))
+  expect(marked()).toHaveLength(4)
+  // From the text, or with ⇧, there is no drag.
+  fireEvent.pointerDown(screen.getByText('igual 15'))
+  fireEvent.pointerDown(num(15), { shiftKey: true })
+  fireEvent.pointerOver(screen.getByText('igual 18'))
+  expect(document.querySelector('.dragging')).toBeNull()
+
+  // Its words are asked about first.
+  await user.click(btn('Cancelar'))
+  words().focus()
+  await user.keyboard('{Escape}')
+  expect(ask.mock.calls).toEqual(Array(2).fill(['Tienes una petición sin enviar. ¿Descartarla?']))
+  expect(words().value).toBe('mejor así')
+
+  // Another file, tab or work leaves it where it was, and coming back does not take the focus.
+  await user.click(btn(/^b\.ts/))
+  await screen.findByText('uno')
+  expect(open()).toBe(false)
+  await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+  await user.click(btn(/^PF-2/))
+  await user.click(btn(/^PF-1/))
+  await user.click(tab())
+  await user.click(btn(/^a\.ts/))
+  await screen.findByText('viejo')
+  expect([box('a.ts, líneas 14-17').contains(document.activeElement), words().value]).toEqual([false, 'mejor así'])
+  // It moves to the other file with its words; ⇧ there takes nothing of this one.
+  await user.click(btn(/^b\.ts/))
+  await screen.findByText('uno')
+  await shift(user, 1)
+  expect([box('b.ts, línea 1').tagName, words().value]).toEqual(['DIV', 'mejor así'])
+  // Its line, and then its file, go: it is at the end.
+  codeFiles['b.ts'] = { path: 'b.ts', lines: [{ kind: 'removed', old: 1, text: 'uno' }] }
+  code[id] = [file('src/a.ts'), { ...file('b.ts'), at: 90 }]
+  await later()
+  await waitFor(() => expect(box('b.ts, línea 1').closest('.code-box')).toBeNull())
+  code[id] = [file('src/a.ts')]
+  await later()
+  await screen.findByText('viejo')
+  expect([box('b.ts, línea 1').closest('.code-box'), words().value]).toEqual([null, 'mejor así'])
+  code[id] = []
+  await later()
+  expect([screen.getByText('Todavía no hay cambios').tagName, words().value]).toEqual(['B', 'mejor así'])
+  ask.mockReturnValue(true)
+  await user.click(btn('Cancelar'))
+  expect(open()).toBe(false)
+})
+
+it('escape in the box is not the drawer’s', async () => {
+  const { api, user } = await boot({ wide: false })
+  act(() => api.menu({ kind: 'code' }))
+  await screen.findByText('viejo')
+  await user.click(plus(13))
+  await user.keyboard('{Escape}')
+  expect([open(), document.querySelector('.body.panel-open') !== null]).toEqual([false, true])
+})
+
+const FENCE = '`````'
+it('a request goes to the agent with its lines', async () => {
+  const { user, compose } = await boot()
+  await screen.findByText('viejo')
+  await user.click(plus(13))
+  const acts = (): [string | null, boolean][] => within(box('a.ts, línea 13')).getAllByRole<HTMLButtonElement>('button').map((b) => [b.textContent, b.disabled])
+  expect(acts()).toEqual([['Explícame esto', false], ['Hazlo más simple', false], ['Quítalo', false], ['Cancelar', false], ['Añadir otra', true], ['Pedírselo a Claude', true]])
+  await user.keyboard('{Meta>}{Enter}{/Meta}')
+  expect(compose).not.toHaveBeenCalled()
+
+  // Ready made: on its way it shows in the conversation, and nothing can be pressed again.
+  let answer!: (r: QuickAnswer) => void
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.dblClick(btn('Hazlo más simple'))
+  const text = `src/a.ts:13\n${FENCE}\nusa \`\`\`\` y \`x\`\n${FENCE}\nHazlo más simple`
+  expect(compose.mock.calls).toEqual([[id, text]])
+  expect(document.querySelector('.ch-in')!.textContent).toContain('Hazlo más simpleEnviando…')
+  expect([acts(), words().readOnly]).toEqual([[['Cancelar', true], ['Añadir otra', true], ['Pedírselo a Claude', true]], true])
+  await user.click(plus(14))
+  expect(box('a.ts, línea 13')).toBeTruthy()
+  await act(async () => answer({ ok: true }))
+  expect([open(), screen.getAllByRole('status').map((x) => x.textContent)]).toEqual([false, ['Enviado a Claude']])
+
+  // One's own words, several lines, long code.
+  await user.click(plus(12))
+  expect(screen.queryByText('Enviado a Claude')).toBeNull()
+  await shift(user, 13)
+  await user.type(words(), ' Ponle nombre ')
+  expect(screen.queryByRole('button', { name: 'Quítalo' })).toBeNull()
+  compose.mockResolvedValueOnce({ error: 'Ese agente ya no está', fix: 'reopen' }).mockRejectedValueOnce(new Error('ipc'))
+  await user.keyboard('{Control>}{Enter}{/Control}')
+  // It did not go: out of the conversation, the words here, and why.
+  expect([words().value, document.querySelector('.ch-in')!.textContent]).toEqual([' Ponle nombre ', expect.not.stringContaining('Ponle nombre')])
+  const why = (): string => box('a.ts, líneas 12-13').textContent!
+  expect(why()).toContain('Ese agente ya no está')
+  expect(why()).toContain('Lo que has escrito sigue aquí.')
+  expect(btn('Volver a abrir', box('a.ts, líneas 12-13'))).toBeTruthy()
+  await user.click(btn('Pedírselo a Claude'))
+  expect(why()).toContain('Atril no ha podido hacerlo. Prueba otra vez.')
+  await user.type(words(), '!')
+  expect(why()).not.toContain('Atril no ha podido')
+  await user.click(btn('Pedírselo a Claude'))
+  expect(compose.mock.lastCall).toEqual([id, `src/a.ts:12-13\n${FENCE}\nigual 12\nusa \`\`\`\` y \`x\`\n${FENCE}\nPonle nombre !`])
+})
+
+it('a long piece of code goes cut', async () => {
+  const { user, codeFiles, compose } = await boot()
+  codeFiles['b.ts'] = { path: 'b.ts', lines: [{ kind: 'added', new: 1, text: 'x'.repeat(2000) }, { kind: 'added', new: 2, text: 'y' }] }
+  await user.click(btn(/^b\.ts/))
+  await screen.findByText('y')
+  await user.click(plus(1))
+  await user.click(btn('Quítalo'))
+  await user.click(plus(1))
+  await shift(user, 2)
+  await user.click(btn('Quítalo'))
+  expect(compose.mock.calls.map((c) => c[1])).toEqual([`b.ts:1\n\`\`\`\n${'x'.repeat(2000)}\n\`\`\`\nQuítalo`, `b.ts:1-2\n\`\`\`\n${'x'.repeat(2000)}\n…\n\`\`\`\nQuítalo`])
+})
+
+it('several requests go together', async () => {
+  const { user, code, codeFiles, compose } = await boot()
+  await screen.findByText('viejo')
+  expect(screen.queryByRole('group', { name: 'Peticiones sin enviar' })).toBeNull()
+  const bar = (): HTMLElement => box('Peticiones sin enviar')
+  const keep = async (n: number, text: string): Promise<void> => {
+    await user.click(plus(n))
+    await user.type(words(), text)
+    await user.click(btn('Añadir otra'))
+  }
+  await keep(13, 'uno')
+  expect([open(), above(box('línea 13')), box('línea 13').textContent, bar().querySelector('summary')!.textContent]).toEqual([false, expect.stringContaining('usa'), 'línea 13unoCambiarQuitar', '1 petición sin enviar'])
+  expect(btn('Pedírselo a Claude', bar())).toBeTruthy()
+  await user.click(btn(/^b\.ts/))
+  await screen.findByText('uno', { selector: '.code-l span' })
+  await keep(1, 'dos')
+  expect(within(bar()).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['src/a.ts:13 uno Quitar', 'b.ts:1 dos Quitar'])
+  expect([...document.querySelectorAll('.code-files button')].map((b) => [b.querySelector('b')?.textContent, b.querySelector('b')?.title])).toEqual([['1', '1 petición sin enviar'], ['1', '1 petición sin enviar']])
+
+  // «Cambiar» takes it back to the box, and waits while the box has words.
+  await user.click(plus(1))
+  await user.type(words(), 'x')
+  expect(btn('Cambiar').disabled).toBe(true)
+  await user.clear(words())
+  await user.click(btn('Cambiar'))
+  expect([words().value, bar().querySelector('summary')!.textContent]).toEqual(['dos', '1 petición sin enviar'])
+  await user.click(btn('Añadir otra'))
+
+  // One in a fold shows; one whose line is gone is only in the bar.
+  await user.click(btn(/^a\.ts/))
+  await screen.findByText('viejo')
+  await user.click(btn('9 líneas sin cambios'))
+  await keep(2, 'tres')
+  await user.click(btn(/^b\.ts/))
+  await user.click(btn(/^a\.ts/))
+  expect(await screen.findByRole('group', { name: 'línea 2' })).toBeTruthy()
+  codeFiles['b.ts'] = { path: 'b.ts', lines: [] }
+  code[id] = [file('src/a.ts'), { ...file('b.ts'), at: 90 }]
+  await later()
+  await user.click(btn(/^b\.ts/))
+  await waitFor(() => expect(screen.queryByRole('group', { name: 'línea 1' })).toBeNull())
+  expect(within(bar()).getAllByRole('listitem')).toHaveLength(3)
+  await user.click(btn('Quitar', within(bar()).getAllByRole('listitem')[2]!))
+  code[id] = []
+  await later()
+  expect(bar().querySelector('summary')!.textContent).toBe('2 peticiones sin enviar')
+  code[id] = FILES
+  await later()
+
+  // Refused, they stay; on their way they cannot be touched, and one kept meanwhile stays.
+  compose.mockResolvedValueOnce({ error: 'Contesta antes a su pregunta.' })
+  await user.click(btn('Pedirle las 2 a Claude'))
+  expect([bar().textContent, within(bar()).getAllByRole('listitem').length]).toEqual([expect.stringContaining('Contesta antes a su pregunta.'), 2])
+  let answer!: (r: QuickAnswer) => void
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(btn('Pedirle las 2 a Claude'))
+  expect(compose.mock.lastCall).toEqual([id, `1. src/a.ts:13\n${FENCE}\nusa \`\`\`\` y \`x\`\n${FENCE}\nuno\n\n2. b.ts:1\n\`\`\`\nuno\n\`\`\`\ndos`])
+  await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+  await user.click(tab())
+  await screen.findByText('viejo')
+  expect([btn('Pedirle las 2 a Claude').disabled, btn('Cambiar').disabled, btn('Quitar', box('línea 13')).disabled, btn('Quitar', within(bar()).getAllByRole('listitem')[1]!).disabled]).toEqual([true, true, true, true])
+  await user.click(plus(15))
+  expect(btn('Quítalo').disabled).toBe(true)
+  await user.type(words(), 'luego')
+  expect(btn('Pedírselo a Claude').disabled).toBe(true)
+  await user.keyboard('{Meta>}{Enter}{/Meta}')
+  await user.click(btn('Añadir otra'))
+  await act(async () => answer({ ok: true }))
+  expect(within(bar()).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['src/a.ts:15 luego Quitar'])
+  expect(within(bar()).getByRole('status').textContent).toBe('Enviado a Claude')
+  expect(compose).toHaveBeenCalledTimes(2)
+  // Of each work its own.
+  await user.click(btn(/^PF-2/))
+  expect(screen.queryByRole('group', { name: 'Peticiones sin enviar' })).toBeNull()
+})
+
+it('nothing is sent to an agent that cannot take it', async () => {
+  const wait = (kind?: AgentWait['kind']): AgentWait => ({ ...(kind && { kind }), questions: [], next: 0, idle: false })
+  const { user, waits, compose } = await boot({ wait: wait('permission') })
+  await screen.findByText('viejo')
+  await user.click(plus(13))
+  for (const kind of ['permission', 'question'] as const) {
+    waits[id] = wait(kind)
+    await user.click(btn(kind === 'permission' ? 'Quítalo' : 'Pedírselo a Claude'))
+    expect(box('a.ts, línea 13').textContent).toContain('Está esperando tu respuesta: dásela primero.')
+    expect(words().value).toBe('Quítalo')
+  }
+  await user.click(btn('Añadir otra'))
+  expect(screen.queryByText(/Está esperando tu respuesta/)).toBeNull()
+  await user.click(btn('Pedírselo a Claude'))
+  expect(box('Peticiones sin enviar').textContent).toContain('Está esperando tu respuesta: dásela primero.')
+  expect([compose.mock.calls.length, document.querySelector('.ch-in')!.textContent]).toEqual([0, expect.not.stringContaining('Quítalo')])
+  // The end of a turn takes a message.
+  waits[id] = wait('turn-end')
+  await user.click(btn('Pedírselo a Claude'))
+  expect([compose.mock.calls.length, screen.queryByRole('group', { name: 'Peticiones sin enviar' })]).toEqual([1, null])
+  const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+  expect(css).toMatch(/\n\.code-box\.dragging \{\s+user-select: none;/)
+})

@@ -1,7 +1,9 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import type { CodeChange, MrPageLine, WorkFile } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useT, useWide } from '../ui'
+import { AskBar, AskBox, Kept, unsent } from './AskBox'
+import { change, point, useAsks } from './asks'
 
 const NEAR = 3
 const SIGN = { added: '+', removed: '−', context: '' } as const
@@ -31,10 +33,10 @@ export function folded(lines: MrPageLine[]): Part[] {
   return out
 }
 
-const Row = memo(function Row({ l, here, first }: { l: MrPageLine; here: boolean; first: boolean }) {
+const Row = memo(function Row({ l, here, on, first }: { l: MrPageLine; here: boolean; /** Pointed at. */ on: boolean; first: boolean }) {
   const t = useT()
   return (
-    <div className={`code-l ${l.kind}${here ? ' here' : ''}`} data-line={l.new}>
+    <div className={`code-l ${l.kind}${here ? ' here' : ''}${on ? ' on' : ''}`} data-line={l.new}>
       {l.new === undefined ? (
         <span />
       ) : (
@@ -57,12 +59,10 @@ interface Props {
   working: boolean
   pick: Pick | null
   onPick: (file: string) => void
-  /** W1503: starts a message about a line. */
-  onSay: (text: string) => void
 }
 
 /** W1496: what the work has changed, line by line, beside its conversation. */
-export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props) {
+export function Code({ workspaceId, files, working, pick, onPick }: Props) {
   const t = useT()
   const wide = useWide()
   const [whole, setWhole] = useState(false)
@@ -107,23 +107,73 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
   }, [opened])
 
   const lines = shown?.file?.lines
+  const asks = useAsks(workspaceId)
+  const { open, kept } = asks
+  /** What is being dragged over, from the line it began at. */
+  const [drag, setDrag] = useState<{ first: number; to: number } | null>(null)
+  // The box takes the focus when a line is pointed at, not when the tab is come back to.
+  const [aim, setAim] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (aim > 0) root.current!.querySelector<HTMLElement>('.ask-box textarea')!.focus()
+  }, [aim])
+  const at = (n: number, from: number): void => {
+    point(workspaceId, path!, lines!, n, from)
+    setAim((x) => x + 1)
+  }
+  const drop = useRef(() => undefined as void)
+  drop.current = () => {
+    setDrag(null)
+    if (drag!.first !== drag!.to) at(drag!.to, drag!.first)
+  }
+  const dragging = drag !== null
+  useEffect(() => {
+    if (!dragging) return
+    const up = (): void => drop.current()
+    window.addEventListener('pointerup', up)
+    return () => window.removeEventListener('pointerup', up)
+  }, [dragging])
+
   const parts = useMemo((): Part[] => (whole ? (lines ?? []) : folded(lines ?? [])), [whole, lines])
 
   if (files === null) return null
+  const close = (): void => {
+    if (open!.words.trim() && !window.confirm(t('You have an unsent request. Discard it?'))) return
+    change(workspaceId, { open: null, problem: null })
+    root.current!.querySelector<HTMLElement>(`[data-ask="${open!.to}"]`)?.focus()
+  }
+  const writing = open && <AskBox key={open.id} work={workspaceId} asks={asks} ask={open} onClose={close} />
+  const bar = <AskBar work={workspaceId} asks={asks} />
   if (now === undefined)
     return (
-      <div className="empty">
-        <b>{t('No changes yet')}</b>
-        <br />
-        {t('You will see the code here as soon as the agent touches a file.')}
+      <div className="code" ref={root}>
+        <div className="empty">
+          <b>{t('No changes yet')}</b>
+          <br />
+          {t('You will see the code here as soon as the agent touches a file.')}
+        </div>
+        {writing}
+        {bar}
       </div>
     )
 
-  const ask = (e: MouseEvent): void => {
-    const line = (e.target as HTMLElement).closest<HTMLElement>('[data-ask]')?.dataset['ask']
-    if (!line) return
-    setLarge(false)
-    onSay(`${now.path}:${line} `)
+  /** The line whose «+», number or sign was pressed; its text is to be read and selected. */
+  const gutter = (e: MouseEvent): number | null => {
+    const el = e.target as HTMLElement
+    const n = el.closest<HTMLElement>('.code-l')?.dataset['line']
+    return n === undefined || el.matches('.code-l > span') ? null : Number(n)
+  }
+  const press = (e: MouseEvent): void => {
+    const n = gutter(e)
+    if (n !== null) at(n, e.shiftKey && open?.path === now.path ? open.first : n)
+  }
+  const down = (e: PointerEvent): void => {
+    const n = gutter(e)
+    if (n !== null && !e.shiftKey) setDrag({ first: n, to: n })
+  }
+  const over = (e: PointerEvent): void => {
+    const n = (e.target as HTMLElement).closest<HTMLElement>('.code-l')?.dataset['line']
+    if (drag && n !== undefined) setDrag({ ...drag, to: Number(n) })
   }
   const move = (e: KeyboardEvent): void => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
@@ -142,11 +192,25 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
     setOpened((was) => [...was, id])
   }
   let first = true
+  const here = open?.path === now.path ? open : null
+  const mine = kept.filter((a) => a.path === now.path)
+  const within = (l: MrPageLine, a: { from: number; to: number } | null): boolean => l.new !== undefined && a !== null && l.new >= a.from && l.new <= a.to
+  const marked = drag ? { from: Math.min(drag.first, drag.to), to: Math.max(drag.first, drag.to) } : here
+  let placed = false
   const row = (l: MrPageLine) => {
     const stop = first && l.new !== undefined
     if (stop) first = false
-    return <Row key={`${l.old ?? ''}.${l.new ?? ''}`} l={l} here={l.new !== undefined && l.new === target?.line} first={stop} />
+    const boxed = l.new !== undefined && l.new === here?.to
+    if (boxed) placed = true
+    return (
+      <Fragment key={`${l.old ?? ''}.${l.new ?? ''}`}>
+        <Row l={l} here={l.new !== undefined && l.new === target?.line} on={within(l, marked)} first={stop} />
+        {boxed && writing}
+        {l.new !== undefined && mine.filter((a) => a.to === l.new).map((a) => <Kept key={a.id} work={workspaceId} asks={asks} ask={a} />)}
+      </Fragment>
+    )
   }
+  const count = (f: CodeChange): number => kept.filter((a) => a.path === f.path).length
   const note =
     shown === null ? null
     : shown.file === null ? t('This file cannot be shown here: it is a link, or it is no longer there.')
@@ -155,7 +219,7 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
     : null
   const size = large ? t('Back to the chat') : t('See it large')
   return (
-    <div className={large && wide ? 'code large' : 'code'}>
+    <div className={large && wide ? 'code large' : 'code'} ref={root}>
       <div className="code-head">
         <div className="code-files" role="group" aria-label={t('Changed files')}>
           {files.map((f) => (
@@ -165,6 +229,7 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
               <small>
                 {f.added > 0 && <span className="fa">+{f.added}</span>} {f.removed > 0 && <span className="fd">−{f.removed}</span>}
               </small>
+              {count(f) > 0 && <b title={unsent(t, count(f))}>{count(f)}</b>}
             </button>
           ))}
         </div>
@@ -193,11 +258,11 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
       </div>
       {note && <p className="empty">{note}</p>}
       {!note && shown && (
-        <div className="code-box" key={now.path} ref={box} role="region" aria-label={t('Code of {file}', { file: now.path })} onClick={ask} onKeyDown={move}>
+        <div className={drag ? 'code-box dragging' : 'code-box'} key={now.path} ref={box} role="region" aria-label={t('Code of {file}', { file: now.path })} onClick={press} onPointerDown={down} onPointerOver={over} onKeyDown={move}>
           {parts.map((p) => {
             if (!('hidden' in p)) return row(p)
             const id = `${now.path}:${p.hidden[0]!.old}`
-            if (opened.includes(id)) return p.hidden.map(row)
+            if (opened.includes(id) || p.hidden.some((l) => within(l, here) || mine.some((a) => within(l, a)))) return p.hidden.map(row)
             return (
               <button type="button" className="code-fold" key={id} onClick={() => unfoldAt(id, p.hidden[0]!.new)}>
                 {t('{n} lines the same', { n: p.hidden.length })}
@@ -206,6 +271,8 @@ export function Code({ workspaceId, files, working, pick, onPick, onSay }: Props
           })}
         </div>
       )}
+      {!placed && (here || !files.some((f) => f.path === open?.path)) && writing}
+      {bar}
     </div>
   )
 }

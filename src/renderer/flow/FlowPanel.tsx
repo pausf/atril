@@ -63,9 +63,8 @@ interface CodeProps {
   files: CodeChange[] | null
   working: boolean
   ask: CodeAsk
-  onSay: (text: string) => void
 }
-const NO_CODE: CodeProps = { files: null, working: false, ask: { n: 0 }, onSay: () => undefined }
+const NO_CODE: CodeProps = { files: null, working: false, ask: { n: 0 } }
 
 type ReportAnswer = { copied: true } | { error: string; detail?: string }
 interface Asked<A> {
@@ -203,7 +202,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
         {tab === 'activity' ? (
           <ActivityFeed workspaceId={workspaceId} />
         ) : tab === 'code' ? (
-          workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} onSay={code.onSay} />
+          workspaceId && <Code key={workspaceId} workspaceId={workspaceId} files={code.files} working={code.working} pick={picked?.of === workspaceId ? picked : null} onPick={pick} />
         ) : tab === 'subs' && subs ? (
           <TeamTab key={workspaceId} view={subs} on={shown} chosen={sub} onChoose={setSub} ask={subFocus} onAsked={() => setSubFocus(null)} />
         ) : (
