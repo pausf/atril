@@ -182,7 +182,16 @@ describe('launchQa', () => {
     // Case: ios, Xcode's own MCP and mobile-mcp, and the reserved simulator.
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
     expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } })
-    for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
+    for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17', 'mobile-mcp y el MCP de Xcode', 'dos minutos']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
+    for (const other of f.splits.slice(0, -1)) expect(promptOf(other)).not.toMatch(/dos minutos|Xcode/)
+    // Case: an Xcode without its MCP: mobile-mcp alone, and the prompt names nothing else.
+    expect(await stopQa('iosqa001', f.run)).toEqual({ ok: true })
+    f.missing = new Set(['mcpbridge'])
+    expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(promptOf(f.splits.at(-1)!)).toContain('dos minutos')
+    expect(promptOf(f.splits.at(-1)!)).not.toContain('MCP de Xcode')
+    f.missing = new Set()
 
     // Case: «Detener QA» frees the device.
     expect(devices()).toEqual({ Pixel_8: 'andqa001', 'UDID-17': 'iosqa001' })
@@ -204,7 +213,12 @@ describe('launchQa', () => {
   it('each live qa gets its own device', async () => {
     seed(rec('dev00001', android()), rec('dev00002', android()), rec('dev00003', android()), rec('dev00004', android()), rec('ios00001', ios()), rec('ios00002', ios()))
     const f = fake()
-    f.avds = 'Pixel_8\nPixel_9\n'
+    // An Android 8.1 cannot be pressed: it is never the first, nor the last one left. One nobody can read counts.
+    const avd = mkdtempSync(join(tmpdir(), 'atril-avd-'))
+    process.env['ANDROID_AVD_HOME'] = avd
+    writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
+    writeFileSync(join(avd, 'Pixel_8.ini'), 'path=/x\ntarget=android-28\n')
+    f.avds = 'Nexus_5\nPixel_8\nPixel_9\n'
     const deviceIn = (): string => promptOf(f.splits.at(-1)!)
 
     // The first free device of the person's list, written down for the workspace.
@@ -225,6 +239,9 @@ describe('launchQa', () => {
     const splits = f.splits.length
     expect(await launchQa('dev00004', f.run)).toHaveProperty('error')
     expect(f.splits).toHaveLength(splits)
+
+    delete process.env['ANDROID_AVD_HOME']
+    rmSync(avd, { recursive: true })
 
     // iPhone simulators only, by udid.
     expect(await launchQa('ios00001', f.run)).toEqual({ ok: true })
@@ -299,11 +316,17 @@ describe('launchQa', () => {
       f.avds = ''
       expect(await problem('prb00002')).toEqual({ what: 'No tienes ningún emulador de Android', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'emulator -list-avds no devolvió ninguno' })
 
-      // iOS: no xcrun or no mcpbridge, then no iPhone simulator.
+      // Only emulators that cannot be pressed: the same fix, and their names.
+      const avd = join(process.env['HOME']!, '.android', 'avd')
+      mkdirSync(avd, { recursive: true })
+      writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
+      f.avds = 'Nexus_5\n'
+      expect(await problem('prb00002')).toEqual({ what: 'Tus emuladores de Android son demasiado antiguos', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'Nexus_5: Android 8.1 o anterior, donde no se puede pulsar nada' })
+      rmSync(join(process.env['HOME']!, '.android'), { recursive: true })
+
+      // iOS: no xcrun, then no iPhone simulator.
       f.missing = new Set(['xcrun'])
-      expect(await problem('prb00003')).toEqual({ what: 'Tu Xcode no trae su MCP', cant: 'No puedes probar en iOS: hace falta Xcode 26.3 o posterior', fix: 'update-xcode', detail: 'Falta: xcrun' })
-      f.missing = new Set(['mcpbridge'])
-      expect(await problem('prb00003')).toMatchObject({ fix: 'update-xcode', detail: 'Falta: mcpbridge' })
+      expect(await problem('prb00003')).toEqual({ what: 'Falta Xcode', cant: 'No puedes probar en iOS sin él', fix: 'update-xcode', detail: 'Falta: xcrun' })
       f.missing = new Set()
       f.sims = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-26-0': [{ name: 'iPad Air', udid: 'IPAD-2' }] } })
       expect(await problem('prb00003')).toEqual({ what: 'No hay ningún simulador de iPhone', cant: 'No puedes probar en iOS hasta que tengas uno', fix: 'open-xcode', detail: 'xcrun simctl list devices available no trajo ningún iPhone' })

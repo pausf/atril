@@ -79,18 +79,33 @@ async function which(tool: string, run: Runner): Promise<string | null> {
 
 const NEEDS: Record<QaPlatform, string[]> = { chrome: ['node'], safari: ['node'], android: ['node', 'adb', 'emulator'], ios: ['node', 'xcrun'] }
 
-/** W125: every tool the platform needs that does not answer; Xcode's MCP counts only when `xcrun --find mcpbridge` finds it. */
-async function tools(platform: QaPlatform, run: Runner): Promise<{ missing: string[]; emulator: string | null }> {
+interface Tools {
+  emulator: string | null
+  /** W1597: Xcode's own MCP, that only Xcode 26.3 or later brings. */
+  bridge: boolean
+}
+
+/** W125: every tool the platform needs that does not answer. */
+async function tools(platform: QaPlatform, run: Runner): Promise<Tools & { missing: string[] }> {
   const found = await Promise.all(NEEDS[platform].map(async (tool) => [tool, await which(tool, run)] as const))
   const missing = found.filter(([, cmd]) => cmd === null).map(([tool]) => tool)
-  if (platform === 'ios' && !missing.includes('xcrun') && (await run('xcrun', ['--find', 'mcpbridge'])).code !== 0) missing.push('mcpbridge')
-  return { missing, emulator: found.find(([tool]) => tool === 'emulator')?.[1] ?? null }
+  const bridge = platform === 'ios' && (await run('xcrun', ['--find', 'mcpbridge'])).code === 0
+  return { missing, bridge, emulator: found.find(([tool]) => tool === 'emulator')?.[1] ?? null }
 }
 
 export interface QaDevice {
   id: string
   name: string
   boot: string
+}
+
+/** mobile-mcp opens and reads an Android 8.1, but cannot press on it (measured). */
+const OLD_API = 27
+
+async function tooOld(avd: string): Promise<boolean> {
+  const ini = await text(join(process.env['ANDROID_AVD_HOME'] ?? join(userHome(), '.android', 'avd'), `${avd}.ini`))
+  const api = /^target=android-(\d+)/m.exec(ini ?? '')?.[1]
+  return api !== undefined && Number(api) <= OLD_API
 }
 
 /** W124: the person's devices in their own order: AVDs, or available iPhone simulators. */
@@ -174,7 +189,7 @@ const release = (id: string): Promise<void> =>
     return { value: undefined, write: mine.length > 0 }
   })
 
-function mcpConfig(platform: QaPlatform, shots: string): object {
+function mcpConfig(platform: QaPlatform, shots: string, bridge: boolean): object {
   const mobile = { command: 'npx', args: ['-y', MOBILE] }
   switch (platform) {
     case 'chrome':
@@ -183,7 +198,7 @@ function mcpConfig(platform: QaPlatform, shots: string): object {
     case 'android':
       return { mcpServers: { 'mobile-mcp': mobile } }
     case 'ios':
-      return { mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } }
+      return { mcpServers: { ...(bridge && { xcode: { command: 'xcrun', args: ['mcpbridge'] } }), 'mobile-mcp': mobile } }
   }
 }
 
@@ -192,7 +207,7 @@ export const PLATFORM_LABEL: Record<QaPlatform, string> = { chrome: 'Chrome', sa
 const REPORT_SHAPE = '{"criteria":[{"id":"W1","status":"pass","note":"one sentence","steps":[{"text":"what you did","ms":1200,"shot":"captura.png","view":"login"}]}]}'
 
 /** W84, W119: the prompt names the platform, the device, the change, and asks for a report.json per criterion; `request` goes last (W116). */
-export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: string, branch: string, base: string, shots: string, id: string, request?: string): Promise<string> {
+export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: string, branch: string, base: string, shots: string, id: string, request?: string, bridge = false): Promise<string> {
   const { change, criteria } = await readCriteria(path)
   const what = change
     ? t("what the change's spec in {proposal} promises", { proposal: join(path, '.agents', 'changes', change, 'proposal.md') })
@@ -204,9 +219,10 @@ export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: 
         ...vars,
         device: device.name,
         boot: device.boot,
-        tools: target.platform === 'ios' ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp'
+        tools: bridge ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp'
       })
   const parts = [intro]
+  if (target.platform === 'ios') parts.push(t('The first call on a simulator can take two minutes, while mobile-mcp installs its helper: wait for it.'))
   if (criteria.length > 0) {
     parts.push(
       t('After each criterion, write the report to {report} and rewrite it whole every time, in this shape: {shape}. "status" is pass, fail or untested; "shot" is the name of a screenshot in {shots}, with no path; "view" names the screen the screenshot shows in lowercase letters, digits and hyphens, and the same screen always has the same name. The criteria:', {
@@ -237,13 +253,13 @@ const starting = new Set<string>()
 const fail = (what: string, cant: string, fix: QaFix, detail: string): QaLaunchResult => ({ error: what, problem: { what, cant, fix, detail } })
 
 /** W125: the first problem in this order stops the launch, before anything starts. */
-async function problemOf(target: QaTarget, run: Runner): Promise<{ problem: QaLaunchResult } | { emulator: string | null }> {
-  const { missing, emulator } = await tools(target.platform, run)
+async function problemOf(target: QaTarget, run: Runner): Promise<{ problem: QaLaunchResult } | Tools> {
+  const { missing, emulator, bridge } = await tools(target.platform, run)
   const detail = t('Missing: {tools}', { tools: missing.join(', ') })
   if (missing.includes('node')) return { problem: fail(t('Node is missing'), t('You cannot test live: the QA tools run on Node'), 'install-node', detail) }
   if (missing.length > 0 && target.platform === 'android') return { problem: fail(t('The Android SDK is missing'), t('You cannot test on Android'), 'install-android-studio', detail) }
-  if (missing.length > 0) return { problem: fail(t('Your Xcode does not ship its MCP'), t('You cannot test on iOS: it needs Xcode 26.3 or later'), 'update-xcode', detail) }
-  return { emulator }
+  if (missing.length > 0) return { problem: fail(t('Xcode is missing'), t('You cannot test on iOS without it'), 'update-xcode', detail) }
+  return { emulator, bridge }
 }
 
 /** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. */
@@ -274,27 +290,31 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     else {
       const android = target.platform === 'android'
       const list = await listDevices(target.platform, checked.emulator, run)
+      const usable: QaDevice[] = []
+      for (const d of list) if (!android || !(await tooOld(d.id))) usable.push(d)
+      if (list.length > 0 && usable.length === 0)
+        return fail(t('Your Android emulators are too old'), t('You cannot test on Android until you create one'), 'create-avd', t('{names}: Android 8.1 or older, where nothing can be pressed', { names: list.map((d) => d.name).join(', ') }))
       if (list.length === 0)
         return android
           ? fail(t('You have no Android emulator'), t('You cannot test on Android until you create one'), 'create-avd', t('emulator -list-avds returned none'))
           : fail(t('There is no iPhone simulator'), t('You cannot test on iOS until you have one'), 'open-xcode', t('xcrun simctl list devices available listed no iPhone'))
-      device = await reserve(id, list, run)
+      device = await reserve(id, usable, run)
       if (!device) {
-        const by = (await readHolds())[list[0]!.id]
+        const by = (await readHolds())[usable[0]!.id]
         const branch = (await readRecords()).find((r) => r.id === by)?.branch ?? by ?? ''
         return fail(
           android ? t('Every emulator is in use by another QA') : t('Every simulator is in use by another QA'),
           t('You cannot test this workspace until another QA finishes'),
           'open-workspace',
-          t('{branch} is using {device}', { device: list[0]!.name, branch })
+          t('{branch} is using {device}', { device: usable[0]!.name, branch })
         )
       }
     }
     const shots = shotsDir(id)
     await mkdir(shots, { recursive: true })
     const config = join(qaDir(), `${id}.mcp.json`)
-    await writeFile(config, JSON.stringify(mcpConfig(target.platform, shots), null, 2) + '\n')
-    const prompt = await qaPrompt(target, device, ws.path, ws.branch, ws.baseCommit, shots, id, request)
+    await writeFile(config, JSON.stringify(mcpConfig(target.platform, shots, checked.bridge), null, 2) + '\n')
+    const prompt = await qaPrompt(target, device, ws.path, ws.branch, ws.baseCommit, shots, id, request, checked.bridge)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')
     return { ok: true }
