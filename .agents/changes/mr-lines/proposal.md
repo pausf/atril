@@ -119,9 +119,12 @@ None.
 
 ## Checklist
 
-- [ ] a comment on a line, or on several · Closes: M75, M76, M43, M46, M52
-- [ ] the same words for the agent · waits on box 1 · Closes: M77
-- [ ] the files, and which are seen · Closes: M80, M47
+- [x] a comment on a line, or on several · Closes: M75, M76, M43, M46, M52
+  Evidence: whole unit project, 1035 passed; driven in the app in both themes · Mutation: lenses.ts 100.0% (50/50), linecomments.ts 100.0% (7/7), page.ts 94.7% (71/75), talk.ts 100.0% (88/88), threads.ts 100.0% (42/42), tmux.ts 100.0% (10/10), ui.ts 100.0% (24/24), CodeView.tsx 98.7% (151/153), FileList.tsx 100.0% (24/24), LineBox.tsx 100.0% (38/38), MrPage.tsx 91.0% (131/144), range.ts 100.0% (88/88), ui.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the same words for the agent · waits on box 1 · Closes: M77
+  Evidence: whole unit project, 1035 passed; driven in the app in both themes · Mutation: lenses.ts 100.0% (50/50), linecomments.ts 100.0% (7/7), page.ts 94.7% (71/75), talk.ts 100.0% (88/88), threads.ts 100.0% (42/42), tmux.ts 100.0% (10/10), ui.ts 100.0% (24/24), CodeView.tsx 98.7% (151/153), FileList.tsx 100.0% (24/24), LineBox.tsx 100.0% (38/38), MrPage.tsx 91.0% (131/144), range.ts 100.0% (88/88), ui.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the files, and which are seen · Closes: M80, M47
+  Evidence: whole unit project, 1035 passed; driven in the app in both themes · Mutation: lenses.ts 100.0% (50/50), linecomments.ts 100.0% (7/7), page.ts 94.7% (71/75), talk.ts 100.0% (88/88), threads.ts 100.0% (42/42), tmux.ts 100.0% (10/10), ui.ts 100.0% (24/24), CodeView.tsx 98.7% (151/153), FileList.tsx 100.0% (24/24), LineBox.tsx 100.0% (38/38), MrPage.tsx 91.0% (131/144), range.ts 100.0% (88/88), ui.tsx 100.0% (11/11); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
