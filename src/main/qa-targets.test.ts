@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, symlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { addManual, chooseTarget, setOther, findTargets, qaTargets, removeManual } from './qa-targets'
@@ -217,15 +217,22 @@ describe('qa targets', () => {
   it('the other devices of a target are chosen once per project', async () => {
     const web = project({ 'web/package.json': pkg({ scripts: ['dev'] }), 'app/app.json': '{}', 'app/package.json': pkg({ deps: ['expo'] }), 'droid/settings.gradle': '', 'droid/app/src/main/AndroidManifest.xml': '<manifest/>' })
     const rec = (id: string, repoId: string) => ({ id, repoId, branch: `feat/${id}`, mode: 'worktree', path: web, baseCommit: 'abc', agent: 'claude', session: `atril-${id}`, paneId: '%1' })
-    writeFileSync(join(process.env['ATRIL_HOME']!, 'workspaces.json'), JSON.stringify({ workspaces: [rec('otha0001', 'uno'), rec('otha0002', 'uno'), rec('othb0001', 'dos')] }))
+    writeFileSync(join(process.env['ATRIL_HOME']!, 'workspaces.json'), JSON.stringify({ workspaces: [rec('otha0001', 'uno'), rec('otha0002', 'uno'), rec('othb0001', 'dos'), { ...rec('othc0001', 'tres'), path: project({ 'README.md': 'x' }) }] }))
     const others = async (id: string): Promise<unknown> => Object.fromEntries((await qaTargets(id))!.targets.map((x) => [x.key, x.others?.map((o) => `${o.platform} ${o.on}`)]))
     const none = { 'chrome:web': ['android false', 'ios false'], 'safari:web': undefined, 'android:app': ['ios false'], 'ios:app': ['android false'], 'android:droid': undefined }
     expect(await others('otha0001')).toEqual(none)
+    // The same order in the same folder, and never beside Safari.
+    const file = join(process.env['ATRIL_HOME']!, 'qa-targets.json')
+    const by = (platform: string, dir: string, command: string) => ({ platform, dir, command })
+    writeFileSync(file, JSON.stringify({ dos: { manual: [by('android', 'x', 'a'), by('ios', 'x', 'b'), by('ios', 'y', 'a'), by('safari', 'x', 'a')] } }))
+    expect(await others('othb0001')).toEqual({ ...none, 'android:x': undefined, 'ios:x': undefined, 'ios:y': undefined, 'safari:x': undefined })
+    rmSync(file)
 
     await chooseTarget('otha0001', 'chrome:web')
 
     // For the target that is chosen, and for every work of the repo.
     await setOther('otha0001', 'ios', true)
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ uno: { also: { 'chrome:web': ['ios'] } } })
     await setOther('otha0001', 'android', true)
     await setOther('otha0001', 'android', true)
     const both = { ...none, 'chrome:web': ['android true', 'ios true'] }
@@ -236,11 +243,13 @@ describe('qa targets', () => {
     expect(await others('otha0001')).toEqual(both)
 
     // Nothing is written of what cannot be.
-    const file = join(process.env['ATRIL_HOME']!, 'qa-targets.json')
     const before = readFileSync(file, 'utf8')
     for (const p of ['android', 'safari', '__proto__', 7]) expect(await setOther('otha0001', p, true)).toEqual({ error: 'Este destino no se puede probar también ahí' })
-    expect(await setOther('nobody00', 'ios', true)).toHaveProperty('error')
+    expect(await setOther('nobody00', 'ios', true)).toEqual({ error: 'Ese trabajo ya no existe' })
+    expect(await setOther('othc0001', 'ios', true)).toEqual({ error: 'Este destino no se puede probar también ahí' })
     expect(readFileSync(file, 'utf8')).toBe(before)
+    await chooseTarget('otha0001', 'safari:web')
+    expect(await setOther('otha0001', 'ios', true)).toEqual({ error: 'Este destino no se puede probar también ahí' })
     // A file touched by hand does not break it.
     writeFileSync(file, JSON.stringify({ uno: { manual: [], also: { 'chrome:web': 'ios', 'android:app': ['safari', 'ios'] } } }))
     expect(await others('otha0001')).toEqual({ ...none, 'android:app': ['ios true'] })
