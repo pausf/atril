@@ -34,7 +34,7 @@ it('what another AI wants is seen whole and answered', async () => {
   const { api, band, answer, press } = await boot([asked(1, { args: { mr: 'u', note: { file: '<b>a.ts</b>', line: 3, old: null }, list: ['x', false] }, seen: { title: 'Cart', text: long } }), asked(2)])
   const card = band()!
   expect(within(card).getByText('Otra IA quiere').textContent).toBe('Otra IA quierey 1 más')
-  expect([...card.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['mr', 'note · Archivo', 'note · Línea', 'note · old', 'list · 0', 'list · 1', 'Título', 'Texto'])
+  expect([...card.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['MR', 'note · Archivo', 'note · Línea', 'note · old', 'list · 0', 'list · 1', 'Título', 'Texto'])
   expect([...card.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['u', '<b>a.ts</b>', '3', 'null', 'x', 'false', 'Cart', long])
   // Over any screen, and whoever is writing goes on.
   expect(card.contains(document.activeElement)).toBe(false)
@@ -48,6 +48,19 @@ it('what another AI wants is seen whole and answered', async () => {
   await later(700)
   press('No')
   expect(answer.mock.lastCall).toEqual([2, false])
+  // An empty list is said too, and what Atril does not know of a permission.
+  const unknown = 'Atril no sabe más de esto: mira su conversación antes de contestar.'
+  act(() => api.pushLeave([asked(5, { args: { project: 'web', files: [] }, seen: { since: '9:30:00', permission: { tool: 'Bash', summary: 'ls' } } })]))
+  expect([...band()!.querySelectorAll('dl > div')].map((d) => d.textContent)).toEqual(['Proyectoweb', 'files—', 'Lo pidió a las9:30:00', 'permission · toolBash', 'permission · summaryls'])
+  expect(within(band()!).queryByText(unknown)).toBeNull()
+  act(() => api.pushLeave([asked(6, { args: {}, seen: { permission: { tool: 'WebFetch' } } })]))
+  expect(within(band()!).getByText(unknown)).toBeTruthy()
+  expect([...band()!.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['WebFetch'])
+  act(() => api.pushLeave([asked(2)]))
+  // With nothing to show, no empty box.
+  act(() => api.pushLeave([asked(7, { args: {} })]))
+  expect(band()!.querySelector('.leave-what')).toBeNull()
+  act(() => api.pushLeave([asked(2)]))
   // What failed is said until it is read.
   act(() => api.pushLeave([asked(2, { failed: 'not in the list' })]))
   expect(within(band()!).getByText('No se ha podido hacer').textContent).toBe('No se ha podido hacer')

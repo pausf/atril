@@ -22,7 +22,7 @@ it('what can be looked at', () => {
 })
 
 const tool = (name: string): Tool => ACTS.find((t) => t.name === name)!
-const LEAVE = `allow_agent close_work forget_work clean_up_work go_back create_split tell_task work_to_jira idea_to_jira drop_idea prepare_project take_out_of_line turn_line
+const LEAVE = `allow_agent close_work forget_work clean_up_work go_back start_task fix_lines create_split tell_task work_to_jira idea_to_jira drop_idea prepare_project take_out_of_line turn_line
   comment_line reply_thread resolve_thread react approve_mr merge_mr apply_change create_mr update_branch publish_draft send_draft add_target report_failure publish_report
   tell_bot answer_bot allow_bot instruct_bot add_routine run_routine turn_routine save_automation run_automation turn_automation delete_automation limit_automations
   set_skill set_skills create_skill save_skill copy_skill delete_skill change_plugin add_marketplace
@@ -30,11 +30,15 @@ const LEAVE = `allow_agent close_work forget_work clean_up_work go_back create_s
 
 it('what asks for leave', () => {
   expect(ACTS.filter((t) => t.leave && !t.when).map((t) => t.name).sort()).toEqual([...LEAVE].sort())
-  expect(ACTS.filter((t) => t.when).map((t) => t.name)).toEqual(['write_to_agent'])
+  expect(ACTS.filter((t) => t.when).map((t) => t.name)).toEqual(['write_to_agent', 'answer_question', 'fix_target'])
   const { leave, when } = tool('write_to_agent')
   expect(leave).toBeTruthy()
   const needs = (text: string, work = {}) => when!({ work: 'w', text }, work)
-  expect([needs('go on'), needs('is this ok? /yes!'), needs('!rm x'), needs('  /plugin'), needs('go on', { auto: true }), needs('go on', { auto: false })]).toEqual([false, false, true, true, true, false])
+  expect([needs('go on'), needs('is this ok? /yes!'), needs('!rm x'), needs('  /plugin'), needs('\u0001!rm x'), needs('go on', { auto: true }), needs('go on', { auto: false })]).toEqual([false, false, true, true, true, true, false])
+  // Words of its own to an agent that asks nobody; one of the options, never.
+  const answers = (answer: object, auto: boolean) => tool('answer_question').when!({ work: 'w', answer }, { auto })
+  expect([answers({ question: 0, other: 'x' }, true), answers({ question: 0, other: 'x' }, false), answers({ question: 0, option: 1 }, true), answers({ continue: true }, true)]).toEqual([true, false, false, false])
+  expect(['install-node', 'open-xcode'].map((fix) => tool('fix_target').when!({ work: 'w', fix }, undefined))).toEqual([true, false])
   // What the band says is said in both languages.
   expect(ACTS.flatMap((t) => (t.leave && !ES[t.leave] ? [t.leave] : []))).toEqual([])
 })
@@ -60,28 +64,34 @@ it('what is behind each name is shown', () => {
   const drafts = { stale: false, drafts: [{ id: 'd', file: 'a.ts', line: 3, text: 'hm', state: 'open' }] }
   const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'q', kind: 'allow', what: 'install' }] }] }
   const ideas = { queued: [{ name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
-  const args = { work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
+  const threads = { threads: [{ id: 'other', comments: [] }, { id: 't', file: 'a.ts', line: 3, comments: [{ id: 'c1', author: 'eva', body: 'why?', at: 'x' }, { id: 'c2', author: 'jon', body: 'so', at: 'y' }] }] }
+  const args = { thread: 't', comment: 'c2', work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
-    ...['write_to_agent', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
+    ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
     ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', text: 'look', on: true }, { items: [] }]),
-    ...['run_routine', 'turn_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', active: true }, { error: 'x' }]),
+    ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
+    ...['tell_bot', 'instruct_bot', 'add_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]),
+    ...['reply_thread', 'resolve_thread'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'eva', body: 'why?' }, { error: 'x' }]),
+    ...['react', 'apply_change'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'jon', body: 'so' }, { threads: [] }]),
     ...['publish_draft', 'send_draft'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:draftsOf', drafts, { file: 'a.ts', line: 3, text: 'hm' }, { error: 'x' }]),
     ...['answer_bot', 'allow_bot'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada', id: 'q', kind: 'allow', what: 'install' }, { state: 'off' }]),
     ...['idea_to_jira', 'drop_idea'].map((n): [string, string, unknown, unknown, unknown] => [n, 'libretto:state', ideas, { ask: 'do it', reading: 'this' }, { none: true }]),
-    ['allow_agent', 'status:wait', { kind: 'permission', permission: { tool: 'Bash', summary: 'rm' }, idle: false }, { permission: { tool: 'Bash', summary: 'rm' } }, { kind: 'question' }],
-    ['merge_mr', 'mr:page', { head: 'a', about: { body: 'why' }, files: [] }, { head: 'a', about: { body: 'why' } }, { error: 'x' }],
+    ['allow_agent', 'status:wait', { kind: 'permission', permission: { tool: 'Bash', summary: 'rm' }, since: 5, idle: false }, { permission: { tool: 'Bash', summary: 'rm' }, since: new Date(5000).toLocaleTimeString() }, { kind: 'question' }],
+    ['allow_agent', 'ws:list', work, theWork, []],
+    ...['merge_mr', 'approve_mr'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:page', { head: 'a', about: { body: 'why' }, files: [] }, { head: 'a', about: { body: 'why' } }, { error: 'x' }]),
+    ['publish_report', 'ws:list', work, theWork, []],
     ['publish_report', 'qa:report', { criteria: [1], entries: [2], head: 'a', at: 5 }, { criteria: [1], entries: [2], head: 'a' }, null],
     ['remove_project', 'repos:list', [{ id: 'p', path: '/p', mode: 'worktree' }], { path: '/p' }, []]
   ]
   for (const [name, channel, answer, seen, nothing] of cases) {
-    const { sees } = tool(name)
-    expect([name, sees!.channel]).toEqual([name, `atril:${channel}`])
-    expect(sees!.pick(answer, args), name).toEqual(seen)
-    expect(sees!.pick(nothing, args), name).toBeUndefined()
+    const one = tool(name).sees!.find((s) => s.channel === `atril:${channel}`)!
+    const given = name === 'apply_change' ? { change: { thread: 't', comment: 'c2' } } : args
+    expect(one?.pick(answer, given), name).toEqual(seen)
+    expect(one.pick(nothing, given), name).toBeUndefined()
   }
   const { sees } = tool('turn_line')
-  expect(sees!.pick({ on: true, why: 'x', tasks: [{ id: 't', text: 'do', repoId: 'p', branch: 'b', auto: true, at: 1 }] }, {})).toEqual({ on: true, tasks: [{ text: 'do', repoId: 'p', branch: 'b', auto: true }] })
-  expect(ACTS.filter((t) => t.sees).map((t) => t.name).sort()).toEqual([...cases.map(([n]) => n), 'turn_line'].sort())
+  expect(sees![0]!.pick({ on: true, why: 'x', tasks: [{ id: 't', text: 'do', repoId: 'p', branch: 'b', auto: true, at: 1 }] }, {})).toEqual({ on: true, tasks: [{ text: 'do', repoId: 'p', branch: 'b', auto: true }] })
+  expect(ACTS.flatMap((t) => (t.sees ?? []).map(() => t.name)).sort()).toEqual([...cases.map(([n]) => n), 'turn_line'].sort())
   // Each looks through what the other AI could look at itself.
-  expect(ACTS.flatMap((t) => (t.sees && !LOOKS.some((l) => l.channel === t.sees!.channel && l.args.length >= t.sees!.args.length) ? [t.name] : []))).toEqual([])
+  expect(ACTS.flatMap((t) => (t.sees?.some((s) => !LOOKS.some((l) => l.channel === s.channel && l.args.length >= s.args.length)) ? [t.name] : []))).toEqual([])
 })

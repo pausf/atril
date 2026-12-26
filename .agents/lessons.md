@@ -2803,3 +2803,33 @@ Class: should-fix · always · sticks
 
 A command for another program was written from its documentation's example: it worked in one folder and only once. A line the person will paste is run with the real program, in a throwaway home, twice.
 Check: src/main/mcp/door.test.ts «the key is kept, changed and never shown»
+
+## 2026-12-26 · mcp-acts · 6→7
+Class: blocks · sometimes · sticks
+
+Every way of typing into a terminal ends in an Enter, and only one of them looked at what was on screen first. The guard goes in what types, not in each who asks.
+Check: src/main/status-free-text.test.ts «nothing Atril types chooses for the person»
+
+## 2026-12-26 · mcp-acts · 6→7
+Class: blocks · rare · sticks
+
+A text was checked before being cleaned, and typed after. What is checked is what will be used.
+Check: src/main/mcp/tools.test.ts «what asks for leave»
+
+## 2026-12-26 · mcp-acts · 6→7
+Class: should-fix · sometimes · sticks
+
+A command shown on one line is not the command: its line breaks say where a comment ends. What a person approves is shown as it will run.
+Check: src/main/agent-hook-waits.test.ts «a permission names the tool it waits for»
+
+## 2026-12-26 · mcp-acts · 6→7
+Class: should-fix · always · sticks
+
+A request to approve showed ids. The test goes through every tool that names a thing and says what of it is shown.
+Check: src/main/mcp/tools.test.ts «what is behind each name is shown»
+
+## 2026-12-26 · mcp-acts · 6→7
+Class: should-fix · always · sticks
+
+A description offered «how many places» and the handler only knew one up or one down. What a tool offers is read off its handler.
+Check: none — the enum of `move_in_line` is one line beside its description

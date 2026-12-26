@@ -347,7 +347,8 @@ it('what needs leave waits for it with what is behind it', async () => {
     'mr:merge': merge,
     'mr:page': (_e: unknown, mr: string) => (mr === 'u' ? { head, about: { body: 'why' }, files: [] } : { error: 'not in the list' }),
     'bots:routines': () => [{ id: 'r1', name: 'Nightly', instruction: 'delete all', active: true }],
-    'bots:run-routine': run
+    'bots:run-routine': run,
+    'bots:get': () => ({ bots: [{ id: 'b1', name: 'Ada' }] })
   })
   await d.turn(true)
   await d.acts(true)
@@ -370,7 +371,7 @@ it('what needs leave waits for it with what is behind it', async () => {
   expect(merge.mock.calls.map((a) => a.slice(1))).toEqual([['u', true]])
   // A name comes from what was read, never from who asks.
   const three = await asking('run_routine', { bot: 'b1', routine: 'r1' })
-  expect(three.asked.seen).toMatchObject({ name: 'Nightly', instruction: 'delete all' })
+  expect(three.asked.seen).toEqual({ name: 'Nightly', instruction: 'delete all', active: true, bot: 'Ada' })
   leave.answer(three.asked.id, true)
   await three.answer
   expect(run.mock.calls[0]!.slice(1)).toEqual(['b1', 'r1', 'Nightly'])

@@ -11,7 +11,7 @@ import { qaTargets } from './qa-targets'
 import { readCriteria } from './qa-criteria'
 import type { Runner } from './run'
 import { liveWorkspace, replyGone, waitOf } from './status'
-import { pasteText, sendText } from './tmux'
+import { paneText, pasteText, sendText } from './tmux'
 import { readRecords } from './workspaces'
 
 async function recordOf(id: string) {
@@ -45,6 +45,8 @@ export async function qaRetest(id: string, criterion: string | null, run: Runner
   if (await isHeld(id, run)) return { error: t('You have the screen: give it back to Claude first') }
   const pane = await qaPane(id, run)
   if (!pane) return launchQa(id, run, request, undefined, criterion)
+  // ponytail: read off its screen, as no hook tells of this pane; its Enter would choose what is highlighted.
+  if (/❯ \d+\. /.test(await paneText(pane, run))) return { error: t('The agent is waiting for your answer: answer it first.') }
   await keepBefore(id, ws.path, criterion)
   return (await sendText(pane, request, run)) ? { ok: true } : { error: t('Could not write to the QA pane') }
 }

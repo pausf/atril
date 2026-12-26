@@ -1,4 +1,5 @@
 /** What can be asked from outside, each tied to the handler the window calls. */
+import { CONTROL } from '../tmux'
 
 /** A JSON Schema; with `or`, what goes when it does not come. */
 interface Kind {
@@ -20,7 +21,7 @@ export interface Tool {
   /** When it only sometimes needs it. */
   when?: (args: Record<string, unknown>, seen: unknown) => boolean
   /** MC22: what is behind the arguments: the channel that looks, what it takes of them, and what the person has to see. */
-  sees?: { channel: string; args: string[]; pick: (answer: unknown, args: Record<string, unknown>) => unknown }
+  sees?: { channel: string; args: string[]; pick: (answer: unknown, args: Record<string, unknown>) => Record<string, unknown> | undefined }[]
 }
 
 const text = (description: string): Kind => ({ type: 'string', description })
@@ -135,7 +136,7 @@ type Row = Record<string, unknown>
 const obj = (v: unknown): Row => (typeof v === 'object' && v !== null ? (v as Row) : {})
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(obj) : [])
 const some = (row: Row | undefined, ...fields: string[]): Row | undefined => row && Object.fromEntries(fields.flatMap((f) => (row[f] === undefined ? [] : [[f, row[f]]])))
-const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool['sees']>['pick'], when?: Tool['when']): Tool => ({ ...t, sees: { channel: `atril:${channel}`, args, pick }, ...(when && { when }) })
+const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool['sees']>[number]['pick'], when?: Tool['when']): Tool => ({ ...t, sees: [...(t.sees ?? []), { channel: `atril:${channel}`, args, pick }], ...(when && { when }) })
 const byId = (field: string) => (list: unknown, args: Row) => rows(list).find((r) => r['id'] === args[field])
 /** Which work, by the names the person knows it by. */
 const theWork = (t: Tool, when?: Tool['when']): Tool => seeing(t, 'ws:list', [], (list, args) => some(byId('work')(list, args), 'title', 'branch', 'jiraKey', 'path', 'auto'), when)
@@ -150,6 +151,24 @@ const theRequest = (t: Tool): Tool => seeing(t, 'bots:get', [], (b, args) => {
   return wait && { bot: bot!['name'], ...wait }
 })
 const theIdea = (t: Tool): Tool => seeing(t, 'libretto:state', ['project'], (l, args) => some(rows(obj(l)['queued']).find((q) => q['name'] === args['name']), 'ask', 'reading'))
+const theBot = (t: Tool): Tool => seeing(t, 'bots:get', [], (b, args) => {
+  const bot = byId('bot')(obj(b)['bots'], args)
+  return bot && { bot: bot['name'] }
+})
+const theMr = (t: Tool): Tool => seeing(t, 'mr:page', ['mr'], (p) => (obj(p)['head'] === undefined ? undefined : some(obj(p), 'head', 'about')))
+/** Where it is and what it says; what is answered to it meanwhile does not change it. */
+const said = (thread: Row | undefined, comment: Row | undefined): Row | undefined => thread && comment && { ...some(thread, 'file', 'line'), ...some(comment, 'author', 'body') }
+const theThread = (t: Tool): Tool => seeing(t, 'mr:threads', ['mr'], (m, args) => {
+  const change = obj(args['change'])
+  const thread = rows(obj(m)['threads']).find((x) => x['id'] === (args['thread'] ?? change['thread']))
+  const comments = rows(thread?.['comments'])
+  return said(thread, args['change'] ? comments.find((c) => c['id'] === change['comment']) : comments[0])
+})
+const theComment = (t: Tool): Tool => seeing(t, 'mr:threads', ['mr'], (m, args) => {
+  const is = (c: Row): boolean => c['id'] === args['comment']
+  const thread = rows(obj(m)['threads']).find((x) => rows(x['comments']).some(is))
+  return said(thread, rows(thread?.['comments']).find(is))
+})
 const none = { type: 'object', description: '' }
 const shape = (description: string, properties: Record<string, Kind>, needed = Object.keys(properties)): Kind => ({ type: 'object', description, properties, required: needed, additionalProperties: false })
 const oneOf = (description: string, ...values: string[]): Kind => ({ type: 'string', enum: values, description })
@@ -170,8 +189,8 @@ const CHANGE = text('Name of the change, as project_libretto gives it')
 
 /** What changes something. Each with `leave` waits for the person's yes. */
 export const ACTS: Tool[] = [
-  theWork(ask('Tell an agent', 'write_to_agent', 'status:compose', "Writes to a work's agent, as the person would.", { work: WORK, text: text('What to say') }), (args, work) => /^\s*[!/]/.test(String(args['text'])) || obj(work)['auto'] === true),
-  act('answer_question', 'status:answer', "Answers a question of a work's agent, or tells it to go on.", {
+  theWork(ask('Tell an agent', 'write_to_agent', 'status:compose', "Writes to a work's agent, as the person would.", { work: WORK, text: text('What to say') }), (args, work) => /^\s*[!/]/.test(String(args['text']).replace(CONTROL, '')) || obj(work)['auto'] === true),
+  theWork(ask('Tell an agent', 'answer_question', 'status:answer', "Answers a question of a work's agent, or tells it to go on.", {
     work: WORK,
     answer: {
       description: 'One of its options, other words, or go on',
@@ -182,8 +201,8 @@ export const ACTS: Tool[] = [
         shape('Go on', { continue: { type: 'boolean', const: true, description: 'true' } })
       ]
     }
-  }),
-  seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes to what an agent asks permission for; work_question tells what.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? some(obj(w), 'permission') : undefined)),
+  }), (args, work) => typeof obj(args['answer'])['other'] === 'string' && obj(work)['auto'] === true),
+  theWork(seeing(ask('Let an agent do what it asks', 'allow_agent', 'status:answer', 'Says yes to what an agent asks permission for; work_question tells what.', { work: WORK, answer: always({ allow: true }) }), 'status:wait', ['work'], (w) => (obj(w)['kind'] === 'permission' ? { ...some(obj(w), 'permission'), since: new Date(Number(obj(w)['since']) * 1000).toLocaleTimeString() } : undefined))),
   act('refuse_agent', 'status:answer', 'Says no to what an agent asks permission for.', { work: WORK, answer: always({ deny: true }) }),
   act('pause_work', 'status:pause', "Stops a work's agent where it is.", { work: WORK }),
   act('resume_work', 'status:resume', 'Lets a paused agent go on.', { work: WORK }),
@@ -206,7 +225,7 @@ export const ACTS: Tool[] = [
 
   act('propose_start', 'jira:proposeStart', 'What a task would start with: project, branch, folder.', { task: TASK, project: maybe(REPO), model: maybe(MODEL), auto: always(false), effort: maybe(EFFORT) }),
   act('place_task', 'jira:place', 'Says which project a task belongs to.', { task: TASK, project: REPO }),
-  act('start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
+  ask('Start a task of Jira', 'start_task', 'jira:start', 'Starts a task of Jira: its work and its agent.', {
     task: shape('With what propose_start gave', { key: text('Its key'), components: { type: 'array', items: { type: 'string' }, description: 'Its components' }, summary: text('Its title'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['key', 'components', 'repoId', 'branch', 'model'])
   }),
   act('propose_split', 'split:propose', 'Has Claude propose how to divide a big task. It spends quota.', { key: text('Key of the task') }),
@@ -218,7 +237,7 @@ export const ACTS: Tool[] = [
   theWork(ask('Write in a task of Jira', 'tell_task', 'out:task', "Writes a comment in the work's task.", { work: WORK, words: text('What to write') })),
   theWork(ask('Pass a work to Jira', 'work_to_jira', 'flow:toJira', "Writes the work's contract in its task.", { work: WORK })),
   act('line_up', 'line:add', 'Puts a task in the line, to be started when its turn comes.', { task: shape('The task', { text: text('What to do'), repoId: REPO, branch: text('Its branch'), model: MODEL, effort: EFFORT }, ['text', 'repoId', 'branch']) }),
-  act('move_in_line', 'line:move', 'Moves a task in the line.', { task: LINED, by: num('How many places; negative is sooner') }),
+  act('move_in_line', 'line:move', 'Moves a task in the line.', { task: LINED, by: { ...num('-1, a place sooner; 1, a place later'), enum: [-1, 1] } }),
   ask('Take a task out of the line', 'take_out_of_line', 'line:remove', 'Takes a task out of the line.', { task: LINED }),
   seeing(ask('Start or stop the line', 'turn_line', 'line:turn', 'Lets the line start its tasks by itself, or stops it.', { on: bool('Whether it runs') }), 'line:get', [], (l) => ({ on: obj(l)['on'], tasks: rows(obj(l)['tasks']).map((x) => some(x, 'text', 'repoId', 'branch', 'model', 'auto')) })),
 
@@ -226,23 +245,23 @@ export const ACTS: Tool[] = [
     mr: URL,
     note: shape('Where and what', { head: text('Its last commit, as read_mr gives it'), file: text('The file'), oldFile: text('Its name before; the same if it did not change'), line: num('The line'), old: num('The line before the change'), body: text('What to say') }, ['head', 'file', 'oldFile', 'line', 'body'])
   }),
-  ask('Reply in an MR', 'reply_thread', 'mr:reply', 'Replies to a thread of an MR.', { mr: URL, thread: THREAD, text: text('What to say') }),
-  ask('Resolve a thread of an MR', 'resolve_thread', 'mr:resolve', 'Marks a thread as resolved, or opens it again.', { mr: URL, thread: THREAD, resolved: bool('false to open it again') }),
-  ask('React in an MR', 'react', 'mr:react', 'Puts or takes away a reaction to a comment.', { mr: URL, comment: text('Id of the comment'), emoji: text('Which'), on: bool('false to take it away') }),
-  ask('Approve an MR', 'approve_mr', 'mr:approve', 'Approves an MR.', { mr: URL, head: text('Its last commit, as read_mr gives it'), confirmed: always(true) }),
-  seeing(ask('Merge an MR', 'merge_mr', 'mr:merge', "Merges one of the person's MRs.", { mr: URL, confirmed: always(true) }), 'mr:page', ['mr'], (p) => (obj(p)['head'] === undefined ? undefined : some(obj(p), 'head', 'about'))),
-  ask('Apply a suggested change', 'apply_change', 'mr:applyChange', 'Commits a change somebody suggested in an MR.', { mr: URL, change: { type: 'object', description: 'As mr_threads gives it, with its thread, comment, place and head', properties: {}, additionalProperties: true }, confirmed: always(true) }),
-  ask('Open an MR', 'create_mr', 'mr:newCreate', "Pushes a work's branch and opens its MR.", {
+  theThread(ask('Reply in an MR', 'reply_thread', 'mr:reply', 'Replies to a thread of an MR.', { mr: URL, thread: THREAD, text: text('What to say') })),
+  theThread(ask('Resolve a thread of an MR', 'resolve_thread', 'mr:resolve', 'Marks a thread as resolved, or opens it again.', { mr: URL, thread: THREAD, resolved: bool('false to open it again') })),
+  theComment(ask('React in an MR', 'react', 'mr:react', 'Puts or takes away a reaction to a comment.', { mr: URL, comment: text('Id of the comment'), emoji: text('Which'), on: bool('false to take it away') })),
+  theMr(ask('Approve an MR', 'approve_mr', 'mr:approve', 'Approves an MR.', { mr: URL, head: text('Its last commit, as read_mr gives it'), confirmed: always(true) })),
+  theMr(ask('Merge an MR', 'merge_mr', 'mr:merge', "Merges one of the person's MRs.", { mr: URL, confirmed: always(true) })),
+  theThread(ask('Apply a suggested change', 'apply_change', 'mr:applyChange', 'Commits a change somebody suggested in an MR.', { mr: URL, change: { type: 'object', description: 'As mr_threads gives it, with its thread, comment, place and head', properties: {}, additionalProperties: true }, confirmed: always(true) })),
+  theWork(ask('Open an MR', 'create_mr', 'mr:newCreate', "Pushes a work's branch and opens its MR.", {
     work: WORK,
     mr: shape('What it says', { head: text('Its last commit, as new_mr gives it'), title: text('Its title'), body: text('Its description'), draft: bool('As a draft'), reviewers: { type: 'array', items: { type: 'object', description: 'As find_reviewers gives it' }, description: 'Who reviews' } }),
     confirmed: always(true)
-  }),
+  })),
   act('write_mr', 'mr:newWrite', 'Has Claude write the description of an MR. It spends quota.', { work: WORK, short: bool('A short one') }),
   act('open_mr_work', 'mr:openWork', 'Opens a work on the branch of an MR.', { mr: URL }),
   act('fix_checks', 'mr:fixCi', 'Has an agent fix the failed checks of an MR.', { mr: URL }),
   act('fix_thread', 'mr:fixThread', 'Has an agent do what a thread asks.', { mr: URL, thread: THREAD }),
-  act('fix_lines', 'mr:fixLines', 'Has an agent change some lines of an MR.', { mr: URL, lines: shape('Which and how', { file: text('The file'), from: num('First line'), to: num('Last line'), code: text('The lines as they are'), words: text('What to do') }) }),
-  ask('Update a branch with its base', 'update_branch', 'mr:updateBranch', "Brings the base into a work's branch and pushes it.", { work: WORK }),
+  ask('Tell an agent', 'fix_lines', 'mr:fixLines', 'Has an agent change some lines of an MR.', { mr: URL, lines: shape('Which and how', { file: text('The file'), from: num('First line'), to: num('Last line'), code: text('The lines as they are'), words: text('What to do') }) }),
+  theWork(ask('Update a branch with its base', 'update_branch', 'mr:updateBranch', "Brings the base into a work's branch and pushes it.", { work: WORK })),
   act('solve_clash', 'mr:solveBranch', "Has a work's agent solve a clash with the base.", { work: WORK }),
   act('score_mr', 'mr:score', 'Has Claude say how hard and risky an MR is. It spends quota.', { mr: URL }),
   act('review_mr', 'mr:review', 'Has Claude review an MR and leave drafts only the person sees. It spends quota.', { mr: URL }),
@@ -273,12 +292,12 @@ export const ACTS: Tool[] = [
     }
   }),
   act('what_is_there', 'qa:point', 'What piece of the app is at a point of the screen under test.', { work: WORK, platform: PLATFORM, at: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'Where, from 0 to 1 across and down' } }),
-  act('fix_target', 'qa:fix', 'Puts right what a test needs to start.', { work: WORK, fix: oneOf('What qa_status says is missing', 'pick-manual', 'install-node', 'install-android-studio', 'create-avd', 'update-xcode', 'open-xcode', 'open-workspace') }),
-  ask('Run a command to test a work', 'add_target', 'qa:manual', 'Says by hand how a work is started to be tested.', { work: WORK, how: shape('How', { platform: PLATFORM, dir: text('Folder'), command: text('Command') }) }),
+  { ...ask('Install Node', 'fix_target', 'qa:fix', 'Puts right what a test needs to start.', { work: WORK, fix: oneOf('What qa_status says is missing', 'pick-manual', 'install-node', 'install-android-studio', 'create-avd', 'update-xcode', 'open-xcode', 'open-workspace') }), when: (args) => args['fix'] === 'install-node' },
+  theWork(ask('Run a command to test a work', 'add_target', 'qa:manual', 'Says by hand how a work is started to be tested.', { work: WORK, how: shape('How', { platform: PLATFORM, dir: text('Folder'), command: text('Command') }) })),
   act('remove_target', 'qa:unmanual', 'Forgets it.', { work: WORK, target: text('Its key') }),
-  ask('Report a failure', 'report_failure', 'qa:bug', 'Tells a failure to Jira or to the agent.', { work: WORK, failure: shape('Which', { to: oneOf('Whom', 'jira', 'agent'), title: text('Its title'), body: text('What happens') }) }),
+  theWork(ask('Report a failure', 'report_failure', 'qa:bug', 'Tells a failure to Jira or to the agent.', { work: WORK, failure: shape('Which', { to: oneOf('Whom', 'jira', 'agent'), title: text('Its title'), body: text('What happens') }) })),
   act('prepare_report', 'qa:preparePublish', 'Shows the report of the tests as it would be published, and gives the `token` to do it.', { work: WORK }),
-  seeing(ask('Publish the report of the tests', 'publish_report', 'qa:publish', 'Publishes the report of the tests in its MR.', { work: WORK, token: text('The one prepare_report gave') }), 'qa:report', ['work'], (q) => some(q === null ? undefined : obj(q), 'criteria', 'entries', 'head')),
+  theWork(seeing(ask('Publish the report of the tests', 'publish_report', 'qa:publish', 'Publishes the report of the tests in its MR.', { work: WORK, token: text('The one prepare_report gave') }), 'qa:report', ['work'], (q) => some(q === null ? undefined : obj(q), 'criteria', 'entries', 'head'))),
 
   act('queue_idea', 'libretto:queue', 'Keeps an idea in the queue of a project.', { project: REPO, text: text('The idea') }),
   act('edit_idea', 'libretto:edit', 'Changes an idea of the queue.', { project: REPO, name: CHANGE, text: text('What it says now') }),
@@ -289,15 +308,15 @@ export const ACTS: Tool[] = [
   ask('Prepare a project for Libretto', 'prepare_project', 'libretto:init', 'Writes in a project what Libretto needs.', { project: REPO }),
   act('save_document', 'flow:save', "Saves a document of a work's change.", { work: WORK, change: CHANGE, name: text('Its name'), text: text('What it says now'), read: num('The `mtimeMs` work_documents gave') }),
 
-  ask('Send a message to a bot', 'tell_bot', 'bots:send', 'Writes to a bot.', { bot: BOT, text: text('What to say') }),
+  theBot(ask('Send a message to a bot', 'tell_bot', 'bots:send', 'Writes to a bot.', { bot: BOT, text: text('What to say') })),
   theRequest(ask('Answer a bot', 'answer_bot', 'bots:answer', 'Answers what a bot asks.', { bot: BOT, request: text('Id of what it asks'), answers: { type: 'object', description: 'Its answers, by question', properties: {}, additionalProperties: { type: 'array', items: { type: 'string' } } } })),
   theRequest(ask('Let a bot do what it asks', 'allow_bot', 'bots:allow', 'Says yes or no to what a bot asks permission for.', { bot: BOT, request: text('Id of what it asks'), yes: bool('Whether it may') })),
-  ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') }),
+  theBot(ask('Change what a bot is told', 'instruct_bot', 'bots:instruct', 'Changes the instructions of a bot.', { bot: BOT, text: text('What it is told now'), before: text('What bot_instructions gave') })),
   act('name_bot', 'bots:profile', 'Changes the name, title or description of a bot.', { bot: BOT, to: shape('Which', { name: text('Its name'), title: text('Its title'), description: text('What it does') }, []) }),
   act('dress_bot', 'bots:face', 'Changes the face of a bot.', { bot: BOT, face: { type: 'object', description: 'As list_bots gives it', properties: {}, additionalProperties: true } }),
-  ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } }),
-  theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } })),
-  theRoutine(ask('Turn a routine on or off', 'turn_routine', 'bots:turn-routine', 'Turns a routine of a bot on or off.', { bot: BOT, routine: text('Its id'), on: bool('Whether it runs') })),
+  theBot(ask('Give a bot a routine', 'add_routine', 'bots:add-routine', 'Has a bot do something every so often.', { bot: BOT, routine: { type: 'object', description: 'Its name, instruction and schedule', properties: { name: text('Its name'), instruction: text('What to do'), schedule: { type: 'object', description: 'As bot_routines gives it' } }, required: ['name', 'instruction', 'schedule'], additionalProperties: false } })),
+  theBot(theRoutine(ask('Run a routine of a bot', 'run_routine', 'bots:run-routine', 'Has a bot do a routine now.', { bot: BOT, routine: text('Its id'), name: { ...none, is: (seen: unknown) => obj(seen)['name'] } }))),
+  theBot(theRoutine(ask('Turn a routine on or off', 'turn_routine', 'bots:turn-routine', 'Turns a routine of a bot on or off.', { bot: BOT, routine: text('Its id'), on: bool('Whether it runs') }))),
 
   ask('Keep an automation', 'save_automation', 'auto:save', 'Creates or changes an automation.', { automation: { type: 'object', description: 'As list_automations gives it; without `id`, a new one', properties: {}, additionalProperties: true }, run: { ...bool('Also run it now'), or: false } }),
   theAutomation(ask('Run an automation', 'run_automation', 'auto:run', 'Runs an automation now.', { automation: AUTOMATION })),

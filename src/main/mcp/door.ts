@@ -126,9 +126,15 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
     const { sees } = tool
     let answer: unknown
     const look = async (): Promise<unknown> => {
-      answer = sees && (await go(sees.channel, sees.args.map((n) => args[n])))
+      const all = {}
+      for (const { channel, args: takes, pick } of sees ?? []) {
+        answer = await go(channel, takes.map((n) => args[n]))
+        const picked = pick(answer, args)
+        if (!picked) return null
+        Object.assign(all, picked)
+      }
       // As it is told to the window: what is compared is what is read.
-      return JSON.parse(JSON.stringify(sees?.pick(answer, args) ?? null)) as unknown
+      return JSON.parse(JSON.stringify(all)) as unknown
     }
     const seen = await look()
     if (sees && seen === null) return errorOf(answer) ? answerOf(answer) : refused('There is nothing like that now: look at the list again.')

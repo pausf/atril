@@ -15,13 +15,25 @@ const called = (t: T): Record<string, string> => ({
   line: t('Line@@code'),
   path: t('Folder'),
   branch: t('Branch'),
-  command: t('Command')
+  command: t('Command'),
+  since: t('Since@@asked'),
+  mr: 'MR',
+  thread: t('Thread'),
+  author: t('Author')
 })
 
 /** Each value by where it is, down to the last one: nothing is folded or cut. */
 function rows(value: unknown, at: string[] = []): [string[], string][] {
   if (typeof value !== 'object' || value === null) return [[at, String(value)]]
-  return Object.entries(value).flatMap(([k, v]) => rows(v, [...at, k]))
+  const all = Object.entries(value)
+  if (all.length === 0 && at.length > 0) return [[at, '—']]
+  return all.flatMap(([k, v]) => rows(v, [...at, k]))
+}
+
+/** A permission Atril knows only by its tool, or by its tool and a file: what it would write is not here. */
+const bare = (seen: unknown): boolean => {
+  const p = (seen as { permission?: { tool: string } } | null)?.permission
+  return p !== undefined && p.tool !== 'Bash'
 }
 
 function Values({ of }: { of: unknown }) {
@@ -58,15 +70,18 @@ function Card({ asked, more }: { asked: Asked; more: number }) {
         {t(asked.title)}
       </h2>
       {failed !== undefined && <p className="leave-why">{failed === 'changed' ? t('It changed after you saw it, so nothing was done.') : failed}</p>}
-      <div className="leave-what" tabIndex={0} role="group" aria-label={t('What it would do')}>
-        <Values of={asked.args} />
-        {asked.seen !== undefined && (
-          <>
-            <h3>{t('What it is about')}</h3>
-            <Values of={asked.seen} />
-          </>
-        )}
-      </div>
+      {(asked.seen !== undefined || Object.keys(asked.args).length > 0) && (
+        <div className="leave-what" tabIndex={0} role="group" aria-label={t('What it would do')}>
+          <Values of={asked.args} />
+          {asked.seen !== undefined && (
+            <>
+              <h3>{t('What it is about')}</h3>
+              <Values of={asked.seen} />
+              {bare(asked.seen) && <p className="leave-why">{t('Atril knows no more of it: look at its conversation before you answer.')}</p>}
+            </>
+          )}
+        </div>
+      )}
       <div className="leave-do">
         {failed === undefined ? (
           <>
