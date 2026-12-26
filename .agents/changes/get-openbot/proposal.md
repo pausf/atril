@@ -1,6 +1,5 @@
 # get-openbot: from nothing to a first bot
 
-Queued: after bot-faces
 Tracker: none
 Targets: bots
 Durable decisions: the three in Prior decisions
@@ -86,4 +85,5 @@ Tests with a home of their own, and the real app with each state. One revert.
 
 ## Checklist
 
-- [ ] the three steps · Closes: BT9, BT18
+- [x] the three steps · Closes: BT9, BT18
+  Evidence: whole unit project 1037 passed, then 33 of the bots and paths with the last cases; driven in the real app with a stand-in OpenBot · Mutation: bots.ts 95.6% (43/45), Bots.tsx 100.0% (38/38), paths.ts 100.0% (4/4); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
