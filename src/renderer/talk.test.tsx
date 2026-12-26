@@ -70,6 +70,8 @@ it('a project is talked with and a task comes out', async () => {
   expect(window.atril.open.request).toHaveBeenCalledWith('aaaaaaa2')
   expect(within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: /^¿Qué hay que hacer\?/ }).value).toBe('Pagar con tarjeta')
   expect(within(dialog).getByRole<HTMLSelectElement>('combobox', { name: 'Repo' }).value).toBe('shop')
+  // Nothing was refined yet: its fields stay folded.
+  expect(dialog.querySelector<HTMLDetailsElement>('.refine')!.open).toBe(false)
   await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
   // A review of an MR keeps its own word, and is no place for tasks.

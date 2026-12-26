@@ -722,7 +722,7 @@ function Shell() {
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
                     onSub={showSub}
                     onTask={(repoId, text) => {
-                      setOwnSeed(text ? { text, fixed: ['', '', '', ''], asked: [] } : undefined)
+                      setOwnSeed(text ? { text } : undefined)
                       newWork(repoId)
                     }}
                     fresh={fresh}
