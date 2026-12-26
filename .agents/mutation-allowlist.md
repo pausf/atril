@@ -265,3 +265,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/CodeView.tsx | ArrayDeclaration | ["Stryker was here"] — in place of no threads: a word is not unresolved, so it is not counted; an equivalent mutant
 - src/main/forge/page.ts | Regex | /diff --git a\/(.+) b\/(.+)$/ — the diff is cut right before each «diff --git», so the row starts with it; an equivalent mutant
 - src/main/forge/page.ts | Regex | /^diff --git a\/(.+) b\/(.+)/ — it is one row and the last group is greedy, so it reaches the end; an equivalent mutant
+- src/main/forge/apply.ts | StringLiteral | "Stryker was here!" — a comment with no words, read for its changes: a word has none either; an equivalent mutant
+- src/main/forge/apply.ts | ConditionalExpression | false — a comment on no line, which the compiler asks about: with no line there are none to replace, so it does not fit all the same; an equivalent mutant
+- src/main/forge/page.ts | StringLiteral | "Stryker was here!" — a review with no state: neither word is a state; an equivalent mutant
+- src/preload/suggestion.ts | ArrayDeclaration | ["Stryker was here"] — a row that opens nothing: only the second and third of it are read; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ArrayDeclaration | ["Stryker was here"] — a file that is not in the diff: a word has no line number, so nobody finds it; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ConditionalExpression | false — a line that is gone has no number in the new code, so it is kept under none and nobody finds it; an equivalent mutant

@@ -10,6 +10,7 @@ import type { ThreadTarget } from './threads'
 const CAP_BYTES = 1024 * 1024
 const CONTRACT = /^\.agents\/changes\/([^/]+)\/proposal\.md$/
 const GL_UNSENT = '\\ GitLab did not send this file: too large'
+const REVIEWS = 100
 const GH_STATES: Record<string, MrReviewer['state']> = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes', COMMENTED: 'commented' }
 
 type Problem = { error: string; detail?: string; fix?: NetFix }
@@ -142,16 +143,23 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
         () => undefined
       )
 
+      const you = (await store.hasSecret(tgt.forge)).account
+      const said: { approved?: true } = {}
       const reviewers = async (): Promise<MrReviewer[]> => {
         const out = new Map<string, MrReviewer['state']>()
         if (tgt.forge === 'github') {
           const [pull, reviews] = await Promise.all([
             mr,
-            json<Array<{ user?: { login?: string }; state?: string; submitted_at?: string }>>(`${tgt.ref}/reviews?per_page=100`)
+            json<Array<{ user?: { login?: string }; state?: string; submitted_at?: string }>>(`${tgt.ref}/reviews?per_page=${REVIEWS}`)
           ])
-          const latest = (Array.isArray(reviews) ? reviews : []).filter((r) => r.user?.login && GH_STATES[r.state ?? '']).sort((a, b) => (a.submitted_at ?? '').localeCompare(b.submitted_at ?? ''))
+          const all = (Array.isArray(reviews) ? reviews : []).sort((a, b) => (a.submitted_at ?? '').localeCompare(b.submitted_at ?? ''))
+          const latest = all.filter((r) => r.user?.login && GH_STATES[r.state ?? ''])
           const pending = (pull.requested_reviewers ?? []).map((r) => r.login).filter((n): n is string => !!n)
           for (const n of pending) out.set(n, 'pending')
+          // M81: a comment after it does not take an approval back.
+          const last = all.findLast((r) => r.user?.login === you && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state ?? ''))
+          // A full page may leave later ones out: then it is not known.
+          if (!pending.includes(you!) && all.length < REVIEWS && last?.state === 'APPROVED') said.approved = true
           for (const r of latest) if (!pending.includes(r.user!.login!)) out.set(r.user!.login!, GH_STATES[r.state!]!)
         } else {
           const [own, approvals] = await Promise.all([
@@ -159,6 +167,7 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
             json<{ approved_by?: Array<{ user?: { username?: string } }> }>(`${tgt.ref}/approvals`)
           ])
           for (const r of own.reviewers ?? []) if (r.username) out.set(r.username, 'pending')
+          if (approvals.approved_by?.some((a) => a.user?.username && a.user.username === you)) said.approved = true
           for (const a of approvals.approved_by ?? []) if (a.user?.username) out.set(a.user.username, 'approved')
         }
         out.delete(tgt.author)
@@ -183,7 +192,7 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
       if ('problem' in diff) return diff.problem
       const files = 'text' in diff ? parsed(diff.text, CAP_BYTES) : []
       const contract = files.map((f) => !f.deleted && CONTRACT.exec(f.path)?.[1]).find(Boolean)
-      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...(wrote && { about: wrote.about }), ...(wrote?.head && { head: wrote.head }), ...(contract && { contract }) }
+      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...said, ...(wrote && { about: wrote.about }), ...(wrote?.head && { head: wrote.head }), ...(contract && { contract }) }
     }
   }
 }

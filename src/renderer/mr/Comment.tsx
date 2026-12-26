@@ -1,4 +1,6 @@
+import { Fragment, type ReactNode } from 'react'
 import type { MrComment } from '../../preload/api'
+import { piecesOf, type Change } from '../../preload/suggestion'
 import { Markdown } from '../chat/Markdown'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
@@ -15,9 +17,11 @@ export function Person({ name }: { name: string }) {
   )
 }
 
-/** M63: what somebody wrote, with its format; `onQuote` offers «Citar». */
-export function Comment({ c, author, onQuote }: { c: MrComment; author: string; onQuote?: (() => void) | undefined }) {
+/** M63: what somebody wrote, with its format; `onQuote` offers «Citar» and `change` draws each change it proposes (M78). */
+export function Comment({ c, author, onQuote, change }: { c: MrComment; author: string; onQuote?: (() => void) | undefined; change?: ((x: Change, nth: number, of: number) => ReactNode) | undefined }) {
   const t = useT()
+  const pieces = change ? piecesOf(c.body) : [{ text: c.body }]
+  const changes = pieces.filter((p) => 'change' in p)
   return (
     <div className="mr-comment">
       <Person name={c.author} />
@@ -32,7 +36,7 @@ export function Comment({ c, author, onQuote }: { c: MrComment; author: string; 
             </button>
           )}
         </p>
-        <Markdown text={c.body} plain />
+        {pieces.map((p, i) => ('change' in p ? <Fragment key={i}>{change!(p.change, changes.indexOf(p), changes.length)}</Fragment> : <Markdown key={i} text={p.text} plain />))}
       </div>
     </div>
   )

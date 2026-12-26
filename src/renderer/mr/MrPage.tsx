@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react'
-import type { ForgeId, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrPageFile, MrScore, MrScoreState, MrThread, MrThreads, MrWork } from '../../preload/api'
+import type { ForgeId, MrActResult, MrChangeRef, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrPageFile, MrScore, MrScoreState, MrThread, MrThreads, MrWork, NetFix } from '../../preload/api'
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
@@ -8,7 +8,7 @@ import { Criticality, levelName } from './Criticality'
 import { criticalityOf } from './groups'
 import { Draft, LensDrafts, useDrafts } from './LensDrafts'
 import { LineBox } from './LineBox'
-import { MergeConfirm } from './MergeConfirm'
+import { Confirm, type Question } from './Confirm'
 import { bodyOf, digest, pickOf, taken, type Pick } from './range'
 import { RevisarMenu, type Level } from './RevisarMenu'
 import { SideCards } from './SideCards'
@@ -38,9 +38,10 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const [workError, setWorkError] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
   const closeMenu = useRef<(() => void) | null>(null)
-  const [asking, setAsking] = useState(false)
-  const [merging, setMerging] = useState(false)
-  const [mergeError, setMergeError] = useState<Exclude<MrMergeResult, { merged: true }> | null>(null)
+  const [asking, setAsking] = useState<(Question & { run: () => Promise<void> }) | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<{ r: Exclude<MrMergeResult, { merged: true }>; cant: string; again: () => void } | null>(null)
+  const [approved, setApproved] = useState(false)
   const [data, setData] = useState<Loaded | null>(null)
   const [threads, setThreads] = useState<MrThreads | null>(null)
   const [tab, setTab] = useState<'code' | 'talk'>('talk')
@@ -137,8 +138,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     const r = await window.atril.mr.fixThread(m.url, id).catch(failure)
     patch(id, { sending: false, ...('sent' in r ? { sentTo: r.sent } : { error: r.error, alone: 'none' in r }) })
   }
-  const files = data && 'files' in data ? data.files : []
-  const head = data && 'files' in data ? data.head : undefined
+  const read = data && 'files' in data ? data : undefined
+  const files = read?.files ?? []
+  const head = read?.head
   const line = reply(LINE)
   // The code read again may be other code: what was pointed at is let go, and only that.
   const pick = pointed && files.includes(pointed.file) ? pointed : null
@@ -204,13 +206,41 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
 
   // M42: once, confirmed; a refusal or a failure stays on the page with its own button.
   const merge = async (): Promise<void> => {
-    setMerging(true)
     const r = await window.atril.mr.merge(m.url, true).catch((): MrMergeResult => ({ error: t('Atril could not merge this MR.'), fix: 'retry' }))
-    setMerging(false)
-    setAsking(false)
     if ('merged' in r) return onMerged(r)
-    setMergeError(r)
+    setRefusal({ r, cant: t('The MR is still not merged.'), again: onRelist })
   }
+  const yes = async (): Promise<void> => {
+    setBusy(true)
+    await asking!.run()
+    setBusy(false)
+    setAsking(null)
+  }
+  const unable = (): MrActResult => ({ ...failure(), fix: 'retry' })
+  // The page stays while it is read again: only what comes back takes the place of what is there.
+  const again = async (relist: boolean): Promise<void> => {
+    if (relist) onRelist()
+    const [d, now] = await Promise.all([window.atril.mr.page(m.url).catch(() => null), window.atril.mr.threads(m.url).catch(() => null)])
+    if (d) setData(d)
+    if (now) setThreads(now)
+  }
+  // M79: what is applied is worked out in main; from here goes which one, and the head on screen.
+  const apply = async (thread: string, change: Omit<MrChangeRef, 'thread' | 'head'>): Promise<void> => {
+    patch(thread, { applied: '', refused: undefined })
+    const r = await window.atril.mr.applyChange(m.url, { thread, ...change, head: head! }, true).catch(unable)
+    if ('error' in r) return patch(thread, { refused: r })
+    patch(thread, { applied: m.branch ?? '' })
+    void again(true)
+  }
+  // M81: the listing stays, or the MR would leave from under the person.
+  const approve = async (): Promise<void> => {
+    setRefusal(null)
+    const r = await window.atril.mr.approve(m.url, head!, true).catch(unable)
+    if ('error' in r) return setRefusal({ r, cant: t('The MR is still without your approval.'), again: () => void again(true) })
+    setApproved(true)
+    void again(false)
+  }
+  const fixRefusal = (r: { fix: NetFix }, retried: () => void): void => (r.fix === 'forge' ? void window.atril.mr.open(m.url) : r.fix === 'settings' ? openSettings() : retried())
 
   // M34, M35: open the MR in Atril, ending on Trabajo with that workspace; an error stays on the page.
   const openWork = async (): Promise<void> => {
@@ -256,6 +286,8 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
       th={th}
       author={m.author}
       note={gone.has(th.id) ? t('That line is no longer in the diff') : undefined}
+      file={files.find((f) => f.path === th.file || f.oldPath === th.file)}
+      forge={NAME[m.forge]}
       onLine={!!onLine}
       state={reply(th.id)}
       on={{
@@ -264,7 +296,16 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
         onResolve: (resolved) => void resolve(th.id, resolved),
         onFix: mine && th.file ? () => void fix(th.id) : undefined,
         onWork: work?.kind === 'continue' ? () => void openWork() : undefined,
-        onQuote: quote
+        onQuote: quote,
+        onApply:
+          mine && head
+            ? (comment, nth, change) => setAsking({ title: t('Apply this change in {branch}?', { branch: m.branch ?? '' }), sub: t('A commit goes up in your name.'), yes: t('Apply'), run: () => apply(th.id, { comment, nth, change }) })
+            : undefined,
+        onRefused: () => {
+          const { refused } = reply(th.id)
+          patch(th.id, { refused: undefined })
+          fixRefusal(refused!, () => void again(true))
+        }
       }}
     />
   )
@@ -302,8 +343,15 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
               </button>
             )}
             <RevisarMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
+            {list === 'review' && head && (approved || read!.approved ? (
+              <span className="tag ok">{t('Approved@@mr')}</span>
+            ) : (
+              <button type="button" className="btn" onClick={() => setAsking({ title: t('Approve «{title}»?', { title: m.title }), sub: t('Everybody will see it.'), yes: t('Approve'), run: approve })}>
+                {t('Approve')}
+              </button>
+            ))}
             {mine && m.mergeable && !m.conflict && (
-              <button type="button" className="btn" onClick={() => setAsking(true)}>
+              <button type="button" className="btn" onClick={() => setAsking({ title: t('Merge «{title}» into {target}?', { title: m.title, target: m.target ?? '' }), yes: t('Merge'), run: merge })}>
                 {t('Merge')}
               </button>
             )}
@@ -326,13 +374,13 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
             </button>
           </p>
         )}
-        {mergeError && (
+        {refusal && (
           <Problem
-            what={mergeError.error}
-            cant={t('The MR is still not merged.')}
-            fix={fixLabel(t, mergeError.fix, NAME[m.forge])}
-            onFix={mergeError.fix === 'forge' ? () => void window.atril.mr.open(m.url) : mergeError.fix === 'settings' ? openSettings : onRelist}
-            detail={mergeError.detail ?? ''}
+            what={refusal.r.error}
+            cant={refusal.cant}
+            fix={fixLabel(t, refusal.r.fix, NAME[m.forge])}
+            onFix={() => fixRefusal(refusal.r, refusal.again)}
+            detail={refusal.r.detail ?? ''}
           />
         )}
         {workError && (
@@ -412,7 +460,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
           </div>
         )}
       </section>
-      {asking && <MergeConfirm title={m.title} target={m.target ?? ''} busy={merging} onYes={() => void merge()} onNo={() => setAsking(false)} />}
+      {asking && <Confirm {...asking} busy={busy} onYes={() => void yes()} onNo={() => setAsking(null)} />}
       <SideCards m={m} list={list} score={score} onScore={onScore} page={data && !('rejected' in data) ? data : null} threads={all} onRetry={retry} />
     </>
   )
