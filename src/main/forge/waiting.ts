@@ -13,11 +13,14 @@ export function createWaiting(read: (url: string) => Promise<MrThreads>) {
       await pool(talked.slice(0, MOST), PARALLEL, async (m) => {
         const known = seen.get(m.url)
         if (known?.at === m.updatedAt) return void (m.waiting = known.n)
-        const r = await read(m.url)
+        const reading = { at: '', n: 0 }
+        seen.set(m.url, reading)
+        const r = await read(m.url).catch(() => null)
         // GitHub says which are resolved apart; without it a closed one would count.
-        if ('error' in r || (m.forge === 'github' && r.threads.some((th) => th.file && th.resolved === undefined))) return
+        if (!r || 'error' in r || (m.forge === 'github' && r.threads.some((th) => th.file && th.resolved === undefined))) return
         m.waiting = r.threads.filter((th) => th.yourTurn && !th.resolved).length
-        seen.set(m.url, { at: m.updatedAt, n: m.waiting })
+        // Forgotten meanwhile: the person did something after this was read.
+        if (seen.get(m.url) === reading) seen.set(m.url, { at: m.updatedAt, n: m.waiting })
       })
       return lists
     },

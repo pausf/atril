@@ -53,6 +53,18 @@ it('the threads that wait are counted once per change', async () => {
   expect(await waiting(some())).toEqual([undefined, undefined, 2])
   expect(await waiting(some())).toEqual([undefined, undefined, 2])
   expect(read.mock.calls.map((c) => c[0]).sort()).toEqual(['u5', 'u5', 'u6', 'u6', 'u7'])
+  // A sign-in page instead of data breaks that count, never the listing.
+  read.mockRejectedValueOnce(new SyntaxError('Unexpected token <'))
+  expect(await waiting([mr(9), mr(10)])).toEqual([2, undefined])
+  expect(await waiting([mr(9), mr(10)])).toEqual([2, 2])
+  // Resolved while it was being read: what was read is old by then.
+  let answer: (r: MrThreads) => void = () => undefined
+  read.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+  const slow = waiting([mr(11)])
+  await on.get('atril:mr:resolve')!({}, 'u11', '1', true)
+  answer({ threads: [th({})], more: false })
+  await slow
+  expect(await waiting([mr(11)])).toEqual([2])
   // GitLab says nothing of a thread nobody can resolve: it counts.
   answers['u8'] = { threads: [th({ file: 'a.ts' })], more: false }
   expect(await waiting([mr(8)])).toEqual([1])

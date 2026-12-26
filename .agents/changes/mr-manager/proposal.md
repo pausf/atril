@@ -72,6 +72,9 @@ In: groups, order, criticality in words and colour, threads waiting per MR of yo
   Proof: src/renderer/mr/manager.test.ts the page says how critical it is and why
 - **M3** (amended) Each row shall show the title, the criticality (M70), whose it is — «Tuya» or «{author} te pide revisión», in «Sigo» «De {author}» —, the project and the branch when known, its score cell (M12, M13, M15: «Puntuar», «En cola», «Puntuando…», the chips, «De un commit anterior» or the error), the CI state, «En conflicto» (M40), «{n} sin contestar» (M71), the size — «+added −removed · N archivos» on GitHub, «N archivos» on GitLab — and the age («hace 3 h», «hace 2 d»).
   Proof: src/renderer/mr/mrs.test.ts the mr screen shows the rows of every list
+- **M6** (amended) If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Nada por aquí.».
+  Proof: src/main/forge/mrs.test.ts one forge failing keeps the other
+  Proof: src/renderer/mr/mrscreen.test.ts a failed list shows its problem and no empty sections
 - **M43** (amended) When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box or the box of M65 holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
 
@@ -123,3 +126,11 @@ None.
 ## Spec review
 
 A cold reader found fourteen things, all settled above: M43 would have been replaced by its own summary, M69 forgot M6 and M8, M73 forbade three existing ways of scoring, «Sigo» would have read «Sin puntuar», and seven forks (how the filter counts, what a folded section does, a score made again, what «20» counts, a state GitHub did not send, a resolution from Atril, the score cell).
+
+## Review findings
+
+A cold reader ran the eight proofs (green) and found three things and a doubt, all fixed:
+- blocks · rare: a forge answering a page instead of data while counting lost the whole listing; that count is left out now.
+- should-fix · sometimes: «Puntuar las que faltan» left out the ones whose scoring had failed; its test expected it.
+- nit · always: M6 still named the old empty text; amended here.
+- A thread resolved while its MR was being read kept the old count; what is read before is no longer kept.

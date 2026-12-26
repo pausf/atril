@@ -90,8 +90,8 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     : []
   // M43, M70: as they are on screen; the open one stays in its place even when the filter hides it.
   const order = [...new Set(groups.flatMap((g) => g.rows.filter((m) => g.shown.includes(m) || m.url === opened).map((m) => m.url)))]
-  // M73: the ones nobody has scored nor is scoring, as they are on screen.
-  const unscored = groups.flatMap((g) => (g.id === 'following' ? [] : g.shown)).filter((m) => !known[m.url] && (scores[m.url]?.state ?? 'none') === 'none')
+  // M73: the ones with no score that nobody is scoring, as they are on screen.
+  const unscored = groups.flatMap((g) => (g.id === 'following' ? [] : g.shown)).filter((m) => !known[m.url] && ['none', 'error'].includes(scores[m.url]?.state ?? 'none'))
   const at = opened ? order.indexOf(opened) : -1
   stepRef.current = (d) => (at >= 0 ? order[at + d] : undefined)
   return (

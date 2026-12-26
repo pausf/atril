@@ -121,7 +121,11 @@ it('the ones with no score are scored at once', async () => {
   vi.mocked(api.mrApi.score).mockImplementation(async (u) => (u === url('suave') ? { state: 'running' } : { state: 'error', text: 'no' }))
   await user.click(button)
   expect(vi.mocked(api.mrApi.score).mock.calls).toEqual([[url('suave')], [url('nada')]])
-  await vi.waitFor(() => expect(screen.queryByRole('button', { name: /que faltan?$/ })).toBeNull())
+  // The one that failed still lacks its score.
+  await user.click(await screen.findByRole('button', { name: 'Puntuar la que falta' }))
+  expect(vi.mocked(api.mrApi.score).mock.calls.slice(2)).toEqual([[url('nada')]])
+  act(() => api.pushScore(url('nada'), { state: 'queued' }))
+  expect(screen.queryByRole('button', { name: /que faltan?$/ })).toBeNull()
   expect(screen.queryByText('Usa tu plan de Claude')).toBeNull()
   cleanup()
   await open({ mine: [mr('sola', 1)] })
