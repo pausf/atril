@@ -142,8 +142,8 @@ it('files come into the message', async () => {
   expect(items().at(-1)).toBe('ultimo')
   cleanup()
 
-  // With no work there is no box.
-  mockApi({ workspaces: [] })
+  // With no work chosen there is no box.
+  mockApi({ workspaces: [workspace(two, 'PF-2')] })
   render(<App />)
   await screen.findByRole('heading', { name: 'Elige un trabajo' })
   const held = createEvent.dragOver(col(), files())
