@@ -9,6 +9,8 @@ import { namesProject } from './lenses'
 export interface MrEntry {
   list: MrListName
   forge: ForgeId
+  /** What Claude is told the MR is about (M60). */
+  title?: string
   project: string
   branch?: string
 }

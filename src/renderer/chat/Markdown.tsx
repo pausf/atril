@@ -193,13 +193,13 @@ export function pace(text: string): { words: boolean; gap: number; ms: number } 
   return { words: byWords, gap, ms: parts * gap + WORD_MS }
 }
 
-/** W1472: what agents write, as React elements: no text ever becomes HTML. `live`: W1486, it is arriving now. */
-export const Markdown = memo(function Markdown({ text, live = false }: { text: string; live?: boolean }) {
+/** W1472: what agents write, as React elements: no text ever becomes HTML. `live`: W1486, it is arriving now. `plain`: not an agent's message, with no name of its own (M63). */
+export const Markdown = memo(function Markdown({ text, live = false, plain = false }: { text: string; live?: boolean; plain?: boolean }) {
   const t = useT()
   const drawn = parse(text)
   const { words, gap } = pace(text)
   return (
-    <div className="md" role="article" aria-label={t('The agent')} style={live ? ({ '--gap': `${gap}ms` } as CSSProperties) : undefined}>
+    <div className="md" {...(!plain && { role: 'article', 'aria-label': t('The agent') })} style={live ? ({ '--gap': `${gap}ms` } as CSSProperties) : undefined}>
       {!live ? drawn : words ? byWord(drawn, { n: 0, k: 0 }) : byBlock(drawn)}
     </div>
   )
