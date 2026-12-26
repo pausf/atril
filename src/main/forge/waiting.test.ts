@@ -47,7 +47,7 @@ it('the threads that wait are counted once per change', async () => {
   // Not read: nothing is said, and it is asked for again.
   read.mockClear()
   answers['u5'] = { error: 'no' }
-  answers['u6'] = { threads: [th({ forge: 'github', file: 'a.ts' })], more: false }
+  answers['u6'] = { threads: [th({ forge: 'github', id: 'general' }), th({ forge: 'github', file: 'a.ts' })], more: false }
   answers['u7'] = { threads: [th({ forge: 'github', id: 'general' }), th({ forge: 'github', file: 'a.ts', resolved: false })], more: false }
   const some = (): MrItem[] => [mr(5), mr(6, { forge: 'github' }), mr(7, { forge: 'github' })]
   expect(await waiting(some())).toEqual([undefined, undefined, 2])
