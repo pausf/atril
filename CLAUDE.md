@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-reactions` (M103–M106): MR
+`chat-live` (W1621–W1629): chat
 
 ## Next
 

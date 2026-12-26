@@ -106,7 +106,8 @@ function mac() {
     emulators: { 'emulator-5554': 'Other', 'emulator-5556': 'Pixel_8' } as Record<string, string>,
     /** What fails, by a word of its order. */
     fails: '',
-    slow: 0,
+    /** What every order waits for before it answers. */
+    held: null as Promise<void> | null,
     ends: '\r\n',
     files: [] as string[],
     run: undefined as unknown as Runner
@@ -117,7 +118,7 @@ function mac() {
     f.calls.push([cmd, ...args])
     f.opts.push(opts)
     const all = args.join(' ')
-    if (f.slow) await new Promise((done) => setTimeout(done, f.slow))
+    await f.held
     if (f.fails && all.includes(f.fails)) return { code: 1, stdout: '', stderr: `no: ${all}` }
     if (cmd === 'tmux') return f.keys ? said() : { code: 1, stdout: '', stderr: 'no pane' }
     if (args[0] === 'devices') return said(`List of devices attached\n${Object.keys(f.emulators).map((s) => `${s}\tdevice\n`).join('')}R5CT\tdevice\nemulator-5558\toffline\nnet-emulator-5560\tdevice\nemulator-5562\tdevice2\n`)
@@ -212,11 +213,13 @@ describe('a device under test, live', () => {
     expect(await q.live('web')).toEqual(none)
     expect(foreign.asked).toHaveLength(1)
 
-    // Slow at each step, though none is late by itself: it is late.
-    f.slow = 50
+    // An order that does not end by its own limit does not hold the answer.
+    let go = (): void => undefined
+    f.held = new Promise((done) => (go = done))
     expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', held: false })
+    go()
     await vi.waitFor(() => expect(f.calls.at(-1)).toContain('rm'))
-    f.slow = 0
+    f.held = null
     // An older one ends its lines another way.
     f.ends = '\n'
     expect(await q.live('and')).toHaveProperty('src')
@@ -256,6 +259,10 @@ describe('a device under test, live', () => {
     // It ended by itself.
     f.panes = []
     expect(await ask('live', 'web')).toBeNull()
+    expect(existsSync(profile)).toBe(false)
+    // Stopped by the person.
+    mkdirSync(profile)
+    expect(await ask('stop', 'web')).toEqual({ ok: true })
     expect(existsSync(profile)).toBe(false)
     // The work was forgotten with its QA on.
     mkdirSync(profile)
