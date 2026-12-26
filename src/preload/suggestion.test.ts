@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest'
+import { changesOf, piecesOf, rangeOf } from './suggestion'
+
+const F = '```'
+
+it('a comment is cut into its text and its changes', () => {
+  expect(piecesOf(`Mejor:\n\n${F}suggestion\nconst a = 1\n\n${F}\n\n¿Qué te parece?`)).toEqual([{ text: 'Mejor:\n' }, { change: { lines: ['const a = 1', ''] } }, { text: '\n¿Qué te parece?' }])
+  // With the lines it takes, in a longer fence that holds a fence, indented, with Windows line ends.
+  expect(piecesOf(`${F}\`suggestion:-2+13\r\n${F}\r\nx\r\n${F}\r\n${F}\``)).toEqual([{ change: { lines: [F, 'x', F], above: 2, below: 13 } }])
+  expect(piecesOf(`${F}suggestion  \n   ${F}  `)).toEqual([{ change: { lines: [] } }])
+  expect(changesOf(`${F}suggestion\na\n${F}\n${F}suggestion:-0+0\nb\n${F}`)).toEqual([{ lines: ['a'] }, { lines: ['b'], above: 0, below: 0 }])
+  // Not one: never closed, closed by less, another word, other numbers, wavy, or written inside another fence.
+  for (const body of [`${F}suggestion\na`, `${F}\`suggestion\na\n${F}`, `${F}suggestions\na\n${F}`, `${F}ts\na\n${F}`, `${F}suggestion:-1\na\n${F}`, `${F}suggestion:-a+b\na\n${F}`, '~~~suggestion\na\n~~~', `~~~md\n${F}suggestion\na\n${F}\n~~~`, `  ${F}suggestion\n  a\n  ${F}`, `> ${F}suggestion\n> a\n> ${F}`, 'nada']) expect(piecesOf(body), body).toEqual([{ text: body }])
+  expect([piecesOf(''), piecesOf(' \n ')]).toEqual([[], []])
+})
+
+it('a change says which lines it takes out', () => {
+  const lines: string[] = []
+  expect([rangeOf({ lines }, { line: 7 }), rangeOf({ lines }, { line: 7, from: 5 }), rangeOf({ lines, above: 2, below: 1 }, { line: 7, from: 5 }), rangeOf({ lines, above: 0, below: 0 }, { line: 7, from: 5 })]).toEqual([[7, 7], [5, 7], [5, 8], [7, 7]])
+})

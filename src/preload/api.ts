@@ -635,6 +635,8 @@ export interface MrComment {
   /** ISO 8601. */
   at: string
   body: string
+  /** M79, GitLab only: how it says each proposed change is, in their order. */
+  changes?: Array<'open' | 'applied' | 'closed'>
 }
 
 /** M18: one discussion. `id` 'general' holds the comments on no line; GitLab alone says `resolved`. */
@@ -643,6 +645,10 @@ export interface MrThread {
   forge: ForgeId
   file?: string
   line?: number
+  /** M78: GitHub's first line, in a thread over several. */
+  from?: number
+  /** M78, GitHub only: its first line is a number of the old side, so no change of it can be placed. */
+  mixed?: true
   /** M18: `old` when the line is a number of the old side (GitHub `LEFT`, GitLab `old_line` alone). */
   side?: 'old'
   /** M18: GitHub's `line` is null, so `line` is the original one and no longer in the diff. */
@@ -683,6 +689,14 @@ export interface MrLinesFix {
   code: string
   words: string
 }
+/** M79: one change of one comment, and the head that was on screen. */
+export interface MrChangeRef {
+  thread: string
+  comment: string
+  nth: number
+  head: string
+}
+export type MrActResult = { done: true } | Exclude<MrMergeResult, { merged: true }>
 export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
 
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
@@ -740,7 +754,7 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
+  | { files: MrPageFile[]; /** The commit these files are of. */ head?: string; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; /** M81: the person approved it, and nobody asked them again. */ approved?: true; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
@@ -769,6 +783,10 @@ export interface MrApi {
   commentLine(url: string, note: MrLineNote): Promise<MrLineResult>
   /** M77: types the person's words about some lines into the one agent on the MR's branch. */
   fixLines(url: string, fix: MrLinesFix): Promise<MrFixThreadResult>
+  /** M79: puts a proposed change in the branch of an own MR, only with `confirmed` true. */
+  applyChange(url: string, change: MrChangeRef, confirmed: boolean): Promise<MrActResult>
+  /** M81: approves an MR of Me toca revisar at `head`, only with `confirmed` true. */
+  approve(url: string, head: string, confirmed: boolean): Promise<MrActResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
