@@ -1,10 +1,12 @@
-import type { MrComment, MrLineNote, MrLineResult, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
+import type { MrComment, MrLineNote, MrLineResult, MrReply, MrReactResult, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
+import { REACTIONS } from '../../preload/reactions'
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
 import { netProblem, type NetProblem } from '../net-problem'
 import { githubEvents, gitlabEvents, type GhEvent } from './events'
 import { postLine } from './linecomments'
+import { afterIt, readReactions, sendReaction, type Ask } from './reactions'
 import { Failure as Refused } from './scores'
 
 /** What main keeps per listed row (all three lists): the API path never leaves main. */
@@ -191,10 +193,10 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
 
   type Session = Awaited<ReturnType<typeof session>>
 
-  async function graphql<T>({ call }: Session, query: string, variables: object): Promise<T> {
-    const r = (await (await call('/graphql', { method: 'POST', body: JSON.stringify({ query, variables }) })).json()) as { data?: T; errors?: unknown[] }
+  async function graphql<T>({ call, tgt }: Session, query: string, variables: object): Promise<T> {
+    const r = (await (await call(tgt.forge === 'github' ? '/graphql' : '/../graphql', { method: 'POST', body: JSON.stringify({ query, variables }) })).json()) as { data?: T; errors?: unknown[] }
     // GraphQL refuses with a 200 and its reasons in the body.
-    if (r.errors?.length || !r.data) throw new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME.github }), fix: 'forge' })
+    if (r.errors?.length || !r.data) throw new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME[tgt.forge] }), fix: 'forge' })
     return r.data
   }
 
@@ -212,29 +214,42 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
     return out
   }
 
+  const asking = (s: Session): Ask => (query, variables) => graphql(s, query, variables)
+  const reacted = (s: Session) => readReactions(s.tgt.forge, s.tgt.ref, s.you, asking(s))
+
   const issueRef = (ref: string): string => ref.replace(/\/pulls\/(\d+)$/, '/issues/$1')
 
   return {
-    /** `happened` (M100): what happened too, which costs GitHub up to three requests more. */
-    async read(url: string, happened = false): Promise<MrThreads> {
+    /** `whole` (M100, M103): what happened and the reactions too, which cost more requests. */
+    async read(url: string, whole = false): Promise<MrThreads> {
       try {
         const s = await session(url)
         const { tgt, call, you } = s
+        // M103: a failure of theirs costs only them.
+        const reactions = whole ? reacted(s).catch(() => undefined) : undefined
+        const withThem = async (threads: MrThread[]): Promise<MrThread[]> => {
+          const known = await reactions
+          for (const c of known ? threads.flatMap((th) => th.comments) : []) {
+            const r = known!.get(c.id)
+            if (r) Object.assign(c, { reactions: r.reactions, ...(r.canReact && { canReact: true }) })
+          }
+          return threads
+        }
         if (tgt.forge === 'github') {
           const [review, issue, resolved, log] = await Promise.all([
             pages<GhComment>(call, `${tgt.ref}/comments`),
             pages<GhComment>(call, `${issueRef(tgt.ref)}/comments`),
             // M58: without their state the threads are still worth reading.
             states(s).catch(() => new Map<string, { resolved: boolean }>()),
-            happened ? pages<GhEvent>(call, `${issueRef(tgt.ref)}/timeline`).catch(() => undefined) : undefined
+            whole ? pages<GhEvent>(call, `${issueRef(tgt.ref)}/timeline`).catch(() => undefined) : undefined
           ])
           const { drafts, general } = github(review.items, issue.items)
           const known = drafts.map((d) => ({ ...d, ...(resolved.has(d.id) && { resolved: resolved.get(d.id)!.resolved }) }))
-          return { threads: finish(known, general, 'github', you, tgt.author), more: review.more || issue.more, ...(log && { events: githubEvents(log.items), ...(log.more && { eventsCut: true as const }) }) }
+          return { threads: await withThem(finish(known, general, 'github', you, tgt.author)), more: review.more || issue.more, ...(log && { events: githubEvents(log.items), ...(log.more && { eventsCut: true as const }) }) }
         }
         const r = await pages<GlDiscussion>(call, `${tgt.ref}/discussions`)
         const { drafts, general } = gitlab(r.items)
-        return { threads: finish(drafts, general, 'gitlab', you, tgt.author), more: r.more, ...(happened && { events: gitlabEvents(r.items.flatMap((d) => d.notes ?? [])) }) }
+        return { threads: await withThem(finish(drafts, general, 'gitlab', you, tgt.author)), more: r.more, ...(whole && { events: gitlabEvents(r.items.flatMap((d) => d.notes ?? [])) }) }
       } catch (err) {
         if (err instanceof Failure) return { error: err.message }
         throw err
@@ -273,6 +288,24 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
         return { error: r === 'moved' ? t('The MR has changed since you opened it: refresh and look at it again.') : t('The forge did not take a comment on that line') }
       } catch (err) {
         if (err instanceof Refused) return { error: err.message }
+        throw err
+      }
+    },
+
+    /** M104: puts one reaction or takes it away, only on a comment of this MR and only when it is not so already. */
+    async react(url: string, commentId: string, emoji: string, on: boolean): Promise<MrReactResult> {
+      try {
+        const s = await session(url)
+        const c = (await reacted(s)).get(commentId)
+        const unknown = new Failure({ error: t('That comment is not in this MR') })
+        if (!c || !(REACTIONS.includes(emoji) || c.reactions.some((r) => r.emoji === emoji))) throw unknown
+        const refused = new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME[s.tgt.forge] }), fix: 'forge' })
+        if (!c.canReact) throw refused
+        const reactions = afterIt(c.reactions, emoji, on)
+        if (reactions !== c.reactions && !(await sendReaction(s.tgt.forge, c.node, c.names.get(emoji)!, on, asking(s)))) throw refused
+        return { reactions }
+      } catch (err) {
+        if (err instanceof Failure) return failed(err)
         throw err
       }
     },

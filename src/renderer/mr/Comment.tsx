@@ -4,6 +4,7 @@ import { piecesOf, type Change } from '../../preload/suggestion'
 import { Markdown } from '../chat/Markdown'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
+import { Reactions, type OnReact } from './Reactions'
 
 const TONES = 8
 /** M63: one of the eight tones, the same for a name always. */
@@ -18,7 +19,7 @@ export function Person({ name }: { name: string }) {
 }
 
 /** M63: what somebody wrote, with its format; `onQuote` offers «Citar» and `change` draws each change it proposes (M78). */
-export function Comment({ c, author, onQuote, change }: { c: MrComment; author: string; onQuote?: (() => void) | undefined; change?: ((x: Change, nth: number, of: number) => ReactNode) | undefined }) {
+export function Comment({ c, author, onQuote, change, onReact }: { c: MrComment; author: string; onReact: OnReact; onQuote?: (() => void) | undefined; change?: ((x: Change, nth: number, of: number) => ReactNode) | undefined }) {
   const t = useT()
   const pieces = change ? piecesOf(c.body) : [{ text: c.body }]
   const changes = pieces.filter((p) => 'change' in p)
@@ -37,6 +38,7 @@ export function Comment({ c, author, onQuote, change }: { c: MrComment; author: 
           )}
         </p>
         {pieces.map((p, i) => ('change' in p ? <Fragment key={i}>{change!(p.change, changes.indexOf(p), changes.length)}</Fragment> : <Markdown key={i} text={p.text} plain />))}
+        <Reactions c={c} onReact={onReact} />
       </div>
     </div>
   )

@@ -5,11 +5,12 @@ import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Comment, Person } from './Comment'
 import { Happened, joined } from './Happened'
+import type { OnReact } from './Reactions'
 
 type Entry = { at: string } & ({ node: ReactNode } | { event: MrEvent })
 
 /** M62: the conversation as the forge shows it: why, everything said in order, and what is still open. */
-export function Talk({ m, about, threads, events, cut, thread, openOnly, setOpenOnly, onQuote, children }: { m: MrItem; about: { body: string; at: string } | undefined; threads: MrThread[]; events: MrEvent[]; cut: string | undefined; thread: (th: MrThread) => ReactNode; openOnly: boolean; setOpenOnly: (v: boolean) => void; onQuote: (body: string) => void; children: ReactNode }) {
+export function Talk({ m, about, threads, events, cut, thread, openOnly, setOpenOnly, onQuote, onReact, children }: { m: MrItem; about: { body: string; at: string } | undefined; threads: MrThread[]; events: MrEvent[]; cut: string | undefined; thread: (th: MrThread) => ReactNode; openOnly: boolean; setOpenOnly: (v: boolean) => void; onQuote: (body: string) => void; onReact: OnReact; children: ReactNode }) {
   const t = useT()
   const open = threads.filter((th) => th.resolved === false)
   const hasStates = threads.some((th) => th.resolved !== undefined)
@@ -22,7 +23,7 @@ export function Talk({ m, about, threads, events, cut, thread, openOnly, setOpen
             at: c.at,
             node: (
               <article key={`c-${c.id}`} className="mr-thread" aria-label={c.author}>
-                <Comment c={c} author={m.author} onQuote={() => onQuote(c.body)} />
+                <Comment c={c} author={m.author} onQuote={() => onQuote(c.body)} onReact={onReact} />
                 {th.yourTurn && i === th.comments.length - 1 && <span className="tag your-turn">{t('Your turn to reply')}</span>}
               </article>
             )

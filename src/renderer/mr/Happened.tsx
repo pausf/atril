@@ -6,7 +6,7 @@ import { useT, type T } from '../ui'
 
 const DRAWN: Record<MrEvent['kind'], IconName> = { commits: 'worktree', forced: 'worktree', asked: 'needs-you', approved: 'done', unapproved: 'a-fail', changes: 'a-edit', reviewed: 'a-says', draft: 's-spec', ready: 'check' }
 
-const listed = (t: T, names: string[]): string => (names.length > 1 ? t('{a} and {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1)! }) : names.join())
+export const listed = (t: T, names: string[]): string => (names.length > 1 ? t('{a} and {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1)! }) : names.join())
 
 function told(t: T, e: MrEvent): string {
   switch (e.kind) {

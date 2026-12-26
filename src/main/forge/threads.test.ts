@@ -176,7 +176,7 @@ describe('mr threads', () => {
     const lab = fakeForge({ [`/api/v4${GL_REF}/discussions`]: { pages: [[{ id: 'd1', individual_note: true, notes: [gln(6, 'eva', 5, { system: true, body: 'added 2 commits' })] }, { id: 'd2' }, { id: 'd3', individual_note: true, notes: [gln(7, 'ana', 6)] }]] } })
     const g = await threads(lab)
     expect(await g.read(GL_URL, true)).toMatchObject({ threads: [{ id: 'general', comments: [{ id: '7' }] }], events: [{ id: '6', kind: 'commits', who: 'eva', at: at(5), n: 2 }] })
-    expect(lab.calls).toHaveLength(1)
+    expect(lab.calls.filter((c) => c.method === 'GET')).toHaveLength(1)
     expect(await g.read(GL_URL)).not.toHaveProperty('events')
   })
 

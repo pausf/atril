@@ -637,6 +637,9 @@ export interface MrComment {
   body: string
   /** M79, GitLab only: how it says each proposed change is, in their order. */
   changes?: Array<'open' | 'applied' | 'closed'>
+  /** M103: absent when they could not be read; `canReact` when the forge lets the person. */
+  reactions?: MrReaction[]
+  canReact?: true
 }
 
 /** M18: one discussion. `id` 'general' holds the comments on no line; GitLab alone says `resolved`. */
@@ -661,6 +664,16 @@ export interface MrThread {
   /** M20. */
   yourTurn: boolean
 }
+
+/** M103: `who` at most 5, without the person. */
+export interface MrReaction {
+  emoji: string
+  n: number
+  mine: boolean
+  who: string[]
+}
+/** M104: the comment's, as they stand after it. */
+export type MrReactResult = { reactions: MrReaction[] } | MrRefusal
 
 /** M100: what happened in the MR besides its comments. */
 export type MrEvent = { id: string; who: string; at: string } & MrHappened
@@ -883,6 +896,8 @@ export interface MrApi {
   /** M59. */
   resolve(url: string, threadId: string, resolved: boolean): Promise<MrResolveResult>
   /** M60: Claude's words for a reply, `new` for a comment on no thread; posts nothing. */
+  /** M104: puts a reaction on a comment, or takes it away. */
+  react(url: string, commentId: string, emoji: string, on: boolean): Promise<MrReactResult>
   suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
   /** M61: types the thread into the one agent on the MR's branch. */
   fixThread(url: string, threadId: string): Promise<MrFixThreadResult>

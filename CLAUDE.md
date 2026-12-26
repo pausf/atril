@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-events` (M100–M102): MR
+`mr-reactions` (M103–M106): MR
 
 ## Next
 

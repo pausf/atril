@@ -1,5 +1,5 @@
 import type { IpcMain } from 'electron'
-import type { MrActResult, MrChangeRef, MrFixThreadResult, MrLineNote, MrLineResult, MrLinesFix, MrReply, MrResolveResult, MrSuggestResult, MrThreads } from '../../preload/api'
+import type { MrActResult, MrChangeRef, MrFixThreadResult, MrLineNote, MrLineResult, MrLinesFix, MrReply, MrReactResult, MrResolveResult, MrSuggestResult, MrThreads } from '../../preload/api'
 import { t } from '../lang'
 import type { ActDeps } from './act'
 import { createApply } from './apply'
@@ -10,9 +10,10 @@ import { createNewMr, serveNewMr, type NewMrDeps } from './newmr'
 import { createWaiting } from './waiting'
 
 interface Deps {
-  read: (url: string, happened?: boolean) => Promise<MrThreads>
+  read: (url: string, whole?: boolean) => Promise<MrThreads>
   reply: (url: string, threadId: string, body: string) => Promise<MrReply>
   resolve: (url: string, threadId: string, resolved: boolean) => Promise<MrResolveResult>
+  react: (url: string, commentId: string, emoji: string, on: boolean) => Promise<MrReactResult>
   suggest: (url: string, threadId: string, hint: string) => Promise<MrSuggestResult>
   fixThread: (url: string, threadId: string) => Promise<MrFixThreadResult>
   commentLine: (url: string, note: MrLineNote) => Promise<MrLineResult>
@@ -62,12 +63,13 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, bra
     return r
   }
   const unknown = (): { error: string } => ({ error: t('That thread is not in this MR') })
-  // M100: the window alone asks for what happened.
+  // M100: the window alone asks for what happened and for the reactions.
   ipc.handle('atril:mr:threads', (_e, url: unknown) => d.read(typeof url === 'string' ? url : '', true))
   ipc.handle('atril:mr:reply', (_e, url: unknown, id: unknown, body: unknown) => (typeof url === 'string' && typeof id === 'string' && typeof body === 'string' ? moved(url, d.reply(url, id, body)) : { error: t('Write a reply') }))
   ipc.handle('atril:mr:resolve', (_e, url: unknown, id: unknown, resolved: unknown) => (typeof url === 'string' && typeof id === 'string' && typeof resolved === 'boolean' ? moved(url, d.resolve(url, id, resolved)) : unknown()))
   ipc.handle('atril:mr:suggest', (_e, url: unknown, id: unknown, hint: unknown) => (typeof url === 'string' && typeof id === 'string' ? d.suggest(url, id, typeof hint === 'string' ? hint : '') : unknown()))
   ipc.handle('atril:mr:fixThread', (_e, url: unknown, id: unknown) => (typeof url === 'string' && typeof id === 'string' ? d.fixThread(url, id) : unknown()))
+  ipc.handle('atril:mr:react', (_e, url: unknown, comment: unknown, emoji: unknown, on: unknown) => (typeof url === 'string' && typeof comment === 'string' && typeof emoji === 'string' && typeof on === 'boolean' ? d.react(url, comment, emoji, on) : { error: t('That comment is not in this MR') }))
   const elsewhere = (): { error: string } => ({ error: t('That line is not in this MR') })
   ipc.handle('atril:mr:commentLine', (_e, url: unknown, v: unknown) => {
     const note = noteOf(v)
