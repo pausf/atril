@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { QaLive, QaResult, QaTouch } from '../preload/api'
 import { t } from './lang'
-import { profileDir, qaPane, readRunning, which, type QaRunning } from './qa'
+import { qaPane, readRunning, which, type QaRunning } from './qa'
+import { emptyProfile, profileDir } from './qa-profile'
 import type { Runner } from './run'
 import { CONTROL, pressKey, sendText } from './tmux'
 import { readRecords } from './workspaces'
@@ -51,9 +52,12 @@ async function onPage<T>(id: string, limit: number, use: (send: Send) => Promise
   try {
     await Promise.race([closed, new Promise((ok) => (ws.onopen = ok))])
     const { targetInfos } = (await send('Target.getTargets')) as { targetInfos: Array<{ type: string; targetId: string }> }
-    const page = targetInfos.findLast((x) => x.type === 'page')
+    const mine = targetInfos.filter((x) => x.type === 'page').map((x) => x.targetId)
+    // Only this list has the tab in front first (measured); the ids say that it is this browser's.
+    const list = (await (await Promise.race([closed, fetch(`http://127.0.0.1:${port}/json/list`)])).json()) as Array<{ id: string }>
+    const page = list.find((x) => mine.includes(x.id))
     if (!page) throw new Error('no page') // i18n-ignore
-    session = (await send('Target.attachToTarget', { targetId: page.targetId, flatten: true }))['sessionId'] as string
+    session = (await send('Target.attachToTarget', { targetId: page.id, flatten: true }))['sessionId'] as string
     return await use(send)
   } finally {
     clearTimeout(timer)
@@ -153,6 +157,8 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     const [pane, r] = await Promise.all([qaPane(id, run), readRunning(id)])
     // tmux starts its ids again with a new server: a hold goes with its pane.
     if (holds.get(id) !== pane) holds.delete(id)
+    // Nor does what the person signed into outlive its QA.
+    if (!pane) await emptyProfile(id)
     return pane && r && r.platform !== 'safari' ? { pane, r } : null
   }
 
@@ -161,14 +167,18 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     if (!on) return null
     const { pane, r } = on
     let src: string | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      const small = shrink(await picture(id, r))
+      // Each step has its limit, and so has the whole.
+      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('late')), limitMs))) // i18n-ignore
+      const small = shrink(await Promise.race([picture(id, r), late]))
       sizes.set(id, { w: small.w, h: small.h })
       src = `data:image/jpeg;base64,${small.jpeg.toString('base64')}`
     } catch {
       // Still starting, or not surely this work's: there is no picture, and the QA goes on.
     }
-    return { platform: r.platform, held: holds.get(id) === pane, ...(r.device && { device: r.device.name }), ...(src && { src }) }
+    clearTimeout(timer)
+    return { platform: r.platform, run: pane, held: holds.get(id) === pane, ...(r.device && { device: r.device.name }), ...(src && { src }) }
   }
 
   async function touchPhone(id: string, avd: string, act: QaTouch): Promise<void> {

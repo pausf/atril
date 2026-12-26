@@ -45,7 +45,7 @@ In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices
 - The window asks for each picture; main has no timer of its own: nobody looking costs nothing.
 - Every order names the work, and main finds the pane and the device: the window never names a device, a port or a command.
 - A press travels as a fraction of the picture (0 to 1), so its size on screen does not matter.
-- What the person writes on the device never goes to the agent nor to a log.
+- Atril never gives the agent nor a log what the person writes on the device. What stays on the screen the agent sees when it looks again, and the card says so.
 - What runs is written down at launch (platform and device): the target chosen on screen can change while a QA runs.
 - A browser is reached only by the path it wrote in its own profile, never by a port alone.
 
@@ -56,11 +56,13 @@ In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices
 
 ## Verification criteria
 
-- **W1621** When a QA launches, main shall write `$ATRIL_HOME/qa/<id>.live` with its platform and, on mobile, its device's id and name. On Chrome, instead of `--isolated` (W84), it shall give the browser `--user-data-dir $ATRIL_HOME/qa/<id>.chrome`, emptied first, and a `--config` with `--remote-debugging-port=0`; Safari shall keep `--isolated` and have no port. «Detener QA» shall remove both.
+- **W1621** When a QA launches, main shall write `$ATRIL_HOME/qa/<id>.live` with its platform and, on mobile, its device's id and name. On Chrome, instead of `--isolated` (W84), it shall give the browser `--user-data-dir $ATRIL_HOME/qa/<id>.chrome`, emptied first — and again when its QA ends, by itself or not, and when the work goes —, and a `--config` with `--remote-debugging-port=0`; Safari shall keep `--isolated` and have no port. «Detener QA» shall remove both.
   Proof: src/main/qa.test.ts a chrome qa can be looked at and a safari one cannot
-- **W1622** When the window asks `atril:qa:live(id)`, main shall answer `null` when the QA's pane does not live, on Safari, or for a work that is not of Atril's; and otherwise `{ platform, device?, held, src? }`, as W1621 wrote them. `src` is a JPEG of the screen now, at most 900 pixels on its longer side: on Chrome of its last page, through the port and the path its profile has; on Android through `adb -s` on the one running emulator that says it is that AVD; on iPhone through `simctl io <udid> screenshot`. Where none or more than one is that emulator, where the browser refuses that path, or where nothing comes within 5 s, `src` shall be absent. Two questions at once for one work shall take one picture.
+  Proof: src/main/qa-live.test.ts what the person signed into goes with the qa
+- **W1622** When the window asks `atril:qa:live(id)`, main shall answer `null` when the QA's pane does not live, on Safari, or for a work that is not of Atril's; and otherwise `{ platform, device?, run, held, src? }`, as W1621 wrote them, `run` being the QA's pane. `src` is a JPEG of the screen now, at most 900 pixels on its longer side: on Chrome of the page in front, the first of `/json/list` that the browser reached by the port and the path of its profile has; on Android through `adb -s` on the one running emulator that says it is that AVD; on iPhone through `simctl io <udid> screenshot`. Where none or more than one is that emulator, where the browser refuses that path, or where nothing comes within 5 s, `src` shall be absent. Two questions at once for one work shall take one picture.
   Proof: src/main/qa-live.test.ts the screen under test is seen on the three platforms
   Proof: src/main/qa-live.test.ts a screen that is not surely this work's is not looked at
+  Proof: src/main/small-picture.test.ts a picture is made small by its longer side and tells the size it had
 - **W1627** Each picture that passes through a file shall have a name of its own, and that file shall be removed from the Mac and from the device, also when taking it fails.
   Proof: src/main/qa-live.test.ts no picture is left behind
 - **W1623** When the window asks `atril:qa:take(id)`, main shall press Escape in the QA's pane and, once it is delivered, hold the work; if it is held already it shall press nothing. `atril:qa:give(id)`, only when it is held, shall send the pane one message, that the person has used the screen and the agent must look at it again and go on, and then stop holding it. If the QA's pane does not live, or a key or the message is not delivered, then it shall answer an error and leave the hold as it was; a hold is of one pane: another QA of that work shall not have it.
@@ -71,9 +73,9 @@ In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices
   Proof: src/main/qa-live.test.ts a text is only a text to the shell of the device
 - **W1629** While a work is held, «Probar este», «Reprobar todo» and «Volver a probar» (W116) shall send nothing and answer that the person has the screen and must give it back first.
   Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
-- **W1625** While a work's conversation is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one; `null` shall take the card away.
+- **W1625** While a work's conversation is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one of that same `run`; `null` shall take the card away.
   Proof: src/renderer/chat/live.test.tsx the conversation shows the device under test
-- **W1626** «Tomar el control» shall take the screen (W1623) and turn into «Devolvérselo a Claude»; while held, the card shall be marked and say «Lo llevas tú», a press on the picture shall go to the device, and there shall be a box whose Enter writes what it has and, when it is empty, presses Enter on the device, and two buttons to scroll. On an iPhone, instead of those, «Abrir el simulador», that shall bring the Simulator to the front, and the card shall name the iPhone to press on. An error shall be said in the card and go with the next press. The box shall be emptied once written. All but pressing on a point of the picture shall be reachable with the keyboard. (ceiling: a point needs a pointer; with several iPhones on, the Simulator shows them all)
+- **W1626** Once there is a picture, «Tomar el control» shall take the screen (W1623) and turn into «Devolvérselo a Claude»; while held, the card shall be marked and say that the person has it and that Claude will see what they leave on the screen, a press on the picture shall go to the device, and there shall be a box whose Enter writes what it has and, when it is empty, presses Enter on the device, and two buttons to scroll. On an iPhone, instead of those, «Abrir el simulador», that shall bring the Simulator to the front, and the card shall name the iPhone to press on. What is done while something is on its way shall go after it, in its order. An error shall be said in the card and go with the next press. The box shall be emptied as it is sent, and what could not be written shall come back to it, before what was written since. All but pressing on a point of the picture shall be reachable with the keyboard. (ceiling: a point needs a pointer; with several iPhones on, the Simulator shows them all)
   Proof: src/renderer/chat/live.test.tsx the person takes the device and gives it back
 
 ## Approach
@@ -119,3 +121,14 @@ None.
 
 - [ ] the device seen live · Closes: W1621, W1622, W1625, W1627
 - [ ] taken and given back · waits on box 1 · Closes: W1623, W1624, W1626, W1628, W1629
+
+## Review findings
+
+- What was typed while a text was on its way was lost (should-fix · sometimes · sticks): each goes after the other, and a refused one comes back.
+- What the person signed into stayed on disk when the work or its QA went without «Detener QA» (should-fix · sometimes · sticks): it goes with them.
+- A new QA showed the last picture of the one before (should-fix · sometimes · self-heals): `run` tells them apart.
+- With two tabs the picture and the text could go to the one behind (asked by the reviewer; measured in a real Chrome: blocks · sometimes · sticks): `/json/list` says which is in front.
+- The 5 s were of each `adb` step (nit · rare · self-heals): also of the whole.
+- Nothing proved the size of the picture nor the channels (nit · rare · sticks): both have their case.
+- What stays written on the screen is seen by the agent (asked by the reviewer): the card says so.
+- An Escape before the agent's first turn (asked; not checked with a real Claude): the screen can be taken only once there is a picture.

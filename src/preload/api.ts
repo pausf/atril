@@ -1355,6 +1355,8 @@ export type QaPrepared = { rows: QaPictureRow[]; token: string | null } | { erro
 /** W1622: `src` is missing while there is nothing to see yet. */
 export interface QaLive {
   platform: QaPlatform
+  /** One QA of the work, told from the one before. */
+  run: string
   device?: string
   held: boolean
   src?: string

@@ -9136,8 +9136,14 @@ button.skct[aria-pressed='true'] {
   gap: 8px;
 }
 .live header span,
-.live header small {
+.live-mine {
   color: var(--sub);
+}
+.live-mine {
+  margin: 0;
+}
+.live-mine:empty {
+  position: absolute;
 }
 .live header .btn {
   margin-left: auto;

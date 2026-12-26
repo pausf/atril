@@ -9,6 +9,7 @@ import { atrilHome, userHome } from './paths'
 import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget } from '../preload/api'
 import type { Runner } from './run'
 import { hasPane, killPane, splitCommand } from './tmux'
+import { emptyProfile, forgetQa, profileDir, runningFile } from './qa-profile'
 import { qaTargets } from './qa-targets'
 import { readRecords } from './workspaces'
 
@@ -135,9 +136,6 @@ async function listDevices(platform: QaPlatform, run: Runner): Promise<QaDevice[
 
 const qaDir = (): string => join(atrilHome(), 'qa')
 export const shotsDir = (id: string): string => join(qaDir(), id)
-const runningFile = (id: string): string => join(qaDir(), `${id}.live`)
-/** W1621: the browser's own folder: there it writes how to reach it. */
-export const profileDir = (id: string): string => join(qaDir(), `${id}.chrome`)
 const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
 export const reportFile = (id: string): string => join(shotsDir(id), 'report.json')
 const browserFile = (id: string): string => join(qaDir(), `${id}.browser.json`)
@@ -362,9 +360,6 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
   return null
 }
 
-// A browser that is closing still writes there.
-const emptyProfile = (id: string): Promise<void> => rm(profileDir(id), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined)
-
 /** Kills only the QA pane and frees its device; its MCP file and screenshots stay. */
 export async function stopQa(id: string, run: Runner): Promise<QaResult> {
   // The id names files under qa/: only a recorded workspace's id gets that far.
@@ -372,8 +367,7 @@ export async function stopQa(id: string, run: Runner): Promise<QaResult> {
   const pane = (await text(paneFile(id)))?.trim()
   if (pane && (await hasPane(id, pane, run))) await killPane(pane, run)
   await rm(paneFile(id), { force: true })
-  await rm(runningFile(id), { force: true })
-  await emptyProfile(id)
+  await forgetQa(id)
   await release(id)
   return { ok: true }
 }

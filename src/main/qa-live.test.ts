@@ -6,10 +6,12 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QaPlatform } from '../preload/api'
 import { setLang } from './lang'
+import { serveQa } from './qa-ipc'
 import { createQaLive, isHeld, touchOf } from './qa-live'
 import { qaRetest } from './qa-report'
 import type { Runner, RunOptions } from './run'
 import { cleanTmp, tmp } from './test-helpers'
+import { forgetWorkspace } from './workspaces'
 
 let home: string
 let old: string | undefined
@@ -38,10 +40,11 @@ function launched(id: string, platform: QaPlatform, pane = '%7'): void {
 }
 
 /** A browser as far as this needs: one page, that says what it is asked. */
-async function browser(id: string, o: { path?: string; mute?: boolean; types?: string[] } = {}) {
+async function browser(id: string, o: { path?: string; mute?: boolean; types?: string[]; front?: string[] } = {}) {
   const asked: Array<{ method: string; params: Record<string, unknown>; sessionId?: string }> = []
   const open = new Set<Socket>()
-  const server: Server = createServer()
+  // The one in front goes first there, and only there; `front` can name one that is not of this browser.
+  const server: Server = createServer((req, res) => res.end(req.url === '/json/list' ? JSON.stringify((o.front ?? ['ui', 'other', 't1', 't0']).map((x) => ({ id: x, type: x === 'ui' ? 'browser_ui' : 'page' }))) : ''))
   server.on('upgrade', (req, socket: Socket) => {
     open.add(socket)
     socket.on('close', () => open.delete(socket)).on('error', () => undefined)
@@ -83,7 +86,7 @@ function mac() {
     emulators: { 'emulator-5554': 'Other', 'emulator-5556': 'Pixel_8' } as Record<string, string>,
     /** What fails, by a word of its order. */
     fails: '',
-    hangs: false,
+    slow: 0,
     files: [] as string[],
     run: undefined as unknown as Runner
   }
@@ -93,12 +96,12 @@ function mac() {
     f.calls.push([cmd, ...args])
     f.opts.push(opts)
     const all = args.join(' ')
+    if (f.slow) await new Promise((done) => setTimeout(done, f.slow))
     if (f.fails && all.includes(f.fails)) return { code: 1, stdout: '', stderr: `no: ${all}` }
     if (cmd === 'tmux') return f.keys ? said() : { code: 1, stdout: '', stderr: 'no pane' }
     if (args[0] === 'devices') return said(`List of devices attached\n${Object.keys(f.emulators).map((s) => `${s}\tdevice\n`).join('')}R5CT\tdevice\nemulator-5558\toffline\n`)
     if (all.endsWith('emu avd name')) return said(`${f.emulators[args[1]!]}\r\nOK\r\n`)
     if (args[2] === 'pull' || args[3] === 'screenshot') {
-      if (f.hangs) await new Promise((done) => setTimeout(done, 30))
       f.files.push(args.at(-1)!)
       writeFileSync(args.at(-1)!, cmd === 'xcrun' ? 'iphone' : 'android')
     }
@@ -121,8 +124,8 @@ describe('a device under test, live', () => {
     const page = await browser('web')
     const f = mac()
     const q = createQaLive({ run: f.run, shrink })
-    expect(await q.live('web')).toEqual({ platform: 'chrome', held: false, src: seen('page') })
-    // Its last page, and the socket goes after it.
+    expect(await q.live('web')).toEqual({ platform: 'chrome', run: '%7', held: false, src: seen('page') })
+    // The page in front, and the socket goes after it.
     expect(page.asked).toEqual([
       { method: 'Target.getTargets', params: {} },
       { method: 'Target.attachToTarget', params: { targetId: 't1', flatten: true } },
@@ -130,7 +133,7 @@ describe('a device under test, live', () => {
     ])
     await vi.waitFor(() => expect(page.open.size).toBe(0))
 
-    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', held: false, src: seen('android') })
+    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', held: false, src: seen('android') })
     const there = f.calls.find((c) => c.includes('screencap'))!.at(-1)!
     expect(there).toMatch(/^\/data\/local\/tmp\/atril-[\w-]+\.png$/)
     expect(f.calls.filter((c) => c[1] === '-s' && !c.includes('emu')).map((c) => c.slice(1, -1))).toEqual([
@@ -138,7 +141,7 @@ describe('a device under test, live', () => {
       ['-s', 'emulator-5556', 'pull', there],
       ['-s', 'emulator-5556', 'shell', 'rm', '-f']
     ])
-    expect(await q.live('ios')).toEqual({ platform: 'ios', device: 'iPhone 17', held: false, src: seen('iphone') })
+    expect(await q.live('ios')).toEqual({ platform: 'ios', device: 'iPhone 17', run: '%7', held: false, src: seen('iphone') })
     expect(f.calls.at(-1)!.slice(0, -1)).toEqual(['xcrun', 'simctl', 'io', 'UDID-17', 'screenshot', '--type=png'])
     expect(f.opts.filter((o) => o?.timeoutMs === 5000).length).toBeGreaterThan(4)
 
@@ -161,7 +164,7 @@ describe('a device under test, live', () => {
     launched('and', 'android')
     const f = mac()
     const q = createQaLive({ run: f.run, shrink, limitMs: 80 })
-    const none = { platform: 'chrome', held: false }
+    const none = { platform: 'chrome', run: '%7', held: false }
     // Not open yet; another browser on that port; what is no address; one that does not answer; one with no page.
     expect(await q.live('web')).toEqual(none)
     const other = await browser('web', { path: '/devtools/browser/another' })
@@ -174,17 +177,53 @@ describe('a device under test, live', () => {
     }
     await browser('web', { mute: true })
     expect(await q.live('web')).toEqual(none)
-    const empty = await browser('web', { types: ['browser_ui'] })
+    const empty = await browser('web', { types: ['browser_ui'], front: ['t0'] })
     expect(await q.live('web')).toEqual(none)
     expect(empty.asked).toHaveLength(1)
+    const foreign = await browser('web', { front: ['other'] })
+    expect(await q.live('web')).toEqual(none)
+    expect(foreign.asked).toHaveLength(1)
+
+    // Slow at each step, though none is late by itself: it is late.
+    f.slow = 50
+    expect(await q.live('and')).toEqual({ platform: 'android', device: 'Pixel 8', run: '%7', held: false })
+    await vi.waitFor(() => expect(f.calls.at(-1)).toContain('rm'))
+    f.slow = 0
+    f.calls = []
 
     // No emulator of that name, two of them, and one that only starts like it.
-    const phone = { platform: 'android', device: 'Pixel 8', held: false }
+    const phone = { platform: 'android', device: 'Pixel 8', run: '%7', held: false }
     for (const emulators of [{} as Record<string, string>, { 'emulator-5554': 'Pixel_8', 'emulator-5556': 'Pixel_8' }, { 'emulator-5554': 'Pixel_8a' }]) {
       f.emulators = emulators
       expect(await q.live('and')).toEqual(phone)
     }
     expect(f.calls.some((c) => c.includes('screencap'))).toBe(false)
+  })
+
+  it('what the person signed into goes with the qa', async () => {
+    seed('web')
+    launched('web', 'chrome')
+    await browser('web')
+    const f = mac()
+    const on = new Map<string, (e: unknown, ...a: unknown[]) => Promise<unknown>>()
+    serveQa({ handle: (ch: string, h: never) => void on.set(ch, h) }, f.run, shrink)
+    const ask = (what: string, ...a: unknown[]) => on.get(`atril:qa:${what}`)!(null, ...a)
+    const profile = join(home, 'qa', 'web.chrome')
+    expect(await ask('live', 'web')).toMatchObject({ platform: 'chrome', src: seen('page') })
+    expect(await ask('take', 'web')).toEqual({ ok: true })
+    expect(await ask('touch', 'web', { enter: true })).toEqual({ ok: true })
+    expect(await ask('give', 'web')).toEqual({ ok: true })
+    expect(await ask('simulator', 'web')).toHaveProperty('error')
+    expect(existsSync(profile)).toBe(true)
+    // It ended by itself.
+    f.panes = []
+    expect(await ask('live', 'web')).toBeNull()
+    expect(existsSync(profile)).toBe(false)
+    // The work was forgotten with its QA on.
+    mkdirSync(profile)
+    f.panes = ['%7']
+    expect(await forgetWorkspace('web', f.run)).toEqual({ ok: true })
+    expect([existsSync(profile), existsSync(join(home, 'qa', 'web.live'))]).toEqual([false, false])
   })
 
   it('no picture is left behind', async () => {

@@ -1156,7 +1156,7 @@ export const ES: Record<string, string> = {
   'Take the screen first': 'Coge antes la pantalla',
   'Android cannot write that from here: write it on the emulator': 'Android no puede escribir eso desde aquí: escríbelo en el emulador',
   'Live': 'En directo',
-  'You have it': 'Lo llevas tú',
+  'You have it. Claude will see what you leave on the screen.': 'Lo llevas tú. Claude verá lo que dejes en la pantalla.',
   'Give it back to Claude': 'Devolvérselo a Claude',
   'Take control': 'Tomar el control',
   'What {name} shows now': 'Lo que se ve ahora en {name}',
