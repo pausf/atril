@@ -123,7 +123,7 @@ it('a message is followed to its answer', async () => {
   expect(await turn()).not.toHaveProperty('delivery')
   // For nobody else on this Mac; and nothing is written while nothing moves.
   expect(statSync(join(home, 'bots.json')).mode & 0o777).toBe(0o600)
-  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ told: [], icons: {} })
+  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ told: [], faces: {} })
   changed.mockClear()
   await b.look()
   expect(changed).not.toHaveBeenCalled()
@@ -450,9 +450,9 @@ it('the window reaches each thing by its channel', async () => {
   expect(await go('add-routine', 'agent-otto', { name: 'a', instruction: 'b', schedule: { kind: 'daily', time: '09:00' } })).toEqual({ ok: true })
   expect(await go('turn-routine', 'agent-ada', 'r-dep', false)).toEqual({ ok: true })
   expect(await go('run-routine', 'agent-ada', 'r-dep', 'Dependencias')).toEqual({ ok: true })
-  expect(await go('icon', 'agent-ada', 'mr')).toEqual({ ok: true })
+  expect(await go('face', 'agent-ada', { character: 'drop', colour: 'red' })).toEqual({ ok: true })
   expect(await go('profile', 'agent-ada', { name: 'Vigía' })).toEqual({ ok: true })
-  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', icon: 'mr' }, {}] })
+  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', face: { character: 'drop', colour: 'red' } }, {}] })
   expect(await go('instruct', 'agent-otto', 'uno', '')).toEqual({ ok: true })
   expect(await go('instructions', 'agent-otto')).toEqual({ text: 'uno' })
   expect(await go('open')).toEqual({ error: 'x' })
@@ -461,22 +461,30 @@ it('the window reaches each thing by its channel', async () => {
   await vi.waitFor(() => expect(asked(f, '/v1/agents')).toBe(before + 1))
 })
 
-it('the icon of a bot is kept', async () => {
+it('the face of a bot is kept', async () => {
   await openbot()
+  // What an earlier Atril kept is no face.
+  writeFileSync(join(home, 'bots.json'), JSON.stringify({ talks: {}, told: [], icons: { 'agent-ada': 'mr' }, faces: { 'agent-ada': { character: 'mr' } } }))
   const { b, changed } = set()
   await b.look()
-  expect(await b.setIcon('nadie', 'mr')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  expect(bots(await b.get())[0]).not.toHaveProperty('face')
+  const ghost = { character: 'ghost', colour: 'teal' }
+  expect(await b.setFace('nadie', ghost)).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
   changed.mockClear()
-  expect(await b.setIcon('agent-ada', 'mr')).toEqual({ ok: true })
+  expect(await b.setFace('agent-ada', { ...ghost, more: 1 })).toEqual({ ok: true })
   expect(changed).toHaveBeenCalledTimes(1)
   const later = set()
   await later.b.look()
-  expect(bots(await later.b.get()).map((x) => x.icon)).toEqual(['mr', undefined])
-  // Only one of the eight, or none.
-  for (const none of ['<svg>', undefined]) {
-    await b.setIcon('agent-ada', 'mr')
-    expect(await b.setIcon('agent-ada', none)).toEqual({ ok: true })
-    expect(bots(await b.get())[0]).not.toHaveProperty('icon')
+  expect(bots(await later.b.get()).map((x) => x.face)).toEqual([ghost, undefined])
+  // Anything else is refused and what there was stays.
+  const image = (n: number, type = 'png'): string => `data:image/${type};base64,`.padEnd(n, 'A')
+  for (const bad of [undefined, null, 'ghost', { character: 'ghost' }, { colour: 'teal' }, { character: '<svg>', colour: 'teal' }, { ...ghost, colour: '#fff' }, { ...ghost, image: 7 }, { ...ghost, image: [image(40)] }, { ...ghost, image: '' }, { ...ghost, image: image(100_001) }, { ...ghost, image: image(40, 'svg+xml') }, { ...ghost, image: 'https://example.com/a.png' }, { ...ghost, image: `x${image(40)}` }, { ...ghost, image: `${image(40)}"` }, { ...ghost, image: 'data:image/png;base64,' }]) {
+    expect(await b.setFace('agent-ada', bad)).toEqual({ error: 'Atril no sabe dibujar esa cara.' })
+    expect(bots(await b.get())[0]!.face).toEqual(ghost)
+  }
+  for (const good of [image(100_000), `${image(40, 'webp')}==`]) {
+    expect(await b.setFace('agent-ada', { ...ghost, image: good })).toEqual({ ok: true })
+    expect(bots(await b.get())[0]!.face).toEqual({ ...ghost, image: good })
   }
 })
 

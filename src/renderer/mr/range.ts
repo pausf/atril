@@ -11,10 +11,10 @@ export interface Pick {
 /** A jump in either numbering starts a new hunk; the line that starts one is marked. */
 export function gapsOf(lines: MrPageLine[]): Set<number> {
   const gaps = new Set<number>()
-  let old: number | undefined
-  let nu: number | undefined
+  let old = Infinity
+  let nu = Infinity
   lines.forEach((l, i) => {
-    if ((l.old !== undefined && old !== undefined && l.old > old + 1) || (l.new !== undefined && nu !== undefined && l.new > nu + 1)) gaps.add(i)
+    if ((l.old ?? 0) > old + 1 || (l.new ?? 0) > nu + 1) gaps.add(i)
     old = l.old ?? old
     nu = l.new ?? nu
   })

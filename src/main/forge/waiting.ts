@@ -15,7 +15,7 @@ export function createWaiting(read: (url: string) => Promise<MrThreads>) {
         if (known?.at === m.updatedAt) return void (m.waiting = known.n)
         const reading = { at: '', n: 0 }
         seen.set(m.url, reading)
-        const r = await read(m.url).catch(() => null)
+        const r = await read(m.url).catch(() => undefined)
         // GitHub says which are resolved apart; without it a closed one would count.
         if (!r || 'error' in r || (m.forge === 'github' && r.threads.some((th) => th.file && th.resolved === undefined))) return
         m.waiting = r.threads.filter((th) => th.yourTurn && !th.resolved).length

@@ -5,11 +5,14 @@ import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { standing } from '../../preload/standing'
 import { useT } from '../ui'
-import { BotFace } from './BotFace'
+import { BotFace, Drawn } from './BotFace'
 import { busy } from './BotRows'
 import { EditBot } from './EditBot'
 import { Routines } from './Routines'
 import { Wait } from './Wait'
+
+/** BT16: nobody home. */
+const Sleeping = () => <Drawn face={{ character: 'cloud', colour: 'asleep' }} state="asleep" size={72} />
 
 /** `shown`: V27, the bot a notice or its row in the sidebar is about; a new object each time. `listed`: BT11, the sidebar is beside it. */
 export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
@@ -85,6 +88,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
       {failed && <Problem what={failed.error} detail={failed.detail ?? ''} {...(failed.inOpenBot ? { fix: t('Open OpenBot'), onFix: openBot } : {})} onClose={() => setFailed(null)} />}
       {data?.state === 'missing' && (
         <div className="empty bots-none">
+          <Sleeping />
           <h2>{t('OpenBot is not on this Mac')}</h2>
           <p>{t('It is the app your bots live in. Once it is installed and has a bot, it appears here by itself.')}</p>
           <button type="button" className="btn p" onClick={openBot}>
@@ -94,6 +98,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
       )}
       {data?.state === 'off' && (
         <div className="empty bots-none">
+          <Sleeping />
           <h2>{t('I cannot see your bots yet')}</h2>
           <p>{t('It can be one of two things:')}</p>
           <ol>
@@ -105,7 +110,12 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
           </button>
         </div>
       )}
-      {data?.state === 'error' && <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, you cannot see your bots here.')} fix={t('Open OpenBot')} onFix={openBot} detail={data.detail} />}
+      {data?.state === 'error' && (
+        <>
+          <Sleeping />
+          <Problem what={t('OpenBot does not answer.')} cant={t('Until it does, you cannot see your bots here.')} fix={t('Open OpenBot')} onFix={openBot} detail={data.detail} />
+        </>
+      )}
       {/* Apart from `bot`: a look at OpenBot that fails must not take away what is being typed. */}
       {editing && <EditBot bot={editing} onClose={() => setEditing(null)} />}
       {bot && (
@@ -123,7 +133,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
           </nav>}
           <section className="bot-talk" aria-label={bot.name} key={bot.id}>
             <header>
-              <BotFace bot={bot} />
+              <BotFace bot={bot} size={34} />
               <h2>{bot.name}</h2>
               <button type="button" className="btn" onClick={() => setEditing(bot)}>
                 {t('Edit@@action')}
