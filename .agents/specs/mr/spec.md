@@ -1,6 +1,6 @@
 # MR
 
-Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/checks.ts src/main/forge/newmr.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
+Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/events.ts src/main/forge/checks.ts src/main/forge/newmr.ts src/main/forge/branches.ts src/main/forge/apply.ts src/main/forge/approve.ts src/main/forge/act.ts src/preload/suggestion.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in
 the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
@@ -115,6 +115,10 @@ From a branch that is ready to an MR with a title, a description somebody can ju
 ### Commits and checks (mr-checks, 26 dic 2026)
 
 In an MR's page, «Commits» says what was committed, by whom and when, and «Pruebas» says each check, how it went and how long it took, with a way to its log. What failed is on top.
+
+### What has happened in an MR (mr-events, 26 dic 2026)
+
+Whoever opens an MR reads, in order and among the comments, who was asked to review, what was pushed and when, who approved or asked for changes and what they wrote.
 
 ## Scope boundaries
 
@@ -248,6 +252,10 @@ In: creating one MR against origin's default branch, in the forge of `origin`. O
 
 In: two tabs, read on demand, and the link of each row. Out: a commit's own code, logs, running anything again, GitLab's child pipelines, GitHub's old commit statuses, reactions and events.
 
+### What has happened in an MR (mr-events, 26 dic 2026)
+
+In: reading and showing. Out: reactions; answering a review's words (the box at the end is the way); labels, titles, mentions; merged, closed and reopened; which commits each push had (the Commits tab has them).
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -347,6 +355,11 @@ In: two tabs, read on demand, and the link of each row. Out: a commit's own code
 
 - The CI state of the row and of the side card stay M4's; these tabs do not recompute it.
 - Texts of the forge are data: shown as text, never as markup.
+
+### What has happened in an MR (mr-events, 26 dic 2026)
+
+- On GitHub one to three requests more when an MR is opened, none in the list; none on GitLab. If they fail, the conversation shows as today.
+- What the forge brings is text: never HTML, never a picture loaded (M63).
 
 ## Prior decisions
 
@@ -863,6 +876,27 @@ In: two tabs, read on demand, and the link of each row. Out: a commit's own code
 - Q: keep what a tab read? → A: no: it is read each time it is opened, so it is never old and there is nothing to forget (assumed)
 - Q: what a commit's row opens? → A: that commit on the forge; its own code inside Atril waits until somebody misses it (assumed)
 
+### What has happened in an MR (mr-events, 26 dic 2026)
+
+- Main turns each forge's log into one shape; the window alone joins the ones that go together.
+- GitLab's are read from the notes' English text, which GitLab keeps in English whatever the person's language. A text that is not known is left out, never shown raw.
+- The timeline comes oldest first, so what a cut one lacks is the newest: the conversation says so. Reading its last pages instead would leave a hole in the middle.
+- A review's words are part of its event and not a comment: they cannot be answered as a thread, and do not count for «Te toca responder».
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| GraphQL `timelineItems` | one query more to keep, and REST brings the same |
+| GitHub's `/reviews` alone | brings the words, not the rest |
+| Joining in main | main does not know which comments fall between two events |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: everything the forge logs? → A: no: who was asked, what was pushed, what was decided, and draft or ready. Labels, titles and mentions are noise in a conversation (assumed)
+- Q: merged and closed? → A: no: only open MRs are listed (assumed)
+- Q: a review with words? → A: its line and the words under it, as in the forge (assumed)
+- Q: reactions here too? → A: apart: they are written as well as read (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -1212,3 +1246,14 @@ In: two tabs, read on demand, and the link of each row. Out: a commit's own code
   Proof: src/renderer/mr/checks.test.ts each row opens its place on the forge
 - **M99** While «Pruebas» is on screen, the window is visible and a check runs or waits, the window shall read them again 15 s after the last answer; hidden, it shall not, and shown again it shall read at once; leaving the tab or the MR shall end it. After a failed reading it shall read again only with «Volver a comprobar», the problem's button, or the tab opened again.
   Proof: src/renderer/mr/checks.test.ts what still runs is followed while it is on screen
+
+### What has happened in an MR (mr-events, 26 dic 2026)
+
+- **M100** When the window asks for an MR's threads, main shall also answer `events`, each `{ id, kind, who, at }` and, when it has them, `people`, `n` and `body`; on GitHub from `GET /repos/{o}/{r}/issues/{n}/timeline`, at most 3 pages of 100: `committed` → `commits` with `n` 1 (`author.name`, `committer.date`, `sha` as id), `review_requested` → `asked` with the person or the team in `people`, left out when it brings neither, `head_ref_force_pushed` → `forced`, `convert_to_draft` → `draft`, `ready_for_review` → `ready`, and `reviewed` by its `state`: `approved` → `approved`, `changes_requested` → `changes`, `commented` and `dismissed` → `reviewed` only with words, `pending` left out; its words in `body` when they are not blank, without the HTML comments they begin with: bots leave their marks there and no forge shows them. An account that is gone shall be `ghost`, and what has no date left out. Anything else shall be left out. When there is a page after the third, `eventsCut` shall be true, and `more` (M19) shall not change. If the timeline cannot be read, then the threads shall come without `events`. The count of what waits (M71) and the proposal of an answer (M60) shall read no timeline. Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/events.test.ts what happened on github is told in one shape
+  Proof: src/main/forge/threads.test.ts the window gets what happened and the counts do not ask for it
+  Proof: src/main/forge/talk.test.ts the channels of a thread take only what they expect
+- **M102** On GitLab `events` shall come from the system notes of the discussions already read, with no more requests, by how their text begins: «added N commit(s)» → `commits` with that `n`, «requested review from …» → `asked` with every `@name` before «removed review request for», «approved this merge request» → `approved`, «unapproved this merge request» → `unapproved`, «requested changes» → `changes`, «marked this merge request as **draft**» → `draft`, or **ready** → `ready`. A system note that begins otherwise, «removed review request for …» alone among them, shall be left out. No system note shall be a comment, as today. Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/events.test.ts what happened on gitlab is read from its notes
+- **M101** The conversation (M62) shall show each event among its entries by its date, as a line with a drawing hidden from a screen reader, who, what and its age: «{who} pidió revisión a {people}», «{who} subió 1 commit» or «{n} commits», «{who} reescribió la rama», «{who} la aprobó», «{who} quitó su aprobación», «{who} pidió cambios», «{who} la revisó», «{who} la marcó como borrador», «{who} la marcó como lista»; with `body`, its words under the line as M63 shows a comment's. Consecutive entries of `commits`, `asked` or `forced` by the same person shall be one, with the sum of the commits or everyone asked once, and the last one's age. With `eventsCut`, the note «En {forge} han pasado más cosas que no caben aquí» shall show after the last entry. «Sin resolver» shall leave no event. With events and no comment, «Sin comentarios.» shall still show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/events.test.tsx the conversation says what has happened
