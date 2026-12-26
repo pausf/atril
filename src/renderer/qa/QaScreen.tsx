@@ -163,7 +163,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
 
   // The choice is the repo's; the other works ask for theirs when they are opened.
   const other = async (platform: QaPlatform, on: boolean): Promise<void> => {
-    if (id !== null) applyTargets(id, await window.atril.qa.other(id, platform, on))
+    applyTargets(id!, await window.atril.qa.other(id!, platform, on))
   }
 
   const retest = async (cid: string | null): Promise<void> => {

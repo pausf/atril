@@ -206,8 +206,9 @@ export async function chooseTarget(id: string, key: unknown): Promise<QaTargets 
 
 /** W1630: one more device for the chosen target, or one less. */
 export async function setOther(id: string, platform: unknown, on: unknown): Promise<QaTargets | { error: string }> {
-  const [ws, listed] = await Promise.all([recordOf(id), qaTargets(id)])
-  if (!ws || !listed) return { error: t('That work no longer exists') }
+  const ws = await recordOf(id)
+  if (!ws) return { error: t('That work no longer exists') }
+  const listed = (await qaTargets(id))!
   const target = listed.targets.find((x) => x.key === listed.chosen)
   const other = target?.others?.find((o) => o.platform === platform)?.platform
   if (!target || !other) return { error: t('This target cannot be tested there too') }
