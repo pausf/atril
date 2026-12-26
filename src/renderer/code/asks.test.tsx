@@ -257,14 +257,14 @@ it('a request goes to the agent with its lines', async () => {
   mockApi({ chat: { w1: { messages: [{ id: 'm1', at: '', kind: 'person', text: text2 }], more: false, cursor: '' } } })
   render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
   await screen.findByText(/sin cerrar/)
-  expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
+  expect([...document.querySelector('.ch-me')!.childNodes].slice(0, -1).map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
   cleanup()
   // From its first line to its last; a fence is one at the start of its line, and closes with nothing after it.
   const texts = { m1: '```\nsolo\n```', m2: 'fuera ```no\nx\n```', m3: '```\na\n```b\nc\n```' }
   mockApi({ chat: { w1: { messages: Object.entries(texts).map(([k, text]) => ({ id: k, at: '', kind: 'person', text })), more: false, cursor: '' } } })
   render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
   await screen.findByText('solo')
-  expect([...document.querySelectorAll('.ch-me')].map((m) => [...m.childNodes].map((n) => [n.nodeName, n.textContent]).filter(([, x]) => x))).toEqual([[['PRE', 'solo']], [['#text', texts.m2]], [['PRE', 'a\n```b\nc']]])
+  expect([...document.querySelectorAll('.ch-me')].map((m) => [...m.childNodes].slice(0, -1).map((n) => [n.nodeName, n.textContent]).filter(([, x]) => x))).toEqual([[['PRE', 'solo']], [['#text', texts.m2]], [['PRE', 'a\n```b\nc']]])
 })
 
 it('a request that does not go stays', async () => {

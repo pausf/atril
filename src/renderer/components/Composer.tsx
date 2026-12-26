@@ -38,8 +38,9 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
       .then((r) => {
         if ('ok' in r) {
           const now = draftOf(workspaceId)
-          // What was typed or added meanwhile stays.
-          set({ busy: false, problem: null, note: now.note === note ? '' : now.note, text: now.text.startsWith(text) ? now.text.slice(text.length).trimStart() : now.text, files: now.files.filter((f) => !going.some((g) => g.id === f.id)) })
+          // What was typed or added meanwhile stays; what was added took its last spaces away.
+          const gone = text.trimEnd()
+          set({ busy: false, problem: null, note: now.note === note ? '' : now.note, text: now.text.startsWith(gone) ? now.text.slice(gone.length).trimStart() : now.text, files: now.files.filter((f) => !going.some((g) => g.id === f.id)) })
           tellAnswered(workspaceId)
         } else {
           undo?.()

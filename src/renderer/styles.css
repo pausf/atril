@@ -8678,6 +8678,7 @@ button.skct[aria-pressed='true'] {
   line-height: 1.6;
 }
 .ch-me {
+  position: relative;
   align-self: flex-end;
   max-width: min(85%, 560px);
   padding: 8px 13px;
@@ -8702,6 +8703,70 @@ button.skct[aria-pressed='true'] {
   color: inherit;
   font-size: 12px;
 }
+/* W1616: always there and only seen on hover, so nothing moves. */
+.ch-acts {
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 24px;
+  margin: -16px 0 -14px;
+}
+/* The person's, beside the bubble: what is under it is «Go back to here». */
+.ch-me > .ch-acts {
+  position: absolute;
+  right: 100%;
+  bottom: 0;
+  flex-direction: row-reverse;
+  margin: 0 6px 0 0;
+}
+.ch-acts > button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+  opacity: 0;
+}
+:is(.ch-me, .ch-acts):hover > .ch-acts > button,
+.md:hover + .ch-acts > button,
+.ch-acts:is(:hover, :focus-within) > button {
+  opacity: 1;
+}
+.ch-acts > button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.ch-acts > button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.ch-acts > span {
+  user-select: none;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* Beside a wide bubble there is only room for the buttons: over them, in two lines if need be. */
+.ch-me > .ch-acts > span:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  width: 60px;
+  min-height: 24px;
+  background: var(--win);
+  text-align: right;
+  white-space: normal;
+}
+
 .ch-back {
   align-self: flex-end;
   height: 20px;

@@ -2235,6 +2235,21 @@ Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
 Class: should-fix · sometimes · sticks
 `\s` was used for «a space», and a line break is one too.
 Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
+
+## 2026-12-26 · chat-again · 6→7
+Class: should-fix · sometimes · sticks
+Whether a selection was inside an element was asked of its two ends, and three clicks on a last paragraph end it at the start of the next element, with none of its words. Ask what words are outside, not where the ends are.
+Check: src/renderer/chat/again.test.tsx «an answer is quoted in the message box»
+
+## 2026-12-26 · chat-again · 6→7
+Class: nit · sometimes · sticks
+`trim()` on selected code took the indentation of its first line.
+Check: src/renderer/chat/again.test.tsx «an answer is quoted in the message box»
+
+## 2026-12-26 · chat-again · 6→7
+Class: nit · rare · sticks
+A second writer of the draft trimmed what the first compares by its exact start.
+Check: src/renderer/chat/again.test.tsx «an answer is quoted in the message box»
 ## 2026-12-26 · get-openbot · 6→7
 Class: should-fix · sometimes · sticks
 One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
