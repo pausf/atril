@@ -44,6 +44,9 @@ describe('what happened in an mr, in its conversation', () => {
         ev('commits', 'ana', 30, { n: 1 }),
         ev('asked', 'ana', 29, { people: ['leo'] }),
         ev('asked', 'ana', 28, { people: ['eva', 'leo'] }),
+        ev('commits', 'ana', 27.900, { n: 4 }),
+        ev('forced', 'ana', 27.800),
+        ev('draft', 'ana', 27.700),
         ev('asked', 'max', 27.500, { people: ['Pagos'] }),
         ev('asked', 'leo', 27, { people: ['ana', 'eva', 'max'] }),
         ev('changes', 'leo', 20, { body: 'Falta **una prueba**' }),
@@ -64,10 +67,13 @@ describe('what happened in an mr, in its conversation', () => {
       [th('a', 25, { resolved: false }), th('b', 6)],
       { eventsCut: true }
     )
-    await waitFor(() => expect(s.lines()).toHaveLength(16))
+    await waitFor(() => expect(s.lines()).toHaveLength(19))
     expect(s.lines()).toEqual([
       'ana subió 1 commithace 1 d',
       'ana pidió revisión a leo y evahace 1 d',
+      'ana subió 4 commitshace 1 d',
+      'ana reescribió la ramahace 1 d',
+      'ana la marcó como borradorhace 1 d',
       'max pidió revisión a Pagoshace 1 d',
       'leo pidió revisión a ana, eva y maxhace 1 d',
       'leo pidió cambioshace 20 h',
@@ -85,7 +91,7 @@ describe('what happened in an mr, in its conversation', () => {
     ])
     // Among the comments by its date, with the reviewer's words under it and their format.
     const text = within(s.view).getByRole('tabpanel').textContent!
-    const order = ['pidió revisión a', 'hilo a', 'pidió cambios', 'Falta una prueba', 'subió 3 commits', 'hilo b', 'la marcó como borrador', 'Lo miro'].map((x) => text.indexOf(x))
+    const order = ['pidió revisión a', 'hilo a', 'pidió cambios', 'Falta una prueba', 'subió 3 commits', 'hilo b', 'la marcó como lista', 'Lo miro'].map((x) => text.indexOf(x))
     expect(order.every((i) => i >= 0), JSON.stringify(order)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(within(s.view).getByText('una prueba').tagName).toBe('STRONG')
