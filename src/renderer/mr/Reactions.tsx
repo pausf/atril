@@ -74,7 +74,7 @@ export function Reactions({ c, onReact }: { c: MrComment; onReact: OnReact }) {
   if (all.length === 0 && !c.canReact) return null
   return (
     <>
-      <div className="mr-reactions">
+      <div className={`mr-reactions${all.length === 0 ? ' none' : ''}`}>
         {all.map((r) =>
           c.canReact ? (
             <button key={r.emoji} type="button" className="mr-reaction" aria-pressed={r.mine} aria-label={saidOf(t, r)} title={saidOf(t, r)} aria-disabled={busy} onClick={() => void press(r.emoji)}>

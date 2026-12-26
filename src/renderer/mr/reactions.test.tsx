@@ -52,6 +52,8 @@ describe('the reactions of a comment', () => {
     const chip = (name: string) => within(s.eight).getByRole('button', { name })
     expect([chip('👍 1: ana'), chip('🎉 1: tú')].map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
 
+    expect([s.eight, s.twenty].map((x) => x.querySelector('.mr-reactions')!.className)).toEqual(['mr-reactions', 'mr-reactions none'])
+
     // Nothing else is taken while one is being sent, and what main answers is what shows.
     let answer: (x: MrReactResult) => void = () => undefined
     s.react.mockImplementationOnce(() => new Promise((done) => (answer = done)))

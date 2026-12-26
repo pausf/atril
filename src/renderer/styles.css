@@ -4152,6 +4152,31 @@ button.mr-reaction:hover {
   background: var(--card);
   box-shadow: var(--shadow);
 }
+.mr-comment {
+  position: relative;
+}
+/* Nobody has reacted: the button waits beside «Citar», and takes no row of its own. */
+.mr-reactions.none {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  margin: 0;
+  opacity: 0;
+}
+.mr-reactions.none .mr-reaction {
+  height: 24px;
+  border-color: transparent;
+}
+.mr-reactions.none .mr-choose {
+  top: calc(100% + 4px);
+  right: 0;
+  bottom: auto;
+  left: auto;
+}
+.mr-comment:hover .mr-reactions,
+.mr-comment:focus-within .mr-reactions {
+  opacity: 1;
+}
 .mr-choose button {
   width: 32px;
   height: 32px;
