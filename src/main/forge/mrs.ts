@@ -11,10 +11,10 @@ const DETAIL_CAP = 60
 const PARALLEL = 6
 const LISTS: readonly MrListName[] = ['mine', 'review', 'following']
 
-const GH_FAIL = ['failure', 'timed_out', 'cancelled', 'action_required']
+export const GH_FAIL = ['failure', 'timed_out', 'cancelled', 'action_required']
 const GH_PASS = ['success', 'neutral', 'skipped']
-const GL_FAIL = ['failed', 'canceled']
-const GL_RUNNING = ['running', 'pending', 'created', 'preparing', 'waiting_for_resource', 'scheduled']
+export const GL_FAIL = ['failed', 'canceled']
+export const GL_RUNNING = ['running', 'pending', 'created', 'preparing', 'waiting_for_resource', 'scheduled']
 const GL_PASS = ['success', 'skipped', 'manual']
 const GH_MERGEABLE = ['clean', 'unstable', 'has_hooks']
 

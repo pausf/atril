@@ -29,13 +29,20 @@ const quiet = (cmd, args) => {
 /** ffmpeg concat input: each frame lasts until the next one; the last until `end`, at least a second. */
 export function concatList(frames, end) {
   if (frames.length === 0) throw new Error('no frames: the page never painted during the drive')
+  // ffmpeg gives a picture 0.04 s at least: one that comes sooner takes the place of the one before, or the video runs slow.
+  const kept = []
+  for (const f of frames) {
+    const last = kept.at(-1)
+    if (last && f.ts - last.ts < 0.04) last.file = f.file
+    else kept.push({ ...f })
+  }
   const out = []
-  frames.forEach((f, i) => {
-    const next = frames[i + 1]
-    const d = next ? Math.max(next.ts - f.ts, 0.04) : Math.max(end - f.ts, 1)
+  kept.forEach((f, i) => {
+    const next = kept[i + 1]
+    const d = next ? next.ts - f.ts : Math.max(end - f.ts, 1)
     out.push(`file '${f.file}'`, `duration ${d.toFixed(3)}`)
   })
-  out.push(`file '${frames.at(-1).file}'`)
+  out.push(`file '${kept.at(-1).file}'`)
   return out.join('\n') + '\n'
 }
 

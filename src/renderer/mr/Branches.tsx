@@ -83,7 +83,7 @@ function stateOf(t: T, c: Known, state: AgentState, mr: MrItem | undefined, whol
   return whole ? [t('Ready for an MR'), 'ok'] : [t('No MR in sight'), 'calm']
 }
 
-function Card({ c, b, mr, whole, onMr }: { c: BranchCard; b: BranchesState; mr: MrItem | undefined; whole: boolean; onMr: (url: string) => void }) {
+function Card({ c, b, mr, listed, whole, onMr, onNew }: { c: BranchCard; b: BranchesState; mr: MrItem | undefined; listed: boolean; whole: boolean; onMr: (url: string) => void; onNew: (id: string) => void }) {
   const t = useT()
   const { openWorkspace } = useContext(NavigationContext)
   const [busy, setBusy] = useState(false)
@@ -127,6 +127,12 @@ function Card({ c, b, mr, whole, onMr }: { c: BranchCard; b: BranchesState; mr: 
           : c.why === 'unread'
             ? t('I could not look at that folder.')
             : null
+  // M89: first where it is what comes next; behind whatever has to be done before.
+  const create = listed && !mr && known && known.ahead > 0 && known.branch !== known.base && (
+    <button type="button" className={`btn${tone === 'ok' ? ' p' : ''}`} data-new-mr={c.id} onClick={() => onNew(c.id)}>
+      {t('Create MR')}
+    </button>
+  )
   return (
     <li className="br-card" data-tone={tone} aria-label={c.title}>
       <div className="br-top">
@@ -156,6 +162,7 @@ function Card({ c, b, mr, whole, onMr }: { c: BranchCard; b: BranchesState; mr: 
       {clash.length > 0 && state === 'stopped' && <p>{t('Its agent has stopped: open it so it can solve it.')}</p>}
       {refused && <Problem what={refused.error} fix={fixLabel(t, refused.fix)} onFix={() => void window.atril.workspaces.terminal({ id: c.id })} detail={refused.detail ?? ''} />}
       <div className="br-acts">
+        {tone === 'ok' && create}
         {asked && clash.length > 0 && <span role="status">{t('Sent to the agent')}</span>}
         {!asked && state !== 'working' && known?.rest && clash.length > 0 && known.dirty === 0 && state !== 'stopped' && (
           <button type="button" className="btn p" disabled={busy} onClick={solve}>
@@ -167,6 +174,7 @@ function Card({ c, b, mr, whole, onMr }: { c: BranchCard; b: BranchesState; mr: 
             {busy ? t('Bringing {base}…', { base: known.base }) : t('Bring it up to date')}
           </button>
         )}
+        {tone !== 'ok' && create}
         {mr && (
           <button type="button" className="btn" onClick={() => onMr(mr.url)}>
             {t('See its MR')}
@@ -181,7 +189,7 @@ function Card({ c, b, mr, whole, onMr }: { c: BranchCard; b: BranchesState; mr: 
 }
 
 /** M83–M88: the branches of the open works. */
-export function Branches({ b, lists, onMr }: { b: BranchesState; lists: MrLists | null; onMr: (url: string) => void }) {
+export function Branches({ b, lists, onMr, onNew }: { b: BranchesState; lists: MrLists | null; onMr: (url: string) => void; onNew: (id: string) => void }) {
   const t = useT()
   const whole = !!lists && lists.connected.length > 0 && lists.errors.length === 0
   if (b.failed) return <Problem what={t('I could not look at the branches.')} fix={t('Check again')} onFix={b.refresh} detail={b.failed} />
@@ -198,7 +206,7 @@ export function Branches({ b, lists, onMr }: { b: BranchesState; lists: MrLists 
         {main && <p className="br-main">{main}</p>}
         <ul className="br-list">
           {p.cards.map((c) => (
-            <Card key={c.id} c={c} b={b} mr={mrOf(c)} whole={whole} onMr={onMr} />
+            <Card key={c.id} c={c} b={b} mr={mrOf(c)} listed={!!lists} whole={whole} onMr={onMr} onNew={onNew} />
           ))}
         </ul>
       </section>
