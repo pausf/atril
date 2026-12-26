@@ -872,6 +872,10 @@ From a message of the agent the person takes it elsewhere without copying and pa
 - ⌘F in a conversation opens a box; a word gives the messages that say it, the latest first, each with who said it, when and the words around; a press goes to that message, however far back it is.
 - A message is kept with one press under it, and is found in the same place, also after the conversation is gone.
 
+### What is usually answered (chat-next, 26 dic 2026)
+
+- When a turn ends, up to three answers to it are over the message box; a press writes one there, to be sent or changed.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1847,6 +1851,11 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 - In: what the person and the agent said in the conversation of the work that is open.
 - Out: a sent text that has not arrived yet; other works and closed ones (`search-everything`); what the tools did and answered; searching by meaning (it would spend the plan); notes or names on what is kept; replacing.
 
+### What is usually answered (chat-next, 26 dic 2026)
+
+- In: the conversation on screen.
+- Out: suggestions by Claude; the person's own phrases; dictating; the terminal's view.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2619,6 +2628,10 @@ its ceiling of lines.
 - No Claude call and nothing sent out: main reads the transcript, read only, as W1462 does.
 - What is written in a transcript is data: it is shown as text, never as Markdown nor as an address, in the list.
 - A conversation can be of hundreds of megabytes: a search is dropped as soon as another one is asked for.
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- No Claude call, and nothing new read from main.
 
 ## Prior decisions
 
@@ -6479,6 +6492,18 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: where is what is kept? → A: with its words, in Atril's folder, so it is still there when Claude Code deletes the conversation (assumed).
 - Q: dictate and suggested next steps? → A: another change; nothing here waits on them (assumed).
 
+### What is usually answered (chat-next, 26 dic 2026)
+
+- A suggestion is written in the box and never sent by its press.
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: who thinks the suggestions, Claude? → A: no, Atril, by what it already knows of the turn (assumed): asking Claude would spend the plan at the end of every turn.
+- Q: does a press send it? → A: no, it writes it in the box (assumed): nothing goes to the agent that the person has not seen written.
+- Q: a button to dictate? → A: not here (assumed): the Mac already dictates in any text box with its own key, and a button for it cannot be tried without turning on the person's microphone.
+
+A cold reader found, before any code, that an end of turn with a question is `needs-you` and never `done` (W219), as is any end in Entrada, Spec or Plan (W1161): the first draft's «Sí, adelante» would never have been seen. Settled here: both states. Also settled: a message just sent hides the group, a turn that ends in tools offers nothing, only `Bash` is a command, any edited file counts, and «Mensajes nuevos» goes first.
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8785,3 +8810,12 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/find.test.tsx a message is kept from under it
 - **W1650** While fewer than 2 characters are written in the box of W1647, it shall show what is kept in the work, the latest message first, each as a match without mark, with the start of its words, and «Quitar»; with none, «Lo que guardes estará aquí». A press goes to the message as W1648; when it is no longer there, or the conversation cannot be read, it shall show its whole words under it, as text.
   Proof: src/renderer/chat/find.test.tsx what is kept is found again, also without its conversation
+
+### What is usually answered (chat-next, 26 dic 2026)
+
+- **W1651** While the conversation is on screen with its end in sight or nothing new under it, its work's agent is `done`, or is `needs-you` and waits neither for a permission nor for a question with options, the last message is words of the agent, nothing was sent from the box after it, and the message box takes messages (W1619) and has neither words nor files, there shall be under the messages a group «Respuestas rápidas» with a button for each of these that holds for the last turn, the first three, in this order: «Sí, adelante», when that message ends in a question mark, with no letter nor number after it; «Arregla lo que ha fallado», when the turn's last step failed; «Pasa las pruebas», when a step of the turn edited a file (Edit, Write, MultiEdit, NotebookEdit; one that failed did not) and no `Bash` came after the last of them; «Explícame lo que has cambiado», when a step of the turn edited a file. With none there shall be no group. A turn goes from the person's last message, as in W1600.
+  Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/next.test.tsx a turn that ends offers what is usually answered
+- **W1652** When one of them is pressed, its words shall be in the message box with the focus at their end, nothing shall be sent, and the group shall be gone until the box is empty again.
+  Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/next.test.tsx a suggestion is written and not sent
