@@ -10,7 +10,7 @@ import { createNewMr, serveNewMr, type NewMrDeps } from './newmr'
 import { createWaiting } from './waiting'
 
 interface Deps {
-  read: (url: string) => Promise<MrThreads>
+  read: (url: string, happened?: boolean) => Promise<MrThreads>
   reply: (url: string, threadId: string, body: string) => Promise<MrReply>
   resolve: (url: string, threadId: string, resolved: boolean) => Promise<MrResolveResult>
   suggest: (url: string, threadId: string, hint: string) => Promise<MrSuggestResult>
@@ -62,6 +62,8 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, bra
     return r
   }
   const unknown = (): { error: string } => ({ error: t('That thread is not in this MR') })
+  // M100: the window alone asks for what happened.
+  ipc.handle('atril:mr:threads', (_e, url: unknown) => d.read(typeof url === 'string' ? url : '', true))
   ipc.handle('atril:mr:reply', (_e, url: unknown, id: unknown, body: unknown) => (typeof url === 'string' && typeof id === 'string' && typeof body === 'string' ? moved(url, d.reply(url, id, body)) : { error: t('Write a reply') }))
   ipc.handle('atril:mr:resolve', (_e, url: unknown, id: unknown, resolved: unknown) => (typeof url === 'string' && typeof id === 'string' && typeof resolved === 'boolean' ? moved(url, d.resolve(url, id, resolved)) : unknown()))
   ipc.handle('atril:mr:suggest', (_e, url: unknown, id: unknown, hint: unknown) => (typeof url === 'string' && typeof id === 'string' ? d.suggest(url, id, typeof hint === 'string' ? hint : '') : unknown()))

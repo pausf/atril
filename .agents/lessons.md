@@ -2374,3 +2374,13 @@ Check: src/renderer/code/asks.test.tsx «the code written again leaves the perso
 Class: should-fix · rare · self-heals
 A launch that asks the system several things can take long on a busy Mac, and a button that only turns grey looks broken: say what is being waited for, and give a limit to whatever the launch can do without.
 Check: src/renderer/qa-screen.test.ts «the button says that the QA is starting»
+
+## 2026-12-26 · mr-events · 6→7
+Class: nit · rare · sticks
+A parameter that defaults to «no» is lost in silence when its one caller stops passing it: the call that turns a feature on goes where a test can see its arguments, not in the wiring of `index.ts`.
+Check: src/main/forge/talk.test.ts «the channels of a thread take only what they expect»
+
+## 2026-12-26 · mr-events · 6→7
+Class: should-fix · sometimes · sticks
+A text written in the contract and changed while building stays different in the two, and the test follows the code: when a sentence of the screen changes, the criterion changes in the same commit.
+Check: none — the words of a criterion are read by the cold reviewer

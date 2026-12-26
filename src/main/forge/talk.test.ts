@@ -12,6 +12,8 @@ it('the channels of a thread take only what they expect', async () => {
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
 
+  expect([await call('threads', 'u'), await call('threads', 7)]).toEqual([{ error: 'x' }, { error: 'x' }])
+  expect(d.read.mock.calls).toEqual([['u', true], ['', true]])
   expect(await call('reply', 'u', '1', 'hola')).toEqual({ error: 'r' })
   expect(await call('resolve', 'u', '1', false)).toEqual({ resolved: true })
   expect(await call('suggest', 'u', '1', 'pista')).toEqual({ text: 's' })

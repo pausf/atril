@@ -4089,7 +4089,7 @@ button.auto-last:hover {
   margin-top: 8px;
 }
 .mr-event {
-  margin: 0 0 12px 14px;
+  margin-left: 14px;
   color: var(--sub);
 }
 .mr-event .icon {
