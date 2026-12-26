@@ -3665,6 +3665,85 @@ button.auto-last:hover {
   margin-top: 10px;
 }
 
+.new-mr .new-field {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.new-mr input[type='text'],
+.new-mr input[type='search'],
+.new-mr textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.new-mr textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.new-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  align-items: start;
+  font-size: 12.5px;
+}
+.new-checks,
+.new-people,
+.new-found {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.new-checks li {
+  padding: 3px 0;
+}
+.new-checks li::before {
+  content: '·';
+  display: inline-block;
+  width: 18px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.new-checks li[data-tone='ok']::before {
+  content: '✓';
+  color: var(--ok);
+}
+.new-checks li[data-tone='bad']::before {
+  content: '!';
+  color: var(--bad-text);
+}
+.new-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mr-card .f-note + input[type='search'] {
+  margin-top: 8px;
+}
+.new-people .tag {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.new-found li {
+  padding: 4px 0 0;
+}
+.new-draft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
 .mr-why {
   margin: 0 0 12px;
   color: var(--sub);
@@ -3703,18 +3782,15 @@ button.auto-last:hover {
   align-items: center;
   gap: 6px;
 }
-.mr-row .ci-fail,
-.mr-ci .ci-fail {
+.tag.ci-fail {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.mr-row .ci-pass,
-.mr-ci .ci-pass {
+.tag.ci-pass {
   background: var(--ok-bg);
   color: var(--text);
 }
-.mr-row .ci-running,
-.mr-ci .ci-running {
+.tag.ci-running {
   color: var(--run-text);
 }
 /* A row plus its score cell (M12, M15). */
@@ -7032,6 +7108,39 @@ button.fx-bt {
   padding: 2px 11px;
   font-size: 12px;
   white-space: nowrap;
+}
+.mr-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mr-rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.mr-rows li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.mr-rows .tag {
+  flex: none;
+  min-width: 74px;
+  text-align: center;
+}
+.mr-rows .btn {
+  flex: none;
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.mr-again {
+  justify-self: start;
+  align-self: flex-start;
 }
 .mr-tabs {
   display: flex;
