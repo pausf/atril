@@ -34,7 +34,7 @@ const see = async (now: boolean): Promise<void> => {
   await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
 }
 async function open() {
-  const lists: MrLists = { connected: ['github'], mine: [], review: [MR, { ...MR, url: TWO, title: 'Otra' }], following: [], more: { mine: [], review: [], following: [] }, errors: [] }
+  const lists: MrLists = { connected: ['github'], mine: [], review: [MR, { ...MR, forge: 'gitlab', url: TWO, title: 'Otra' }], following: [], more: { mine: [], review: [], following: [] }, errors: [] }
   const mr = vi.mocked(mockApi({ mrs: lists, pages: { [GH]: { files: [], reviewers: [] }, [TWO]: { files: [], reviewers: [] } } }).mrApi)
   const user = userEvent.setup()
   render(createElement(App))
@@ -54,31 +54,34 @@ it('the commits and the checks have their tabs', async () => {
   const s = await open()
   expect(screen.getAllByRole('tab').map((e) => e.textContent!.replace(/ \d+$/, ''))).toEqual(['Conversación', 'Código', 'Commits', 'Pruebas'])
   expect([s.mr.commits.mock.calls, s.mr.checks.mock.calls]).toEqual([[], []])
-  for (const [name, what, reading, none, one, shown] of [
-    ['Commits', 'commits', 'Leyendo los commits…', 'Esta MR no tiene commits.', COMMITS, '<b>suma</b> el IVA'],
-    ['Pruebas', 'checks', 'Leyendo las pruebas…', 'Esta MR no tiene pruebas.', { checks: [check('unit', 'passed')] }, 'unit']
+  for (const [name, what, reading, none, one, shown, cant] of [
+    ['Commits', 'commits', 'Leyendo los commits…', 'Esta MR no tiene commits.', COMMITS, '<b>suma</b> el IVA', 'No puedo enseñarte los commits de esta MR.'],
+    ['Pruebas', 'checks', 'Leyendo las pruebas…', 'Esta MR no tiene pruebas.', { checks: [check('unit', 'passed')] }, 'unit', 'No puedo enseñarte las pruebas de esta MR.']
   ] as const) {
     const api = s.mr[what] as unknown as { mockReturnValueOnce: (v: unknown) => void; mockImplementationOnce: (f: () => unknown) => void; mock: { calls: unknown[] } }
     const first = later<unknown>()
     api.mockReturnValueOnce(first.it)
+    expect(screen.getByRole('tab', { name }).className).toBe('')
     await s.tab(name)
-    expect([screen.getByRole('tab', { name }).getAttribute('aria-selected'), s.text(), api.mock.calls]).toEqual(['true', reading, [[GH]]])
+    const tab = screen.getByRole('tab', { name })
+    expect([tab.getAttribute('aria-selected'), tab.className, s.text(), api.mock.calls]).toEqual(['true', 'on', reading, [[GH]]])
     await first.go({ [what]: [] })
     expect(s.text()).toBe(`${none}Volver a comprobar`)
     // Read again: the rows stay until the answer, and through a failure.
     api.mockReturnValueOnce(Promise.resolve({ ...one, more: true }))
     await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
     expect(s.text()).toContain(shown)
-    expect(s.text()).toContain('No están todos aquí.')
+    expect(s.text()).toContain('No están todos aquí. Abrir en GitHub ↗')
     expect(s.pane().getAllByRole('listitem')).toHaveLength(1)
     await s.user.click(s.pane().getByRole('button', { name: 'Abrir en GitHub ↗' }))
     expect(s.mr.open).toHaveBeenLastCalledWith(GH)
     const again = later<unknown>()
     api.mockReturnValueOnce(again.it)
     await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
+    expect(s.text()).not.toContain(reading)
     expect([s.text()!.includes(shown), s.pane().getByRole<HTMLButtonElement>('button', { name: 'Volver a comprobar' }).disabled]).toEqual([true, true])
     await again.go({ error: 'GitHub no responde.', detail: 'HTTP 503', fix: 'retry' })
-    expect(s.pane().getByRole('alert').textContent).toContain('GitHub no responde.')
+    for (const said of ['GitHub no responde.', cant, 'HTTP 503']) expect(s.pane().getByRole('alert').textContent).toContain(said)
     expect(s.pane().getAllByRole('listitem').some((e) => e.textContent!.includes(shown))).toBe(true)
     api.mockReturnValueOnce(Promise.resolve(one))
     await s.user.click(within(s.pane().getByRole('alert')).getByRole('button', { name: 'Volver a comprobar' }))
@@ -98,6 +101,7 @@ it('the commits and the checks have their tabs', async () => {
     api.mockImplementationOnce(() => Promise.reject(new Error('x')))
     await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
     expect(s.pane().getByRole('alert').textContent).toContain('Atril no ha podido hacerlo.')
+    expect(s.pane().queryByText('Ver detalle')).toBeNull()
   }
   // Nor does the answer of one MR reach the next.
   const left = later<MrChecks>()
@@ -105,10 +109,10 @@ it('the commits and the checks have their tabs', async () => {
   await s.user.click(s.pane().getByRole('button', { name: 'Volver a comprobar' }))
   await s.user.click(screen.getByRole('button', { name: /Tus MR/ }))
   await s.user.click(await screen.findByRole('button', { name: /^Otra/ }))
-  s.mr.checks.mockResolvedValueOnce({ checks: [] })
+  s.mr.checks.mockResolvedValueOnce({ checks: [], more: true })
   await s.tab('Pruebas')
   await left.go({ checks: [check('ajena', 'passed')] })
-  expect([s.mr.checks.mock.calls.at(-1), s.text()]).toEqual([[TWO], 'Esta MR no tiene pruebas.Volver a comprobar'])
+  expect([s.mr.checks.mock.calls.at(-1), s.text()]).toEqual([[TWO], 'Esta MR no tiene pruebas.No están todos aquí. Abrir en GitLab ↗Volver a comprobar'])
   // The token: Settings is where it is fixed.
   s.mr.commits.mockResolvedValueOnce({ error: 'GitHub ha rechazado tu token.', fix: 'settings' })
   await s.tab('Commits')

@@ -16,25 +16,17 @@ function useRows<R>(read: () => Promise<Rows<R> | MrUnread>, follow: (r: R) => b
   const [got, setGot] = useState<Rows<R> | null>(null)
   const [failed, setFailed] = useState<MrUnread | null>(null)
   const [reading, setReading] = useState(true)
-  const live = useRef(true)
   const how = useRef(read)
   const look = useCallback(async (): Promise<void> => {
     setReading(true)
     const r = await how.current().catch((): MrUnread => ({ error: t('Atril could not do it. Try again.') }))
-    if (!live.current) return
     setReading(false)
     if ('error' in r) return setFailed(r)
     setFailed(null)
     setGot(r)
   }, [t])
-  useEffect(() => {
-    live.current = true
-    void look()
-    return () => {
-      live.current = false
-    }
-  }, [look])
-  const on = !reading && !failed && !!got?.rows.some(follow)
+  useEffect(() => void look(), [look])
+  const on = !reading && !failed && got!.rows.some(follow)
   useEffect(() => {
     if (!on) return
     let timer = document.hidden ? undefined : setTimeout(() => void look(), AGAIN_MS)
@@ -61,7 +53,7 @@ function Pane<R>({ m, s, wait, none, cant, row }: { m: MrItem; s: ReturnType<typ
   return (
     <div role="tabpanel" className="mr-pane">
       {failed && <Problem what={failed.error} cant={cant} fix={fixLabel(t, failed.fix ?? 'retry')} onFix={failed.fix === 'settings' ? openSettings : again} detail={failed.detail ?? ''} />}
-      {!got && reading && !failed && <div className="empty">{wait}</div>}
+      {!got && !failed && <div className="empty">{wait}</div>}
       {got && (
         <>
           {got.rows.length === 0 ? <p className="f-note">{none}</p> : <ul className="mr-rows">{got.rows.map(row)}</ul>}
