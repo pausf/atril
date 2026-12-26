@@ -80,7 +80,8 @@ Rollback: revert; nothing is stored.
 
 ## Checklist
 
-- [ ] a message shows what its links are · Closes: W1641, W1642
+- [x] a message shows what its links are · Closes: W1641, W1642
+  Evidence: pnpm check green (1147 + 495); both proofs red first, then green; driven in the real app at 1240 and 900, light and dark · Mutation: Links.tsx 100.0% (36/36), links.ts 99.4% (162/163), App.tsx 85.7% (6/7), Chat.tsx 100.0% (4/4), Markdown.tsx 100.0% (14/14); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
