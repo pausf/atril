@@ -6,14 +6,18 @@ import { readEntries } from './qa-entries'
 import { beforeDir, readRunning, runningFile, shotsDir } from './qa-profile'
 import { readRecords } from './workspaces'
 
-const MAX_BYTES = 2 * 1024 * 1024
-
 /** Never the bare id: `..` is one that a spec can have. */
-const folderOf = (id: string, criterion: string): string => join(beforeDir(id), `c-${criterion}`)
+function folderOf(id: string, criterion: string): string {
+  return join(beforeDir(id), `c-${criterion}`)
+}
 
 /** Written when another criterion is asked for: from then on, a file with this one's name may show the other. */
-const endOf = (id: string, criterion: string): string => join(folderOf(id, criterion), 'end')
-const dateOf = (file: string): Promise<number | null> => lstat(file).then((st) => st.mtimeMs, () => null)
+function endOf(id: string, criterion: string): string {
+  return join(folderOf(id, criterion), 'end')
+}
+function dateOf(file: string): Promise<number | undefined> {
+  return lstat(file).then((st) => st.mtimeMs, () => undefined)
+}
 
 /**
  * The last capture of each screen, the screens in the order of those captures: a `view` on two devices is two.
@@ -34,8 +38,8 @@ async function screensOf(id: string, entry: QaEntry): Promise<Map<string, string
 }
 
 async function plain(file: string): Promise<Buffer | null> {
-  const st = await lstat(file).catch(() => null)
-  return st?.isFile() && st.size <= MAX_BYTES ? readFile(file) : null
+  const st = await lstat(file).catch(() => undefined)
+  return st?.isFile() && st.size <= 2 * 1024 * 1024 ? readFile(file) : null
 }
 
 /** W1637: just before the agent is told to test: it may write over them. `only` null: every criterion. */
