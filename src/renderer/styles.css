@@ -3513,7 +3513,7 @@ button.auto-last:hover {
   margin: 0;
   padding: 0 0 10px 36px;
   color: var(--sub);
-  font: 12px var(--mono);
+  font: 12px ui-monospace, Menlo, monospace;
 }
 .br-main::before {
   content: '';

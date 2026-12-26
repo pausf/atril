@@ -2166,5 +2166,6 @@ export const ES: Record<string, string> = {
   'Change files': 'Cambiar ficheros',
   'The look is free. When it finds something new it wakes {name}, which uses its own plan.': 'Mirar es gratis. Cuando encuentra algo nuevo despierta a {name}, que gasta de su plan.',
   'Uses your bot\'s plan': 'Usa el plan de tu bot',
-  'See the bot': 'Ver al bot'
+  'See the bot': 'Ver al bot',
+  'Branches': 'Ramas'
 }
