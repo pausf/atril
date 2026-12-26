@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-manager` (M69): the MR manager
+`bot-faces` (BT12, BT15–BT17): bot faces
 
 ## Next
 
