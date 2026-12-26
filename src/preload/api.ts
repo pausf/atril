@@ -1551,6 +1551,8 @@ export interface ChatApi {
   shot(workspaceId: string, ref: string): Promise<string | null>
   /** W1506: a file a message names, from inside the work's folder. */
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
+  /** W1614: the files of the work, from its folder. */
+  names(workspaceId: string): Promise<string[]>
   /** W1606: keeps a picture where the work's agent can open it. */
   give(workspaceId: string, bytes: Uint8Array): Promise<Given>
   /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */

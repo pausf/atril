@@ -1936,6 +1936,8 @@ export const ES: Record<string, string> = {
   'Changes': 'Cambios',
   'Whole file': 'Archivo entero',
   'Changed files': 'Archivos cambiados',
+  'What can be named': 'Lo que puedes nombrar',
+  '“{name}”': '«{name}»',
   'Files in the message': 'Archivos del mensaje',
   'Add files': 'Añadir archivos',
   'Remove {name}': 'Quitar {name}',

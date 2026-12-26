@@ -4,6 +4,7 @@ import { useT } from '../ui'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { AddFiles, Given } from './Given'
 import { Icon } from './Icon'
+import { useMentions } from './Mentions'
 import { ReplyProblem } from './Problem'
 
 /** W1605: whether the box takes files: not for an answer, nor when it takes nothing. */
@@ -52,7 +53,9 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
     e.preventDefault()
     send()
   }
+  const mentions = useMentions(workspaceId, takes, text, box, (all) => set({ text: all }))
   const onKey = (e: KeyboardEvent): void => {
+    if (mentions.onKey(e)) return
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
     e.preventDefault()
     send()
@@ -69,6 +72,7 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
 
   return (
     <form className="composer" onSubmit={submit}>
+      {mentions.list}
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />
         {over && <p className="given-drop">{t('Drop it to give it to Claude')}</p>}
@@ -80,7 +84,11 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
           placeholder={stopped ? t('The agent is stopped.') : pick ? t('Pick one of the options above') : asks === 'instead' ? t('Or say what to do instead…  ⌘↩ sends') : asks !== null ? t('Or write your answer…  ⌘↩ sends') : t('Write to the agent…  ⌘↩ sends')}
           value={text}
           disabled={stopped || pick}
-          onChange={(e) => set({ text: e.target.value })}
+          {...mentions.props}
+          onChange={(e) => {
+            set({ text: e.target.value })
+            mentions.onTyped(e)
+          }}
           onPaste={onPaste}
           onKeyDown={onKey}
         />

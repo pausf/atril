@@ -7,6 +7,7 @@ export const SLOW = [
   'evals/run.test.ts',
   'scripts/build-libretto-bin.test.ts',
   'src/main/checkpoint-git.test.ts',
+  'src/main/named.test.ts',
   'src/main/checkpoint.test.ts',
   'src/main/code.test.ts',
   'src/main/media.test.ts',
