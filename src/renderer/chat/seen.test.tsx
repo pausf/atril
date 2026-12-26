@@ -9,6 +9,7 @@ import type { AgentState, ChatMessage, ChatStep, CodeChange, SubagentEntry } fro
 import { CodeLinks } from '../code/useCode'
 import { mockApi, mockSystemTheme } from '../mockApi'
 import { Chat } from './Chat'
+import { daysOf, turnsOf } from './turns'
 
 const NOW = new Date(2026, 11, 26, 12, 0)
 beforeEach(() => {
@@ -68,7 +69,7 @@ it('who speaks and when is seen', async () => {
   cleanup()
 
   // What ran yesterday goes before today starts; what ran today, after.
-  for (const [ran, order] of [[at(23, 0, 25), ['ch-day', 'ch-me', 'ch-who', 'team', 'ch-day', 'ch-me']], [at(9), ['ch-day', 'ch-me', 'ch-day', 'ch-who', 'team', 'ch-me']]] as const) {
+  for (const [ran, order] of [[at(23, 0, 25), ['ch-day', 'ch-me', 'ch-who', 'team', 'ch-day', 'ch-me']], [at(9), ['ch-day', 'ch-me', 'ch-day', 'ch-who', 'team', 'ch-me']], [at(0), ['ch-day', 'ch-me', 'ch-day', 'ch-who', 'team', 'ch-me']]] as const) {
     const started = Date.parse(ran) / 1000
     mockApi({ chat: { w1: { messages: [me(at(22, 0, 25)), me(at(10))], more: false, cursor: '' } }, subagents: { w1: [{ ...entry, startedAt: started, endedAt: started + 9 }] } })
     render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
@@ -158,6 +159,8 @@ it('the files of a turn are cards that open the code', async () => {
     ['a.tssrc+3−1', 'Lo que la rama lleva cambiado en src/a.ts'],
     ['a.tsnuevo+18', 'Lo que la rama lleva cambiado en a.ts']
   ])
+  // The folder is told apart only where there is one, and what is told of a file only when there is something.
+  expect(cards().map((e) => e.querySelector('bdi')?.textContent)).toEqual(['src', undefined])
   await user.click(cards()[1]!)
   expect(open.mock.calls).toEqual([['a.ts']])
   // The last turn's come when it is over, and not while it waits for the person.
@@ -191,8 +194,35 @@ it('the files of a turn are cards that open the code', async () => {
   const eight = ['old.ts', ...[1, 2, 3, 4, 5, 6, 7].map((i) => `f${i}.ts`)]
   const many = await chat([me(at(9)), did(at(9, 1), ...eight.map((f) => step('Edit', W + f)))], { files: [...files, ...eight.slice(1).map((f) => file(f))] })
   expect(cards().map((e) => e.textContent)).toEqual(['old.tsborrado−9', 'f1.ts+3−1', 'f2.ts+3−1', 'f3.ts+3−1', 'f4.ts+3−1', 'f5.ts+3−1', '2 más'])
+  expect(cards().map((e) => e.querySelector('small') !== null)).toEqual([true, false, false, false, false, false, false])
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   await many.user.click(screen.getByRole('button', { name: '2 más' }))
+  expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+  focus.mockRestore()
   expect([cards().length, cards().at(-1)!.textContent, document.activeElement!.textContent]).toEqual([8, 'f7.ts+3−1', 'f6.ts+3−1'])
+  cleanup()
+  const six = eight.slice(1, 7)
+  await chat([me(at(9)), did(at(9, 1), ...six.map((f) => step('Edit', W + f)))], { files: six.map((f) => file(f)) })
+  expect(cards()).toHaveLength(6)
+})
+
+it('a turn is what is said from one request to the next', () => {
+  const [short, long] = [file('a.ts'), file('src/a.ts')]
+  const of = (arg: string, files: CodeChange[], folder?: string): string[] | undefined => turnsOf([did(at(9), step('Edit', arg))], files, true, folder).cards.get(0)?.map((f) => f.path)
+  // By the end of the path the longest one wins, in whatever order they come.
+  for (const files of [[short, long], [long, short]]) expect(of('/x/src/a.ts', files)).toEqual(['src/a.ts'])
+  // The same folder by another name.
+  expect(of('/private/w/a.ts', [short], '/w')).toEqual(['a.ts'])
+  expect([of('/w/b/a.ts', [short], '/w'), of('/w/a.ts', [short], '/w')]).toEqual([undefined, ['a.ts']])
+
+  expect(turnsOf([], [], true)).toEqual({ cards: new Map(), last: { ms: NaN, files: 0, steps: 0 } })
+  // Under way, only what a request closed has its cards; two requests in a row are two turns.
+  const all = [did(at(9), step('Edit', '/x/a.ts')), me(at(9, 1)), me(at(9, 2)), did(at(9, 3), step('Edit', '/x/a.ts'))]
+  expect(turnsOf(all, [short], false)).toEqual({ cards: new Map([[0, [short]]]), last: { ms: 60_000, files: 1, steps: 1 } })
+  expect([...turnsOf(all, [short], true).cards.keys()]).toEqual([0, 3])
+
+  const days = [me(at(9, 0, 25)), me(at(9))]
+  expect([[...daysOf(days, false).keys()], [...daysOf(days, true).keys()]]).toEqual([[1], [0, 1]])
 })
 
 it('the end says how long, how many files and steps', async () => {
