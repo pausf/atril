@@ -52,9 +52,17 @@ export function atPoint(x: number, y: number) {
     el = whole(inner)
     selector += ` >>> ${within(root, el)}`
   }
-  const FIELD = 'input, textarea, select, [contenteditable]'
+  // A button's value is what it says; any other's is what somebody wrote.
+  const BUTTON = 'input:is([type=submit], [type=button], [type=reset])'
+  const FIELD = `input:not([type=hidden], ${BUTTON}), textarea, select, [contenteditable]:not([contenteditable=false])`
   const written = el.closest(FIELD) ?? el.querySelector(FIELD)
-  const words = el.getAttribute('aria-label') ?? (written ? el.getAttribute('placeholder') : (el.innerText ?? el.textContent))
+  const read = (e: Piece): string | null => {
+    if (written) return e.getAttribute('placeholder')
+    if (e.localName === 'input') return e.getAttribute('value')
+    // The text of a drawing can be its styles.
+    return e.localName === 'svg' ? (e.querySelector('title')?.textContent ?? null) : (e.innerText ?? e.textContent)
+  }
+  const words = el.getAttribute('aria-label') ?? read(el)
   const box = el.getBoundingClientRect()
   return { path: location.pathname, selector, tag: el.localName, words: words ?? '', x: box.x, y: box.y, w: box.width, h: box.height }
 }

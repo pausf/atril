@@ -46,8 +46,14 @@ it('the element at a point says where it is', () => {
     words('<select class="x"><option>hunter2</option></select>'),
     words('<div contenteditable="true"><p class="x">hunter2</p></div>'),
     words('<div class="x"><p contenteditable="true">hunter2</p></div>'),
-    words('<div class="x">Total <textarea>hunter2</textarea></div>')
-  ]).toEqual(['Cerrar', 'Tu clave', '', '', '', '', '', ''])
+    words('<div class="x">Total <textarea>hunter2</textarea></div>'),
+    words('<b class="x">Pagar</b>'),
+    words('<div class="x" contenteditable="false">Pagar</div>'),
+    words('<input class="x" type="submit" value="Pagar">'),
+    words('<div class="x">Total<input type="hidden" value="hunter2"></div>'),
+    words('<svg class="x"><style>.a{fill:red}</style><title>Carrito</title></svg>'),
+    words('<svg class="x"><style>.a{fill:red}</style></svg>')
+  ]).toEqual(['Cerrar', 'Tu clave', '', '', '', '', '', '', 'Pagar', 'Pagar', 'Pagar', 'Total', 'Carrito', ''])
 })
 
 it('a point inside a component is told through its roots', () => {

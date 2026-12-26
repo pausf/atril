@@ -82,10 +82,10 @@ it('the conversation shows the device under test', async () => {
   await later(1000)
   // It ended: the card goes, and it is asked less.
   expect([card(), s.live.mock.calls.length]).toEqual([null, 6])
-  await later(4000)
+  await later(4900)
   expect(s.live).toHaveBeenCalledTimes(6)
   s.live.mockResolvedValue(one({ platform: 'android', device: 'Pixel 8', run: '%2', held: false, src: 'data:3' }))
-  await later(1100)
+  await later(200)
   expect(card()!.querySelector('header span')!.textContent).toBe('Android · Pixel 8')
 
   // Another QA of the same work does not show the screen of the one before.

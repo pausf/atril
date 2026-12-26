@@ -62,8 +62,9 @@ function Screen({ s, t, onPress }: { s: QaScreen; t: T; onPress: ((at: [number, 
     const box = e.currentTarget.getBoundingClientRect()
     onPress!([(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height])
   }
+  // Without preventDefault the press takes the focus out of the card, and Escape with it.
   // The rest of the screen can be used with the keyboard; a point of it needs a pointer.
-  return <img className={onPress ? 'hand' : undefined} src={s.src} alt={t('What {name} shows now', { name: nameOf(s) })} draggable={false} onClick={onPress ? press : undefined} />
+  return <img className={onPress ? 'hand' : undefined} src={s.src} alt={t('What {name} shows now', { name: nameOf(s) })} draggable={false} onMouseDown={(e) => e.preventDefault()} onClick={onPress ? press : undefined} />
 }
 
 /** W1625, W1626, W1635: the screens under test, that the person can take and give back. */
@@ -95,7 +96,12 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
     turn(null)
     toBox(id, lineOf(t, s, r, at), [r.picture], t)
   }
-  const aiming = aim !== null && takes
+  const aiming = aim !== null
+  // Its answer has nowhere to go: the box takes nothing, or the card is no longer here.
+  useEffect(() => {
+    if (!takes && now.current) turn(null)
+  }, [takes])
+  useEffect(() => () => void (now.current = null), [])
   const shown = screens.filter((s) => only === undefined || s.platform === only)
   const able = shown.filter((s) => s.platform !== 'ios')
   const to = (able.find((s) => s.platform === pressed) ?? able[0])?.platform

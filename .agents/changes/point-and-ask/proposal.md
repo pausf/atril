@@ -65,7 +65,7 @@ press (pressing again adds another); drawing; reading an app's views on a phone;
   Proof: src/main/qa-live.test.ts a phone gives its picture
 - **W1659** If the point is not two numbers from 0 to 1, that platform is not in the QA, nothing answers in W1622's time, the page has nothing at that point or the picture cannot be kept, then main shall answer an error that says that it could not be pointed at; with no QA running, W1623's. Ceiling: one test holds a case per clause.
   Proof: src/main/qa-live.test.ts what cannot be pointed at is said
-- **W1660** (amends W1626, W1636) While a screen of the card «En directo» has a picture and the message box takes files (W1605), the card shall offer «Señalar», a pressed-state button. While it is on, the card shall say «Pulsa en la imagen lo que quieras cambiar», and a press on a picture, an iPhone's too, shall be asked of main and never sent to the device, also while the person has the screen; it shall not change where the box of the card writes. One press at a time: another before the answer shall do nothing. Escape in the card shall turn it off, and an answer that comes after shall be dropped. An error shall be said in the card, with «Señalar» still on. (ceiling: a point needs a pointer; the picture pressed can be a second old, and what was taken is seen in the box)
+- **W1660** (amends W1626, W1636) While a screen of the card «En directo» has a picture and the message box takes files (W1605), the card shall offer «Señalar», a pressed-state button. While it is on, the card shall say «Pulsa en la imagen lo que quieras cambiar», and a press on a picture, an iPhone's too, shall be asked of main and never sent to the device, also while the person has the screen; it shall not change where the box of the card writes. One press at a time: another before the answer shall do nothing. Escape in the card, the box taking no files any more, or leaving the work shall turn it off, and an answer that comes after shall be dropped. An error shall be said in the card, with «Señalar» still on. (ceiling: a point needs a pointer; the picture pressed can be a second old, and what was taken is seen in the box)
   Proof: src/renderer/chat/point.test.tsx a point of the screen is pressed to be told and not used
 - **W1661** When main answers, «Señalar» shall go off, and the message box shall get, after what it holds, the picture among its files and one line: for a page, that it is in Chrome, its path and selector between backquotes, its tag, its size, and its words after «la página dice» between «»; for a phone, its device's name and the point in parts of a hundred from the left and from the top. The focus shall be in the box with the caret at its end.
   Proof: src/renderer/chat/point.test.tsx what is pointed at goes to the message box
@@ -116,3 +116,16 @@ None.
 ## Checklist
 
 - [ ] a point of a live screen becomes words and a picture in the message box · Closes: W1656, W1657, W1658, W1659, W1660, W1661
+
+## Review findings
+
+A cold work-reviewer (Sonnet) re-ran every proof, all green, and found seven things. All fixed; the first six have a test, seen red before:
+
+- Escape did nothing after a press on the picture (should-fix · sometimes · sticks)
+- leaving the work before the answer threw (should-fix · rare · sticks)
+- a late answer was written in a box that takes nothing (should-fix · rare · sticks)
+- the words of a drawing were its CSS, and a submit button had none (nit · sometimes · sticks)
+- the cut could split an emoji (nit · rare · sticks)
+- a phone's picture had no limit as a whole (nit · rare · self-heals)
+- the times of a test of W1625 were loosened: put back as they were (nit · rare · sticks)
+- asked, and true: with a scrollbar on screen a press fell up to 15 px to the left, also in «Tomar el control» (should-fix · sometimes · sticks): fixed in both, red first

@@ -2677,3 +2677,45 @@ Class: blocks · rare · sticks
 
 A recording that opened works wrote their folders into the person's real `~/.claude.json`: the launcher set Atril's home and Claude's folder, but not that file, which lives beside it. Whatever a drive can write to has to be pointed away from the person's.
 Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: should-fix · sometimes · sticks
+
+Escape did nothing after a press on the picture: a press on what takes no focus gives it to the box around, and the test pressed with `fireEvent`, which moves none. Keys after a press are tested with `user.click`.
+Check: src/renderer/chat/point.test.tsx «a point of the screen is pressed to be told and not used»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: should-fix · rare · sticks
+
+An answer awaited wrote into a message box that was gone, or that was answering a question. What waits for main checks again, on coming back, that its place is still there and still takes it.
+Check: src/renderer/chat/point.test.tsx «an answer that comes once the work is left is dropped»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: nit · sometimes · sticks
+
+The words of a drawing were its CSS, and a submit button had none: `textContent` is not what is seen. Each kind of element says its words in its own place.
+Check: src/renderer/qa-page.test.ts «the element at a point says where it is»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: nit · rare · sticks
+
+A cut by length split an emoji. Text of others is cut by code points.
+Check: src/main/qa-live.test.ts «what the page says is only words»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: nit · rare · self-heals
+
+A phone's picture had a limit for each step and none for the whole, which the live view already had.
+Check: src/main/qa-live.test.ts «a phone gives its picture»
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: nit · rare · sticks
+
+A test's times were loosened because it was red once, with a mutation running beside it; alone it was green. A test that fails under load is run alone before it is touched.
+Check: none — a judgement made while running tests
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: should-fix · sometimes · sticks
+
+A press on the picture fell up to 15 px to the left: the size asked of Chrome leaves the scrollbar out, and the picture has it (measured: 741 against 756). It was already so in «Tomar el control». The double had both sizes the same.
+Check: src/main/qa-live.test.ts «a press and a text reach the device only while it is held»
