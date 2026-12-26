@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-again` (W1616–W1619): quote
+`devices-ready` (W1597, W1620): QA
 
 ## Next
 

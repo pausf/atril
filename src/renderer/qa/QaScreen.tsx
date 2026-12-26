@@ -26,6 +26,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   const [reports, setReports] = useState<Record<string, QaReport | null>>({})
   const [statuses, setStatuses] = useState<Record<string, QaStatus | null>>({})
   const [busy, setBusy] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [problem, setProblem] = useState<QaProblem | null>(null)
   const [picking, setPicking] = useState(false)
@@ -113,10 +114,12 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   const press = async (): Promise<void> => {
     if (id === null || !status) return
     setBusy(true)
+    setStarting(!status.live)
     setError(null)
     setProblem(null)
     const r: QaLaunchResult | null = status.live ? await window.atril.qa.stop(id) : report?.target ? await window.atril.qa.launch(id, report.target.key) : null
     setBusy(false)
+    setStarting(false)
     // W126: a problem shows as its own box, never as a raw error.
     if (r && 'problem' in r && r.problem) setProblem(r.problem)
     else if (r && 'error' in r) setError(r.error)
@@ -293,7 +296,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
             )}
             {status && (status.live || report.target) && (
               <button type="button" className={status.live ? 'btn' : 'btn p'} disabled={busy} onClick={() => void press()}>
-                {status.live ? t('Stop QA') : t('Test live')}
+                {status.live ? t('Stop QA') : starting ? t('Starting…') : t('Test live')}
               </button>
             )}
           </div>

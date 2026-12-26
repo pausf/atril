@@ -839,6 +839,10 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 
 - Under an answer, «Copiar el mensaje» and «Citar»; beside what the person said, «Copiar el mensaje» and «Escribir otra vez». What is quoted or written again is in the message box, with the caret at its end.
 
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+QA on an iPhone starts with any Xcode that has a simulator. QA on Android never takes an emulator it cannot press, and says so when there is no other. The agent waits for the first call on an iPhone instead of giving it up.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1783,6 +1787,10 @@ In: the messages of a work's conversation.
 
 Out: copying a stretch of tools, a run of tests or the whole conversation; keeping messages; searching; sending to Jira or an MR; the bots' conversations.
 
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+In: which tools iOS needs, which emulators count, one sentence in the prompt. Out: pages on a phone's browser, real phones, seeing the device inside Atril.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2516,6 +2524,10 @@ its ceiling of lines.
 
 - Nothing is sent by these buttons.
 - The conversation is long: no message is drawn again because another's button was pressed.
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- Nothing is installed, started or changed on a device by Atril itself.
 
 ## Prior decisions
 
@@ -6266,6 +6278,23 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: does writing again undo what came after? → A: no: that is «Volver aquí» (W1542). It only brings the words and the files back to the box (assumed)
 - Q: is what the box holds lost? → A: never: what comes goes after it (assumed)
 
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- Xcode's MCP is an extra: `mcpbridge` came with Xcode 26.3 and QA works without it.
+- An emulator whose API cannot be read counts as good: an unknown one is better tried than hidden.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Ask the emulator its version with adb | it has to be running |
+| Keep requiring Xcode 26.3 | measured: it is not needed |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: require Xcode's own MCP? → A: no: mobile-mcp drove an iPhone without it; it is added where it exists (assumed)
+- Q: an emulator too old to be pressed, last or left out? → A: out: a QA that cannot press proves nothing, and as the last one it would still be taken when the good one is busy (assumed)
+- Q: Chrome's greeting on Android? → A: not here: today's Android targets are apps, not pages; it goes with the devices view (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6676,7 +6705,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `preview` script), first match in that order, or none, each with its run command (the Decision log's
   table).
   Proof: src/main/qa.test.ts projects are classified by their files
-- **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, `xcrun mcpbridge` and mobile-mcp; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
+- **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, mobile-mcp and, where W1597 finds it, `xcrun mcpbridge`; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
 ### Pause an agent (pause-agent, 10 nov 2026)
 
@@ -6861,9 +6890,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa-targets.test.ts manual targets are kept per repo and validated
 - **W123** While a workspace has a target, its QA card shall show the chosen target's reason under the target, W121's line when there is one, and «Quitar» beside the reason of a manual target; while it has more than one, it shall show one tab per target («Chrome», «Safari», «Android», «iOS», with the folder after a «·» when it is not the root); pressing a tab shall save it as the repo's chosen target in `qa-targets.json`, a later card of that repo shall open on it, and «Probar en vivo» shall launch that target.
   Proof: src/renderer/qa-screen.test.ts targets show as tabs remembered per repo
-- **W124** When QA launches on android or ios, main shall reserve the first of the person's devices (android: `emulator -list-avds`; ios: available iPhone simulators from `xcrun simctl list devices available -j`) not held in `$ATRIL_HOME/qa/devices.json` by another workspace whose QA pane lives, write `{device: workspaceId}` there, and name that device in the prompt (`emulator -avd <name>` or `xcrun simctl boot <udid>`); a hold whose pane no longer lives counts as free; when two workspaces launch at once with one free device, one shall get it and the other shall answer W125's «every device held».
+- **W124** When QA launches on android or ios, main shall reserve the first of the person's devices (android: `emulator -list-avds`, less those whose `<name>.ini`, in `$ANDROID_AVD_HOME` or `~/.android/avd`, says API 27 or older; ios: available iPhone simulators from `xcrun simctl list devices available -j`) not held in `$ATRIL_HOME/qa/devices.json` by another workspace whose QA pane lives, write `{device: workspaceId}` there, and name that device in the prompt (`emulator -avd <name>` or `xcrun simctl boot <udid>`); a hold whose pane no longer lives counts as free; when two workspaces launch at once with one free device, one shall get it and the other shall answer W125's «every device held».
   Proof: src/main/qa.test.ts each live qa gets its own device
-- **W125** If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no `xcrun` or no `mcpbridge` (`xcrun --find mcpbridge` fails) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of the list). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
+- **W125** If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD, or with none newer than Android 8.1 → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8_API_35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no Xcode (`xcrun --find simctl` fails: the Command Line Tools alone bring `xcrun`) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of W124's). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
   Proof: src/main/qa.test.ts every launch problem comes with its fix
 - **W126** When launch answers a problem, the QA card shall show its what and cannot in words, a button with the fix and «Ver detalle» folded with the technical detail, with no raw error elsewhere; a workspace with no target shall read «No sé cómo abrir este proyecto», the line «Busqué package.json con dev, start o preview, app.json de Expo, pubspec.yaml, settings.gradle, .xcodeproj o Package.swift, en la raíz y dos niveles», and «Elegir a mano».
   Proof: src/renderer/qa-screen.test.ts a launch problem shows its fix and detail folded
@@ -8468,3 +8497,10 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/again.test.tsx what was said comes back to the box
 - **W1619** While the message box takes no message (W1605's condition), «Citar» and «Escribir otra vez» shall be disabled and «Copiar el mensaje» shall not.
   Proof: src/renderer/chat/again.test.tsx nothing comes to a box that takes no message
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- **W1597** When QA launches on ios, main shall give the agent Xcode's own MCP only where `xcrun --find mcpbridge` finds it within 5 s, name in the prompt only the tools it was given, and say there that the first call on a simulator can take two minutes; no such sentence shall go to another platform. One test holds a case with it and another without.
+  Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+- **W1620** While a QA pressed on the QA screen is starting, «Probar en vivo» shall read «Empezando…» and take no press.
+  Proof: src/renderer/qa-screen.test.ts the button says that the QA is starting

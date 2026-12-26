@@ -295,3 +295,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Mentions.tsx | StringLiteral | "Stryker was here!" — the word before the first «@», which is read again as it is typed; an equivalent mutant
 - src/renderer/components/Mentions.tsx | ConditionalExpression | false — with no «@» open, a word found is kept with its place still at none, and nothing is listed; an equivalent mutant
 - src/renderer/components/Mentions.tsx | CallExpression | ; — closing the list as one is chosen: moving the caret closes it too, a moment later
+- src/main/qa.ts | ArrayDeclaration | ["Stryker was here"] — with no emulator tool, a device with no name: nobody holds one, so the answer is the same; an equivalent mutant

@@ -68,9 +68,12 @@ describe('launchQa', () => {
   beforeEach(() => {
     home = tmp()
     process.env['ATRIL_HOME'] = home
+    // Never this Mac's own emulators.
+    process.env['ANDROID_AVD_HOME'] = join(home, 'avd')
   })
   afterEach(() => {
     delete process.env['ATRIL_HOME']
+    delete process.env['ANDROID_AVD_HOME']
   })
 
   const rec = (id: string, path: string, repoId = 'demo') => ({ id, repoId, branch: `feat/${id}`, mode: 'worktree', path, baseCommit: 'abc123', agent: 'claude', session: `atril-${id}`, paneId: '%1' })
@@ -86,6 +89,8 @@ describe('launchQa', () => {
     }
   })
 
+  // How each tool says it is there; the emulator, also what it has.
+  const ASKED: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version', '-list-avds'], xcrun: ['--find simctl', '--find mcpbridge', 'simctl list devices available -j'] }
   /** A fake tmux with the workspace pane %1, the person's devices, and every tool answering unless `missing` names it. */
   function fake() {
     const f = {
@@ -96,11 +101,15 @@ describe('launchQa', () => {
       avds: 'Pixel_8\n',
       sims: SIMS,
       calls: [] as string[][],
+      bridgeMs: undefined as number | undefined,
       run: undefined as unknown as Runner
     }
-    f.run = async (cmd, args) => {
+    f.run = async (cmd, args, opts) => {
+      if (args[1] === 'mcpbridge') f.bridgeMs = opts?.timeoutMs
       f.calls.push([cmd, ...args])
-      if (f.missing.has(cmd) || (cmd === 'xcrun' && args[1] === 'mcpbridge' && f.missing.has('mcpbridge'))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
+      if (f.missing.has(cmd) || (cmd === 'xcrun' && args[0] === '--find' && f.missing.has(args[1]!))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
+      const tool = cmd.split('/').at(-1)!
+      if (ASKED[tool] && !ASKED[tool].includes(args.join(' '))) return { code: 1, stdout: '', stderr: 'usage' }
       if (cmd === 'tmux' && args.includes('split-window')) {
         f.splits.push(args)
         await turn()
@@ -114,7 +123,7 @@ describe('launchQa', () => {
         f.panes = f.panes.filter((p) => p !== args.at(-1))
         return { code: 0, stdout: '', stderr: '' }
       }
-      if (cmd === 'emulator' && args[0] === '-list-avds') return { code: 0, stdout: f.avds, stderr: '' }
+      if (tool === 'emulator' && args[0] === '-list-avds') return { code: 0, stdout: f.avds, stderr: '' }
       if (cmd === 'xcrun' && args[0] === 'simctl') return { code: 0, stdout: f.sims, stderr: '' }
       return { code: 0, stdout: 'v1\n', stderr: '' }
     }
@@ -142,6 +151,7 @@ describe('launchQa', () => {
     expect(both.filter((r) => 'ok' in r)).toHaveLength(1)
     expect(both.filter((r) => 'error' in r)).toHaveLength(1)
     expect(mcpOf('webqa001')).toEqual(playwright('chrome', shots))
+    expect(readFileSync(mcpFile, 'utf8')).toMatch(/\n\}\n$/)
     expect(existsSync(shots)).toBe(true)
     expect(f.splits).toHaveLength(1)
     const split = f.splits[0]!
@@ -182,7 +192,19 @@ describe('launchQa', () => {
     // Case: ios, Xcode's own MCP and mobile-mcp, and the reserved simulator.
     expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
     expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } })
-    for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
+    for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17', 'mobile-mcp y el MCP de Xcode', 'dos minutos']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
+    for (const other of f.splits.slice(0, -1)) expect(promptOf(other)).not.toMatch(/dos minutos|Xcode/)
+    // Not finding it can take long, and the QA works without it.
+    expect(f.bridgeMs).toBe(5000)
+    // Case: an Xcode without its MCP: mobile-mcp alone, and the prompt names nothing else.
+    expect(await stopQa('iosqa001', f.run)).toEqual({ ok: true })
+    f.missing = new Set(['mcpbridge'])
+    expect(await launchQa('iosqa001', f.run)).toEqual({ ok: true })
+    expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
+    expect(promptOf(f.splits.at(-1)!)).toContain('dos minutos')
+    expect(promptOf(f.splits.at(-1)!)).not.toContain('MCP de Xcode')
+    expect(promptOf(f.splits.at(-1)!)).toContain(' con mobile-mcp.')
+    f.missing = new Set()
 
     // Case: «Detener QA» frees the device.
     expect(devices()).toEqual({ Pixel_8: 'andqa001', 'UDID-17': 'iosqa001' })
@@ -204,7 +226,13 @@ describe('launchQa', () => {
   it('each live qa gets its own device', async () => {
     seed(rec('dev00001', android()), rec('dev00002', android()), rec('dev00003', android()), rec('dev00004', android()), rec('ios00001', ios()), rec('ios00002', ios()))
     const f = fake()
-    f.avds = 'Pixel_8\nPixel_9\n'
+    // An Android 8.1 cannot be pressed: it is never the first, nor the last one left. One that does not say counts.
+    const avd = mkdtempSync(join(tmpdir(), 'atril-avd-'))
+    process.env['ANDROID_AVD_HOME'] = avd
+    writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
+    writeFileSync(join(avd, 'Pixel_8.ini'), 'path=/x\ntarget=android-28\n')
+    writeFileSync(join(avd, 'Pixel_9.ini'), 'path=/x\n')
+    f.avds = 'Nexus_5\nPixel_8\nPixel_9\n'
     const deviceIn = (): string => promptOf(f.splits.at(-1)!)
 
     // The first free device of the person's list, written down for the workspace.
@@ -226,6 +254,8 @@ describe('launchQa', () => {
     expect(await launchQa('dev00004', f.run)).toHaveProperty('error')
     expect(f.splits).toHaveLength(splits)
 
+    rmSync(avd, { recursive: true })
+
     // iPhone simulators only, by udid.
     expect(await launchQa('ios00001', f.run)).toEqual({ ok: true })
     expect(deviceIn()).toContain('xcrun simctl boot UDID-17')
@@ -243,6 +273,21 @@ describe('launchQa', () => {
     const winner = race[0] && 'ok' in race[0] ? 'dev00002' : 'dev00004'
     expect(devices()).toEqual({ Pixel_8: winner, 'UDID-17': 'ios00001', 'UDID-17P': 'ios00002' })
 
+    // An emulator that is only in the SDK's folder is asked there, by a launch and by «Ver el otro QA».
+    const sdk = [process.env['ANDROID_HOME'], mkdtempSync(join(tmpdir(), 'atril-sdk-'))]
+    for (const sub of ['platform-tools', 'emulator']) mkdirSync(join(sdk[1]!, sub))
+    for (const file of ['platform-tools/adb', 'emulator/emulator']) writeFileSync(join(sdk[1]!, file), '')
+    process.env['ANDROID_HOME'] = sdk[1]
+    f.missing = new Set(['adb', 'emulator'])
+    try {
+      expect(await launchQa('dev00001', f.run)).toMatchObject({ problem: { fix: 'open-workspace' } })
+      expect(await runFix('dev00001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: winner })
+    } finally {
+      if (sdk[0]) process.env['ANDROID_HOME'] = sdk[0]
+      else delete process.env['ANDROID_HOME']
+    }
+    f.missing = new Set()
+
     // A browser QA frees whatever device its workspace still held from an earlier mobile run.
     const web = rec('web00001', project({ 'package.json': pkg({ scripts: ['dev'] }) }))
     seed(rec('dev00002', android()), rec('dev00004', android()), rec('ios00001', ios()), rec('ios00002', ios()), web)
@@ -257,6 +302,7 @@ describe('launchQa', () => {
     const sdkEnv = [process.env['ANDROID_HOME'], process.env['ANDROID_SDK_ROOT']]
     delete process.env['ANDROID_HOME']
     delete process.env['ANDROID_SDK_ROOT']
+    delete process.env['ANDROID_AVD_HOME']
     try {
       seed(rec('prb00001', project({ 'README.md': 'x' })), rec('prb00002', android()), rec('prb00003', ios()), rec('prb00004', android()), rec('prb00005', project({ 'package.json': pkg({ scripts: ['dev'] }) })))
       const f = fake()
@@ -299,11 +345,21 @@ describe('launchQa', () => {
       f.avds = ''
       expect(await problem('prb00002')).toEqual({ what: 'No tienes ningún emulador de Android', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'emulator -list-avds no devolvió ninguno' })
 
-      // iOS: no xcrun or no mcpbridge, then no iPhone simulator.
+      // Only emulators that cannot be pressed: the same fix, and their names.
+      const avd = join(process.env['HOME']!, '.android', 'avd')
+      mkdirSync(avd, { recursive: true })
+      writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
+      writeFileSync(join(avd, 'Nexus_4.ini'), 'target=android-22\n')
+      f.avds = 'Nexus_5\nNexus_4\n'
+      expect(await problem('prb00002')).toEqual({ what: 'Tus emuladores de Android son demasiado antiguos', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'Nexus_5, Nexus_4: Android 8.1 o anterior, donde no se puede pulsar nada' })
+      rmSync(join(process.env['HOME']!, '.android'), { recursive: true })
+
+      // iOS: no xcrun, then no iPhone simulator.
       f.missing = new Set(['xcrun'])
-      expect(await problem('prb00003')).toEqual({ what: 'Tu Xcode no trae su MCP', cant: 'No puedes probar en iOS: hace falta Xcode 26.3 o posterior', fix: 'update-xcode', detail: 'Falta: xcrun' })
-      f.missing = new Set(['mcpbridge'])
-      expect(await problem('prb00003')).toMatchObject({ fix: 'update-xcode', detail: 'Falta: mcpbridge' })
+      expect(await problem('prb00003')).toEqual({ what: 'Falta Xcode', cant: 'No puedes probar en iOS sin él', fix: 'update-xcode', detail: 'Falta: xcrun' })
+      // Only the Command Line Tools: `xcrun` answers and there is no Xcode to open.
+      f.missing = new Set(['simctl'])
+      expect(await problem('prb00003')).toMatchObject({ what: 'Falta Xcode', fix: 'update-xcode' })
       f.missing = new Set()
       f.sims = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-26-0': [{ name: 'iPad Air', udid: 'IPAD-2' }] } })
       expect(await problem('prb00003')).toEqual({ what: 'No hay ningún simulador de iPhone', cant: 'No puedes probar en iOS hasta que tengas uno', fix: 'open-xcode', detail: 'xcrun simctl list devices available no trajo ningún iPhone' })
@@ -330,7 +386,7 @@ describe('launchQa', () => {
       expect(terminal().at(-1)).toBe('tell application "Terminal" to do script "brew install node"')
       expect(await runFix('prb00002', 'create-avd', deps)).toEqual({ ok: true })
       expect(terminal().at(-1)).toBe(
-        'tell application "Terminal" to do script "sdkmanager \\"system-images;android-35;google_apis;arm64-v8a\\" && avdmanager create avd -n Pixel_8 -k \\"system-images;android-35;google_apis;arm64-v8a\\" -d pixel_8"'
+        'tell application "Terminal" to do script "sdkmanager \\"system-images;android-35;google_apis;arm64-v8a\\" && avdmanager create avd -n Pixel_8_API_35 -k \\"system-images;android-35;google_apis;arm64-v8a\\" -d pixel_8"'
       )
       expect(await runFix('prb00002', 'install-android-studio', deps)).toEqual({ ok: true })
       expect(await runFix('prb00003', 'update-xcode', deps)).toEqual({ ok: true })
@@ -338,6 +394,19 @@ describe('launchQa', () => {
       expect(await runFix('prb00003', 'open-xcode', deps)).toEqual({ ok: true })
       expect(f.calls.at(-1)).toEqual(['open', '-a', 'Xcode'])
       expect(await runFix('prb00002', 'open-workspace', deps)).toEqual({ ok: true, open: 'prb00004' })
+      // A QA of before still holding an old one is not the one in the way.
+      mkdirSync(avd, { recursive: true })
+      writeFileSync(join(avd, 'Nexus_5.ini'), 'target=android-27\n')
+      f.avds = 'Nexus_5\nPixel_8\n'
+      const held = join(home, 'qa', 'devices.json')
+      writeFileSync(held, JSON.stringify({ Nexus_5: 'prb00005', Pixel_8: 'prb00004' }))
+      writeFileSync(join(home, 'qa', 'prb00005.pane'), readFileSync(join(home, 'qa', 'prb00004.pane'), 'utf8'))
+      expect(await runFix('prb00002', 'open-workspace', deps)).toEqual({ ok: true, open: 'prb00004' })
+
+      // No emulator to ask: nobody holds what cannot be listed.
+      f.missing = new Set(['emulator'])
+      expect(await runFix('prb00002', 'open-workspace', deps)).toHaveProperty('error')
+      f.missing = new Set()
 
       // A name main does not know is refused, «Elegir a mano» included, and so is a workspace that is not there.
       const calls = f.calls.length

@@ -2157,6 +2157,20 @@ Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
 
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · sometimes · sticks
+Dropping a requirement drops what it was checking on the side: the tool nobody needed was also the only proof that Xcode was there. Before removing a check, ask what else it was catching.
+Check: src/main/qa.test.ts «every launch problem comes with its fix»
+
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · always · sticks
+A tool that becomes optional is named in more than one criterion: look for its name in the whole spec before writing the change.
+Check: none — a reading; the cold review asks it
+
+## 2026-12-26 · devices-ready · 6→7
+Class: nit · rare · sticks
+A list filtered in one place and whole in another gives two answers to «which one is first»: one function filters for both.
+Check: src/main/qa.test.ts «every launch problem comes with its fix»
 ## 2026-12-26 · chat-seen · 6→7
 Class: should-fix · sometimes · sticks
 A new background under what was already there: its focus ring and its grey texts were measured on the old one, and the ring was the colour of the bubble. Changing a background is changing the contrast of everything inside.
@@ -2355,3 +2369,8 @@ Check: scripts/cdp-record.test.ts «frames»
 Class: should-fix · rare · sticks
 A request that only moved with its code was taken for one that had gone, and the focus went to it with nobody asking: what is the same thing in a list is told by its id, never by its object, which changes with any of its fields.
 Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»
+
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · rare · self-heals
+A launch that asks the system several things can take long on a busy Mac, and a button that only turns grey looks broken: say what is being waited for, and give a limit to whatever the launch can do without.
+Check: src/renderer/qa-screen.test.ts «the button says that the QA is starting»
