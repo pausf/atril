@@ -1894,6 +1894,50 @@ export interface ChatApi {
 }
 
 /** What the app remembers about itself in ~/.atril/ui.json. */
+/** P4: the first of these that a pod is. */
+export type PodState = 'leaving' | 'finished' | 'down' | 'starting' | 'well'
+/** P3: `container` is the one that speaks for the pod (P15), empty when it has none yet; `before`, its words are of the run before. */
+export interface Pod {
+  ns: string
+  name: string
+  state: PodState
+  /** kubectl's own word, e.g. `CrashLoopBackOff`; empty when all is well. */
+  reason: string
+  restarts: number
+  since: string
+  container: string
+  before: boolean
+}
+export type PodAsk = Pick<Pod, 'ns' | 'name' | 'container' | 'before'>
+export interface PodEvent {
+  at: string
+  bad: boolean
+  text: string
+  times: number
+}
+/** P6: either half can fail on its own, with kubectl's words. */
+export interface PodDetail {
+  lines: string[] | { why: string }
+  events: PodEvent[] | { why: string }
+}
+/** P7: why a cluster cannot be read. */
+export type PodsTrouble = 'no-kubectl' | 'no-cluster' | 'signed-out' | 'silent' | 'not-allowed' | 'other'
+export interface PodsProblem {
+  trouble: PodsTrouble
+  detail: string
+}
+export type Clusters = { names: string[]; current: string | null } | PodsProblem
+/** P5: `only` when they are those of one namespace, for want of leave to see the rest. */
+export type PodList = { pods: Pod[]; only: boolean } | PodsProblem
+/** The person's Kubernetes clusters, read with their own kubectl: it only asks (P1). */
+export interface PodsApi {
+  clusters(): Promise<Clusters>
+  list(cluster: string): Promise<PodList>
+  detail(cluster: string, pod: PodAsk): Promise<PodDetail>
+  /** The page that says how to install kubectl. */
+  install(): Promise<void>
+}
+
 export interface UiState {
   tutorialSeen: boolean
   /** «Ya lo tengo» on «Primeros pasos» (W97); missing reads as not dismissed. */
@@ -1911,6 +1955,8 @@ export interface UiState {
   lang?: Lang
   /** W1534: what new works start with; missing reads as Claude Code's own. */
   startWith?: { model: Model; effort: Effort }
+  /** P13: the cluster chosen in «Pods»; missing reads as kubectl's current one. */
+  podsCluster?: string
   /** W1550: the requests the person keeps, name to text; merges by name, an empty text deletes. */
   asks?: Record<string, string>
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
@@ -2197,6 +2243,7 @@ export interface AtrilApi {
   open: OpenApi
   automations: AutomationsApi
   bots: BotsApi
+  pods: PodsApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

@@ -65,6 +65,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ['qa', (t) => t('QA')],
     ['notices', (t) => t('Notices')],
     ['automations', (t) => t('Automations')],
+    ['pods', (t) => t('Pods')],
     ['bots', (t) => t('Bots')],
     ['skills', (t) => t('Skills')],
     ['settings', (t) => t('Settings')]

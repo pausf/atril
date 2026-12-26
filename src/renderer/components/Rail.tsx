@@ -1,11 +1,11 @@
 import { useT } from '../ui'
 import { Icon, type IconName } from './Icon'
 
-export const SCREENS = ['work', 'tasks', 'board', 'mr', 'libretto', 'qa', 'notices', 'automations', 'bots', 'skills', 'settings'] as const
+export const SCREENS = ['work', 'tasks', 'board', 'mr', 'libretto', 'qa', 'notices', 'automations', 'pods', 'bots', 'skills', 'settings'] as const
 export type Screen = (typeof SCREENS)[number]
 
-/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you. Each shown when not zero. */
-export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number }) {
+/** `reviews`: MRs waiting for your review in the latest load (M9); `unread`: unread notices; `bots`: those that wait for you; `down`: pods down as last seen (P14). Each shown when not zero. */
+export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0, down = 0 }: { screen: Screen; onChange: (s: Screen) => void; reviews?: number; unread?: number; bots?: number; down?: number }) {
   const t = useT()
   const ITEMS: { id: Screen; icon: IconName; label: string }[] = [
     { id: 'work', icon: 'work', label: t('Work') },
@@ -16,6 +16,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { 
     { id: 'qa', icon: 'qa', label: t('QA') },
     { id: 'notices', icon: 'notices', label: t('Notices') },
     { id: 'automations', icon: 'automations', label: t('Automations') },
+    { id: 'pods', icon: 'pods', label: t('Pods') },
     { id: 'bots', icon: 'bots', label: t('Bots') },
     { id: 'skills', icon: 'skills', label: t('Skills') },
     { id: 'settings', icon: 'settings', label: t('Settings') }
@@ -23,6 +24,7 @@ export function Rail({ screen, onChange, reviews = 0, unread = 0, bots = 0 }: { 
   const badge: Partial<Record<Screen, { n: number; name: string }>> = {
     mr: { n: reviews, name: t('MR: {n} to review', { n: reviews }) },
     notices: { n: unread, name: t('Notices: {n} unread', { n: unread }) },
+    pods: { n: down, name: down === 1 ? t('Pods: 1 down') : t('Pods: {n} down', { n: down }) },
     bots: { n: bots, name: bots === 1 ? t('Bots: 1 needs you') : t('Bots: {n} need you', { n: bots }) }
   }
   return (

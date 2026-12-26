@@ -15,6 +15,7 @@ import { serveSpend } from './spend'
 import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
+import { servePods } from './pods'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
@@ -333,7 +334,6 @@ function createWindow(): void {
   // No navigation away and no new windows: the app never loads remote content.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
-
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   const launch = CDP && !('error' in CDP) ? CDP.token : undefined
   if (devUrl) void win.loadURL(launch ? withLaunch(devUrl, launch) : devUrl)
@@ -617,8 +617,7 @@ app.whenReady().then(async () => {
     ...(FAKE_QA_FORGE && fakeQaForge())
   })
   ipcMain.handle('atril:qa:mrFor', (_e, id: unknown) => qaPublish.mrFor(String(id)))
-  // W1131: wiring only; the fake forge's MR 41 when ATRIL_FAKE_QA_FORGE=1.
-  const proofForge = FAKE_QA_FORGE ? fakeQaForge() : { hosting: createQaHosting({ store: secretStore }), target: guards.threadTarget }
+  const proofForge = /* W1131 */ FAKE_QA_FORGE ? fakeQaForge() : { hosting: createQaHosting({ store: secretStore }), target: guards.threadTarget }
   const proofCheck = createProofCheck({ mrFor: qaPublish.mrFor, target: proofForge.target, readMr: proofForge.hosting.readMr })
   ipcMain.handle('atril:flow:proof', (_e, id: unknown, fresh: unknown) => (typeof id === 'string' ? proofCheck.proof(id, fresh === true) : null))
   ipcMain.handle('atril:qa:preparePublish', (_e, id: unknown) => qaPublish.preparePublish(String(id)))
@@ -962,6 +961,7 @@ app.whenReady().then(async () => {
     }
   })
   serveTune(ipcMain, run, usage.last)
+  servePods(ipcMain, run, (url) => shell.openExternal(url))
   // ponytail: dev-only, a snapshot or a driven launch never reads the person's real quota (each one was a call to api.anthropic.com).
   const fakeUsage = !(SNAPSHOT || CDP) ? null : { fiveHour: { pct: 34, resetsAt: null }, sevenDay: { pct: 41, resetsAt: '2026-11-12T11:00:00Z' } }
   ipcMain.handle('atril:usage:get', () => fakeUsage ?? usage.get())

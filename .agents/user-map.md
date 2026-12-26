@@ -1,6 +1,6 @@
 # Atril, seen from the user
 
-The window is a top bar (name, missing-tools chip, session chip), a left rail of ten screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
+The window is a top bar (name, missing-tools chip, session chip), a left rail of screens (icons; the name is the tooltip and the accessible name), the active screen, and a footer with the Claude quota. The Work screen is a sidebar (projects with their works) + centre (terminal) + right Libretto panel; the other screens fill the whole area. The footer says what is left of the 5 hours and of the week; its button «Hoy {n} tokens» (`.spend > button`) opens a card (`.spend-card`) with «Hoy» / «7 días», what the tokens went on, and by task.
 The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIEW=<view>` (plus `ATRIL_SNAPSHOT=/abs/path.png`, dev builds only; fake data, no forge or Jira) or by clicking the rail.
 
 ## Rail
@@ -135,6 +135,15 @@ Selectors:
 - «Ejecuciones»: filters, «Crear tarea» on a run with findings, «Abrir» on one with a work.
 - `.autos`, `.auto-list`, `.auto-tpls`
 
+## Pods (`pods`)
+
+Reach: rail click (badge «Pods: n caídos», as last seen), palette «Pods».
+
+- Header: «Clúster» select, only with more than one context. Reads with the person's `kubectl` every 10 s while in sight; writes nothing.
+- One region per namespace (its name), those with something down first; rows `button.pod.<state>`; `.pods-rest` («n bien · n terminados») unfolds the rest.
+- `aside.pod-detail` (named as the pod): last lines (`pre`) and events (`.pod-events`); the first that is down opens by itself.
+- Why it cannot be read: `.problem` with «Volver a comprobar» or «Cómo instalarlo».
+
 ## Skills (`skills`)
 
 Reach: rail click, palette «Skills».
@@ -194,7 +203,7 @@ Steps (`data-tour` targets, in order): `rail`, `next-up`, `new-work`, `workspace
 ## Command palette
 
 Opens with `CmdOrCtrl+K` (menu «Buscar…») unless a modal is open. From three letters on it also finds what was said in any work's conversation (kind «Mensaje», `.pl-item mark`); choosing one opens the work with its search box on that message. Dialog `role="dialog"` named «Buscar», combobox «Buscar en Atril» (placeholder «Pantallas, trabajos, mensajes, MR, tareas o acciones»), listbox «Resultados» with `.pl-item` options (`.pl-label`, `.pl-kind`: Pantalla, Acción, Trabajo, MR, Tarea). Enter runs, arrows move, Esc closes.
-- Items: the ten screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
+- Items: the screens; actions (Nuevo trabajo, Nueva tarea, Actualizar MR, Marcar avisos leídos, Tutorial, temas claro/oscuro/automático, paletas, idioma, conectar Jira/GitHub/GitLab, Copiar informe when a change is open); every workspace (`branch · repo`); every MR; every Jira task.
 - Matching ignores case and accents and also matches the English label; at most 50 shown. Empty result: «Nada coincide con «{query}»».
 - Snapshot `palette` opens it with the query `listado`.
 Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('listbox', { name: 'Resultados' })`, `.pl-item`.

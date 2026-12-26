@@ -291,6 +291,12 @@ const api: AtrilApi = {
       return () => ipcRenderer.removeListener('atril:bots:changed', h)
     }
   },
+  pods: {
+    clusters: () => ipcRenderer.invoke('atril:pods:clusters'),
+    list: (cluster) => ipcRenderer.invoke('atril:pods:list', cluster),
+    detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
+    install: () => ipcRenderer.invoke('atril:pods:install')
+  },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),
     doc: (id) => ipcRenderer.invoke('atril:harness:doc', id)

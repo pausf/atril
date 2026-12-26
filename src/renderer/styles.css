@@ -11198,6 +11198,156 @@ button.skct[aria-pressed='true'] {
     transform: scaleY(0.78);
   }
 }
+/* P9, P10: the pods by namespace, and beside them the one that is open. */
+.pods-in {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 24px;
+  align-items: start;
+  padding-top: 14px;
+}
+.pods h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.pods h2 small {
+  margin-left: 6px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+}
+.pods-in section {
+  margin-bottom: 20px;
+}
+.pods-in section > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+}
+.pods-in section > ul > li + li {
+  border-top: 1px solid var(--line);
+}
+.pods-in section button {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pods-in section button:hover {
+  background: var(--hover);
+}
+.pods-in section button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.pods-in section button[aria-current] {
+  background: var(--chip);
+}
+.pods-in .pods-rest {
+  padding-left: 32px;
+  color: var(--sub);
+}
+.pod {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+}
+.pod i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sub);
+}
+.pod.down i {
+  background: var(--bad);
+}
+.pod.well i {
+  background: var(--ok);
+}
+.pod.starting i {
+  background: var(--run);
+}
+.pod b {
+  overflow: hidden;
+  font: 500 13px ui-monospace, Menlo, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pod span {
+  grid-area: 2 / 2;
+  color: var(--sub);
+  font-size: 13px;
+}
+.pod.down span {
+  color: var(--bad-text);
+}
+.pod time,
+.pod small {
+  color: var(--sub);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.pod time {
+  grid-area: 1 / 3;
+}
+.pod small {
+  grid-area: 2 / 3;
+}
+.pod-detail {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+.pod-detail h2 {
+  font-family: ui-monospace, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.pod-detail h3 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+}
+.pod-detail pre,
+.pod-events {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: 12px/1.6 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pod-events {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  font-family: inherit;
+}
+.pod-events li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+}
+.pod-events time {
+  color: var(--sub);
+}
+.pod-events .bad span {
+  color: var(--bad-text);
+}
+
 /* BT1–BT6: the bots at the left, the talk with one at the right, its box always in sight. */
 .tasks-screen.bots {
   display: flex;
