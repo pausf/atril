@@ -10,7 +10,7 @@ import { ReplyProblem } from './Problem'
 export const takesFiles = (stopped: boolean, asks: Asks): boolean => !stopped && (asks === null || asks === 'instead')
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
-export function Composer({ workspaceId, folder, over = false, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder?: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
+export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder?: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const { text, files, busy, problem, note } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)

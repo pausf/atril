@@ -24,14 +24,6 @@ export interface Draft {
 }
 export const { get: draftOf, change: setDraft, use: useDraft } = byWork<Draft>({ text: '', files: [], busy: false, problem: null, note: '' })
 
-const urlOf = (file: File): Promise<string> =>
-  new Promise((done, fail) => {
-    const r = new FileReader()
-    r.onload = () => done(r.result as string)
-    r.onerror = () => fail(r.error!)
-    r.readAsDataURL(file)
-  })
-
 const drop = (work: string, id: number): Item[] => draftOf(work).files.filter((f) => f.id !== id)
 export const takeOut = (work: string, id: number): void => setDraft(work, { files: drop(work, id), note: '' })
 
@@ -43,7 +35,7 @@ export function take(work: string, given: File[], t: T): void {
   const taken: Item[] = []
   for (const file of given.slice(0, room)) {
     const id = ++last
-    if (/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
+    if (['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
       taken.push({ id, name: file.name })
       void keep(work, id, file, t)
       continue
@@ -53,17 +45,19 @@ export function take(work: string, given: File[], t: T): void {
     else not.push(file.name)
   }
   const notes = [not.length > 0 && t('Could not take: {names}', { names: not.join(', ') }), given.length > room && t('A message takes {n} files: the rest were left out.', { n: MOST })]
-  setDraft(work, { files: [...draftOf(work).files, ...taken], note: notes.filter(Boolean).join(' ') })
+  setDraft(work, { files: [...draftOf(work).files, ...taken], note: notes.filter(Boolean).join('. ') })
 }
 
 async function keep(work: string, id: number, file: File, t: T): Promise<void> {
   const put = (more: Partial<Item>): void => setDraft(work, { files: draftOf(work).files.map((f) => (f.id === id ? { ...f, ...more } : f)) })
   const why = { gone: t('that work no longer exists'), kind: t('it is not a picture Atril can read'), big: t('it is over 25 MB'), disk: t('the disk did not let Atril keep it') }
   try {
-    void urlOf(file).then((src) => put({ src }), () => undefined)
-    const r = await window.atril.chat.give(work, new Uint8Array(await file.arrayBuffer()))
-    if ('path' in r) return put({ path: r.path })
-    setDraft(work, { files: drop(work, id), note: t('Could not take {name}: {why}', { name: file.name, why: why[r.refused] }) })
+    const r = new FileReader()
+    r.onload = () => put({ src: r.result as string })
+    r.readAsDataURL(file)
+    const kept = await window.atril.chat.give(work, new Uint8Array(await file.arrayBuffer()))
+    if ('path' in kept) return put({ path: kept.path })
+    setDraft(work, { files: drop(work, id), note: t('Could not take {name}: {why}', { name: file.name, why: why[kept.refused] }) })
   } catch {
     setDraft(work, { files: drop(work, id), note: t('Could not take: {names}', { names: file.name }) })
   }

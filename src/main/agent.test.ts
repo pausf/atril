@@ -45,7 +45,7 @@ describe('agentArgv', () => {
     expect(command).toBe(`ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${join(resourcesDir(), 'claude-hook.mjs')}" Stop`)
     // W1607: and may read the pictures given to it, from a folder that is there.
     const before = process.env['ATRIL_HOME']
-    process.env['ATRIL_HOME'] = tmp()
+    process.env['ATRIL_HOME'] = join(tmp(), 'new', 'home')
     await writeHooksFile()
     const { permissions } = JSON.parse(readFileSync(join(process.env['ATRIL_HOME'], 'hooks.json'), 'utf8')) as ReturnType<typeof hooksSettings>
     expect(permissions.additionalDirectories).toEqual([join(process.env['ATRIL_HOME'], 'given')])

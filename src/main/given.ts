@@ -13,10 +13,10 @@ const MOST = 25 * 1024 * 1024
 export async function saveGiven(id: string, bytes: unknown): Promise<Given> {
   if (!(await flowWorkspace(id))) return { refused: 'gone' }
   if (!(bytes instanceof Uint8Array)) return { refused: 'kind' }
-  const kind = /^image\/(\w+)$/.exec(typeOf(Buffer.from(bytes.subarray(0, 64))) ?? '')?.[1]
-  if (!kind) return { refused: 'kind' }
+  const type = typeOf(Buffer.from(bytes.subarray(0, 64)))
+  if (!type?.startsWith('image/')) return { refused: 'kind' }
   if (bytes.length > MOST) return { refused: 'big' }
-  const path = join(givenDir(), id, `${Date.now()}-${randomBytes(4).toString('hex')}.${kind === 'jpeg' ? 'jpg' : kind}`)
+  const path = join(givenDir(), id, `${Date.now()}-${randomBytes(4).toString('hex')}.${type === 'image/jpeg' ? 'jpg' : type.slice(6)}`)
   try {
     await mkdir(join(givenDir(), id), { recursive: true })
     await writeFile(path, bytes, { mode: 0o600 })
