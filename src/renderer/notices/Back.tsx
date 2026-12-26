@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentState, Notice, NoticeKind, WorkspaceView } from '../../preload/api'
+import { claudeFailed } from '../../preload/activity-i18n'
 import { stateOf } from '../agents'
 import { ago } from '../flow/ActivityFeed'
 import { nameOf } from '../projects'
@@ -61,6 +62,7 @@ function rowsOf(t: T, notices: Notice[], workspaces: WorkspaceView[], states: Re
     const row = (group: Group, what: string, kind: 'workspace' | 'qa' = 'workspace'): Row[] => [{ key: ws.id, group, name: nameOf(ws), what, to: { kind, id: ws.id }, ids }]
     const state = stateOf(states, ws)
     const fails = Number(mine.find((n) => n.kind === 'qa')?.vars?.['f'] ?? 0)
+    if (state === 'needs-you' && claudeFailed(mine.find((n) => n.kind === 'ask')?.detail)) return row('bad', label.stopped)
     if (state === 'needs-you') return row('wait', mine.some((n) => n.detail?.startsWith(PERMISSION)) ? t('Asks for permission') : label.ask)
     if (state === 'stopped') return row('bad', label.stopped)
     if (fails > 0) return row('bad', fails === 1 ? t('1 fails') : t('{f} fail', { f: fails }), 'qa')

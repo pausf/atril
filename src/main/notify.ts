@@ -1,5 +1,5 @@
 import type { Notice, NotifyPermission, NotifySettings, NotifyType } from '../preload/api'
-import { localiseActivity } from '../preload/activity-i18n'
+import { claudeFailed, localiseActivity } from '../preload/activity-i18n'
 import { route, typeOf } from './notices'
 import { getLang, t } from './lang'
 import type { NoticeReply } from './status'
@@ -78,6 +78,7 @@ export function present(n: Notice, extra: { options?: number; closeWork?: boolea
   switch (n.kind) {
     case 'ask':
     case 'agent': {
+      if (claudeFailed(n.detail)) return { title: t('{work} has stopped', { work }), ...sub, body: localiseActivity(n.detail!, t) }
       const q = n.detail?.startsWith('Te pregunta: ') ? n.detail.slice('Te pregunta: '.length) : ''
       return { title: t('{work} asks you', { work }), ...sub, body: q || t('Claude needs you'), ...reply() }
     }

@@ -120,6 +120,16 @@ describe('subagents hook', () => {
       const feed = readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8').trim().split('\n')
       expect(JSON.parse(feed.at(-1)!)).toMatchObject({ kind: 'fail', text: line })
     }
+    // A subagent that goes on, or a notice, leaves it as it was; the agent itself, or a permission, does not.
+    const sub = { agent_id: 'a1', agent_type: 'explorer' }
+    const tool = (more: object): [string, object] => ['PostToolUse', { tool_name: 'Read', tool_input: { file_path: '/a' }, ...more }]
+    const late = await fireIn([fails('authentication_failed'), idle, ['PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' }, ...sub }], tool(sub), ['Notification', { message: 'Login successful', notification_type: 'auth_success' }]])
+    expect(stateOf(late.session)).toMatchObject({ state: 'needs-you', why: 'login', idle: true, text: 'Se ha parado: Claude necesita que vuelvas a iniciar sesión' })
+    expect(stateOf((await fireIn([fails('unknown'), tool({})])).session)).toMatchObject({ state: 'working' })
+    expect(stateOf((await fireIn([fails('unknown'), ['Notification', { notification_type: 'permission_prompt', message: 'Claude needs your permission', ...sub }]])).session)).toMatchObject({ kind: 'permission' })
+    expect(stateOf((await fireIn([fails('unknown'), ['UserPromptSubmit', { prompt: 'x', ...sub }]])).session)).toMatchObject({ state: 'working' })
+    // Without a failure, a subagent's tool counts as before.
+    expect(stateOf((await fireIn([['Stop', {}], tool(sub)])).session)).toMatchObject({ state: 'working' })
     // Twice the same failure is no loop, and once it goes on there is no reason left.
     const stop = (): [string, object] => ['Stop', {}]
     const go: [string, object] = ['UserPromptSubmit', { prompt: 'x' }]

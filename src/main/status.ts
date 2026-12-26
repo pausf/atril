@@ -11,7 +11,7 @@ import type { AgentSnapshot } from './nextup'
 import { listWorkspaces, readRecords } from './workspaces'
 import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
-import { localiseActivity } from '../preload/activity-i18n'
+import { claudeFailed, localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
 import { RECOMMENDED } from '../preload/recommended'
 import { takesText } from '../preload/takes-text'
@@ -107,6 +107,8 @@ const isAnswered = (session: string, file: HookFile): boolean => {
 
 /** W1685: Claude ended the turn, and nothing goes on by itself. */
 const failureOf = (file: HookFile): ClaudeFailure | undefined => (['limit', 'login', 'failed'] as const).find((w) => w === file.why)
+
+export const failedBy = async (session: string): Promise<ClaudeFailure | undefined> => failureOf(await hookFile(session))
 
 /** W199: an end of turn, or done, while one of its subagents still runs is not a wait yet. */
 async function behindSubagent(session: string, file: HookFile): Promise<boolean> {
@@ -655,8 +657,8 @@ export function createStatus({ run = defaultRun, onChange, notify, stopped = () 
         if (!wait) continue
         const { text } = await hookFile(ws.session)
         const now_ = typeof text === 'string' ? plainWait(text) : undefined
-        // W176: a question after an end of turn, in the same wait, is news.
-        if (seeded && wait.text?.startsWith('Claude dice: ') && now_?.startsWith('Te pregunta: ')) notify(ws, 'ask', now_)
+        // W176, W1688: a question after an end of turn, or Claude failing, in the same wait, is news.
+        if (seeded && ((wait.text?.startsWith('Claude dice: ') && now_?.startsWith('Te pregunta: ')) || (claudeFailed(now_) && now_ !== wait.text))) notify(ws, 'ask', now_)
         wait.text = now_
         if (seeded && !wait.reminded && now() - wait.at >= minutes * 60_000) {
           wait.reminded = true

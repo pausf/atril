@@ -188,6 +188,7 @@ function tellMoved(home, session) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: MOVED } }))
 }
 
+const FAILURES = ['limit', 'login', 'failed']
 const PATHS = ['Edit', 'Write', 'MultiEdit']
 
 function toolOf(payload) {
@@ -378,8 +379,14 @@ try {
   const idle = event === 'Notification' && (payload?.notification_type === 'idle_prompt' || /waiting for your input/i.test(text(payload?.message)))
   if (event === 'UserPromptSubmit' || ((state === 'needs-you' || state === 'done') && !idle)) rmSync(join(home, 'paused', name), { force: true })
 
+  // W1688: with its turn ended by Claude, only the person or the agent itself takes it out of there: not a subagent that goes on, nor a notice.
+  const over = prev.state === 'needs-you' && FAILURES.includes(prev.why)
+  const aside = over && event !== 'UserPromptSubmit' && !isPermission(payload) && (event === 'Notification' || Boolean(payload?.agent_id))
+
   // W195: the idle reminder is no new question; a waiting state keeps everything and only says it has been a while.
-  if (idle && prev.state === 'working' && prev.waiting === 'shell') {
+  if (aside && !idle) {
+    // As it was.
+  } else if (idle && prev.state === 'working' && prev.waiting === 'shell') {
     // W600: the agent resumes by itself when its shell ends (W229); any other working state still waits (W601).
   } else if (idle && prev.state === 'idle') {
     // W1163: an agent at its prompt with nothing given is not waiting for an answer.

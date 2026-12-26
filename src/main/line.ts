@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { AgentState, AutomationRun, Line, LineDraft, LineResult, LineTask, UsageResult } from '../preload/api'
+import type { AgentState, ClaudeFailure, AutomationRun, Line, LineDraft, LineResult, LineTask, UsageResult } from '../preload/api'
 import { EFFORTS, MODELS } from './agent'
 import { t } from './lang'
 import { atrilHome } from './paths'
@@ -39,7 +39,7 @@ interface Deps {
   badBranch: (branch: string) => Promise<string | undefined>
   open: (task: LineTask) => Promise<{ id: string } | { error: string }>
   /** What that work's agent does; `silent` before its first sign, `shell` with only its own shell alive for long, null when the work is gone. */
-  stateOf: (workspaceId: string) => Promise<AgentState | 'silent' | 'shell' | null>
+  stateOf: (workspaceId: string) => Promise<LineState>
   usage: () => UsageResult
   /** Percent of the week, the automations' own. */
   limit: () => Promise<number>
@@ -47,6 +47,9 @@ interface Deps {
   changed: () => void
   now?: () => number
 }
+
+/** `null`: it is gone. */
+export type LineState = AgentState | ClaudeFailure | 'silent' | 'shell' | null
 
 export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell, changed, now = Date.now }: Deps) {
   let aside: string | undefined
@@ -56,6 +59,8 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
   let on = false
   let why: string | undefined
   let opened = 0
+  /** When the person last pressed: what failed before is no reason. */
+  let since = 0
   let missed = 0
 
   async function load(): Promise<LineTask[]> {
@@ -126,6 +131,15 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
     return undefined
   }
 
+  /** AU20: Claude is failing for all, not for one: the session or the limit once, any other error twice in a row. */
+  async function failing(): Promise<string | undefined> {
+    const last = (await read()).filter((x) => x.workspaceId && x.at! >= since).sort((a, b) => b.at! - a.at!).slice(0, 2)
+    const [one, two] = await Promise.all(last.map((x) => stateOf(x.workspaceId!)))
+    if (one === 'login') return t('Claude needs you to sign in again')
+    if (one === 'limit') return t("You have used up your plan's limit")
+    return one === 'failed' && two === 'failed' ? t('Claude has failed twice in a row') : undefined
+  }
+
   /** AU12: whether a work the line opened is still at it. */
   async function busy(x: LineTask): Promise<boolean> {
     const state = await stateOf(x.workspaceId!)
@@ -135,7 +149,7 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
   async function step(): Promise<void> {
     if (!on) return
     if ((await Promise.all((await read()).filter((x) => x.workspaceId).map(busy))).some(Boolean)) return
-    const stop = await spent()
+    const stop = (await failing()) ?? (await spent())
     // The person may have stopped it, or changed what waits, while it looked.
     await queue
     const first = (await read()).find((x) => !x.at)
@@ -187,7 +201,10 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
       }),
     remove: (id: unknown): Promise<LineResult> => change((all) => all.filter((x) => x.id !== id)),
     turn: (to: unknown): Line['on'] => {
-      if (to === true && !on) opened = missed = 0
+      if (to === true && !on) {
+        opened = missed = 0
+        since = now()
+      }
       on = to === true
       why = undefined
       changed()

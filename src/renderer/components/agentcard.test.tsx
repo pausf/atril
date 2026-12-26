@@ -359,9 +359,12 @@ describe('agent card', () => {
     expect((screen.getByRole('button', { name: 'Iniciar sesión' }) as HTMLButtonElement).disabled).toBe(false)
     cleanup()
     // One line in the sidebar; nothing where the conversation says it.
-    show({ compact: true })
-    expect((await screen.findByText(words.login)).className).toBe('ws-ask only')
-    cleanup()
+    for (const [why, short] of [['limit', 'Has llegado al límite de Claude'], ['login', 'Vuelve a iniciar sesión en Claude'], ['failed', 'Claude ha fallado']] as const) {
+      wait = { ...base, why, text: words[why] }
+      show({ compact: true })
+      expect((await screen.findByText(short)).className).toBe('ws-ask only')
+      cleanup()
+    }
     const { container } = show({ told: true })
     await act(async () => undefined)
     expect(container.textContent).toBe('')

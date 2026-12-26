@@ -1,5 +1,8 @@
 type T = (text: string, vars?: Record<string, string | number>) => string
 
+/** W1688: the stored line of a turn that Claude ended, which asks nothing. */
+export const claudeFailed = (text: string | undefined): boolean => text?.startsWith('Se ha parado') === true
+
 /**
  * S27: the hook (resources/summarise.mjs) writes its lines in Spanish. This turns Atril's own
  * prefix into the current language and keeps the rest — paths, commands, Claude's words — as

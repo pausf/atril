@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Notice, NoticeKind } from '../../preload/api'
-import { localiseActivity } from '../../preload/activity-i18n'
+import { claudeFailed, localiseActivity } from '../../preload/activity-i18n'
 import { ago } from '../flow/ActivityFeed'
 import { useT, type T } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -63,6 +63,7 @@ function line(t: T, n: Notice): string {
     case 'agent':
       return t('{branch} needs you', { branch: work })
     case 'ask':
+      if (claudeFailed(n.detail)) return t('{work} has stopped', { work })
       return t('{work} asks you', { work })
     case 'done':
       return t('{work} finished its turn', { work })
@@ -174,7 +175,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
           return (
             <li key={n.id}>
               <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : label[n.kind]}</span>
+                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : claudeFailed(n.detail) ? label.stopped : label[n.kind]}</span>
                 <span className="s" title={n.title}>
                   {line(t, n)}
                   {detail && <span className="detail">{detail}</span>}

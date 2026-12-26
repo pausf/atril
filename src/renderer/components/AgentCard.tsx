@@ -202,13 +202,14 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
     return () => onAsks?.(null)
   }, [asks, onAsks])
 
-  const ended = wait?.why === 'limit' || wait?.why === 'login' || wait?.why === 'failed'
+  // Short, for a row of the sidebar.
+  const ended = { limit: t("You have reached Claude's limit"), login: t('Sign in to Claude again'), failed: t('Claude has failed') }[wait?.why as string]
   if (!wait || !shown || (ended && told)) return null
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
   // Every question of the call answered: the agent takes it from here.
   if (compact) {
     if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask only">{t('Sent')}</span>
-    const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : ended ? localiseActivity(wait.text ?? '', t) : t('Finished its turn'))
+    const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : ended ?? t('Finished its turn'))
     return (
       <>
         {wait.since !== undefined && <Waited since={wait.since} />}

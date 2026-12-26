@@ -1,15 +1,15 @@
 import type { IpcMain } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult } from '../preload/api'
+import type { Automation, AutomationRun, Notice, ForgeId, MrLists, UsageResult } from '../preload/api'
 import { createAutomations, serveAutomations } from './automations'
 import { checkRepo, checkStuck } from './automations-checks'
 import { remoteNaming, reposNaming } from './forge/openmr'
 import { t } from './lang'
 import { readRepos } from './repos'
-import { createLine, serveLine } from './line'
+import { createLine, serveLine, type LineState } from './line'
 import type { Runner } from './run'
-import { agentState, stateDir } from './status'
+import { agentState, failedBy, stateDir } from './status'
 import { readUi } from './ui'
 import { branchProblem, listWorkspaces, listWorkspacesOrNone, openWorktree, readRecords } from './workspaces'
 
@@ -36,10 +36,11 @@ export async function forgeOf(path: string, run: Runner): Promise<ForgeId | null
 const SHELL_MS = 30 * 60_000
 
 /** What the line asks of a work it opened. */
-export async function lineState(id: string, run: Runner): Promise<AgentState | 'silent' | 'shell' | null> {
+export async function lineState(id: string, run: Runner): Promise<LineState> {
   const ws = (await listWorkspacesOrNone(run)).find((w) => w.id === id)
   if (!ws) return null
   const state = await agentState(ws, run)
+  if (state === 'needs-you') return (await failedBy(ws.session)) ?? state
   if (state !== 'working') return state
   const file = join(stateDir(), `${ws.session}.json`)
   const written = await stat(file).catch(() => null)
