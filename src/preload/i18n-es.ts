@@ -2461,6 +2461,7 @@ export const ES: Record<string, string> = {
   'The key could not be kept in the Keychain.': 'No se ha podido guardar la clave en el Llavero.',
   'The door for other AIs did not open.': 'No se ha podido abrir la entrada para otras IA.',
   'No other AI can come in until then; the rest of Atril goes on.': 'Hasta entonces no puede entrar ninguna otra IA; el resto de Atril sigue igual.',
+  'Everything stays as it was.': 'Todo sigue como estaba.',
   'Atril could not do it.': 'Atril no ha podido hacerlo.',
   'Copy for Claude Code': 'Copiar para Claude Code',
   'Copy for another AI': 'Copiar para otra IA',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DoorCopy, DoorState } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { ago } from '../flow/ActivityFeed'
@@ -12,7 +12,11 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
   const [copied, setCopied] = useState<DoorCopy | 'key' | null>(null)
   const [failed, setFailed] = useState<{ detail: string; again: () => void } | null>(null)
 
+  /** What was asked before the last press does not say how it stands after it. */
+  const presses = useRef(0)
+
   const ask = async (answer: Promise<DoorState>, again: () => void): Promise<boolean> => {
+    presses.current++
     setBusy(true)
     setFailed(null)
     setCopied(null)
@@ -36,16 +40,24 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
   const copy = async (what: DoorCopy): Promise<void> => {
     setFailed(null)
     try {
-      await window.atril.mcp.copy(what)
+      if (!(await window.atril.mcp.copy(what))) throw new Error('no key')
       setCopied(what)
     } catch (err) {
       setFailed({ detail: rejection(err), again: () => void copy(what) })
     }
   }
   useEffect(read, [])
+  const open = door?.on === true && !door.trouble
+  useEffect(() => {
+    if (!open) return
+    const timer = setInterval(() => {
+      const n = presses.current
+      void window.atril.mcp.get().then((now) => n === presses.current && setDoor(now), () => undefined)
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [open])
 
   const trouble = door?.trouble
-  const cant = t('No other AI can come in until then; the rest of Atril goes on.')
   return (
     <section className="scard oai" aria-labelledby="oai-h">
       <h3 id="oai-h">{t('Connect another AI')}</h3>
@@ -57,15 +69,15 @@ export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck'
       {trouble && (
         <Problem
           what={trouble.why === 'taken' ? t('Another program is using the port of Atril.') : trouble.why === 'keychain' ? t('The key could not be kept in the Keychain.') : t('The door for other AIs did not open.')}
-          cant={cant}
+          cant={t('No other AI can come in until then; the rest of Atril goes on.')}
           fix={t('Try again')}
           busy={busy}
           onFix={() => turn(true)}
           detail={trouble.detail}
         />
       )}
-      {failed && <Problem what={t('Atril could not do it.')} cant={cant} fix={t('Try again')} busy={busy} onFix={failed.again} detail={failed.detail} />}
-      {door?.on && !trouble && (
+      {failed && <Problem what={t('Atril could not do it.')} cant={t('Everything stays as it was.')} fix={t('Try again')} busy={busy} onFix={failed.again} detail={failed.detail} />}
+      {open && (
         <>
           <p className="oai-at">
             <span>{t('Address')}</span>

@@ -126,7 +126,7 @@ it('the key is kept, changed and never shown', async () => {
   expect(key()).toBe(first)
   expect(await d.copy('claude')).toBe(true)
   expect(await d.copy('other')).toBe(true)
-  expect(copied[0]).toBe(`claude mcp add --transport http atril ${url} --header "Authorization: ${first}"`)
+  expect(copied[0]).toBe(`claude mcp remove --scope user atril 2>/dev/null; claude mcp add --scope user --transport http atril ${url} --header "Authorization: ${first}"`)
   expect(JSON.parse(copied[1]!)).toEqual({ mcpServers: { atril: { type: 'http', url, headers: { Authorization: first } } } })
   const told = JSON.stringify([await d.renew(), await d.state()])
   expect(told).not.toContain(first.slice(7))
@@ -264,6 +264,32 @@ it('a taken port is told and does not stop Atril', async () => {
   expect(await shutKeychain.d.turn(true)).toMatchObject({ on: true, trouble: { why: 'keychain', detail: 'no keychain' } })
   await expect(knock(shutKeychain.port, {})).rejects.toThrow('ECONNREFUSED')
   expect(await shutKeychain.d.turn(false)).toEqual({ on: false, address: shutKeychain.url })
+  const broken = await door({}, { store: { saveSecret: () => Promise.reject(new Error('disk full')), readSecret: async () => null } })
+  expect(await broken.d.turn(true)).toMatchObject({ on: true, trouble: { why: 'keychain', detail: expect.stringContaining('disk full') } })
+  expect(await broken.d.copy('claude')).toBe(false)
+})
+
+it('a key that cannot be changed is still the one, and a changed one lets nobody finish', async () => {
+  let ok = true
+  const kept: Record<string, Record<string, string>> = {}
+  const { d, port } = await door({}, {
+    store: { saveSecret: async (s, f) => (ok ? ((kept[s] = f), { ok: true }) : { error: 'no keychain' }), readSecret: async (s) => kept[s] ?? null },
+    wait: () => new Promise(() => undefined)
+  })
+  await d.turn(true)
+  const authorization = `Bearer ${kept['mcp']!['key']}`
+  ok = false
+  await expect(d.renew()).rejects.toThrow('no keychain')
+  expect(await d.state()).not.toHaveProperty('trouble')
+  expect(await knock(port, { authorization })).not.toBe(401)
+  // Who was waiting with the one before does not get what comes next.
+  const waiting = knock(port, { authorization, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wait_for_notices', arguments: {} } })).catch(() => 'cut')
+  const before = (await d.state()).last!
+  await vi.waitFor(async () => expect((await d.state()).last).toBeGreaterThanOrEqual(before))
+  ok = true
+  await d.renew()
+  expect(await waiting).toBe('cut')
+  expect(await knock(port, { authorization })).toBe(401)
 })
 
 it('the window opens and shuts it', async () => {
@@ -280,7 +306,7 @@ it('the window opens and shuts it', async () => {
   await call('copy', 'claude')
   await call('renew')
   await call('copy', 'odd')
-  expect([copied[0]!.startsWith('claude mcp add'), copied[1]!.startsWith('{')]).toEqual([true, true])
+  expect([copied[0]!.startsWith('claude mcp remove'), copied[1]!.startsWith('{')]).toEqual([true, true])
   expect(copied[1]).not.toContain(copied[0]!.slice(-65, -1))
 })
 

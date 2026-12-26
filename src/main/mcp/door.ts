@@ -147,8 +147,10 @@ export function createDoor({ handlers, store, wait, copy, version, port = PORT }
     trouble = undefined
     const saved = await store.readSecret('mcp').catch(() => null)
     if (saved?.['key']) key = Buffer.from(saved['key'], 'hex')
-    else await renew()
-    if (trouble) return
+    else {
+      const detail = await make()
+      if (detail !== undefined) return void (trouble = { why: 'keychain', detail })
+    }
     const server = createServer((req, res) => void answer(req, res).catch(() => res.destroy()))
     trouble = await new Promise((done) => {
       server.once('error', (e: NodeJS.ErrnoException) => done({ why: e.code === 'EADDRINUSE' ? 'taken' : 'other', detail: e.message }))
@@ -156,11 +158,12 @@ export function createDoor({ handlers, store, wait, copy, version, port = PORT }
     })
     if (!trouble) http = server
   }
-  const renew = async (): Promise<void> => {
+  /** A new key, or why it could not be kept: then the one before is still the one. */
+  const make = async (): Promise<string | undefined> => {
     const fresh = randomBytes(32)
-    const r = await store.saveSecret('mcp', { key: fresh.toString('hex') })
-    if ('error' in r) trouble = { why: 'keychain', detail: r.error }
-    else key = fresh
+    const r = await store.saveSecret('mcp', { key: fresh.toString('hex') }).catch((e: unknown) => ({ error: String(e) }))
+    if ('error' in r) return r.error
+    key = fresh
   }
   const isOn = async (): Promise<boolean> => readFile(file(), 'utf8').then((s) => (JSON.parse(s) as { on?: unknown }).on === true).catch(() => false)
   const state = async (): Promise<DoorState> => ({ on: await isOn(), address: `http://127.0.0.1:${port}/mcp`, ...(trouble && { trouble }), ...(last && { last }) })
@@ -185,12 +188,18 @@ export function createDoor({ handlers, store, wait, copy, version, port = PORT }
         await shut()
       }),
     /** MC3: the one before stops working at once. */
-    renew: (): Promise<DoorState> => change(renew),
+    renew: (): Promise<DoorState> =>
+      change(async () => {
+        const why = await make()
+        if (why !== undefined) throw new Error(why)
+        http?.closeAllConnections()
+      }),
     copy: async (what: DoorCopy): Promise<boolean> => {
       if (!key) return false
       const url = `http://127.0.0.1:${port}/mcp`
       const Authorization = `Bearer ${key.toString('hex')}`
-      copy(what === 'claude' ? `claude mcp add --transport http atril ${url} --header "Authorization: ${Authorization}"` : JSON.stringify({ mcpServers: { atril: { type: 'http', url, headers: { Authorization } } } }, null, 2))
+      // For every folder and not only this one, and in the place of the one before: `add` refuses a name it has.
+      copy(what === 'claude' ? `claude mcp remove --scope user atril 2>/dev/null; claude mcp add --scope user --transport http atril ${url} --header "Authorization: ${Authorization}"` : JSON.stringify({ mcpServers: { atril: { type: 'http', url, headers: { Authorization } } } }, null, 2))
       return true
     }
   }
