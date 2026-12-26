@@ -227,3 +227,10 @@ it('what cannot be read or saved is said', async () => {
   await cut.user.click(cut.dialog.getByRole('button', { name: 'Cancelar' }))
   expect(cut.onClose).toHaveBeenCalledTimes(1)
 })
+
+it('taking the picture off is a change of its own', async () => {
+  const { user, b, dialog, save } = await open({ ...ada, face: { character: 'ghost', colour: 'red', image: 'data:image/webp;base64,AAAA' } })
+  await user.click(dialog.getByRole('button', { name: 'Quitar la imagen' }))
+  await user.click(save)
+  expect(b.setFace).toHaveBeenCalledWith('ada', { character: 'ghost', colour: 'red' })
+})
