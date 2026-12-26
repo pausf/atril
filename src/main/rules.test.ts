@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import ts from 'typescript'
 import { ES } from '../preload/i18n-es'
 
 // Every correction is a check: these scans hold the rules that belong to no single module (W1300–W1311).
@@ -224,35 +225,61 @@ describe('rules', () => {
     )
     expect(waits).toEqual([])
   })
+  /** W1655: every name of a file: its identifiers, and its quoted text that has the shape of one (in a class, each of them). */
+  function namesOf(file: string, code: string): string[] {
+    if (file.endsWith('.css')) return code.replace(/\/\*[\s\S]*?\*\//g, '').match(/[\p{L}_][\p{L}\d_-]*/gu) ?? []
+    const names: string[] = []
+    const walk = (node: ts.Node, inClass: boolean): void => {
+      if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) names.push(node.text)
+      else if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
+        if (inClass) names.push(...node.text.split(' '))
+        else if (/^[\p{L}\d._:/-]+$/u.test(node.text)) names.push(node.text)
+      }
+      const isClass = inClass || (ts.isJsxAttribute(node) && node.name.getText() === 'className')
+      ts.forEachChild(node, (child) => walk(child, isClass))
+    }
+    walk(ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : file.endsWith('.mjs') ? ts.ScriptKind.JS : ts.ScriptKind.TS), false)
+    return names
+  }
+  const bare = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const long = (s: string): string[] => bare(s).toLowerCase().match(/[a-z]{4,}/g) ?? []
+  /** The words that only the Spanish texts have. A place in a text, `{like_this}`, is a name and not a word. */
+  function spanishWords(): Set<string> {
+    const said = (s: string): string[] => long(s.replace(/\{\w+\}/g, ' '))
+    const english = new Set(Object.keys(ES).flatMap(said))
+    // English too, though no text of ours has them.
+    for (const w of ['color', 'media', 'normal', 'decide', 'actual', 'intro', 'ideas', 'lean']) english.add(w)
+    return new Set(Object.values(ES).flatMap(said).filter((w) => !english.has(w)))
+  }
+  const isSpanish = (name: string, words: Set<string>): boolean => (bare(name).match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []).some((w) => words.has(w.toLowerCase()))
+
   it('names are in english', () => {
-    const bare = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    const words = (s: string): string[] => bare(s).match(/[a-z]{4,}/g) ?? []
-    const english = new Set(Object.keys(ES).flatMap(words))
-    // Words that are English too, though no text of ours has them.
-    const both = new Set(['color', 'media', 'normal', 'decide', 'actual', 'intro', 'ideas', 'lean'])
-    const spanish = new Set(Object.values(ES).flatMap(words).filter((w) => !english.has(w) && !both.has(w)))
-    const pieces = (name: string): string[] => name.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []
+    const words = spanishWords()
     const reads = [
       // The names of before, which are still read (W1653, W1654); `renamed.ts` is only that.
-      "src/main/notices.ts: 'avisos.json'",
-      "src/main/ui.ts: 'grafito'",
-      // Two words of a sentence for Claude, in a text with others inside it.
-      'src/renderer/flow/assumed.ts: Sobre',
-      'src/renderer/flow/assumed.ts: Actualiza'
+      'src/main/notices.ts: avisos.json',
+      'src/main/ui.ts: grafito',
+      // For a person: what the photo types in the palette, and how the copy of a skill is called (K50).
+      'src/renderer/App.tsx: listado',
+      'src/main/skills/trash.ts: -copia'
     ]
-    const found = tracked
-      .filter((f) => /^(src|resources|scripts)\//.test(f) && !['src/preload/i18n-es.ts', 'src/main/renamed.ts'].includes(f))
-      .flatMap((f) => {
-        const names = [f]
-        if (/\.(tsx?|mjs|css)$/.test(f) && !f.includes('.test.')) {
-          const code = read(f).replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*/g, '')
-          const patterns = /(?<=[(,:=[ ])\/(?![/* >])(?:[^/\\\n]|\\.)+\/[a-z]*(?=[,);\s.\]])/g
-          const strings = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g
-          for (const s of code.match(strings) ?? []) if (/^.[\w.:-]+.$/.test(s)) names.push(s)
-          names.push(...(code.replace(strings, ' ').replace(patterns, ' ').replace(/>[^<>{}=;()]+</g, '><').match(/[A-Za-z_$][\w$-]*/g) ?? []))
-        }
-        return names.filter((n) => pieces(n).some((w) => spanish.has(w.toLowerCase()))).map((n) => `${f}: ${n}`)
-      })
+    const code = tracked.filter((f) => /^(src|resources|scripts)\//.test(f))
+    const found = code.flatMap((f) => {
+      const inside = /\.(tsx?|m[jt]s|css)$/.test(f) && !f.includes('.test.') && !['src/preload/i18n-es.ts', 'src/main/renamed.ts'].includes(f)
+      return [f, ...(inside ? namesOf(f, read(f)) : [])].filter((n) => isSpanish(n, words)).map((n) => `${f}: ${n}`)
+    })
     expect(found.filter((x) => !reads.includes(x))).toEqual([])
+    expect(Object.keys(ES).filter((k) => (k.match(/\{\w+\}/g) ?? []).some((p) => isSpanish(p, words)))).toEqual([])
+  })
+
+  it('a planted spanish name is seen', () => {
+    const words = spanishWords()
+    const seen = (code: string, file = 'a.tsx'): string[] => namesOf(file, code).filter((n) => isSpanish(n, words))
+    expect(seen("const g = 'src/**'\nconst avisos = 1 /** doc */\nconst s = `a ${`b ${1}`}`\nfunction createAvisos() {}")).toEqual(['avisos', 'createAvisos'])
+    expect(seen("const diagn\u00f3stico = 1; send('diagn\u00f3stico'); send('atril:avisos:list')")).toEqual(['diagn\u00f3stico', 'diagn\u00f3stico', 'atril:avisos:list'])
+    expect(seen("const a = <div className={`mr-row aviso ${x}`} />; const b = <i className={y ? 'uno ajustes' : ''} />; const c = `${x ? 'avisos' : ''}`")).toEqual(['aviso', 'ajustes', 'avisos'])
+    expect(seen(".avisos-list > li { color: red } /* aviso */", 'a.css')).toEqual(['avisos-list'])
+    // Sentences, comments and patterns are not names.
+    expect(seen("// aviso\nconst a = 'Te pregunta: uno'\nconst b = /^aviso/\nconst c = <p>avisos</p>\nconst d = `El aviso ${a}`")).toEqual([])
   })
 })

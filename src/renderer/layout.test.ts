@@ -94,7 +94,7 @@ describe('the work screen layout (responsive-work-layout)', () => {
   })
 
   it('below 1240 px the right panel leaves the grid and opens over the centre', () => {
-    // W521, and W77's folded clause. The aside is a child of .uno (display: contents), so the selectors are descendants.
+    // W521, and W77's folded clause. The aside is a child of .one-work (display: contents), so the selectors are descendants.
     expect(decl('.body', NARROW)).toMatchObject({ 'grid-template-columns': '288px 1fr', position: 'relative' })
     expect(decl('.body.no-side', NARROW)['grid-template-columns']).toBe('1fr')
     expect(decl('.body .col.right', NARROW).display).toBe('none')

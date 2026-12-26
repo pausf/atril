@@ -51,13 +51,13 @@ describe('the new look', () => {
       await user.click(within(rail()).getByRole('button', { name }))
       expect(work().hidden, name).toBe(false)
       expect(work().classList.contains('beside')).toBe(true)
-      expect(document.querySelector<HTMLElement>('.uno')!.hidden).toBe(true)
+      expect(document.querySelector<HTMLElement>('.one-work')!.hidden).toBe(true)
       expect(document.querySelector('.tasks-screen')).not.toBeNull()
     }
     // Choosing a work there opens it.
     await user.click(screen.getByRole('button', { name: /^PF-2/ }))
     expect(document.querySelector('.tasks-screen')).toBeNull()
-    expect(document.querySelector<HTMLElement>('.uno')!.hidden).toBe(false)
+    expect(document.querySelector<HTMLElement>('.one-work')!.hidden).toBe(false)
     expect(screen.getByRole('heading', { level: 1, name: 'PF-2' })).toBeTruthy()
   })
 

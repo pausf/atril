@@ -74,7 +74,7 @@ export function Crashes() {
       {last && 'url' in last && (
         <p className="hint2">
           <button type="button" className="linklike" onClick={() => void window.atril.crash.openLast()}>
-            {t('Last failure sent: {hace}', { hace: ago(t, last.at / 1000, Date.now()) })}
+            {t('Last failure sent: {ago}', { ago: ago(t, last.at / 1000, Date.now()) })}
           </button>
         </p>
       )}

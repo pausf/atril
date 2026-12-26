@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createNotices } from './notices'
@@ -61,6 +61,10 @@ it('the notices of before are still there', async () => {
   home = tmp()
   process.env['ATRIL_HOME'] = home
   writeFileSync(at('avisos.json'), old)
+  // One that cannot be opened counts as none.
+  mkdirSync(at('notices.json'))
+  expect((await createNotices().list()).map((n) => n.title)).toEqual(['feat/a'])
+  rmdirSync(at('notices.json'))
   const now = createNotices()
   expect((await now.list()).map((n) => n.title)).toEqual(['feat/a'])
   await now.onAgent({ ...work, id: 'w2', branch: 'feat/b' }, 'stopped')

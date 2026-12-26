@@ -36,7 +36,7 @@ Out: tests' titles, the Spanish catalog, the examples inside tests, and the sent
 ## Prior decisions
 
 - A name kept on disk is read in its old and its new form, and written in the new one.
-- `avisos.json` is read only while `notices.json` does not exist, and is never deleted: an older Atril still finds its own.
+- `avisos.json` is read only while `notices.json` does not exist or cannot be opened, and is never deleted: an older Atril still finds its own.
 - The guard takes its words from the catalog, which grows with the app; a list by hand would be as short as the day it was written.
 
 ## Task breakdown
@@ -97,3 +97,14 @@ The reading of old names stays: people update late.
 
 - [ ] names kept on disk, read in both forms · Closes: V4, W1653, W1654
 - [ ] every name in English, and a guard · waits on box 1 · Closes: W1655
+
+## Review findings
+
+A cold reviewer re-ran the four proofs (pass) and returned 7 should-fix and 3 nits; all fixed but one.
+
+- The guard did not see 869 lines, accented names nor what is inside a template: rebuilt on TypeScript's parser, with a test of planted names.
+- The allowlist and nine criteria of four other specs kept the old names: brought to the new ones.
+- `{hace}`, `{rama}` and the class `uno`: now `{ago}`, `{branch}` and `one-work`; a place in a text is checked as a name.
+- The photo's palette search had changed from `listado`: put back, it is a search over Spanish titles.
+- A `notices.json` that cannot be opened had no case: added.
+- Not done: the content of `.py`, `.sh` and `.json` files is not read by the guard, only their names. There are few, and none has a Spanish name.

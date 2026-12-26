@@ -198,7 +198,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     const { from, to, code } = lines!
     const r = await window.atril.mr.fixLines(m.url, { file: pick!.file.path, from, to, code, words: line.text }).catch(failure)
     if ('error' in r) return patch(LINE, { sending: false, error: r.error, alone: 'none' in r })
-    said(t('Sent to {rama}', { rama: r.sent }))
+    said(t('Sent to {branch}', { branch: r.sent }))
   }
   const box = (id: string): BoxActions => ({
     onType: (text) => patch(id, { text }),

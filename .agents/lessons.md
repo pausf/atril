@@ -2542,3 +2542,24 @@ Accepted: at most a suggestion is missing, and loading the page before brings it
 
 The last turn is cut from what is loaded, and its start may not be.
 Check: none — accepted
+
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · always · sticks
+
+A guard that reads code with regular expressions lost the pairing at a nested backtick or a `/*` inside a string, and was blind to 869 lines while green. Read code with the language's own parser, and prove the guard with planted cases.
+
+Check: src/main/rules.test.ts «a planted spanish name is seen»
+
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · always · sticks
+
+Moving a file left its lines of the mutation allowlist under the old name, and the criteria that name it as they were. A rename is searched in every tracked file, not only in the code.
+
+Check: none — the next `pnpm mutate` of the file turns red by itself
+
+## 2026-12-26 · english-names · 6→7
+Class: should-fix · sometimes · sticks
+
+The exceptions of the guard came from the English texts, so a Spanish placeholder inside one of them (`{rama}`) excused itself. A place in a text is a name and is checked as one.
+
+Check: src/main/rules.test.ts «names are in english»

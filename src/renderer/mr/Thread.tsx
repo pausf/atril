@@ -172,7 +172,7 @@ export function Thread({ th, author, file, forge, note, onLine, state, on }: { t
                 {th.resolved ? t('Reopen@@again') : t('Resolve')}
               </button>
             )}
-            {state.sentTo && <span role="status">{t('Sent to {rama}', { rama: state.sentTo })}</span>}
+            {state.sentTo && <span role="status">{t('Sent to {branch}', { branch: state.sentTo })}</span>}
           </div>
         </>
       )}

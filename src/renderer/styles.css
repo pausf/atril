@@ -5674,10 +5674,10 @@ button.mr-reaction:hover {
 }
 
 /* «Todos» (W81): the cards take the terminal's and the flow panel's place; those stay mounted, hidden. */
-.uno {
+.one-work {
   display: contents;
 }
-.uno[hidden] {
+.one-work[hidden] {
   display: none;
 }
 .body.all .overview {

@@ -294,7 +294,7 @@ function Shell() {
           ]
         })
       // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=palette opens it with a query typed for a photo.
-      if (v === 'palette') setPalette('list')
+      if (v === 'palette') setPalette('listado')
       // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=focus turns focus mode on over the first workspace for a photo.
       if (v === 'focus') setFocusMode(true)
       // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=overview opens «Todos» for a photo.
@@ -676,7 +676,7 @@ function Shell() {
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
               {/* Hidden, not unmounted, in «Todos»: the terminal must survive. */}
-              <div className="uno" hidden={all || beside}>
+              <div className="one-work" hidden={all || beside}>
                 {setup ? (
                   <Setup
                     report={report}

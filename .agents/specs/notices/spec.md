@@ -60,7 +60,7 @@ MR's title as `{detail}`, shown as text; the screen is keyboard-operable.
 
 ### While you were away (while-away, 25 dic 2026)
 
-**In:** `src/renderer/notices/Back.tsx` (new) with its test, `Avisos.tsx` (its labels exported), `App.tsx` (one mount),
+**In:** `src/renderer/notices/Back.tsx` (new) with its test, `Notices.tsx` (its labels exported), `App.tsx` (one mount),
 `styles.css`, `i18n-es.ts`, the user map.
 
 **Out:** any new event or file on disk; anything in main; a summary written by Claude; telling an absence with the window in
@@ -80,7 +80,7 @@ front (someone who leaves with Atril in front and the Mac unlocked); changes to 
 - **Colours:** only tokens from `:root` and `[data-theme='dark']`; the card uses grey + the accent (`--run`), as in the sketch.
 - **Errors:** a sentence saying what happened and what you cannot do, a button that fixes it and the technical detail folded in «Ver detalle» (`Problem` component).
 - **Titles:** a job's Mac notice carries its name in the title — `jiraKey`, or the branch if it has none — and the repo in the subtitle; MR ones carry the kind's phrase in the title and the MR title in the body.
-- Atomic (`.tmp` + `rename`) and serialised writes, like `avisos.json` and `ui.json`.
+- Atomic (`.tmp` + `rename`) and serialised writes, like `notices.json` and `ui.json`.
 - Tests with a temporary `ATRIL_HOME` and their own tmux socket; no `~/.claude.json`, no default tmux sessions, no real repos.
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
