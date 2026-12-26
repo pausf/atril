@@ -271,3 +271,9 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/preload/suggestion.ts | ArrayDeclaration | ["Stryker was here"] — a row that opens nothing: only the second and third of it are read; an equivalent mutant
 - src/renderer/mr/Suggested.tsx | ArrayDeclaration | ["Stryker was here"] — a file that is not in the diff: a word has no line number, so nobody finds it; an equivalent mutant
 - src/renderer/mr/Suggested.tsx | ConditionalExpression | false — a line that is gone has no number in the new code, so it is kept under none and nobody finds it; an equivalent mutant
+- src/main/forge/branches.ts | ArrayDeclaration | ["Stryker was here"] — an address with no host: only the second and third of it are read; an equivalent mutant
+- src/main/forge/branches.ts | ObjectLiteral | {} — the answer of a fetch that is not made: whoever asked for it reads only whether it went well, and that is not read here; an equivalent mutant
+- src/main/forge/branches.ts | StringLiteral | "Stryker was here!" — the words of that same answer, which nobody reads; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of what never changes, any constant array is the same, and a list with no projects yet, whose one odd entry is no work; an equivalent mutant
+- src/renderer/mr/Branches.tsx | BooleanLiteral | true — reading, before the tab is opened: opening it says so anyway, and nobody sees it until then; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ConditionalExpression | true — the state of a branch that cannot be compared, which has none to read; an equivalent mutant
