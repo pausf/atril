@@ -91,7 +91,7 @@ async function checksOf(github: boolean, ref: string, call: Call): Promise<{ che
   if (github) {
     const sha = (await call<{ head?: { sha: string } }>(ref)).head?.sha
     if (!sha) return { checks: [] }
-    const { total_count, check_runs } = await call<{ total_count: number; check_runs: GhRun[] }>(`${ref.replace(/\/pulls\/\d+$/, '')}/commits/${sha}/check-runs?per_page=${FULL}`)
+    const { total_count, check_runs } = await call<{ total_count: number; check_runs: GhRun[] }>(`${ref.slice(0, ref.lastIndexOf('/pulls/'))}/commits/${sha}/check-runs?per_page=${FULL}`)
     checks = check_runs.map((r) => ({ name: r.name, ...(r.app && { group: r.app.name }), state: ghState(r), ...took(r.started_at, r.completed_at), url: r.html_url }))
     more = total_count > check_runs.length
   } else {
@@ -113,7 +113,7 @@ export function createChecks({ store, fetchImpl = fetch, target }: Pick<ActDeps,
     async (url: string) => {
       const e = target(url)
       if (!e) return { error: t('This MR is no longer in the list: refresh'), fix: 'retry' as const }
-      const secret = await store.readSecret(e.forge).catch(() => null)
+      const secret = await store.readSecret(e.forge).catch(() => undefined)
       if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' as const }
       try {
         return await of(e.forge === 'github', e.ref, callsTo(e.forge, secret, fetchImpl, ''))
