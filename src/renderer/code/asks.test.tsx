@@ -38,7 +38,7 @@ const box = (name: string): HTMLElement => screen.getByRole('group', { name })
 const words = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Qué pedirle a Claude' })
 const open = (): boolean => screen.queryByRole('textbox', { name: 'Qué pedirle a Claude' }) !== null
 const marked = (): (string | null)[] => [...document.querySelectorAll('.code-l.on > span:last-child')].map((x) => x.textContent)
-const above = (el: HTMLElement): string | null => el.previousElementSibling!.textContent
+const above = (el: HTMLElement): string | null => el.previousElementSibling!.closest('.code-l')!.textContent
 const shift = async (user: ReturnType<typeof userEvent.setup>, n: number): Promise<void> => {
   await user.keyboard('{Shift>}')
   await user.click(plus(n))
@@ -60,11 +60,13 @@ it('a line takes a request', async () => {
   const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
   const { user, code, codeFiles } = await boot()
   await screen.findByText('viejo')
-  await user.click(plus(13))
-  expect([document.activeElement === words(), marked(), above(box('a.ts, línea 13'))]).toEqual([true, ['usa ```` y `x`'], expect.stringContaining('usa')])
+  await shift(user, 13)
+  expect([document.activeElement === words(), marked(), above(box('a.ts, línea 13')), words().placeholder]).toEqual([true, ['usa ```` y `x`'], expect.stringContaining('usa'), 'Pídele a Claude qué cambiar aquí'])
   // Nothing written: Escape closes it without a word, back on its line.
+  await user.type(words(), '  ')
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   await user.keyboard('{Escape}')
-  expect([open(), document.activeElement === plus(13), ask.mock.calls.length, marked()]).toEqual([false, true, 0, []])
+  expect([open(), document.activeElement === plus(13), ask.mock.calls.length, marked(), focus.mock.lastCall]).toEqual([false, true, 0, [], [{ preventScroll: true }]])
 
   // With ⇧ both ways, from the one pressed first; the removed one and the folded ones between do not matter.
   await user.click(plus(13))
@@ -148,6 +150,7 @@ it('the code written again leaves the person writing', async () => {
   await user.click(plus(15))
   await user.type(words(), 'una cosa')
   words().setSelectionRange(3, 3)
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
   codeFiles['src/a.ts'] = { path: 'src/a.ts', lines: [{ kind: 'added', new: 1, text: 'de antes' }, ...A.map((l) => (l.new === undefined ? l : { ...l, new: l.new + 1 }))] }
   code[id] = [{ ...file('src/a.ts'), at: 90 }, file('b.ts')]
   await later()
@@ -155,6 +158,7 @@ it('the code written again leaves the person writing', async () => {
   await user.keyboard(' y')
   // It follows its code to where it is now.
   expect([words().value, box('a.ts, línea 16').contains(document.activeElement), marked()]).toEqual(['una y cosa', true, ['igual 15']])
+  expect(focus.mock.lastCall).toEqual([{ preventScroll: true }])
   await user.click(btn('Añadir otra'))
   // With several alike, the nearest; changed or gone, it stays at its number.
   const rows = (...texts: string[]): void => {
@@ -169,6 +173,18 @@ it('the code written again leaves the person writing', async () => {
   await later()
   await waitFor(() => expect(screen.queryByText('igual 15')).toBeNull())
   expect(box('línea 17')).toBeTruthy()
+  // Nobody was in the code: it takes no focus.
+  act(() => (document.activeElement as HTMLElement).blur())
+  rows('nueva', ...twelve, 'igual 15')
+  await later()
+  expect(await screen.findByText('nueva')).toBeTruthy()
+  rows('otra', 'nueva', ...twelve, 'igual 15')
+  await later()
+  expect(await screen.findByText('otra')).toBeTruthy()
+  expect(document.activeElement === document.body).toBe(true)
+  rows(...twelve, ...twelve)
+  await later()
+  await waitFor(() => expect(screen.queryByText('otra')).toBeNull())
   // One on several lines, and what is first of them with it.
   await user.click(plus(3))
   await shift(user, 2)
@@ -178,6 +194,11 @@ it('the code written again leaves the person writing', async () => {
   expect(await screen.findByRole('group', { name: 'a.ts, líneas 3-4' })).toBeTruthy()
   await shift(user, 5)
   expect(marked()).toEqual(['x2', 'x3'])
+  act(() => words().blur())
+  rows('otra', 'nueva', ...twelve, ...twelve)
+  await later()
+  expect(await screen.findByRole('group', { name: 'a.ts, líneas 5-6' })).toBeTruthy()
+  expect(document.activeElement === document.body).toBe(true)
 })
 
 it('escape in the box is not the drawer’s', async () => {
@@ -185,8 +206,13 @@ it('escape in the box is not the drawer’s', async () => {
   act(() => api.menu({ kind: 'code' }))
   await screen.findByText('viejo')
   await user.click(plus(13))
+  const out = vi.fn()
+  window.addEventListener('keydown', out)
+  await user.keyboard('a{Backspace}')
+  expect(out).toHaveBeenCalledTimes(2)
   await user.keyboard('{Escape}')
-  expect([open(), document.querySelector('.body.panel-open') !== null]).toEqual([false, true])
+  window.removeEventListener('keydown', out)
+  expect([open(), document.querySelector('.body.panel-open') !== null, out.mock.calls.length]).toEqual([false, true, 2])
 })
 
 const FENCE = '`````'
@@ -196,8 +222,13 @@ it('a request goes to the agent with its lines', async () => {
   await user.click(plus(13))
   const acts = (): [string | null, boolean][] => within(box('a.ts, línea 13')).getAllByRole<HTMLButtonElement>('button').map((b) => [b.textContent, b.disabled])
   expect(acts()).toEqual([['Explícame esto', false], ['Hazlo más simple', false], ['Quítalo', false], ['Cancelar', false], ['Añadir otra', true], ['Pedírselo a Claude', true]])
-  await user.keyboard('{Meta>}{Enter}{/Meta}')
+  await user.keyboard('  {Meta>}{Enter}{/Meta}')
   expect(compose).not.toHaveBeenCalled()
+  expect(acts().at(-1)).toEqual(['Pedírselo a Claude', true])
+  // Enter alone is a new line, and ⌘ with another key nothing.
+  await user.keyboard('a{Enter}b{Meta>}j{/Meta}')
+  expect([compose.mock.calls.length, words().value]).toEqual([0, expect.stringMatching(/^ {2}a\nb/)])
+  await user.clear(words())
 
   // Ready made: on its way it shows in the conversation, and nothing can be pressed again.
   let answer!: (r: QuickAnswer) => void
@@ -209,7 +240,7 @@ it('a request goes to the agent with its lines', async () => {
   // Its code as code, there and once it is in the conversation.
   expect([...document.querySelectorAll('.ch-me')].map((m) => [m.firstChild!.textContent, m.querySelector('pre')!.textContent])).toEqual([['src/a.ts:13', 'usa ```` y `x`']])
   expect([acts(), words().readOnly]).toEqual([[['Cancelar', true], ['Añadir otra', true], ['Pedírselo a Claude', true]], true])
-  expect(document.activeElement === words()).toBe(true)
+  expect([document.activeElement === words(), screen.queryByText('Enviado a Claude')]).toEqual([true, null])
   // Nor can it be moved nor thrown away: a refusal would have nowhere to say it.
   const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
   await user.click(plus(14))
@@ -227,6 +258,13 @@ it('a request goes to the agent with its lines', async () => {
   render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
   await screen.findByText(/sin cerrar/)
   expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
+  cleanup()
+  // From its first line to its last; a fence is one at the start of its line, and closes with nothing after it.
+  const texts = { m1: '```\nsolo\n```', m2: 'fuera ```no\nx\n```', m3: '```\na\n```b\nc\n```' }
+  mockApi({ chat: { w1: { messages: Object.entries(texts).map(([k, text]) => ({ id: k, at: '', kind: 'person', text })), more: false, cursor: '' } } })
+  render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
+  await screen.findByText('solo')
+  expect([...document.querySelectorAll('.ch-me')].map((m) => [...m.childNodes].map((n) => [n.nodeName, n.textContent]).filter(([, x]) => x))).toEqual([[['PRE', 'solo']], [['#text', texts.m2]], [['PRE', 'a\n```b\nc']]])
 })
 
 it('a request that does not go stays', async () => {
@@ -244,8 +282,13 @@ it('a request that does not go stays', async () => {
   expect(why()).toContain('Ese agente ya no está')
   expect(why()).toContain('Lo que has escrito sigue aquí.')
   expect(btn('Volver a abrir', box('a.ts, líneas 12-13'))).toBeTruthy()
+  await user.click(btn('Volver a abrir', box('a.ts, líneas 12-13')))
+  expect([why(), words().value]).toEqual([expect.not.stringContaining('Ese agente ya no está'), ' Ponle nombre '])
   await user.click(btn('Pedírselo a Claude'))
   expect(why()).toContain('Atril no ha podido hacerlo. Prueba otra vez.')
+  compose.mockRejectedValueOnce(new Error('ipc'))
+  await user.click(btn('Volver a intentar', box('a.ts, líneas 12-13')))
+  expect([compose.mock.calls.length, why()]).toEqual([3, expect.stringContaining('Atril no ha podido hacerlo.')])
   await user.type(words(), '!')
   expect(why()).not.toContain('Atril no ha podido')
   await user.click(btn('Pedírselo a Claude'))
@@ -279,6 +322,11 @@ it('several requests go together', async () => {
   expect(document.activeElement === plus(13)).toBe(true)
   expect([open(), above(box('línea 13')), box('línea 13').textContent, bar().querySelector('summary')!.textContent]).toEqual([false, expect.stringContaining('usa'), 'línea 13unoCambiarQuitar', '1 petición sin enviar'])
   expect(btn('Pedírselo a Claude', bar())).toBeTruthy()
+  expect([...document.querySelectorAll('.code-files button')].map((b) => b.querySelector('b')?.textContent)).toEqual(['1', undefined])
+  // With no box open it comes back to one.
+  await user.click(btn('Cambiar'))
+  expect([words().value, document.activeElement === words()]).toEqual(['uno', true])
+  await user.click(btn('Añadir otra'))
   await user.click(btn(/^b\.ts/))
   await screen.findByText('uno', { selector: '.code-l span' })
   await keep(1, 'dos')
@@ -290,6 +338,7 @@ it('several requests go together', async () => {
   await user.type(words(), 'x')
   expect(btn('Cambiar').disabled).toBe(true)
   await user.clear(words())
+  await user.type(words(), '  ')
   await user.click(btn('Cambiar'))
   expect([words().value, bar().querySelector('summary')!.textContent, document.activeElement === words()]).toEqual(['dos', '1 petición sin enviar', true])
   await user.click(btn('Añadir otra'))
@@ -299,9 +348,14 @@ it('several requests go together', async () => {
   await screen.findByText('viejo')
   await user.click(btn('9 líneas sin cambios'))
   await keep(2, 'tres')
-  await user.click(btn(/^b\.ts/))
-  await user.click(btn(/^a\.ts/))
-  expect(await screen.findByRole('group', { name: 'línea 2' })).toBeTruthy()
+  const again = async (): Promise<void> => {
+    await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+    await user.click(tab())
+    await user.click(btn(/^a\.ts/))
+    await screen.findByText('viejo')
+  }
+  await again()
+  expect([box('línea 2').tagName, screen.getByText('igual 1').tagName, screen.queryByText('9 líneas sin cambios')]).toEqual(['DIV', 'SPAN', null])
   codeFiles['b.ts'] = { path: 'b.ts', lines: [] }
   code[id] = [file('src/a.ts'), { ...file('b.ts'), at: 90 }]
   await later()
@@ -351,6 +405,70 @@ it('several requests go together', async () => {
   // Of each work its own.
   await user.click(btn(/^PF-2/))
   expect(screen.queryByRole('group', { name: 'Peticiones sin enviar' })).toBeNull()
+})
+
+it('what is asked keeps to its place', async () => {
+  const { user, code, codeFiles, compose } = await boot()
+  await screen.findByText('viejo')
+  // The box in a fold shows too.
+  await user.click(btn('9 líneas sin cambios'))
+  await user.click(plus(2))
+  await user.type(words(), 'aquí')
+  await user.click(screen.getByRole('tab', { name: 'Libretto' }))
+  await user.click(tab())
+  await screen.findByText('viejo')
+  expect([above(box('a.ts, línea 2')), screen.queryByText('9 líneas sin cambios')]).toEqual([expect.stringContaining('igual 2'), null])
+  await user.click(btn('Añadir otra'))
+
+  // One of another file does not follow this one's code, nor does the focus go to its number here.
+  await user.click(btn(/^b\.ts/))
+  await screen.findByText('uno')
+  await user.click(plus(1))
+  await user.type(words(), 'otro')
+  await user.click(btn('Añadir otra'))
+  await user.click(btn(/^a\.ts/))
+  await screen.findByText('viejo')
+  codeFiles['src/a.ts'] = { path: 'src/a.ts', lines: ['cero', 'igual 2', 'uno'].map((text, i) => ({ kind: 'added', new: i + 1, text })) }
+  code[id] = [{ ...file('src/a.ts'), at: 90 }, file('b.ts')]
+  await later()
+  await screen.findByText('cero')
+  const bar = box('Peticiones sin enviar')
+  expect([...bar.querySelectorAll('code')].map((c) => c.textContent)).toEqual(['src/a.ts:2', 'b.ts:1'])
+  await user.click(btn('Quitar', within(bar).getAllByRole('listitem')[1]!))
+  expect(document.activeElement === bar.querySelector('summary')).toBe(true)
+
+  // Why the box's own did not go is said there, and not in the bar.
+  await user.click(plus(3))
+  await user.type(words(), 'esta')
+  compose.mockResolvedValueOnce({ error: 'Ahora no.' })
+  await user.click(btn('Pedírselo a Claude', box('a.ts, línea 3')))
+  expect([box('a.ts, línea 3').textContent, bar.textContent]).toEqual([expect.stringContaining('Ahora no.'), expect.not.stringContaining('Ahora no.')])
+
+  // The bar's go, and the box stays with its words; whoever is elsewhere by then stays there.
+  let answer!: (r: QuickAnswer) => void
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(btn('Pedírselo a Claude', bar))
+  const message = screen.getByRole('textbox', { name: 'Escribe al agente' })
+  await user.click(message)
+  await act(async () => answer({ ok: true }))
+  expect([words().value, screen.queryByRole('group', { name: 'Peticiones sin enviar' }), document.activeElement === message]).toEqual(['esta', null, true])
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(btn('Pedírselo a Claude'))
+  await user.click(message)
+  await act(async () => answer({ ok: true }))
+  expect([open(), document.activeElement === message]).toEqual([false, true])
+
+  // Another work on screen before it leaves: it goes all the same, and to its own.
+  let free!: (w: AgentWait | null) => void
+  vi.spyOn(window.atril.status, 'wait').mockReturnValue(new Promise((r) => (free = r)))
+  await user.click(plus(1))
+  await user.click(btn('Quítalo'))
+  await user.click(btn(/^PF-2/))
+  const calls = compose.mock.calls.length
+  await act(async () => free(null))
+  expect(compose.mock.calls.slice(calls)).toEqual([[id, 'src/a.ts:1\n```\ncero\n```\nQuítalo']])
+  await user.click(btn(/^PF-1/))
+  expect(document.querySelector('.ch-in')!.textContent).not.toContain('Quítalo')
 })
 
 it('nothing is sent to an agent that cannot take it', async () => {
