@@ -117,12 +117,26 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
   useEffect(() => {
     if (aim > 0) root.current!.querySelector<HTMLElement>('.ask-box textarea')!.focus()
   }, [aim])
-  // The box goes away with the focus in it: back on its line, however it went.
-  const had = useRef<number | null>(null)
+  // The rows are drawn again when the agent writes the file, and the box with them: whoever was writing goes on.
+  const writing = document.activeElement?.closest('.ask-box') ? (document.activeElement as HTMLTextAreaElement) : null
+  const lost = (): boolean => document.activeElement === document.body
   useLayoutEffect(() => {
-    if (!open && had.current !== null && document.activeElement === document.body) root.current?.querySelector<HTMLElement>(`[data-ask="${had.current}"]`)?.focus()
-    had.current = open ? open.to : null
-  }, [open])
+    const again = root.current?.querySelector<HTMLTextAreaElement>('.ask-box textarea')
+    if (!lost() || !again || writing?.tagName !== 'TEXTAREA') return
+    again.focus({ preventScroll: true })
+    again.setSelectionRange(writing.selectionStart, writing.selectionEnd)
+  })
+  // What was pressed goes away with its box or its request: the focus goes to the box that opens, or back to the line.
+  const had = useRef(asks)
+  useLayoutEffect(() => {
+    const was = had.current
+    had.current = asks
+    if (!lost() || !root.current) return
+    const find = (sel: string): HTMLElement | null => root.current!.querySelector<HTMLElement>(sel)
+    if (open) return void (open.id !== was.open?.id && find('.ask-box textarea')!.focus())
+    const gone = was.open ?? was.kept.find((a) => !kept.includes(a))
+    if (gone) ((gone.path === path ? find(`[data-ask="${gone.to}"]`) : null) ?? find('.ask-bar summary') ?? find('[data-ask]'))?.focus({ preventScroll: true })
+  }, [asks, open, kept, path])
   const at = (n: number, from: number): void => {
     point(workspaceId, path!, lines!, n, from)
     setAim((x) => x + 1)
@@ -147,7 +161,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
     if (open!.words.trim() && !window.confirm(t('You have an unsent request. Discard it?'))) return
     change(workspaceId, { open: null, problem: null })
   }
-  const writing = open && <AskBox key={open.id} work={workspaceId} asks={asks} ask={open} onClose={close} />
+  const askBox = open && <AskBox key={open.id} work={workspaceId} asks={asks} ask={open} onClose={close} />
   const bar = <AskBar work={workspaceId} asks={asks} />
   if (now === undefined)
     return (
@@ -157,7 +171,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
           <br />
           {t('You will see the code here as soon as the agent touches a file.')}
         </div>
-        {writing}
+        {askBox}
         {bar}
       </div>
     )
@@ -210,7 +224,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
     return (
       <Fragment key={`${l.old ?? ''}.${l.new ?? ''}`}>
         <Row l={l} here={l.new !== undefined && l.new === target?.line} on={within(l, marked)} first={stop} />
-        {boxed && writing}
+        {boxed && askBox}
         {l.new !== undefined && mine.filter((a) => a.to === l.new).map((a) => <Kept key={a.id} work={workspaceId} asks={asks} ask={a} />)}
       </Fragment>
     )
@@ -276,7 +290,7 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
           })}
         </div>
       )}
-      {!placed && (here || !files.some((f) => f.path === open?.path)) && writing}
+      {!placed && (here || !files.some((f) => f.path === open?.path)) && askBox}
       {bar}
     </div>
   )

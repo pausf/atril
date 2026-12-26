@@ -33,6 +33,8 @@ const NONE: Asks = { open: null, kept: [], going: [], problem: null, sent: false
 // ponytail: in memory, so they go when Atril closes, as what is in the message box does.
 const all = new Map<string, Asks>()
 const heard = new Set<() => void>()
+/** Why some did not go is no longer about this one. */
+export const settled = (problem: Asks['problem'], id: number): Asks['problem'] => problem && { ...problem, ids: problem.ids.filter((x) => x !== id) }
 const subscribe = (f: () => void): (() => void) => {
   heard.add(f)
   return () => void heard.delete(f)
@@ -51,11 +53,11 @@ export const tellChat = new Map<string, (text: string) => () => void>()
 let last = 0
 /** W1503: points at a line, or up to it from the one pressed first. */
 export function point(work: string, path: string, lines: MrPageLine[], n: number, first: number): void {
-  const { open, going } = asksOf(work)
+  const { open, going, problem } = asksOf(work)
   if (open && going.includes(open.id)) return
   const [from, to] = [Math.min(first, n), Math.max(first, n)]
   const code = lines.flatMap((l) => (l.new !== undefined && l.new >= from && l.new <= to ? [l.text] : [])).join('\n')
-  change(work, { open: { id: open?.id ?? ++last, words: open?.words ?? '', path, first, from, to, code }, problem: null, sent: false })
+  change(work, { open: { id: open?.id ?? ++last, words: open?.words ?? '', path, first, from, to, code }, problem: open ? settled(problem, open.id) : problem, sent: false })
 }
 
 export const placeOf = (a: Ask): string => `${a.path}:${a.from === a.to ? a.to : `${a.from}-${a.to}`}`

@@ -114,7 +114,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
 
 /** W1601: the person's words as they wrote them, but for the code between fences. */
 const Said = ({ text }: { text: string }) =>
-  text.split(/\n?^(`{3,})\n([^]*?)\n\1$\n?/m).map((part, i) => (i % 3 === 1 ? null : i % 3 === 2 ? <pre key={i}>{part}</pre> : part))
+  text.split(/\n?^(`{3,})[^`\n]*\n(?:([^]*?)\n)??\1[ \t]*$\n?/m).map((part, i) => (i % 3 === 1 ? null : i % 3 === 2 ? <pre key={i}>{part}</pre> : part))
 
 /** W1487: it goes away under whoever pressed it, so the focus goes to the messages and not to nowhere. */
 function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {

@@ -142,6 +142,20 @@ it('a line takes a request', async () => {
   expect(open()).toBe(false)
 })
 
+it('the code written again leaves the person writing', async () => {
+  const { user, code, codeFiles } = await boot()
+  await screen.findByText('viejo')
+  await user.click(plus(15))
+  await user.type(words(), 'una cosa')
+  words().setSelectionRange(3, 3)
+  codeFiles['src/a.ts'] = { path: 'src/a.ts', lines: [{ kind: 'added', new: 1, text: 'de antes' }, ...A.map((l) => (l.new === undefined ? l : { ...l, new: l.new + 1 }))] }
+  code[id] = [{ ...file('src/a.ts'), at: 90 }, file('b.ts')]
+  await later()
+  await screen.findByText('de antes')
+  await user.keyboard(' y')
+  expect([words().value, box('a.ts, línea 15').contains(document.activeElement)]).toEqual(['una y cosa', true])
+})
+
 it('escape in the box is not the drawer’s', async () => {
   const { api, user } = await boot({ wide: false })
   act(() => api.menu({ kind: 'code' }))
@@ -171,19 +185,24 @@ it('a request goes to the agent with its lines', async () => {
   // Its code as code, there and once it is in the conversation.
   expect([...document.querySelectorAll('.ch-me')].map((m) => [m.firstChild!.textContent, m.querySelector('pre')!.textContent])).toEqual([['src/a.ts:13', 'usa ```` y `x`']])
   expect([acts(), words().readOnly]).toEqual([[['Cancelar', true], ['Añadir otra', true], ['Pedírselo a Claude', true]], true])
+  expect(document.activeElement === words()).toBe(true)
+  // Nor can it be moved nor thrown away: a refusal would have nowhere to say it.
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
   await user.click(plus(14))
-  expect(box('a.ts, línea 13')).toBeTruthy()
+  words().focus()
+  await user.keyboard('{Escape}')
+  expect([box('a.ts, línea 13').tagName, ask.mock.calls.length]).toEqual(['DIV', 0])
   await act(async () => answer({ ok: true }))
   expect([open(), screen.getAllByRole('status').map((x) => x.textContent), document.activeElement === plus(13)]).toEqual([false, ['Enviado a Claude'], true])
   await user.click(plus(12))
   expect(screen.queryByText('Enviado a Claude')).toBeNull()
 
   cleanup()
-  const text2 = `mira:\n\`\`\`\nuno\n  dos\n\`\`\`\ny esto\n\`\`\`\nsin cerrar`
+  const text2 = `mira:\n\`\`\`js\nuno\n  dos\n\`\`\`\ny\n\`\`\`\n\`\`\`\ny esto\n\`\`\`ts\ntres\n\`\`\`  \nfin\n\`\`\`\nsin cerrar`
   mockApi({ chat: { w1: { messages: [{ id: 'm1', at: '', kind: 'person', text: text2 }], more: false, cursor: '' } } })
   render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
   await screen.findByText(/sin cerrar/)
-  expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y esto\n```\nsin cerrar']])
+  expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
 })
 
 it('a request that does not go stays', async () => {
@@ -248,7 +267,7 @@ it('several requests go together', async () => {
   expect(btn('Cambiar').disabled).toBe(true)
   await user.clear(words())
   await user.click(btn('Cambiar'))
-  expect([words().value, bar().querySelector('summary')!.textContent]).toEqual(['dos', '1 petición sin enviar'])
+  expect([words().value, bar().querySelector('summary')!.textContent, document.activeElement === words()]).toEqual(['dos', '1 petición sin enviar', true])
   await user.click(btn('Añadir otra'))
 
   // One in a fold shows; one whose line is gone is only in the bar.
@@ -266,6 +285,7 @@ it('several requests go together', async () => {
   await waitFor(() => expect(screen.queryByRole('group', { name: 'línea 1' })).toBeNull())
   expect(within(bar()).getAllByRole('listitem')).toHaveLength(3)
   await user.click(btn('Quitar', within(bar()).getAllByRole('listitem')[2]!))
+  expect(document.activeElement === bar().querySelector('summary')).toBe(true)
   code[id] = []
   await later()
   expect(bar().querySelector('summary')!.textContent).toBe('2 peticiones sin enviar')
@@ -275,7 +295,17 @@ it('several requests go together', async () => {
   // Refused, they stay; on their way they cannot be touched, and one kept meanwhile stays.
   compose.mockResolvedValueOnce({ error: 'Contesta antes a su pregunta.' })
   await user.click(btn('Pedirle las 2 a Claude'))
-  expect([bar().textContent, within(bar()).getAllByRole('listitem').length]).toEqual([expect.stringContaining('Contesta antes a su pregunta.'), 2])
+  const refused = [expect.stringContaining('Contesta antes a su pregunta.'), 2]
+  expect([bar().textContent, within(bar()).getAllByRole('listitem').length]).toEqual(refused)
+  expect(document.activeElement === bar().querySelector('summary')).toBe(true)
+  // Going on elsewhere leaves the reason there.
+  await user.click(await screen.findByRole('button', { name: /^a\.ts/ }))
+  await screen.findByText('viejo')
+  await keep(16, 'más')
+  expect(bar().textContent).toContain('Contesta antes a su pregunta.')
+  await user.click(btn('Quitar', box('línea 16')))
+  expect(document.activeElement === plus(16)).toBe(true)
+  expect([bar().textContent, within(bar()).getAllByRole('listitem').length]).toEqual(refused)
   let answer!: (r: QuickAnswer) => void
   compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
   await user.click(btn('Pedirle las 2 a Claude'))
