@@ -1,8 +1,10 @@
-import type { MrComment, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
+import type { MrComment, MrLineNote, MrLineResult, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
 import { netProblem, type NetProblem } from '../net-problem'
+import { postLine } from './linecomments'
+import { Failure as Refused } from './scores'
 
 /** What main keeps per listed row (all three lists): the API path never leaves main. */
 export interface ThreadTarget {
@@ -12,6 +14,8 @@ export interface ThreadTarget {
 }
 
 const PAGES = 3
+/** What GitHub takes in one comment is 65,536. */
+const COMMENT_CHARS = 60_000
 const GENERAL = 'general'
 
 interface GhComment {
@@ -242,6 +246,23 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
         return { comment: comment((await res.json()) as GhComment) }
       } catch (err) {
         if (err instanceof Failure) return failed(err)
+        throw err
+      }
+    },
+
+    /** M76: one comment on a line, posted once and only at the commit the person was reading. */
+    async commentLine(url: string, note: MrLineNote): Promise<MrLineResult> {
+      if (!note.body.trim() || note.body.length > COMMENT_CHARS) return { error: t('Write a comment of up to 60,000 characters') }
+      const tgt = target(url)
+      if (!tgt) return { error: t('This MR is no longer in the list: refresh') }
+      const secret = await store.readSecret(tgt.forge).catch(() => undefined)
+      if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' }
+      try {
+        const r = await postLine(tgt, secret, fetchImpl, note)
+        if (r === 'posted') return { posted: true }
+        return { error: r === 'moved' ? t('The MR has changed since you opened it: refresh and look at it again.') : t('The forge did not take a comment on that line') }
+      } catch (err) {
+        if (err instanceof Refused) return { error: err.message }
         throw err
       }
     },
