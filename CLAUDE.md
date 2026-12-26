@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-branches` (M83–M88): branches
+`mr-create` (M89–M94): a new MR
 
 ## Next
 
