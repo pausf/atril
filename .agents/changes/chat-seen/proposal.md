@@ -139,4 +139,5 @@ One cold work-reviewer: every proof passed; six findings, all fixed, each with i
 
 ## Checklist
 
-- [ ] The conversation shows who, when, what was done, the files and the end · Closes: W1598, W1599, W1467, W1600, W1490, W1489
+- [x] The conversation shows who, when, what was done, the files and the end · Closes: W1598, W1599, W1467, W1600, W1490, W1489
+  Evidence: whole unit project 1078 passed on main, then 52 of the chat and subagents tests with the last cases; driven in the real app at three widths and both themes · Mutation: Chat.tsx 98.3% (171/174), Seen.tsx 100.0% (149/149), turns.ts 100.0% (85/85), Workspace.tsx 100.0% (11/11), subagent-log.ts 100.0% (15/15); survivors justified in the allowlist
