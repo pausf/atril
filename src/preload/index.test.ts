@@ -5,7 +5,7 @@ const { exposed, invoke, ...bus } = vi.hoisted(() => ({ exposed: {} as Record<st
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (name: string, api: unknown) => void (exposed[name] = api) },
   ipcRenderer: { invoke, ...bus, sendSync: vi.fn() },
-  webUtils: {}
+  webUtils: { getPathForFile: (file: File) => `/disk/${file.name}` }
 }))
 
 // Read again for each test: its channels are built once, when it loads.
@@ -33,6 +33,10 @@ it('the conversation crosses with its work, and stops being heard', async () => 
   expect(bus.send.mock.lastCall).toEqual(['atril:chat:follow', 'aaaaaaa1'])
   await chat.page('aaaaaaa1', 'c1')
   expect(invoke.mock.lastCall).toEqual(['atril:chat:page', 'aaaaaaa1', 'c1'])
+  const bytes = new Uint8Array([1])
+  await chat.give('aaaaaaa1', bytes)
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:give', 'aaaaaaa1', bytes])
+  expect(chat.pathOf(new File([], 'a.txt'))).toBe('/disk/a.txt')
   await chat.open('https://e.co')
   expect(invoke.mock.lastCall).toEqual(['atril:chat:open', 'https://e.co'])
   const heard = vi.fn()

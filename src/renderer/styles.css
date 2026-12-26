@@ -2370,6 +2370,93 @@ svg.ask-look {
 .composer-row:focus-within {
   border-color: var(--sub);
 }
+.composer-row.over {
+  border: 1px dashed var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+/* W1605: what goes with the message. */
+.given {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 148px;
+  margin: 0 0 8px;
+  /* Room for the buttons that stick out. */
+  padding: 6px 6px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.given li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 180px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--chip);
+}
+.given img {
+  width: 56px;
+  height: 56px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+.given span {
+  padding: 5px 14px 5px 10px;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.given button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.given-drop {
+  margin: 0 0 6px;
+  color: var(--run-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.given-note {
+  margin: 0;
+  color: var(--you-text);
+  font-size: 12.5px;
+}
+.add-files {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.add-files:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.add-files:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .composer-tools {
   display: flex;
   align-items: center;
@@ -9747,6 +9834,18 @@ button.skct[aria-pressed='true'] {
 .shots-more:hover {
   background: var(--hover);
   color: var(--text);
+}
+.shots-name {
+  align-self: center;
+  max-width: 100%;
+  padding: 4px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .shots video {
   width: 100%;

@@ -1690,6 +1690,8 @@ export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
 /** W1506: a picture or a video as a `data:` address; `big` is over 25 MB. */
 export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
 
+/** W1606: a picture kept for an agent, or why it was not. */
+export type Given = { path: string } | { refused: 'gone' | 'kind' | 'big' | 'disk' }
 export interface ChatApi {
   /** Follows one work, or none: its last page comes first through `onNews`. */
   follow(workspaceId: string | null): void
@@ -1699,6 +1701,10 @@ export interface ChatApi {
   shot(workspaceId: string, ref: string): Promise<string | null>
   /** W1506: a file a message names, from inside the work's folder. */
   media(workspaceId: string, path: string): Promise<WorkMedia | null>
+  /** W1606: keeps a picture where the work's agent can open it. */
+  give(workspaceId: string, bytes: Uint8Array): Promise<Given>
+  /** Where a file dropped, pasted or picked is; '' for one that is not on the disk. */
+  pathOf(file: File): string
   /** Opens an http(s) address in the person's browser; anything else does nothing. */
   open(url: string): Promise<void>
   onNews(cb: (workspaceId: string, news: ChatNews) => void): () => void

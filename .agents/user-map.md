@@ -20,7 +20,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 
 Reach: rail click, `CmdOrCtrl+1`…`CmdOrCtrl+9` to pick a work, palette «Trabajo». It stays mounted while on other screens so terminals survive; from 1240 px its sidebar stays visible beside them (`.work.beside`), and choosing a work there opens it.
 - «Qué me toca» is in the window's top bar, on every screen (agents needing you, tasks to start; «⌘↩ siguiente» on Trabajo and Tareas); in focus mode the focus bar takes its place.
-- Sidebar (see Sidebar), centre `Workspace` (one header line: title, repo and state, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», under it the model and effort button (`.eff-chip`, opens «Modelo y esfuerzo») and «Compactar»), right Libretto panel.
+- Sidebar (see Sidebar), centre `Workspace` (one header line: title, repo and state, view switch, focus button, panel button, the chat or the read-only terminal, composer «Escribe al agente», under it the model and effort button (`.eff-chip`, opens «Modelo y esfuerzo»), «Añadir archivos» (`.add-files`; also dropped on the column or pasted; `.given`) and «Compactar»), right Libretto panel.
 - First launch with no work: «Primeros pasos» card: six steps that tick themselves («Instalar lo que falta» and «Iniciar sesión» open Terminal; the next required one has the primary button); «Ya lo tengo» dismisses.
 - Stopped agent: «Volver a abrir» / «Seguir con más esfuerzo».
 Selectors:

@@ -3,6 +3,7 @@ import type { IpcMain, IpcMainEvent } from 'electron'
 import type { ChatMessage, ChatNews, ChatPage, ChatStep } from '../preload/api'
 import { readNew } from './jsonl'
 import { toolArg } from './subagent-log'
+import { serveGiven } from './given'
 import { serveMedia } from './media'
 import { LONGEST, list, newest, obj, picturesOf, type Obj, type Picture } from './transcript'
 
@@ -384,6 +385,7 @@ export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (ur
   })
   ipc.handle('atril:chat:page', (_e, id: unknown, cursor: unknown) => chatPage(String(id), String(cursor)))
   serveMedia(ipc)
+  serveGiven(ipc)
   ipc.handle('atril:chat:open', async (_e, url: unknown) => {
     const web = webAddress(url)
     if (web) await openExternal(web)

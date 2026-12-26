@@ -15,6 +15,9 @@ export function envPath(name: string, fallback: () => string): string {
 export const userHome = (): string => process.env['HOME'] || homedir()
 export const atrilHome = (): string => envPath('ATRIL_HOME', () => join(homedir(), '.atril'))
 /** Where OpenBot writes its address; the variable is the one its own tools read. */
+/** W1606: the pictures the person gives their agents, a folder for each work. */
+export const givenDir = (): string => join(atrilHome(), 'given')
+
 export function automationDir(): string {
   return envPath('OPENBOT_AUTOMATION_DIR', () => join(homedir(), 'Library/Application Support/OpenBot/automation'))
 }

@@ -2,7 +2,7 @@ import { lstat, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Effort, Model } from '../preload/api'
 import { t } from './lang'
-import { atrilHome, resourcesDir } from './paths'
+import { atrilHome, givenDir, resourcesDir } from './paths'
 
 export const librettoDir = (): string => join(resourcesDir(), 'libretto')
 export const hooksFile = (): string => join(atrilHome(), 'hooks.json')
@@ -10,9 +10,11 @@ export const hooksFile = (): string => join(atrilHome(), 'hooks.json')
 const HOOK_EVENTS = ['Notification', 'Stop', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'SubagentStart', 'SubagentStop'] as const
 
 /** Atril's own binary runs the hook as Node (ELECTRON_RUN_AS_NODE): a Finder-launched app has no node on PATH. */
-export function hooksSettings(): { hooks: Record<string, { hooks: { type: 'command'; command: string }[] }[]> } {
+export function hooksSettings(): { permissions: { additionalDirectories: string[] }; hooks: Record<string, { hooks: { type: 'command'; command: string }[] }[]> } {
   const script = join(resourcesDir(), 'claude-hook.mjs')
   return {
+    // W1607: read without asking, or each picture given would stop the agent.
+    permissions: { additionalDirectories: [givenDir()] },
     hooks: Object.fromEntries(
       HOOK_EVENTS.map((event) => [
         event,
@@ -23,7 +25,7 @@ export function hooksSettings(): { hooks: Record<string, { hooks: { type: 'comma
 }
 
 export async function writeHooksFile(): Promise<void> {
-  await mkdir(atrilHome(), { recursive: true })
+  await mkdir(givenDir(), { recursive: true })
   await writeFile(hooksFile(), JSON.stringify(hooksSettings(), null, 2) + '\n')
 }
 

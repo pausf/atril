@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react'
 import type { MrPageLine, QuickAnswer } from '../../preload/api'
+import { byWork } from '../byWork'
 import type { T } from '../ui'
 
 const MOST = 2000
@@ -28,24 +28,10 @@ export interface Asks {
   sent: boolean
 }
 
-const NONE: Asks = { open: null, kept: [], going: [], problem: null, sent: false }
-// Out of React: the panel's Code goes away with its tab, and the words must not.
-// ponytail: in memory, so they go when Atril closes, as what is in the message box does.
-const all = new Map<string, Asks>()
-const heard = new Set<() => void>()
+export const { get: asksOf, change, use: useAsks } = byWork<Asks>({ open: null, kept: [], going: [], problem: null, sent: false })
+
 /** Why some did not go is no longer about this one. */
 export const settled = (problem: Asks['problem'], id: number): Asks['problem'] => problem && { ...problem, ids: problem.ids.filter((x) => x !== id) }
-const subscribe = (f: () => void): (() => void) => {
-  heard.add(f)
-  return () => void heard.delete(f)
-}
-
-export const asksOf = (work: string): Asks => all.get(work) ?? NONE
-export function change(work: string, to: Partial<Asks>): void {
-  all.set(work, { ...asksOf(work), ...to })
-  heard.forEach((f) => f())
-}
-export const useAsks = (work: string): Asks => useSyncExternalStore(subscribe, () => asksOf(work))
 
 /** W1474: by work, how its conversation is told that a message left; what it answers takes it back. */
 export const tellChat = new Map<string, (text: string) => () => void>()
