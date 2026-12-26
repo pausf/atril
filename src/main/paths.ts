@@ -14,6 +14,13 @@ export function envPath(name: string, fallback: () => string): string {
 // HOME first: os.homedir() reads the process-wide env, so a worker thread's own HOME (tests under Stryker) never reached it.
 export const userHome = (): string => process.env['HOME'] || homedir()
 export const atrilHome = (): string => envPath('ATRIL_HOME', () => join(homedir(), '.atril'))
+/** Where OpenBot writes its address; the variable is the one its own tools read. */
+/** W1606: the pictures the person gives their agents, a folder for each work. */
+export const givenDir = (): string => join(atrilHome(), 'given')
+
+export function automationDir(): string {
+  return envPath('OPENBOT_AUTOMATION_DIR', () => join(homedir(), 'Library/Application Support/OpenBot/automation'))
+}
 /** Claude Code's own folder (skills, commands, plugins, settings); Atril only reads it. */
 export const claudeDir = (): string => envPath('ATRIL_CLAUDE_DIR', () => join(homedir(), '.claude'))
 
@@ -21,3 +28,8 @@ export const claudeDir = (): string => envPath('ATRIL_CLAUDE_DIR', () => join(ho
 // Dev and tests: src/main and out/main both sit two levels under the repo root.
 export const resourcesDir = (): string =>
   process.versions.electron && !process.defaultApp ? process.resourcesPath : join(__dirname, '../../resources')
+
+/** BT9: where an app of the person's may be installed. */
+export function appDirs(): string[] {
+  return ['/Applications', join(homedir(), 'Applications')]
+}

@@ -51,10 +51,10 @@ describe('rows read at a glance', () => {
 
   it('a row says its step and how far it is', async () => {
     const flows: Record<string, FlowStage> = {
-      aaaaaaa1: { stage: 'construir', change: 'a', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3 } },
+      aaaaaaa1: { stage: 'build', change: 'a', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3 } },
       aaaaaaa2: { stage: 'spec', change: 'b', others: [] },
-      aaaaaaa3: { stage: 'sin-libretto', others: [] },
-      aaaaaaa4: { stage: 'terminado', change: 'd', others: [], checklist: { file: 'proposal.md', closed: 2, total: 2 } }
+      aaaaaaa3: { stage: 'no-libretto', others: [] },
+      aaaaaaa4: { stage: 'done', change: 'd', others: [], checklist: { file: 'proposal.md', closed: 2, total: 2 } }
     }
     mockApi({
       workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2'), workspace('aaaaaaa3', 'PF-3'), { ...workspace('aaaaaaa4', 'PF-4'), merged: true }, workspace('aaaaaaa5', 'PF-5')],

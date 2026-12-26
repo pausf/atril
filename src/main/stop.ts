@@ -8,7 +8,7 @@ const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
 
 /** W870: the flow's one stop before code — a stop-worded question while the checklist is written and untouched. */
 export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | undefined {
-  if (wait.kind !== 'question' || flow?.stage !== 'construir' || !flow.checklist) return undefined
+  if (wait.kind !== 'question' || flow?.stage !== 'build' || !flow.checklist) return undefined
   if (flow.checklist.total < 1 || flow.checklist.closed !== 0) return undefined
   const q = wait.questions[wait.next]
   if (!q || q.multiSelect) return undefined

@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { Aviso } from '../preload/api'
+import type { Notice } from '../preload/api'
 import { App } from './App'
 import { ScreenHeader } from './components/ScreenHeader'
 import { issue, mockApi, mockSystemTheme } from './mockApi'
@@ -13,7 +13,7 @@ import { issue, mockApi, mockSystemTheme } from './mockApi'
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
-const aviso: Aviso = { id: 'a', kind: 'review', title: 'Envío con IVA', at: Date.now(), read: false, url: 'https://github.com/acme/api/pull/7' }
+const notice: Notice = { id: 'a', kind: 'review', title: 'Envío con IVA', at: Date.now(), read: false, url: 'https://github.com/acme/api/pull/7' }
 
 const head = () => {
   const all = document.querySelectorAll<HTMLElement>('header.screen-head')
@@ -56,7 +56,7 @@ describe('one screen header', () => {
   })
 
   it('every screen uses the shared header', async () => {
-    mockApi({ issues: [issue('PF-10', 'todo'), issue('PF-11', 'doing')], avisos: [aviso], mrs: { connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] } })
+    mockApi({ issues: [issue('PF-10', 'todo'), issue('PF-11', 'doing')], notices: [notice], mrs: { connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] } })
     const user = userEvent.setup()
     render(createElement(App))
     const rail = await screen.findByRole('navigation', { name: 'Pantallas' })
@@ -99,12 +99,12 @@ describe('one screen header', () => {
     const box = bodies(/^\.tasks-screen$/).join(';')
     expect(box).toMatch(/padding: 0 0 28px/)
     // The header goes from side to side; what follows it is one centred column.
-    const column = bodies(/^\.tasks-screen:not\(\.ajustes\) > :not\([^)]+\)$/).join(';')
+    const column = bodies(/^\.tasks-screen:not\(\.settings\) > :not\([^)]+\)$/).join(';')
     expect(column).toMatch(/width: calc\(100% - 48px\)/)
     expect(column).toMatch(/max-width: 960px/)
     expect(column).toMatch(/margin-inline: auto/)
     // What floats over the window keeps its own size: a panel, a dialog and the dark behind it.
-    const free = /^\.tasks-screen:not\(\.ajustes\) > :not\(([^)]+)\)/m.exec(css)![1]!.split(', ')
+    const free = /^\.tasks-screen:not\(\.settings\) > :not\(([^)]+)\)/m.exec(css)![1]!.split(', ')
     // The guided tour lives outside every screen.
     const floats = [...css.matchAll(/([^{}]+)\{[^{}]*position: fixed/g)].map((m) => m[1]!.trim()).filter((s) => !['.tour', '.spot', '.tip'].includes(s))
     expect(floats.length).toBeGreaterThan(2)
@@ -115,7 +115,7 @@ describe('one screen header', () => {
     // A long description takes a second line before it is cut.
     expect(bodies(/^\.screen-head \.lead$/).join(';')).toMatch(/-webkit-line-clamp: 2/)
     // Any compound selector naming a screen counts (`.tasks-screen.skills` too); M43's opened MR page is exempt.
-    const others = bodies(/^(\.[\w-]+)*\.(ajustes|lbw|skills|libretto|qa-screen|avisos|mr-screen)(\.(?!open\b)[\w-]+)*$/)
+    const others = bodies(/^(\.[\w-]+)*\.(settings|lbw|skills|libretto|qa-screen|notices|mr-screen)(\.(?!open\b)[\w-]+)*$/)
     expect(others.length).toBeGreaterThan(0)
     for (const b of others) expect(b).not.toMatch(/(^|[;\s])(padding|max-width|margin-left|margin-inline)\s*:/)
     const h1 = bodies(/^\.screen-head h1$/).join(';')

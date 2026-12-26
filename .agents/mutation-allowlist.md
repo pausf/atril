@@ -153,11 +153,11 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Effort.tsx | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
 - src/renderer/components/Effort.tsx | EqualityOperator | b.at < at + 0.001 — the bars are 1/48 apart: none falls on the thousandth
 - src/renderer/inbox/startWith.ts | ArrayDeclaration | ["Stryker was here"] — a constant list runs an effect once, like an empty one
-- src/renderer/avisos/Back.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, an id no notice has, and a list read only when there is an absence; equivalent mutants
-- src/renderer/avisos/Back.tsx | BlockStatement | {} — the clean-up of listeners that live as long as the window: React ignores what they set afterwards; an equivalent mutant
-- src/renderer/avisos/Back.tsx | StringLiteral | "" — the names of the listeners taken off, the same clean-up; and `workspace`, the way `openAviso` takes when it is none of the others; equivalent mutants
-- src/renderer/avisos/Back.tsx | ObjectLiteral | {} — the first value of a ref written again in the same render; an equivalent mutant
-- src/renderer/avisos/Back.tsx | OptionalChaining | (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]')).focus — every screen has its place in the rail, so there is always one to focus; an equivalent mutant
+- src/renderer/notices/Back.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps, an id no notice has, and a list read only when there is an absence; equivalent mutants
+- src/renderer/notices/Back.tsx | BlockStatement | {} — the clean-up of listeners that live as long as the window: React ignores what they set afterwards; an equivalent mutant
+- src/renderer/notices/Back.tsx | StringLiteral | "" — the names of the listeners taken off, the same clean-up; and `workspace`, the way `openAviso` takes when it is none of the others; equivalent mutants
+- src/renderer/notices/Back.tsx | ObjectLiteral | {} — the first value of a ref written again in the same render; an equivalent mutant
+- src/renderer/notices/Back.tsx | OptionalChaining | (box.current?.querySelector('button') ?? document.querySelector<HTMLElement>('.rail [aria-current="page"]')).focus — every screen has its place in the rail, so there is always one to focus; an equivalent mutant
 - src/main/skills/trash.ts | ArrowFunction | () => undefined — not there is `undefined` instead of `false`, and only its truth is read; an equivalent mutant
 - src/main/skills/trash.ts | StringLiteral | "Stryker was here!" — the ending taken off a skill's folder: no folder ends in those words; an equivalent mutant
 - src/main/skills/write.ts | StringLiteral | "" — the encoding of a settings file: `JSON.parse`, `RegExp.test` and `writeFile` take the bytes as they take the text; an equivalent mutant
@@ -207,9 +207,110 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/AgentCard.tsx | StringLiteral | `` — the key of a shade or a word in a sketch that is drawn once and never reordered; an equivalent mutant
 - src/renderer/App.tsx | OptionalChaining | document.activeElement.closest — a window with a body always has an active element; the check is for the types; an equivalent mutant
 - src/renderer/App.tsx | OptionalChaining | document.querySelector<HTMLElement>('.side-toggle').focus — the button is in the top bar of every screen; the check is for the types; an equivalent mutant
-- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
-- src/renderer/settings/Ajustes.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
+- src/renderer/settings/Settings.tsx | ArrayDeclaration | [] — what the Jira card tells its reading to never changes; an equivalent mutant
+- src/renderer/settings/Settings.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps keep the callback the same, as `[]` does; an equivalent mutant
 - src/renderer/tour/Tour.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps run once, as `[]` does; an equivalent mutant
 - src/renderer/automations/Automations.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the subscription (any constant array subscribes once) and the lists of data that has not arrived, which nothing draws; equivalent mutants
 - src/renderer/automations/AutomationDialog.tsx | ConditionalExpression | true — a draft that is no request has no text to send, with the check or without it; an equivalent mutant
-- src/main/avisos.ts | StringLiteral | "" — the routes of `quota` and `auto`, read once as the module loads, before the mutant is on; «a notice of what an automation found» in avisos.test.ts goes red with either changed by hand
+- src/main/notices.ts | StringLiteral | "" — the routes of `quota`, `auto` and `bot`, read once as the module loads, before the mutant is on; «notification settings default and clean» in avisos.test.ts goes red with any of them changed by hand
+- src/main/bots.ts | ObjectLiteral | {} — the `cause` of an error whose words are all that is ever read; an equivalent mutant
+- src/main/bots.ts | ArrayDeclaration | ["Stryker was here"] — the bots seen after a look that failed: a string has no `id`, so nobody is found, the same as `[]`; an equivalent mutant
+- src/main/automations.ts | ArrayDeclaration | ["Stryker was here"] — what was told before the first run: a line no check ever says, dropped the same way; an equivalent mutant
+- src/renderer/bots/Bots.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/bots/EditBot.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/bots/Routines.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/automations/AutomationDialog.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/automations/AutomationDialog.tsx | StringLiteral | "Stryker was here!" — the bot of one that names none: no bot has that id either, and the list shows its first line; an equivalent mutant
+- src/main/bots.ts | ArrowFunction | () => undefined — whether the bot is still there when it cannot be asked: undefined reads as no, the same as false; an equivalent mutant
+- src/main/forge/lenses.ts | ArrayDeclaration | ["Stryker was here"] — the threads nobody passed: only production asks for them, and it always passes its own; an equivalent mutant
+- src/main/forge/lenses.ts | BooleanLiteral | true — whether those absent threads are cut, which nothing reads; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/ — main builds that path itself, whole; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)/ — main builds that path itself, whole; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d)$/ — a path that does not match asks for a number that is none, and the tests' double does not read it
+- src/main/forge/threads.ts | ArrayDeclaration | ["Stryker was here"] — in place of no nodes: a word has no id nor state of any thread; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | BooleanLiteral | true — the filter before the first effect, which sets it on every MR; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArrowFunction | () => undefined — dev-only: the view a photo asks for
+- src/renderer/mr/MrPage.tsx | ArithmeticOperator | focus - 1 — any other number takes the focus to the box; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | StringLiteral | "Stryker was here!" — what was added since it was sent, when it does not start with what was sent: the box is read-only meanwhile and a quote only adds
+- src/renderer/mr/Talk.tsx | OptionalChaining | th.comments[0].at — no forge answers a thread with no comment; an equivalent mutant
+- src/renderer/mr/Talk.tsx | StringLiteral | "Stryker was here!" — the date of a thread with no comment: there is none; an equivalent mutant
+- src/renderer/mr/Thread.tsx | OptionalChaining | th.comments[0].author — no forge answers a thread with no comment; an equivalent mutant
+- src/renderer/mr/Thread.tsx | OptionalChaining | box.current.focus — the box is there when its effect runs; an equivalent mutant
+- src/renderer/mr/Thread.tsx | BooleanLiteral | true — the first effect folds it; an equivalent mutant
+- src/renderer/mr/Thread.tsx | StringLiteral | "" — a space for the eye, and the classes of the tags: seen in the video, not in a test
+- src/main/forge/suggest.ts | OptionalChaining | a?.structured_output.text — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | OptionalChaining | a.structured_output — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | OptionalChaining | a.is_error — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | ConditionalExpression | true — a number has no trim: it throws, is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | BlockStatement | {} — a function that ends answers undefined as well; an equivalent mutant
+- src/main/forge/page.ts | ArrayDeclaration | ["Stryker was here"] — a word has no username, so it is nobody; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | StringLiteral | "" — the tab before the first effect, which sets it on every MR; and the key each of the compiler's checks asks for; equivalent mutants
+- src/renderer/mr/MrPage.tsx | ConditionalExpression | true — dev-only: the view a photo asks for; elsewhere, a check for the compiler of what is always so
+- src/renderer/mr/MrPage.tsx | ConditionalExpression | false — dev-only: the view a photo asks for; elsewhere, a check for the compiler of what is always so
+- src/renderer/mr/MrPage.tsx | LogicalOperator | !d && 'error' in d — a reply is only added over threads already read, checked four lines above; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | LogicalOperator | d || 'threads' in d — a thread is only resolved from the threads on screen; an equivalent mutant
+- src/renderer/mr/Thread.tsx | StringLiteral | `` — a space for the eye, and the classes of the tags: seen in the video, not in a test
+- src/renderer/mr/Thread.tsx | StringLiteral | "Stryker was here!" — a class no style has, on a resolved tag; an equivalent mutant
+- src/main/forge/waiting.ts | ObjectLiteral | {} — the mark of a reading that has not ended: only its identity counts, and its date matches none; an equivalent mutant
+- src/main/forge/waiting.ts | StringLiteral | "Stryker was here!" — the same mark's date, that matches no MR's; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | LogicalOperator | level || known — the level comes out of the score, so there is one when there is the other; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | ObjectLiteral | {} — the page takes any state it does not know as not scored; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | StringLiteral | "" — the same state without its name; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | ConditionalExpression | true — the open one is always in the order, one line above; the check is the compiler's; an equivalent mutant
+- src/renderer/mr/useMrs.tsx | ArrayDeclaration | ["Stryker was here"] — deps that never change; an equivalent mutant
+- src/renderer/mr/useMrs.tsx | ArrayDeclaration | [] — `put` never changes; an equivalent mutant
+- src/main/forge/page.ts | MethodExpression | s.endsWith('"') — git quotes a name that has a quote in it, so one that ends in a quote also starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /(--- |\+\+\+ |rename from |rename to )(.+)/ — no header line has one of these further in than another; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArithmeticOperator | (line.focus ?? 0) - 1 — any other number takes the focus to the box; an equivalent mutant
+- src/renderer/mr/CodeView.tsx | ArrayDeclaration | ["Stryker was here"] — in place of no threads: a word is not unresolved, so it is not counted; an equivalent mutant
+- src/main/forge/page.ts | Regex | /diff --git a\/(.+) b\/(.+)$/ — the diff is cut right before each «diff --git», so the row starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /^diff --git a\/(.+) b\/(.+)/ — it is one row and the last group is greedy, so it reaches the end; an equivalent mutant
+- src/main/forge/apply.ts | StringLiteral | "Stryker was here!" — a comment with no words, read for its changes: a word has none either; an equivalent mutant
+- src/main/forge/apply.ts | ConditionalExpression | false — a comment on no line, which the compiler asks about: with no line there are none to replace, so it does not fit all the same; an equivalent mutant
+- src/main/forge/page.ts | StringLiteral | "Stryker was here!" — a review with no state: neither word is a state; an equivalent mutant
+- src/preload/suggestion.ts | ArrayDeclaration | ["Stryker was here"] — a row that opens nothing: only the second and third of it are read; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ArrayDeclaration | ["Stryker was here"] — a file that is not in the diff: a word has no line number, so nobody finds it; an equivalent mutant
+- src/renderer/mr/Suggested.tsx | ConditionalExpression | false — a line that is gone has no number in the new code, so it is kept under none and nobody finds it; an equivalent mutant
+- src/main/forge/branches.ts | ArrayDeclaration | ["Stryker was here"] — an address with no host: only the second and third of it are read; an equivalent mutant
+- src/main/forge/branches.ts | ObjectLiteral | {} — the answer of a fetch that is not made: whoever asked for it reads only whether it went well, and that is not read here; an equivalent mutant
+- src/main/forge/branches.ts | StringLiteral | "Stryker was here!" — the words of that same answer, which nobody reads; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of what never changes, any constant array is the same, and a list with no projects yet, whose one odd entry is no work; an equivalent mutant
+- src/renderer/mr/Branches.tsx | BooleanLiteral | true — reading, before the tab is opened: opening it says so anyway, and nobody sees it until then; an equivalent mutant
+- src/renderer/mr/Branches.tsx | ConditionalExpression | true — the state of a branch that cannot be compared, which has none to read; an equivalent mutant
+- src/main/forge/newmr.ts | ArrayDeclaration | ["Stryker was here"] — a folder with no templates, whose odd entry is no `.md`, and an answer that names no reviewers, whose odd one has no id: nobody is taken for somebody asked; an equivalent mutant
+- src/main/forge/newmr.ts | MethodExpression | (await readdir(join(root, place)).catch((): string[] => [])).filter(n => n.endsWith('.md')) — on this Mac a folder is read in order already; sorted anyway, because nothing promises it
+- src/main/forge/newmr.ts | BlockStatement | {} — a catch that answers undefined, the same as one that answers nothing; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | BooleanLiteral | false — whether the page is here, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | ArrayDeclaration | [] — deps that do not change while the page is there: its work is its key, and the language is changed in another screen; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | ArrayDeclaration | ["Stryker was here"] — the keys' deps: any constant array listens once, the same as `[]`; an equivalent mutant
+- src/renderer/mr/NewMr.tsx | StringLiteral | "Stryker was here!" — the words of a page that is not read yet, which are not shown; an equivalent mutant
+- src/renderer/mr/MrScreen.tsx | LogicalOperator | !making || left — on opening the page of the work just left: the buttons it looks for are not there; an equivalent mutant
+- src/renderer/mr/Checks.tsx | BooleanLiteral | false — whether it is being read, before its first effect, which says so; an equivalent mutant
+- src/renderer/mr/Checks.tsx | ArrayDeclaration | [] — deps that do not change while the tab is there: the MR is its key, and the language is changed in another screen; an equivalent mutant
+- src/main/forge/checks.ts | StringLiteral | "Stryker was here!" — what is said when the forge refuses a write, and here nothing is written; an equivalent mutant
+- src/renderer/byWork.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
+- src/renderer/code/asks.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/given.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ArrayDeclaration | ["Stryker was here"] — nothing is listed before the first «@», which empties both lists; an equivalent mutant
+- src/renderer/components/Mentions.tsx | StringLiteral | "Stryker was here!" — the word before the first «@», which is read again as it is typed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ConditionalExpression | false — with no «@» open, a word found is kept with its place still at none, and nothing is listed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | CallExpression | ; — closing the list as one is chosen: moving the caret closes it too, a moment later
+- src/main/qa.ts | ArrayDeclaration | ["Stryker was here"] — with no emulator tool, a device with no name: nobody holds one, so the answer is the same; an equivalent mutant
+- src/main/qa-live.ts | UpdateOperator | last-- — numbers that go down tell the questions apart as well; an equivalent mutant
+- src/main/qa-live.ts | CallExpression | ; — a limit that comes when all is over finds nobody waiting; an equivalent mutant
+- src/main/small-picture.ts | EqualityOperator | w >= h — with both sides the same, either gives the same size; an equivalent mutant
+- src/renderer/chat/Live.tsx | ObjectLiteral | {} — with no work yet, nothing is shown, as with none; an equivalent mutant
+- src/renderer/chat/Live.tsx | ConditionalExpression | true — an answer with no error clears a line that asking had cleared already; an equivalent mutant
+- src/renderer/mr/Reactions.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's list never changes with either: it runs once
+- src/renderer/mr/Reactions.tsx | ConditionalExpression | true — `setError(undefined)` where there is no error shows nothing, as before; the other conditions of the file have their case
+- src/main/forge/reactions.ts | ArrayDeclaration | ["Stryker was here"] — in place of no groups: a word has no content that is known; an equivalent mutant
+- src/main/qa.ts | BlockStatement | {} — the catch of `readRunning` answers `undefined` in place of null: whoever asks only looks whether there is one; an equivalent mutant
+- src/main/qa-entries.ts | ConditionalExpression | true — `typeof v === 'object'` of `isObject`: in a JSON what is no object nor null has no fields to read, so it is dropped all the same; the other conditions of the file have their case
+- src/main/qa-entries.ts | ArrayDeclaration | ["Stryker was here"] — in place of no steps: a word is no step and is dropped; an equivalent mutant
+- src/main/qa-before.ts | StringLiteral | "Stryker was here!" — the content of `end`: only its date is read; an equivalent mutant
+- src/main/links.ts | MethodExpression | card.url.toUpperCase() — the key only tells two addresses apart, whichever case both are put in; an equivalent mutant
+- src/main/flow/comment.ts | Regex | /\*\*[^*]+\*\*$/ — the split leaves in one piece only what is bold from end to end, code, and words with no pair of asterisks; an equivalent mutant
+- src/main/flow/comment.ts | Regex | /^\*\*[^*]+\*\*/ — the same pieces: what begins in bold is all of it; an equivalent mutant
+- src/renderer/chat/Post.tsx | ArithmeticOperator | n - 1 — the number is only told apart from the one before, to draw again; an equivalent mutant
+- src/renderer/chat/Post.tsx | ConditionalExpression | true — with nothing on its way it awaits nothing and draws once more the same; an equivalent mutant
+- src/renderer/chat/Post.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant

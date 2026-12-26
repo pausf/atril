@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
-import type { Automation, AutomationDraft, AutomationRun, Automations, Aviso, NotifyTarget, RepoView } from '../../preload/api'
+import type { Automation, AutomationDraft, AutomationRun, Automations, Notice, NotifyTarget, RepoView } from '../../preload/api'
 import { App } from '../App'
 import { SCREENS } from '../components/Rail'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
@@ -20,7 +20,7 @@ const repo = (id: string): RepoView => ({ id, path: `/r/${id}`, mode: 'worktree'
 const auto = (id: string, more: Partial<Automation> = {}): Automation => ({ id, name: `A ${id}`, kind: 'repo', repoId: 'shop', when: { every: 'hour' }, on: true, since: 0, ...more })
 const run = (id: string, state: AutomationRun['state'], more: Partial<AutomationRun> = {}): AutomationRun => ({ id, automationId: id, name: `A ${id}`, repoId: 'shop', at: Date.now() - 12 * 60_000, ms: 12_400, state, lines: [], ...more })
 
-async function open(data: Partial<Automations> = {}, over: { avisos?: Aviso[]; repos?: RepoView[] } = {}) {
+async function open(data: Partial<Automations> = {}, over: { notices?: Notice[]; repos?: RepoView[] } = {}) {
   const user = userEvent.setup()
   const api = mockApi({ repos: [repo('shop'), repo('api')], workspaces: [workspace('w1', 'shop')], ...over })
   const a = vi.mocked(window.atril.automations)
@@ -270,6 +270,78 @@ it('every template can be kept and tried', async () => {
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar y probar ahora' })).toHaveProperty('disabled', true)
 }, 30_000)
 
+it('an automation names a bot', async () => {
+  const { user, a, set, area } = await open()
+  const bots = vi.mocked(window.atril.bots)
+  const dialog = () => within(screen.getByRole('dialog'))
+  // With no bots there is nothing to choose, nor for one that uses the plan.
+  await user.click(area.getByRole('button', { name: /^Salud del repo/ }))
+  expect(dialog().queryByLabelText('Avisar a un bot')).toBeNull()
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  bots.get.mockResolvedValue({ state: 'ok', bots: [{ id: 'ada', name: 'Ada', waits: [], turns: [] }] })
+  await user.click(area.getByRole('button', { name: /^Revisión diaria/ }))
+  expect(dialog().queryByLabelText('Avisar a un bot')).toBeNull()
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(area.getByRole('button', { name: /^Salud del repo/ }))
+  expect(((await dialog().findByLabelText('Avisar a un bot')) as HTMLSelectElement).value).toBe('')
+  expect(dialog().getByText('Gratis: lo hace Atril, sin Claude.')).toBeTruthy()
+  await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ada')
+  const what = (): HTMLTextAreaElement => dialog().getByLabelText('Qué pedirle')
+  expect(what().value).toBe('Mira por qué pasa y dime qué harías. No cambies nada.')
+  expect(dialog().getByText('Mirar es gratis. Cuando encuentra algo nuevo despierta a Ada, que gasta de su plan. Empieza apagada.')).toBeTruthy()
+  await user.clear(dialog().getByLabelText('Qué pedirle'))
+  const save = (): HTMLButtonElement => dialog().getByRole('button', { name: 'Guardar' })
+  await user.type(what(), ' ')
+  expect(save().disabled).toBe(true)
+  // With nobody to ask it does not matter.
+  await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ninguno')
+  expect(save().disabled).toBe(false)
+  await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ada')
+  await user.clear(what())
+  await user.type(what(), 'Mira')
+  a.save.mockResolvedValueOnce({ error: 'Di qué pedirle al bot, en 2000 caracteres como mucho.', field: 'bot' })
+  await user.click(save())
+  await dialog().findByRole('alert')
+  expect(what().getAttribute('aria-invalid')).toBe('true')
+  await user.click(save())
+  expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'repo', bot: { id: 'ada', name: 'Ada', ask: 'Mira' } }), false)
+
+  // One whose bot is gone keeps it; its run leads to the bot.
+  set({ items: [auto('a', { bot: { id: 'otto', name: 'Otto', ask: 'Mira' } })], runs: [run('a', 'found', { lines: ['CI'], botId: 'ada' })] })
+  await pushed(a)
+  expect(document.querySelector('.auto-list .tag')!.textContent).toBe('Usa el plan de tu bot')
+  await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
+  await waitFor(() => expect([...(dialog().getByLabelText('Avisar a un bot') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Ninguno', 'Otto', 'Ada']))
+  expect((dialog().getByLabelText('Avisar a un bot') as HTMLSelectElement).value).toBe('otto')
+  // Turned off only when who is asked, or what, is another.
+  const off = (): boolean => dialog().queryByText(/Empieza apagada\.$/) !== null
+  expect(off()).toBe(false)
+  await user.type(what(), '!')
+  expect(off()).toBe(true)
+  await user.type(what(), '{Backspace}')
+  expect(off()).toBe(false)
+  await user.selectOptions(dialog().getByLabelText('Avisar a un bot'), 'Ada')
+  expect(off()).toBe(true)
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  // One that asked nobody.
+  set({ items: [auto('b')] })
+  await pushed(a)
+  await user.click(area.getByRole('button', { name: 'Editar «A b»' }))
+  await user.selectOptions(await dialog().findByLabelText('Avisar a un bot'), 'Ada')
+  expect(off()).toBe(true)
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  set({ items: [auto('a', { bot: { id: 'otto', name: 'Otto', ask: 'Mira' } })], runs: [run('a', 'found', { lines: ['CI'], botId: 'ada' })] })
+  await pushed(a)
+  // One that is still there is not said twice, and goes by its name of now.
+  bots.get.mockResolvedValue({ state: 'ok', bots: [{ id: 'ada', name: 'Ada', waits: [], turns: [] }, { id: 'otto', name: 'Otto 2', waits: [], turns: [] }] })
+  await user.click(area.getByRole('button', { name: 'Editar «A a»' }))
+  await waitFor(() => expect([...(dialog().getByLabelText('Avisar a un bot') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Ninguno', 'Ada', 'Otto 2']))
+  await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
+  await user.click(area.getByRole('tab', { name: 'Ejecuciones' }))
+  await user.click(area.getByRole('button', { name: 'Ver al bot' }))
+  expect(await screen.findByRole('region', { name: 'Ada' })).toBeTruthy()
+}, 30_000)
+
 it('a run leads to its task', async () => {
   const runs = [
     run('a', 'found', { lines: ['Red', 'Clash'] }),
@@ -384,7 +456,7 @@ it('its notice opens the run', async () => {
     return undefined as never
   }
   onTestFinished(() => void (Element.prototype.scrollIntoView = had))
-  const { user, notice, area, a, set } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { avisos: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
+  const { user, notice, area, a, set } = await open({ items, runs: [run('a', 'found', { lines: ['Red'] }), run('b', 'fine')] }, { notices: [{ id: 'n', kind: 'auto', title: 'Salud', detail: 'Red\nClash', at: Date.now(), read: false, vars: { run: 'b' } }] })
   await area.findByRole('list', { name: 'Automatizaciones' })
   const lit = (): string | null | undefined => document.querySelector('.auto-list .lit b')?.textContent
   await notice('b')

@@ -52,7 +52,7 @@ describe('command palette', () => {
     expect(screen.getByRole('dialog', { name: 'Buscar' })).toBeTruthy()
     expect(document.activeElement).toBe(box())
 
-    await user.type(box(), 'ajustes')
+    await user.type(box(), 'settings')
     expect(labels()).toEqual(['Ajustes'])
     await user.keyboard('{Enter}')
     expect(rail(/Ajustes/).getAttribute('aria-current')).toBe('page')
@@ -82,6 +82,7 @@ describe('command palette', () => {
       'QA',
       'Avisos',
       'Automatizaciones',
+      'Bots',
       'Skills',
       'Ajustes',
       'Nuevo trabajo',
@@ -127,9 +128,9 @@ describe('command palette', () => {
     render(createElement(App))
     await vi.waitFor(() => expect(many.mrApi.list).toHaveBeenCalled())
     act(() => many.menu({ kind: 'palette' }))
-    await vi.waitFor(() => expect(labels()).toContain('PF-123 Tarea 23'))
+    await vi.waitFor(() => expect(labels()).toContain('PF-122 Tarea 22'))
     expect(labels()).toHaveLength(50)
-    expect(labels()).not.toContain('PF-124 Tarea 24')
+    expect(labels()).not.toContain('PF-123 Tarea 23')
     await user.type(box(), 'tarea')
     expect(labels()).toHaveLength(50)
     expect(labels().slice(0, 3)).toEqual(['Tareas', 'Nueva tarea', 'PF-100 Tarea 0'])
@@ -176,11 +177,14 @@ describe('command palette', () => {
       await user.type(box(), `${query}{Enter}`)
     }
 
-    await run('avisos')
+    await run('notices')
     expect(rail(/Avisos/).getAttribute('aria-current')).toBe('page')
 
     await run('automatizaciones')
     expect(rail(/Automatizaciones/).getAttribute('aria-current')).toBe('page')
+
+    await run('bots')
+    expect(rail(/Bots/).getAttribute('aria-current')).toBe('page')
 
     // A workspace is selected on Trabajo.
     await run('feat festivos')
@@ -211,7 +215,7 @@ describe('command palette', () => {
     await vi.waitFor(() => expect(vi.mocked(api.mrApi.list).mock.calls.length).toBe(loads + 1))
 
     await run('marcar avisos')
-    expect(api.avisosApi.markRead).toHaveBeenCalledWith('all')
+    expect(api.noticesApi.markRead).toHaveBeenCalledWith('all')
 
     await run('tutorial')
     expect(await screen.findByRole('dialog', { name: 'Bienvenido a Atril' })).toBeTruthy()
@@ -265,7 +269,7 @@ describe('command palette', () => {
       ['tema oscuro', { theme: 'dark' }],
       ['tema claro', { theme: 'light' }],
       ['tema automatico', { theme: 'auto' }],
-      ['paleta grafito', { palette: 'grafito' }],
+      ['paleta grafito', { palette: 'graphite' }],
       ['paleta original', { palette: 'original' }],
       ['idioma english', { language: 'en' }],
       ['idioma español', { language: 'es' }],

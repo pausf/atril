@@ -58,7 +58,7 @@ describe('work report', () => {
       change: 'add-x',
       docs: [
         { name: 'proposal.md', text: PROPOSAL },
-        { name: 'spec-avisos.md', text: SPEC }
+        { name: 'spec-notices.md', text: SPEC }
       ],
       boxes: [box(0, 'first box', 'closed', 'abc1234'), box(1, 'second box', 'current'), box(2, 'ticked by hand', 'closed')],
       commits: [
@@ -225,7 +225,7 @@ describe('copying the work report', () => {
   it('copying writes the clipboard and answers only whether it worked', async () => {
     const w = work()
     put(w.path, '.agents/changes/add-x/proposal.md', PROPOSAL.replace('- [x] first box', '- [ ] first box'))
-    put(w.path, '.agents/changes/add-x/spec-avisos.md', SPEC)
+    put(w.path, '.agents/changes/add-x/spec-notices.md', SPEC)
     w.commit('docs: add-x proposal')
     put(w.path, 'src/a.ts', 'x\n')
     put(w.path, '.agents/changes/add-x/proposal.md', PROPOSAL)

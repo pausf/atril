@@ -17,7 +17,7 @@ export function useFlow(workspaceId: string | null): FlowStage | null | undefine
   return flow
 }
 
-export const BUILDING: StageName[] = ['construir', 'terminado', 'aterrizado']
+export const BUILDING: StageName[] = ['build', 'done', 'landed']
 
 export interface BoxesState extends FlowBoxes {
   /** Counts the answers, so a live diff knows when to ask again. */

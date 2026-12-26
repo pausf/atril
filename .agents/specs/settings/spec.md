@@ -167,7 +167,7 @@ errors visible next to the field.
 
 ### Plain errors (plain-errors, 11 nov 2026)
 
-**In:** `src/main/credentials/check.ts`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Ajustes.tsx`. **Out:** Forges errors.
+**In:** `src/main/credentials/check.ts`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Settings.tsx`. **Out:** Forges errors.
 
 ### Damaged state files (state-files, 11 nov 2026)
 
@@ -183,7 +183,7 @@ errors visible next to the field.
 
 ### Notifications (Ajustes and Avisos) (notify-ui, 14 nov 2026)
 
-**In:** `src/renderer/settings/Notifications.tsx` (both cards), `src/renderer/avisos/**` (bug 4, the new kinds), `src/renderer/App.tsx` (mounting the card, the new targets of `openAviso`), `src/renderer/components/Problem.tsx` (an optional second button, `cant` optional), its place in `Ajustes.tsx` (second column, after «Idioma»), styles as tokens; in `src/main/**` and `src/preload/**`, only the one IPC call V15 needs to reuse main's `closable` (Decision log, 2026-11-14). **Out:** sounds, per-repo settings, the summary on return.
+**In:** `src/renderer/settings/Notifications.tsx` (both cards), `src/renderer/notices/**` (bug 4, the new kinds), `src/renderer/App.tsx` (mounting the card, the new targets of `openAviso`), `src/renderer/components/Problem.tsx` (an optional second button, `cant` optional), its place in `Settings.tsx` (second column, after «Idioma»), styles as tokens; in `src/main/**` and `src/preload/**`, only the one IPC call V15 needs to reuse main's `closable` (Decision log, 2026-11-14). **Out:** sounds, per-repo settings, the summary on return.
 
 ### English source language (english-source, 26 nov 2026)
 
@@ -203,7 +203,7 @@ Ownership: `src/preload/i18n-es.ts` is governed by the settings spec like `i18n-
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
-**In:** `src/renderer/settings/Diagnostico.tsx` and its place in `Ajustes.tsx`. **Out:** the report's content (workspaces W1020–W1023).
+**In:** `src/renderer/settings/Diagnostics.tsx` and its place in `Settings.tsx`. **Out:** the report's content (workspaces W1020–W1023).
 
 **Never scoped out:** the button is a native, labelled `<button>`; a refusal is a `Problem` with its detail folded.
 
@@ -663,7 +663,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
   comprobar» is disabled only while a check runs («Comprobando…») and, if a field is empty, says which
   next to that field without calling main. One test holds a case per clause.
   Proof: src/renderer/settings/connections.test.ts connect guides in three steps
-- **S31** `.ajustes` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
+- **S31** `.settings` shall show the index at the left, 220 px wide, and the section at its right, 760 px wide at most,
   while the window is at least 1000 px wide; below that the index shall be a row over the section, with its icons and names
   and without how they stand, which scrolls sideways if it does not fit. Its rows shall not move when how each stands is read,
   and the one under the pointer shall not look like the one chosen.
@@ -692,7 +692,7 @@ Out: any setting's behaviour or text; new settings; a search box in Settings (th
 
 ### Notifications (Ajustes and Avisos) (notify-ui, 14 nov 2026)
 
-- **S37** Ajustes shall show «Notificaciones» after «Idioma» with the intro «Todo llega a Avisos. Aquí eliges qué más te interrumpe con un aviso del Mac.» and three groups — «Tus agentes» (ask, done, stopped, idle, radar, qa, auto), «Tus MR» (review, comment, ci, cipass, merged, following, opened) and «Tu cuenta» (quota) — each row with its label, its example text from the sketch, the tag «nuevo» on stopped, idle, radar, qa, cipass, quota and auto, and a radio group «Mac · Solo Avisos · Nada» checked at the stored value; a row at «Nada» is dimmed. One test renders the card and asserts each of these.
+- **S37** Ajustes shall show «Notificaciones» after «Idioma» with the intro «Todo llega a Avisos. Aquí eliges qué más te interrumpe con un aviso del Mac.» and three groups — «Tus agentes» (ask, done, stopped, idle, radar, qa, auto, bot), «Tus MR» (review, comment, ci, cipass, merged, following, opened) and «Tu cuenta» (quota) — each row with its label, its example text from the sketch, the tag «nuevo» on stopped, idle, radar, qa, cipass, quota, auto and bot, and a radio group «Mac · Solo Avisos · Nada» checked at the stored value; a row at «Nada» is dimmed. One test renders the card and asserts each of these.
   Proof: src/renderer/settings/notifications.test.ts the card lists every type at its stored value
 - **S38** When the person picks a position in a row (click, or ← → within the group, which moves and selects), Ajustes shall send `notify.set({ types: { [key]: value } })` and show the answered value; reopening Ajustes shows it.
   Proof: src/renderer/settings/notifications.test.ts a choice saves and survives reopening

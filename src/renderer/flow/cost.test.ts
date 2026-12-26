@@ -10,7 +10,7 @@ import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
-const flow: FlowStage = { stage: 'construir', change: 'add-x', checklist: { file: 'proposal.md', closed: 1, total: 2 }, others: [] }
+const flow: FlowStage = { stage: 'build', change: 'add-x', checklist: { file: 'proposal.md', closed: 1, total: 2 }, others: [] }
 
 describe('panel cost', () => {
   it('the panel shows no cost', async () => {

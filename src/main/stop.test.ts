@@ -8,7 +8,7 @@ import { stopOf } from './stop'
 
 const q = (labels: string[], multiSelect = false): WaitQuestion => ({ question: '¿Seguimos?', header: 'Parada', multiSelect, options: labels.map((label) => ({ label, description: '' })) })
 const ask = (questions: WaitQuestion[], next = 0): AgentWait => ({ kind: 'question', questions, next, idle: false })
-const building = (closed: number, total = 4): FlowStage => ({ stage: 'construir', change: 'c', others: [], checklist: { file: 'proposal.md', total, closed } })
+const building = (closed: number, total = 4): FlowStage => ({ stage: 'build', change: 'c', others: [], checklist: { file: 'proposal.md', total, closed } })
 const STOP = ['Carry on to phase 6 — box 1 (Recommended)', 'Change the document first', 'Stop here']
 
 describe('stop', () => {

@@ -53,7 +53,7 @@ const everything: Options = {
     work('rev', 'Somebody else’s', { mode: 'review' })
   ],
   states: { go: 'working', ask: 'needs-you' },
-  flows: { go: stage('construir', 1) },
+  flows: { go: stage('build', 1) },
   issues: [issue('PF-1', 'todo'), issue('PF-2', 'doing'), issue('PF-3', 'review')],
   qaReports: { bad: report([entry('W1', 'pass'), entry('W2', 'fail', 'the rate is old')]), ok: report([entry('W1', 'pass')]) }
 }
@@ -122,7 +122,7 @@ it('a card says where it is', async () => {
   await open({
     ...everything,
     workspaces: [...everything.workspaces!, work('live', 'Trying'), work('new', 'Fresh'), work('plain', 'Plain')],
-    flows: { ...everything.flows, new: stage('sin-libretto'), bad: stage('terminado') },
+    flows: { ...everything.flows, new: stage('no-libretto'), bad: stage('done') },
     qa: { live: status(true) }
   })
   await waitFor(() => expect(titles('Test')).toEqual(['Guide', 'Trying', 'Rates']))

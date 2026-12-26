@@ -70,7 +70,7 @@ describe('context meter', () => {
     await waitFor(() => expect(row('PF-2').querySelector('.ws-ask')?.textContent).toBe('Te pide permiso'))
     const button = await within(row('PF-2')).findByRole('button', { name: 'Compactar el contexto de PF-2' })
     expect(button.title).toBe('Contexto 92 %')
-    expect(row('PF-2').querySelector('.ws-fact')).toBeNull()
+    await waitFor(() => expect(row('PF-2').querySelector('.ws-fact')).toBeNull())
   })
 
   it('compact sends once and shows a refusal', async () => {

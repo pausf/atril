@@ -67,8 +67,10 @@ describe('chat', () => {
       aaaaaaa1: page([person('1', 'arregla **esto**'), agent('2', 'Ya **voy**'), { id: '3', at, kind: 'did', steps }, { id: '4', at, kind: 'cut' }, { id: '5', at, kind: 'person', text: 'La primera', asked: '¿Cuál?' }]),
       aaaaaaa2: page([agent('9', 'lo de antes')])
     })
-    await waitFor(() => expect(texts()).toEqual(['arregla **esto**', 'Ya voy', '2 archivos leídos · 1 comando · 1 paso más1 ha fallado', 'Aquí se resumió la conversación', '¿Cuál?La primera']))
+    await waitFor(() => expect(texts()).toEqual(['arregla **esto**', 'Ya voy', '2112 archivos leídos · 1 comando · 1 paso más1 ha fallado', 'Aquí se resumió la conversación', '¿Cuál?La primera']))
     const did = talk().querySelector('details')!
+    // On screen, an icon and a number for each kind; the words, on them and for a screen reader.
+    expect([...did.querySelectorAll('.ch-kinds > span')].map((e) => [e.textContent, (e as HTMLElement).title])).toEqual([['2', '2 archivos leídos'], ['1', '1 comando'], ['1', '1 paso más']])
     expect(did.open).toBe(false)
     // Who says it is not told by the side it is on alone.
     expect(within(talk()).getAllByRole('article').map((e) => e.getAttribute('aria-label'))).toEqual(['Tú', 'El agente', 'Tú'])

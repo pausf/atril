@@ -44,7 +44,7 @@ export function FixCi({ m }: { m: MrItem }) {
           {t('Fix CI with Claude')}
         </button>
       )}
-      {result && 'sent' in result && <span role="status">{t('Sent to {rama}', { rama: result.sent })}</span>}
+      {result && 'sent' in result && <span role="status">{t('Sent to {branch}', { branch: result.sent })}</span>}
       {result && 'error' in result && (
         <span className="mr-score-error" role="alert">
           {result.error}

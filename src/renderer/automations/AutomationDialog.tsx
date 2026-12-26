@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Automation, AutomationDraft, AutomationResult, RepoView, When } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { useModalKeys } from '../flow/modalKeys'
@@ -27,9 +27,18 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
   const [repoId, setRepoId] = useState((repos.find((r) => r.id === from.repoId) ?? repos[0])?.id)
   const [kind, setKind] = useState(kindOf(from.when))
   const [at, setAt] = useState('at' in from.when ? from.when.at : 9)
+  const [bots, setBots] = useState<{ id: string; name: string }[]>(from.bot ? [from.bot] : [])
+  const [botId, setBotId] = useState(from.bot?.id ?? '')
+  const [ask, setAsk] = useState(from.bot?.ask ?? t('Look at why this happens and tell me what you would do. Do not change anything.'))
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<{ error: string; field?: string; detail?: string } | null>(null)
+
+  useEffect(() => {
+    if (from.kind === 'ask') return
+    void window.atril.bots.get().then((b) => b.state === 'ok' && setBots((now) => [...now.filter((x) => !b.bots.some((y) => y.id === x.id)), ...b.bots]), () => undefined)
+  }, [])
+  const bot = bots.find((b) => b.id === botId)
 
   const go = async (call: () => Promise<AutomationResult>): Promise<void> => {
     setBusy(true)
@@ -40,10 +49,10 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
     onSaved()
   }
   const save = (andRun = false): Promise<void> => {
-    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && repoId && { repoId }), ...(from.kind === 'ask' && { text }) }
+    const draft: AutomationDraft = { ...(from.id && { id: from.id }), name, kind: from.kind, when: whenOf(kind, at), ...(from.kind !== 'stuck' && repoId && { repoId }), ...(from.kind === 'ask' && { text }), ...(bot && { bot: { id: bot.id, name: bot.name, ask } }) }
     return go(() => window.atril.automations.save(draft, andRun))
   }
-  const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '')
+  const blank = busy || name.trim() === '' || (from.kind === 'ask' && text.trim() === '') || (bot !== undefined && ask.trim() === '')
   const bad = (field: string): true | undefined => (failed?.field === field ? true : undefined)
 
   return (
@@ -106,7 +115,33 @@ export function AutomationDialog({ from, repos, onClose, onSaved }: { from: Auto
               </label>
             )}
           </div>
-          <p>{from.kind === 'ask' ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.') + (from.id ? '' : ` ${t('It starts turned off.')}`) : t('Free: Atril does it by itself, without Claude.')}</p>
+          {bots.length > 0 && (
+            <label>
+              {t('Tell a bot')}
+              <select value={botId} onChange={(e) => setBotId(e.target.value)}>
+                <option value="">{t('None@@bot')}</option>
+                {bots.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {bot && (
+            <label>
+              {t('What to ask it')}
+              <textarea rows={3} value={ask} maxLength={2000} aria-invalid={bad('bot')} onChange={(e) => setAsk(e.target.value)} />
+            </label>
+          )}
+          <p>
+            {bot
+              ? t('The look is free. When it finds something new it wakes {name}, which uses its own plan.', { name: bot.name })
+              : from.kind === 'ask'
+                ? t('It uses your Claude plan: an agent opens in a work of its own, reads and tells you.')
+                : t('Free: Atril does it by itself, without Claude.')}
+            {(bot ? !from.id || bot.id !== from.bot?.id || ask !== from.bot.ask : from.kind === 'ask' && !from.id) && ` ${t('It starts turned off.')}`}
+          </p>
           {failed && <Problem what={failed.error} detail={failed.detail ?? ''} />}
           {asking ? (
             <div key="asking" className="acts" role="group" aria-label={t('Delete «{name}»?', { name: from.name })}>

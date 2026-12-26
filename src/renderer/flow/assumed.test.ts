@@ -221,7 +221,7 @@ describe('assumed decisions', () => {
         {
           workspaces: [workspace('aaaaaaa1', 'PF-1', false), workspace('aaaaaaa2', 'PF-2', false)],
           states: { aaaaaaa1: 'working', aaaaaaa2: 'working' },
-          flow: { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } },
+          flow: { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'T1' } },
           boxes: { total: 450, boxes: [{ index: 0, text: 'T1', state: 'current', files: [] }] },
           tests: { files: [{ path: 'src/a.test.ts', seen: 'green' }] },
           docs: docs(text)

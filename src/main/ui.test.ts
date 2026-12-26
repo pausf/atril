@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from './test-helpers'
+import { PALETTES } from '../preload/themes'
 import { patchUi, readUi } from './ui'
 
 beforeEach(() => {
@@ -53,6 +54,20 @@ describe('ui store', () => {
     await patchUi({ theme: 'dark' })
     expect((await readUi()).assumedOk).toEqual({ 'add-x\nQ one': true, 'add-y\nQ two': true })
   })
+  it('the seen files are kept for the last 200 mrs', async () => {
+    for (let i = 0; i < 200; i++) await patchUi({ seen: { [`u${i}`]: { 'a.ts': 'd' } } })
+    // One MR's files replace each other, and touching it makes it the newest.
+    await patchUi({ seen: { u0: { 'b.ts': 'e', bad: 3 }, u1: 'x' } })
+    await patchUi({ seen: { u200: { 'a.ts': 'f' } } })
+    const seen = (await readUi()).seen!
+    expect([Object.keys(seen).length, seen['u0'], seen['u1'], seen['u2'], seen['u200']]).toEqual([200, { 'b.ts': 'e' }, undefined, { 'a.ts': 'd' }, { 'a.ts': 'f' }])
+    // One more: the oldest goes, and not the one touched since.
+    await patchUi({ seen: { u201: { 'a.ts': 'g' }, nada: null } })
+    const next = (await readUi()).seen!
+    expect([Object.keys(next).length, next['u2'], next['u0'], Object.keys(next).slice(-3)]).toEqual([200, undefined, { 'b.ts': 'e' }, ['u0', 'u200', 'u201']])
+    await patchUi({ seen: { u0: {} } })
+    expect((await readUi()).seen).not.toHaveProperty('u0')
+  })
   it('reviewed commits merge per work', async () => {
     const [a, b] = ['a'.repeat(40), 'b'.repeat(64)]
     await patchUi({ reviewed: { aaaaaaa1: a } })
@@ -69,7 +84,7 @@ describe('ui store', () => {
     const { patchUi, readUi } = await import('./ui')
     expect(await readUi()).toEqual({ tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' })
     const good = {
-      tutorialSeen: true, theme: 'light', folded: { a: true, b: false }, language: 'en', palette: 'grafito', setupDismissed: true, skillsWriteOk: true,
+      tutorialSeen: true, theme: 'light', folded: { a: true, b: false }, language: 'en', palette: 'graphite', setupDismissed: true, skillsWriteOk: true,
       librettoRepo: 'shop-web', bigDismissed: { a: 3 }, assumedOk: { q: true }, reviewed: { a: 'a'.repeat(40) }, crashReports: 'on', crashLast: { at: 1, url: 'u' }
     }
     expect(await patchUi(good)).toEqual(good)
@@ -86,8 +101,10 @@ describe('ui store', () => {
     expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
   it('keeps the palette and reads an unknown one as the original', async () => {
-    await patchUi({ palette: 'grafito' })
-    expect((await readUi()).palette).toBe('grafito')
+    for (const palette of PALETTES) {
+      await patchUi({ palette })
+      expect((await readUi()).palette).toBe(palette)
+    }
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ palette: 'neon' }))
     expect((await readUi()).palette).toBe('original')
   })

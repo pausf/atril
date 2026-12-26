@@ -83,13 +83,13 @@ describe('crash report', () => {
   })
 
   it('writes the title, versions and fenced blocks', () => {
-    const r = buildReport({ where: 'ventana', message: 'Cannot read @x `y` <b> [c] of undefined and a very long tail that goes past the limit of the title', stack: 'Error\n    at a ```` b', at }, ctx)
+    const r = buildReport({ where: 'window', message: 'Cannot read @x `y` <b> [c] of undefined and a very long tail that goes past the limit of the title', stack: 'Error\n    at a ```` b', at }, ctx)
     const lines = r.markdown.split('\n')
     expect(lines[0]).toBe('# Crash: ' + 'Cannot read x y b c of undefined and a very long tail that goes past the limit of the title'.slice(0, 72))
     expect(r.title).toBe(lines[0]!.slice(2))
     // Public text: English labels, and `where` in English too.
     expect(r.markdown).toContain('\n- Where: window\n- Atril: 0.9.0\n- Electron: 45.1.0\n- macOS: 15.3.1\n- Time: 2026-11-26T10:30:00.000Z\n')
-    expect(buildReport({ where: 'proceso', message: 'x', at }, ctx).markdown).toContain('- Where: process\n')
+    expect(buildReport({ where: 'process', message: 'x', at }, ctx).markdown).toContain('- Where: process\n')
     expect(r.markdown).toContain('\n`````\nError\n    at a ```` b\n`````')
     expect(r.markdown).toContain('\n```\nCannot read')
   })

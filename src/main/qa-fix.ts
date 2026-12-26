@@ -17,7 +17,7 @@ export async function runFix(id: string, fix: unknown, deps: { run: Runner; open
       await deps.open('https://developer.android.com/studio')
       return { ok: true }
     case 'create-avd':
-      return inTerminal(`sdkmanager "${AVD_IMAGE}" && avdmanager create avd -n Pixel_8 -k "${AVD_IMAGE}" -d pixel_8`, deps.run)
+      return inTerminal(`sdkmanager "${AVD_IMAGE}" && avdmanager create avd -n Pixel_8_API_35 -k "${AVD_IMAGE}" -d pixel_8`, deps.run)
     case 'update-xcode':
       await deps.open('macappstore://apps.apple.com/app/id497799835')
       return { ok: true }

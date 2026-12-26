@@ -66,7 +66,8 @@ it('each automation reaches its check or its work', async () => {
     lists: async () => ({ connected: ['github'], mine: [mr('acme/shop', 'Mine'), mr('acme/api', 'Other')], review: [], following: [], more: { mine: ['github'], review: [], following: [] }, errors: [] }) as never,
     usage: () => usage,
     tell: (r) => void told.push(r),
-    changed: () => undefined
+    changed: () => undefined,
+    wake: async () => ({ ok: true as const })
   })
   const call = (name: string, ...a: unknown[]): Promise<AutomationResult> => handlers[`atril:auto:${name}`]!({}, ...a) as Promise<AutomationResult>
   const get = (): Promise<Automations> => handlers['atril:auto:get']!({}) as Promise<Automations>
@@ -127,7 +128,7 @@ it('a request opens a work of its own, once', async () => {
   const works = (...ids: string[]): void => writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: ids.map(record) }))
   works('w1', 'other')
   const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
-  startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: async () => ({ code: 1, stdout: '', stderr: '' }), lists: async () => null, usage: () => ({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } }), tell: () => undefined, changed: () => undefined })
+  startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, { run: async () => ({ code: 1, stdout: '', stderr: '' }), lists: async () => null, usage: () => ({ fiveHour: { pct: 1, resetsAt: null }, sevenDay: { pct: 1, resetsAt: null } }), tell: () => undefined, changed: () => undefined, wake: async () => ({ ok: true as const }) })
   const get = (): Promise<Automations> => handlers['atril:auto:get']!({}) as Promise<Automations>
   const go = async (): Promise<AutomationRun> => {
     const n = (await get()).runs.length

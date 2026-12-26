@@ -19,5 +19,5 @@ export function columnOf({ merged, state, stage, live, tested }: Where): Exclude
   if (merged) return 'done'
   if (live) return 'test'
   if (state === 'working' || state === 'needs-you' || state === 'paused') return 'doing'
-  return tested || stage === 'terminado' || stage === 'aterrizado' ? 'test' : 'doing'
+  return tested || stage === 'done' || stage === 'landed' ? 'test' : 'doing'
 }

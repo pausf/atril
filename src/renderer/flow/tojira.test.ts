@@ -9,7 +9,7 @@ import type { FlowStage, ToJiraResult } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
-const flow = (change: string): FlowStage => ({ stage: 'construir', change, others: [] })
+const flow = (change: string): FlowStage => ({ stage: 'build', change, others: [] })
 const panel = () => within(document.querySelector('.col.right') as HTMLElement)
 const button = (key = 'WEB-1') => panel().queryByRole('button', { name: `Publicar en ${key}` }) as HTMLButtonElement | null
 

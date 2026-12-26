@@ -1,13 +1,14 @@
 import { useContext } from 'react'
-import type { MrItem, MrListName, MrPage, MrReviewer, MrScoreState } from '../../preload/api'
+import type { MrItem, MrListName, MrPage, MrReviewer, MrScoreState, MrThread } from '../../preload/api'
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { FixCi } from './FixCi'
+import { Missing } from './Missing'
 import { ScoreView } from './ScoreView'
 
-/** M48: Puntuación, Contra su spec, Revisores and CI, each with its own failure. */
-export function SideCards({ m, list, score, onScore, page, onRetry }: { m: MrItem; list: MrListName; score: MrScoreState; onScore: () => void; page: MrPage | null; onRetry: () => void }) {
+/** M48, M66: Para fusionar, Puntuación, Contra su spec, Revisores and CI, each with its own failure. */
+export function SideCards({ m, list, score, onScore, page, threads, onRetry }: { m: MrItem; list: MrListName; score: MrScoreState; onScore: () => void; page: MrPage | null; threads: MrThread[]; onRetry: () => void }) {
   const t = useT()
   const { openSettings } = useContext(NavigationContext)
   const said: Record<MrReviewer['state'], string> = { approved: t('approved'), changes: t('requested changes'), commented: t('commented'), pending: t('pending') }
@@ -15,6 +16,7 @@ export function SideCards({ m, list, score, onScore, page, onRetry }: { m: MrIte
   const reviewers = loaded?.reviewers
   return (
     <aside className="mr-side" aria-label={t('This MR')}>
+      {list !== 'following' && <Missing m={m} page={loaded} threads={threads} />}
       <section className="mr-card">
         <h3>{t('Score@@noun')}</h3>
         {list === 'following' ? (

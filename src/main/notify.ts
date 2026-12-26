@@ -1,6 +1,6 @@
-import type { Aviso, NotifyPermission, NotifySettings, NotifyType } from '../preload/api'
+import type { Notice, NotifyPermission, NotifySettings, NotifyType } from '../preload/api'
 import { localiseActivity } from '../preload/activity-i18n'
-import { route, typeOf } from './avisos'
+import { route, typeOf } from './notices'
 import { getLang, t } from './lang'
 import type { NoticeReply } from './status'
 
@@ -23,11 +23,11 @@ export interface NoticeLike {
 }
 
 /** W194: what the window opens when it comes to the front. */
-export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'avisos' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string }
+export type NotifyTarget = { kind: 'workspace'; id: string } | { kind: 'mr'; url: string } | { kind: 'notices' } | { kind: 'fixCi'; url: string } | { kind: 'close'; id: string } | { kind: 'auto'; id: string } | { kind: 'bot'; id: string }
 
 const AGENT_KINDS = new Set(['ask', 'done', 'agent', 'idle'])
 /** W177: an MR notice is titled by what happened to it. */
-const mrTitle = (kind: Aviso['kind']): string =>
+const mrTitle = (kind: Notice['kind']): string =>
   ({
     review: t('Review requested'),
     comment: t('New comment on your MR'),
@@ -67,7 +67,7 @@ export function quotaBody(vars: Record<string, unknown>): string {
 }
 
 /** W177: one stored notice as the Mac shows it, in the language of this moment (W48). */
-export function present(n: Aviso, extra: { options?: number; closeWork?: boolean } = {}): Shown {
+export function present(n: Notice, extra: { options?: number; closeWork?: boolean } = {}): Shown {
   const work = n.title
   const v = n.vars ?? {}
   const sub = n.repo ? { subtitle: n.repo } : {}
@@ -100,6 +100,8 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
       const [first, ...more] = str(n.detail).split('\n') as [string, ...string[]]
       return { title: work, ...sub, body: more.length ? t('{text} and {n} more', { text: first, n: more.length }) : first }
     }
+    case 'bot':
+      return { title: n.title, body: str(n.detail) }
     case 'quota':
       if (v['share'] !== undefined) return { title: t('{work} has spent its share of the week', { work: str(v['work']) }), body: t('It has used the {n} % you gave it: it goes on without «Permanent».', { n: num(v['share']) }) }
       return { title: t('Claude quota at 80 %'), body: quotaBody(v) }
@@ -112,9 +114,10 @@ export function present(n: Aviso, extra: { options?: number; closeWork?: boolean
 }
 
 /** W194, V6: where a click on a notice takes the window; an external URL opens in the browser instead. */
-export function clickTarget(n: Aviso): NotifyTarget | { external: string } | null {
+export function clickTarget(n: Notice): NotifyTarget | { external: string } | null {
   if (n.kind === 'merged' || n.kind === 'closed' || n.kind === 'gone') return n.url ? { external: n.url } : null
   if (n.kind === 'auto') return { kind: 'auto', id: str(n.vars?.['run']) }
+  if (n.kind === 'bot') return { kind: 'bot', id: str(n.vars?.['bot']) }
   if (n.url) return { kind: 'mr', url: n.url }
   if (n.workspaceId) return { kind: 'workspace', id: n.workspaceId }
   return null
@@ -142,19 +145,19 @@ export interface NotifierDeps {
   front: (target: NotifyTarget | null) => void
   openExternal: (url: string) => void
   /** N3: 'gone' when the workspace or its pane is no longer there. */
-  reply: (n: Aviso, text: string) => Promise<NoticeReply>
+  reply: (n: Notice, text: string) => Promise<NoticeReply>
   /** W74: the number of options the session's question offers, 0 for none. */
-  options: (n: Aviso) => Promise<number>
+  options: (n: Notice) => Promise<number>
   /** W141; a refusal's sentence comes back as `error`. */
   reopen: (id: string) => Promise<{ error?: string }>
   /** W187: the non-review workspace of the MR's branch in its repo. */
-  closable: (n: Aviso) => Promise<string | undefined>
+  closable: (n: Notice) => Promise<string | undefined>
   windowMs?: number
   max?: number
 }
 
 /** A slot of the grouper: one notice, or W179's several stops shown as one. */
-type Slot = Aviso[]
+type Slot = Notice[]
 
 /** W177, W186–W191, W193, W194: the Mac side of the notices. */
 export function createNotifier(d: NotifierDeps) {
@@ -200,7 +203,7 @@ export function createNotifier(d: NotifierDeps) {
 
   const say = (title: string, body: string): void => display({ title, body }, [], null)
 
-  async function showOne(a: Aviso): Promise<void> {
+  async function showOne(a: Notice): Promise<void> {
     const type = typeOf(a.kind)
     const closeWork = a.kind === 'merged' || a.kind === 'closed' ? await d.closable(a) : undefined
     const opts = present(a, { options: AGENT_KINDS.has(a.kind) ? await d.options(a) : 0, closeWork: closeWork !== undefined })
@@ -228,21 +231,21 @@ export function createNotifier(d: NotifierDeps) {
 
   async function showSlot(slot: Slot): Promise<void> {
     if (slot.length === 1) return showOne(slot[0]!)
-    display({ title: t('{n} works have stopped', { n: slot.length }), body: joinNames(slot.map((a) => a.title)) }, slot.map((a) => a.id), { kind: 'avisos' })
+    display({ title: t('{n} works have stopped', { n: slot.length }), body: joinNames(slot.map((a) => a.title)) }, slot.map((a) => a.id), { kind: 'notices' })
   }
 
   // W189: at most one notification per window while «Agrupar» is on.
   let last = -Infinity
-  let held: Aviso[] = []
+  let held: Notice[] = []
   let timer: NodeJS.Timeout | undefined
-  const isMac = async (a: Aviso): Promise<boolean> => route(typeOf(a.kind), await d.settings(), { now: now(), ...d.context() }) === 'mac'
+  const isMac = async (a: Notice): Promise<boolean> => route(typeOf(a.kind), await d.settings(), { now: now(), ...d.context() }) === 'mac'
 
   async function release(): Promise<void> {
     timer = undefined
     const due = held
     held = []
-    // Routed again: what focus or quiet hours silenced meanwhile stays in Avisos.
-    const still: Aviso[] = []
+    // Routed again: what focus or quiet hours silenced meanwhile stays in Notices.
+    const still: Notice[] = []
     for (const a of due) if (await isMac(a)) still.push(a)
     if (still.length === 0) return
     last = now()
@@ -251,7 +254,7 @@ export function createNotifier(d: NotifierDeps) {
     display(
       { title: agents ? t('{n} agents need you', { n: still.length }) : t('{n} new notices', { n: still.length }), body: joinNames(still.map((a) => a.title || present(a).title)) },
       still.map((a) => a.id),
-      { kind: 'avisos' }
+      { kind: 'notices' }
     )
   }
 
@@ -267,12 +270,12 @@ export function createNotifier(d: NotifierDeps) {
 
   return {
     /** New stored notices: those `route` sends to the Mac show, one by one or grouped. */
-    async notify(added: Aviso[]): Promise<void> {
+    async notify(added: Notice[]): Promise<void> {
       for (const a of added) if (await isMac(a)) await push([a])
     },
     /** W179: the stops of one pass; two or more that go to the Mac are one notification. */
-    async stopped(added: Aviso[]): Promise<void> {
-      const mac: Aviso[] = []
+    async stopped(added: Notice[]): Promise<void> {
+      const mac: Notice[] = []
       for (const a of added) if (await isMac(a)) mac.push(a)
       if (mac.length) await push(mac)
     },
@@ -287,9 +290,9 @@ export function createNotifier(d: NotifierDeps) {
 }
 
 /** S42's examples, as stored notices that never reach the feed. */
-export function example(type: NotifyType): Aviso {
+export function example(type: NotifyType): Notice {
   const base = { id: 'test', at: 0, read: false, repo: 'shop-web' }
-  const mr = (kind: Aviso['kind'], title: string): Aviso => ({ ...base, kind, title, url: 'https://example.com' })
+  const mr = (kind: Notice['kind'], title: string): Notice => ({ ...base, kind, title, url: 'https://example.com' })
   switch (type) {
     case 'ask':
       return { ...base, kind: 'ask', title: 'WEB-3535', detail: `Te pregunta: ${t("Do I use the BOE table or the API's?")}` }
@@ -305,6 +308,8 @@ export function example(type: NotifyType): Aviso {
       return { ...base, kind: 'qa', title: 'WEB-3535', vars: { p: 5, f: 1 } }
     case 'auto':
       return { ...base, kind: 'auto', title: t('Repo health'), detail: t('1 dependency has a serious hole ({file})', { file: 'pnpm-lock.yaml' }) }
+    case 'bot':
+      return { ...base, kind: 'bot', title: 'Ada', detail: t('It asks for your permission: {what}', { what: 'pnpm install' }) }
     case 'quota':
       return { ...base, kind: 'quota', title: '', vars: { window: 'fiveHour', pct: 82, resetsAt: new Date(new Date().setHours(14, 0, 0, 0)).toISOString() } }
     case 'review':

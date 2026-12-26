@@ -59,6 +59,7 @@ describe('tutorial', () => {
   })
 
   it('first launch runs the tutorial over every element', async () => {
+    expect(stepsOf((k) => k)[0]).toMatchObject({ target: 'rail', screen: 'work' })
     const user = userEvent.setup()
     // Seeded so every optional target that can exist does: the agent waits, the flow builds, an MR is listed, a tool is missing.
     mockApi(
@@ -67,7 +68,7 @@ describe('tutorial', () => {
         issues: [issue('PF-10', 'todo')],
         states: { aaaaaaa1: 'needs-you' },
         nextup: [{ kind: 'agent', id: 'aaaaaaa1' }],
-        flow: { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 5, firstOpen: 'T3' } },
+        flow: { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 5, firstOpen: 'T3' } },
         boxes: { total: 12, boxes: [{ index: 0, text: 'T1', state: 'closed', commit: 'a1b2c3d', files: [{ path: 'src/a.ts', status: 'M', added: 10, removed: 2 }] }, { index: 2, text: 'T3', state: 'current', files: [] }] },
         subagents: { aaaaaaa1: [{ id: 's1', type: 'Explore', description: 'Buscar los usos', startedAt: 10 }] },
         mrs: { connected: ['github'], mine: [{ forge: 'github', url: 'https://github.com/acme/web/pull/1', title: 'Envío', project: 'acme/web', author: 'pau', updatedAt: new Date().toISOString() }], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] },
@@ -88,7 +89,7 @@ describe('tutorial', () => {
     // The 26 steps of «Pasos», in order.
     expect(STEPS.map((s) => s.target)).toEqual([
       'rail', 'next-up', 'new-work', 'workspaces', 'terminal', 'flow', 'stages', 'flow-checklist', 'flow-subagents', 'activity', 'tasks',
-      'start-mode', 'new-task', 'mr', 'mr-tools', 'avisos', 'libretto', 'qa', 'skills', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
+      'start-mode', 'new-task', 'mr', 'mr-tools', 'notices', 'libretto', 'qa', 'skills', 'doctor', 'palette', 'usage', 'session', 'connections', 'repos', 'appearance'
     ])
     const NEVER = ['start-mode', 'palette']
     for (const [n, step] of STEPS.entries()) {
@@ -233,15 +234,15 @@ describe('tutorial', () => {
     }
   })
 
-  it('the first step names the eight screens and skills has its step', async () => {
-    // W1152: eight screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
+  it('the first step names every screen and skills has its step', async () => {
+    // W1152: the ten screens in step 1; «Skills» right after «QA», on the Skills screen, over the rail's Skills button.
     const user = userEvent.setup()
     mockApi(data, { tutorialSeen: false, theme: 'auto', folded: {} })
     render(createElement(App))
     await screen.findByRole('heading', { name: 'Bienvenido a Atril' })
     await user.click(screen.getByRole('button', { name: 'Enséñamelo · 3 min' }))
     await waitFor(() => expect(tip().querySelector('h4')?.textContent).toBe('Tus pantallas'))
-    expect(tip().querySelector('p')?.textContent).toMatch(/^A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes\. /)
+    expect(tip().querySelector('p')?.textContent).toMatch(/^A la izquierda tienes las diez pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Automatizaciones, Bots, Skills y Ajustes\. /)
     const titles = STEPS.map((x) => x.title)
     expect(titles[titles.indexOf('QA') + 1]).toBe('Skills')
     for (let i = 0; i < 40; i++) {
@@ -399,7 +400,7 @@ describe('tutorial', () => {
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
       await waitFor(() => expect(current()).toBe('rail'))
       // mr-tools is not optional: Back from the step after it lands on it, centred.
-      await goTo('avisos')
+      await goTo('notices')
       await user.click(screen.getByRole('button', { name: 'Atrás' }))
       await waitFor(() => expect(current()).toBe('mr-tools'))
       expect(spot()).toBeNull()

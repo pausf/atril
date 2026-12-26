@@ -90,7 +90,7 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
                   <StateLabel state={state} merged={w.merged} />
                 </span>
                 <span className="ov-meta">{w.repoId}</span>
-                {flow?.stage === 'sin-libretto' ? (
+                {flow?.stage === 'no-libretto' ? (
                   <span className="ov-stage none">{t('no Libretto')}</span>
                 ) : (
                   stage && (

@@ -31,7 +31,7 @@ const boxes: FlowBoxes = {
     pending(7, 'tidy')
   ]
 }
-const building: FlowStage = { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 8, firstOpen: 'the timeline' } }
+const building: FlowStage = { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 2, total: 8, firstOpen: 'the timeline' } }
 const DIFF = 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n uno\n-dos\n+DOS <script>alert(1)</script>\n'
 
 async function boot(flow: FlowStage, data: FlowBoxes = boxes, alive = false) {

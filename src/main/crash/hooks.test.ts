@@ -45,7 +45,7 @@ describe('crash hooks', () => {
     ipc.emit('atril:crash:report', { sender: own }, { message: 'no stack' })
     ipc.emit('atril:crash:report', { sender: own }, 'text')
     expect(report).toHaveBeenCalledTimes(1)
-    expect(report).toHaveBeenCalledWith({ where: 'ventana', message: 'm'.repeat(16_384), stack: 's'.repeat(16_384) })
+    expect(report).toHaveBeenCalledWith({ where: 'window', message: 'm'.repeat(16_384), stack: 's'.repeat(16_384) })
 
     // Dead processes, except a clean exit or a kill (quitting the app).
     report.mockClear()
@@ -54,8 +54,8 @@ describe('crash hooks', () => {
     app.emit('child-process-gone', {}, { type: 'GPU', reason: 'oom', exitCode: 7 })
     app.emit('child-process-gone', {}, { type: 'Utility', reason: 'clean-exit', exitCode: 0 })
     expect(report.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
-      { where: 'proceso', message: 'renderer crashed (exit 133)' },
-      { where: 'proceso', message: 'GPU oom (exit 7)' }
+      { where: 'process', message: 'renderer crashed (exit 133)' },
+      { where: 'process', message: 'GPU oom (exit 7)' }
     ])
 
     // A sender that rejects never becomes an unhandled rejection.

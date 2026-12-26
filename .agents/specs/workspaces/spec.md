@@ -1,6 +1,6 @@
 # Workspaces
 
-Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs test/** vitest.config.ts .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts .agents/user-map.md .agents/lessons.md stryker.config.json scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs scripts/libretto-own.mjs scripts/libretto-own.d.mts scripts/libretto-own.test.ts scripts/libretto-models.d.mts package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/forge/linecomments.ts !src/main/avisos.ts !src/renderer/avisos/** !src/main/automations* !src/renderer/automations/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
+Governs: src/main/** src/preload/** src/renderer/** resources/** electron-builder.config.cjs build/** eslint.config.mjs test/** vitest.config.ts .githooks/** .claude/** scripts/cdp-drive.mjs scripts/land.py scripts/land.test.ts CLAUDE.md scripts/cdp-drive.test.ts scripts/cdp-record.mjs scripts/cdp-record.test.ts .agents/user-map.md .agents/lessons.md stryker.config.json scripts/mutate.mjs scripts/mutate.test.ts .agents/mutation-allowlist.md scripts/check.mjs scripts/check.test.ts scripts/build-libretto-bin.mjs scripts/build-libretto-bin.test.ts scripts/bundle-libretto.mjs scripts/libretto-own.mjs scripts/libretto-own.d.mts scripts/libretto-own.test.ts scripts/libretto-models.d.mts package.json .gitignore !src/main/jira/** !src/renderer/inbox/** !src/main/flow/** !src/renderer/flow/** !src/main/credentials/** !src/renderer/settings/** !src/main/forge/mrs.ts !src/main/forge/page.ts !src/main/forge/reactions.ts !src/main/forge/events.ts !src/main/forge/checks.ts !src/main/forge/newmr.ts !src/main/forge/branches.ts !src/main/forge/apply.ts !src/main/forge/approve.ts !src/main/forge/act.ts !src/main/forge/linecomments.ts !src/main/forge/waiting.ts !src/main/forge/suggest.ts !src/main/forge/talk.ts !src/main/forge/merge.ts !src/renderer/mr/** !src/main/forge/scores.ts !src/main/forge/threads.ts !src/main/forge/lenses.ts !src/main/forge/openmr.ts !src/main/notices.ts !src/renderer/notices/** !src/main/automations* !src/renderer/automations/** !src/main/bots* !src/preload/bot-faces.ts !src/renderer/bots/** !src/main/skills/** !src/renderer/skills/** !src/main/crash/** !src/renderer/crash/**
 
 ## Vocabulary
 
@@ -806,6 +806,63 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
   button, in the same place, brings them back.
 - Asking for the sidebar, or for something that is only there, brings it back by itself. Who waits is still said in the top bar.
 
+### Ten themes (themes, 25 dic 2026)
+
+- Settings, Appearance shows twelve cards: Original, Graphite and ten themes, each drawn in its own colours. One press wears it.
+- The choice is kept, and the whole window wears it, main buttons included.
+- A theme that is only light or only dark says so instead of offering a choice that would do nothing.
+
+### A conversation to see (chat-seen, 26 dic 2026)
+
+- A glance tells who speaks: the person's bubbles are in the accent at the right; everything the agent says and does hangs from one line at the left, under its name and the time.
+- A stretch of tools is a row of icons with their count, and says apart what failed.
+- After a turn, the files it changed are cards: one press opens the code there.
+- When a turn is seen ending, it says how long it took, how many files and how many steps.
+- A conversation of several days says where each day starts.
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- Pointing at a line and pressing «Hazlo más simple» is two presses, and Claude knows which line and what it says.
+- Several things seen in one reading go in one message.
+- Nothing written is lost by looking at another file.
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- Dropping three files and a screenshot on the conversation, or pasting a screenshot, puts them over the message box, each with its name or its picture and a way to take it out. The message sent names where they are, and the agent opens them.
+- What is half written in a work is there on coming back from another.
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- Typing «@ses» in the message box shows the files whose path has it and the works whose name has it; Enter writes the chosen one and the person goes on writing.
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Under an answer, «Copiar el mensaje» and «Citar»; beside what the person said, «Copiar el mensaje» and «Escribir otra vez». What is quoted or written again is in the message box, with the caret at its end.
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+QA on an iPhone starts with any Xcode that has a simulator. QA on Android never takes an emulator it cannot press, and says so when there is no other. The agent waits for the first call on an iPhone instead of giving it up.
+
+### The device under test in the conversation (chat-live, 26 dic 2026)
+
+While a QA runs, whoever is in that work's conversation sees the screen it is testing. If something is off, or a sign-in is needed, they take over, do it there, and give it back.
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- In a web project the person ticks «Android» and «iPhone» once; from then on «Probar en vivo» tests the page in Chrome and in both phones, with one agent.
+- The card «En directo» has a tab per device and «Los tres» (or «Los dos»), with every screen side by side.
+- Taking the screen takes all of them: the agent is one.
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- The person sees a test failing in the conversation, has it fixed, presses «Repetir esta prueba», and only that one is tried.
+- When it comes back, the row shows the screen before and after, one over the other, and they drag, or press the arrows, to see what changed.
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- The agent says «he abierto la MR» with its address: below there is a card with its title, its project, its number and how it stands, and a press opens it inside Atril.
+- A pasted task or Figma file is told apart at a glance.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1143,7 +1200,7 @@ Never outside: validating `.atril/qa.json` (the repo writes it, not Atril); the 
 
 ### Notifications (main) (notify-core, 12 nov 2026)
 
-**In:** `src/main/status.ts`, `src/main/avisos.ts`'s settings, `src/main/focus.ts`, new `src/main/notify.ts`, new `src/main/mrpoll.ts`, new `src/main/forge/outcome.ts`, `src/main/usage.ts`, `src/main/radar.ts`, `src/main/qa-report.ts`, `src/main/index.ts` wiring and IPC, `src/preload/**`, `resources/claude-hook.mjs`. **Out:** see `proposal.md` (summary on return, Dock badge, reviewer comments, 95 % quota, radar without a window).
+**In:** `src/main/status.ts`, `src/main/notices.ts`'s settings, `src/main/focus.ts`, new `src/main/notify.ts`, new `src/main/mrpoll.ts`, new `src/main/forge/outcome.ts`, `src/main/usage.ts`, `src/main/radar.ts`, `src/main/qa-report.ts`, `src/main/index.ts` wiring and IPC, `src/preload/**`, `resources/claude-hook.mjs`. **Out:** see `proposal.md` (summary on return, Dock badge, reviewer comments, 95 % quota, radar without a window).
 
 ### Read-only terminal (terminal-read-only, 14 nov 2026)
 
@@ -1399,7 +1456,7 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 ### Plain errors, the rest (plain-errors-rest, 9 dic 2026)
 
-**In:** `src/main/libretto.ts`, `src/main/workspaces.ts` (`openWorktree`'s `prepare` may answer a refusal), `src/main/status.ts`, `src/main/credentials/check.ts`, `src/main/credentials/forge.ts`, `src/main/credentials/store.ts`, `src/main/credentials/jira.ts`, `src/main/index.ts` (the `openKeychain` IPC), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/Problem.tsx` (the `rejection` helper), `src/renderer/libretto/Libretto.tsx`, `src/renderer/inbox/StartDialog.tsx`, `src/renderer/inbox/OwnTaskDialog.tsx`, `src/renderer/inbox/Inbox.tsx`, `src/renderer/App.tsx`, `src/renderer/components/DoctorChip.tsx`, `src/renderer/components/TopBar.tsx`, `src/renderer/skills/SkillNewDialog.tsx`, `src/renderer/settings/Repos.tsx`, `src/renderer/settings/Ajustes.tsx`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Forges.tsx`, `src/renderer/components/Composer.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/mockApi.ts`, and their tests.
+**In:** `src/main/libretto.ts`, `src/main/workspaces.ts` (`openWorktree`'s `prepare` may answer a refusal), `src/main/status.ts`, `src/main/credentials/check.ts`, `src/main/credentials/forge.ts`, `src/main/credentials/store.ts`, `src/main/credentials/jira.ts`, `src/main/index.ts` (the `openKeychain` IPC), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/Problem.tsx` (the `rejection` helper), `src/renderer/libretto/Libretto.tsx`, `src/renderer/inbox/StartDialog.tsx`, `src/renderer/inbox/OwnTaskDialog.tsx`, `src/renderer/inbox/Inbox.tsx`, `src/renderer/App.tsx`, `src/renderer/components/DoctorChip.tsx`, `src/renderer/components/TopBar.tsx`, `src/renderer/skills/SkillNewDialog.tsx`, `src/renderer/settings/Repos.tsx`, `src/renderer/settings/Settings.tsx`, `src/renderer/settings/Connection.tsx`, `src/renderer/settings/Forges.tsx`, `src/renderer/components/Composer.tsx`, `src/renderer/components/AgentCard.tsx`, `src/renderer/mockApi.ts`, and their tests.
 
 **Out:** audit items 1–5 and 8 (other changes); `Skills.tsx`, `SkillDetail.tsx`, `HarnessCard.tsx`, `Refine.tsx`, `Notifications.tsx` (already a `Problem` with the rejection in the detail); the FlowPanel's «Dividir en MRs encadenadas» gone reply (keeps «Volver a intentar»); main's plain refusals that already have no raw words (e.g. «Esa idea no existe»), which keep their current place; telling main's plain sentences apart from raw ones in a rejection; `gitBroken` in Libretto; Mac notification replies (`fromAnswer`, N3), `qa-report` and lenses, which use `replyGone` as a string and stay as they are.
 
@@ -1410,13 +1467,13 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 ### Copy and empty-state polish (copy-polish, 9 dic 2026)
 
-**In:** `src/renderer/components/SessionChip.tsx`, `Workspace.tsx`; `src/renderer/qa/QaScreen.tsx`, `QaHow.tsx`, `QaBug.tsx`; `src/renderer/inbox/Inbox.tsx`; `.agents/specs/flow-status` (F39); `src/renderer/settings/navigation.ts`, `Ajustes.tsx`; `src/renderer/App.tsx` (the context value and the open flag); `src/renderer/avisos/Avisos.tsx`; `src/renderer/libretto/Libretto.tsx`; `src/renderer/styles.css` (one hint class, tokens only); `src/preload/i18n-es.ts`; the tests named in the criteria; the criteria in `workspaces`, `work-inbox` and `avisos` at landing; one «Last landed» entry in `CLAUDE.md`.
+**In:** `src/renderer/components/SessionChip.tsx`, `Workspace.tsx`; `src/renderer/qa/QaScreen.tsx`, `QaHow.tsx`, `QaBug.tsx`; `src/renderer/inbox/Inbox.tsx`; `.agents/specs/flow-status` (F39); `src/renderer/settings/navigation.ts`, `Ajustes.tsx`; `src/renderer/App.tsx` (the context value and the open flag); `src/renderer/notices/Notices.tsx`; `src/renderer/libretto/Libretto.tsx`; `src/renderer/styles.css` (one hint class, tokens only); `src/preload/i18n-es.ts`; the tests named in the criteria; the criteria in `workspaces`, `work-inbox` and `avisos` at landing; one «Last landed» entry in `CLAUDE.md`.
 
 **Out:** the other tour findings (6, 22, 24, 26 …); the tutorial text; a plural system in `t()` (one case, one ternary); `ConnectInSettings` (still used by other screens); naming the branch in the Libretto hint; Tareas' counter for a failing Jira; hiding the chip.
 
 ### Palette actions and work states (palette-actions, 9 dic 2026)
 
-**In:** `src/renderer/palette/items.ts`, `Palette.tsx`, `palette.test.ts`; `src/renderer/App.tsx` (sources, the reveal nonce, `useAgentStates`); `src/renderer/settings/Ajustes.tsx`, `Forges.tsx`, `Connection.tsx` (the reveal); `src/renderer/styles.css` (the state beside the label, tokens only); `src/preload/i18n-es.ts` (new texts); `.agents/specs`, `CLAUDE.md`.
+**In:** `src/renderer/palette/items.ts`, `Palette.tsx`, `palette.test.ts`; `src/renderer/App.tsx` (sources, the reveal nonce, `useAgentStates`); `src/renderer/settings/Settings.tsx`, `Forges.tsx`, `Connection.tsx` (the reveal); `src/renderer/styles.css` (the state beside the label, tokens only); `src/preload/i18n-es.ts` (new texts); `.agents/specs`, `CLAUDE.md`.
 
 **Settings spec:** `src/renderer/settings/**` belongs to `settings`; the reveal is a prop on its rows and changes none of its criteria (assumed), noted here and not amended there.
 
@@ -1442,7 +1499,7 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 ### One screen header (one-screen-header, 9 dic 2026)
 
-**In:** `src/renderer/components/ScreenHeader.tsx` (new); `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/avisos/Avisos.tsx`, `src/renderer/skills/Skills.tsx`, `src/renderer/settings/Ajustes.tsx` (their header markup and container class only); `src/renderer/styles.css` (`.tasks-screen`, `.screen-head`, `.lbw`, `.skills`, `.ajustes`, `.ajustes-head`, `.ajustes .intro`); test `src/renderer/screens.test.ts` (new); any existing test whose query read the old header markup.
+**In:** `src/renderer/components/ScreenHeader.tsx` (new); `src/renderer/inbox/Inbox.tsx`, `src/renderer/mr/MrScreen.tsx`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/notices/Notices.tsx`, `src/renderer/skills/Skills.tsx`, `src/renderer/settings/Settings.tsx` (their header markup and container class only); `src/renderer/styles.css` (`.tasks-screen`, `.screen-head`, `.lbw`, `.skills`, `.ajustes`, `.ajustes-head`, `.ajustes .intro`); test `src/renderer/screens.test.ts` (new); any existing test whose query read the old header markup.
 
 **Out:** the Work screen and «Todos» (`.whead`); dialogs and the MR page's own header (M44); what any screen does; texts (no catalog change); the opened MR page's width (M43); Ajustes' columns (S31); a lead cut to one line.
 
@@ -1474,13 +1531,13 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 ### Agent going round (agent-going-round, 9 dic 2026)
 
-**In:** `resources/claude-hook.mjs`, `resources/summarise.mjs` (+ `summarise.d.mts`), `src/main/agent.ts` (`HOOK_EVENTS`), `src/main/pause.test.ts` (W86's case for the new event), `src/main/status.ts` (the line and the notice), `src/main/activity.ts` (the line, the `paused/` watch), `src/main/index.ts` (wiring), `src/main/notify.ts` (`present`), `src/preload/api.ts` (`ActivityKind`, `AvisoKind`), `src/preload/activity-i18n.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/WorkspaceList.tsx`, `src/renderer/components/Workspace.tsx`, a new `src/renderer/components/StuckLine.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/renderer/flow/ActivityFeed.tsx` (the icon map must name every `ActivityKind`: `stuck` takes `needs-you`'s icon); tests `src/main/agent.test.ts` (the registered events), `src/main/activity.test.ts`, `src/main/status.test.ts`, `src/main/notify.test.ts`, `src/renderer/stuck.test.ts` (new). `spec-avisos.md`: `src/main/avisos.ts`, `src/renderer/avisos/Avisos.tsx`, tests `src/main/avisos.test.ts`, `src/renderer/avisos/avisos.test.ts`. `CLAUDE.md` «Last landed».
+**In:** `resources/claude-hook.mjs`, `resources/summarise.mjs` (+ `summarise.d.mts`), `src/main/agent.ts` (`HOOK_EVENTS`), `src/main/pause.test.ts` (W86's case for the new event), `src/main/status.ts` (the line and the notice), `src/main/activity.ts` (the line, the `paused/` watch), `src/main/index.ts` (wiring), `src/main/notify.ts` (`present`), `src/preload/api.ts` (`ActivityKind`, `AvisoKind`), `src/preload/activity-i18n.ts`, `src/preload/i18n-es.ts`, `src/renderer/components/WorkspaceList.tsx`, `src/renderer/components/Workspace.tsx`, a new `src/renderer/components/StuckLine.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/renderer/flow/ActivityFeed.tsx` (the icon map must name every `ActivityKind`: `stuck` takes `needs-you`'s icon); tests `src/main/agent.test.ts` (the registered events), `src/main/activity.test.ts`, `src/main/status.test.ts`, `src/main/notify.test.ts`, `src/renderer/stuck.test.ts` (new). `spec-avisos.md`: `src/main/notices.ts`, `src/renderer/notices/Notices.tsx`, tests `src/main/notices.test.ts`, `src/renderer/notices/notices.test.ts`. `CLAUDE.md` «Last landed».
 
 **Out:** stopping or answering the agent automatically; tools other than Bash; a new Ajustes row; the go-on card (W293); the Todos overview; the context-use meter another change adds to the row.
 
 ### Copy diagnostics (copy-diagnostics, 13 dic 2026)
 
-**In:** `src/main/diagnostics.ts` (new), `src/main/index.ts` (IPC and clipboard), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/settings/Diagnostico.tsx` (new), `src/renderer/settings/Ajustes.tsx`, `src/renderer/mockApi.ts`; tests `src/main/diagnostics.test.ts`, `src/renderer/settings/diagnostics.test.ts` (new); `CLAUDE.md` «Last landed».
+**In:** `src/main/diagnostics.ts` (new), `src/main/index.ts` (IPC and clipboard), `src/preload/api.ts`, `src/preload/index.ts`, `src/preload/i18n-es.ts`, `src/renderer/settings/Diagnostics.tsx` (new), `src/renderer/settings/Settings.tsx`, `src/renderer/mockApi.ts`; tests `src/main/diagnostics.test.ts`, `src/renderer/settings/diagnostics.test.ts` (new); `CLAUDE.md` «Last landed».
 
 **Out:** an error log and the errors section; gh/glab checks; saving the report to a file; sending it anywhere; anything from the work records beyond the session name.
 
@@ -1511,7 +1568,7 @@ Never scoped out: «Quitar» stays reachable on a merged row (the issue says so)
 
 ### QA fixes: Libretto and repos (qa-libretto-repos, 16 dic 2026)
 
-**In:** `src/main/workspaces.ts` (`openWorktree`, `removeWorkspace`), `src/main/libretto.ts` (`librettoState`, `librettoStateFor`, `librettoCounts`, `startRetro`, `initLibretto`), `src/main/speccheck.ts`, `src/main/index.ts` (two handlers), `src/preload/api.ts`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/libretto/SpecCheck.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/preload/i18n-es.ts`; `src/renderer/mr/MrScreen.tsx` (`spec-mr.md`), `src/renderer/avisos/Avisos.tsx` (`spec-avisos.md`), `src/renderer/inbox/OwnTaskDialog.tsx` (`spec-work-inbox.md`); tests in `src/main/{workspaces,libretto,speccheck}.test.ts`, `src/renderer/{libretto,qa-screen,screens,theme,newwork}.test.ts`, `src/renderer/mr/mrs.test.ts`, `src/renderer/avisos/avisos.test.ts`; `CLAUDE.md` «Last landed».
+**In:** `src/main/workspaces.ts` (`openWorktree`, `removeWorkspace`), `src/main/libretto.ts` (`librettoState`, `librettoStateFor`, `librettoCounts`, `startRetro`, `initLibretto`), `src/main/speccheck.ts`, `src/main/index.ts` (two handlers), `src/preload/api.ts`, `src/renderer/libretto/Libretto.tsx`, `src/renderer/libretto/SpecCheck.tsx`, `src/renderer/qa/QaScreen.tsx`, `src/renderer/styles.css`, `src/renderer/mockApi.ts`, `src/preload/i18n-es.ts`; `src/renderer/mr/MrScreen.tsx` (`spec-mr.md`), `src/renderer/notices/Notices.tsx` (`spec-avisos.md`), `src/renderer/inbox/OwnTaskDialog.tsx` (`spec-work-inbox.md`); tests in `src/main/{workspaces,libretto,speccheck}.test.ts`, `src/renderer/{libretto,qa-screen,screens,theme,newwork}.test.ts`, `src/renderer/mr/mrs.test.ts`, `src/renderer/notices/notices.test.ts`; `CLAUDE.md` «Last landed».
 
 **Out:** the other builders' findings (B1, B2, M1, M3–M5, M10, pulido 1–8, 14, 17–21, 24); the Jira «Empezar» dialog's repo select (`StartDialog`, a refusal there already names the folder); committing `.agents/` from Atril; naming which work a change in flight comes from; moving a repo's registered path from Libretto (Ajustes does it); the activity line «Te pregunta: ¿Puede usar …?» (shared with the feed).
 
@@ -1710,6 +1767,66 @@ answered earlier in the call.
 In: the sidebar on every screen, its button, its shortcut, its memory.
 Out: changing its width by dragging; hiding the rail of screens; a shortcut that hides the right panel (⌘J goes to it).
 
+### Ten themes (themes, 25 dic 2026)
+
+In: ten sets of colour tokens, the cards, the token of the main button, what the light and dark commands do with a one-sided theme.
+
+Out:
+- Pictures, textures, fonts or sounds.
+- Themes made by the person, and a different theme by day and by night.
+- The document editor and Jira's colours, the same in all.
+- A command per theme in the command palette: the cards show what a name cannot.
+
+### A conversation to see (chat-seen, 26 dic 2026)
+
+In: the chat's messages (W1467–W1490), light and dark, in the twelve themes, at 720 px and up.
+
+Out: notes on the code (next landing); the subagent's panel (W1527); the message box; a card for a file only read; the lines of a change inside the conversation; how a past turn ended (only a turn seen ending says so, W1490).
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+In: the panel's Code (W1496), its three widths and the twelve themes; mouse and keyboard.
+
+Out: a removed line (the agent's file no longer has it); the MR's code, which has its own (M75–M77); a request on a whole file; keeping them after Atril closes; showing in the chat which lines a message was about other than by its text.
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+In: the message box of a work's conversation; files, folders, and PNG, JPEG, GIF and WebP pictures.
+
+Out: `@` to name a file, a task or another work; links that become cards; files in the answer to a question (its road is one line of 2,000 characters); the bots' conversations; keeping drafts across restarts.
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+In: the message box of a work, for a message.
+
+Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, W1601); the box while it answers a question; the bots' conversations.
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+In: the messages of a work's conversation.
+
+Out: copying a stretch of tools, a run of tests or the whole conversation; keeping messages; searching; sending to Jira or an MR; the bots' conversations.
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+In: which tools iOS needs, which emulators count, one sentence in the prompt. Out: pages on a phone's browser, real phones, seeing the device inside Atril.
+
+### The device under test in the conversation (chat-live, 26 dic 2026)
+
+In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices at once, dragging, recording it, Safari, keys other than text and Enter.
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+In: chrome with android and ios; android with ios where the same folder and command give both. Out: safari (it has no picture), two devices of one platform, a report per device, starting without a device that is missing.
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+In: the run's card, in the conversation and in «Todas las pruebas» (it is the same one). Out: comparing with the base branch or in the MR; more than one run back; videos; marking on the picture what changed.
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+In: messages of the conversation. Out: asking any forge, Jira or Figma for a link; links in the bots' chat, in an MR's comments and in the subagents' text; other sites; a preview picture; links in code blocks.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -1810,7 +1927,7 @@ Out: changing its width by dragging; hiding the rail of screens; a shortcut that
 
 ### Grafito palette (adopt-grafito, 10 nov 2026)
 
-- Tokens overridden under `[data-palette='grafito']` and `[data-palette='grafito'][data-theme='dark']`,
+- Tokens overridden under `[data-palette='graphite']` and `[data-palette='graphite'][data-theme='dark']`,
   with the same names; `--ed-*` and `--jira*` are not touched.
 - The state lives where `theme` lives (`src/main/ui.ts`, `UiState`), with its validation.
 
@@ -2408,6 +2525,69 @@ its ceiling of lines.
 
 - The sidebar is unmounted, as focus mode does (W77): nothing in it can be reached with Tab while hidden.
 - `src/main/index.ts` does not grow.
+
+### Ten themes (themes, 25 dic 2026)
+
+- Colours live only in token blocks (W1305). A theme only overrides tokens that exist.
+- Every pair of W72's contrast proof reaches 4.5:1 in every theme.
+- `Palette` is stored in `ui.json`: a value an older Atril does not know falls back to Original there, as today.
+
+### A conversation to see (chat-seen, 26 dic 2026)
+
+- One flat list of rows under `.ch-in` stays (W1513, W1523): a run or the subagents that change place move, they do not start again.
+- Every animation stays inside the block that «reduce motion» turns off (W1487).
+- No new colour token.
+- What the person reads stays in place when the cards above it come, change or go with the branch: the browser's own scroll anchoring, seen in the real app.
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- The words and the code reach the agent through `status.compose` (W204), which pastes and strips control characters; no new door in main.
+- One press sends once: what is on its way cannot be sent again.
+- No new colour token.
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- What is sent goes through `status.compose`, unchanged.
+- The window never writes files: main saves the pictures, and trusts neither the name, the size nor the type it is told.
+- `src/main/index.ts` is at its limit of lines.
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- The window asks main for the names; main runs git in the work's folder, reads no file and trusts no name.
+- `src/main/index.ts` is at its limit of lines: the handler is registered with the conversation's.
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Nothing is sent by these buttons.
+- The conversation is long: no message is drawn again because another's button was pressed.
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- Nothing is installed, started or changed on a device by Atril itself.
+
+### The device under test in the conversation (chat-live, 26 dic 2026)
+
+- Nothing of Claude's is spent by looking: the pictures come from the device, never from the agent.
+- No picture is kept, on this Mac or on the device, and nothing is written to the shots folder, that is the agent's.
+- The browser's port listens on 127.0.0.1 only, on a profile of its own, empty at each launch and removed with «Detener QA».
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- Quota: nothing starts that the person did not press; one `claude`.
+- A picture is taken only of what is on screen: with one tab open, only that device is asked.
+- The devices of another work's QA are never used (W124).
+- 16 GB Macs: two phones and a browser are heavy; the box says so.
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- Captures are a model's files: only a plain file of the QA's folder, up to 2 MB, that a valid step names (W114).
+- What is kept is at most one picture per criterion and screen.
+- Colours by token, both themes, keyboard, no motion.
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- A link in a message is data: main only reads its text and looks it up in what it already has.
+- A card is a button, by keyboard too; its state is said in words, not only by its colour. Both themes, colours by token.
 
 ## Prior decisions
 
@@ -6016,6 +6196,232 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: does it stay hidden? → A: yes, across screens and restarts, like the panel (assumed)
 - Q: with the left bar hidden the question goes from side to side and the conversation does not → A: one column for all, and it widens with each bar hidden, up to a line one can still read (assumed), from the person's «si se esconde la barra izquierda las preguntas salen full wih pero el chat no»
 
+### Ten themes (themes, 25 dic 2026)
+
+- A theme is a palette with one side. It is the `data-palette` that exists already, not a second mechanism beside it.
+- A card wears its theme by carrying `data-palette` and `data-theme` itself, so a preview can never differ from the theme.
+- `--main` and `--on-main` are the main button's colours. In Original and Graphite they are `--text` and `--on-text`, as before.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A day theme and a night theme | twice the choices, and he asked for these ten |
+| Values worked out in the window with `color-mix` | contrast could not be proved by reading the file |
+| A drawn thumbnail per theme | it would age apart from the theme |
+
+#### Decision log, answers as given (2026-12-25)
+
+- Q: replace the two palettes, or join them? → A: join them: «Original» and «Grafito» stay (assumed)
+- Q: does each theme have a light and a dark side? → A: no, each sheet is one ground; its theme is always light or always dark (assumed)
+- Q: names → A: names of Atril's own; no game's name, logo or picture in the repository, which is public (assumed)
+- Q: do the state colours change? → A: yes, and the four stay apart from each other in every theme, as on the page he liked
+
+- Q: the sheets are not in the repository; where do the values live? → A: in this table, and then in the stylesheet (from the spec reviewer)
+
+| Theme | Spanish | Side | Four colours of its sheet | Main button |
+|---|---|---|---|---|
+| Vaudeville | Vodevil | light | #C82834 #2E5B9A #F4DFB0 #1D1B1A | red |
+| Nocturne | Nocturno | dark | #E4EAF0 #5B7F9E #1F344D #DF7E2E | blue |
+| Meadow | Pradera | light | #7DA65D #3778B5 #C69D48 #DDE8D0 | blue |
+| Voxel | Vóxel | dark | #5D9B3A #8B5A2B #7444C4 #E57A28 | green |
+| Harvest | Cosecha | light | #E8AD32 #4D8E34 #9E3E22 #2A4E85 | green |
+| Sumi | Sumi | light | #2E9BE6 #C43628 #E5DCC7 #1C1915 | vermilion |
+| Lagoon | Laguna | dark | #CBF5EE #2FA9B3 #1B5D55 #F0B85A | teal |
+| Dune | Duna | light | #D8A267 #BF6736 #9E2B25 #F3E4CE | crimson |
+| Fog | Niebla | dark | #E4E4E4 #969696 #4A4A4A #090909 | white |
+| Heist | Golpe | dark | #E21836 #EE96A4 #FAF7F2 #0C0708 | red |
+
+### A conversation to see (chat-seen, 26 dic 2026)
+
+- The person's bubble is `--run-text` with `--card` as its text: a pair measured in every theme. (2026-12-26, assumed)
+- A file card belongs to the turn, not to the stretch of tools, and its numbers are the branch's. (2026-12-26, assumed)
+- A step names its file by an absolute path; a card needs that path to end in `/` and the path of a changed file, the longest one when several fit; inside the work's folder only that very path. Ceiling: a file of another project whose end is the same gets the card. A path of more than 200 characters is cut by main and gets none.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A box per turn that holds its rows | a run that changes turn would start again, with its focus (W1513) |
+| Main counting the lines of each edit | the transcript is internal; the branch's numbers are already there |
+| Cards after each stretch of tools | the same file five times, and cards that move while it works |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a colour of its own for the person's bubble? → A: none; `--run-text` behind `--card`, a pair the themes' test already measures in the twelve (assumed)
+- Q: a card for the files after each stretch of tools, or once per turn? → A: once, at the end of the turn: the same file edited five times is one card (assumed)
+- Q: which numbers does a card show? → A: what the branch has changed in that file, as the panel's Code says, and its title says so; the transcript does not count lines (assumed)
+- Q: the ring of light while it works? → A: three dots, as the sketch; the ring goes (assumed)
+- Q: do the icons of the steps replace the words? → A: on screen; the words stay as each icon's title and for a screen reader (assumed)
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- A request about code is a message like any other: it shows in the conversation as sent (W1474) and goes through the message box's own door. (2026-12-26, assumed)
+- Kept requests live in the window's memory, by work, outside the panel. Ceiling: they go when Atril closes; on disk with the message box's text the day either is lost by somebody. (2026-12-26, assumed)
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Keep putting `path:line` in the message box | One line at a time, no code quoted, and the words end far from the line |
+| The MR's `LineBox` and `pickOf` for both | They live on hunks and on a forge; what is shared is one fence, which is taken from there |
+| Sending each kept request as its own message | The agent would start on the first and take the rest as interruptions |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: what becomes of W1503, where «+» put `path:line` in the message box? → A: the box under the line takes its place; it does the same with fewer steps, and can be kept (assumed)
+- Q: does «Ask Claude» in the box send the kept ones too? → A: no, only the one being written; the bar at the foot sends the kept ones, all in one message (assumed)
+- Q: do kept requests outlive closing Atril? → A: no, as the text in the message box; they do outlive another file, tab or work (assumed)
+- Q: a kept request whose lines have changed since? → A: it keeps the code it was written on, which is what the agent gets, and shows under the line with that number; with none, only in the bar's list (assumed)
+- Q: the quoted code, how long? → A: whole, in a fence: the message is pasted, not typed, and the agent reads it as written. Past 2,000 characters it is cut and says so (assumed)
+- Q: asking while the agent waits for an answer? → A: nothing is sent from the code until it has it: main would step over a permission to write (assumed)
+- Q: (spec-reviewer) a ready-made request with words already written? → A: the three show only while the box is empty (assumed)
+- Q: (spec-reviewer) «+» on another line or file with words in the box? → A: there is one box per work: it moves there with its words, as in the MR (M75) (assumed)
+- Q: (spec-reviewer) when is the code quoted taken? → A: when the lines are pointed at, and kept with the words: the agent gets what the person saw (assumed)
+- Q: (spec-reviewer) «Cambiar» with the box in use? → A: it takes the request back into the box, so it waits until the box is empty; from there it is a request being written like any other (assumed)
+- Q: (spec-reviewer) a kept one whose file or line is not on screen? → A: the bar lists them all, so none is sent unseen (assumed)
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- The copy and its folder, as in the log.
+- The list of files is written under the words, one path a line, each after «- »: a path may have spaces. The conversation reads it back by its shape, so «./» goes before a path inside the work.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The picture through the Mac's clipboard and ⌃V in the pane | It takes the person's clipboard, and nothing tells whether Claude Code took it |
+| Claude Code's own `@path` | Typing «@» opens its picker, and Enter could choose there instead of sending |
+| A copy inside the work's folder | It would show among the changes and could end in a commit |
+| `--add-dir` for each work | More to thread through every way of starting an agent, to separate pictures of the same person |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: the picture's bytes into Claude Code, or its path? → A: its path, in the message: Atril only talks to the agent by pasting text in its pane, and Claude Code reads a picture from its path (assumed)
+- Q: a picture is copied, or its own path given? → A: copied into Atril's folder: a pasted one has no path, one dragged from a Mac's screenshot preview has one that goes away, and one outside the work's folder would make the agent ask for permission each time. Any other file goes by its own path (assumed)
+- Q: how does the agent read Atril's copy without asking? → A: `permissions.additionalDirectories` in the settings file Atril already passes. Every work's agent can read the pictures given to another; they are all the same person's (assumed). An agent already open asks once (assumed)
+- Q: where do the pictures end? → A: with the work: they go when it is removed or forgotten (assumed)
+- Q: is what is half written kept when Atril closes? → A: no, only between works; as today for the requests about the code (assumed)
+- Q: does the sent message show its files? → A: yes: driven in the app, the bubble was six lines of folders. W1610 shows the picture or the name; until then it was out of scope (assumed)
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- The path between backquotes, as in the log.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| `@path`, for Claude Code to attach the file | its own list could take the Enter that sends |
+| filtering in main at each key | a round trip a key, for a list that fits in memory |
+| the command palette's list | it is a dialog, and takes the focus from the words |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: what is written in the message, `@path` or the path? → A: the path between backquotes. Claude Code opens its own list at a typed «@», and the Enter Atril sends after the text could choose from it instead of sending; plain text cannot (assumed)
+- Q: what can be named? → A: the files of the work and the other works. Jira tasks and bots wait: the agent cannot open either by its name (assumed)
+- Q: which files? → A: what git follows and what is new and not ignored, as they are when the list opens (assumed)
+- Q: where does it open? → A: over the message box, as wide as it (assumed)
+- Q: does the box stay at two lines? → A: no: driven in the app, naming a work filled them and hid the words before. It grows (assumed)
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Buttons under the message, as in the log.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a bar over the selection | no keyboard way to it, and it covers what is read |
+| a context menu | nobody would find it |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a menu over the message, a bar that floats over a selection, or buttons under it? → A: small buttons under it, shown on hover and on focus, as «Volver aquí» is today; a floating bar cannot be reached with the keyboard (assumed)
+- Q: words or drawings on the buttons? → A: drawings, with their name on hover and for a screen reader, in the free space: under an answer in the gap there is, and beside the person's bubble at its left, where «Volver aquí» is not (assumed)
+- Q: quote what? → A: what is selected in that message, or the whole of it (assumed)
+- Q: does writing again undo what came after? → A: no: that is «Volver aquí» (W1542). It only brings the words and the files back to the box (assumed)
+- Q: is what the box holds lost? → A: never: what comes goes after it (assumed)
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- Xcode's MCP is an extra: `mcpbridge` came with Xcode 26.3 and QA works without it.
+- An emulator whose API cannot be read counts as good: an unknown one is better tried than hidden.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Ask the emulator its version with adb | it has to be running |
+| Keep requiring Xcode 26.3 | measured: it is not needed |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: require Xcode's own MCP? → A: no: mobile-mcp drove an iPhone without it; it is added where it exists (assumed)
+- Q: an emulator too old to be pressed, last or left out? → A: out: a QA that cannot press proves nothing, and as the last one it would still be taken when the good one is busy (assumed)
+- Q: Chrome's greeting on Android? → A: not here: today's Android targets are apps, not pages; it goes with the devices view (assumed)
+
+### The device under test in the conversation (chat-live, 26 dic 2026)
+
+- The window asks for each picture; main has no timer of its own: nobody looking costs nothing.
+- Every order names the work, and main finds the pane and the device: the window never names a device, a port or a command.
+- A press travels as a fraction of the picture (0 to 1), so its size on screen does not matter.
+- Atril never gives the agent nor a log what the person writes on the device. What stays on the screen the agent sees when it looks again, and the card says so.
+- What runs is written down at launch (platform and device): the target chosen on screen can change while a QA runs.
+- A browser is reached only by the path it wrote in its own profile, never by a port alone.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Showing the newest file of the shots folder | It is what the agent chose to keep, minutes apart: not live |
+| Asking the agent for a picture | It spends the person's plan |
+| A video stream (`scrcpy`, `Page.startScreencast`) | A second program, or a socket kept open; one picture a second is enough to follow |
+| `mobile-mcp` to press on the iPhone | Two of them on one phone fight for its helper |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: how often? → A: one picture a second, asked by the card while it is on screen, and never two at once (assumed)
+- Q: what does taking control do? → A: it interrupts the QA's agent with Escape and lets the person press, write and scroll on the picture; giving it back tells the agent in one message (assumed)
+- Q: and on an iPhone? → A: Apple gives no way to press from outside: the card opens the Simulator, where the person presses (assumed)
+- Q: a retest pressed while the person has the screen? → A: refused, saying to give it back first: both would act on it at once (assumed)
+- Q: and Safari? → A: Playwright's WebKit has no such port: no card, its captures as today (assumed)
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- One agent with the tools of each platform, never one per device: mobile-mcp already drives Android and iPhone, by device.
+- The hold is of the pane, not of a device: Escape stops the agent, so all its screens are the person's.
+- `.live` keeps a list; one written before this change, with a single platform, reads as a list of one.
+
+#### Decision log, answers as given (2026-12-26)
+- Q: three QA agents, or one with the three devices? → A: one: a third of the plan's use, one report, one pane (assumed; if wrong, each device gets its own pane and report)
+- Q: where are the others chosen? → A: boxes «También en» in the QA card, remembered per project; none by default (assumed)
+- Q: what does a criterion say when it fails on one of them? → A: it fails, and its note says where (assumed)
+- Q: a device that cannot be used? → A: the QA does not start and says why, as today: a green that left one out without a word would be believed (assumed)
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- «Antes» is what the QA before saw, kept by Atril when another is asked for, never the base branch (assumed, 2026-12-26).
+- A criterion, its `view` and the platform (its file's name, or the only one of the run) tell that two captures are of the same screen: never an iPhone over an Android. A step without `view` is not compared (assumed, 2026-12-26).
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: compare with what? → A: with the last capture the QA before took of the same screen in the same criterion, which Atril keeps when a new one is asked for; not with the base branch, which would need another app running (assumed). If wrong: it says nothing of a first QA.
+- Q: which captures, when a criterion has several that changed? → A: the last one, where the criterion ends; the others are a press away, in the captures (assumed)
+- Q: a video with its moments? → A: not here: no QA records one, and nothing says what its moments are. A video that a message names already plays (W1509) (assumed)
+- Q: «Repetir esta prueba» on every row? → A: on those that failed or were not tried; one that passes is tried with all of them (assumed)
+- Q: asked again in the middle of a test? → A: what the report says at that moment is kept; at worst a pair is missing, never a false one (assumed)
+- Q: where does «Antes» live? → A: `$ATRIL_HOME/qa/<id>.before/`, one run only, gone with the work (assumed)
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- A link in a message never makes Atril call anywhere; its card says only what the lists already read, or its own address, say (assumed, 2026-12-26).
+- An MR whose list knows it opens inside Atril; any other card opens in the browser through W1472's door (assumed, 2026-12-26).
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: (spec-reviewer) one with `/files` after the number? → A: the same MR and one card: its `url` is cut at the number, as the lists have it (assumed)
+- Q: (spec-reviewer) which GitLab hosts? → A: `gitlab.com` and the connected one, which does not wait for the lists (assumed)
+- Q: (spec-reviewer) a card drawn before the lists are read? → A: asked again when they are (assumed)
+- Q: where do the title and the state come from? → A: from the last lists of tasks and MRs that Atril has already read; no request is made because a message holds a link: its text comes from a model and from outside, and must not make Atril call anywhere (assumed). If wrong: one request per card, only to the hosts the person connected.
+- Q: and one that is in no list? → A: its card says what its address says: the task's key, or the project and number of the MR, with no title and no state (assumed)
+- Q: Figma? → A: Atril has no Figma account: the card says the file's name, which its address carries, and «Figma» (assumed)
+- Q: which message? → A: the agent's and the person's, under their text; the text keeps its link as it is (assumed)
+- Q: where does it lead? → A: an MR of the lists opens in Atril's MR screen; everything else, in the browser, as links do (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6123,11 +6529,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/agent.test.ts claude keeps the person's own skills
 - **W34** Where the person picks a model in Start or in "Nuevo trabajo", Atril shall launch Claude with `--model <alias>` (`opus`, `sonnet`, `haiku`; no flag for "Por defecto"), store it in the workspace record, and show it on the workspace row; the effort picker beside it offers Por defecto, Bajo, Medio, Alto and Muy alto (`low`, `medium`, `high`, `xhigh`). Fable is not offered.
   Proof: src/main/agent.test.ts chosen model reaches claude and the record
-- **W35** Atril shall offer three themes in Ajustes — Claro, Oscuro and Automático (default,
-  follows macOS); the choice persists across restarts, Automático switches live when the system
-  appearance changes, and every theme keeps text contrast at 4.5:1 or more; colours shall live only in
-  the token blocks — `:root`, `[data-theme='dark']` and their two `[data-palette='grafito']` overrides,
-  whose keys all exist in the base blocks.
+- **W35** The colour blocks are `:root` (answering also to `[data-theme='light']`), `[data-theme='dark']`, Grafito's two and one per theme of W1589; Light, Dark and Auto are offered while the theme worn has both sides (W1592).
   Proof: src/renderer/theme.test.ts theme follows the choice and the system
 - **W36** If the main checkout of an in-place workspace is no longer on that workspace's
   branch when it is closed, then Atril shall refuse, say which branch it is on, and move
@@ -6260,9 +6662,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/forge/create.test.ts clones over ssh and registers the repo
   Proof: src/main/forge/create.test.ts a failed clone registers nothing
   Proof: src/main/forge/create.test.ts an existing folder is not overwritten
-- **W52** Main shall open in the browser only a link it returned from a create or that is
-  in its latest MR listing — a link from an earlier listing no longer counts — and clone only into
-  the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472), an address whose parsed protocol is `http:` or `https:`.
+- **W52** Main shall open in the browser only a link it returned from a create or that is in its latest MR listing — a link from an earlier listing no longer counts — and clone only into the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472) or of its card (W1642), an address whose parsed protocol is `http:` or `https:`.
   Proof: src/main/forge/guards.test.ts only links and folders main handed out are accepted
   Proof: src/main/chat.test.ts a link of the conversation opens only over http
 ### MR scores (add-mr-scores, 9 nov 2026)
@@ -6374,12 +6774,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   chroma at most 0.13 (an `rgba()` token judged by its colour); and every text pair `theme.test.ts`
   checks shall keep at least 4.5:1 in the Grafito palette in both themes. One test holds both.
   Proof: src/renderer/theme.test.ts the grafito palette has one accent and keeps contrast
-- **W73** Ajustes → Apariencia shall offer «Original» and «Grafito» as a pressed-state group named
-  «Paleta»; choosing one shall set `data-palette` on the document (`original` or `grafito`) in the same
-  click and keep it across restarts; main shall read an unknown stored value as Original, the default.
-  One test holds a case per clause.
+- **W73** Ajustes → Apariencia shall offer «Original» and «Grafito» among the themes of W1591 as pressed-state buttons, above the light and dark choice; the choice sets `data-palette` in the click itself and is kept in `ui.json`, and main reads an unknown stored value as Original.
   Proof: src/renderer/theme.test.ts the palette is chosen in appearance and remembered
-
 ### Quick replies (quick-replies, 10 nov 2026)
 
 - **W74** When the hook gets a PreToolUse for `AskUserQuestion`, it shall add to the needs-you state every question of the call in order as `{ question, header, options: [{ label, description, preview? }], multiSelect }`, labels and descriptions whole with whitespace collapsed, and `preview` only when it is a non-blank string, as it came and cut at 8000 characters; the stored questions shall stay while the state stays needs-you (a later Notification or Stop included) and go when it leaves needs-you. Ceiling: one test holds a case per clause.
@@ -6434,7 +6830,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   `preview` script), first match in that order, or none, each with its run command (the Decision log's
   table).
   Proof: src/main/qa.test.ts projects are classified by their files
-- **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, `xcrun mcpbridge` and mobile-mcp; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
+- **W84** When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, mobile-mcp and, where W1597 finds it, `xcrun mcpbridge`; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
 ### Pause an agent (pause-agent, 10 nov 2026)
 
@@ -6619,9 +7015,9 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/qa-targets.test.ts manual targets are kept per repo and validated
 - **W123** While a workspace has a target, its QA card shall show the chosen target's reason under the target, W121's line when there is one, and «Quitar» beside the reason of a manual target; while it has more than one, it shall show one tab per target («Chrome», «Safari», «Android», «iOS», with the folder after a «·» when it is not the root); pressing a tab shall save it as the repo's chosen target in `qa-targets.json`, a later card of that repo shall open on it, and «Probar en vivo» shall launch that target.
   Proof: src/renderer/qa-screen.test.ts targets show as tabs remembered per repo
-- **W124** When QA launches on android or ios, main shall reserve the first of the person's devices (android: `emulator -list-avds`; ios: available iPhone simulators from `xcrun simctl list devices available -j`) not held in `$ATRIL_HOME/qa/devices.json` by another workspace whose QA pane lives, write `{device: workspaceId}` there, and name that device in the prompt (`emulator -avd <name>` or `xcrun simctl boot <udid>`); a hold whose pane no longer lives counts as free; when two workspaces launch at once with one free device, one shall get it and the other shall answer W125's «every device held».
+- **W124** When QA launches on android or ios, main shall reserve the first of the person's devices (android: `emulator -list-avds`, less those whose `<name>.ini`, in `$ANDROID_AVD_HOME` or `~/.android/avd`, says API 27 or older; ios: available iPhone simulators from `xcrun simctl list devices available -j`) not held in `$ATRIL_HOME/qa/devices.json` by another workspace whose QA pane lives, write `{device: workspaceId}` there, and name that device in the prompt (`emulator -avd <name>` or `xcrun simctl boot <udid>`); a hold whose pane no longer lives counts as free; when two workspaces launch at once with one free device, one shall get it and the other shall answer W125's «every device held».
   Proof: src/main/qa.test.ts each live qa gets its own device
-- **W125** If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no `xcrun` or no `mcpbridge` (`xcrun --find mcpbridge` fails) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of the list). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
+- **W125** If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD, or with none newer than Android 8.1 → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8_API_35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no Xcode (`xcrun --find simctl` fails: the Command Line Tools alone bring `xcrun`) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of W124's). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
   Proof: src/main/qa.test.ts every launch problem comes with its fix
 - **W126** When launch answers a problem, the QA card shall show its what and cannot in words, a button with the fix and «Ver detalle» folded with the technical detail, with no raw error elsewhere; a workspace with no target shall read «No sé cómo abrir este proyecto», the line «Busqué package.json con dev, start o preview, app.json de Expo, pubspec.yaml, settings.gradle, .xcodeproj o Package.swift, en la raíz y dos niveles», and «Elegir a mano».
   Proof: src/renderer/qa-screen.test.ts a launch problem shows its fix and detail folded
@@ -6764,7 +7160,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/workspaces.test.ts a new or reopened work is told about lessons only with a real file
 ### Where it gets stuck (stuck, 11 nov 2026)
 
-- **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `construir` from there to the last commit that raises the count of closed boxes; `cierre` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
+- **W172** When a workspace with a Libretto change is closed, its history line shall carry `steps` in seconds from the branch's commits to that change's `proposal.md` (`<baseCommit>..HEAD`, oldest first): `spec` from the record's `createdAt` to the first commit whose file has a `## Verification criteria` section; `plan` from there to the first commit whose file has a box under `## Checklist`; `build` from there to the last commit that raises the count of closed boxes; `wrapup` from the last of those marks that exists to the moment of closing. A step is left out when either of its ends is missing (no `createdAt`, no such commit); a step of 0 is kept; none is ever negative.
   Proof: src/main/history.test.ts a closed work records the time of each step
   Proof: src/main/history.test.ts missing marks leave their steps out
 - **W173** Terminados shall show, under each history line with steps, its steps in order as «Spec {d} · Plan {d} · Construir {d} · Cierre {d}» (only those it has), with {d} as «<1 min», «{n} min», «{n} h» or «{n} d»; and, above the history lines (after any merged works' rows), when at least three of the 20 newest history lines have steps, «Donde más tiempo se va: {step} (mediana {d})» for the step with the highest median over the lines that have it (an even count takes the mean of the two middle values; a tie goes to the earlier step).
@@ -6810,7 +7206,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - **W189** While «Agrupar» is on, when a Mac notification is due less than 120 s after the last one shown, main shall hold it; 120 s after that last one, a single held notice shall show as itself and two or more as one notification «{n} agentes te necesitan» (all from workspaces) or «{n} avisos nuevos» (otherwise), body the first three names or titles; W179's notification counts as one slot and, if held, its notices join the group one by one; at release each held notice is routed again (V10) and only those still `mac` show; with none left, nothing shows. The joined «A, B y C» list ends with « y {k} más»; clicking it opens Avisos. While «Agrupar» is off, each shows at once.
   Proof: src/main/notify.test.ts grouping lets one notice through every two minutes
 - **W190** While quiet hours are on, `inQuiet(now, quiet)` shall be true when `now`'s weekday is in `days`, or when its local time is in `[from, to)` — wrapping past midnight when `from` > `to`, empty when `from` = `to`. Cases: Tue 20:00 and Wed 08:59 with 19:00–09:00 are quiet, Wed 09:00 is not, Sat 12:00 with `sat` is quiet.
-  Proof: src/main/avisos.test.ts quiet hours wrap midnight and cover whole days
+  Proof: src/main/notices.test.ts quiet hours wrap midnight and cover whole days
 - **W191** Main shall keep a reference to each shown Mac notification until it is clicked, replied to, acted on or closed, never more than the 50 newest; the «no se pudo enviar» notification shall be held the same way. (Bug 6.)
   Proof: src/main/notify.test.ts shown notifications stay referenced and bounded
 - **W192** Main shall answer notification permission as `blocked` when `defaults export com.apple.ncprefs -` holds an `apps` entry whose `bundle-id` is Atril's and whose `flags` lacks bit 25 (`0x2000000`), `allowed` when it has it, and `unknown` when there is no entry or the command or its XML fails; «Abrir Ajustes del Sistema» shall open `x-apple.systempreferences:com.apple.Notifications-Settings.extension`. (Bug 9.)
@@ -6841,8 +7237,8 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/renderer/components/agentcard.test.tsx a turn end offers to continue
 - **W203** No row, card, notification or Avisos text shall contain the hook's English messages «Claude needs your permission» or «Claude is waiting for your input».
   Proof: src/main/status-answers.test.ts claude's english wait messages never reach the person
-- **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when empty or when the workspace is stopped.
-  Proof: src/renderer/components/composer.test.tsx the composer sends to the agent
+- **W204** Under the terminal, the composer «Escribe al agente» shall send its trimmed text, with the files of W1608, to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when it has neither text nor files or when the workspace is stopped.
+  Proof: src/renderer/given.test.tsx the message says where its files are
 - **W205** While a workspace is in Automático, when it enters `needs-you` with `kind` `question` and no question of the call is `multiSelect`, Atril shall answer every question with the option marked recommended (else the first), by itself, adding no notice and showing no card, and show «Decidió: {label}» in the row's activity; a call with a `multiSelect` question stops as Manual does.
   Proof: src/main/status-lifecycle.test.ts automatic answers its own questions with the recommended option
 - **W206** While a workspace is in Automático, when it enters `needs-you` with `kind` `turn-end` and W199 does not hold, Atril shall send `{ continue: true }` by itself, adding no notice, at most 3 times in a row; the count restarts only after the agent has been `working` for 30 s without a break; the fourth time it shows the card and notifies as Manual does.
@@ -7145,7 +7541,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 - **W520** While the Libretto panel is shown at 1240 px or more, the Trabajo screen's right track (`.body` and `.body.focus`) shall be `clamp(330px, 26vw, 560px)`, so that the panel is never narrower than 330 px, grows with the window and stops at 560 px, except while its «Code» tab is chosen (W1498).
   Proof: src/renderer/layout.test.ts the right panel grows with the window from a floor of 330 px
-- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.uno`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 48 px below `.body`'s top edge (under the header, whose button closes it, W522), 330 px wide at most, or the window's width less 48 px while its «Code» tab is chosen, and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
+- **W521** While the window is narrower than 1240 px, the Trabajo grid shall have no right track and the Libretto panel (`.col.right`, a descendant of `.body` through `.one-work`, which is `display: contents`) shall be out of the layout and out of the tab order, except while `.body` carries `panel-open`, when it shall sit over the right edge of `.body`, starting 48 px below `.body`'s top edge (under the header, whose button closes it, W522), 330 px wide at most, or the window's width less 48 px while its «Code» tab is chosen, and never wider than `.body`, above the centre column; the panel shall stay mounted either way; «Todos» (`.body.all`) and focus mode (`.body.focus`) shall follow the same rule. One test holds every clause.
   Proof: src/renderer/layout.test.ts below 1240 px the right panel leaves the grid and opens over the centre
 - **W522** The work header shall render a button named «Panel de Libretto» at any width, with `aria-expanded` telling whether the panel is on screen and `aria-controls` naming an id that the panel's aside carries; it shall be an icon among the header's tools; pressing it shall toggle `panel-open` on the body below 1240 px and fold the panel as W1460 says from there up; opening a box's code (`onBig`) shall close the drawer. One test holds every clause.
   Proof: src/renderer/layout.test.ts the panel button folds and opens the Libretto panel
@@ -7270,7 +7666,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/palette/palette.test.ts the palette lists settings actions
 - **W741** When the box holds words of an item's label in either language, whichever language the window speaks, the palette shall keep the item: «oscuro» and «dark» keep the dark-theme action, «idioma» and «language» the three language actions, «tasks» and «tareas» the Tareas screen and «jira» the Connect Jira action; every typed word must still match: «dark claro» keeps no item, because no item's text holds both. Ceiling: one test holds a case per clause.
   Proof: src/renderer/palette/palette.test.ts the palette finds actions in both languages
-- **W742** Running the theme, palette or language items shall call `ui.set` with the chosen value (`{ theme: 'dark' }`, `{ theme: 'light' }`, `{ theme: 'auto' }`, `{ palette: 'grafito' }`, `{ palette: 'original' }`, `{ language: 'en' }`, `{ language: 'es' }`, `{ language: 'system' }`), through the same functions Settings' controls call. Ceiling: one test holds a case per clause.
+- **W742** The light, dark and auto items call `ui.set({ theme })`; while a one-sided theme is worn they add `palette: 'original'` (W1593), which is what Settings offers there by its cards (W57).
   Proof: src/renderer/palette/palette.test.ts theme palette and language items set their value
 - **W743** Running Connect Jira, Connect GitHub or Connect GitLab shall show Settings with that connection's row expanded (its `aria-expanded` true once its status has loaded) and leave every other row as it was, both from another screen and when Settings is already open with the row folded.
   Proof: src/renderer/palette/palette.test.ts connect items open their settings row
@@ -7354,7 +7750,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Stop approval card (stop-approval-card, 9 dic 2026)
 
-- **W870** When main answers `atril:status:wait` for a work whose wait is a `question`, it shall add `stop: { question, approve, halt }` exactly when the question due now (`next`) exists, is not multiSelect, has an option whose label — without W205's «(Recommended)/(Recomendado)» mark, trimmed — starts with `stop`, `halt`, `parar`, `para`, `detener` or `detente` (case ignored, then a non-letter or the end) — `halt` is the first such option's index —, `approve` is the index of the first option with the mark, else 0, and differs from `halt`, and that work's flow stage (`stageOf`) is `construir` with a checklist of at least one box and none closed. Otherwise the wait has no `stop`. `question` is `next`. Ceiling: one test holds a case per clause.
+- **W870** When main answers `atril:status:wait` for a work whose wait is a `question`, it shall add `stop: { question, approve, halt }` exactly when the question due now (`next`) exists, is not multiSelect, has an option whose label — without W205's «(Recommended)/(Recomendado)» mark, trimmed — starts with `stop`, `halt`, `parar`, `para`, `detener` or `detente` (case ignored, then a non-letter or the end) — `halt` is the first such option's index —, `approve` is the index of the first option with the mark, else 0, and differs from `halt`, and that work's flow stage (`stageOf`) is `build` with a checklist of at least one box and none closed. Otherwise the wait has no `stop`. `question` is `next`. Ceiling: one test holds a case per clause.
   Proof: src/main/stop.test.ts a stop is a stop-worded question before the first box
 - **W871** While a work's wait has `stop`, its card (W76) shall show «Lista para aprobar» and a «Revisar y aprobar» button above the question's own options, which stay as W76 says.
   Proof: src/renderer/components/agentcard.test.tsx a stop card offers to review and approve
@@ -7548,15 +7944,15 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 - **W1151** When the selected work's `openedAt` changes, even with the same `paneId`, Trabajo shall mount a new terminal for it (which attaches a new tmux client), and the stopped bar (W143) shall leave once the reopen answers.
   Proof: src/renderer/reopen.test.ts a reopen on a reused pane id attaches a new terminal
-- **W1152** The tutorial's first step shall read «A la izquierda tienes las ocho pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
-  Proof: src/renderer/tutorial.test.ts the first step names the eight screens and skills has its step
+- **W1152** The tutorial's first step shall read «A la izquierda tienes las diez pantallas: Trabajo, Tareas, MR, Libretto, QA, Avisos, Automatizaciones, Bots, Skills y Ajustes. …» (the rest as before), and a step titled «Skills», right after «QA», shall go to the Skills screen and spotlight the rail's Skills button (`data-tour="skills"`), with the text «Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.»
+  Proof: src/renderer/tutorial.test.ts the first step names every screen and skills has its step
 - **W1153** While the footer shows the quota's error (`.foot-err`), the tutorial's quota step shall read «Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.»; otherwise «Abajo ves cuánto te queda de Claude ahora y esta semana, y cuándo se recarga. Pulsa los tokens de hoy para ver en qué se han ido.».
   Proof: src/renderer/tutorial.test.ts the quota step says why when the quota cannot be read
 - **W1154** The footer's «Ver detalle» (`.foot-err summary`) shall be coloured `var(--sub)` and underlined, never `var(--faint)`. Ceiling: the rule is read from `styles.css`; the contrast is seen in the photo.
   Proof: src/renderer/footer.test.ts the detail link reads like the rest of the line
 - **W1155** The welcome card (`.tip.welcome`) shall be 560 px wide and its chain (`.tip .flowmini`) shall not wrap (`flex-wrap: nowrap`, each `li` `white-space: nowrap`). Ceiling: the rules are read from `styles.css`; that the Spanish chain fits on one line is seen in the photo.
   Proof: src/renderer/tutorial.test.ts the welcome chain stays on one line
-- **W1156** The terminal box (`.pane`) shall have a 1 px solid border of `--term-edge`, a token that is `transparent` in `:root` and `[data-palette='grafito']` and a visible colour in `[data-theme='dark']` and `[data-palette='grafito'][data-theme='dark']`. Ceiling: the rules are read from `styles.css`; the edge is seen in the dark photo.
+- **W1156** The terminal box (`.pane`) shall have a 1 px solid border of `--term-edge`, a token that is `transparent` in `:root` and `[data-palette='graphite']` and a visible colour in `[data-theme='dark']` and `[data-palette='graphite'][data-theme='dark']`. Ceiling: the rules are read from `styles.css`; the edge is seen in the dark photo.
   Proof: src/renderer/layout.test.ts the terminal box has its own edge in dark themes
 - **W1157** While the window is narrower than 1240 px, the centre shall have no strip above its header, and the open panel shall start where the 48 px header ends. Ceiling: read from `styles.css`; seen in the 900 px photo.
   Proof: src/renderer/layout.test.ts the panel button sits in the header, over no strip of its own
@@ -7567,7 +7963,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Proof video (proof-video, 17 dic 2026)
 
-- **W1136** `concatList(frames, end)` shall write, for frames `{ file, ts }` in seconds, one `file '<file>'` line and one `duration <d>` line per frame, `d` being the next frame's `ts` minus its own (at least 0.04) and, for the last, `max(end - ts, 1)`, followed by the last `file` line again (an empty list throws «no frames»); and `ffmpegArgs(list, out)` shall answer two argument lists, the first reading `-f concat -safe 0 -i <list>` and writing `<out>.mp4` as H.264 `yuv420p` with width and height rounded down to even, the second reading `<out>.mp4` and writing `<out>.gif` through `palettegen` and `paletteuse`. Ceiling: one test holds a case per clause.
+- **W1136** `concatList(frames, end)` shall write, for frames `{ file, ts }` in seconds, one `file '<file>'` line and one `duration <d>` line per frame kept, a frame less than 0.04 after the last one kept giving it its file instead of being kept, `d` being the next kept frame's `ts` minus its own and, for the last, `max(end - ts, 1)`, followed by the last `file` line again (an empty list throws «no frames»); and `ffmpegArgs(list, out)` shall answer two argument lists, the first reading `-f concat -safe 0 -i <list>` and writing `<out>.mp4` as H.264 `yuv420p` with width and height rounded down to even, the second reading `<out>.mp4` and writing `<out>.gif` through `palettegen` and `paletteuse`. Ceiling: one test holds a case per clause.
   Proof: scripts/cdp-record.test.ts frames last until the next one and encode to mp4 and gif
 - **W1137** `fakeShell(dir)` shall write `<dir>/doubles/claude` and `<dir>/shell`, both executable, such that `<dir>/shell -ilc 'command -v claude'` and `<dir>/shell -c 'command -v claude'` print `<dir>/doubles/claude`; `checkFake(shell, doubles)` shall throw, naming the path it got, when the shell's `-ilc` answer is not the double. Ceiling: one test holds a case per clause, running the real `/bin/sh`.
   Proof: scripts/cdp-record.test.ts the fake shell puts the fake claude first
@@ -7658,7 +8054,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/harness.test.ts the commit-msg hook refuses a non-conventional or attributed message
 - **W1304** Where the private work-identifier list exists, `.githooks/pre-push` shall refuse a push to a remote whose URL is a network URL (`scheme://` or `user@host:`; an ssh host alias counts as not GitHub) and not `github.com` `pausf/atril` (with or without `.git`); local path remotes and `pausf/atril` over https or ssh shall pass.
   Proof: src/main/harness.test.ts the pre-push hook refuses a remote other than pausf/atril
-- **W1305** `src/renderer/styles.css` shall hold colour literals (`#hex`, `rgb(`, `rgba(`, `hsl(`, `hsla(`) only inside rules whose innermost selector is `:root` or made only of `[data-theme=…]`/`[data-palette=…]` (at-rules are descended into); non-test `src/**/*.{ts,tsx}` shall hold no `#hex` colour string except `src/main/index.ts` `#fbfbfd` and `src/renderer/components/Terminal.tsx` `#16161a`, `#d1d1d6`.
+- **W1305** A selector list made only of the token selectors is a token block too.
   Proof: src/renderer/theme.test.ts colour literals live only in the token blocks
 - **W1306** No non-test `src/renderer/**/*.tsx` shall hold JSX text with a Unicode letter, or a string-literal `placeholder`, `title`, `aria-label`, `alt` or `label` attribute with a letter, except the names Atril, Jira, Claude, Libretto, Worktree, In-place, `tmux ·` and the sample inputs `https://gitlab.com`, `.env`, `~/code/my-repo`, `pnpm run dev`.
   Proof: src/preload/i18n.test.ts no bare jsx text or label skips t
@@ -7770,7 +8166,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/rows.test.ts the selected row keeps its look while it needs you
 - **W1423** The row of a work that is stopped or merged shall carry the class `over`, and no other.
   Proof: src/renderer/rows.test.ts close shows on the selected row and on works that are over
-- **W1424** While a work's flow is unknown or `sin-libretto`, its row shall show no step and no bar.
+- **W1424** While a work's flow is unknown or `no-libretto`, its row shall show no step and no bar.
   Proof: src/renderer/rows.test.ts a row says its step and how far it is
 - **W1425** `waitOf` shall answer `since`, the state file's `at` in seconds, when that is a number, and no `since` otherwise. While a not merged work needs the person, its wait has `since` and not every question of the call is answered, its row shall show at the end of its first line, in one `.ws-wait`, how long ago that was («now», «{n} min ago», «{n} h ago», «{n} d ago»), updated every 30 s.
   Proof: src/main/status-answers.test.ts a wait says since when
@@ -7842,7 +8238,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts works hang from their project in one order
 - **W1453** A group's heading shall be a button with `aria-expanded` that holds the repo's id and its first two letters, followed by its number of works when there is any; pressing it shall fold the group, remembered as W28 does; while folded it shall show one mark, that of its first work in the order needs-you, to review, working, or none. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a folded project shows its most urgent work
-- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `aterrizado` and it has no accepted commit, a spinner while `working`, and an empty slot otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
+- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `landed` and it has no accepted commit, a spinner while `working`, and an empty slot otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
   Proof: src/renderer/projects.test.ts a row has one mark with its words
 - **W1455** Under the name, the row of a work that is not merged shall show one fact, the first that applies of: the state's words while it is stopped or paused; W800's line; W933's line; W914's text; «To review» while its mark is the green ring; the step's name with «{closed} of {total} parts» when it has a checklist; the state's words. While it is `working` with a checklist it shall also show a bar whose width is closed over total. It shall show no repo, model, automatic mode, subagents, clashes or last action. Ceiling: one test holds a case per fact and one per neighbouring pair.
   Proof: src/renderer/projects.test.ts a row says one fact, the most useful first
@@ -7874,8 +8270,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/chat.test.ts older pages join without gaps
 - **W1466** While a window follows a work, main shall send it the messages that its transcript gained, within 1 second of the write, reading only the new bytes, a growing `did` sent again under its id; following another work, or none, shall stop the previous one; and if the most recently written transcript is another file, or the same path is a new file or a shorter one, then main shall send that file's last page (W1462) in place of the conversation.
   Proof: src/main/chat.test.ts new lines arrive by themselves
-- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one line, closed except as W1489 says, that counts its steps by kind («2 files read · 1 edit · 1 command») and says how many failed, and opens to the list; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
+- **W1467** While a work is selected and the chat is chosen, the centre shall show its conversation in a region named «Conversation» with the person's messages on the right, the agent's text (W1472) and each `did` as one line, closed except as W1489 says, that counts its steps by kind, each kind an icon with its number and its words («2 files read») as its title and for a screen reader, and says how many failed, and opens to the list, where each step says what it was used on without the work's folder; a stopped work shall show its conversation too, under «Reopen»; each message shall name who says it to a screen reader, and a new answer shall be announced once, a page never.
   Proof: src/renderer/chat.test.ts the centre shows the conversation
+  Proof: src/renderer/chat/seen.test.tsx the steps leave out the folder of the work
 - **W1468** While the end of the conversation is on screen, a new message shall keep the end on screen; while the person has scrolled up, the view shall not move and a button «New messages» shall appear, which goes to the end.
   Proof: src/renderer/chat.test.ts reading further up is not interrupted
 - **W1469** When the person reaches the top and `more` is true, the older page shall be added above with the message being read kept in place; «Show earlier messages» shall do the same by keyboard.
@@ -7908,7 +8305,7 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/look.test.ts the projects beside Ajustes follow what changes there
 - **W1484** While the window is narrower than 1240 px, a screen other than Trabajo shall take the whole width beside the rail.
   Proof: src/renderer/look.test.ts a narrow window gives another screen all its width
-- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is no text but spaces, while it is being sent and while the work is stopped (W204). One test holds every clause.
+- **W1485** The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). One test holds every clause.
   Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
 - **W1492** While a work is selected, the page shall have under the work header a row, `.wnotes`, with, in this order, its stuck line (W933), its clashes (W168, W311) and the files it carried (W487); with none of them the row shall take no room. Ceiling: one test holds the clashes; the order is read in the real app.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
@@ -7921,12 +8318,12 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/alive.test.ts an effect never holds anyone back
 - **W1488** When agent messages arrive as news, a hidden polite live region shall hold the text of all of them, as written, once, wherever the person is reading; a page shall announce nothing.
   Proof: src/renderer/alive.test.ts a screen reader gets each message once and whole
-- **W1489** While the agent works, the working line shall show a ring of light, with class `talks` while a message is arriving. While the last message is a `did` that came or grew as news and the agent works, it shall be open, each new step coming in on its own; when another message follows it or the agent stops working, it shall fold into its line, at once if the end is on screen and otherwise when it is again. A long one shall keep its newest step in sight. What the person opened or closed shall stay so. Ceiling: one test holds a case per clause.
+- **W1489** While the agent works, the working line shall show three dots, with class `talks` while a message is arriving. While the last message is a `did` that came or grew as news and the agent works, it shall be open, each new step coming in on its own; when another message follows it or the agent stops working, it shall fold into its line, at once if the end is on screen and otherwise when it is again. A long one shall keep its newest step in sight. What the person opened or closed shall stay so. Ceiling: one test holds a case per clause.
   Proof: src/renderer/alive.test.ts the steps come in one by one and fold
-- **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a line with a check that draws itself and «It has finished», until the state changes or another work is chosen; a state not told yet shall count as none.
+- **W1490** When the hooks tell that the agent went from working to done while its chat is on screen, the chat shall show a card with a check that draws itself, «It has finished» and, of the last turn (W1600), how long passed from the person's message to the last one («4 min», «1 h 5 min»), how many files have a card and how many steps were taken, leaving out what is zero, and the time when it is under a minute or that message is not on screen, until the state changes or another work is chosen; a state not told yet shall count as none. Ceiling: one test holds the state, another the figures.
   Proof: src/renderer/alive.test.ts the end of a turn is seen
   Proof: src/renderer/chat.test.ts the app tells the conversation how its agent is
-
+  Proof: src/renderer/chat/seen.test.tsx the end says how long, how many files and steps
 ### The code of a work (see-code, 25 dic 2026)
 
 - **W1493** When the window asks a work's code, main shall answer the files that differ from the work's base (W303) as F18 lists them, without those under `.agents/`, each that is not deleted with when it was last written; for a work it does not know, no files. Ceiling: one test holds a case per clause.
@@ -7947,9 +8344,10 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/code.test.ts a name in the conversation opens its code
 - **W1502** When the person presses ⌘E with a work selected, the window shall show the «Code» tab, or go back to «Libretto» when «Code» is in sight. Every way into the tab shall unfold the panel (W1460) or open the drawer (W522). Ceiling: one test holds a case per clause.
   Proof: src/renderer/code.test.ts the code is one key away
-- **W1503** When the person presses «+» on a line that is not a removed one, the window shall put «{path}:{line} » at the end of what the message box holds, with the focus in it, bringing the centre back if it was hidden and closing the drawer. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/code.test.ts a line of code starts a message
-
+- **W1503** When the person presses «+» on a line that is not a removed one, the panel's Code shall mark that line and open under it a box that says the file's name and the line, with the focus in it; pressing another with ⇧, or dragging from a «+» or a number to another line, shall take all between them, whichever way, removed ones aside, and leave the box under the last. Lines folded between them shall be taken too. Escape, or «Cancelar», shall close it, asking first when there are words in it; whenever the box or a kept request goes with the focus in it, the focus shall go back to its line, or to the bar when the line is not on screen. The file written again under the box shall leave the person writing where they were, and what is asked, kept too, shall go with its lines to the nearest place that says the same; where none does, it shall stay at its number. A work has one box: pointing at another line, in this file or another, shall move it there with its words. Another file, tab or work on screen shall leave it where it was. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx a line takes a request
+  Proof: src/renderer/code/asks.test.tsx escape in the box is not the drawer’s
+  Proof: src/renderer/code/asks.test.tsx the code written again leaves the person writing
 ### Pictures and videos in the chat (chat-media, 25 dic 2026)
 
 - **W1504** A message of the person's, sent while the agent was busy or not, shall carry in `shots`, in order, one reference per image of its content, also when it has no text, and a stretch of tools one per image of its tools' results, whichever page the result is in; both only for PNG, JPEG, GIF and WebP written as base64, in a line of 16 MB or less. A message with none shall carry no `shots`, and none shall carry a picture. Ceiling: one test holds a case per clause.
@@ -8140,3 +8538,157 @@ And in `spec-flow-status.md`: F28 (amended).
   width allow it, without changing the choice. One test holds a case per clause.
   Proof: src/renderer/foldside.test.ts what needs the sidebar brings it back
   Proof: src/renderer/openproject.test.tsx a clone goes on in the background
+
+### Ten themes (themes, 25 dic 2026)
+
+- **W1589** The stylesheet shall hold one token block for each of the ten themes vaudeville, nocturne, meadow, voxel, harvest, sumi, lagoon, dune, fog and heist, which overrides only tokens of `:root`, and every text and background pair of W72's proof, plus `--on-main` on `--main`, shall reach 4.5:1 in it.
+  Proof: src/renderer/themes.test.ts every theme keeps its texts readable
+- **W1590** In each of the ten themes `--run`, `--you`, `--ok` and `--bad` shall be four colours at least 0.08 apart from each other in OKLab, and each shall reach 3:1 on `--win`, `--card` and `--rail`.
+  Proof: src/renderer/themes.test.ts the four states stay apart in every theme
+- **W1591** Settings, Appearance shall show a group «Theme» with twelve buttons, Original and Graphite first, each drawing a small window (sidebar with the three marks, sheet with its main button) from its own tokens and carrying its own `data-palette` and the `data-theme` it is worn with; when one is pressed the window shall wear it at once, `ui.set` shall get `{ palette }`, and it shall survive a restart.
+  Proof: src/renderer/themes.test.ts a theme is worn on one press and remembered
+- **W1592** While a one-sided theme is worn, the window's `data-theme` shall be that theme's side whatever the light and dark choice and the Mac say, and Appearance shall say «{theme} is always light» or «{theme} is always dark» in place of the Light, Dark and Auto buttons, whose group is now named «Light or dark».
+  Proof: src/renderer/themes.test.ts a one-sided theme ignores light and dark
+- **W1593** When light, dark or auto is asked for from the command palette while a one-sided theme is worn, Atril shall go back to Original with that choice, in one `ui.set` call.
+  Proof: src/renderer/themes.test.ts light and dark from the palette leave a one-sided theme
+- **W1594** The filled buttons (`.btn.p`, the chat's `.send` and the code panel's) shall be painted with `--main` and `--on-main`, which are `--text` and `--on-text` in Original and Graphite; `.btn.p` has its border in `--main` too.
+  Proof: src/renderer/themes.test.ts the main button wears the theme
+- **W1595** The count of lines changed and the letter of each file, in the Libretto panel and in Code, shall be written with `--ok-text`, `--you-text` and `--bad-text`, readable on every theme; the big view of the code, dark in all, keeps the editor's own.
+  Proof: src/renderer/themes.test.ts the counts of a change are read on light themes
+- **W1596** While a theme card has the keyboard's focus, its outline shall take the colour of the theme worn, not the card's own.
+  Proof: src/renderer/themes.test.ts the focus on a card is drawn in the colour of the window
+
+### A conversation to see (chat-seen, 26 dic 2026)
+
+- **W1598** The chat shall show the person's messages in a bubble whose background is `--run-text` and whose text is `--card`. After the first of what is loaded, a message of the person or a summary (`cut`), and before the next thing of the agent's, be it a message, a run (W1513) or the subagents (W1523), there shall be a line with «Claude» and the hour and minute of that next thing. Everything of the agent's shall have one vertical line at its left without gaps, and the person's messages, the days and the summaries shall not. Ceiling: one test holds a case per clause, the vertical line by its style.
+  Proof: src/renderer/chat/seen.test.tsx who speaks and when is seen
+- **W1599** Where two messages that follow each other are of different days, and before the first message once there is no earlier page, the chat shall show the day of the one that comes: «Today», «Yesterday», or the weekday with day and month, with the year when it is not this one. A time that cannot be read shall give neither a day nor an hour. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/seen.test.tsx each day says where it starts
+- **W1600** A turn runs from a message the person wrote (an answer to a question, `asked`, is not one) to the next, and is over when there is a next, or when the agent's state is neither `working`, `needs-you` nor `paused` and is known, or the work is stopped. When a turn is over, the chat shall show after its last message one card per file that a step of that turn edited (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) without failing and that is among the work's changes (W1493), in the order of the first edit, each with its name, its folder, «new» or «deleted» when it is, its lines added and removed, and a title that says that they are the whole branch's; past six the rest shall wait behind «{n} more». Pressing a card shall open that file's code (W1499). While the work's changes are not known there shall be no card. Files that a subagent or a command changed have none. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/chat/seen.test.tsx the files of a turn are cards that open the code
+- **W1604** When the window or the column changes size, a chat that was at its end shall stay at it, and one being read further up where it was; and in a column where the foot of the message box does not fit in one row, the context line (W1475) shall take a row of its own. Ceiling: jsdom has no layout; the test gives the sizes and reads the rule, and the look is seen in the real app.
+  Proof: src/renderer/chat/seen.test.tsx a narrower window keeps the end in sight
+
+### Pointing at the code (code-asks, 26 dic 2026)
+
+- **W1601** While it has no words, the box shall have «Explícame esto», «Hazlo más simple» and «Quítalo», which send those words at once; and always «Pedírselo a Claude» (also ⌘↩), which sends what is written and is disabled without words. What is sent shall be one message, `{path}:{n}` or `{path}:{a}-{b}`, the code as it was when pointed at, in a fence longer than any run of backticks in it, cut at 2,000 characters with «…», and the words. It shall show in the conversation as W1474 says, there and in the messages already said with the code between fences drawn as code, the box shall close once main accepts it, with «Enviado a Claude» at the foot until another line is pointed at, and with an error stay with its words and the reason; meanwhile nothing in the box can be pressed again, nor the box closed or moved. What is sent shows under everything said, the end of the turn too. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx a request goes to the agent with its lines
+  Proof: src/renderer/code/asks.test.tsx a request that does not go stays
+  Proof: src/renderer/code/asks.test.tsx a long piece of code goes cut
+  Proof: src/renderer/chat/seen.test.tsx the end says how long, how many files and steps
+- **W1602** «Añadir otra» shall keep the request under its lines, with the line, its words, «Cambiar» (which takes it back into the box, and is disabled while the box has words) and «Quitar», and close the box; a folded stretch that holds one shall be unfolded. While there are kept ones, of any file of the work, a bar at the foot of the panel shall say how many, list them all on a press with file, line, words and «Quitar», and its button, «Pedírselo a Claude» or «Pedirle las {n} a Claude», shall send them all as one message, each as W1601 writes it, numbered when they are more than one, in the order they were kept. While they are on their way they cannot be changed, removed nor sent again, also after leaving the tab and coming back; accepted, those sent shall go, and one kept meanwhile shall stay; refused, all shall stay with the reason in the bar, also while something else is written. Each file's tab shall say how many it holds. They shall stay when the file, the tab or the work changes, and one whose line or file is not there any more shall be only in the bar's list; the box being written, at the end of the code. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx several requests go together
+- **W1603** If the agent waits for a permission or an answer, or main refuses because the work is stopped, when the box or the bar are asked to send, then nothing shall be sent, the words shall stay, and it shall say why, with «Volver a abrir» when it is stopped. Pointing, writing and keeping shall go on meanwhile. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/code/asks.test.tsx nothing is sent to an agent that cannot take it
+
+### Files in the conversation (chat-files, 26 dic 2026)
+
+- **W1605** When files are dropped anywhere on the work's column while the message box is on screen, in the chat or in the terminal, pasted in the box, or picked with its button «Añadir archivos», each shall show over the words: a picture (PNG, JPEG, GIF or WebP) as a small picture, any other file or folder by its name, all with the name on hover and a button «Quitar {name}», whose press leaves the focus in the words. While files are held over the column the box shall say «Suelta para dárselo a Claude»; what is not a file, and pasted text, also when it brings a picture of itself, shall do what they do today. Nothing shall be taken while the work is stopped or the box answers a question or takes nothing (W1567, W1568). Past 20 for one message the first ones shall be taken and the box shall say that no more fit; one that is no picture and has no path on the disk, or whose path has a line break, shall not be taken and the box shall name it. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx files come into the message
+- **W1606** When the window gives main a picture for a work, main shall write it in Atril's folder, under that work, with a name of its own ending in the kind its first bytes say, only for the person to read, and answer its path; if the work does not exist, the first bytes are of none of the four kinds, it is over 25 MB, or the disk does not let it, main shall write nothing and answer why. Removing or forgetting the work shall delete its pictures. Ceiling: one test holds a case per clause.
+  Proof: src/main/given.test.ts a picture given is kept for the agent
+  Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
+- **W1607** The settings file Atril passes to the agents of its works shall name the folder of those pictures as an additional one, and it shall exist by then. The QA agent, which gets no settings file, is out.
+  Proof: src/main/agent.test.ts claude loads the hooks file that reports agent state
+- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it, with «./» before. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. What the box said of files not taken shall go with the message. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx the message says where its files are
+- **W1609** When the person goes to another work and comes back, the words and the files not sent shall be in the box as they left them, each work its own. A message on its way when they left shall still be on its way on coming back, with «Enviar» disabled; accepted, it shall not be offered again, and refused, it shall be there with the reason, which waits while a question is on the card. Why an answer failed is about its question: it shall go when they leave, and the words stay. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx what is half written waits for its work
+  Proof: src/renderer/given.test.tsx why it did not go is kept for a message, and not for an answer
+- **W1610** Where a message of the person ends as W1608 writes one, an empty line and then only lines «- {path}» whose path starts with «./» or with «/» and a folder, the conversation shall show, in place of those lines, each file: a picture kept by W1606, or a picture or film inside the work's folder, as W1506 shows it; any other, or one that is no longer there, by its name, with its whole path on hover. Any other list shall be shown as written. Main shall read for the window, besides what W1506 allows, only the pictures kept for that same work. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/given.test.tsx a message shows its files and not their paths
+  Proof: src/main/media.test.ts a picture given is read only for its work
+
+### Naming with an at sign (chat-at, 26 dic 2026)
+
+- **W1611** While the box is for a message (W1605), when the person types «@» at the start or after a space or a line break, the box shall show over itself a list of what can be named, which follows what is typed after the «@» up to the next space or line break: at most eight files, first those whose name starts with it, then those whose name has it, then those whose path has it, whatever the case or the accents; the shorter path first, then by alphabet. The list shall go with Escape, which leaves the words and does not open again for that «@», when nothing matches, when the caret leaves that word, and when the focus leaves the box. An «@» inside a word shall open nothing, nor shall one that was not typed now: pasted, already there when the caret comes to it, or in words that waited for their work (W1609). Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx an at sign offers the files of the work
+- **W1612** While the list is open, ↓ and ↑ shall move through it, round its ends, Enter and Tab alone, with no other key held, shall choose the marked one, the first at first, and a press shall choose the pressed one, without the box losing the focus; ⌘↩ shall send as always. Choosing a file shall put its path between backquotes, and a space if there is none after, in the place of the «@» and what follows it up to that space or line break, with the caret after. The box shall tell a screen reader that it has a list, whether it is open and which one is marked. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mention.test.tsx what is chosen is written in its place
+- **W1613** The list shall have, after its files, up to four of the other works whose name or branch matches, in the order of W1611 with the branch in the path's place, each with its project; choosing one shall write its name, its branch and its folder: «{name}» (`{branch}`, `{folder}`), the folder from the work's own when they are side by side (`../{folder}`).
+  Proof: src/renderer/mention.test.tsx another work can be named
+- **W1614** When the window asks main for the files of a work, main shall answer the paths git follows and the new ones it does not ignore, each once, without those deleted from the disk nor those with a control character or a backquote in their path, at most 20,000; for a work that does not exist, or when git fails, none.
+  Proof: src/main/named.test.ts the files of a work are what git knows
+- **W1615** The message box shall grow with its words from two lines to a third of the window's height, less in one under 840 px high but never under three lines, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
+  Proof: src/renderer/look.test.ts the message box grows with its words
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- **W1616** Under each message of the agent and of the person the conversation shall have a button «Copiar el mensaje», seen while the pointer is over the message or the focus is in its buttons, which puts in the clipboard the message as it was written, with its Markdown (of the person's, the words, without the list of files W1608 adds), and says «Copiado» for two seconds, also to a screen reader; if the clipboard refuses it shall say «No se ha copiado». A message still arriving (W1486) and one still «Enviando…» shall have none; one sent that no longer says so and has not arrived (W1474) shall. Showing them shall move nothing. Ceiling: one test holds a case per clause; that they are seen on hover and on focus is read in the style, and that nothing moves is measured in the app.
+  Proof: src/renderer/chat/again.test.tsx a message is copied as it was written
+- **W1617** Under each message of the agent there shall be «Citar», which adds to the message box, after what it holds without its last spaces and one empty line, or first when it holds nothing, what is selected inside that message, or its whole text when nothing is, each line after «> », then an empty line, and puts the focus and the caret at the end. A selection with words from outside that message shall count as none; one that only ends at the start of what follows, as three clicks on the last paragraph do, shall not.
+  Proof: src/renderer/chat/again.test.tsx an answer is quoted in the message box
+- **W1618** Under each message of the person, answers to a question apart, there shall be «Escribir otra vez», which adds its words to the message box in the way of W1617, without the «> », and to its files the ones the message gave (W1610), a picture shown as one if main can still read it (W1610) and by its name otherwise, with the focus and the caret at the end of the words. Past the 20 of W1605 it shall say what W1605 says.
+  Proof: src/renderer/chat/again.test.tsx what was said comes back to the box
+- **W1619** While the message box takes no message (W1605's condition), «Citar» and «Escribir otra vez» shall be disabled and «Copiar el mensaje» shall not.
+  Proof: src/renderer/chat/again.test.tsx nothing comes to a box that takes no message
+
+### Devices ready to be tested on (devices-ready, 26 dic 2026)
+
+- **W1597** When QA launches on ios, main shall give the agent Xcode's own MCP only where `xcrun --find mcpbridge` finds it within 5 s, name in the prompt only the tools it was given, and say there that the first call on a simulator can take two minutes; no such sentence shall go to another platform. One test holds a case with it and another without.
+  Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+- **W1620** While a QA pressed on the QA screen is starting, «Probar en vivo» shall read «Empezando…» and take no press.
+  Proof: src/renderer/qa-screen.test.ts the button says that the QA is starting
+
+### The device under test in the conversation (chat-live, 26 dic 2026)
+
+- **W1621** When a QA launches, main shall write `$ATRIL_HOME/qa/<id>.live` with its platform and, on mobile, its device's id and name. On Chrome, instead of `--isolated` (W84), it shall give the browser `--user-data-dir $ATRIL_HOME/qa/<id>.chrome`, emptied first — and again when its QA ends, by itself or not, and when the work goes —, and a `--config` with `--remote-debugging-port=0`; Safari shall keep `--isolated` and have no port. «Detener QA» shall remove both.
+  Proof: src/main/qa.test.ts a chrome qa can be looked at and a safari one cannot
+  Proof: src/main/qa-live.test.ts what the person signed into goes with the qa
+- **W1622** When the window asks `atril:qa:live(id)`, main shall answer `null` when the QA's pane does not live, on Safari, or for a work that is not of Atril's; and otherwise `{ platform, device?, run, held, src? }`, as W1621 wrote them, `run` being the QA's pane. `src` is a JPEG of the screen now, at most 900 pixels on its longer side: on Chrome of the page in front, the first of `/json/list` that the browser reached by the port and the path of its profile has; on Android through `adb -s` on the one running emulator that says it is that AVD; on iPhone through `simctl io <udid> screenshot`. Where none or more than one is that emulator, where the browser refuses that path, or where nothing comes within 5 s, `src` shall be absent. Two questions at once for one work shall take one picture.
+  Proof: src/main/qa-live.test.ts the screen under test is seen on the three platforms
+  Proof: src/main/qa-live.test.ts a screen that is not surely this work's is not looked at
+  Proof: src/main/small-picture.test.ts a picture is made small by its longer side and tells the size it had
+- **W1627** Each picture that passes through a file shall have a name of its own, and that file shall be removed from the Mac and from the device, also when taking it fails.
+  Proof: src/main/qa-live.test.ts no picture is left behind
+- **W1623** When the window asks `atril:qa:take(id)`, main shall press Escape in the QA's pane and, once it is delivered, hold the work; if it is held already it shall press nothing. `atril:qa:give(id)`, only when it is held, shall send the pane one message, that the person has used the screen and the agent must look at it again and go on, and then stop holding it. If the QA's pane does not live, or a key or the message is not delivered, then it shall answer an error and leave the hold as it was; a hold is of one pane: another QA of that work shall not have it.
+  Proof: src/main/qa-live.test.ts the person takes the screen and gives it back
+- **W1624** `atril:qa:touch(id, act)` shall do one thing on Chrome or on Android: `{ press: [x, y] }`, both from 0 to 1; `{ write: text }`, 1 to 500 characters and none of control; `{ enter: true }`; or `{ scroll: 'up' | 'down' }`. If the pane does not live, the work is not held, it is an iPhone, the screen is not surely this work's (W1622) or `act` is none of these, then main shall do nothing and answer an error.
+  Proof: src/main/qa-live.test.ts a press and a text reach the device only while it is held
+- **W1628** The text shall reach Android as one word of its shell between single quotes, with each `'` as `'\''` and each space as `%s`; `$(…)`, `;`, `` ` `` and a leading `-` shall be written as they are. If it has something outside ASCII, or a `%s` of its own, then it shall be refused saying that Android cannot write it from here. The order that carries the text shall run as `secret`, and no error shall repeat it.
+  Proof: src/main/qa-live.test.ts a text is only a text to the shell of the device
+- **W1629** While a work is held, «Probar este», «Reprobar todo» and «Volver a probar» (W116) shall send nothing and answer that the person has the screen and must give it back first.
+  Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
+- **W1625** While a work's conversation is on screen and the window is not hidden, the window shall ask for its live QA: again 1 s after an answer with one, and 5 s after `null`, never two at once. With one, the conversation shall have, after everything read and before what the person has just sent, a card «En directo» with the platform, the device and the last picture; with none yet, «Arrancando…». A question that fails, or an answer with no picture, shall leave the last one of that same `run`; `null` shall take the card away.
+  Proof: src/renderer/chat/live.test.tsx the conversation shows the device under test
+- **W1626** Once there is a picture, «Tomar el control» shall take the screen (W1623) and turn into «Devolvérselo a Claude»; while held, the card shall be marked and say that the person has it and that Claude will see what they leave on the screen, a press on the picture shall go to the device, and there shall be a box whose Enter writes what it has and, when it is empty, presses Enter on the device, and two buttons to scroll. On an iPhone, instead of those, «Abrir el simulador», that shall bring the Simulator to the front, and the card shall name the iPhone to press on. What is done while something is on its way shall go after it, in its order. An error shall be said in the card and go with the next press. The box shall be emptied as it is sent, and what could not be written shall come back to it, before what was written since. All but pressing on a point of the picture shall be reachable with the keyboard. (ceiling: a point needs a pointer; with several iPhones on, the Simulator shows them all)
+  Proof: src/renderer/chat/live.test.tsx the person takes the device and gives it back
+
+### Three devices at once in the conversation (chat-three, 26 dic 2026)
+
+- **W1630** Every target that main answers shall have `others`, the phones that can be tested along with it, each with whether it is chosen: `android` and `ios` for a chrome one; for an android or ios one, the other when a target has it with the same folder and command; and no `others` otherwise. `atril:qa:other` (work, platform, on) shall add or take that one platform for the chosen target in `qa-targets.json`, kept per repo and target key, so what is ticked for the web changes nothing of the native app; one that is not in its `others` shall be refused with nothing written.
+  Proof: src/main/qa-targets.test.ts the other devices of a target are chosen once per project
+- **W1631** (amends W84, W124, W125, W1597, W1621) When a QA launches with others chosen, main shall first look, platform by platform (the target's own, then android, then ios), for a missing tool or no usable device, in W125's order, and only then reserve a device per phone all at once: if one is held by another work, none is kept and the answer is W125's «Ver el otro QA», which shall open a work that holds a device of the platform that has none free. With a problem nothing shall start. The MCP file shall have the servers of each platform, W1597's bridge included wherever there is an iPhone, and mobile-mcp shall start in the QA's own folder, as it writes captures nowhere else, and `.live` shall have a list with one `{ platform, device? }` each, in that order; one with a single object, written before this change, shall be read as a list of one.
+  Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
+  Proof: src/main/qa.test.ts a qa that lacks one of its devices starts nothing and keeps none
+- **W1632** (amends W84, W119) The prompt of such a QA shall name each device with how to start it and the tools it has, say that every criterion is tested on all of them, that it passes only when it passes on all and that its note says where it fails, and that each capture is saved by its whole path in the QA's folder, its name starting with the platform; for a chrome target, it shall also say that the Android reaches the app at `10.0.2.2` and the iPhone at `localhost`, in the phone's own browser, and that the app must listen on 127.0.0.1. W1597's sentence shall go wherever there is an iPhone. With no others chosen, the prompt shall be the one of W84 and W119.
+  Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
+- **W1633** (amends W1622, W1624) `atril:qa:live` shall take the platforms to look at and answer `{ run, held, screens }`, with one screen per entry of `.live` but Safari's, always and in its order, with `platform`, `device?` and, for those asked that gave a picture, `src`; all of them looked at at once, one that fails or is late leaving the others as they are. Two questions at once shall take one picture of each platform, whoever asked for it. `atril:qa:touch` shall take the platform of the screen touched, and refuse one that is not in `.live`.
+  Proof: src/main/qa-live.test.ts several screens are seen, and only the ones asked for
+- **W1634** While the chosen target has `others`, the QA card shall show «También en» with a box per platform, ticked as they say, disabled while the QA runs, and with two phones in the launch «Dos móviles a la vez piden mucho a un Mac de 16 GB».
+  Proof: src/renderer/qa/also.test.tsx the other devices are chosen in the qa card
+  Proof: src/renderer/qa-screen.test.ts one more device for the target, but not while it runs
+- **W1635** (amends W1625, W1626) With more than one screen, the card «En directo» shall have a tab list with one per platform and, last and chosen at first, «Los dos» or «Los tres»; it shall ask only for the ones shown. Each screen shall keep its last picture of that `run` while it is not asked for or gives none, and say «Arrancando…» until it has one. With them all, each picture shall have its device's name under it. «Tomar el control» shall be offered once any of the screens has a picture. The tabs shall be used with the arrows as the others of the app.
+  Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
+- **W1636** (amends W1626) While held, a press on a picture shall go to its device. With one device shown, the box, the arrows and Enter shall go to it, and an iPhone shall have «Abrir el simulador» in their place. With them all, they shall go to the last one pressed that is not an iPhone, the first such at the start, said in the box («Escribir en Android») and, also with something written, beside it («Android»), and «Abrir el simulador» shall be there too when there is an iPhone.
+  Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- **W1637** When a QA launch (W84) has passed every check and is about to start its agent, or a test asked for again (W116) is about to be typed in the pane there is, main shall keep in `$ATRIL_HOME/qa/<id>.before/` the captures of the report there is then: for each criterion asked for (all, or the one), the last capture (W114's valid steps, up to 2 MB) of each screen. A screen is a `view` and a platform: the one the file's name starts with (`chrome-`, `android-`, `ios-`) or, without it, the only one the QA was launched on; a capture with neither, older than the launch on those devices, or written after another criterion was asked for by itself is of no screen. What was kept of the criteria asked for shall be gone first, and of no other. A test of one criterion that has to launch the QA keeps once, that one only; an ask that is refused shall keep nothing and remove nothing. A failure to keep them shall not stop the QA. The folder shall go when the work is dropped or removed.
+  Proof: src/main/qa-before.test.ts the captures of the run before are kept, one per criterion and screen
+  Proof: src/main/qa-before.test.ts no pair is of two devices nor of two criteria
+  Proof: src/main/qa-before.test.ts a launch on the same device leaves since when as it was
+- **W1638** When `atril:qa:before` (work, criterion) is asked, main shall look, for each screen of that criterion, only at its last capture in the report, and answer `{ before, now }`, two data URLs, for the last of them in the order of the steps that has a kept one that is not byte for byte the same; null if there is none, if the work is not recorded, or if the criterion is not one of its change. It shall read nothing that is not a plain file of those two folders.
+  Proof: src/main/qa-before.test.ts a criterion answers its screen before and now only when it changed
+- **W1639** Each row that fails or was not tried shall have, unfolded, «Repetir esta prueba», which asks to test only that criterion (W116) and leaves only that one waiting: its button shall read «Probando…» until the report has it again, and the header and «Volver a probar» shall be as W1514 has them while anything waits. While something is being sent, or any of the run waits, none of those buttons shall do anything, and they shall say so with `aria-disabled`. What fails shall be said as in the rest of the card. A row that is unfolded shall stay so when its result comes, and the one asked again shall keep its button when it passes.
+  Proof: src/renderer/qa/compare.test.tsx one test is tried again by itself
+- **W1640** When a row is unfolded and W1638 answers a pair, the row shall show both pictures one over the other, «Antes» at the left of a line and «Después» at its right, the line in the middle at first and moved by a native range named «Comparar antes y después», with the pointer or the arrows; it shall be asked again when the report changes. With no pair, or if a picture cannot be drawn, there shall be nothing in its place.
+  Proof: src/renderer/qa/compare.test.tsx the screen before and after are compared with a slider
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- **W1641** When `atril:chat:links` is asked with a list of addresses, main shall answer, without making any request, `{ url, kind, ref, title?, state?, tone?, here? }` for the first six different ones that are `https:` and of one of these kinds, in their order. `mr`: a GitHub pull request, `github.com/<owner>/<repo>/pull/<n>`, or a GitLab merge request, `<host>/<group…>/<project>/-/merge_requests/<n>`, the host being `gitlab.com` or the connected GitLab's; its `url` is the address up to the number, whatever comes after, or the list's own, capitals apart, when it is in one; and its `ref` is `<project>#<n>` or `<project>!<n>`. `task`: `<site>/browse/<KEY>`, the site being the connected Jira's; its `url` is the address up to the key, and its `ref`, the key. `figma`: `figma.com` or `www.figma.com` at `/design/`, `/file/`, `/board/`, `/proto/` or `/slides/`; its `url` is the address as it is, its `ref` is «Figma» and its title the name in it with its hyphens as spaces, none when it has none. An MR in the last lists read (the person's own, to review or followed) shall have its title, `here`, and its state in the person's language: in conflict, else its checks fail, else ready to merge, else none; a task in the last list read, its title and its Jira status. Anything else shall have no card, and what is not a list of texts shall answer none. An address counts by its whole origin.
+  Proof: src/main/links.test.ts each address says what it is without asking anybody
+- **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show the cards W1641 answers for the links that its text draws (W1472), those in code left out: an icon, the title, or the `ref` when it has none, and below, the `ref` beside a title, and its state in words. There shall be no card and no room for it while it is not known, when there is none, or if it cannot be asked. It shall be asked again when the lists of MRs or of tasks are read again. The card of one that is `here` shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
+  Proof: src/renderer/chat/links.test.tsx a message shows what its links are

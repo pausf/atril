@@ -58,6 +58,7 @@ async function list(o?: Parameters<typeof mockApi>[0]) {
 }
 const runs = (): string[] => screen.getAllByRole('region').filter((r) => r.querySelector('.qrun')).map((r) => r.getAttribute('aria-label')!)
 const region = (name: string): HTMLElement => screen.getByRole('region', { name })
+const foot = (name: string): HTMLElement => region(name).querySelector('.qrun-f')!
 const row = (text: string): HTMLDetailsElement => screen.getByText(text).closest('details')!
 const inside = (el: HTMLElement, name: string | RegExp): HTMLElement => within(el).getByRole('button', { name })
 
@@ -75,7 +76,7 @@ describe('every QA run', () => {
     expect([...run.querySelectorAll('details')].map((d) => d.open)).toEqual([false, true, false, false])
     // Nothing empty is drawn: steps, a note and captures, each only when there are any.
     await settle()
-    expect([...run.querySelectorAll('.qrun-in')].map((d) => [...d.children].map((c) => c.tagName).join(' '))).toEqual(['OL', 'OL P DIV', 'P', 'P'])
+    expect([...run.querySelectorAll('.qrun-in')].map((d) => [...d.children].map((c) => c.tagName).join(' '))).toEqual(['OL', 'OL P DIV BUTTON', 'P BUTTON', 'P BUTTON'])
     expect([...run.querySelectorAll('.qrun-m')].map((d) => d.className)).toEqual(['qrun-m pass', 'qrun-m fail', 'qrun-m untested', 'qrun-m untested'])
     expect([...run.querySelectorAll('.qrun-bar i')].map((d) => d.className)).toEqual(['pass', 'fail', 'untested', 'untested'])
     const failing = row('Se compra desde el móvil')
@@ -296,11 +297,11 @@ describe('every QA run', () => {
     await user.click(inside(region('Ficha'), 'Volver a probar'))
     expect(document.activeElement).toBe(inside(region('Ficha'), 'Volver a probar'))
     await act(async () => launched())
-    await user.click(inside(region('Ficha'), 'Probando…'))
+    await user.click(inside(foot('Ficha'), 'Probando…'))
     await settle()
     expect(vi.mocked(api.qaApi.retest).mock.calls).toEqual([[W(2), null]])
     expect(region('Ficha').querySelector('.qrun-h b')!.textContent).toBe('Probando…')
-    expect(inside(region('Ficha'), 'Probando…')).toHaveProperty('ariaDisabled', 'true')
+    expect(inside(foot('Ficha'), 'Probando…')).toHaveProperty('ariaDisabled', 'true')
     // Only that one, and still after an answer in which its pane has not started.
     expect(region('CSV').querySelector('.qrun-h b')!.textContent).toBe('1 de 1 pasan')
     await settle(3000)
@@ -423,7 +424,7 @@ describe('every QA run', () => {
   })
 
   it('a QA notice opens its work', async () => {
-    const { user } = await start({ avisos: [{ id: 'q', kind: 'qa', title: 'Ficha', at: NOW, read: false, workspaceId: W(2) }] })
+    const { user } = await start({ notices: [{ id: 'q', kind: 'qa', title: 'Ficha', at: NOW, read: false, workspaceId: W(2) }] })
     await user.click(await screen.findByRole('button', { name: /^Avisos/ }))
     await user.click(within(await screen.findByRole('list', { name: 'Avisos' })).getByRole('button'))
     expect(screen.getByRole('button', { name: /^feat\/pf-2/ }).getAttribute('aria-pressed')).toBe('true')

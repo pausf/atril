@@ -171,7 +171,7 @@ hooks, agents and MCP servers as things to manage here; turning Libretto's piece
 - Q: (spec-reviewer) Does `skillsWriteOk` survive in `ui.json`? → A: yes, with W215 in `spec-workspaces.md` and its test in `src/main/ui.test.ts` (assumed).
 - Q: Do open sessions notice? → A: not promised: after writing, a note «Hecho. Las sesiones nuevas de Claude Code ya lo cargan así.» (assumed: it is not verified whether Claude Code rereads settings live).
 
-- Q: (builder) How is the detail photographed? → A: dev-only view `ATRIL_SNAPSHOT_VIEW=skills-estado` that opens the first personal skill; named in Scope (assumed).
+- Q: (builder) How is the detail photographed? → A: dev-only view `ATRIL_SNAPSHOT_VIEW=skills-state` that opens the first personal skill; named in Scope (assumed).
 
 ### Skills: editor (skills-editor, 24 nov 2026)
 
@@ -202,7 +202,7 @@ hooks, agents and MCP servers as things to manage here; turning Libretto's piece
 - Q: (spec-reviewer) Where does the whole file come from? → A: an IPC `atril:skills:read` gives it; a file over 256 KB is not opened («Es demasiado grande para editarla aquí.») (assumed).
 - Q: (spec-reviewer) And if I change `name:` in the header? → A: the item is identified by its `path` (which main checks against the list), not by name, so the panel stays on the same file with the new name (assumed).
 - Q: (spec-reviewer) Lock the repo while saving? → A: yes, like K18 (assumed).
-- Q: (builder) The editor's photo? → A: a photo view `skills-editor` in `App.tsx` and `Skills.tsx`, like `skills-estado` (assumed: App.tsx falls outside the written Scope, it is added).
+- Q: (builder) The editor's photo? → A: a photo view `skills-editor` in `App.tsx` and `Skills.tsx`, like `skills-state` (assumed: App.tsx falls outside the written Scope, it is added).
 - Q: How does main know which file? → A: the request carries an item's `path` and the `repoId`; main rereads the list and only accepts a `path` that is exactly that of a listed `personal` or `project` item (assumed).
 
 ### Skills: plugins (skills-plugins, 24 nov 2026)
