@@ -12,7 +12,7 @@ import { run as defaultRun, type Runner, type RunResult } from './run'
 import { trustFolder } from './trust'
 import { hasPane, hasSession, killSession, newSession, paneDead, sessionListed, sessionName } from './tmux'
 import { checkpoints } from '../../resources/checkpoint.mjs'
-import { atrilHome } from './paths'
+import { atrilHome, givenDir } from './paths'
 import { appendHistory, historyEntry } from './history'
 import { t } from './lang'
 import { inTerminal } from './doctor'
@@ -199,9 +199,9 @@ const startIdle = async (id: string): Promise<void> => {
   await writeFile(join(home(), 'state', `${sessionName(id)}.json`), JSON.stringify({ state: 'idle', at: Math.floor(Date.now() / 1000) }) + '\n')
 }
 
-/** W60, W65 and W92: what the hook keeps by session name dies with the workspace. */
+/** W60, W65, W92 and W1606: what is kept for a workspace dies with it. */
 const dropFiles = (id: string): Promise<unknown> =>
-  Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id))].map((f) => unlink(f, { force: true })))
+  Promise.all([autoMarker(id), join(home(), 'subagents', `${sessionName(id)}.json`), join(home(), 'paused', sessionName(id)), join(home(), 'permanent', sessionName(id)), join(home(), 'transcripts', sessionName(id)), join(givenDir(), id)].map((f) => unlink(f, { force: true, recursive: true })))
 
 const inside = (root: string, p: string): boolean => p === root || p.startsWith(root + sep)
 

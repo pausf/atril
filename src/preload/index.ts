@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ActivityLine, ChatNews, SubagentEntry, AgentState, Aviso, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
@@ -155,6 +155,8 @@ const api: AtrilApi = {
     follow: (id) => ipcRenderer.send('atril:chat:follow', id),
     shot: (id, ref) => ipcRenderer.invoke('atril:chat:shot', id, ref),
     media: (id, path) => ipcRenderer.invoke('atril:chat:media', id, path),
+    give: (id, bytes) => ipcRenderer.invoke('atril:chat:give', id, bytes),
+    pathOf: (file) => webUtils.getPathForFile(file),
     page: (id, cursor) => ipcRenderer.invoke('atril:chat:page', id, cursor),
     open: (url) => ipcRenderer.invoke('atril:chat:open', url),
     onNews: (cb) => {

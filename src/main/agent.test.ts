@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Effort } from '../preload/api'
 import { translate } from '../preload/i18n'
 import { effortOptions, modelOptions } from '../renderer/components/models'
-import { agentArgv, EFFORTS, hooksSettings, MODELS } from './agent'
+import { agentArgv, EFFORTS, hooksSettings, MODELS, writeHooksFile } from './agent'
 import { resourcesDir } from './paths'
 import { run } from './run'
 import { agentSpy, cleanTmp, killTmux, makeRegisteredRepo, tmp, tmuxSock } from './test-helpers'
@@ -34,7 +34,7 @@ describe('agentArgv', () => {
     expect(existsSync(join(dir, 'skills'))).toBe(true)
   })
 
-  it('claude loads the hooks file that reports agent state', () => {
+  it('claude loads the hooks file that reports agent state', async () => {
     const argv = agentArgv()
     const flag = argv.indexOf('--settings')
     expect(flag).toBeGreaterThan(0)
@@ -43,6 +43,13 @@ describe('agentArgv', () => {
     expect(Object.keys(hooksSettings().hooks).sort()).toEqual(['Notification', 'PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'Stop', 'SubagentStart', 'SubagentStop', 'UserPromptSubmit'])
     const command = hooksSettings().hooks['Stop']?.[0]?.hooks[0]?.command ?? ''
     expect(command).toBe(`ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${join(resourcesDir(), 'claude-hook.mjs')}" Stop`)
+    // W1607: and may read the pictures given to it, from a folder that is there.
+    process.env['ATRIL_HOME'] = tmp()
+    await writeHooksFile()
+    const { permissions } = JSON.parse(readFileSync(join(process.env['ATRIL_HOME'], 'hooks.json'), 'utf8')) as ReturnType<typeof hooksSettings>
+    expect(permissions.additionalDirectories).toEqual([join(process.env['ATRIL_HOME'], 'given')])
+    expect(statSync(permissions.additionalDirectories[0]!).isDirectory()).toBe(true)
+    delete process.env['ATRIL_HOME']
   })
 
   it("claude keeps the person's own skills", () => {

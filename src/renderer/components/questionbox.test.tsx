@@ -130,6 +130,8 @@ describe('question box', () => {
     // Another kind of wait is a message, as always.
     answer.mockClear()
     await open({ kind: 'turn-end', questions: [], next: 0, idle: false })
+    // What was written is still there (W1609).
+    await user.clear(box())
     await user.type(box(), 'hola')
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
     expect(compose).toHaveBeenLastCalledWith('aaaaaaa1', 'hola')

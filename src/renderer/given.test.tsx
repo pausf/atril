@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { AgentWait, Given, QuickAnswer } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+vi.mock('@xterm/xterm', () => ({
+  Terminal: class {
+    cols = 80
+    rows = 24
+    open(): void {}
+    loadAddon(): void {}
+    write(): void {}
+    dispose(): void {}
+  }
+}))
+vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit(): void {} } }))
+vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
+
+let n = 0
+let one = ''
+let two = ''
+async function boot(o: { wait?: AgentWait; stopped?: boolean } = {}) {
+  mockSystemTheme(false, true)
+  n += 1
+  one = `aaaaaaa${n}`
+  two = `bbbbbbb${n}`
+  const waits: Record<string, AgentWait> = o.wait ? { [one]: o.wait } : {}
+  const first = { ...workspace(one, 'PF-1'), alive: !o.stopped }
+  mockApi({ workspaces: [first, workspace(two, 'PF-2')], states: { [one]: o.wait ? 'needs-you' : o.stopped ? 'stopped' : 'done', [two]: 'done' }, waits, chat: { [one]: { messages: [], more: false, cursor: '' } } })
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
+  const user = userEvent.setup()
+  render(<App />)
+  await go(user, 1)
+  return { user, folder: first.path, chat: vi.mocked(window.atril.chat), compose: vi.mocked(window.atril.status.compose) }
+}
+const go = (user: ReturnType<typeof userEvent.setup>, i: 1 | 2): Promise<void> => screen.findByRole('button', { name: new RegExp(`^PF-${i}`) }).then((b) => user.click(b))
+const words = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escribe al agente' })
+const send = (): HTMLButtonElement => screen.getByRole('button', { name: 'Enviar' })
+const list = (): HTMLElement | null => screen.queryByRole('list', { name: 'Archivos del mensaje' })
+const items = (): (string | null | undefined)[] => (list() ? within(list()!).getAllByRole('listitem') : []).map((l) => l.querySelector('img')?.getAttribute('alt') ?? l.textContent)
+const file = (name: string, type = ''): File => new File(['x'], name, { type })
+const col = (): HTMLElement => document.querySelector('main')!
+const files = (...f: File[]) => ({ dataTransfer: { files: f, types: ['Files'] } })
+const drop = (...f: File[]): Promise<void> => act(async () => void fireEvent.drop(col(), files(...f)))
+// jsdom has no DragEvent, so where it goes has to be put in by hand.
+const leave = (to: HTMLElement): void => void fireEvent(col(), Object.defineProperty(createEvent.dragLeave(col()), 'relatedTarget', { value: to }))
+const picker = (): HTMLInputElement => document.querySelector('.composer input[type="file"]')!
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+it('files come into the message', async () => {
+  const { user, chat } = await boot()
+  expect(items()).toEqual([])
+  await drop(file('notas.txt', 'text/plain'), file('foto.png', 'image/png'), file('carpeta'))
+  await waitFor(() => expect(items()).toEqual(['notas.txt', 'foto.png', 'carpeta']))
+  const img = within(list()!).getByRole('img')
+  expect([img.getAttribute('src'), within(list()!).getAllByRole('listitem').map((l) => l.title)]).toEqual([`data:image/png;base64,${btoa('x')}`, ['notas.txt', 'foto.png', 'carpeta']])
+  expect(chat.give.mock.calls).toEqual([[one, new Uint8Array([120])]])
+
+  // Out one, and on writing.
+  await user.click(screen.getByRole('button', { name: 'Quitar notas.txt' }))
+  expect([items(), document.activeElement === words()]).toEqual([['foto.png', 'carpeta'], true])
+
+  // Pasted: files are taken; text goes on into the box.
+  const paste = (f: File[]): boolean => fireEvent.paste(words(), { clipboardData: { files: f, types: [] } })
+  let went = true
+  await act(async () => void (went = paste([file('b.jpg', 'image/jpeg')])))
+  expect([went, paste([])]).toEqual([false, true])
+  await waitFor(() => expect(items()).toEqual(['foto.png', 'carpeta', 'b.jpg']))
+
+  // Picked with the button, twice the same.
+  const press = vi.spyOn(picker(), 'click').mockImplementation(() => undefined)
+  await user.click(screen.getByRole('button', { name: 'Añadir archivos' }))
+  expect([press.mock.calls.length, picker().multiple, picker().hidden]).toEqual([1, true, true])
+  await user.upload(picker(), file('c.txt'))
+  expect([items().at(-1), picker().value]).toEqual(['c.txt', ''])
+
+  // Held over the column, and over what is in it, it says so; out of it, not.
+  const says = (): boolean => screen.queryByText('Suelta para dárselo a Claude') !== null
+  const over = createEvent.dragOver(col(), files())
+  fireEvent(col(), over)
+  expect([says(), over.defaultPrevented]).toEqual([true, true])
+  leave(words())
+  expect(says()).toBe(true)
+  leave(document.body)
+  expect(says()).toBe(false)
+  const text = createEvent.dragOver(col(), { dataTransfer: { files: [], types: ['text/plain'] } })
+  fireEvent(col(), text)
+  const dropped = createEvent.drop(col(), { dataTransfer: { files: [], types: ['text/plain'] } })
+  fireEvent(col(), dropped)
+  expect([says(), text.defaultPrevented, dropped.defaultPrevented]).toEqual([false, false, false])
+  fireEvent.dragOver(col(), files())
+  await drop()
+  expect(says()).toBe(false)
+
+  // What the agent could not be told where it is.
+  chat.pathOf.mockImplementation((f) => (f.name === 'raro' ? '/a\nb' : f.name === 'nada.pdf' ? '' : `/disk/${f.name}`))
+  await drop(file('raro'), file('d.svg', 'image/svg+xml'), file('nada.pdf', 'application/pdf'))
+  expect(items()).toEqual(['foto.png', 'carpeta', 'b.jpg', 'c.txt', 'd.svg'])
+  expect(screen.getByText('No he podido coger: raro, nada.pdf')).toBeTruthy()
+  // Twenty, and no more.
+  await drop(...Array.from({ length: 16 }, (_, i) => file(`f${i}`)))
+  expect([items().length, items().at(-1)]).toEqual([20, 'f14'])
+  expect(screen.getByText('En un mensaje caben 20 archivos: el resto se ha quedado fuera.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Quitar f14' }))
+  expect(screen.queryByText(/caben 20/)).toBeNull()
+
+  // In the terminal's view too.
+  await user.click(screen.getByRole('button', { name: 'Terminal' }))
+  await drop(file('ultimo'))
+  expect(items().at(-1)).toBe('ultimo')
+})
+
+it('nothing is taken by a box that is not for the agent', async () => {
+  const cannot = async (): Promise<void> => {
+    fireEvent.dragOver(col(), files())
+    await drop(file('a.txt'))
+    if (!words().disabled) await act(async () => void fireEvent.paste(words(), { clipboardData: { files: [file('a.txt')], types: ['Files'] } }))
+    expect([items(), screen.queryByText('Suelta para dárselo a Claude'), screen.getByRole<HTMLButtonElement>('button', { name: 'Añadir archivos' }).disabled]).toEqual([[], null, true])
+    cleanup()
+  }
+  await boot({ stopped: true })
+  await cannot()
+  const ask = (multiSelect: boolean): AgentWait => ({ kind: 'question', questions: [{ question: '¿Color?', header: 'Color', multiSelect, options: [{ label: 'Rojo', description: '' }] }], next: 0, idle: false })
+  await boot({ wait: ask(false) })
+  await waitFor(() => expect(words().placeholder).toContain('escribe tu respuesta'))
+  await cannot()
+})
+
+it('the message says where its files are', async () => {
+  const { user, chat, compose, folder } = await boot()
+  let kept!: (r: Given) => void
+  chat.give.mockReturnValueOnce(new Promise((r) => (kept = r)))
+  chat.pathOf.mockImplementation((f) => (f.name === 'dentro.ts' ? `${folder}/src/dentro.ts` : `/disk/${f.name}`))
+  await drop(file('foto.png', 'image/png'), file('dentro.ts'), file('con espacio.pdf'))
+  // Not until the picture is there.
+  await user.type(words(), ' mira ')
+  expect(send().disabled).toBe(true)
+  await user.keyboard('{Meta>}{Enter}{/Meta}')
+  expect(compose).not.toHaveBeenCalled()
+  await act(async () => kept({ path: '/given/1.png' }))
+  let answer!: (r: QuickAnswer) => void
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(send())
+  const said = 'mira\n\n- /given/1.png\n- src/dentro.ts\n- /disk/con espacio.pdf'
+  expect(compose.mock.calls).toEqual([[one, said]])
+  // Refused all stays; accepted, what came meanwhile.
+  await act(async () => answer({ error: 'Ese agente ya no está', fix: 'reopen' }))
+  expect([words().value, items(), screen.getByText('Ese agente ya no está').tagName]).toEqual([' mira ', ['foto.png', 'dentro.ts', 'con espacio.pdf'], 'B'])
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(send())
+  await drop(file('luego'))
+  await act(async () => answer({ ok: true }))
+  expect([words().value, items(), screen.queryByText('Ese agente ya no está')]).toEqual(['', ['luego'], null])
+  // With no words.
+  expect(send().disabled).toBe(false)
+  await user.click(send())
+  expect([compose.mock.lastCall, items(), send().disabled]).toEqual([[one, 'Mira esto:\n\n- /disk/luego'], [], true])
+
+  // A picture that could not be kept is taken out, and why.
+  const why = { gone: 'ese trabajo ya no existe', kind: 'no es una imagen que Atril sepa leer', big: 'pasa de 25 MB', disk: 'el disco no ha dejado guardarla' } as const
+  for (const refused of ['gone', 'kind', 'big', 'disk'] as const) {
+    chat.give.mockResolvedValueOnce({ refused })
+    await drop(file('mal.png', 'image/png'))
+    expect(await screen.findByText(`No he podido coger mal.png: ${why[refused]}`)).toBeTruthy()
+    expect(items()).toEqual([])
+  }
+  chat.give.mockImplementationOnce(() => Promise.reject(new Error('ipc')))
+  await drop(file('mal.png', 'image/png'))
+  await waitFor(() => expect(items()).toEqual([]))
+  // Taken out while it was being kept, it does not come back.
+  chat.give.mockReturnValueOnce(new Promise((r) => (kept = r)))
+  await drop(file('ida.png', 'image/png'))
+  await user.click(await screen.findByRole('button', { name: 'Quitar ida.png' }))
+  await act(async () => kept({ path: '/given/2.png' }))
+  expect(items()).toEqual([])
+  // A call that breaks says so too.
+  compose.mockImplementationOnce(() => Promise.reject(new Error('ipc')))
+  await user.type(words(), 'x{Meta>}{Enter}{/Meta}')
+  expect([await screen.findByText('Atril no ha podido hacerlo. Prueba otra vez.').then((e) => e.tagName), words().value, send().disabled]).toEqual(['B', 'x', false])
+})
+
+it('what is half written waits for its work', async () => {
+  const { user, compose } = await boot()
+  await user.type(words(), 'a medias')
+  await drop(file('a.txt'))
+  await go(user, 2)
+  expect([words().value, items()]).toEqual(['', []])
+  await user.type(words(), 'otra')
+  await go(user, 1)
+  expect([words().value, items()]).toEqual(['a medias', ['a.txt']])
+
+  // On its way when they left.
+  let answer!: (r: QuickAnswer) => void
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(send())
+  await go(user, 2)
+  expect([words().value, send().disabled]).toEqual(['otra', false])
+  await go(user, 1)
+  expect([words().value, send().disabled]).toEqual(['a medias', true])
+  await go(user, 2)
+  await act(async () => answer({ error: 'Ese agente ya no está', fix: 'reopen' }))
+  expect(screen.queryByText('Ese agente ya no está')).toBeNull()
+  await go(user, 1)
+  expect([words().value, items(), screen.getByText('Ese agente ya no está').tagName]).toEqual(['a medias', ['a.txt'], 'B'])
+  compose.mockReturnValueOnce(new Promise((r) => (answer = r)))
+  await user.click(send())
+  await go(user, 2)
+  await act(async () => answer({ ok: true }))
+  await go(user, 1)
+  expect([words().value, items()]).toEqual(['', []])
+})
