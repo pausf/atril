@@ -2264,3 +2264,10 @@ Check: src/main/forge/apply.test.ts «a proposed change is applied once»
 Class: nit · sometimes · sticks
 A mutant stayed alive in the report after its test could see it: the mutation tool keeps the results of tests whose own text has not changed, and what had changed was the double they share. After changing a double, delete `.mutation/stryker-incremental.json` before running it.
 Check: none — the tool cannot tell which tests a shared double serves
+
+## 2026-12-26 · mr-checks · 6→7
+Class: should-fix · often · sticks
+The recorder gave every frame at least 0.04 s, so a page with a spinner (sixty frames a second) was filmed about 2.4
+times slower than it ran, in a video that says it has its real timing; its test held the floor as right. A floor on each part of a sum changes the sum:
+join the parts that are too small, do not stretch them.
+Check: scripts/cdp-record.test.ts «frames»
