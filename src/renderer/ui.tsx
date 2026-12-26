@@ -18,6 +18,8 @@ interface UiContextValue {
   setLibrettoRepo(id: string): void
   /** W1447: the commit accepted on «Por revisar»; the sidebar's mark follows (W1454). */
   accept(id: string, commit: string): void
+  /** M80: the files of an MR marked as seen, each with what it held. */
+  setSeen(url: string, files: Record<string, string>): void
 }
 
 const noop = (): void => {}
@@ -31,7 +33,8 @@ export const UiContext = createContext<UiContextValue>({
   markTutorialSeen: noop,
   dismissSetup: noop,
   setLibrettoRepo: noop,
-  accept: noop
+  accept: noop,
+  setSeen: noop
 })
 
 export const useUi = (): UiContextValue => useContext(UiContext)
@@ -86,7 +89,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }, [palette])
 
   const patch = useCallback((p: Partial<UiState>): void => {
-    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed } } : u))
+    setUi((u) => (u ? { ...u, ...p, folded: { ...u.folded, ...p.folded }, reviewed: { ...u.reviewed, ...p.reviewed }, seen: { ...u.seen, ...p.seen } } : u))
     void window.atril.ui.set(p).catch(() => undefined)
   }, [])
 
@@ -109,7 +112,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
       markTutorialSeen: () => patch({ tutorialSeen: true }),
       dismissSetup: () => patch({ setupDismissed: true }),
       setLibrettoRepo: (id) => patch({ librettoRepo: id }),
-      accept: (id, commit) => patch({ reviewed: { [id]: commit } })
+      accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
+      setSeen: (url, files) => patch({ seen: { [url]: files } })
     }),
     [ui, chosen, palette, patch]
   )

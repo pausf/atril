@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`bot-faces` (BT12, BT15–BT17): bot faces
+`mr-lines` (M75–M77, M80): comments on lines
 
 ## Next
 

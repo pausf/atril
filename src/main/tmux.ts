@@ -151,8 +151,10 @@ async function keys(run: Runner, paneId: string, args: string[], bytes: string):
 
 /** Types `text` into one pane as literal characters, then Enter. `-l` keeps `C-c` or `Enter` from being read as key names. */
 export async function sendText(paneId: string, text: string, run: Runner = defaultRun): Promise<boolean> {
+  // `-l` sends an ESC or a ^C as it is: a program would act on it before the Enter.
+  const clean = text.replace(CONTROL, '')
   // `--` so text that starts with a dash is not parsed as a flag.
-  return (await keys(run, paneId, ['-l', '--', text], text.replace(CONTROL, ''))) && keys(run, paneId, ['Enter'], BYTES['Enter']!)
+  return (await keys(run, paneId, ['-l', '--', clean], clean)) && keys(run, paneId, ['Enter'], BYTES['Enter']!)
 }
 
 /** Presses one key in one pane, then Enter: how Claude Code's selector takes an option's number (W75). */
