@@ -2646,3 +2646,9 @@ Class: should-fix · sometimes · sticks
 The exceptions of the guard came from the English texts, so a Spanish placeholder inside one of them (`{rama}`) excused itself. A place in a text is a name and is checked as one.
 
 Check: src/main/rules.test.ts «names are in english»
+
+## 2026-12-26 · night-queue · 6→7
+Class: blocks · rare · sticks
+
+A recording that opened works wrote their folders into the person's real `~/.claude.json`: the launcher set Atril's home and Claude's folder, but not that file, which lives beside it. Whatever a drive can write to has to be pointed away from the person's.
+Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
