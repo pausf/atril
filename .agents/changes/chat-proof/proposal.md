@@ -83,8 +83,10 @@ Rollback: revert; `<id>.before` folders stay until their works are removed by ha
 
 ## Checklist
 
-- [ ] the run before is kept, and a pair is answered · Closes: W1637, W1638
-- [ ] tried again by itself, and compared · waits on box 1 · Closes: W1639, W1640
+- [x] the run before is kept, and a pair is answered · Closes: W1637, W1638
+  Evidence: qa-before.test.ts and compare.test.tsx red, then green; driven in the real app; cold review fixed · Mutation: qa-before.ts 99.1% (115/116), qa-entries.ts 98.3% (116/118), qa-ipc.ts 100.0% (1/1), qa-profile.ts 100.0% (12/12), qa-report.ts 100.0% (3/3), qa.ts 100.0% (10/10), workspaces.ts 100.0% (11/11), Compare.tsx 100.0% (24/24), QaRun.tsx 100.0% (66/66); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] tried again by itself, and compared · waits on box 1 · Closes: W1639, W1640
+  Evidence: qa-before.test.ts and compare.test.tsx red, then green; driven in the real app; cold review fixed · Mutation: qa-before.ts 99.1% (115/116), qa-entries.ts 98.3% (116/118), qa-ipc.ts 100.0% (1/1), qa-profile.ts 100.0% (12/12), qa-report.ts 100.0% (3/3), qa.ts 100.0% (10/10), workspaces.ts 100.0% (11/11), Compare.tsx 100.0% (24/24), QaRun.tsx 100.0% (66/66); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
