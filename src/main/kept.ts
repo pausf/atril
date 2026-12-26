@@ -8,7 +8,7 @@ import { atrilHome } from './paths'
 const MOST = 200
 const LONGEST = 20_000
 
-const isMessage = (v: unknown): v is KeptMessage => {
+function isMessage(v: unknown): v is KeptMessage {
   const m = (v ?? {}) as Record<string, unknown>
   return ['id', 'at', 'text'].every((k) => typeof m[k] === 'string') && (m['who'] === 'agent' || m['who'] === 'person')
 }
