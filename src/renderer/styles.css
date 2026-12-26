@@ -4088,6 +4088,107 @@ button.auto-last:hover {
 .mr-about .md {
   margin-top: 8px;
 }
+.mr-event {
+  margin-left: 14px;
+  color: var(--sub);
+}
+.mr-event .icon {
+  flex: none;
+}
+.mr-event .who {
+  color: var(--text);
+}
+.mr-event .md {
+  margin: 4px 0 0 24px;
+  color: var(--text);
+}
+.mr-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mr-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+}
+.mr-reaction b {
+  font-weight: 500;
+  font-size: 12px;
+}
+button.mr-reaction:hover {
+  background: var(--hover);
+}
+.mr-reaction[aria-pressed='true'] {
+  border-color: var(--run);
+  background: var(--chip);
+}
+.mr-reaction.add {
+  padding: 0 6px;
+  color: var(--sub);
+}
+.mr-react {
+  position: relative;
+  display: inline-flex;
+}
+.mr-choose {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.mr-comment {
+  position: relative;
+}
+/* Nobody has reacted: the button waits beside «Citar», and takes no row of its own. */
+.mr-reactions.none {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  margin: 0;
+  opacity: 0;
+}
+.mr-reactions.none .mr-reaction {
+  height: 24px;
+  border-color: transparent;
+}
+.mr-reactions.none .mr-choose {
+  top: calc(100% + 4px);
+  right: 0;
+  bottom: auto;
+  left: auto;
+}
+.mr-comment:hover .mr-reactions,
+.mr-comment:focus-within .mr-reactions {
+  opacity: 1;
+}
+.mr-choose button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 17px;
+}
+.mr-choose button:hover,
+.mr-choose [aria-checked='true'] {
+  background: var(--chip);
+}
 .mr-only {
   display: flex;
   gap: 4px;

@@ -637,6 +637,9 @@ export interface MrComment {
   body: string
   /** M79, GitLab only: how it says each proposed change is, in their order. */
   changes?: Array<'open' | 'applied' | 'closed'>
+  /** M103: absent when they could not be read; `canReact` when the forge lets the person. */
+  reactions?: MrReaction[]
+  canReact?: true
 }
 
 /** M18: one discussion. `id` 'general' holds the comments on no line; GitLab alone says `resolved`. */
@@ -662,8 +665,23 @@ export interface MrThread {
   yourTurn: boolean
 }
 
-/** `more`: an endpoint had more than the 3 pages read (M19). Errors are already in the person's language. */
-export type MrThreads = { threads: MrThread[]; more: boolean } | { error: string }
+/** M103: `who` at most 5, without the person. */
+export interface MrReaction {
+  emoji: string
+  n: number
+  mine: boolean
+  who: string[]
+}
+/** M104: the comment's, as they stand after it. */
+export type MrReactResult = { reactions: MrReaction[] } | MrRefusal
+
+/** M100: what happened in the MR besides its comments. */
+export type MrEvent = { id: string; who: string; at: string } & MrHappened
+/** `people`: persons or teams; `body`: a reviewer's words. */
+export type MrHappened = { kind: 'commits'; n: number; body?: undefined } | { kind: 'asked'; people: string[]; body?: undefined } | { kind: 'forced' | 'approved' | 'unapproved' | 'changes' | 'reviewed' | 'draft' | 'ready'; body?: string }
+
+/** `more`: an endpoint had more than the 3 pages read (M19). `events`: absent when they were not asked for or could not be read. Errors are already in the person's language. */
+export type MrThreads = { threads: MrThread[]; more: boolean; events?: MrEvent[]; eventsCut?: true } | { error: string }
 /** `detail` and `fix` when the forge itself failed (W150). */
 export type MrReply = { comment: MrComment } | { error: string; detail?: string; fix?: NetFix }
 
@@ -878,6 +896,8 @@ export interface MrApi {
   /** M59. */
   resolve(url: string, threadId: string, resolved: boolean): Promise<MrResolveResult>
   /** M60: Claude's words for a reply, `new` for a comment on no thread; posts nothing. */
+  /** M104: puts a reaction on a comment, or takes it away. */
+  react(url: string, commentId: string, emoji: string, on: boolean): Promise<MrReactResult>
   suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
   /** M61: types the thread into the one agent on the MR's branch. */
   fixThread(url: string, threadId: string): Promise<MrFixThreadResult>

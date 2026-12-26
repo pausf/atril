@@ -301,3 +301,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/small-picture.ts | EqualityOperator | w >= h — with both sides the same, either gives the same size; an equivalent mutant
 - src/renderer/chat/Live.tsx | ObjectLiteral | {} — with no work yet, nothing is shown, as with none; an equivalent mutant
 - src/renderer/chat/Live.tsx | ConditionalExpression | true — an answer with no error clears a line that asking had cleared already; an equivalent mutant
+- src/renderer/mr/Reactions.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's list never changes with either: it runs once
+- src/renderer/mr/Reactions.tsx | ConditionalExpression | true — `setError(undefined)` where there is no error shows nothing, as before; the other conditions of the file have their case
+- src/main/forge/reactions.ts | ArrayDeclaration | ["Stryker was here"] — in place of no groups: a word has no content that is known; an equivalent mutant
