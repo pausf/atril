@@ -10282,6 +10282,23 @@ button.skct[aria-pressed='true'] {
 .bots-none {
   text-align: left;
 }
+.bot-steps {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+.bot-steps li {
+  margin: 0 0 10px;
+}
+.bot-steps b {
+  color: var(--text);
+  font-weight: 600;
+}
+.bot-steps p {
+  margin: 2px 0 0;
+}
+.bot-steps .tag {
+  margin-left: 8px;
+}
 .bots-none h2 {
   margin: 0 0 6px;
   font-size: 15px;

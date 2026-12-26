@@ -27,15 +27,15 @@ export function piecesOf(body: string): Piece[] {
     }
     const end = rows.findIndex((r, n) => n > i && new RegExp(`^ {0,3}${fence[0]}{${fence.length},}\\s*$`).test(r))
     // Indented, it may belong to a list.
-    const found = rows[i]!.startsWith('`') && end > 0 ? WORD.exec(word!) : null
+    const found = rows[i]!.startsWith('`') && end !== -1 ? WORD.exec(word!) : null
     if (found) {
       flush()
       out.push({ change: { lines: rows.slice(i + 1, end), ...(found[1] && { above: Number(found[1]), below: Number(found[2]) }) } })
     } else {
       // A fence of any other kind goes whole: a change written inside it is an example.
-      text.push(...rows.slice(i, end > 0 ? end + 1 : undefined))
+      text.push(...rows.slice(i, end !== -1 ? end + 1 : undefined))
     }
-    if (end < 0) break
+    if (end === -1) break
     i = end
   }
   flush()

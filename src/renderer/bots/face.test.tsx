@@ -53,7 +53,7 @@ it('a face says how its bot is', () => {
 })
 
 it('nobody home sleeps', async () => {
-  for (const data of [{ state: 'missing' }, { state: 'off' }, { state: 'error', detail: 'x' }] as Data[]) {
+  for (const data of [{ state: 'missing' }, { state: 'missing', installed: true }, { state: 'off' }, { state: 'error', detail: 'x' }] as Data[]) {
     cleanup()
     mockApi()
     window.atril.bots.get = async () => data
