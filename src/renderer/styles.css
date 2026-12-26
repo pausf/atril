@@ -28,6 +28,16 @@
   --ed-19: #0a84ff;
   --ed-20: #3a3a3c;
   color-scheme: light;
+  --face-blue: #3b82e0;
+  --face-orange: #d9741a;
+  --face-green: #1f9d63;
+  --face-pink: #d646a5;
+  --face-violet: #8b5cf6;
+  --face-red: #e0483f;
+  --face-teal: #16958a;
+  --face-brown: #8b5e3c;
+  --face-asleep: #8a8d94;
+  --face-eye: #fff;
   --who-0: #3f6fb5;
   --who-1: #9a5b1e;
   --who-2: #2f7d55;
@@ -93,6 +103,16 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --face-blue: #3b82e0;
+  --face-orange: #d9741a;
+  --face-green: #1f9d63;
+  --face-pink: #d646a5;
+  --face-violet: #8b5cf6;
+  --face-red: #e0483f;
+  --face-teal: #16958a;
+  --face-brown: #8b5e3c;
+  --face-asleep: #8a8d94;
+  --face-eye: #fff;
   --who-0: #3f6fb5;
   --who-1: #9a5b1e;
   --who-2: #2f7d55;
@@ -9644,31 +9664,58 @@ button.skct[aria-pressed='true'] {
 .side-bots small.waits {
   color: var(--you-text);
 }
-.bot-icons {
+.bot-look {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 14px;
+}
+.bot-look > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+.bot-pick {
+  display: grid;
+  grid-template-columns: repeat(6, max-content);
+  gap: 4px;
   margin-top: 12px;
 }
-.bot-icons button {
+.bot-pick:has(.bot-dot) {
+  display: flex;
+}
+.bot-pick label {
+  position: relative;
+  margin: 0;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--card);
-  color: var(--sub);
-  font: inherit;
-  font-weight: 600;
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 12px;
   cursor: pointer;
 }
-.bot-icons button:hover {
+.bot-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bot-pick label:hover {
   background: var(--hover);
 }
-.bot-icons button[aria-checked='true'] {
+.bot-pick label:has(:checked) {
   border-color: var(--ring);
-  color: var(--text);
+}
+.bot-pick label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.bot-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--face);
 }
 .bots-in > nav {
   overflow: auto;
@@ -9712,15 +9759,96 @@ button.skct[aria-pressed='true'] {
   color: var(--you-text);
 }
 .bot-face {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--chip);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 600;
+  display: block;
+  flex: none;
+}
+.bot-face :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bot-face img {
+  border-radius: 28%;
+  object-fit: cover;
+}
+.bot-face path {
+  fill: var(--face);
+  stroke: var(--face);
+  stroke-linejoin: round;
+}
+.bot-face .eye {
+  fill: var(--face-eye);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.face-blue {
+  --face: var(--face-blue);
+}
+.face-orange {
+  --face: var(--face-orange);
+}
+.face-green {
+  --face: var(--face-green);
+}
+.face-pink {
+  --face: var(--face-pink);
+}
+.face-violet {
+  --face: var(--face-violet);
+}
+.face-red {
+  --face: var(--face-red);
+}
+.face-teal {
+  --face: var(--face-teal);
+}
+.face-brown {
+  --face: var(--face-brown);
+}
+.face-asleep {
+  --face: var(--face-asleep);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot-face.awake .eye {
+    animation: bot-blink 5s infinite;
+  }
+  .bot-face.busy .look {
+    animation: bot-look 3.2s ease-in-out infinite;
+  }
+  .bot-face.waits :is(svg, img) {
+    animation: bot-hop 1.8s ease-in-out infinite;
+  }
+}
+@keyframes bot-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bot-look {
+  0%,
+  40%,
+  100% {
+    transform: translateX(0);
+  }
+  50%,
+  90% {
+    transform: translateX(-16px);
+  }
+}
+@keyframes bot-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-12%);
+  }
 }
 .bot-talk {
   min-height: 0;
