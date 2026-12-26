@@ -537,6 +537,24 @@ describe('the mr page', () => {
     expect(within(view).queryByRole('button', { name: 'Fusionar' })).toBeNull()
   })
 
+  it('a page that asks for a token takes you to it', async () => {
+    const api = mockApi({ mrs: lists({ mine: [MINE] }), threads: { [GH]: { threads: [th('t1')], more: false } }, pages: { [GH]: { error: 'Conecta GitHub o GitLab en Ajustes', fix: 'settings' } } })
+    // The threads show before it is known which work the MR has.
+    vi.mocked(api.mrApi.workFor).mockReturnValue(new Promise(() => undefined))
+    const user = userEvent.setup()
+    render(createElement(App))
+    await toMr(user)
+    await user.click(await screen.findByRole('button', { name: /^Envío con IVA/ }))
+    const view = await page('Envío con IVA')
+    expect(within(view).getByText('hilo t1')).toBeTruthy()
+    const problem = await within(view).findByRole('alert')
+    await user.click(within(problem).getByRole('button', { name: 'Volver a comprobar' }))
+    expect(api.mrApi.page).toHaveBeenCalledTimes(2)
+    await user.click(within(await within(view).findByRole('alert')).getByRole('button', { name: /Ajustes/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
+    expect(api.mrApi.page).toHaveBeenCalledTimes(2)
+  })
+
   it('a page that cannot load says why and offers to try again', async () => {
     let calls = 0
     const api = mockApi({
