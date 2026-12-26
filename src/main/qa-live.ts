@@ -103,11 +103,11 @@ export function touchOf(v: unknown): QaTouch | null {
 export function placeOf(v: unknown): QaPlace & { x: number; y: number } {
   const p = v as Record<'path' | 'selector' | 'words', unknown>
   const said = (s: unknown): string => String(s).replace(/[\p{C}\s`\u00ab\u00bb]+/gu, ' ').trim()
-  const cut = (s: string): string => (s.length > MAX_SAID ? `${s.slice(0, MAX_SAID - 1)}…` : s)
+  const cut = (s: string): string => ([...s].length > MAX_SAID ? `${[...s].slice(0, MAX_SAID - 1).join('')}…` : s)
   const { x, y, w, h, tag } = v as { x: number; y: number; w: number; h: number; tag: string }
   if (![x, y, w, h].every(Number.isFinite) || !/^[a-z0-9-]{1,60}$/i.test(tag)) throw new Error()
-  const selector = said(p.selector)
-  return { path: cut(said(p.path)), selector: selector.length > MAX_SELECTOR ? `…${selector.slice(1 - MAX_SELECTOR)}` : selector, tag, words: cut(said(p.words)), w: Math.round(w), h: Math.round(h), x, y }
+  const selector = [...said(p.selector)]
+  return { path: cut(said(p.path)), selector: selector.length > MAX_SELECTOR ? `…${selector.slice(1 - MAX_SELECTOR).join('')}` : selector.join(''), tag, words: cut(said(p.words)), w: Math.round(w), h: Math.round(h), x, y }
 }
 
 /** W1656: what is at that point, and its picture. */
@@ -193,19 +193,21 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     return pane && all.length > 0 ? { pane, all } : null
   }
 
-  async function look(id: string, r: QaRunning): Promise<string | undefined> {
+  /** Each step of a picture has its limit, and so has the whole. */
+  async function soon(id: string, r: QaRunning): Promise<Buffer> {
     let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error()), limitMs)))
+    return Promise.race([picture(id, r), late]).finally(() => clearTimeout(timer))
+  }
+
+  async function look(id: string, r: QaRunning): Promise<string | undefined> {
     try {
-      // Each step has its limit, and so has the whole.
-      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error()), limitMs)))
-      const small = shrink(await Promise.race([picture(id, r), late]))
+      const small = shrink(await soon(id, r))
       sizes.set(keyOf(id, r.platform), { w: small.w, h: small.h })
       return `data:image/jpeg;base64,${small.jpeg.toString('base64')}`
     } catch {
       // Still starting, or not surely this work's: there is no picture, and the QA goes on.
       return undefined
-    } finally {
-      clearTimeout(timer)
     }
   }
 
@@ -291,7 +293,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
       const r = on.all.find((x) => x.platform === platform)
       if (!act || !('press' in act) || !r) return cannot
       try {
-        const { picture: seen, place } = r.platform === 'chrome' ? await onPage(id, limitMs, (send) => pointOn(send, act.press)) : { picture: await picture(id, r), place: undefined }
+        const { picture: seen, place } = r.platform === 'chrome' ? await onPage(id, limitMs, (send) => pointOn(send, act.press)) : { picture: await soon(id, r), place: undefined }
         const kept = await saveGiven(id, seen, run)
         return 'path' in kept ? { picture: kept.path, ...(place && { place }) } : cannot
       } catch {

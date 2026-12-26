@@ -32,13 +32,18 @@ async function open(id: string, live: QaLive) {
       <Composer workspaceId={id} folder="/w" stopped={false} onSending={() => () => undefined} />
     </>
   )
+  const user = userEvent.setup()
   const r = render(view(true))
   const card = within(await screen.findByRole('region', { name: 'En directo' }))
+  const pressed = async (img: HTMLElement): Promise<void> => {
+    img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect
+    await user.click(img)
+  }
   const press = (img: HTMLElement, x: number, y: number): void => {
     img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect
     fireEvent.click(img, { clientX: x, clientY: y })
   }
-  return { user: userEvent.setup(), qaApi, card, press, aim: () => card.getByRole('button', { name: 'Señalar' }), box: () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Escribe al agente' }), takes: (on: boolean) => r.rerender(view(on)) }
+  return { user, pressed, close: r.unmount, qaApi, card, press, aim: () => card.getByRole('button', { name: 'Señalar' }), box: () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Escribe al agente' }), takes: (on: boolean) => r.rerender(view(on)) }
 }
 const says = 'Pulsa en la imagen lo que quieras cambiar'
 
@@ -57,7 +62,7 @@ it('a point of the screen is pressed to be told and not used', async () => {
   // An error leaves it on, to try again.
   await act(async () => answer({ error: 'No se ha podido señalar eso' }))
   expect([s.card.getByRole('alert').textContent, s.aim().getAttribute('aria-pressed'), s.box().value]).toEqual(['No se ha podido señalar eso', 'true', ''])
-  s.press(chrome, 100, 50)
+  await s.pressed(chrome)
   expect([point.mock.calls.length, s.card.queryByRole('alert')]).toEqual([2, null])
   // Left before the answer: it is dropped, also if it is on again.
   await s.user.keyboard('{Escape}')
@@ -79,6 +84,25 @@ it('a point of the screen is pressed to be told and not used', async () => {
   await s.user.click(s.aim())
   s.takes(false)
   expect([s.card.queryByRole('button', { name: 'Señalar' }), s.card.queryByText(says)]).toEqual([null, null])
+  // Once it takes them again it is off, and what was asked before is dropped.
+  s.takes(true)
+  expect(s.aim().getAttribute('aria-pressed')).toBe('false')
+  await s.user.click(s.aim())
+  s.press(chrome, 0, 0)
+  s.takes(false)
+  await act(async () => answer({ picture: '/given/2.png', place: PAY }))
+  expect(s.box().value).toBe('')
+})
+
+it('an answer that comes once the work is left is dropped', async () => {
+  const s = await open('p4', { run: '%1', held: false, screens: [CHROME] })
+  let answer!: (r: QaPointed) => void
+  vi.mocked(s.qaApi.point).mockImplementation(() => new Promise((ok) => (answer = ok)))
+  await s.user.click(s.aim())
+  s.press(s.card.getByRole('img'), 1, 1)
+  s.close()
+  await act(async () => answer({ picture: '/given/1.png', place: PAY }))
+  expect((await open('p4', { run: '%1', held: false, screens: [CHROME] })).box().value).toBe('')
 })
 
 it('what is pointed at goes to the message box', async () => {

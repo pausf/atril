@@ -538,6 +538,9 @@ describe('something of the screen pointed at', () => {
     const long = placeOf({ ...PAY, words: 'a'.repeat(121), path: 'b'.repeat(120), selector: `${'c'.repeat(300)}z` })
     expect([long.words, long.path, long.selector]).toEqual([`${'a'.repeat(119)}…`, 'b'.repeat(120), `…${'c'.repeat(298)}z`])
     expect(placeOf({ ...PAY, selector: 'd'.repeat(300) }).selector).toBe('d'.repeat(300))
+    // Cut between letters, not through one.
+    const smile = placeOf({ ...PAY, words: `${'a'.repeat(118)}😀bb`, selector: `b😀${'c'.repeat(298)}` })
+    expect([smile.words, smile.selector]).toEqual([`${'a'.repeat(118)}😀…`, `b😀${'c'.repeat(298)}`])
     for (const bad of [null, { ...PAY, tag: 'a b' }, { ...PAY, tag: '' }, { ...PAY, w: '9' }, { ...PAY, h: null }, { ...PAY, x: Infinity }, { ...PAY, y: undefined }]) expect(() => placeOf(bad)).toThrow()
   })
 
@@ -554,6 +557,9 @@ describe('something of the screen pointed at', () => {
       expect(readFileSync(r.picture).equals(PNG)).toBe(true)
     }
     expect(f.phone()).toEqual([])
+    // Its steps together have a limit too.
+    f.held = new Promise(() => undefined)
+    expect(await create({ run: f.run, shrink, limitMs: 20 }).point('ios', 'ios', [0, 0])).toEqual(no)
   })
 
   it('what cannot be pointed at is said', async () => {
