@@ -1,13 +1,15 @@
 import { useCallback, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react'
-import type { ForgeId, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrScore, MrScoreState, MrThread, MrThreads, MrWork } from '../../preload/api'
+import type { ForgeId, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrPageFile, MrScore, MrScoreState, MrThread, MrThreads, MrWork } from '../../preload/api'
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { CodeView, place } from './CodeView'
 import { Criticality, levelName } from './Criticality'
 import { criticalityOf } from './groups'
 import { Draft, LensDrafts, useDrafts } from './LensDrafts'
+import { LineBox } from './LineBox'
 import { MergeConfirm } from './MergeConfirm'
+import { bodyOf, digest, pickOf, taken, type Pick } from './range'
 import { RevisarMenu, type Level } from './RevisarMenu'
 import { SideCards } from './SideCards'
 import { Talk } from './Talk'
@@ -18,6 +20,8 @@ const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 type Loaded = PageData | { rejected: true }
 /** M65: the box at the end of the conversation, among the threads' boxes. */
 const NEW = 'new'
+/** M75: the box under the lines pointed at. */
+const LINE = 'line'
 /** What was added to a box, a quote, since `sent` left it. */
 const since = (now: string, sent: string): string => (now.startsWith(sent.trimEnd()) ? now.slice(sent.trimEnd().length).trimStart() : '')
 
@@ -42,6 +46,11 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   const [tab, setTab] = useState<'code' | 'talk'>('talk')
   const [openOnly, setOpenOnly] = useState(false)
   const [replies, setReplies] = useState<Record<string, ReplyState>>({})
+  const [pointed, setPick] = useState<Pick | null>(null)
+  const [told, setTold] = useState<{ file: MrPageFile; i: number; text: string } | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const closeLine = useRef<() => boolean>(() => false)
+  const { ui, setSeen } = useUi()
   const lens = useDrafts(m)
 
   const load = useCallback(() => {
@@ -71,9 +80,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     dirty.current = Object.values(replies).some((r) => r.text.trim())
   }, [replies, dirty])
   useEffect(() => {
-    // M43: the menu is the top layer while open.
+    // M43: the menu is the top layer while open; then the box on a line (M75).
     escape.current = () => {
-      if (!closeMenu.current) return false
+      if (!closeMenu.current) return closeLine.current()
       closeMenu.current()
       return true
     }
@@ -127,6 +136,51 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     patch(id, { sending: true, error: '', sentTo: '', alone: false })
     const r = await window.atril.mr.fixThread(m.url, id).catch(failure)
     patch(id, { sending: false, ...('sent' in r ? { sentTo: r.sent } : { error: r.error, alone: 'none' in r }) })
+  }
+  const files = data && 'files' in data ? data.files : []
+  const head = data && 'files' in data ? data.head : undefined
+  const line = reply(LINE)
+  // The code read again may be other code: what was pointed at is let go, and only that.
+  const pick = pointed && files.includes(pointed.file) ? pointed : null
+  const lines = pick && taken(pick)
+  // M75: closed, the focus goes back to its line; words in it are asked about first.
+  closeLine.current = () => {
+    if (!pick || tab !== 'code') return false
+    if (line.sending || (line.text.trim() && !window.confirm(t('You have an unsent reply. Leave and discard it?')))) return true
+    setPick(null)
+    patch(LINE, { text: '', error: '' })
+    opener.current!.focus()
+    return true
+  }
+  const point = (f: MrPageFile, i: number, more: boolean, el: HTMLElement): void => {
+    if (line.sending) return
+    opener.current = el
+    setTold(null)
+    setPick(pickOf(f, i, more ? pick : null))
+    patch(LINE, { error: '', alone: false, focus: (line.focus ?? 0) + 1 })
+  }
+  const said = (text: string | null): void => {
+    setPick(null)
+    setReplies((all) => ({ ...all, [LINE]: { text: '' } }))
+    setTold(text ? { file: pick!.file, i: pick!.b, text } : null)
+  }
+  // M76: the forge says where the comment sits, so the threads are read again.
+  const comment = async (): Promise<void> => {
+    patch(LINE, { sending: true, error: '', alone: false })
+    const { old, to } = lines!
+    const r = await window.atril.mr.commentLine(m.url, { head: head!, file: pick!.file.path, oldFile: pick!.file.oldPath, line: to, ...(old && { old }), body: bodyOf(lines!, line.text) }).catch(failure)
+    if ('error' in r) return patch(LINE, { sending: false, error: r.error })
+    const now = await window.atril.mr.threads(m.url).catch(failure)
+    if ('threads' in now) setThreads(now)
+    said('threads' in now ? null : t('Posted. You will see it here when you open the MR again.'))
+  }
+  // M77: nothing reaches the forge.
+  const ask = async (): Promise<void> => {
+    patch(LINE, { sending: true, error: '' })
+    const { from, to, code } = lines!
+    const r = await window.atril.mr.fixLines(m.url, { file: pick!.file.path, from, to, code, words: line.text }).catch(failure)
+    if ('error' in r) return patch(LINE, { sending: false, error: r.error, alone: 'none' in r })
+    said(t('Sent to {rama}', { rama: r.sent }))
   }
   const box = (id: string): BoxActions => ({
     onType: (text) => patch(id, { text }),
@@ -191,7 +245,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   // M45: with a score and a review both pending, the review's.
   const status = lens.reviewing ? t('Reviewing…') : score.state === 'queued' ? t('Queued') : score.state === 'running' ? t('Scoring…') : ''
   const failed = data && ('rejected' in data ? { error: t('Atril could not open this MR.'), detail: '', fix: 'retry' as const } : 'error' in data ? data : null)
-  const files = data && 'files' in data ? data.files : []
+  const seen = ui?.seen?.[m.url] ?? {}
   const all = threads && 'threads' in threads ? threads.threads : []
   const placed = place(files, all, lens.data?.drafts ?? [])
   const gone = new Set(placed.talk.filter((x) => x.gone).map((x) => x.th.id))
@@ -309,7 +363,31 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
             <LensDrafts s={lens} drafts={placed.top} />
             {data === null && <div className="empty">{t('Loading the code…')}</div>}
             {data && 'cut' in data && data.cut && <p className="f-note">{t('Too large to show here: open it in {forge}', { forge: NAME[m.forge] })}</p>}
-            <CodeView forge={m.forge} files={files} placed={placed} thread={(th) => thread(th, th.line !== undefined)} draft={draft} />
+            {files.length > 0 && !lines && !line.sending && line.text.trim() && (
+              <p className="f-note" role="status">
+                {t('The code has been read again: point at the line once more. Your words are still there.')}
+              </p>
+            )}
+            <CodeView forge={m.forge} files={files} placed={placed} thread={thread} draft={draft}
+              on={{
+                onPick: head ? point : undefined,
+                pick,
+                box: lines && (
+                  <LineBox
+                    at={lines.at}
+                    state={line}
+                    onType={(text) => patch(LINE, { text })}
+                    onSend={() => void comment()}
+                    onFix={mine ? () => void ask() : undefined}
+                    onWork={work?.kind === 'continue' ? () => void openWork() : undefined}
+                    onClose={() => void closeLine.current()}
+                  />
+                ),
+                told,
+                seen: (f) => seen[f.path] === digest(f),
+                onSeen: (f, yes) => setSeen(m.url, { ...Object.fromEntries(Object.entries(seen).filter(([p]) => p !== f.path)), ...(yes && { [f.path]: digest(f) }) })
+              }}
+            />
           </div>
         ) : (
           <div role="tabpanel" className="mr-pane">

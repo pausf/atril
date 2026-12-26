@@ -122,6 +122,17 @@ describe('mr page', () => {
     // A «---» inside a hunk is an added line, not a header.
     expect(files[2]!.lines.at(-1)).toEqual({ kind: 'added', new: 2, text: '--- not a header' })
 
+    // Names with spaces end in a tab, and those with accents or quotes come quoted, by the bytes.
+    const odd = String.raw`"b/caf\303\251 \"dos\".ts"`
+    const named = (rows: string) => parseDiff(rows).map((f) => [f.path, f.oldPath, f.lines.length])
+    expect(named('diff --git a/a b.ts b/a b.ts\n--- a/a b.ts\t\n+++ b/a b.ts\t\n@@ -1 +1 @@\n-x\n+++ b/no.ts\t\n')).toEqual([['a b.ts', 'a b.ts', 2]])
+    expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\n--- ${odd.replace('b/', 'a/')}\n+++ ${odd}\n@@ -1 +1 @@\n-x\n+y\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 2]])
+    expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\nBinary files differ\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 0]])
+
+    expect(named(String.raw`diff --git "a/x\"b/y.ts" "b/x\"b/y.ts"`)).toEqual([['x"b/y.ts', 'x"b/y.ts', 0]])
+    // A first line with no name in it: the ones below say it.
+    expect(named('diff --git ?\nBinary files differ\n')).toEqual([['', '', 0]])
+
     // GitLab's unsent file.
     const gl = parseDiff('diff --git a/big.json b/big.json\n--- a/big.json\n+++ b/big.json\n\\ GitLab did not send this file: too large\n')
     expect(gl).toEqual([{ path: 'big.json', oldPath: 'big.json', added: 0, removed: 0, lines: [], tooLarge: true }])
@@ -219,14 +230,34 @@ describe('mr page', () => {
     expect(none.calls).toHaveLength(0)
   })
 
+  it('the head is never ahead of the lines', async () => {
+    for (const [ref, url, own] of [[GH_REF, GH_URL, { head: { sha: 'c1' } }], [`/api/v4${GL_REF}`, GL_URL, { sha: 'c1' }]] as const) {
+      let answer!: (r: Response) => void
+      const asked: string[] = []
+      const f = vi.fn((u: URL, init: RequestInit) => {
+        const diff = JSON.stringify(init.headers).includes('diff') || u.pathname.endsWith('/diffs')
+        asked.push(diff ? 'diff' : u.pathname)
+        if (diff) return Promise.resolve(new Response(url === GH_URL ? DIFF : '[]'))
+        return u.pathname === ref ? new Promise<Response>((r) => (answer = r)) : Promise.resolve(new Response('[]'))
+      })
+      const read = createPage({ store: await connected(), fetchImpl: f as unknown as typeof fetch, target: (u) => targets[u] }).read(url)
+      await vi.waitFor(() => expect(asked).toContain(ref))
+      expect(asked).not.toContain('diff')
+      answer(new Response(JSON.stringify(own)))
+      expect(await read).toMatchObject({ head: 'c1' })
+      expect(asked).toContain('diff')
+    }
+  })
+
   it('the page brings the description', async () => {
-    const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
+    const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { head: { sha: 'c1' }, body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
     const forge = fakeForge(gh)
-    expect(await (await page(forge)).read(GH_URL)).toMatchObject({ about: { body: '## Por qué\n\nFalta el IVA', at: '2026-11-09T10:00:00Z' }, reviewers: [{ name: 'leo', state: 'pending' }] })
+    expect(await (await page(forge)).read(GH_URL)).toMatchObject({ head: 'c1', about: { body: '## Por qué\n\nFalta el IVA', at: '2026-11-09T10:00:00Z' }, reviewers: [{ name: 'leo', state: 'pending' }] })
     // The MR's own JSON is read once for both.
     expect(forge.calls.filter((c) => c.url.pathname === GH_REF && !JSON.stringify(c.init.headers).includes('diff'))).toHaveLength(1)
-    expect(await (await page(fakeForge({ [`/api/v4${GL_REF}`]: { description: 'Suma el IVA', body: 'no', created_at: '2026-11-08T10:00:00Z' } }))).read(GL_URL)).toMatchObject({ about: { body: 'Suma el IVA', at: '2026-11-08T10:00:00Z' } })
+    expect(await (await page(fakeForge({ [`/api/v4${GL_REF}`]: { sha: 'g1', description: 'Suma el IVA', body: 'no', created_at: '2026-11-08T10:00:00Z' } }))).read(GL_URL)).toMatchObject({ head: 'g1', about: { body: 'Suma el IVA', at: '2026-11-08T10:00:00Z' } })
     // Empty, and not known.
+    expect(await (await page(fakeForge({ ...gh, [GH_REF]: { body: null } }))).read(GH_URL)).toEqual(expect.not.objectContaining({ head: expect.anything() }))
     expect(await (await page(fakeForge({ ...gh, [GH_REF]: { body: null } }))).read(GH_URL)).toMatchObject({ about: { body: '', at: '' } })
     const lost = await (await page(fakeForge({ ...gh, [GH_REF]: 500 }))).read(GH_URL)
     expect('files' in lost && lost.files.length).toBe(4)

@@ -2161,3 +2161,17 @@ Check: test/wait.test.ts «until says what it last saw»
 Class: should-fix · sometimes · sticks
 One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
 Check: src/main/bots.test.ts «openbot is opened, or its download»
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+A place kept as an index outlives the list it was taken from: read again, it points at something else or at nothing. Keep the thing itself, and it is gone when its list is.
+Check: src/renderer/mr/lines.test.ts «code read again lets go of the line and keeps the words»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: blocks · rare · sticks
+The terminal's safe way in cleaned the text only on one of its two roads. What makes an input safe goes at the door, before the roads part.
+Check: src/main/forge/onlines.test.ts «nothing in the code acts on the terminal»
+
+## 2026-12-26 · mr-lines · 6→7
+Class: should-fix · rare · sticks
+Git writes a file's name in its own way when it has spaces, accents or quotes; a parser proved only with plain names loses those files in silence.
+Check: src/main/forge/page.test.ts «a diff parses into files with both line numbers»
