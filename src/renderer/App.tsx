@@ -243,7 +243,7 @@ function Shell() {
     setOpenUrl(url)
     setScreen('mr')
   }, [])
-  const mrLinks = useMemo(() => ({ lists: mrs.result, openMr }), [mrs.result, openMr])
+  const mrLinks = useMemo(() => ({ openMr }), [mrs.result, inbox.issues, openMr])
   const [starting, setStarting] = useState<JiraIssue | null>(null)
   const [dialog, setDialog] = useState<'task' | 'work' | null>(null)
   /** W1457: the project a new task was asked from. */

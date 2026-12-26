@@ -9129,8 +9129,12 @@ button.skct[aria-pressed='true'] {
   grid-area: 2 / 2 / auto / -1;
   color: var(--sub);
 }
-.ch-links span {
+.ch-links small span {
   display: inline;
+  font-size: inherit;
+}
+.ch-me .ch-links {
+  margin-top: 8px;
 }
 .ch-links .bad {
   color: var(--bad-text);

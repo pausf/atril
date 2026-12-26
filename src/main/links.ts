@@ -19,9 +19,10 @@ function stateOf(m: MrItem): Pick<LinkCard, 'state' | 'tone'> {
   return m.mergeable ? { state: t('Ready to merge@@one'), tone: 'ok' } : {}
 }
 
+/** The forges do not tell capitals apart in a project's name; the address of the list is the one its screen knows. */
 function mrCard(url: string, ref: string, { mrs }: Known): LinkCard {
-  const m = mrs && [...mrs.mine, ...mrs.review, ...mrs.following].find((x) => x.url === url)
-  return { url, kind: 'mr', ref, ...(m && { title: m.title, ...stateOf(m), here: true }) }
+  const m = mrs && [...mrs.mine, ...mrs.review, ...mrs.following].find((x) => x.url.toLowerCase() === url.toLowerCase())
+  return { url: m?.url ?? url, kind: 'mr', ref, ...(m && { title: m.title, ...stateOf(m), here: true }) }
 }
 
 function figmaName(name: string): string {
@@ -55,7 +56,9 @@ export function cardsOf(urls: string[], known: Known): LinkCard[] {
   const cards = new Map<string, LinkCard>()
   for (const url of urls) {
     const card = cardOf(url, known)
-    if (card) cards.set(card.url, card)
+    // Two files of Figma may differ only in capitals.
+    const same = card?.kind === 'mr' ? card.url.toLowerCase() : card?.url
+    if (card && !cards.has(same!)) cards.set(same!, card)
     if (cards.size === MOST) break
   }
   return [...cards.values()]

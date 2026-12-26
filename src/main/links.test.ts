@@ -20,6 +20,10 @@ it('each address says what it is without asking anybody', async () => {
   expect(one(`${GH}2`)).toMatchObject({ state: 'La CI falla', tone: 'bad' })
   expect(one(`${LAB}3/diffs`)).toEqual({ url: `${LAB}3`, kind: 'mr', ref: 'web/shop!3', title: 'Pagos', state: 'Lista para fusionar', tone: 'ok', here: true })
   expect(one(`${GH}4`)).toEqual({ url: `${GH}4`, kind: 'mr', ref: 'acme/shop#4', title: 'Fotos', here: true })
+  // Capitals do not make another one; its screen knows it by the address of the list.
+  expect(one('https://github.com/Acme/SHOP/pull/4')).toMatchObject({ url: `${GH}4`, title: 'Fotos', here: true })
+  expect(cardsOf(['https://github.com/Acme/shop/pull/9', `${GH}9`], known)).toEqual([{ url: 'https://github.com/Acme/shop/pull/9', kind: 'mr', ref: 'Acme/shop#9' }])
+  expect(cardsOf(['https://figma.com/file/a/X', 'https://figma.com/file/A/X'], known)).toHaveLength(2)
   // In no list: what its address says.
   expect(one(`${GH}9`)).toEqual({ url: `${GH}9`, kind: 'mr', ref: 'acme/shop#9' })
   expect(one('https://gitlab.com/a/b/c/-/merge_requests/12', NONE)).toEqual({ url: 'https://gitlab.com/a/b/c/-/merge_requests/12', kind: 'mr', ref: 'a/b/c!12' })

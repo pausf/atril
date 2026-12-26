@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import type { LinkCard, MrLists } from '../../preload/api'
+import type { LinkCard } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { linksIn } from './Markdown'
 
-/** W1642: the lists of MRs, for when they are read again, and the way into the screen of one. */
-export const MrLinks = createContext<{ lists: MrLists | null; openMr: (url: string) => void }>({ lists: null, openMr: () => undefined })
+/** W1642: the way into the screen of an MR; it is another one each time the lists of MRs or of tasks are read. */
+export const MrLinks = createContext<{ openMr: (url: string) => void }>({ openMr: () => undefined })
 
 const ICONS = { mr: 'mr', task: 'ticket', figma: 'link' } as const
 
@@ -15,7 +15,7 @@ export function Links({ text }: { text: string }) {
 }
 
 function Cards({ urls }: { urls: string[] }) {
-  const { lists, openMr } = useContext(MrLinks)
+  const way = useContext(MrLinks)
   const [cards, setCards] = useState<LinkCard[]>([])
   useEffect(() => {
     let live = true
@@ -23,12 +23,12 @@ function Cards({ urls }: { urls: string[] }) {
     return () => {
       live = false
     }
-  }, [urls, lists])
+  }, [urls, way])
   if (cards.length === 0) return null
   return (
     <div className="ch-files ch-links">
       {cards.map((c) => (
-        <button key={c.url} type="button" title={c.url} onClick={() => (c.here ? openMr(c.url) : void window.atril.chat.open(c.url))}>
+        <button key={c.url} type="button" title={c.url} onClick={() => (c.here ? way.openMr(c.url) : void window.atril.chat.open(c.url))}>
           <Icon name={ICONS[c.kind]} size={16} />
           <b>{c.title ?? c.ref}</b>
           {c.title !== undefined && (
