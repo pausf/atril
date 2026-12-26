@@ -3,7 +3,7 @@ import type { AgentState, ChatMessage, ChatPage, ChatStep, KeptMessage, OutPlace
 import { filesIn } from '../../preload/words'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
-import { useT, type T } from '../ui'
+import { useLocale, useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
@@ -18,7 +18,8 @@ import { GivenFiles, Named, Shots } from './Shots'
 import { Again, BoxTakes } from './Again'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
-import { daysOf, turnsOf } from './turns'
+import { daysOf, halts, lastSaid, turnsOf } from './turns'
+import { Event, eventLabel } from './Event'
 import { useSubagentView } from '../flow/Subagents'
 
 /** W1474: what the composer just sent, until the transcript has it. */
@@ -59,7 +60,7 @@ export function didLabel(t: T, steps: ChatStep[]): string {
 
 const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight}`
 
-const Message = memo(function Message({ of, folder, m, live }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
+const Message = memo(function Message({ of, folder, m, live, now }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean; /** W1677: it left the agent without going on, and nothing came after it. */ now: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -68,7 +69,17 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
   useLayoutEffect(() => {
     if (live && steps.current) steps.current.scrollTop = steps.current.scrollHeight
   }, [live, m])
-  if (m.kind === 'cut') return <p className="ch-cut">{t('The conversation was summarised here')}</p>
+  const locale = useLocale()
+  if (m.kind === 'cut') {
+    const [before, after] = (m.tokens ?? []).map((n) => n.toLocaleString(locale, { notation: 'compact' }))
+    return (
+      <p className="ch-cut">
+        {t('The conversation was summarised here')}
+        {before && after && ` · ${t('from {before} to {after} tokens', { before, after })}`}
+      </p>
+    )
+  }
+  if (m.kind === 'event') return <Event work={of} e={m} now={now} />
   if (m.kind === 'agent')
     return (
       <>
@@ -184,6 +195,8 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [unread, setUnread] = useState(false)
   /** What a screen reader is told; `n` tells apart two answers with the same words. */
+  const tell = useRef(t)
+  tell.current = t
   const [heard, setHeard] = useState({ n: 0, text: '' })
   const [again, setAgain] = useState(0)
   /** W1486: the agent's messages being drawn word by word. */
@@ -209,8 +222,10 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
       if (wid !== id) return
       if ('messages' in news) {
         if (!atEnd.current) setUnread(true)
+        const why = news.messages.findLast((m) => halts(m) && !known.current.has(m.id))
         const fresh = news.messages.flatMap((m) => (m.kind === 'agent' && !known.current.has(m.id) ? [m] : []))
-        if (fresh.length > 0) setHeard((was) => ({ n: was.n + 1, text: fresh.map((m) => m.text).join('\n') }))
+        const told = [...fresh.map((m) => m.text), ...(halts(why) ? [eventLabel(tell.current, why)] : [])]
+        if (told.length > 0) setHeard((was) => ({ n: was.n + 1, text: told.join('\n') }))
         if (fresh.length > 0 && atEnd.current && !isCalm()) {
           setArriving((was) => new Set([...was, ...fresh.map((m) => m.id)]))
           for (const m of fresh) timers.current.push(setTimeout(() => setArriving((was) => new Set([...was].filter((x) => x !== m.id))), pace(m.text).ms))
@@ -422,6 +437,8 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const cards: [number, number, ReactNode][] = []
   if (runAt !== null) cards.push([runAt, tested!.at, run])
   if (teamAt !== null) cards.push([teamAt, teamSince, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
+  const end = lastSaid(all)
+  const halt = halts(end) ? end : undefined
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
   const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
   /** A card of the day before goes before the day the message opens. */
@@ -430,7 +447,9 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
   const between = (i: number): ReactNode => {
     const next = all[i + 1]
     const card = cardAt(i)
-    const speaks = !byAgent(all[i]) && (card || byAgent(next))
+    let who = i
+    while (all[who]?.kind === 'event') who--
+    const speaks = !byAgent(all[who]) && (card || byAgent(next))
     return (
       <>
         {turns.cards.has(i) && <Files files={turns.cards.get(i)!} />}
@@ -446,7 +465,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
         {dayAfter(i) && <Day day={days.get(i)!} />}
         {/* W1648: to find it by, whatever it is drawn as. */}
         <span hidden data-message={m.id} />
-        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} now={m === halt} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>
@@ -542,14 +561,14 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               ))}
               </BoxTakes>
               {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
-              {(doing !== null || arriving.size > 0) && (
+              {((doing !== null && !halt) || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true">
                     <i />
                     <i />
                     <i />
                   </i>
-                  <span>{doing ?? ''}</span>
+                  <span>{halt ? '' : doing}</span>
                   {arriving.size > 0 && <Skip onSkip={settle} onGone={toBox} />}
                 </p>
               )}

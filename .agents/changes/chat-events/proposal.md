@@ -38,6 +38,8 @@ Counted by kind on 27 Dec 2026 over the last 150 to 250 transcripts of this Mac,
 - Q: does the button send? → A: no: it writes in the message box, as the quick answers do (assumed)
 - Q: something new that Claude Code adds tomorrow? → A: if it is written for the person it is shown as it comes (assumed)
 
+- Q: what did the cold reader of this contract find? → A: ten gaps, all settled here: the fields to read, W1463 amended, the draft never overwritten, the state after a stop, nothing announced by a page
+
 ## Outcomes
 
 Reading the chat is enough to know why the agent stopped, what ended behind it and what it was told by others. When it cannot go on, the chat says why in the person's language and gives the one button that fixes it.
@@ -45,7 +47,7 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 ## Scope boundaries
 
 - In: the lines of the transcript that W1463 leaves out and are for the person; the arguments of the steps.
-- Out: the messages between agents (the card of the subagents has them); what is told only to Claude; notices of the Mac for these events; going on by itself when the plan refills (another change).
+- Out: that the state of the work changes when the API fails (it needs another hook, `StopFailure`: its own change); the messages between agents (the card of the subagents has them); what is told only to Claude; notices of the Mac for these events; going on by itself when the plan refills (another change).
 
 ## Constraints
 
@@ -67,21 +69,44 @@ Reading the chat is enough to know why the agent stopped, what ended behind it a
 
 ## Verification criteria
 
-- **W1674** Main shall make of the transcript an `event` message, with its `what`, for: an `assistant` line marked as an API error, whose `what` is `limit` when it carries the time at which the plan refills (given as `until`), `login` when its error is `authentication_failed`, `slept` when its cause is `computer_slept` and `failed` otherwise, instead of the `agent` message of W1463; a `user` text that starts with «[Request interrupted by user», `stopped`; a `<task-notification>` with a summary, in a `user` line or in a queued one, `background`, `bad` when its status is neither `completed` nor missing; `<bash-input>`, `ran` with its command, and `<bash-stdout>` or `<local-command-stdout>`, the output of the `ran` right before it when that has none and a `ran` of its own otherwise, without the codes of colour and nothing when it is empty or «(no content)»; the `system` lines `away_summary`, `recap`, `scheduled_task_fire`, `scheduled`, `agents_killed`, `killed`, and any other that has text, `note`; and the attachments `hook_blocking_error` and `hook_system_message`, `hook`. Its `text` shall be Claude Code's words, of at most 4,000 characters. Ceiling: one test holds a case per kind.
+- **W1463** (amended) Main shall make of the transcript only these messages, each with an `id` and its time: `person` for a `user` line whose content is text or has text blocks or pictures (joined by a line break), and for an `attachment` line of type `queued_command` whose origin is `human` and is not meta (what was sent while the agent was busy), once when both lines carry the same text one after the other; `person` too for each answer of an `AskUserQuestion` result, with the question it answers beside it; `agent` for each text block of an `assistant` line that is not an API error, and for the plan of an `ExitPlanMode` that has one; `did` for each run of consecutive tool uses other than `AskUserQuestion` and that `ExitPlanMode`, ended by any other message, holding per tool its name, its argument on one line of at most 200 characters and whether its result was an error; `cut` for a compaction; and `event` as W1674 says. A line marked as meta, as a compaction summary or as a side chain, a `user` line whose origin is neither absent nor `human` (but W1674), a line that is not JSON, an unfinished last line and every other line shall give none.
+  Proof: src/main/chat.test.ts only what was said and done becomes messages
+- **W1674** Main shall make an `event` message, with its `what` and Claude Code's words as `text` (at most 4,000 characters), of each line of the table «What gives an event», and of no other. Ceiling: one test holds a case per row.
   Proof: src/main/chat-events.test.ts whatever happens becomes an event
-- **W1675** A line marked as meta or as a side chain, a `system` line of type `turn_duration`, `stop_hook_summary` or `compact_boundary`, an attachment of any other type, and a field of another type than the expected one shall give no event; and an event with the same words as the message right before it shall give no other.
+- **W1675** A field of another type than the table's shall give no event. An event with the same `what`, `text` and `command` as the message right before it shall give no other.
   Proof: src/main/chat-events.test.ts what is for Claude alone is left out
-- **W1676** Where a compaction tells how many tokens there were before and after, its `cut` shall carry both, and the chat shall say them after «The conversation was summarised here».
+- **W1676** Where the `compactMetadata` of a compaction has numbers in `preTokens` and `postTokens`, its `cut` shall carry both, and the chat shall say them after «The conversation was summarised here».
   Proof: src/main/chat-events.test.ts a compaction says how much it freed
   Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
-- **W1677** While an event `limit`, `login`, `slept` or `failed` has no message of the agent, of its tools or of the person after it, the chat shall show it as a problem: what happened, what it means, one button and Claude's words folded. The button shall be «Sign in», that opens the Terminal with the sign-in, for `login`; for `slept` and `failed`, «Tell it to go on», that writes «Go on from where you left off» in the message box and sends nothing, only while the box takes messages; and for `limit` none, with the time at which the plan refills.
+- **W1677** While an event `limit`, `login`, `slept` or `failed` has no message of the agent, of its tools or of the person after it, the chat shall show it as a problem: what happened, what it means, and Claude's words folded; for `limit`, when the plan refills, and once that time passes that it can go on. For `login` it shall have the button «Sign in», that opens the Terminal with the sign-in. For `slept`, `failed` and a `limit` whose time has passed, while the message box takes messages (W1619) and has neither words nor files, whatever the agent's state, «Tell it to go on», that writes «Go on from where you left off» in it and sends nothing.
   Proof: src/renderer/chat/events.test.tsx what stops the agent says why and how to go on
-- **W1678** The chat shall show every other event, and those of W1677 once something follows them, as one line with an icon and its words, that opens to Claude's words whole when they are not all in it; a `recap` as a card with its text; a `ran` with its command and its output, folded when it has more than eight lines. No event shall be announced as the agent's, nor carry the buttons of a message.
+- **W1678** The chat shall show every other event, and those of W1677 once something follows them, as one line with an icon and its words, that opens to Claude's words when it does not say them itself; a `recap` as a card with its text; a `ran` with its command and, folded when it has more than eight lines, its output. An event shall carry none of the buttons of a message.
   Proof: src/renderer/chat/events.test.tsx each thing that happens is said in its words
-- **W1679** When the last message, `background`, `hook`, `note`, `recap`, `scheduled` and `killed` events aside, is `stopped`, `slept` or `failed`, the quick answers (W1651) shall be «Go on from where you left off» alone; those events after an agent's message shall not take its quick answers away.
+- **W1683** When an event of W1677 or a `stopped` arrives as news, the hidden live region of W1488 shall say what happened, once; a page shall announce nothing, the problem of W1677 included. While one of those is the last thing said or done, the working line (W1489) shall not show, whatever the agent's state.
+  Proof: src/renderer/chat/events.test.tsx what stops the agent is heard once
+- **W1679** Events shall not count as messages for the quick answers (W1651) nor for how long a turn took (W1490). When a `stopped` is the last thing said or done, the quick answers shall be «Go on from where you left off» alone, whatever the agent's state, with W1651's other conditions.
   Proof: src/renderer/chat/events.test.tsx what is usually answered looks past what happened
-- **W1680** A step whose tool has none of the known arguments shall say the first text it was given; a search on the web shall say what was searched; and the plan of an `ExitPlanMode` shall be a message of the agent instead of a step.
+- **W1680** A step whose tool has none of the known arguments, in the chat, in the card of the subagents and in their log alike, shall say the first text it was given; a search on the web says so what was searched.
   Proof: src/main/chat-events.test.ts a step always says what it was used on
+
+### What gives an event
+
+| Line | `what` | `text` |
+|---|---|---|
+| `type: assistant`, `isApiErrorMessage: true`, with a number in `quotaLimits.resetsAt` or `apiErrorParams.rate_limit_info.resetsAt` (seconds; given as `until`) | `limit` | its text blocks |
+| the same, without it, `error: authentication_failed` | `login` | the same |
+| the same, `apiError: computer_slept` | `slept` | the same |
+| any other `isApiErrorMessage: true` | `failed` | the same |
+| `user`, text that starts with `[Request interrupted by user` | `stopped` | none |
+| `user` with origin `task-notification`, or `attachment` `queued_command` with that origin: `<task-notification>` with a `<summary>` | `background`, `bad` when its `<status>` is `failed` | the summary |
+| `user`, `<bash-input>` | `ran`, with its `command` | none |
+| `user`, `<bash-stdout>` and `<bash-stderr>`; `user` or `system`, `<local-command-stdout>` or `<local-command-stderr>`: without colour codes, and neither empty nor «(no content)» | the `ran` right before it when it has no text yet; one of its own otherwise | what was printed |
+| `system` `away_summary` | `recap` | `content` |
+| `system` `scheduled_task_fire` | `scheduled` | `content` |
+| `system` `agents_killed` | `killed` | none |
+| any other `system` with text in `content`, but `turn_duration`, `stop_hook_summary`, `compact_boundary` and `local_command` | `note` | `content` |
+| `attachment` `hook_blocking_error`, `blockingError.blockingError` | `hook`, `bad` | that |
+| `attachment` `hook_system_message` | `hook` | `content` |
 
 ## Approach
 
@@ -125,4 +150,4 @@ None.
 
 ## Checklist
 
-- [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1674, W1675, W1676, W1677, W1678, W1679, W1680
+- [ ] what happens in a conversation is said in the chat, and the steps say what they were used on · Closes: W1463, W1674, W1675, W1676, W1677, W1678, W1679, W1680, W1683

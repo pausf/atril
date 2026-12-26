@@ -9579,6 +9579,75 @@ button.skct[aria-pressed='true'] {
 .ch-did[open] summary::after {
   rotate: 90deg;
 }
+/* W1678: what happened and nobody said, on the line of the conversation. */
+.ch-ev {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+p.ch-ev,
+.ch-ev summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.ch-ev svg {
+  flex: none;
+}
+.ch-ev :is(span, summary code) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-ev summary {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.ch-ev summary::after {
+  content: '›';
+  font-size: 16px;
+  line-height: 1;
+}
+.ch-ev[open] summary::after {
+  rotate: 90deg;
+}
+.ch-ev.bad svg {
+  color: var(--bad-text);
+}
+.ch-ev code {
+  color: var(--text);
+}
+.ch-ev > p,
+.ch-ev > pre {
+  margin: 6px 0 0 24px;
+  padding: 8px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ch-ev > pre {
+  font: 12px/1.5 ui-monospace, Menlo, monospace;
+}
+.ch-recap {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.ch-recap b {
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.ch-recap p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
 .ch-kinds {
   display: flex;
   flex-wrap: wrap;

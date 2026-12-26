@@ -1,4 +1,4 @@
-import type { ChatMessage, CodeChange } from '../../preload/api'
+import type { ChatEvent, ChatMessage, CodeChange } from '../../preload/api'
 
 const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/
 
@@ -7,14 +7,22 @@ const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/
 const changed = (files: CodeChange[], arg: string, folder: string | undefined): CodeChange | undefined =>
   files.filter((f) => (folder && arg.startsWith(`${folder}/`) ? arg === `${folder}/${f.path}` : arg.endsWith(`/${f.path}`))).sort((a, b) => b.path.length - a.path.length)[0]
 
+const HALTS: ChatEvent['what'][] = ['limit', 'login', 'slept', 'failed', 'stopped']
+/** W1677: an event that leaves the agent without going on. */
+export const halts = (m: ChatMessage | undefined): m is ChatMessage & { kind: 'event' } => m?.kind === 'event' && HALTS.includes(m.what)
+
+/** W1679: the last message that is somebody's, or that left the agent without going on. */
+export const lastSaid = (messages: ChatMessage[]): ChatMessage | undefined => messages.findLast((m) => m.kind !== 'event' || halts(m))
+
 /** W1651: what is usually answered to the last turn, by what was done in it. */
-export type Next = 'yes' | 'fix' | 'test' | 'explain'
+export type Next = 'yes' | 'fix' | 'test' | 'explain' | 'goon'
 export function nextOf(messages: ChatMessage[]): Next[] {
-  const said = messages.at(-1)
+  const said = lastSaid(messages)
+  if (said?.kind === 'event') return said.what === 'stopped' ? ['goon'] : []
   if (said?.kind !== 'agent') return []
   const steps = messages.slice(messages.findLastIndex(asks) + 1).flatMap((m) => (m.kind === 'did' ? m.steps : []))
   const edit = steps.findLastIndex((s) => EDITS.test(s.name) && !s.failed)
-  const holds: Record<Next, boolean> = {
+  const holds: Record<Exclude<Next, 'goon'>, boolean> = {
     yes: /\?[^\p{L}\p{N}]*$/u.test(said.text),
     fix: steps.at(-1)?.failed === true,
     test: edit >= 0 && !steps.slice(edit).some((s) => s.name === 'Bash'),
@@ -42,7 +50,7 @@ export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: bool
     const steps = turn.flatMap((m) => (m.kind === 'did' ? m.steps : []))
     const touched = [...new Set(steps.flatMap((s) => (EDITS.test(s.name) && !s.failed ? (changed(files, s.arg, folder) ?? []) : [])))]
     if (touched.length > 0 && (next >= 0 || over)) cards.set(end - 1, touched)
-    last = { ms: asks(turn[0]!) ? Date.parse(turn.at(-1)!.at) - Date.parse(turn[0]!.at) : NaN, files: touched.length, steps: steps.length }
+    last = { ms: asks(turn[0]!) ? Date.parse(turn.findLast((m) => m.kind !== 'event')!.at) - Date.parse(turn[0]!.at) : NaN, files: touched.length, steps: steps.length }
     from = end
   }
   return { cards, last }

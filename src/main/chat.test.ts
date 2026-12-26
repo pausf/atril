@@ -19,7 +19,7 @@ const result = (id: string, isError = false, more: Line = {}): string => said([{
 const queued = (prompt: unknown, more: Line = {}): string => L({ type: 'attachment', attachment: { type: 'queued_command', commandMode: 'prompt', prompt, origin: { kind: 'human' }, ...more } })
 
 const brief = (m: ChatMessage): string =>
-  m.kind === 'did' ? `did ${m.steps.map((s) => `${s.name}(${s.arg})${s.failed ? '!' : ''}`).join(' ')}` : m.kind === 'cut' ? 'cut' : `${m.kind} ${m.kind === 'person' && m.asked ? `[${m.asked}] ` : ''}${m.text}`
+  m.kind === 'did' ? `did ${m.steps.map((s) => `${s.name}(${s.arg})${s.failed ? '!' : ''}`).join(' ')}` : m.kind === 'cut' ? 'cut' : m.kind === 'event' ? `event ${m.what}` : `${m.kind} ${m.kind === 'person' && m.asked ? `[${m.asked}] ` : ''}${m.text}`
 const ok = (p: ChatPage): Exclude<ChatPage, { unreadable: string }> => {
   if ('unreadable' in p) throw new Error(p.unreadable)
   return p
@@ -128,6 +128,7 @@ describe('chat', () => {
     expect(await read()).toEqual([
       'person hello',
       'person two\nblocks',
+      'event stopped',
       'agent I look',
       `did Read(/x/a.ts) Bash(echo ${'y'.repeat(195)})! Odd()`,
       'cut',

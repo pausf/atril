@@ -12,7 +12,7 @@ const blocks = (content: unknown): Block[] => (Array.isArray(content) ? content.
 /** What a tool was used on, in one line. */
 export function toolArg(raw: unknown, max: number): string | undefined {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const arg = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt'].map((k) => input[k]).find((v): v is string => typeof v === 'string')
+  const arg = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt'].map((k) => input[k]).concat(Object.values(input)).find((v): v is string => typeof v === 'string')
   return arg?.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 

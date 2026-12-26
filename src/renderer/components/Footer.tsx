@@ -22,7 +22,7 @@ function Left({ name, of }: { name: string; of: UsageWindow }) {
 }
 
 // "hoy 14:00", "mañana 09:00", "el jueves 09:00": relative while it is near, a weekday after.
-function resetLabel(t: T, locale: string, iso: string | null, now = new Date()): string | null {
+export function resetLabel(t: T, locale: string, iso: string | null, now = new Date()): string | null {
   if (!iso) return null
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return null
