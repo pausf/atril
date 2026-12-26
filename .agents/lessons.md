@@ -2833,3 +2833,20 @@ Class: should-fix · always · sticks
 
 A description offered «how many places» and the handler only knew one up or one down. What a tool offers is read off its handler.
 Check: none — the enum of `move_in_line` is one line beside its description
+## 2026-12-26 · row-cards · 6→7
+Class: blocks · sometimes · sticks
+
+Words only for a screen reader went away with the drawing they were in: `display: none` takes both. What is not to be seen but has to be heard is clipped.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · always · sticks
+
+A class was shared by rows that were out of the change, and all of them changed. The photo of a change includes what it says it leaves alone.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · sometimes · sticks
+
+A box around each row came from another part's style: both used one plain word as a class. A state (`live`, `over`) is never styled alone.
+Check: src/renderer/projects.test.ts «a work is one card»

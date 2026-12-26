@@ -48,7 +48,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
   const locale = useLocale()
   const { kept, keep } = useContext(Keeping)
   const [words, setWords] = useState(by)
-  const [got, setGot] = useState<{ of: string; finds: ChatFinds } | null>(null)
+  const [got, setGot] = useState<{ of: string; finds: ChatFinds | null } | null>(null)
   const [refused, setRefused] = useState(false)
   const box = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
@@ -64,7 +64,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
       void window.atril.chat
         .find(id, sought)
         .catch((e: unknown): ChatFinds => ({ unreadable: String(e) }))
-        .then((finds) => live && finds && setGot({ of: sought, finds }))
+        .then((finds) => live && setGot({ of: sought, finds }))
     }, PAUSE_MS)
     return () => {
       live = false

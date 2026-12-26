@@ -163,7 +163,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
   )
   const label = several && to ? t('Write on {name}', { name: NAMES[to] }) : undefined
   return (
-    <section className={['live', held && 'mine', aiming && 'aim'].filter(Boolean).join(' ')} aria-label={t('Live')} onKeyDown={(e) => e.key === 'Escape' && aiming && turn(null)}>
+    <section className={['on-air', held && 'mine', aiming && 'aim'].filter(Boolean).join(' ')} aria-label={t('Live')} onKeyDown={(e) => e.key === 'Escape' && aiming && turn(null)}>
       <header>
         <i className="live-dot" aria-hidden="true" />
         <b>{t('Live')}</b>

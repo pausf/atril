@@ -13,6 +13,7 @@ import { orProblem, readState, StateError } from './state'
 import { t } from './lang'
 import { localiseActivity } from '../preload/activity-i18n'
 import { burst } from './burst'
+import { RECOMMENDED } from '../preload/recommended'
 import { takesText } from '../preload/takes-text'
 import { kindOf } from './notices'
 import { openBoxes, proseQuestion } from '../../resources/keepgoing.mjs'
@@ -110,8 +111,6 @@ async function behindSubagent(session: string, file: HookFile): Promise<boolean>
   return ((await readSubagents(session)) ?? []).some((e) => e.endedAt === undefined)
 }
 
-// W205: an option Claude marks as the one it recommends.
-export const RECOMMENDED = /\s*\((Recommended|Recomendado)\)\s*$/
 
 /** W205: what Automático decided, shown until the agent writes a newer line. */
 const decided = new Map<string, { text: string; at?: number; line?: string }>()

@@ -30,9 +30,8 @@ export function Next({ work, messages, state }: { work: string; messages: ChatMe
   const words = { yes: t('Yes, go ahead'), fix: t('Fix what failed'), test: t('Run the tests'), explain: t('Explain what you have changed') }
   const write = (said: string): void => {
     flushSync(() => setDraft(work, { text: said }))
-    const box = document.getElementById(composerId(work)) as HTMLTextAreaElement
-    box.focus()
-    box.setSelectionRange(said.length, said.length)
+    // Its cursor is at the end: that is where a new value leaves it.
+    document.getElementById(composerId(work))!.focus()
   }
   return (
     <div className="ch-next" role="group" aria-label={t('Quick answers')}>

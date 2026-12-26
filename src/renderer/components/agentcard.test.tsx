@@ -154,6 +154,10 @@ describe('agent card', () => {
     expect(line('PF-5')!.textContent).toBe('Enviado')
     expect(line('PF-6')!.textContent).toBe('¿Cuáles?')
     expect(line('PF-1')).toBeNull()
+    // Under a question, its state in words; any other thing is said once.
+    const says = (n: number): string | undefined => item(`PF-${n}`).querySelector('.ws-says')?.textContent
+    expect([2, 3, 4, 5, 6].map(says)).toEqual(['Te pregunta', undefined, undefined, undefined, 'Te pregunta'])
+    expect([2, 3, 4, 5, 6].map((n) => line(`PF-${n}`)!.className)).toEqual(['ws-ask', 'ws-ask only', 'ws-ask only', 'ws-ask only', 'ws-ask'])
     // In place of the row's fact.
     await waitFor(() => expect(item('PF-2').querySelector('.ws-fact')).toBeNull())
     expect(item('PF-1').querySelector('.ws-fact')?.textContent).toBe('trabajando')
@@ -189,8 +193,8 @@ describe('agent card', () => {
     expect(item('PF-3').querySelector('.ws-row')?.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('the needs-you row stays one line', () => {
-    // W802: jsdom has no layout, so the rules that keep it one line and amber are read from the stylesheet.
+  it('what needs you is amber and one line', () => {
+    // W802: jsdom has no layout, so the rules are read from the stylesheet.
     const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
     const rule = (selector: string): Record<string, string> =>
       Object.assign(
@@ -199,7 +203,8 @@ describe('agent card', () => {
           Object.fromEntries([...m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]))
         )
       )
-    expect(rule('.ws-ask')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis', color: 'var(--you-text)' })
+    expect(rule('.ws-says,\n.ws-ask.only')).toMatchObject({ color: 'var(--you-text)' })
+    expect(rule('.ws-fact,\n.ws-says,\n.ws-ask.only')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis' })
   })
 
   it('a question in prose shows without buttons', async () => {
@@ -219,7 +224,7 @@ describe('agent card', () => {
       text: 'Te pregunta: ¿Cómo?',
       questions: [
         q('¿Cómo?', [['Ya']]),
-        q('¿Qué hacemos con <b>esto</b>?', [['Partirla (Recommended)', 'Dos MRs, más fáciles de revisar'], ['Dejarla', 'Una sola MR'], ['Otra (Recomendado)']])
+        q('¿Qué hacemos con <b>esto</b>?', [['Partirla (Recomendada)', 'Dos MRs, más fáciles de revisar'], ['Dejarla', 'Una sola MR'], ['Otra (Recomendado)']])
       ],
       next: 1,
       idle: false
@@ -240,6 +245,9 @@ describe('agent card', () => {
     expect(opts[0]!.querySelector('.ask-rec')?.textContent).toBe('Recomendada')
     expect(opts[0]!.querySelector('.ask-desc')?.textContent).toBe('Dos MRs, más fáciles de revisar')
     expect(opts[1]!.querySelector('.ask-rec')).toBeNull()
+    expect(opts.map((b) => b.classList.contains('rec'))).toEqual([true, false, true, false])
+    // A screen reader hears it too, before what the option is.
+    expect(within(card()).getByRole('button', { name: 'Partirla', description: 'Recomendada Dos MRs, más fáciles de revisar' })).toBe(opts[0])
     expect(opts[2]!.querySelector('.ask-label')?.textContent).toBe('Otra')
     expect(opts[2]!.querySelector('.ask-rec')).toBeTruthy()
     await user.click(opts[1]!)
