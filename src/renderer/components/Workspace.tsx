@@ -14,6 +14,7 @@ import { AgentCard, type Asks } from './AgentCard'
 import { ContextLine } from './Compact'
 import { EffortButton } from './Effort'
 import { Composer } from './Composer'
+import { tellChat } from '../code/asks'
 import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
@@ -137,6 +138,10 @@ export function Workspace({
     setSent((s) => ({ of: id, items: [...(s.of === id ? s.items : []), { key, text, at: Date.now() }] }))
     return () => onLanded(key)
   }
+  useEffect(() => {
+    tellChat.set(id, onSending)
+    return () => void tellChat.delete(id)
+  })
   // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
   const [fresh, setFresh] = useState<string | null>(null)
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))

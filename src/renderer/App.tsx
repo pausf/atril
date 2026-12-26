@@ -4,7 +4,6 @@ import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, R
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { CodeLinks, useCode } from './code/useCode'
-import { addToMessage } from './components/Composer'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
@@ -223,11 +222,6 @@ function Shell() {
   const toCode = useRef(showCode)
   toCode.current = showCode
   const codeLinks = useMemo(() => ({ files: codeFiles, open: (file: string, line?: number) => toCode.current({ file, line }) }), [codeFiles])
-  // W1503: said once the message box is back on screen.
-  const [say, setSay] = useState<{ to: string; text: string } | null>(null)
-  useEffect(() => {
-    if (say) addToMessage(say.to, say.text)
-  }, [say])
   useEffect(() => {
     if (big) setPanelOpen(false)
   }, [big])
@@ -723,12 +717,7 @@ function Shell() {
                   code={{
                     files: codeFiles,
                     working: selectedWs !== undefined && stateOf(states, selectedWs) === 'working',
-                    ask: codeAsk,
-                    onSay: (text) => {
-                      setBig(null)
-                      setPanelOpen(false)
-                      if (selected) setSay({ to: selected, text })
-                    }
+                    ask: codeAsk
                   }}
                   onOpenLibretto={() => {
                     const repoId = workspaces.find((w) => w.id === selected)?.repoId

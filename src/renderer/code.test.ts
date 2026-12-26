@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CodeChange, FlowBoxes, FlowStage, MrPageLine, WorkFile } from '../preload/api'
+import type { CodeChange, MrPageLine, WorkFile } from '../preload/api'
 import { App } from './App'
 import { folded } from './code/Code'
 import { named } from './code/useCode'
@@ -367,7 +367,7 @@ describe('the code of a work', () => {
     expect(seen()).toMatch(/^Código/)
   })
 
-  it('a line of code starts a message', async () => {
+  it('the arrows go from line to line', async () => {
     const { user } = await boot()
     await user.click(tab())
     await user.click(await screen.findByRole('button', { name: 'Verlo a lo grande' }))
@@ -384,40 +384,5 @@ describe('the code of a work', () => {
     expect(document.activeElement).toBe(plus(11))
     fireEvent.keyDown(plus(11), { key: 'ArrowUp' })
     expect(document.activeElement).toBe(plus(10))
-
-    await user.click(plus(13))
-    expect(box().value).toBe('auth/session.ts:13 ')
-    expect(document.activeElement).toBe(box())
-    expect([box().selectionStart, box().selectionEnd]).toEqual([19, 19])
-    expect(document.querySelector('.code.large')).toBeNull()
-    await user.type(box(), '¿por qué?')
-    await user.click(plus(14))
-    expect(box().value).toBe('auth/session.ts:13 ¿por qué? auth/session.ts:14 ')
-    // Written on in the middle, the cursor stays there.
-    await user.type(box(), 'ab', { initialSelectionStart: 0, initialSelectionEnd: 0 })
-    expect(box().value).toBe('abauth/session.ts:13 ¿por qué? auth/session.ts:14 ')
-    await user.type(box(), '{Backspace}{Backspace}', { initialSelectionStart: 2, initialSelectionEnd: 2 })
-    // The line itself is not a button.
-    await user.click(screen.getByText('sameSite: "lax"'))
-    expect(box().value).toBe('auth/session.ts:13 ¿por qué? auth/session.ts:14 ')
-
-    // With a part's code enlarged there is no message box: the conversation comes back first.
-    cleanup()
-    const flow: FlowStage = { stage: 'construir', change: 'pay', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'one' } }
-    const boxes: FlowBoxes = { boxes: [{ index: 0, text: 'one', state: 'current', files: [{ path: 'a.ts', status: 'M', added: 1, removed: 0 }] }], total: 1 }
-    const big = await boot({ more: { flows: { aaaaaaa1: flow }, boxes, boxDiff: '--- a/a.ts\n+++ b/a.ts\n@@ -0,0 +1 @@\n+x\n' } })
-    await waitFor(() => expect(document.querySelector('.dadd')).not.toBeNull())
-    act(() => big.api.menu({ kind: 'bigCode' }))
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Escribe al agente' })).toBeNull())
-    await big.user.click(tab())
-    await big.user.click(await screen.findByRole('button', { name: 'Pedir algo sobre la línea 13' }))
-    expect(box().value).toBe('auth/session.ts:13 ')
-
-    cleanup()
-    const narrow = await boot({ wide: false })
-    act(() => narrow.api.menu({ kind: 'code' }))
-    await user.click(await screen.findByRole('button', { name: 'Pedir algo sobre la línea 13' }))
-    expect(document.querySelector('.body.panel-open')).toBeNull()
-    expect(document.activeElement).toBe(box())
   })
 })

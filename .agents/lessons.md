@@ -2171,6 +2171,26 @@ Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
 Class: nit · rare · sticks
 What is put between two messages by its place and what is put by its time (a day, a card) meet in the same gap: the order has to be told by the time of both.
 Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · code-asks · 6→7
+Class: blocks · rare · sticks
+While a message was on its way its buttons were disabled, but not the key that does the same as one of them. What cannot be pressed cannot be typed either.
+Check: src/renderer/code/asks.test.tsx «a request goes to the agent with its lines»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · sometimes · sticks
+A box drawn inside a list keyed by line numbers was made anew when a line went in above it. The contract named the risk («the file is written again under an open box») and the test that caught it was not written.
+Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · always · sticks
+Each button that takes away what it is in needs to say where the focus goes; it was thought of for the box and not for the kept ones.
+Check: src/renderer/code/asks.test.tsx «several requests go together»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · sometimes · sticks
+A text format read with only the shape Atril writes: people write the same format with its other shapes (a fence with its language, an empty one).
+Check: src/renderer/code/asks.test.tsx «a request goes to the agent with its lines»
 ## 2026-12-26 · get-openbot · 6→7
 Class: should-fix · sometimes · sticks
 One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
@@ -2285,3 +2305,8 @@ The recorder gave every frame at least 0.04 s, so a page with a spinner (sixty f
 times slower than it ran, in a video that says it has its real timing; its test held the floor as right. A floor on each part of a sum changes the sum:
 join the parts that are too small, do not stretch them.
 Check: scripts/cdp-record.test.ts «frames»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · rare · sticks
+A request that only moved with its code was taken for one that had gone, and the focus went to it with nobody asking: what is the same thing in a list is told by its id, never by its object, which changes with any of its fields.
+Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»

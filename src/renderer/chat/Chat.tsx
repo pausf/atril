@@ -72,7 +72,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <div className="ch-me" role="article" aria-label={t('You@@speaker')}>
         {m.asked && <small>{m.asked}</small>}
-        {m.text}
+        <Said text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
       </div>
     )
@@ -111,6 +111,10 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     </>
   )
 })
+
+/** W1601: the person's words as they wrote them, but for the code between fences. */
+const Said = ({ text }: { text: string }) =>
+  text.split(/\n?^(`{3,})[^`\n]*\n(?:([^]*?)\n)??\1[ \t]*$\n?/m).map((part, i) => (i % 3 === 1 ? null : i % 3 === 2 ? <pre key={i}>{part}</pre> : part))
 
 /** W1487: it goes away under whoever pressed it, so the focus goes to the messages and not to nowhere. */
 function Skip({ onSkip, onGone }: { onSkip: () => void; onGone: () => void }) {
@@ -413,13 +417,6 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
               {rows}
-              {sent.map((s) => (
-                <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
-                  {s.text}
-                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
-                </div>
-              ))}
-              {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />
@@ -427,6 +424,13 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
                   <small>{figures(t, turns.last)}</small>
                 </p>
               )}
+              {sent.map((s) => (
+                <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
+                  <Said text={s.text} />
+                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
+                </div>
+              ))}
+              {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {(doing !== null || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true">
