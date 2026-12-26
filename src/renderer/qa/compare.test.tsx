@@ -86,12 +86,13 @@ it('the screen before and after are compared with a slider', async () => {
   expect([...s.row('W2').querySelectorAll('.qcmp span')].map((x) => x.textContent)).toEqual(['Antes', 'Después'])
 
   // Another report, another pair; one that comes late is of nobody.
-  let late: (p: QaPair | null) => void = () => undefined
-  vi.mocked(s.qaApi.before).mockImplementationOnce(() => new Promise((done) => (late = done)))
+  const late: ((p: QaPair | null) => void)[] = []
+  vi.mocked(s.qaApi.before).mockImplementation(() => new Promise((done) => late.push(done)))
   await s.now(report(2, entry('W2', 'pass')))
   vi.mocked(s.qaApi.before).mockResolvedValue({ before: 'data:b', now: 'data:c' })
   await s.now(report(3, entry('W2', 'pass')))
-  await act(async () => late(one))
+  expect(late).not.toEqual([])
+  await act(async () => late.forEach((done) => done(one)))
   expect(pictures('W2').map((x) => x[0])).toEqual(['data:c', 'data:b'])
 
   // Folded, none; one that cannot be drawn, none; nor when there is nothing to compare, or it could not be asked.

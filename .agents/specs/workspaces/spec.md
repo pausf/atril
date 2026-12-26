@@ -853,6 +853,11 @@ While a QA runs, whoever is in that work's conversation sees the screen it is te
 - The card «En directo» has a tab per device and «Los tres» (or «Los dos»), with every screen side by side.
 - Taking the screen takes all of them: the agent is one.
 
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- The person sees a test failing in the conversation, has it fixed, presses «Repetir esta prueba», and only that one is tried.
+- When it comes back, the row shows the screen before and after, one over the other, and they drag, or press the arrows, to see what changed.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1809,6 +1814,10 @@ In: the QA of the open work, on Chrome, Android and iPhone. Out: several devices
 
 In: chrome with android and ios; android with ios where the same folder and command give both. Out: safari (it has no picture), two devices of one platform, a report per device, starting without a device that is missing.
 
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+In: the run's card, in the conversation and in «Todas las pruebas» (it is the same one). Out: comparing with the base branch or in the MR; more than one run back; videos; marking on the picture what changed.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2559,6 +2568,12 @@ its ceiling of lines.
 - A picture is taken only of what is on screen: with one tab open, only that device is asked.
 - The devices of another work's QA are never used (W124).
 - 16 GB Macs: two phones and a browser are heavy; the box says so.
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- Captures are a model's files: only a plain file of the QA's folder, up to 2 MB, that a valid step names (W114).
+- What is kept is at most one picture per criterion and screen.
+- Colours by token, both themes, keyboard, no motion.
 
 ## Prior decisions
 
@@ -6363,6 +6378,20 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: what does a criterion say when it fails on one of them? → A: it fails, and its note says where (assumed)
 - Q: a device that cannot be used? → A: the QA does not start and says why, as today: a green that left one out without a word would be believed (assumed)
 
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- «Antes» is what the QA before saw, kept by Atril when another is asked for, never the base branch (assumed, 2026-12-26).
+- A criterion, its `view` and the platform (its file's name, or the only one of the run) tell that two captures are of the same screen: never an iPhone over an Android. A step without `view` is not compared (assumed, 2026-12-26).
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: compare with what? → A: with the last capture the QA before took of the same screen in the same criterion, which Atril keeps when a new one is asked for; not with the base branch, which would need another app running (assumed). If wrong: it says nothing of a first QA.
+- Q: which captures, when a criterion has several that changed? → A: the last one, where the criterion ends; the others are a press away, in the captures (assumed)
+- Q: a video with its moments? → A: not here: no QA records one, and nothing says what its moments are. A video that a message names already plays (W1509) (assumed)
+- Q: «Repetir esta prueba» on every row? → A: on those that failed or were not tried; one that passes is tried with all of them (assumed)
+- Q: asked again in the middle of a test? → A: what the report says at that moment is kept; at worst a pair is missing, never a false one (assumed)
+- Q: where does «Antes» live? → A: `$ATRIL_HOME/qa/<id>.before/`, one run only, gone with the work (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8615,3 +8644,16 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
 - **W1636** (amends W1626) While held, a press on a picture shall go to its device. With one device shown, the box, the arrows and Enter shall go to it, and an iPhone shall have «Abrir el simulador» in their place. With them all, they shall go to the last one pressed that is not an iPhone, the first such at the start, said in the box («Escribir en Android») and, also with something written, beside it («Android»), and «Abrir el simulador» shall be there too when there is an iPhone.
   Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
+
+### One test tried again, and its screen compared (chat-proof, 26 dic 2026)
+
+- **W1637** When a QA launch (W84) has passed every check and is about to start its agent, or a test asked for again (W116) is about to be typed in the pane there is, main shall keep in `$ATRIL_HOME/qa/<id>.before/` the captures of the report there is then: for each criterion asked for (all, or the one), the last capture (W114's valid steps, up to 2 MB) of each screen. A screen is a `view` and a platform: the one the file's name starts with (`chrome-`, `android-`, `ios-`) or, without it, the only one the QA was launched on; a capture with neither, older than the launch on those devices, or written after another criterion was asked for by itself is of no screen. What was kept of the criteria asked for shall be gone first, and of no other. A test of one criterion that has to launch the QA keeps once, that one only; an ask that is refused shall keep nothing and remove nothing. A failure to keep them shall not stop the QA. The folder shall go when the work is dropped or removed.
+  Proof: src/main/qa-before.test.ts the captures of the run before are kept, one per criterion and screen
+  Proof: src/main/qa-before.test.ts no pair is of two devices nor of two criteria
+  Proof: src/main/qa-before.test.ts a launch on the same device leaves since when as it was
+- **W1638** When `atril:qa:before` (work, criterion) is asked, main shall look, for each screen of that criterion, only at its last capture in the report, and answer `{ before, now }`, two data URLs, for the last of them in the order of the steps that has a kept one that is not byte for byte the same; null if there is none, if the work is not recorded, or if the criterion is not one of its change. It shall read nothing that is not a plain file of those two folders.
+  Proof: src/main/qa-before.test.ts a criterion answers its screen before and now only when it changed
+- **W1639** Each row that fails or was not tried shall have, unfolded, «Repetir esta prueba», which asks to test only that criterion (W116) and leaves only that one waiting: its button shall read «Probando…» until the report has it again, and the header and «Volver a probar» shall be as W1514 has them while anything waits. While something is being sent, or any of the run waits, none of those buttons shall do anything, and they shall say so with `aria-disabled`. What fails shall be said as in the rest of the card. A row that is unfolded shall stay so when its result comes, and the one asked again shall keep its button when it passes.
+  Proof: src/renderer/qa/compare.test.tsx one test is tried again by itself
+- **W1640** When a row is unfolded and W1638 answers a pair, the row shall show both pictures one over the other, «Antes» at the left of a line and «Después» at its right, the line in the middle at first and moved by a native range named «Comparar antes y después», with the pointer or the arrows; it shall be asked again when the report changes. With no pair, or if a picture cannot be drawn, there shall be nothing in its place.
+  Proof: src/renderer/qa/compare.test.tsx the screen before and after are compared with a slider

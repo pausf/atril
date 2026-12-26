@@ -80,7 +80,7 @@ Rollback: revert; nothing is stored.
 
 ## Checklist
 
-- [x] a message shows what its links are · Closes: W1641, W1642
+- [ ] a message shows what its links are · Closes: W1641, W1642
 
 ## Review findings
 
