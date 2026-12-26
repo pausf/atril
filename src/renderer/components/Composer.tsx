@@ -61,6 +61,8 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
   const onPaste = (e: ClipboardEvent): void => {
     const pasted = [...e.clipboardData.files]
     if (!takes || pasted.length === 0) return
+    // Text copied from a spreadsheet brings its picture along: the text is what was meant.
+    if (e.clipboardData.types.includes('text/plain') && !pasted.some((f) => window.atril.chat.pathOf(f))) return
     e.preventDefault()
     take(workspaceId, pasted, t)
   }

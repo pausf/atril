@@ -22,6 +22,7 @@ The first part of «bringing things in» of the approved chat sketch: a file or 
 - Q: how does the agent read Atril's copy without asking? → A: `permissions.additionalDirectories` in the settings file Atril already passes. Every work's agent can read the pictures given to another; they are all the same person's (assumed). An agent already open asks once (assumed)
 - Q: where do the pictures end? → A: with the work: they go when it is removed or forgotten (assumed)
 - Q: is what is half written kept when Atril closes? → A: no, only between works; as today for the requests about the code (assumed)
+- Q: does the sent message show its files? → A: yes: driven in the app, the bubble was six lines of folders. W1610 shows the picture or the name; until then it was out of scope (assumed)
 
 ## Outcomes
 
@@ -32,7 +33,7 @@ The first part of «bringing things in» of the approved chat sketch: a file or 
 
 In: the message box of a work's conversation; files, folders, and PNG, JPEG, GIF and WebP pictures.
 
-Out: `@` to name a file, a task or another work; links that become cards; showing the pictures in the sent message (the agent's reading of them already shows, W1504); files in the answer to a question (its road is one line of 2,000 characters); the bots' conversations; keeping drafts across restarts.
+Out: `@` to name a file, a task or another work; links that become cards; files in the answer to a question (its road is one line of 2,000 characters); the bots' conversations; keeping drafts across restarts.
 
 ## Constraints
 
@@ -43,7 +44,7 @@ Out: `@` to name a file, a task or another work; links that become cards; showin
 ## Prior decisions
 
 - The copy and its folder, as in the log.
-- The list of files is written under the words, one path a line, each after «- »: a path may have spaces.
+- The list of files is written under the words, one path a line, each after «- »: a path may have spaces. The conversation reads it back by its shape, so «./» goes before a path inside the work.
 
 ## Task breakdown
 
@@ -54,7 +55,9 @@ Out: `@` to name a file, a task or another work; links that become cards; showin
 
 - **W204** (amended) Under the terminal, the composer «Escribe al agente» shall send its trimmed text, with the files of W1608, to the pane as a bracketed paste followed by Enter with «Enviar», or ⌘↩ while the composer has focus (elsewhere N2 and W79 keep ⌘↩), clear itself on success, keep the text and show the error (Problem) on failure, and send nothing when it has neither text nor files or when the workspace is stopped.
   Proof: src/renderer/given.test.tsx the message says where its files are
-- **W1605** When files are dropped anywhere on the work's column while the message box is on screen, in the chat or in the terminal, pasted in the box, or picked with its button «Añadir archivos», each shall show over the words: a picture (PNG, JPEG, GIF or WebP) as a small picture, any other file or folder by its name, all with the name on hover and a button «Quitar {name}», whose press leaves the focus in the words. While files are held over the column the box shall say «Suelta para dárselo a Claude»; what is not a file, and pasted text, shall do what they do today. Nothing shall be taken while the work is stopped or the box answers a question or takes nothing (W1567, W1568). Past 20 for one message the first ones shall be taken and the box shall say that no more fit; one that is no picture and has no path on the disk, or whose path has a line break, shall not be taken and the box shall name it. Ceiling: one test holds a case per clause.
+- **W1485** (amended) The message box shall hold, inside one border, the text field, the context line with «Compactar» (W1475) and a round button named «Enviar», disabled while there is neither text but spaces nor files, while it is being sent, while a picture is being saved and while the work is stopped (W204). One test holds every clause.
+  Proof: src/renderer/look.test.ts the message box holds its tools and a round send button
+- **W1605** When files are dropped anywhere on the work's column while the message box is on screen, in the chat or in the terminal, pasted in the box, or picked with its button «Añadir archivos», each shall show over the words: a picture (PNG, JPEG, GIF or WebP) as a small picture, any other file or folder by its name, all with the name on hover and a button «Quitar {name}», whose press leaves the focus in the words. While files are held over the column the box shall say «Suelta para dárselo a Claude»; what is not a file, and pasted text, also when it brings a picture of itself, shall do what they do today. Nothing shall be taken while the work is stopped or the box answers a question or takes nothing (W1567, W1568). Past 20 for one message the first ones shall be taken and the box shall say that no more fit; one that is no picture and has no path on the disk, or whose path has a line break, shall not be taken and the box shall name it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx files come into the message
 - **W1606** When the window gives main a picture for a work, main shall write it in Atril's folder, under that work, with a name of its own ending in the kind its first bytes say, only for the person to read, and answer its path; if the work does not exist, the first bytes are of none of the four kinds, it is over 25 MB, or the disk does not let it, main shall write nothing and answer why. Removing or forgetting the work shall delete its pictures. Ceiling: one test holds a case per clause.
   Proof: src/main/given.test.ts a picture given is kept for the agent
@@ -117,6 +120,6 @@ One cold spec-reviewer, seven findings, all settled above: files in an answer (W
 
 ## Checklist
 
-- [ ] files and pictures come into the box and the agent is told where they are · Closes: W204, W1605, W1606, W1607, W1608
+- [ ] files and pictures come into the box and the agent is told where they are · Closes: W204, W1485, W1605, W1606, W1607, W1608
 - [ ] the conversation shows the files of a message, not their paths · waits on box 1 · Closes: W1610
 - [ ] what is half written waits for its work · waits on box 1 · Closes: W1609

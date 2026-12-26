@@ -70,11 +70,16 @@ it('files come into the message', async () => {
   expect([items(), document.activeElement === words()]).toEqual([['foto.png', 'carpeta'], true])
 
   // Pasted: files are taken; text goes on into the box.
-  const paste = (f: File[]): boolean => fireEvent.paste(words(), { clipboardData: { files: f, types: [] } })
+  const paste = (f: File[], ...types: string[]): boolean => fireEvent.paste(words(), { clipboardData: { files: f, types } })
   let went = true
   await act(async () => void (went = paste([file('b.jpg', 'image/jpeg')])))
   expect([went, paste([])]).toEqual([false, true])
   await waitFor(() => expect(items()).toEqual(['foto.png', 'carpeta', 'b.jpg']))
+  // A spreadsheet's cells bring a picture of themselves: they are text. A file copied brings its name: it is a file.
+  expect(paste([file('celdas.png', 'image/png')], 'text/plain', 'Files')).toBe(true)
+  await act(async () => void (went = paste([file('copiado.txt')], 'text/plain', 'Files')))
+  expect([went, items()]).toEqual([false, ['foto.png', 'carpeta', 'b.jpg', 'copiado.txt']])
+  await user.click(screen.getByRole('button', { name: 'Quitar copiado.txt' }))
 
   // Picked with the button, twice the same.
   const press = vi.spyOn(picker(), 'click').mockImplementation(() => undefined)
