@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatMessage, QaLive, QaResult } from '../../preload/api'
@@ -88,6 +88,21 @@ it('the conversation shows the device under test', async () => {
   s.live.mockResolvedValue({ platform: 'android', device: 'Pixel 8', run: '%3', held: false })
   await later(1000)
   expect([src(), card()!.textContent]).toEqual([undefined, 'En directoAndroid · Pixel 8Arrancando…'])
+  // A device that is called as its kind is said once.
+  s.live.mockResolvedValue({ platform: 'ios', device: 'iPhone', run: '%4', held: false, src: 'data:5' })
+  await later(1000)
+  expect(card()!.querySelector('header span')!.textContent).toBe('iPhone')
+  expect(within(card()!).queryByRole('button', { name: 'Abrir el simulador' })).toBeNull()
+
+  // An answer that comes once it is out of sight is the last one.
+  let slow: (v: QaLive | null) => void = () => undefined
+  s.live.mockImplementationOnce(() => new Promise((done) => (slow = done)))
+  await later(1000)
+  await s.show('w1', false)
+  s.live.mockClear()
+  await act(async () => slow(CHROME))
+  await later(9000)
+  expect(s.live).not.toHaveBeenCalled()
 
   // Another work has its own, also while its answer comes; one that is not on screen asks nothing.
   s.live.mockImplementation(() => new Promise(() => undefined))
@@ -122,12 +137,15 @@ it('the person takes the device and gives it back', async () => {
   await user.click(button('Tomar el control'))
   expect(s.qaApi.take).toHaveBeenCalledTimes(2)
   await act(async () => answer({ ok: true }))
+  expect(s.qaApi.take).toHaveBeenCalledTimes(2)
+  expect(img().getAttribute('draggable')).toBe('false')
   expect(mark()).toEqual(['live mine', 'Lo llevas tú. Claude verá lo que dejes en la pantalla.', true, 'hand'])
   expect(button('Devolvérselo a Claude').getAttribute('aria-disabled')).toBe('false')
 
   img().getBoundingClientRect = () => ({ left: 100, top: 50, width: 400, height: 200 }) as DOMRect
   await user.pointer({ target: img(), coords: { clientX: 200, clientY: 200 }, keys: '[MouseLeft]' })
   const box = within(card()!).getByRole<HTMLInputElement>('textbox', { name: 'Escribir en la pantalla' })
+  expect([box.placeholder, button('Subir').title, button('Bajar').title]).toEqual(['Pulsa en la imagen, o escribe aquí y dale a Intro', 'Subir', 'Bajar'])
   await user.type(box, 'hola{Enter}')
   expect(box.value).toBe('')
   await user.type(box, '{Enter}')
@@ -139,6 +157,9 @@ it('the person takes the device and gives it back', async () => {
   await user.click(button('Bajar'))
   expect(within(card()!).queryByRole('alert')).toBeNull()
   expect(vi.mocked(s.qaApi.touch).mock.calls).toEqual([{ press: [0.25, 0.75] }, { write: 'hola' }, { enter: true }, { write: 'ñ' }, { scroll: 'up' }, { scroll: 'down' }].map((a) => ['w1', a]))
+
+  // It is never the page's own form.
+  await act(async () => expect(fireEvent.submit(box.form!)).toBe(false))
 
   // What is done while something is on its way waits its turn, and nothing written is lost.
   vi.mocked(s.qaApi.touch).mockClear()

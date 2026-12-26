@@ -6,7 +6,7 @@ const LONGEST = 900
 export function smallPicture(picture: Buffer): { jpeg: Buffer; w: number; h: number } {
   const img = nativeImage.createFromBuffer(picture)
   const { width: w, height: h } = img.getSize()
-  if (w === 0) throw new Error('no picture') // i18n-ignore
+  if (w === 0) throw new Error()
   const small = Math.max(w, h) > LONGEST ? img.resize(w > h ? { width: LONGEST } : { height: LONGEST }) : img
   return { jpeg: small.toJPEG(70), w, h }
 }

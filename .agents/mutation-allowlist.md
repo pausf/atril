@@ -296,3 +296,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/components/Mentions.tsx | ConditionalExpression | false — with no «@» open, a word found is kept with its place still at none, and nothing is listed; an equivalent mutant
 - src/renderer/components/Mentions.tsx | CallExpression | ; — closing the list as one is chosen: moving the caret closes it too, a moment later
 - src/main/qa.ts | ArrayDeclaration | ["Stryker was here"] — with no emulator tool, a device with no name: nobody holds one, so the answer is the same; an equivalent mutant
+- src/main/qa-live.ts | UpdateOperator | last-- — numbers that go down tell the questions apart as well; an equivalent mutant
+- src/main/qa-live.ts | CallExpression | ; — a limit that comes when all is over finds nobody waiting; an equivalent mutant
+- src/main/small-picture.ts | EqualityOperator | w >= h — with both sides the same, either gives the same size; an equivalent mutant
+- src/renderer/chat/Live.tsx | ObjectLiteral | {} — with no work yet, nothing is shown, as with none; an equivalent mutant
+- src/renderer/chat/Live.tsx | ConditionalExpression | true — an answer with no error clears a line that asking had cleared already; an equivalent mutant

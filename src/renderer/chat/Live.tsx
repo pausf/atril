@@ -17,7 +17,7 @@ export function useLive(id: string, on: boolean): [QaLive | null, (held: boolean
       const now = document.hidden ? undefined : await window.atril.qa.live(id).catch(() => undefined)
       if (!here) return
       // Not answered, or with no picture this time: the last one stays.
-      if (now !== undefined) setSeen((was) => ({ of: id, live: now && !now.src && was.of === id && was.live?.run === now.run ? { ...now, src: was.live.src } : now }))
+      if (now !== undefined) setSeen((was) => ({ of: id, live: now && !now.src && was.live?.run === now.run ? { ...now, src: was.live.src } : now }))
       timer = setTimeout(() => void tick(), now === null ? IDLE_MS : AGAIN_MS)
     }
     void tick()
@@ -91,7 +91,7 @@ export function LiveCard({ id, live, onHeld }: { id: string; live: QaLive; onHel
       )}
       {held && phone && (
         <div className="live-row">
-          <p>{t('An iPhone can only be pressed in its own window: look for “{device}”.', { device: device ?? '' })}</p>
+          <p>{t('An iPhone can only be pressed in its own window: look for “{device}”.', { device: device! })}</p>
           <button type="button" className="btn" onClick={() => void ask(() => window.atril.qa.simulator(id))}>
             {t('Open the simulator')}
           </button>
