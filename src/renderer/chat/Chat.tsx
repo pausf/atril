@@ -330,21 +330,24 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
   const ways = backTo(all, back.at)
   const { files } = useContext(CodeLinks)
   const over = stopped || (state !== undefined && !['working', 'needs-you', 'paused'].includes(state))
-  const turns = useMemo(() => turnsOf(messages ?? [], files ?? [], over), [messages, files, over])
+  const turns = useMemo(() => turnsOf(messages ?? [], files ?? [], over, folder), [messages, files, over, folder])
   const days = daysOf(all, before === null)
   const cards: [number, number, ReactNode][] = []
   if (runAt !== null) cards.push([runAt, tested!.at, run])
   if (teamAt !== null) cards.push([teamAt, teamSince, <TeamCard key="team" view={subs!} on={qa?.shown !== false} onOpen={onSub!} />])
   const byAgent = (m: ChatMessage | undefined): boolean => m?.kind === 'agent' || m?.kind === 'did'
+  const cardAt = (i: number) => cards.findLast((c) => c[0] === i)
+  /** A card of the day before goes before the day the message opens. */
+  const dayAfter = (i: number): boolean => (cardAt(i - 1)?.[1] ?? NaN) < days.get(i)!
   /** What goes between a message and the one after it; before all, with -1. */
   const between = (i: number): ReactNode => {
     const next = all[i + 1]
-    const card = cards.findLast((c) => c[0] === i)
+    const card = cardAt(i)
     const speaks = !byAgent(all[i]) && (card || byAgent(next))
     return (
       <>
         {turns.cards.has(i) && <Files files={turns.cards.get(i)!} />}
-        {days.has(i + 1) && <Day day={days.get(i + 1)!} />}
+        {days.has(i + 1) && !dayAfter(i + 1) && <Day day={days.get(i + 1)!} />}
         {speaks && <Who at={card ? card[1] : Date.parse(next!.at)} />}
       </>
     )
@@ -353,6 +356,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
     <Fragment key="start">{between(-1)}</Fragment>,
     ...all.map((m, i) => (
       <Fragment key={m.id}>
+        {dayAfter(i) && <Day day={days.get(i)!} />}
         <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}

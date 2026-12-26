@@ -2147,3 +2147,18 @@ Check: src/main/automations.test.ts «what is read is already kept»
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
+
+## 2026-12-26 · chat-seen · 6→7
+Class: should-fix · sometimes · sticks
+A new background under what was already there: its focus ring and its grey texts were measured on the old one, and the ring was the colour of the bubble. Changing a background is changing the contrast of everything inside.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · chat-seen · 6→7
+Class: should-fix · sometimes · sticks
+A rule for «all the rows with a border» listed them by hand and one was missing. The drive had no run of tests in its conversation, so nobody saw it.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»
+
+## 2026-12-26 · chat-seen · 6→7
+Class: nit · rare · sticks
+What is put between two messages by its place and what is put by its time (a day, a card) meet in the same gap: the order has to be told by the time of both.
+Check: src/renderer/chat/seen.test.tsx «who speaks and when is seen»

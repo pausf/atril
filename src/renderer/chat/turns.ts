@@ -3,8 +3,9 @@ import type { ChatMessage, CodeChange } from '../../preload/api'
 const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/
 
 /** W1600: the changed file a step names by its whole path. */
-// ponytail: a file of another project with the same end passes for this one; the work's folder settles it.
-const changed = (files: CodeChange[], arg: string): CodeChange | undefined => files.filter((f) => arg.endsWith(`/${f.path}`)).sort((a, b) => b.path.length - a.path.length)[0]
+// ponytail: outside the work's folder, by the end of its path: it may be the same folder by another name, or another project's file.
+const changed = (files: CodeChange[], arg: string, folder: string | undefined): CodeChange | undefined =>
+  files.filter((f) => (folder && arg.startsWith(`${folder}/`) ? arg === `${folder}/${f.path}` : arg.endsWith(`/${f.path}`))).sort((a, b) => b.path.length - a.path.length)[0]
 
 const asks = (m: ChatMessage): boolean => m.kind === 'person' && m.asked === undefined
 
@@ -15,7 +16,7 @@ export interface Turns {
   last: { ms: number; files: number; steps: number }
 }
 
-export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: boolean): Turns {
+export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: boolean, folder?: string): Turns {
   const cards: Turns['cards'] = new Map()
   let last: Turns['last'] = { ms: NaN, files: 0, steps: 0 }
   for (let from = 0; from < messages.length; ) {
@@ -23,7 +24,7 @@ export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: bool
     const end = next < 0 ? messages.length : next
     const turn = messages.slice(from, end)
     const steps = turn.flatMap((m) => (m.kind === 'did' ? m.steps : []))
-    const touched = [...new Set(steps.flatMap((s) => (EDITS.test(s.name) && !s.failed ? (changed(files, s.arg) ?? []) : [])))]
+    const touched = [...new Set(steps.flatMap((s) => (EDITS.test(s.name) && !s.failed ? (changed(files, s.arg, folder) ?? []) : [])))]
     if (touched.length > 0 && (next >= 0 || over)) cards.set(end - 1, touched)
     last = { ms: asks(turn[0]!) ? Date.parse(turn.at(-1)!.at) - Date.parse(turn[0]!.at) : NaN, files: touched.length, steps: steps.length }
     from = end

@@ -50,7 +50,7 @@ Out: notes on the code (next landing); the subagent's panel (W1527); the message
 
 - The person's bubble is `--run-text` with `--card` as its text: a pair measured in every theme. (2026-12-26, assumed)
 - A file card belongs to the turn, not to the stretch of tools, and its numbers are the branch's. (2026-12-26, assumed)
-- A step names its file by an absolute path; a card needs that path to end in `/` and the path of a changed file, the longest one when several fit. Ceiling: a file of another project whose end is the same gets the card; the work's folder in the chat's props when that is seen. A path of more than 200 characters is cut by main and gets none.
+- A step names its file by an absolute path; a card needs that path to end in `/` and the path of a changed file, the longest one when several fit; inside the work's folder only that very path. Ceiling: a file of another project whose end is the same gets the card. A path of more than 200 characters is cut by main and gets none.
 
 ## Task breakdown
 
@@ -125,6 +125,17 @@ None.
 ## Spec review
 
 One cold reader, 2026-12-26: two promises of W1467 and W1489 lost in the amendment are back; what ends a turn, what waiting is, whose hour, where a run goes first, which edits count and what the numbers are of are said now; the days name their ceiling; the promise that nothing above changes height was false and is now the one the browser keeps.
+
+## Review findings
+
+One cold work-reviewer: every proof passed; six findings, all fixed, each with its test seen red first.
+
+- should-fix · sometimes · sticks: the focus ring could not be seen on the bubble (W1598)
+- should-fix · rare · sticks: «N more» and the note of a big picture could not be read on the bubble (W1598)
+- should-fix · sometimes · sticks: the card of a test run was out of the line at the left by 1 px (W1598)
+- nit · sometimes · sticks: no test counted the dots (W1489)
+- nit · rare · sticks: a card of the day before went under the next day (W1599)
+- nit · rare · sticks: a file of the same folder left out of the changes took another's card (W1600)
 
 ## Checklist
 

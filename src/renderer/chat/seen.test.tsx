@@ -63,7 +63,23 @@ it('who speaks and when is seen', async () => {
   await vi.waitFor(() => expect(document.querySelector('.team')).not.toBeNull())
   expect([...document.querySelectorAll('.ch-me, .ch-who, .team, .md')].map((e) => e.classList[0])).toEqual(['ch-me', 'ch-who', 'team', 'md'])
 
+  cleanup()
+
+  // What ran yesterday goes before today starts; what ran today, after.
+  for (const [ran, order] of [[at(23, 0, 25), ['ch-day', 'ch-me', 'ch-who', 'team', 'ch-day', 'ch-me']], [at(9), ['ch-day', 'ch-me', 'ch-day', 'ch-who', 'team', 'ch-me']]] as const) {
+    const started = Date.parse(ran) / 1000
+    mockApi({ chat: { w1: { messages: [me(at(22, 0, 25)), me(at(10))], more: false, cursor: '' } }, subagents: { w1: [{ ...entry, startedAt: started, endedAt: started + 9 }] } })
+    render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
+    await vi.waitFor(() => expect(document.querySelector('.team')).not.toBeNull())
+    expect([...document.querySelectorAll('.ch-me, .ch-who, .team, .ch-day')].map((e) => e.classList[0])).toEqual(order)
+    cleanup()
+  }
+
   const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+  // On the bubble, what is in it wears its text's colour, the ring of the focus too.
+  expect(css).toMatch(/\n\.ch-me :focus-visible \{\s+outline-color: var\(--card\);/)
+  expect(css).toMatch(/\n\.ch-me \.shots-more,\n\.ch-me \.shots p \{\s+color: inherit;/)
+  expect(css).toMatch(/\n\.ch-in > :is\(\.ch-did, \.ch-end, \.team, \.qrun\)::before \{/)
   expect(css).toMatch(/\n\.ch-me \{[^}]*background: var\(--run-text\);[^}]*color: var\(--card\);/)
   // The line of the agent's: every row of the conversation but these, and up over the gap to the one before.
   expect(css).toMatch(/\n\.ch-in > :not\(\.ch-me, \.ch-back, \.ch-moved, \.ch-cut, \.ch-day, \.ch-older, \.ch-none, \.problem\) \{[^}]*position: relative;/)
@@ -155,6 +171,18 @@ it('the files of a turn are cards that open the code', async () => {
   expect(rows()).toEqual([...order, 'ARCHIVOS'])
   set({ files: null, state: 'done' })
   expect(rows()).not.toContain('ARCHIVOS')
+  cleanup()
+
+  // Inside the work's folder only the very file will do.
+  const inside = [did(at(9, 1), step('Edit', '/w/.agents/x/a.ts')), says(at(9, 2)), me(at(9, 3)), did(at(9, 4), step('Edit', '/w/a.ts'))]
+  mockApi({ chat: { w1: { messages: inside, more: false, cursor: '' } } })
+  render(
+    <CodeLinks.Provider value={{ files: [file('a.ts')], open }}>
+      <Chat id="w1" folder="/w" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />
+    </CodeLinks.Provider>
+  )
+  await vi.waitFor(() => expect(document.querySelectorAll('.ch-files')).toHaveLength(1))
+  expect(document.querySelector('.ch-in')!.lastElementChild!.className).toBe('ch-files')
   cleanup()
 
   // Deleted, and more than fit.

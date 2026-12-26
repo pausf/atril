@@ -8330,7 +8330,7 @@ button.skct[aria-pressed='true'] {
   top: 0;
 }
 /* Those with a border count from inside it. */
-.ch-in > :is(.ch-did, .ch-end, .team)::before {
+.ch-in > :is(.ch-did, .ch-end, .team, .qrun)::before {
   top: -17px;
   bottom: -1px;
   left: -28px;
@@ -9254,6 +9254,16 @@ button.skct[aria-pressed='true'] {
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   background: var(--chip);
+}
+.ch-me :focus-visible {
+  outline-color: var(--card);
+}
+.ch-me .shots-more,
+.ch-me .shots p {
+  color: inherit;
+}
+.ch-me .shots-more:hover {
+  background: none;
 }
 .shots p {
   margin: 0;
