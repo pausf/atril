@@ -52,7 +52,8 @@ export function NewMr({ id, onBack, onCreated }: { id: string; onBack: () => voi
 
   const now: Draft = draft ?? { title: ready?.title ?? '', body: ready?.body ?? '', draft: false, reviewers: [] }
   const change = (more: Partial<Draft>): void => {
-    const next = { ...now, ...more }
+    // From what is kept and not from what this render saw: an answer comes later.
+    const next = { ...(drafts.get(id) ?? now), ...more }
     drafts.set(id, next)
     setDraft(next)
   }
@@ -188,7 +189,7 @@ export function NewMr({ id, onBack, onCreated }: { id: string; onBack: () => voi
           </label>
         </div>
       ) : (
-        <Problem what={t('Connect GitHub or GitLab in Settings')} fix={t('Open Settings')} onFix={openSettings} detail="" />
+        <Problem what={ready.no!.error} fix={fixLabel(t, ready.no!.fix)} onFix={openSettings} detail="" />
       )}
       {asking && <Confirm title={t('Create the MR of {branch}?', { branch })} sub={t('The branch goes up and everybody with access sees it.')} yes={t('Create MR')} busy={false} onYes={() => void create()} onNo={() => setAsking(false)} />}
     </section>
@@ -273,7 +274,7 @@ function Reviewers({ id, chosen, busy, onChange }: { id: string; chosen: NewMrPe
         <ul className="new-found">
           {others.map((p) => (
             <li key={p.id}>
-              <button type="button" className="linklike" onClick={() => add(p)}>
+              <button type="button" className="linklike" disabled={busy} onClick={() => add(p)}>
                 {p.name}
               </button>
             </li>

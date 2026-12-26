@@ -808,8 +808,9 @@ export interface NewMrStart {
   head: string
   title: string
   body: string
-  /** Without it, neither GitHub nor the GitLab connected has this repo. */
   forge?: ForgeId
+  /** M93: without a forge, why no MR can be made here. */
+  no?: NewMrRefusal
   /** None when nothing was tested. */
   qa?: { pass: number; fail: number; of: number }
   clash: string[] | null

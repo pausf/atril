@@ -196,8 +196,13 @@ it('creating asks first', async () => {
   expect((await screen.findByLabelText<HTMLInputElement>('Título')).value).toBe('feat: descuento?')
 
   // No forge for this repo.
-  await open('c4', { branch: 'feat/a', base: 'main', head: 'abc', title: 'x', body: '', clash: [], dirty: 0 })
+  const none = { ...START }
+  delete none.forge
+  await open('c4', { ...none, no: { error: 'Conecta GitHub o GitLab en Ajustes', fix: 'settings' } })
   expect([screen.getByRole('alert').textContent, screen.queryByRole('button', { name: 'Crear MR' }), screen.getByLabelText<HTMLInputElement>('Buscar a alguien').disabled]).toEqual(['Conecta GitHub o GitLab en AjustesAbrir Ajustes', null, true])
+  // Another reason than a connection has no button to Settings.
+  await open('c5', { ...none, no: { error: '`origin` sube a otro sitio.' } })
+  expect([screen.getByRole('alert').textContent, screen.queryByRole('button', { name: 'Crear MR' })]).toEqual(['`origin` sube a otro sitio.', null])
 })
 
 it('reviewers are added and taken off', async () => {
@@ -241,6 +246,14 @@ it('reviewers are added and taken off', async () => {
   await screen.findByRole('button', { name: 'Marta' })
   await act(async () => old({ people: [{ id: '9', name: 'Vieja' }] }))
   expect([screen.queryByRole('button', { name: 'Vieja' }), screen.queryByRole('button', { name: 'Marta' }) !== null]).toEqual([null, true])
+
+  // While Claude writes nobody is added, and who was chosen stays.
+  let written: (r: { title: string; body: string }) => void = () => undefined
+  api.newWrite.mockImplementationOnce(() => new Promise((r) => (written = r)))
+  await user.click(button('Escribir con IA'))
+  expect([button('Marta').disabled, button('Quitar a Leo').disabled]).toEqual([true, true])
+  await act(async () => written({ title: 'T', body: 'B' }))
+  expect([button('Marta').disabled, [...page()!.querySelectorAll('.new-people li')].map((l) => l.textContent)]).toEqual([false, ['Leo ×']])
 
   api.newCreate.mockResolvedValueOnce({ error: 'x' })
   await sure(user)
