@@ -40,8 +40,8 @@ const page = (): HTMLElement | null => screen.queryByRole('region', { name: 'Cre
 const title = (): HTMLInputElement => screen.getByLabelText('Título')
 const body = (): HTMLTextAreaElement => screen.getByLabelText('Descripción')
 /** Each test has a work of its own: what is written stays while Atril is open. */
-async function open(id: string, start: NewMrStart | NewMrRefusal = START, before: (api: Awaited<ReturnType<typeof branches>>['api']) => void = () => undefined) {
-  const s = await branches([card(id)])
+async function open(id: string, start: NewMrStart | NewMrRefusal = START, before: (api: Awaited<ReturnType<typeof branches>>['api']) => void = () => undefined, mrs = lists()) {
+  const s = await branches([card(id)], mrs)
   s.api.newStart.mockResolvedValue(start)
   before(s.api)
   await s.user.click(button('Crear MR'))
@@ -239,8 +239,11 @@ it('an mr that is created while you look at another', async () => {
   await screen.findByRole('heading', { name: 'La nueva' })
   expect(screen.queryByText(/La MR está creada/)).toBeNull()
 
-  const { api, user, menu } = await open('d2')
+  const { api, user, menu } = await open('d2', START, undefined, lists({ mine: [{ ...MR, mergeable: true }] }))
   await user.type(title(), '!')
+  await user.keyboard('{Escape}')
+  await user.click(button('Crear MR'))
+  await screen.findByLabelText('Título')
   let answer: (r: NewMrResult) => void = () => undefined
   api.newCreate.mockImplementationOnce(() => new Promise((r) => (answer = r)))
   await sure(user)
@@ -250,7 +253,10 @@ it('an mr that is created while you look at another', async () => {
   const read = api.list.mock.calls.length
   await act(async () => answer({ created: 'https://github.com/acme/web/pull/9', missing: [] }))
   expect([api.list.mock.calls.length, screen.queryByRole('heading', { name: 'Envío con IVA' }) !== null]).toEqual([read, true])
-  await user.keyboard('{Escape}')
+  // Merged, it goes back to the listing and not to the page it was opened over.
+  await user.click(await screen.findByRole('button', { name: 'Fusionar' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Fusionar' }))
+  await screen.findByText('Fusionada: Envío con IVA')
   expect([page(), screen.queryByRole('tab', { name: 'Ramas' }) !== null]).toEqual([null, true])
   await user.click(screen.getByRole('tab', { name: 'Ramas' }))
   await user.click(await screen.findByRole('button', { name: 'Crear MR' }))
@@ -259,6 +265,13 @@ it('an mr that is created while you look at another', async () => {
   api.newCreate.mockResolvedValueOnce({ created: 'https://github.com/acme/web/pull/9', missing: ['Ana', 'Leo'] })
   await sure(user)
   expect(await screen.findByText('La MR está creada, pero Ana, Leo no aparecen como revisores.')).toBeTruthy()
+
+  // The token's trouble is put right in Settings.
+  const lost = await open('d3')
+  lost.api.newCreate.mockResolvedValueOnce({ error: 'x', fix: 'settings' })
+  await sure(lost.user)
+  await lost.user.click(await screen.findByRole('button', { name: 'Abrir Ajustes' }))
+  expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeTruthy()
 })
 
 it('reviewers are added and taken off', async () => {
