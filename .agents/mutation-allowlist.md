@@ -259,3 +259,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/MrScreen.tsx | ConditionalExpression | true — the open one is always in the order, one line above; the check is the compiler's; an equivalent mutant
 - src/renderer/mr/useMrs.tsx | ArrayDeclaration | ["Stryker was here"] — deps that never change; an equivalent mutant
 - src/renderer/mr/useMrs.tsx | ArrayDeclaration | [] — `put` never changes; an equivalent mutant
+- src/main/forge/page.ts | MethodExpression | s.endsWith('"') — git quotes a name that has a quote in it, so one that ends in a quote also starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /(--- |\+\+\+ |rename from |rename to )(.+)/ — no header line has one of these further in than another; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArithmeticOperator | (line.focus ?? 0) - 1 — any other number takes the focus to the box; an equivalent mutant
+- src/renderer/mr/CodeView.tsx | ArrayDeclaration | ["Stryker was here"] — in place of no threads: a word is not unresolved, so it is not counted; an equivalent mutant

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists, MrPageFile, MrThread } from '../../preload/api'
@@ -24,7 +24,8 @@ const FILES: MrPageFile[] = [
       { kind: 'added', new: 40, text: 'lejos' }
     ]
   },
-  { path: 'big.json', oldPath: 'big.json', added: 9, removed: 0, lines: [], cut: true }
+  { path: 'big.json', oldPath: 'big.json', added: 9, removed: 0, lines: [], cut: true },
+  { path: 'z.ts', oldPath: 'z.ts', added: 1, removed: 1, lines: [{ kind: 'removed', old: 1, text: 'fuera' }, { kind: 'added', new: 1, text: 'zeta' }, { kind: 'added', new: 2, text: 'eta' }] }
 ]
 
 beforeEach(() => {
@@ -37,9 +38,13 @@ afterEach(() => {
   cleanup()
 })
 
-async function code(o: Parameters<typeof mockApi>[0] & { list?: 'mine' | 'review'; head?: string | null } = {}) {
-  const { list = 'review', head = 'h1', ...rest } = o
+async function code(o: Parameters<typeof mockApi>[0] & { list?: 'mine' | 'review'; head?: string | null; slow?: true } = {}) {
+  const { list = 'review', head = 'h1', slow, ...rest } = o
   const api = mockApi({ mrs: lists({ [list]: [mr] }), pages: { [URL_]: { files: FILES, reviewers: [], ...(head && { head }) } }, threads: { [URL_]: { threads: [], more: false } }, ...rest })
+  if (slow) {
+    vi.mocked(api.mrApi.workFor).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(api.ui.get).mockReturnValue(new Promise(() => undefined))
+  }
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
@@ -62,6 +67,11 @@ it('a line takes a comment', async () => {
   const s = await code()
   // Only the lines the file still has, one tab stop, the arrows moving through them.
   expect(within(s.file).getAllByRole('button', { name: /^Comentar la línea/ }).map((b) => [b.textContent, b.tabIndex])).toEqual([['12', 0], ['13', -1], ['14', -1], ['40', -1]])
+  // A file that starts with a line it has lost: the first one it has is where the tab stops.
+  const other = screen.getByRole('region', { name: 'z.ts' })
+  expect(within(other).getAllByRole('button', { name: /^Comentar la línea/ }).map((b) => b.tabIndex)).toEqual([0, -1])
+  expect([...document.querySelectorAll('.mr-ln')].map((x) => x.className)).toEqual(['mr-ln context', 'mr-ln removed', 'mr-ln added', 'mr-ln context', 'mr-ln added gap', 'mr-ln removed', 'mr-ln added', 'mr-ln added'])
+  expect(fireEvent.keyDown(s.line(12), { key: 'ArrowUp' })).toBe(false)
   s.line(12).focus()
   await s.user.keyboard('{ArrowUp}{ArrowDown}{ArrowDown}')
   expect([document.activeElement, s.line(14).tabIndex, s.line(12).tabIndex]).toEqual([s.line(14), 0, -1])
@@ -71,7 +81,13 @@ it('a line takes a comment', async () => {
   expect(document.activeElement === s.box('13')).toBe(true)
   expect(s.box('13').closest('.mr-onl')!.previousElementSibling!.textContent).toContain('use(`a`)')
   expect(screen.queryByRole('button', { name: 'Que lo haga la IA' })).toBeNull()
-  expect((screen.getByRole('button', { name: 'Comentar' }) as HTMLButtonElement).disabled).toBe(true)
+  const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Comentar' })
+  await s.user.type(s.box('13'), ' ')
+  expect([send.disabled, send.className]).toEqual([true, 'btn p'])
+  // Only spaces are no words: it closes without asking.
+  await s.user.keyboard('{Escape}')
+  expect([confirm.mock.calls.length, document.activeElement === s.line(13)]).toEqual([0, true])
+  await s.user.keyboard('{Enter}')
   await s.user.type(s.box('13'), 'Mejor así')
 
   // ⇧ takes them all, upwards too; past a hunk, only the new one; no ⇧ moves it. The words stay.
@@ -84,6 +100,7 @@ it('a line takes a comment', async () => {
   await s.user.click(s.line(12))
   await s.shift(14)
   expect(s.box('12-14').closest('.mr-onl')!.previousElementSibling!.textContent).toContain('tail')
+  expect([document.activeElement === s.box('12-14'), document.querySelectorAll('.mr-ln.on').length]).toEqual([true, 4])
 
   // Its words are unsent: leaving asks; Escape and «Cancelar» ask too.
   await s.user.click(screen.getByRole('button', { name: '‹ Tus MR' }))
@@ -122,10 +139,12 @@ it('a line takes a comment', async () => {
   expect(s.note.mock.lastCall).toEqual([URL_, { head: 'h1', file: 'src/b.ts', oldFile: 'src/a.ts', line: 13, body: 'Una' }])
   expect((await within(s.file).findByRole('status')).textContent).toBe('Publicado. Lo verás aquí cuando vuelvas a abrir la MR.')
   expect(screen.getByText('ya está puesto')).toBeTruthy()
+  expect(screen.getAllByRole('status').filter((x) => x.textContent!.startsWith('Publicado'))).toHaveLength(1)
 
   // Empty, Escape closes it and only it, back on its line.
   confirm.mockClear()
   await s.user.click(s.line(13))
+  expect(screen.queryByText(/^Publicado/)).toBeNull()
   await s.user.keyboard('{Escape}')
   expect([screen.queryByRole('textbox', { name: /^Comentar src/ }), document.activeElement === s.line(13)]).toEqual([null, true])
   expect(screen.getByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
@@ -148,13 +167,18 @@ it('a note on a line goes to the ai', async () => {
   await s.user.click(s.line(12))
   await s.shift(13)
   await s.user.type(s.box('12-13'), 'Ponle otro nombre')
-  expect(within(s.box('12-13').closest('.mr-onl') as HTMLElement).getAllByRole('button').map((b) => b.textContent)).toEqual(['Que lo haga la IA', 'Comentar', 'Cancelar'])
-  s.fix.mockResolvedValueOnce({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true }).mockResolvedValueOnce({ error: 'Ese trabajo ya no está' }).mockResolvedValueOnce({ sent: 'feat/x' })
+  expect(within(s.box('12-13').closest('.mr-onl') as HTMLElement).getAllByRole('button').map((b) => [b.textContent, b.className])).toEqual([['Que lo haga la IA', 'btn p'], ['Comentar', 'btn'], ['Cancelar', 'linklike']])
+  s.fix.mockResolvedValueOnce({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })
   const ask = () => s.user.click(screen.getByRole('button', { name: 'Que lo haga la IA' }))
   await ask()
   const why = () => within(s.file).getByRole('alert')
-  expect(within(why()).getByRole('button').textContent).toBe('Seguir en Atril')
+  expect(why().textContent).toBe('No hay un único trabajo de esta MR abierto en Atril. Seguir en Atril')
+  // Asked again, what it said goes and nothing can be pressed twice.
+  let answer: (r: { error: string }) => void = () => undefined
+  s.fix.mockReset().mockReturnValueOnce(new Promise((r) => (answer = r))).mockResolvedValueOnce({ sent: 'feat/x' })
   await ask()
+  expect([within(s.file).queryByRole('alert'), s.box('12-13').readOnly, screen.getByRole<HTMLButtonElement>('button', { name: 'Que lo haga la IA' }).disabled]).toEqual([null, true, true])
+  await act(async () => answer({ error: 'Ese trabajo ya no está' }))
   expect([why().textContent!.trim(), s.box('12-13').value]).toEqual(['Ese trabajo ya no está', 'Ponle otro nombre'])
   await ask()
   expect(within(s.file).getByRole('status').textContent).toBe('Enviado a feat/x')
@@ -178,6 +202,14 @@ it('code read again lets go of the line and keeps the words', async () => {
     expect((await screen.findByText('El código se ha vuelto a leer: señala la línea otra vez. Tus palabras siguen ahí.')).getAttribute('role')).toBe('status')
     expect([screen.queryByRole('textbox', { name: /^Comentar src/ }), document.querySelectorAll('.mr-ln.on').length]).toEqual([null, 0])
   }
+  // With no code to point at, there is nothing to say about it.
+  vi.mocked(s.api.mrApi.page).mockResolvedValueOnce({ ...was, files: [] })
+  await s.user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Volver a comprobar' }))
+  await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Archivos' })).toBeNull())
+  expect(screen.queryByText(/se ha vuelto a leer/)).toBeNull()
+  vi.mocked(s.api.mrApi.page).mockResolvedValueOnce({ ...was, head: 'h2', files: [others[2]!] })
+  await s.user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Volver a comprobar' }))
+  await screen.findByText(/se ha vuelto a leer/)
   // The words are still unsent.
   await s.user.click(screen.getByRole('button', { name: '‹ Tus MR' }))
   expect(confirm).toHaveBeenCalledOnce()
@@ -185,4 +217,30 @@ it('code read again lets go of the line and keeps the words', async () => {
   expect([s.box('12').value, screen.queryByText(/se ha vuelto a leer/)]).toEqual(['Sobre tail', null])
   await s.user.click(screen.getByRole('button', { name: 'Comentar' }))
   expect(s.note.mock.calls).toEqual([[URL_, { head: 'h2', file: 'src/b.ts', oldFile: 'src/a.ts', line: 12, old: 10, body: 'Sobre tail' }]])
+})
+
+it('only spaces are no words when the code is read again', async () => {
+  const was = { files: FILES, head: 'h1', reviewers: { error: 'GitHub no responde', fix: 'retry' as const } }
+  // Neither its work nor what was seen is known yet: the page does not wait for them.
+  const s = await code({ pages: { [URL_]: was }, list: 'mine', slow: true })
+  await s.user.click(s.line(14))
+  await s.user.type(s.box('14'), ' ')
+  vi.mocked(s.api.mrApi.page).mockResolvedValueOnce({ ...was, files: [{ ...FILES[0]! }] })
+  await s.user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Volver a comprobar' }))
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: /^Comentar src/ })).toBeNull())
+  expect(screen.queryByText(/se ha vuelto a leer/)).toBeNull()
+})
+
+it('a comment on a line leaves what is half written elsewhere', async () => {
+  const s = await code()
+  await s.user.click(screen.getByRole('tab', { name: /^Conversación/ }))
+  const words = () => within(screen.getByRole('tabpanel')).getAllByRole<HTMLTextAreaElement>('textbox').at(-1)!
+  await s.user.type(words(), 'a medias')
+  await s.user.click(screen.getByRole('tab', { name: /^Código/ }))
+  await s.user.click(screen.getByRole('button', { name: 'Comentar la línea 13' }))
+  await s.user.type(s.box('13'), 'Una')
+  await s.user.click(screen.getByRole('button', { name: 'Comentar' }))
+  expect(screen.queryByRole('textbox', { name: /^Comentar src/ })).toBeNull()
+  await s.user.click(screen.getByRole('tab', { name: /^Conversación/ }))
+  expect(words().value).toBe('a medias')
 })

@@ -6,7 +6,7 @@ import type { ReplyState } from './Thread'
 export function LineBox({ at, state, onType, onSend, onFix, onWork, onClose }: { at: string; state: ReplyState; onType: (text: string) => void; onSend: () => void; onFix?: (() => void) | undefined; onWork?: (() => void) | undefined; onClose: () => void }) {
   const t = useT()
   const box = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => void (state.focus && box.current?.focus()), [state.focus])
+  useEffect(() => void (state.focus && box.current!.focus()), [state.focus])
   const label = t('Comment on {at}', { at })
   const off = !state.text.trim() || !!state.sending
   return (

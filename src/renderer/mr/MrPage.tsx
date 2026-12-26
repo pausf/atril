@@ -66,8 +66,6 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     setTab('talk')
     setOpenOnly(false)
     setReplies({})
-    setPick(null)
-    setTold(null)
     void load().then((d) => live && setData(d))
     void window.atril.mr.threads(m.url).then((d) => live && setThreads(d))
     void window.atril.mr.workFor(m.url).then((w) => live && setWork(w))
@@ -151,7 +149,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     if (line.sending || (line.text.trim() && !window.confirm(t('You have an unsent reply. Leave and discard it?')))) return true
     setPick(null)
     patch(LINE, { text: '', error: '' })
-    opener.current?.focus()
+    opener.current!.focus()
     return true
   }
   const point = (f: MrPageFile, i: number, more: boolean, el: HTMLElement): void => {
@@ -178,7 +176,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
   }
   // M77: nothing reaches the forge.
   const ask = async (): Promise<void> => {
-    patch(LINE, { sending: true, error: '', alone: false })
+    patch(LINE, { sending: true, error: '' })
     const { from, to, code } = lines!
     const r = await window.atril.mr.fixLines(m.url, { file: pick!.file.path, from, to, code, words: line.text }).catch(failure)
     if ('error' in r) return patch(LINE, { sending: false, error: r.error, alone: 'none' in r })
@@ -386,7 +384,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
                   />
                 ),
                 told,
-                seen: (f) => f.lines.length > 0 && seen[f.path] === digest(f),
+                seen: (f) => seen[f.path] === digest(f),
                 onSeen: (f, yes) => setSeen(m.url, { ...Object.fromEntries(Object.entries(seen).filter(([p]) => p !== f.path)), ...(yes && { [f.path]: digest(f) }) })
               }}
             />
