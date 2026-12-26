@@ -248,6 +248,12 @@ it('a work is one card', () => {
   // A question is read over up to three lines; the name and the state take one each.
   expect(block('.ws-ask')).toMatch(/-webkit-line-clamp: 3;[^}]*overflow: hidden/)
   for (const cut of ['.ws-branch', '.ws-fact,\n.ws-says,\n.ws-ask.only']) for (const decl of ['overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(block(cut)).toContain(decl)
+  // The state is still there for a screen reader, and what is over keeps its own look.
+  expect(block('.ws-row > .mark.none,\n.ws-card:has(> .stuck-line) .mark')).toContain('clip-path')
+  expect(css).not.toMatch(/\.mark[^{]*\{[^}]*display: none/)
+  expect(block('.ws-row')).toContain('padding: 5px 0 6px 8px')
+  // The name leaves its place to the close button whether it shows or not.
+  expect(block('.ws-item.live:not(:has(.ws-wait)) .ws-branch')).toContain('margin-right: 18px')
   // It takes the place of the time, so nothing moves under the pointer.
   expect(block('.ws-item.live .ws-close')).toContain('position: absolute')
   expect(block('.ws-item.live:not(.over):not(:hover):not(:has(:focus-visible)) .ws-close')).toContain('visibility: hidden')

@@ -104,6 +104,15 @@ Red first in the three test files; five works in the real app, light and dark, 1
 
 None.
 
+## Review findings
+
+A cold reviewer ran the proofs, all green, and found four things. All fixed.
+
+- blocks · sometimes · sticks: a row at rest hid its mark with `display: none`, and with it the state for a screen reader → it is only out of sight.
+- should-fix · always · sticks: the rows of «Finished» changed too → their measures are theirs again.
+- should-fix · sometimes · sticks: on a stuck row the spinner had a line of its own → the stuck line carries a dot, and the spinner is out of sight.
+- nit · sometimes · self-heals: a long name was cut a little more under the pointer → its place for the close button is always kept.
+
 ## Checklist
 
 - [ ] a work in the sidebar is one card with its state in words · Closes: W1422, W1454, W1455, W800, W802, W1461, W1673
