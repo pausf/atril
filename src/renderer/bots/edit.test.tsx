@@ -43,6 +43,7 @@ it('a bot gets its face', async () => {
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-red'])
   // Each character shows in the colour chosen.
   await user.click(group('Color').getByRole('radio', { name: 'Verde' }))
+  expect([...document.querySelectorAll('.bot-pick .bot-dot')].map((x) => x.className)).toEqual(FACE_COLOURS.map((c) => `bot-dot face-${c}`))
   expect([...document.querySelectorAll('.bot-pick svg')].map((x) => x.getAttribute('class'))).toEqual(NAMES.map(() => 'face-green'))
   await user.click(group('Personaje').getByRole('radio', { name: 'Pulpo' }))
   expect(on()).toEqual(['Pulpo', 'Verde'])
@@ -67,15 +68,23 @@ it('a bot gets its face', async () => {
   await bare.user.click(bare.save)
   expect(bare.onClose).toHaveBeenCalledTimes(1)
   expect(bare.b.setFace).not.toHaveBeenCalled()
+  // Any one part of it alone is something to keep.
+  for (const [name, face] of [['Fantasma', { character: 'ghost', colour }], ['Marrón', { character, colour: 'brown' }]] as const) {
+    cleanup()
+    const one = await open()
+    await one.user.click(one.dialog.getByRole('radio', { name }))
+    await one.user.click(one.save)
+    expect(one.b.setFace.mock.calls).toEqual([['ada', face]])
+  }
 })
 
 it('a bot wears an image of its own', async () => {
   const draw = vi.fn()
   vi.stubGlobal('createImageBitmap', async (f: Blob) => {
     if (f.size === 0) throw new Error('not a picture')
-    return { width: 400, height: 200 }
+    return f.size === 1 ? { width: 400, height: 200 } : { width: 200, height: 400 }
   })
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw } as unknown as null)
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw } as unknown as null)
   const seen: number[][] = []
   const url = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
     seen.push([this.width, this.height])
@@ -86,6 +95,11 @@ it('a bot wears an image of its own', async () => {
   const pressed = vi.spyOn(input, 'click')
   await user.click(dialog.getByRole('button', { name: 'Poner una imagen…' }))
   expect([pressed.mock.calls.length, input.accept, dialog.queryByRole('button', { name: 'Quitar la imagen' })]).toEqual([1, 'image/*', null])
+
+  // Nothing picked: nothing to say.
+  fireEvent.change(input, { target: { files: [] } })
+  await act(async () => undefined)
+  expect(dialog.queryByRole('alert')).toBeNull()
 
   // Not a picture: it says so and the face stays.
   await user.upload(input, new File([], 'a.png', { type: 'image/png' }))
@@ -100,6 +114,7 @@ it('a bot wears an image of its own', async () => {
   expect([dialog.queryByRole('alert'), input.value]).toEqual([null, ''])
   // The middle, 128 × 128.
   expect(draw.mock.calls[0]!.slice(1)).toEqual([100, 0, 200, 200, 0, 0, 128, 128])
+  expect(context).toHaveBeenCalledWith('2d')
   expect([seen, url.mock.calls[0]]).toEqual([[[128, 128]], ['image/webp', 0.9]])
   // Taken off, by its button or by choosing: what was under it is back.
   await user.click(dialog.getByRole('button', { name: 'Quitar la imagen' }))
@@ -108,8 +123,9 @@ it('a bot wears an image of its own', async () => {
   await dialog.findByRole('button', { name: 'Quitar la imagen' })
   await user.click(dialog.getByRole('radio', { name: 'Azul' }))
   expect(drawing()).toEqual([shapes.shapes.ghost.d, 'face-blue'])
-  await user.upload(input, photo)
+  await user.upload(input, new File(['xx'], 'tall.png', { type: 'image/png' }))
   await dialog.findByRole('button', { name: 'Quitar la imagen' })
+  expect(draw.mock.calls.at(-1)!.slice(1)).toEqual([0, 100, 200, 200, 0, 0, 128, 128])
   await user.click(save)
   expect(b.setFace).toHaveBeenLastCalledWith('ada', { character: 'ghost', colour: 'blue', image: 'data:image/webp;base64,AAAA' })
 })

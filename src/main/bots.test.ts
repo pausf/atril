@@ -478,7 +478,7 @@ it('the face of a bot is kept', async () => {
   expect(bots(await later.b.get()).map((x) => x.face)).toEqual([ghost, undefined])
   // Anything else is refused and what there was stays.
   const image = (n: number, type = 'png'): string => `data:image/${type};base64,`.padEnd(n, 'A')
-  for (const bad of [undefined, null, 'ghost', { character: 'ghost' }, { colour: 'teal' }, { character: '<svg>', colour: 'teal' }, { ...ghost, colour: '#fff' }, { ...ghost, image: 7 }, { ...ghost, image: '' }, { ...ghost, image: image(100_001) }, { ...ghost, image: image(40, 'svg+xml') }, { ...ghost, image: 'https://example.com/a.png' }, { ...ghost, image: `x${image(40)}` }, { ...ghost, image: `${image(40)}"` }, { ...ghost, image: 'data:image/png;base64,' }]) {
+  for (const bad of [undefined, null, 'ghost', { character: 'ghost' }, { colour: 'teal' }, { character: '<svg>', colour: 'teal' }, { ...ghost, colour: '#fff' }, { ...ghost, image: 7 }, { ...ghost, image: [image(40)] }, { ...ghost, image: '' }, { ...ghost, image: image(100_001) }, { ...ghost, image: image(40, 'svg+xml') }, { ...ghost, image: 'https://example.com/a.png' }, { ...ghost, image: `x${image(40)}` }, { ...ghost, image: `${image(40)}"` }, { ...ghost, image: 'data:image/png;base64,' }]) {
     expect(await b.setFace('agent-ada', bad)).toEqual({ error: 'Atril no sabe dibujar esa cara.' })
     expect(bots(await b.get())[0]!.face).toEqual(ghost)
   }

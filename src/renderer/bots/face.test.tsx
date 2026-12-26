@@ -32,6 +32,12 @@ it('a face says how its bot is', () => {
     const el = draw(bot)
     expect([el.className, el.getAttribute('aria-hidden')]).toEqual([`bot-face ${state}`, 'true'])
     expect(eyes(el)).toEqual(shapes.eyes[state].map((e) => `matrix(${e.at}) rotate(${e.turn})`))
+    // Each eye about its own middle, with round ends.
+    for (const [i, r] of [...el.querySelectorAll('.eye')].entries()) {
+      const { w, h } = shapes.eyes[state][i]!
+      const [x, y, width, height, rx] = ['x', 'y', 'width', 'height', 'rx'].map((k) => Number(r.getAttribute(k)))
+      expect([x! + width! / 2, y! + height! / 2, width, height, rx! * 2]).toEqual([0, 0, w, h, Math.min(w, h)])
+    }
   }
   expect(new Set(Object.values(shapes.eyes).map((e) => JSON.stringify(e))).size).toBe(4)
   // A picture has no eyes, only the hop.
@@ -82,7 +88,7 @@ it('the characters are told apart', () => {
   expect(readFileSync(join(__dirname, 'bot-shapes.LICENSE'), 'utf8')).toContain('MIT')
 
   // Undressed: the same always, and not all alike.
-  expect(faceOf('ada')).toEqual(faceOf('ada'))
+  expect(faceOf('ada')).toEqual({ character: 'drop', colour: 'green' })
   const twenty = Array.from({ length: 20 }, (_, i) => faceOf(`agent-${i}`))
   expect(new Set(twenty.map((f) => f.character)).size).toBeGreaterThan(5)
   expect(new Set(twenty.map((f) => f.colour)).size).toBeGreaterThan(1)

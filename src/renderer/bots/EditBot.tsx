@@ -109,7 +109,7 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
               <button type="button" className="btn" onClick={random}>
                 {t('Give it one at random')}
               </button>
-              <button type="button" className="btn" onClick={() => file.current?.click()}>
+              <button type="button" className="btn" onClick={() => file.current!.click()}>
                 {t('Use a picture…')}
               </button>
               {face.image && (
