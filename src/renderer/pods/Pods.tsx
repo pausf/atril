@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Clusters, Pod, PodDetail, PodsProblem, PodState } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -109,7 +109,15 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [detail, setDetail] = useState<{ of: string; got: PodDetail } | null>(null)
+  /** The pod whose detail is on its way: a slow one is waited for. */
+  const asking = useRef('')
   const failed = (e: unknown): PodsProblem => ({ trouble: 'other', detail: rejection(e) })
+  const choose = (name: string): void => {
+    setSeen(null)
+    setWrong(null)
+    onDown(0)
+    onCluster(name)
+  }
   const again = (): void => setRound((n) => n + 1)
 
   useEffect(() => {
@@ -157,13 +165,16 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
   const pod = pods.find((p) => idOf(p) === picked) ?? pods.find((p) => idOf(p) === first)
   const key = pod && `${cluster} ${idOf(pod)}`
   useEffect(() => {
-    if (!pod || !key) return
-    let live = true
+    if (!pod || !key || document.hidden || asking.current === key) return
+    asking.current = key
     void window.atril.pods
       .detail(cluster, pod)
       .catch((e: unknown): PodDetail => ({ lines: { why: rejection(e) }, events: { why: rejection(e) } }))
-      .then((got) => live && setDetail({ of: key, got }))
-    return () => void (live = false)
+      .then((got) => {
+        if (asking.current !== key) return
+        asking.current = ''
+        setDetail({ of: key, got })
+      })
   }, [key, mine?.at])
 
   const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
@@ -186,7 +197,7 @@ export function Pods({ kept, onCluster, onDown }: { /** P13. */ kept?: string | 
     <section className="tasks-screen pods">
       <ScreenHeader title={t('Pods')} lead={t('Atril only looks: it changes nothing in your cluster.')}>
         {names.length > 1 && (
-          <select aria-label={t('Cluster')} value={cluster} onChange={(e) => onCluster(e.target.value)}>
+          <select aria-label={t('Cluster')} value={cluster} onChange={(e) => choose(e.target.value)}>
             {!cluster && <option value="">{t('Choose a cluster')}</option>}
             {names.map((n) => (
               <option key={n}>{n}</option>

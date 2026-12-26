@@ -77,7 +77,7 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
   Proof: src/main/pods.test.ts the worst container speaks for its pod
 - **P5** If kubectl may not list the pods of all the namespaces, then main shall read those of the context's own namespace and say so in its answer.
   Proof: src/main/pods.test.ts without leave for all the namespaces, its own is read
-- **P6** When the window asks for a pod's detail, main shall answer the last 40 lines of its worst container (P15) — of the run that ended badly, when that one is the run before —, cut to their last 20,000 characters, and the pod's events, the latest last; if one of the two cannot be read, then the other shall come all the same, with why the first did not.
+- **P6** When the window asks for a pod's detail, main shall answer the last 40 lines of its worst container (P15) — of the run that ended badly, when that one is the run before —, cut to their last 20,000 characters, and the pod's last 20 events, the latest last; of a container that has not begun, no lines; if one of the two cannot be read, then the other shall come all the same, with why the first did not.
   Proof: src/main/pods.test.ts one pod's last words and what happened to it
 - **P7** If a cluster cannot be read, then main shall answer which of these it is, with kubectl's words apart: kubectl is not installed; it has no cluster; the session has ended, by the words of Google's, Amazon's and Azure's sign-in programs or of the cluster itself; it does not answer; it is not allowed; or another.
   Proof: src/main/pods.test.ts why a cluster cannot be read
@@ -89,12 +89,14 @@ Out: anything that changes a cluster; Secrets, ConfigMaps and what a pod's varia
   Proof: src/renderer/pods/pods.test.tsx what is down is already open
 - **P11** When an answer fails after another of the same cluster that came, the screen shall keep the pods it had, say from when they are and, over them, what P12 says; on choosing another cluster the pods of the one before shall go at once.
   Proof: src/renderer/pods/pods.test.tsx a failed look keeps what was seen
-- **P12** If the cluster cannot be read, then the screen shall say what happens (P7), what cannot be done because of it and one button: the page that installs kubectl, or «Volver a comprobar», with kubectl's words folded.
+- **P12** If the cluster cannot be read, then the screen shall say what happens (P7), what cannot be done because of it and one button, «Volver a comprobar»; without kubectl, the page that installs it goes first; with kubectl's words folded.
   Proof: src/renderer/pods/pods.test.tsx why there are no pods is said with one button
 - **P13** Where kubectl has more than one context, the header shall let the person choose one; the choice shall be kept for the next time and kubectl's own current context left as it is. If the one kept is no longer listed, then kubectl's current one shall be shown; with none current, the screen shall ask which and read none.
   Proof: src/renderer/pods/pods.test.tsx the cluster chosen is kept
-- **P14** «Pods» shall be in the rail and in the palette, and the rail shall say how many are down as last seen.
+  Proof: src/main/ui.test.ts keeps the chosen cluster and drops what is not a name
+- **P14** «Pods» shall be in the rail and in the palette, and the rail shall say how many are down as last seen in the cluster chosen.
   Proof: src/renderer/pods/pods.test.tsx the pods are one press away
+  Proof: src/renderer/palette/palette.test.ts the palette filters by every word
 
 ## Approach
 
@@ -109,7 +111,7 @@ New: `src/main/pods.ts`, `src/renderer/pods/` (`Pods.tsx`, `pods.test.tsx`), `.a
 ### The approach
 
 - `kubeAsk(run)`: the four questions, each a function that builds its own arguments. The names checked by one expression and the context by the list kubectl gives.
-- `podOf(json, now)`: pure, from one item of `get pods -o json` to `Pod`. «Since when» is, in order: when the container last ended, when the `Ready` condition changed, when the pod was created.
+- `podOf(json, now)`: pure, from one item of `get pods -o json` to `Pod`. «Since when» is, in order: when its deletion was asked, when the container ended if that is why it is down, when the `Ready` condition changed, when the pod was created.
 - The answer's size: `run` gathers all; a cluster of some thousand pods is some MB, once every 10 s. `logs` goes with `--tail=40` and is cut here: `--limit-bytes` would drop the newest lines, the ones wanted.
 - The choice of cluster lives in `ui.json`, as the rest of what the window remembers.
 - The rail's number comes from the last answer the screen had, kept in `App`.
@@ -138,6 +140,21 @@ Tests with a stand-in for `run` and real shapes of kubectl's JSON, red first. In
 ### Complexity deliberately kept
 
 The session's end is told by the words of each provider's program, one expression: kubectl gives the same code for everything.
+
+## Review findings
+
+A cold work-reviewer ran the 15 proofs (all green) and found nine; all fixed, those of code with a test seen red first:
+
+- the contract asked for one button without kubectl, and there was no way to look again
+- «since when» told an old restart instead of what made the pod be down
+- a detail slower than the round never came to be shown
+- the rail counted the cluster of before, and going back to one showed its old pods as new
+- a list that came with the window hidden asked for a detail
+- a certificate out of date read as a session that had ended
+- nothing tested that the chosen cluster outlives a restart
+- the last 20 events, unsaid
+
+Seen in the app by the builder: a container that never began was told as «its lines could not be read».
 
 ## Checklist
 

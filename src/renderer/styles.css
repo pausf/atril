@@ -11253,8 +11253,26 @@ button.skct[aria-pressed='true'] {
   background: var(--chip);
 }
 .pods-in .pods-rest {
-  padding-left: 32px;
   color: var(--sub);
+}
+.pods-rest::before {
+  content: '▸';
+  display: inline-block;
+  width: 20px;
+}
+.pods-rest[aria-expanded='true']::before {
+  content: '▾';
+}
+.pods select {
+  max-width: 260px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
 }
 .pod {
   display: grid;

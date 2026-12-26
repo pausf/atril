@@ -158,20 +158,34 @@ it('it is asked again only while it is looked at', async () => {
   expect(asked()).toEqual([3, 3])
   await later(10_000)
   expect(asked()).toEqual([4, 4])
-  // While one is on its way, no other.
+  // A detail that takes long is waited for, and not asked for again.
+  let told!: (d: PodDetail) => void
+  details.mockImplementation(() => new Promise((yes) => (told = yes)))
+  await later(10_000)
+  await later(10_000)
+  expect(asked()).toEqual([6, 5])
+  await act(async () => told({ lines: ['at last'], events: [] }))
+  expect(screen.getByText('at last')).toBeTruthy()
+  await later(10_000)
+  expect(asked()).toEqual([7, 6])
+  await act(async () => told(DETAIL))
+  // While one is on its way, no other; and nothing is asked of what comes with the window hidden.
   let answer!: (l: PodList) => void
   lists.mockImplementation(() => new Promise((yes) => (answer = yes)))
   await later(10_000)
   hide(false)
   await later(30_000)
-  expect(asked()[0]).toBe(5)
+  expect(asked()).toEqual([8, 6])
+  hide(true)
   await act(async () => answer(listOf(down('b'))))
-  await later(10_000)
-  expect(asked()[0]).toBe(6)
+  expect(asked()).toEqual([8, 6])
+  hide(false)
+  await later(0)
+  expect(asked()[0]).toBe(9)
   act(() => screen.getByRole('button', { name: /^Avisos/ }).click())
   await act(async () => answer(listOf(down('b'), down('late'))))
   await later(60_000)
-  expect(asked()[0]).toBe(6)
+  expect(asked()[0]).toBe(9)
   expect(screen.getByRole('button', { name: 'Pods: 1 caído' })).toBeTruthy()
 })
 
@@ -237,6 +251,11 @@ it('the cluster chosen is kept', async () => {
   await user.selectOptions(choice(), 'test')
   expect([choice().value, lists.mock.lastCall, screen.queryByRole('region', { name: 'pay' }), api.ui.set.mock.lastCall]).toEqual(['test', ['test'], null, [{ podsCluster: 'test' }]])
   await act(async () => late(listOf(down('b'))))
+  // The rail no longer counts those of the one before, nor do they pass for new on going back to it.
+  expect(screen.getByRole('button', { name: 'Pods' })).toBeTruthy()
+  await user.selectOptions(choice(), 'shop')
+  expect(screen.queryByRole('region', { name: 'pay' })).toBeNull()
+  await user.selectOptions(choice(), 'test')
   expect([screen.queryByRole('region', { name: 'pay' }), screen.getByRole('status').textContent]).toEqual([null, 'Leyendo…'])
   cleanup()
 

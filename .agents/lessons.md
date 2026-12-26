@@ -2719,3 +2719,51 @@ Class: should-fix · sometimes · sticks
 
 A press on the picture fell up to 15 px to the left: the size asked of Chrome leaves the scrollbar out, and the picture has it (measured: 741 against 756). It was already so in «Tomar el control». The double had both sizes the same.
 Check: src/main/qa-live.test.ts «a press and a text reach the device only while it is held»
+
+## 2026-12-26 · pods-see · 6→7
+Class: should-fix · sometimes · sticks
+
+The contract asked for one button without kubectl and the screen had two: with only the one that installs, there was no way to look again. The contract was wrong and now says both.
+Check: src/renderer/pods/pods.test.tsx «why there are no pods is said with one button»
+
+## 2026-12-26 · pods-see · 6→7
+Class: should-fix · sometimes · sticks
+
+A pod that had not been ready for ten minutes said «hace 3 d», since an old restart: the approach gave an order that its own criterion denied. A date shown beside a state is taken from what made that state.
+Check: src/main/pods.test.ts «the worst container speaks for its pod»
+
+## 2026-12-26 · pods-see · 6→7
+Class: should-fix · rare · sticks
+
+An answer slower than the round that asks for it was dropped each time, and the detail stayed on «Leyendo…» for ever: what is asked in rounds waits for its own answer before asking again.
+Check: src/renderer/pods/pods.test.tsx «it is asked again only while it is looked at»
+
+## 2026-12-26 · pods-see · 6→7
+Class: nit · sometimes · sticks
+
+On changing cluster the rail went on counting the pods of the one before, and going back to it showed old ones as new: what belongs to a choice goes with it.
+Check: src/renderer/pods/pods.test.tsx «the cluster chosen is kept»
+
+## 2026-12-26 · pods-see · 6→7
+Class: nit · sometimes · self-heals
+
+A list that came with the window hidden asked for a detail: each thing that asks looks at whether it is seen.
+Check: src/renderer/pods/pods.test.tsx «it is asked again only while it is looked at»
+
+## 2026-12-26 · pods-see · 6→7
+Class: nit · rare · sticks
+
+A certificate out of date read as a session that had ended, by the bare word «expired».
+Check: src/main/pods.test.ts «why a cluster cannot be read»
+
+## 2026-12-26 · pods-see · 6→7
+Class: nit · rare · sticks
+
+The choice of cluster was tested only against the window's double: nothing would have seen it lost on restart.
+Check: src/main/ui.test.ts «keeps the chosen cluster and drops what is not a name»
+
+## 2026-12-26 · pods-see · 6→7
+Class: nit · rare · sticks
+
+The events were cut to the last 20 and the contract did not say it.
+Check: none — a limit left out of a contract is seen only by reading

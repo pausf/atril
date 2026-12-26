@@ -26,7 +26,7 @@ interface Container {
   lastState?: { terminated?: Ended }
 }
 interface Item {
-  metadata: { name: string; namespace: string; creationTimestamp: string; deletionTimestamp?: string }
+  metadata: { name: string; namespace: string; creationTimestamp: string; deletionTimestamp?: string; deletionGracePeriodSeconds?: number }
   status?: {
     phase?: string
     reason?: string
@@ -67,13 +67,15 @@ export function podOf({ metadata, status = {} }: Item, now: number): Pod {
           ? 'well'
           : 'starting'
   const last = worst?.lastState?.terminated
+  // Kubernetes writes down when its time to close ends, not when it was asked to.
+  const closing = metadata.deletionTimestamp && new Date(Date.parse(metadata.deletionTimestamp) - (metadata.deletionGracePeriodSeconds ?? 0) * 1000).toISOString().replace('.000', '')
   return {
     ns: metadata.namespace,
     name: metadata.name,
     state,
     reason: status.reason ?? (worst && stuck(worst)) ?? ended?.reason ?? (well ? '' : (of('PodScheduled')?.reason ?? '')),
     restarts: all.reduce((n, c) => n + (c.restartCount ?? 0), 0),
-    since: ended?.finishedAt ?? last?.finishedAt ?? since,
+    since: closing ?? ended?.finishedAt ?? (worst && stuck(worst) ? last?.finishedAt : undefined) ?? since,
     container: worst?.name ?? '',
     // Of one that has just ended, `--previous` would give the run before the one that matters.
     before: worst !== undefined && worst.state?.terminated === undefined && failed(last) && (worst.state?.running === undefined || lately(worst) !== undefined)
@@ -83,7 +85,7 @@ export function podOf({ metadata, status = {} }: Item, now: number): Pod {
 /** P7: kubectl ends with the same code for everything; what it is, is in its words. */
 export function troubleOf({ code, stderr }: Pick<RunResult, 'code' | 'stderr'>): PodsTrouble {
   if (code === 127) return 'no-kubectl'
-  if (/executable \S+ not found/i.test(stderr)) return 'other'
+  if (/executable \S+ not found|x509/i.test(stderr)) return 'other'
   if (/unauthorized|must be logged in|reauth|expired|(gcloud auth|aws sso|az|gcloud) login|AADSTS|getting credentials/i.test(stderr)) return 'signed-out'
   if (/forbidden/i.test(stderr)) return 'not-allowed'
   if (code === 124 || /unable to connect|timed? ?out|refused|no such host|deadline exceeded|unreachable/i.test(stderr)) return 'silent'
@@ -144,7 +146,8 @@ export async function podDetail(cluster: unknown, pod: unknown, run: Runner): Pr
     times: e.count ?? 1
   })
   return {
-    lines: !log ? [] : log.code === 0 ? lastOf(stripVTControlCharacters(log.stdout)).trimEnd().split('\n').filter((l) => l !== '') : { why: log.stderr.trim() },
+    // One that has not begun has said nothing: what holds it is in its events.
+    lines: !log || /waiting to start/.test(log.stderr) ? [] : log.code === 0 ? lastOf(stripVTControlCharacters(log.stdout)).trimEnd().split('\n').filter((l) => l !== '') : { why: log.stderr.trim() },
     events:
       events.code === 0
         ? (JSON.parse(events.stdout) as { items: Event[] }).items.map(eventOf).sort((a, b) => a.at.localeCompare(b.at)).slice(-MOST_EVENTS)

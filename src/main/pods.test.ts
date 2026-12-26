@@ -123,6 +123,11 @@ it('the worst container speaks for its pod', () => {
   }
   // Of one that has just ended its words are its own; of one that waits or runs again, those of the run before.
   expect(said).toEqual([['first', false, 0, ago(60)], ['slow', false, 0, ago(60)], ['fell', true, 2, ago(3)], ['dead', false, 3, ago(1)], ['stuck', true, 4, ago(20)]])
+  // Since when it is so, not since an old restart: not ready for 10 minutes, or being closed for one.
+  const old = [running({ ready: false, restartCount: 1, lastState: at(4000) })]
+  expect(podOf(item('a', { ready: false, for: 10, containerStatuses: old }), NOW)).toMatchObject({ state: 'down', since: ago(10) })
+  expect(podOf(item('a', {}, { deletionTimestamp: ago(-1), deletionGracePeriodSeconds: 120 }), NOW)).toMatchObject({ state: 'leaving', since: ago(1) })
+  expect(podOf(item('a', {}, { deletionTimestamp: ago(3) }), NOW).since).toBe(ago(3))
   // An old fall of one that runs says nothing of now.
   expect(podOf(item('a', { containerStatuses: [running({ lastState: at(20) })] }), NOW).before).toBe(false)
   const done = running({ name: 'done', ready: false, state: { terminated: { exitCode: 0 } } })
@@ -167,6 +172,7 @@ it("one pod's last words and what happened to it", async () => {
   expect(await podDetail('shop', ASK, kube({ logs: no('no such container\n') }))).toEqual({ lines: { why: 'no such container' }, events: [] })
   expect(await podDetail('shop', ASK, kube({ logs: ok(''), 'get events': no('forbidden\n') }))).toEqual({ lines: [], events: { why: 'forbidden' } })
   expect(await podDetail('shop', { ...ASK, container: '' }, kube())).toEqual({ lines: [], events: [] })
+  expect(await podDetail('shop', ASK, kube({ logs: no('container "app" in pod "api-1" is waiting to start: trying and failing to pull image') }))).toEqual({ lines: [], events: [] })
 })
 
 it('why a cluster cannot be read', async () => {
@@ -188,6 +194,8 @@ it('why a cluster cannot be read', async () => {
   expect(why('', 124)).toBe('silent')
   expect(why('Error from server (Forbidden): x')).toBe('not-allowed')
   expect(why('something else')).toBe('other')
+  expect(why('x509: certificate has expired or is not yet valid')).toBe('other')
+  expect(why('The provided token has expired')).toBe('signed-out')
 
   expect(await clusters(kube())).toEqual({ names: ['shop', '-odd'], current: 'shop' })
   expect(await clusters(kube({ 'config current-context': no('error: current-context is not set') }))).toEqual({ names: ['shop', '-odd'], current: null })
