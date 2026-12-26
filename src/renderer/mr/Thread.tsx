@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MrActResult, MrPageFile, MrThread } from '../../preload/api'
+import type { Change } from '../../preload/suggestion'
 import { fixLabel } from '../components/Problem'
 import { useT } from '../ui'
 import { Comment } from './Comment'
@@ -42,7 +43,7 @@ export interface ThreadActions extends BoxActions {
   onWork?: (() => void) | undefined
   onQuote: (body: string) => void
   /** M79: only in Mías, with a head on screen. */
-  onApply?: ((comment: string, nth: number) => void) | undefined
+  onApply?: ((comment: string, nth: number, change: Change) => void) | undefined
   /** The one button of a refusal. */
   onRefused: () => void
 }
@@ -130,10 +131,10 @@ export function Thread({ th, author, file, forge, note, onLine, state, on }: { t
                 takesChanges(th)
                   ? (change, nth, of) => {
                       const applied = c.changes?.[nth] === 'applied'
-                      const out = applied ? null : linesOut(change, th, file)
                       // GitLab counts them itself: when it counts otherwise, which one it would apply is not known.
                       const open = th.forge === 'github' || (c.changes?.length === of && c.changes[nth] === 'open')
-                      return <Suggested author={c.author} change={change} out={out} applied={applied} onApply={on.onApply && out && open ? () => on.onApply!(c.id, nth) : undefined} />
+                      const out = open ? linesOut(change, th, file) : null
+                      return <Suggested author={c.author} change={change} out={out} applied={applied} onApply={on.onApply && out ? () => on.onApply!(c.id, nth, change) : undefined} />
                     }
                   : undefined
               }

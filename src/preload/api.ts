@@ -1,6 +1,7 @@
 import type { Palette } from './themes'
 import type { BotIcon } from './bot-icons'
 import type { Lang, LangChoice } from './i18n'
+import type { Change } from './suggestion'
 export interface ToolReport {
   tool: string
   ok: boolean
@@ -695,6 +696,8 @@ export interface MrChangeRef {
   comment: string
   nth: number
   head: string
+  /** As it was on screen: a comment can be edited. */
+  change: Change
 }
 export type MrActResult = { done: true } | Exclude<MrMergeResult, { merged: true }>
 export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })

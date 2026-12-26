@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react'
-import type { ForgeId, MrActResult, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrPageFile, MrScore, MrScoreState, MrThread, MrThreads, MrWork, NetFix } from '../../preload/api'
+import type { ForgeId, MrActResult, MrChangeRef, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrPageFile, MrScore, MrScoreState, MrThread, MrThreads, MrWork, NetFix } from '../../preload/api'
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT, useUi } from '../ui'
@@ -226,9 +226,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     if (now) setThreads(now)
   }
   // M79: what is applied is worked out in main; from here goes which one, and the head on screen.
-  const apply = async (thread: string, comment: string, nth: number): Promise<void> => {
+  const apply = async (thread: string, change: Omit<MrChangeRef, 'thread' | 'head'>): Promise<void> => {
     patch(thread, { applied: '', refused: undefined })
-    const r = await window.atril.mr.applyChange(m.url, { thread, comment, nth, head: head! }, true).catch(unable)
+    const r = await window.atril.mr.applyChange(m.url, { thread, ...change, head: head! }, true).catch(unable)
     if ('error' in r) return patch(thread, { refused: r })
     patch(thread, { applied: m.branch ?? '' })
     void again(true)
@@ -300,7 +300,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
         onQuote: quote,
         onApply:
           mine && head
-            ? (comment, nth) => setAsking({ title: t('Apply this change in {branch}?', { branch: m.branch ?? '' }), sub: t('A commit goes up in your name.'), yes: t('Apply'), run: () => apply(th.id, comment, nth) })
+            ? (comment, nth, change) => setAsking({ title: t('Apply this change in {branch}?', { branch: m.branch ?? '' }), sub: t('A commit goes up in your name.'), yes: t('Apply'), run: () => apply(th.id, { comment, nth, change }) })
             : undefined,
         onRefused: () => {
           const { refused } = reply(th.id)

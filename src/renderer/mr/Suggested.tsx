@@ -1,5 +1,5 @@
 import type { MrPageFile, MrThread } from '../../preload/api'
-import { rangeOf, type Change } from '../../preload/suggestion'
+import { alreadyIn, rangeOf, type Change } from '../../preload/suggestion'
 import { useT } from '../ui'
 
 /** M78: a change proposed there can be placed: it hangs from a line that is still in the new code. */
@@ -7,9 +7,11 @@ export const takesChanges = (th: MrThread): boolean => !!th.file && th.line !== 
 
 /** The lines a change takes out, or null when the diff on screen does not have them all or already has the change. */
 export function linesOut(change: Change, th: MrThread, file: MrPageFile | undefined): string[] | null {
-  const [from, to] = rangeOf(change, { ...th, line: th.line! })
-  const out = (file?.lines ?? []).filter((l) => l.new !== undefined && l.new >= from && l.new <= to).map((l) => l.text)
-  return out.length === to - from + 1 && JSON.stringify(out) !== JSON.stringify(change.lines) ? out : null
+  const range = rangeOf(change, { ...th, line: th.line! })
+  const [from, to] = range
+  const now = new Map((file?.lines ?? []).flatMap((l) => (l.new === undefined ? [] : [[l.new, l.text.replace(/\r$/, '')] as const])))
+  const out = [...now].filter(([n]) => n >= from && n <= to).map(([, text]) => text)
+  return out.length === to - from + 1 && !alreadyIn((n) => now.get(n), range, change.lines) ? out : null
 }
 
 /** M78, M79: a change proposed in a comment, in place of its fence. */

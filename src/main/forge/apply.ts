@@ -1,5 +1,5 @@
 import type { MrActResult, MrChangeRef } from '../../preload/api'
-import { changesOf, rangeOf } from '../../preload/suggestion'
+import { alreadyIn, changesOf, rangeOf, sameChange, type Change } from '../../preload/suggestion'
 import { t } from '../lang'
 import { createAct, moved, NotAllowed, Refused, type ActDeps, type Call } from './act'
 
@@ -9,6 +9,11 @@ const notText = (): Refused => new Refused({ error: t('This file cannot be chang
 
 /** M79: `text` with its lines `from` to `to` replaced, keeping its line ends and all the rest; null when it has no such lines. */
 export function replaced(text: string, from: number, to: number, lines: string[]): string | null {
+  // A mark that nobody sees is not part of the first line.
+  if (text.startsWith('\uFEFF')) {
+    const rest = replaced(text.slice(1), from, to, lines)
+    return rest && `\uFEFF${rest}`
+  }
   const rows = text.split('\n')
   const count = rows.at(-1) === '' ? rows.length - 1 : rows.length
   if (from < 1 || from > to || to > count) return null
@@ -16,7 +21,8 @@ export function replaced(text: string, from: number, to: number, lines: string[]
   const bare = to === rows.length
   const cr = (bare && from === to && from > 1 ? rows[from - 2]! : rows[from - 1]!).endsWith('\r')
   rows.splice(from - 1, to - from + 1, ...lines.map((l, i) => (cr && !(bare && i === lines.length - 1) ? `${l}\r` : l)))
-  return rows.join('\n')
+  const out = rows.join('\n')
+  return bare && lines.length === 0 ? out.replace(/\r$/, '') : out
 }
 
 interface GhNote {
@@ -47,7 +53,7 @@ async function onGithub(ref: string, w: MrChangeRef, call: Call): Promise<void> 
   const said = w.comment === w.thread ? root : await note(w.comment)
   const change = changesOf(said.body ?? '')[w.nth]
   const own = root.pull_request_url?.endsWith(ref) && (said === root || said.in_reply_to_id === root.id)
-  if (!own || !change || !root.path || root.line == null || root.side === 'LEFT' || root.start_side === 'LEFT') throw stale()
+  if (!own || !change || !sameChange(change, w.change) || !root.path || root.line == null || root.side === 'LEFT' || root.start_side === 'LEFT') throw stale()
   const [from, to] = rangeOf(change, { line: root.line, ...(root.start_line && { from: root.start_line }) })
 
   const git = `/repos/${repo}/git`
@@ -63,16 +69,21 @@ async function onGithub(ref: string, w: MrChangeRef, call: Call): Promise<void> 
   const bytes = Buffer.from((await call<{ content: string }>(`${git}/blobs/${at.sha}`)).content, 'base64')
   const text = bytes.toString()
   if (text.includes('\0') || !Buffer.from(text).equals(bytes)) throw notText()
+  const rows = text.split('\n')
   const next = replaced(text, from, to, change.lines)
-  if (next === null || next === text) throw stale()
+  if (next === null || alreadyIn((n) => rows[n - 1], [from, to], change.lines)) throw stale()
 
   const tree = await call<{ sha: string }>(`${git}/trees`, { method: 'POST', body: { base_tree: top, tree: [{ path: root.path, mode: at.mode, type: 'blob', content: next }] } })
   const commit = await call<{ sha: string }>(`${git}/commits`, { method: 'POST', body: { message: `Apply suggestion from ${said.user?.login ?? ''}`.trim(), tree: tree.sha, parents: [w.head] } })
+  const name = `heads/${branch.split('/').map(encodeURIComponent).join('/')}`
+  const tip = async (): Promise<string | undefined> => (await call<{ object?: { sha?: string } }>(`${git}/ref/${name}`)).object?.sha
+  // Its only parent is the head on screen: without force, GitHub refuses it on a branch that went on, but not on one that
+  // went back. ponytail: what goes back between this reading and the next line is not seen; GitHub has no compare-and-set here that keeps a file's mode.
+  if ((await tip()) !== w.head) throw moved()
   try {
-    // Its only parent is the head on screen: without force, a branch that moved refuses it.
-    await call(`${git}/refs/heads/${branch.split('/').map(encodeURIComponent).join('/')}`, { method: 'PATCH', body: { sha: commit.sha, force: false } })
+    await call(`${git}/refs/${name}`, { method: 'PATCH', body: { sha: commit.sha, force: false } })
   } catch (err) {
-    if (err instanceof NotAllowed && (await call<{ head?: { sha?: string } }>(ref)).head?.sha !== w.head) throw moved()
+    if (err instanceof NotAllowed && (await tip()) !== w.head) throw moved()
     throw err
   }
 }
@@ -80,7 +91,14 @@ async function onGithub(ref: string, w: MrChangeRef, call: Call): Promise<void> 
 interface GlNote {
   id: number
   body?: string
-  suggestions?: Array<{ id: number; appliable?: boolean }>
+  suggestions?: Array<{ id: number; appliable?: boolean; from_line?: number; to_line?: number; to_content?: string }>
+}
+
+/** GitLab reads the comment its own way: what it would put in, and over how many lines, is what the person saw. */
+function agrees(s: NonNullable<GlNote['suggestions']>[number], { lines, above = 0, below = 0 }: Change): boolean {
+  const text = s.to_content?.replace(/\r/g, '').replace(/\n$/, '')
+  // Above the top of the file it stops at the first line.
+  return text === lines.join('\n').replace(/\n$/, '') && (s.from_line === 1 || s.to_line! - s.from_line! === above + below)
 }
 
 async function onGitlab(ref: string, w: MrChangeRef, call: Call): Promise<void> {
@@ -91,7 +109,8 @@ async function onGitlab(ref: string, w: MrChangeRef, call: Call): Promise<void> 
   const note = notes?.find((n) => String(n.id) === w.comment)
   const found = note?.suggestions?.[w.nth]
   // As many as the person saw: otherwise the nth is not the one they pressed.
-  if (!found || found.appliable !== true || note!.suggestions!.length !== changesOf(note!.body ?? '').length) throw stale()
+  const read = changesOf(note?.body ?? '')
+  if (!found || found.appliable !== true || note!.suggestions!.length !== read.length || !sameChange(read[w.nth]!, w.change) || !agrees(found, w.change)) throw stale()
   await call(`/suggestions/${found.id}/apply`, { method: 'PUT', body: {} }).catch((err: unknown) => {
     throw err instanceof NotAllowed && err.status === 400 ? stale() : err
   })

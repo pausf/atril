@@ -6,7 +6,8 @@ export interface Change {
 }
 export type Piece = { text: string } | { change: Change }
 
-const OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/
+// Ticks after a fence of ticks make it words, not a fence.
+const OPEN = /^ {0,3}(`{3,}(?!.*`)|~{3,})(.*)$/
 const WORD = /^suggestion(?::-(\d+)\+(\d+))?\s*$/
 
 /** M78: a comment cut into its text and its proposed changes, in order; what is not one, whole, stays as text. */
@@ -47,3 +48,12 @@ export const changesOf = (body: string): Change[] => piecesOf(body).flatMap((p) 
 export function rangeOf({ above, below }: Change, th: { line: number; from?: number }): [number, number] {
   return above === undefined ? [th.from ?? th.line, th.line] : [th.line - above, th.line + below!]
 }
+
+/** M78: the code already says it: those lines are there, on the ones they hang from or with the added ones beside them. */
+export function alreadyIn(at: (n: number) => string | undefined, [from, to]: [number, number], lines: string[]): boolean {
+  for (let start = to - lines.length + 1; start <= from; start++) if (lines.every((l, i) => at(start + i)?.replace(/\r$/, '') === l)) return true
+  return false
+}
+
+/** Two readings of a comment say the same change. */
+export const sameChange = (a: Change, b: Change): boolean => a.above === b.above && a.below === b.below && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i])

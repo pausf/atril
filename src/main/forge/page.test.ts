@@ -252,7 +252,7 @@ describe('mr page', () => {
     expect(await gh([said('APPROVED'), said('CHANGES_REQUESTED', later, 'ana')])).toMatchObject({ approved: true })
     expect(await gh([said('APPROVED'), said('COMMENTED', later)])).toMatchObject({ approved: true })
     expect(await gh([said('CHANGES_REQUESTED'), said('APPROVED', later)])).toMatchObject({ approved: true })
-    for (const [reviews, again] of [[[]], [[said('COMMENTED')]], [[said('APPROVED'), said('CHANGES_REQUESTED', later)]], [[said('APPROVED', later, 'ana')]], [[said('APPROVED')], ['pau']], [500]] as Array<[unknown, string[]?]>) expect(await gh(reviews, again)).not.toHaveProperty('approved')
+    for (const [reviews, again] of [[[]], [[said('COMMENTED')]], [[said('APPROVED'), said('CHANGES_REQUESTED', later)]], [[said('APPROVED', later, 'ana')]], [[said('APPROVED')], ['pau']], [[said('APPROVED'), said('DISMISSED', later)]], [Array.from({ length: 100 }, () => said('APPROVED'))], [500]] as Array<[unknown, string[]?]>) expect(await gh(reviews, again)).not.toHaveProperty('approved')
     const lab = async (approvals: unknown) => await (await page(fakeForge({ [`/api/v4${GL_REF}/diffs`]: [], [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'pau' }] }, [`/api/v4${GL_REF}/approvals`]: approvals }))).read(GL_URL)
     expect(await lab({ approved_by: [{ user: { username: 'pau' } }] })).toMatchObject({ approved: true })
     for (const a of [{ approved_by: [{ user: { username: 'ana' } }] }, {}, 403]) expect(await lab(a)).not.toHaveProperty('approved')
