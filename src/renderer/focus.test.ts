@@ -267,11 +267,13 @@ describe('focus mode', () => {
     const api = mockApi(data())
     render(createElement(App))
     await screen.findByRole('button', { name: 'WEB-2 te necesita' })
+    // The app's own, and the search's of the work on screen (W1647).
+    expect(api.menuApi.onAction).toHaveBeenCalledTimes(2)
     act(() => api.menu({ kind: 'select', index: 0 }))
     await screen.findByRole('heading', { name: 'WEB-1' })
     act(() => api.menu({ kind: 'focusMode' }))
     await screen.findByRole('button', { name: 'Salir del foco' })
-    expect(api.menuApi.onAction).toHaveBeenCalledTimes(1)
+    expect(api.menuApi.onAction).toHaveBeenCalledTimes(2)
   })
 
   it('a digit shortcut skips merged works', async () => {

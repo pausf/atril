@@ -858,6 +858,11 @@ While a QA runs, whoever is in that work's conversation sees the screen it is te
 - The person sees a test failing in the conversation, has it fixed, presses «Repetir esta prueba», and only that one is tried.
 - When it comes back, the row shows the screen before and after, one over the other, and they drag, or press the arrows, to see what changed.
 
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- The agent says «he abierto la MR» with its address: below there is a card with its title, its project, its number and how it stands, and a press opens it inside Atril.
+- A pasted task or Figma file is told apart at a glance.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1818,6 +1823,10 @@ In: chrome with android and ios; android with ios where the same folder and comm
 
 In: the run's card, in the conversation and in «Todas las pruebas» (it is the same one). Out: comparing with the base branch or in the MR; more than one run back; videos; marking on the picture what changed.
 
+### What each link of a message is (chat-links, 26 dic 2026)
+
+In: messages of the conversation. Out: asking any forge, Jira or Figma for a link; links in the bots' chat, in an MR's comments and in the subagents' text; other sites; a preview picture; links in code blocks.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2574,6 +2583,11 @@ its ceiling of lines.
 - Captures are a model's files: only a plain file of the QA's folder, up to 2 MB, that a valid step names (W114).
 - What is kept is at most one picture per criterion and screen.
 - Colours by token, both themes, keyboard, no motion.
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- A link in a message is data: main only reads its text and looks it up in what it already has.
+- A card is a button, by keyboard too; its state is said in words, not only by its colour. Both themes, colours by token.
 
 ## Prior decisions
 
@@ -6392,6 +6406,22 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: asked again in the middle of a test? → A: what the report says at that moment is kept; at worst a pair is missing, never a false one (assumed)
 - Q: where does «Antes» live? → A: `$ATRIL_HOME/qa/<id>.before/`, one run only, gone with the work (assumed)
 
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- A link in a message never makes Atril call anywhere; its card says only what the lists already read, or its own address, say (assumed, 2026-12-26).
+- An MR whose list knows it opens inside Atril; any other card opens in the browser through W1472's door (assumed, 2026-12-26).
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: (spec-reviewer) one with `/files` after the number? → A: the same MR and one card: its `url` is cut at the number, as the lists have it (assumed)
+- Q: (spec-reviewer) which GitLab hosts? → A: `gitlab.com` and the connected one, which does not wait for the lists (assumed)
+- Q: (spec-reviewer) a card drawn before the lists are read? → A: asked again when they are (assumed)
+- Q: where do the title and the state come from? → A: from the last lists of tasks and MRs that Atril has already read; no request is made because a message holds a link: its text comes from a model and from outside, and must not make Atril call anywhere (assumed). If wrong: one request per card, only to the hosts the person connected.
+- Q: and one that is in no list? → A: its card says what its address says: the task's key, or the project and number of the MR, with no title and no state (assumed)
+- Q: Figma? → A: Atril has no Figma account: the card says the file's name, which its address carries, and «Figma» (assumed)
+- Q: which message? → A: the agent's and the person's, under their text; the text keeps its link as it is (assumed)
+- Q: where does it lead? → A: an MR of the lists opens in Atril's MR screen; everything else, in the browser, as links do (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -6632,9 +6662,7 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
   Proof: src/main/forge/create.test.ts clones over ssh and registers the repo
   Proof: src/main/forge/create.test.ts a failed clone registers nothing
   Proof: src/main/forge/create.test.ts an existing folder is not overwritten
-- **W52** Main shall open in the browser only a link it returned from a create or that is
-  in its latest MR listing — a link from an earlier listing no longer counts — and clone only into
-  the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472), an address whose parsed protocol is `http:` or `https:`.
+- **W52** Main shall open in the browser only a link it returned from a create or that is in its latest MR listing — a link from an earlier listing no longer counts — and clone only into the folder its own picker returned last; anything else from the window shall be ignored. It shall also open, only on the press of a link of the conversation (W1472) or of its card (W1642), an address whose parsed protocol is `http:` or `https:`.
   Proof: src/main/forge/guards.test.ts only links and folders main handed out are accepted
   Proof: src/main/chat.test.ts a link of the conversation opens only over http
 ### MR scores (add-mr-scores, 9 nov 2026)
@@ -8657,3 +8685,10 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/qa/compare.test.tsx one test is tried again by itself
 - **W1640** When a row is unfolded and W1638 answers a pair, the row shall show both pictures one over the other, «Antes» at the left of a line and «Después» at its right, the line in the middle at first and moved by a native range named «Comparar antes y después», with the pointer or the arrows; it shall be asked again when the report changes. With no pair, or if a picture cannot be drawn, there shall be nothing in its place.
   Proof: src/renderer/qa/compare.test.tsx the screen before and after are compared with a slider
+
+### What each link of a message is (chat-links, 26 dic 2026)
+
+- **W1641** When `atril:chat:links` is asked with a list of addresses, main shall answer, without making any request, `{ url, kind, ref, title?, state?, tone?, here? }` for the first six different ones that are `https:` and of one of these kinds, in their order. `mr`: a GitHub pull request, `github.com/<owner>/<repo>/pull/<n>`, or a GitLab merge request, `<host>/<group…>/<project>/-/merge_requests/<n>`, the host being `gitlab.com` or the connected GitLab's; its `url` is the address up to the number, whatever comes after, or the list's own, capitals apart, when it is in one; and its `ref` is `<project>#<n>` or `<project>!<n>`. `task`: `<site>/browse/<KEY>`, the site being the connected Jira's; its `url` is the address up to the key, and its `ref`, the key. `figma`: `figma.com` or `www.figma.com` at `/design/`, `/file/`, `/board/`, `/proto/` or `/slides/`; its `url` is the address as it is, its `ref` is «Figma» and its title the name in it with its hyphens as spaces, none when it has none. An MR in the last lists read (the person's own, to review or followed) shall have its title, `here`, and its state in the person's language: in conflict, else its checks fail, else ready to merge, else none; a task in the last list read, its title and its Jira status. Anything else shall have no card, and what is not a list of texts shall answer none. An address counts by its whole origin.
+  Proof: src/main/links.test.ts each address says what it is without asking anybody
+- **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show the cards W1641 answers for the links that its text draws (W1472), those in code left out: an icon, the title, or the `ref` when it has none, and below, the `ref` beside a title, and its state in words. There shall be no card and no room for it while it is not known, when there is none, or if it cannot be asked. It shall be asked again when the lists of MRs or of tasks are read again. The card of one that is `here` shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
+  Proof: src/renderer/chat/links.test.tsx a message shows what its links are
