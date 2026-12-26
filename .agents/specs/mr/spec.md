@@ -100,6 +100,10 @@ The MR screen shows four groups: «Te toca a ti», «Esperando a otros», «List
 
 Reading the code, a person points at a line, writes, and it lands on that line for everybody, or goes to the agent working on that branch. A file already read is marked, folds, and comes back by itself if it changes.
 
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+A proposed change reads as lines that go and lines that come. In an own MR one press and a yes put it in the branch, exactly on the code that was on screen. An MR to review is approved from its page, on the commit that was read.
+
 ## Scope boundaries
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -216,6 +220,10 @@ In: groups, order, criticality in words and colour, threads waiting per MR of yo
 
 In: comment and request on lines, the list of files, «Visto», the page's columns in a small window. Out: removed lines, GitLab's and GitHub's own multi-line comments, suggested changes, approving, syncing «Visto» with GitHub, the AI writing the comment.
 
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+In: showing, applying one change at a time, approving. Out: applying several in one commit, writing suggestions, asking for changes, taking an approval back, changes on the old side, resolving the thread by itself, bringing the commit to the worktree.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -293,6 +301,11 @@ In: comment and request on lines, the list of files, «Visto», the page's colum
 - Nothing reaches the forge or the agent without its own press.
 - What people and files say goes to the agent as data, between quotes, its own quote marks out (as M61).
 - `src/main/index.ts` and the count of `{ error: string }` in `api.ts` are at their limits: the wiring goes in `talk.ts`.
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- Nothing reaches the forge without a press and a yes; main checks both again.
+- `src/main/index.ts` is at its limit of lines: the wiring goes in `talk.ts`.
 
 ## Prior decisions
 
@@ -720,6 +733,29 @@ In: comment and request on lines, the list of files, «Visto», the page's colum
 - Q: a line the change takes out? → A: not yet: only lines the file still has (assumed)
 - Q: «Visto», in the forge or in Atril? → A: in Atril, by file and content: GitLab has no call for it (assumed)
 
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- What is applied is worked out in main from the forge's own comment and file, read at that moment; the window sends only which comment, which of its changes and the head on screen.
+- An own approval is the last own review that says something of it: a later comment does not hide it, a new request for review does.
+- GitLab applies its suggestions itself and checks the lines itself; Atril takes its word on which can be applied and which already were.
+- `spec.md` of mr gains `apply.ts`, `approve.ts`, `act.ts` and `src/preload/suggestion.ts` in its `Governs:`.
+- A commit made by Atril on GitHub changes one file, has the head on screen as its only parent and moves the branch without force.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Apply it in the person's worktree | the MR may have none, and it would mix with work not committed |
+| GitHub's `createCommitOnBranch` | its documentation does not say what happens to an executable file's mode |
+| GitHub's contents API | the same doubt, and it does not check the branch's head, only the file's |
+| Let the agent apply it | «Que lo arregle la IA» is already there; this is exact and spends no quota |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: who applies the change? → A: GitLab has a call for it. GitHub documents none: Atril makes a commit of that one file on the branch, by its git calls, that keep the file's mode and refuse a branch that moved (assumed)
+- Q: do applying and approving ask first? → A: yes, as «Fusionar» does: other people see both (assumed)
+- Q: applying, in whose MRs? → A: only in Mías: in others' it is their code (assumed)
+- Q: and the agent's own copy? → A: it is not touched: the page says the commit is on the forge and has to be brought (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -906,7 +942,7 @@ In: comment and request on lines, the list of files, «Visto», the page's colum
   Proof: src/renderer/mr/merge.test.ts fusionar asks first and merges once
 - **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box, the box of M65 or the one on a line (M75) holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else, in Código, the box on a line when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
-- **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
+- **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Aprobar» (M81), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts the header holds only short buttons
 - **M45** «Revisar ▾» shall open a menu (Enter, Space or ↓ open it; ↑/↓ move; Escape closes it and returns focus to the button, M43's layers) whose items are «Puntuar» (subtitle «nota y riesgo con sus razones») and «Comentar» («borradores por lente, en su línea») for an MR in Mías or Me toca revisar, and «A fondo» («en tu repo, con sus tests») when M33 answers `review` or an `existing` review session; Puntuar shall run M11 (state in the Puntuación card), Comentar M25, A fondo M34 (or «Ir a la revisión» for an existing one, ending on Trabajo). Beside the button a status shall read «En cola», «Puntuando…» or «Revisando…» while one runs; with a score and a review both pending, it shall show the review's. A disabled item (M26's «Ya comentada en este commit») shall count as available: the button shows and the item shows disabled with its reason. With no item available, the button shall not show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts revisar offers the levels each list allows
@@ -998,3 +1034,21 @@ In: comment and request on lines, the list of files, «Visto», the page's colum
 - **M80** Código shall start with the list of files, each with its lines added and removed and, when there are, how many of the threads that file shows are unresolved (`resolved: false`); pressing one shall take the focus to that file, unfolded. Each file with lines shall have a box «Visto» that folds it when ticked, counted in «{n} de {m} vistos» over the files that have it; its name shall fold and unfold it without touching «Visto». A folded file shall show what M47 says. «Visto» shall last when Atril is opened again, for the last 200 MRs marked, and be gone for a file whose lines are others. One test holds a case per clause.
   Proof: src/renderer/mr/seen.test.ts a file is marked as seen
   Proof: src/main/ui.test.ts the seen files are kept for the last 200 mrs
+
+### Applying a change and approving (mr-apply, 26 dic 2026)
+
+- **M78** When a comment holds a closed fence of three or more backticks, at the start of a line and inside no other fence, quote or list, whose word is `suggestion` or `suggestion:-{a}+{b}`, and its thread has a file and a current line of the new side, the comment shall show in its place a change titled «Cambio que propone {author}»: with `−` the lines it takes out, when the diff on screen has them all and the change is not in it already (the same lines there, or the added ones beside those it hangs from; Windows line ends aside), and on GitLab only while it says the change can still be applied, and with `+` those it puts in, as code; the rest of the comment before and after it keeps its format (M63). The lines taken out are `{line}-a` to `{line}+b`; with no numbers, those of the thread: from its first line to its last on GitHub, its line on GitLab. A change with nothing inside shall show «Quita estas líneas» in place of the `+`. In any other thread (outdated, on no line, on the old side or starting on it) or with any other word, the fence shall show as code, as today. One test holds a case per clause.
+  Proof: src/renderer/mr/suggested.test.ts a proposed change shows as a change
+  Proof: src/preload/suggestion.test.ts a comment is cut into its text and its changes
+  Proof: src/main/forge/threads.test.ts a thread over several lines says where it starts
+- **M79** In an MR of Mías whose page came with a head, a change whose lines out are on screen shall offer «Aplicar el cambio», that shall ask in M42's dialog «¿Aplicar este cambio en {branch}?», «Se sube un commit a tu nombre.», «Aplicar», focus on «Cancelar»; with the yes the window shall ask main once. On GitLab, a change it says is applied shall show «Aplicado» instead, and one it says cannot be applied, or a comment whose changes GitLab counts otherwise, no button. Main shall apply it only with `confirmed` true, in an MR of Mías of its latest listing, at the head on screen, reading the comment and its change again from the forge, the same change that was on screen: on GitLab by the id its note gives for that change, when the text and the lines GitLab says it will write are those; on GitHub, where the comment must be of that thread and that MR, by a commit titled «Apply suggestion from {author}» on the MR's own branch, wherever it lives, with the file's mode, its line endings and every other byte as they were. Then the thread shall say «Aplicado en {branch}. Si tienes el trabajo abierto, tráete el commit.», and the page shall read code, threads and listing again without leaving it. One test holds a case per clause and forge.
+  Proof: src/main/forge/apply.test.ts a proposed change is applied once
+  Proof: src/main/forge/threads.test.ts gitlab says which changes were applied
+  Proof: src/renderer/mr/suggested.test.ts a proposed change is applied with a yes
+- **M82** If the head is another, or the branch is no longer at it, read right before moving it and again when GitHub refuses, then main shall answer M50's sentence for 409 and leave the branch as it was; if the comment, its change or its lines are no longer there or are others, the thread is outdated or on the old side, the change leaves the file as it is, or GitLab answers 400, «Ese cambio ya no encaja con el código: actualiza y vuelve a mirarlo.»; if on GitHub the file is not text or is a link, «Este archivo no se puede cambiar desde aquí.» with fix `forge`; if the forge refuses (400, 401, 403, 404, 405, 422), «{forge} no ha dejado aplicar el cambio.» with fix `forge`; otherwise W150's. The dialog shall close and the thread show the sentence with its button: fix `forge` opens the MR there, `settings` opens Ajustes, `retry` reads the page, its threads and the listing again. A second yes for the same MR while one runs shall answer «Ya se está haciendo algo en esta MR». One test holds a case per clause and forge.
+  Proof: src/main/forge/apply.test.ts a change that no longer fits is not applied
+  Proof: src/renderer/mr/suggested.test.ts a proposed change is applied with a yes
+- **M81** On the page of an MR in Me toca revisar that came with a head, the header shall offer «Aprobar» unless `mr.page` says the person approved it; it shall ask in M42's dialog «¿Aprobar «{title}»?», «Lo verá todo el mundo.», «Aprobar», focus on «Cancelar»; with the yes, main shall approve it once, only with `confirmed` true and only for an MR of that list, at the head on screen, compared first with the forge's: GitHub a review with `event: APPROVE` and `commit_id`, GitLab `approve` with `sha`. Then the header shall say «Aprobada» in place of the button and the page be read again without leaving it, the listing not. `mr.page` shall answer `approved: true`, beside M46's, when the person's last review that is not a comment approves, among fewer than 100 reviews, and their review is not requested again (GitHub), or `approved_by` names them (GitLab), and then «Aprobada» shows from the start; when that cannot be read, «Aprobar» is offered. A refusal shall show under the header with M50's sentences and M82's buttons, «{forge} no ha dejado aprobar esta MR.» for 400, 401, 403, 404, 405 and 422. One test holds a case per clause and forge.
+  Proof: src/main/forge/approve.test.ts an mr is approved once at the head seen
+  Proof: src/main/forge/page.test.ts the page says whether you approved it
+  Proof: src/renderer/mr/approve.test.ts approving asks first
