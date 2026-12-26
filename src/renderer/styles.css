@@ -3558,7 +3558,7 @@ button.auto-last:hover {
   color: var(--you-text);
 }
 .mr-thread {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3575,7 +3575,7 @@ button.auto-last:hover {
   overflow-wrap: anywhere;
 }
 .mr-lens {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3598,7 +3598,7 @@ button.auto-last:hover {
   gap: 8px;
 }
 .mr-draft {
-  background: var(--ed-3);
+  background: var(--chip);
   border-radius: 8px;
   padding: 8px 10px;
 }
@@ -3610,7 +3610,7 @@ button.auto-last:hover {
 .mr-draft-place {
   margin-left: 8px;
   font-size: 12px;
-  color: var(--ed-12);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .mr-draft-actions {
@@ -3629,8 +3629,8 @@ button.auto-last:hover {
 .mr-code {
   margin: 0;
   padding: 4px 8px;
-  background: var(--ed-3);
-  color: var(--ed-12);
+  background: var(--chip);
+  color: var(--text);
   border-radius: 6px;
   font-size: 12px;
   white-space: pre-wrap;
@@ -3699,7 +3699,7 @@ button.auto-last:hover {
   font-weight: 600;
 }
 .mr-said .age {
-  color: var(--ed-5);
+  color: var(--sub);
   font-size: 12px;
 }
 .mr-said .linklike {
@@ -3714,7 +3714,7 @@ button.auto-last:hover {
 .mr-about {
   padding: 0 0 16px;
   margin: 0 0 16px;
-  border-bottom: 1px solid var(--ed-7);
+  border-bottom: 1px solid var(--line);
 }
 .mr-about .md {
   margin-top: 8px;
@@ -3729,14 +3729,14 @@ button.auto-last:hover {
   border-radius: 8px;
   padding: 4px 10px;
   background: none;
-  color: var(--ed-5);
+  color: var(--sub);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
 }
 .mr-only button[aria-pressed='true'] {
-  background: var(--ed-3);
-  color: var(--ed-2);
+  background: var(--chip);
+  color: var(--text);
   font-weight: 600;
 }
 .mr-fold {
@@ -3750,7 +3750,7 @@ button.auto-last:hover {
   overflow-wrap: anywhere;
 }
 .mr-fold small {
-  color: var(--ed-5);
+  color: var(--sub);
   font-weight: 400;
 }
 .mr-thread.folded {
@@ -3764,9 +3764,9 @@ button.auto-last:hover {
 .mr-box textarea {
   font: inherit;
   padding: 8px 10px;
-  background: var(--ed-6);
-  color: var(--ed-2);
-  border: 1px solid var(--ed-7);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--faint);
   border-radius: 8px;
   resize: vertical;
 }
@@ -3798,7 +3798,7 @@ button.auto-last:hover {
   color: var(--ok-text);
 }
 .mr-missing .wait .icon {
-  color: var(--ed-5);
+  color: var(--sub);
 }
 .mr-missing .bad .icon {
   color: var(--bad-text);
@@ -6867,19 +6867,11 @@ button.fx-bt {
 .mr-page .mr-thread .tag.your-turn {
   color: var(--you-text);
 }
-.mr-page .mr-code,
-.mr-page .mr-draft {
-  background: var(--chip);
-  color: var(--text);
-}
-.mr-page .mr-comment .age,
 .mr-page .mr-draft-place {
   color: var(--sub);
 }
-.mr-page .mr-thread textarea {
-  background: var(--card);
-  color: var(--text);
-  border-color: var(--faint);
+.mr-page .f-note {
+  margin: 0;
 }
 .mr-file-h {
   display: flex;
