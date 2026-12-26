@@ -5,11 +5,11 @@ import { useT } from '../ui'
 /** M78: a change proposed there can be placed: it hangs from a line that is still in the new code. */
 export const takesChanges = (th: MrThread): boolean => !!th.file && th.line !== undefined && !th.outdated && !th.side && !th.mixed
 
-/** The lines a change takes out, or null when the diff on screen does not have them all. */
+/** The lines a change takes out, or null when the diff on screen does not have them all or already has the change. */
 export function linesOut(change: Change, th: MrThread, file: MrPageFile | undefined): string[] | null {
   const [from, to] = rangeOf(change, { ...th, line: th.line! })
   const out = (file?.lines ?? []).filter((l) => l.new !== undefined && l.new >= from && l.new <= to).map((l) => l.text)
-  return out.length === to - from + 1 ? out : null
+  return out.length === to - from + 1 && JSON.stringify(out) !== JSON.stringify(change.lines) ? out : null
 }
 
 /** M78, M79: a change proposed in a comment, in place of its fence. */

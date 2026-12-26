@@ -129,10 +129,11 @@ export function Thread({ th, author, file, forge, note, onLine, state, on }: { t
               change={
                 takesChanges(th)
                   ? (change, nth, of) => {
-                      const out = linesOut(change, th, file)
+                      const applied = c.changes?.[nth] === 'applied'
+                      const out = applied ? null : linesOut(change, th, file)
                       // GitLab counts them itself: when it counts otherwise, which one it would apply is not known.
                       const open = th.forge === 'github' || (c.changes?.length === of && c.changes[nth] === 'open')
-                      return <Suggested author={c.author} change={change} out={out} applied={c.changes?.[nth] === 'applied'} onApply={on.onApply && out && open ? () => on.onApply!(c.id, nth) : undefined} />
+                      return <Suggested author={c.author} change={change} out={out} applied={applied} onApply={on.onApply && out && open ? () => on.onApply!(c.id, nth) : undefined} />
                     }
                   : undefined
               }

@@ -77,6 +77,12 @@ it('a proposed change shows as a change', async () => {
     s = await open([th(body, o)])
     expect([s.rows(s.changes()[0]!), s.apply()]).toEqual([['+A'], null])
   }
+  // Already in the code on screen: nothing goes, nothing to press.
+  s = await open([th(fence('ocho\n'))])
+  expect([s.rows(s.changes()[0]!), s.apply()]).toEqual([['+ocho'], null])
+  // Taking out an empty line is a change.
+  s = await open([th(fence(''))], { page: { ...PAGE, files: [{ ...FILE, lines: [{ kind: 'context', old: 8, new: 8, text: '' }] }] } })
+  expect([s.rows(s.changes()[0]!), !!s.apply()]).toEqual([['−'], true])
   // Not a change: another word, outdated, on no line, on no file, on the old side or from it.
   for (const [body, o] of [[fence('A\n', 'ts'), {}], [fence('A\n'), { outdated: true }], [fence('A\n'), { line: undefined }], [fence('A\n'), { file: undefined }], [fence('A\n'), { side: 'old' }], [fence('A\n'), { mixed: true }]] as Array<[string, Partial<MrThread>]>) {
     s = await open([th(body, o)])
@@ -154,6 +160,9 @@ it('a proposed change is offered only where it can be applied', async () => {
     return s.changes().map((c) => (within(c).queryByRole('button') ? 'button' : (c.querySelector('.tag')?.textContent ?? 'none')))
   }
   expect(await lab(['open', 'applied'])).toEqual(['button', 'Aplicado'])
+  // What an applied one took out is no longer in the code: the line there now is not it.
+  const s = await open([th(fence('A\n'), { forge: 'gitlab', comments: [{ ...said(fence('A\n')), changes: ['applied'] }] })])
+  expect(s.rows(s.changes()[0]!)).toEqual(['+A'])
   expect(await lab(['closed', 'open'])).toEqual(['none', 'button'])
   expect(await lab(['open'])).toEqual(['none', 'none'])
   expect(await lab()).toEqual(['none', 'none'])
