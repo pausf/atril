@@ -14,10 +14,10 @@ const WORKS = 4
 
 const parent = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1)
 /** The folder of another work as the agent can say it from its own: they are usually side by side. */
-const beside = (from: string | undefined, path: string): string => (from !== undefined && parent(from) === parent(path) ? `../${path.slice(parent(path).length)}` : path)
+const beside = (from: string, path: string): string => (parent(from) === parent(path) ? `../${path.slice(parent(path).length)}` : path)
 
 /** W1611–W1613: the list an «@» opens over the message box, and what the box needs for it. */
-export function useMentions(work: string, folder: string | undefined, takes: boolean, text: string, box: RefObject<HTMLTextAreaElement | null>, write: (text: string) => void) {
+export function useMentions(work: string, folder: string, takes: boolean, text: string, box: RefObject<HTMLTextAreaElement | null>, write: (text: string) => void) {
   const t = useT()
   const id = useId()
   /** Where the «@» typed is, while its list is open. */
@@ -34,14 +34,15 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
     setMarked(0)
     setFiles([])
     setWorks([])
-    void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => setFiles([]))
-    void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => setWorks([]))
+    void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => undefined)
+    void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => undefined)
   }
   /** The caret is somewhere else, or the words are others. */
   const follow = (value: string, caret: number, from: number | null): void => {
     const now = from === null ? null : wordAt(value, from, caret)
-    setAt(now === null ? null : from)
-    if (now !== null && now !== word) {
+    if (now === null) return setAt(null)
+    setAt(from)
+    if (now !== word) {
       setWord(now)
       setMarked(0)
     }
@@ -77,22 +78,19 @@ export function useMentions(work: string, folder: string | undefined, takes: boo
   )
   return {
     list,
-    /** Whether the key was for the list. */
-    onKey(e: KeyboardEvent): boolean {
-      if (shown.length === 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return false
+    onKey(e: KeyboardEvent): void {
+      if (shown.length === 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
       if (step) setMarked((marked + step + shown.length) % shown.length)
       else if (e.key === 'Enter' || e.key === 'Tab') choose(shown[marked]!)
       else if (e.key === 'Escape') setAt(null)
-      else return false
+      else return
       e.preventDefault()
       e.stopPropagation()
-      return true
     },
     onTyped(e: ChangeEvent<HTMLTextAreaElement>): void {
       const { value, selectionStart: caret } = e.target
-      const { data, inputType } = e.nativeEvent as InputEvent
-      const typed = takes && inputType === 'insertText' && data === '@' && /(^|\s)@$/.test(value.slice(0, caret))
+      const typed = takes && (e.nativeEvent as InputEvent).inputType === 'insertText' && /(^|\s)@$/.test(value.slice(0, caret))
       if (typed) ask()
       follow(value, caret, typed ? caret - 1 : at)
     },
