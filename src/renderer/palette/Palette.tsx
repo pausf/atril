@@ -89,7 +89,7 @@ export function Palette({ items, onClose, onSaid, initialQuery = '' }: Props) {
           aria-expanded="true"
           aria-autocomplete="list"
           aria-activedescendant={active}
-          placeholder={t('Screens, workspaces, MRs, tasks or actions')}
+          placeholder={t('Screens, works, messages, MRs, tasks or actions')}
           value={query}
           spellCheck={false}
           onChange={(e) => {

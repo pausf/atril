@@ -1127,7 +1127,7 @@ export const ES: Record<string, string> = {
   'Task': 'Tarea',
   'Search': 'Buscar',
   'Search Atril': 'Buscar en Atril',
-  'Screens, workspaces, MRs, tasks or actions': 'Pantallas, trabajos, MR, tareas o acciones',
+  'Screens, works, messages, MRs, tasks or actions': 'Pantallas, trabajos, mensajes, MR, tareas o acciones',
   'Results': 'Resultados',
   'Message': 'Mensaje',
   'Searching the conversations…': 'Buscando en las conversaciones…',
