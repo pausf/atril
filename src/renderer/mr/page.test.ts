@@ -320,6 +320,7 @@ describe('the mr page', () => {
       mrs: lists({ mine: [{ ...MINE, ci: 'fail' }], review: [REVIEW], following: [mr(FOLLOW, { title: 'Ajena' })] }),
       work: { [GH]: { kind: 'continue' }, [GL]: { kind: 'review' }, [FOLLOW]: { kind: 'none', reason: 'Añade el repo de acme/web en Ajustes' } },
       ciAgents: { [GH]: 'feat/envio' },
+      pages: { [GL]: { files: [], head: 'h1', reviewers: [] } },
       threads: { [GH]: { threads: [GENERAL], more: false } }
     })
     const user = userEvent.setup()
@@ -340,7 +341,7 @@ describe('the mr page', () => {
     // Me toca revisar: the review goes in the menu as «A fondo», not as a header button.
     await reopen(user, 'Nuevo filtro')
     view = await page('Nuevo filtro')
-    await waitFor(() => expect(head(view)).toEqual(['Revisar ▾', 'Abrir en GitLab ↗']))
+    await waitFor(() => expect(head(view)).toEqual(['Revisar ▾', 'Aprobar', 'Abrir en GitLab ↗']))
 
     // M33's none: the reason under the header with its link to Ajustes → Repos; Sigo without A fondo has no «Revisar ▾».
     await reopen(user, 'Ajena')

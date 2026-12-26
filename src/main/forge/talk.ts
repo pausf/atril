@@ -1,6 +1,9 @@
 import type { IpcMain } from 'electron'
-import type { MrFixThreadResult, MrLineNote, MrLineResult, MrLinesFix, MrReply, MrResolveResult, MrSuggestResult, MrThreads } from '../../preload/api'
+import type { MrActResult, MrChangeRef, MrFixThreadResult, MrLineNote, MrLineResult, MrLinesFix, MrReply, MrResolveResult, MrSuggestResult, MrThreads } from '../../preload/api'
 import { t } from '../lang'
+import type { ActDeps } from './act'
+import { createApply } from './apply'
+import { createApprove } from './approve'
 import { createWaiting } from './waiting'
 
 interface Deps {
@@ -11,6 +14,13 @@ interface Deps {
   fixThread: (url: string, threadId: string) => Promise<MrFixThreadResult>
   commentLine: (url: string, note: MrLineNote) => Promise<MrLineResult>
   fixLines: (url: string, fix: MrLinesFix) => Promise<MrFixThreadResult>
+  applyChange: (url: string, change: MrChangeRef, confirmed: boolean) => Promise<MrActResult>
+  approve: (url: string, head: string, confirmed: boolean) => Promise<MrActResult>
+}
+
+/** M79, M81: the two things done in the forge's own name, only in the MRs of the latest listing. */
+export function createActs(deps: ActDeps): Pick<Deps, 'applyChange' | 'approve'> {
+  return { applyChange: createApply(deps), approve: createApprove(deps) }
 }
 
 const some = (v: unknown): v is string => typeof v === 'string' && v !== ''
@@ -24,6 +34,18 @@ function noteOf(v: unknown): MrLineNote | null {
 function fixOf(v: unknown): MrLinesFix | null {
   const { file, from, to, code, words } = (v ?? {}) as Record<string, unknown>
   return some(file) && nth(from) && nth(to) && from <= to && typeof code === 'string' && typeof words === 'string' ? { file, from, to, code, words } : null
+}
+
+/** Part of a request's path: a forge's own ids, never a slash or a dot. */
+const id = (v: unknown): v is string => typeof v === 'string' && /^\w+$/.test(v)
+const count = (v: unknown): v is number => v === 0 || nth(v)
+function changeOf(v: unknown): MrChangeRef | null {
+  const { thread, comment, nth: which, head, change } = (v ?? {}) as Record<string, unknown>
+  const { lines, above, below } = (change ?? {}) as Record<string, unknown>
+  if (!id(thread) || !id(comment) || !id(head) || !count(which) || !Array.isArray(lines) || !lines.every((l) => typeof l === 'string')) return null
+  const ref = { thread, comment, nth: which, head }
+  if (above === undefined && below === undefined) return { ...ref, change: { lines } }
+  return count(above) && count(below) ? { ...ref, change: { lines, above, below } } : null
 }
 
 /** M21, M59–M61: what a person does with a thread; the window's arguments are checked here. Answers who counts the threads that wait (M71). */
@@ -48,5 +70,11 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps): Pick<ReturnTyp
     const fix = fixOf(v)
     return typeof url === 'string' && fix ? d.fixLines(url, fix) : elsewhere()
   })
+  const gone = (): MrActResult => ({ error: t('This MR is no longer in the list: refresh'), fix: 'retry' })
+  ipc.handle('atril:mr:applyChange', (_e, url: unknown, v: unknown, confirmed: unknown) => {
+    const change = changeOf(v)
+    return typeof url === 'string' && change ? moved(url, d.applyChange(url, change, confirmed === true)) : gone()
+  })
+  ipc.handle('atril:mr:approve', (_e, url: unknown, head: unknown, confirmed: unknown) => (typeof url === 'string' && id(head) ? d.approve(url, head, confirmed === true) : gone()))
   return waiting
 }
