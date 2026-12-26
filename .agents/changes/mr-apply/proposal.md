@@ -127,9 +127,12 @@ Found driving the app, before the review: once applied, the change showed the sa
 
 ## Checklist
 
-- [ ] a proposed change, shown · Closes: M78
-- [ ] and applied · waits on box 1 · Closes: M79, M82
-- [ ] approve · Closes: M81, M44
+- [x] a proposed change, shown · Closes: M78
+  Evidence: whole unit project 1053 passed on main, then 145 of the forge and MR tests with the last cases; driven in the real app against a GitLab of our own · Mutation: act-helpers.ts 100.0% (33/33), act.ts 100.0% (74/74), apply.ts 99.0% (301/304), page.ts 96.0% (72/75), talk.ts 100.0% (85/85), threads.ts 100.0% (27/27), suggestion.ts 99.1% (115/116), Comment.tsx 100.0% (7/7), MrPage.tsx 90.4% (113/125), Suggested.tsx 97.3% (71/73), Thread.tsx 97.1% (33/34), approve.ts 100.0% (28/28), Confirm.tsx 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] and applied · waits on box 1 · Closes: M79, M82
+  Evidence: whole unit project 1053 passed on main, then 145 of the forge and MR tests with the last cases; driven in the real app against a GitLab of our own · Mutation: act-helpers.ts 100.0% (33/33), act.ts 100.0% (74/74), apply.ts 99.0% (301/304), page.ts 96.0% (72/75), talk.ts 100.0% (85/85), threads.ts 100.0% (27/27), suggestion.ts 99.1% (115/116), Comment.tsx 100.0% (7/7), MrPage.tsx 90.4% (113/125), Suggested.tsx 97.3% (71/73), Thread.tsx 97.1% (33/34), approve.ts 100.0% (28/28), Confirm.tsx 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] approve · Closes: M81, M44
+  Evidence: whole unit project 1053 passed on main, then 145 of the forge and MR tests with the last cases; driven in the real app against a GitLab of our own · Mutation: act-helpers.ts 100.0% (33/33), act.ts 100.0% (74/74), apply.ts 99.0% (301/304), page.ts 96.0% (72/75), talk.ts 100.0% (85/85), threads.ts 100.0% (27/27), suggestion.ts 99.1% (115/116), Comment.tsx 100.0% (7/7), MrPage.tsx 90.4% (113/125), Suggested.tsx 97.3% (71/73), Thread.tsx 97.1% (33/34), approve.ts 100.0% (28/28), Confirm.tsx 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Spec review
 
