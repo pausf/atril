@@ -112,6 +112,14 @@ it('the conversation shows the device under test', async () => {
   await s.show('w2', false)
   await later(9000)
   expect(s.live).not.toHaveBeenCalled()
+  // Nor is the next question, already waiting for its time, ever asked.
+  s.live.mockResolvedValue(CHROME)
+  await s.show('w2')
+  await later(100)
+  s.live.mockClear()
+  await s.show('w2', false)
+  await later(9000)
+  expect(s.live).not.toHaveBeenCalled()
 })
 
 it('the person takes the device and gives it back', async () => {

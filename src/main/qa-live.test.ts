@@ -240,6 +240,10 @@ describe('a device under test, live', () => {
     f.panes = []
     expect(await ask('live', 'web')).toBeNull()
     expect(existsSync(profile)).toBe(false)
+    // Stopped by the person.
+    mkdirSync(profile)
+    expect(await ask('stop', 'web')).toEqual({ ok: true })
+    expect(existsSync(profile)).toBe(false)
     // The work was forgotten with its QA on.
     mkdirSync(profile)
     f.panes = ['%7']
