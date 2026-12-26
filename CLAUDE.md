@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-checks` (M95–M99): checks
+`chat-seen` (W1598–W1600, W1604): chat
 
 ## Next
 
