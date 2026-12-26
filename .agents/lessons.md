@@ -2200,3 +2200,8 @@ Check: src/main/forge/apply.test.ts «a change that no longer fits is not applie
 Class: should-fix · rare · sticks
 A list filtered by the states that are drawn lost the one that takes an approval back, and one page passed for all of them.
 Check: src/main/forge/page.test.ts «the page says whether you approved it»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
+Check: src/main/forge/apply.test.ts «a proposed change is applied once»

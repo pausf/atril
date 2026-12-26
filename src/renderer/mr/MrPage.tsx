@@ -138,8 +138,9 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     const r = await window.atril.mr.fixThread(m.url, id).catch(failure)
     patch(id, { sending: false, ...('sent' in r ? { sentTo: r.sent } : { error: r.error, alone: 'none' in r }) })
   }
-  const files = data && 'files' in data ? data.files : []
-  const head = data && 'files' in data ? data.head : undefined
+  const read = data && 'files' in data ? data : undefined
+  const files = read?.files ?? []
+  const head = read?.head
   const line = reply(LINE)
   // The code read again may be other code: what was pointed at is let go, and only that.
   const pick = pointed && files.includes(pointed.file) ? pointed : null
@@ -342,7 +343,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
               </button>
             )}
             <RevisarMenu levels={levels} status={status} open={menu} setOpen={setMenu} close={closeMenu} />
-            {list === 'review' && head && (approved || (data && 'files' in data && data.approved) ? (
+            {list === 'review' && head && (approved || read!.approved ? (
               <span className="tag ok">{t('Approved@@mr')}</span>
             ) : (
               <button type="button" className="btn" onClick={() => setAsking({ title: t('Approve «{title}»?', { title: m.title }), sub: t('Everybody will see it.'), yes: t('Approve'), run: approve })}>
