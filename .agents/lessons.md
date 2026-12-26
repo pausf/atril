@@ -2187,3 +2187,23 @@ Check: src/main/forge/apply.test.ts «a change that no longer fits is not applie
 Class: should-fix · rare · sticks
 A list filtered by the states that are drawn lost the one that takes an approval back, and one page passed for all of them.
 Check: src/main/forge/page.test.ts «the page says whether you approved it»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: blocks · rare · sticks
+What fails is undone only if it was ours: an unfinished merge can show no change at all, and undoing after our own failure threw it away. Look for it before starting, not after failing.
+Check: src/main/forge/branches.test.ts «main is brought in once and only when it can»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · rare · sticks
+A command that failed was read by its empty output, and empty meant clean. The code is read before the words.
+Check: src/main/forge/branches.test.ts «a branch that cannot be compared»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+What a card knew and watched for died with it when another page took its place. What must outlive a view lives above it.
+Check: src/renderer/mr/branches.test.ts «a branch is brought up to date»
+
+## 2026-12-26 · mr-branches · 6→7
+Class: should-fix · sometimes · sticks
+Two addresses of one place were compared as text: a port, an alias of ssh, a second door. A place is compared once it has been resolved.
+Check: src/main/forge/branches.test.ts «where each branch stands»

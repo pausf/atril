@@ -780,7 +780,7 @@ export type BranchCard = { id: string; title: string; branch: string } & (
       rest: boolean
     }
   /** Why it cannot be compared; `on` is the branch its folder is on now, empty for none. */
-  | { why: 'origin' | 'main' }
+  | { why: 'origin' | 'main' | 'unread' }
   | { why: 'elsewhere'; on: string }
 )
 export interface BranchProject {

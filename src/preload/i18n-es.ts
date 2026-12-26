@@ -1972,6 +1972,8 @@ export const ES: Record<string, string> = {
   'Back to the chat': 'Volver al chat',
   '{n} lines the same': '{n} líneas sin cambios',
   'That folder is now on another branch: {branch}.': 'Esa carpeta está ahora en otra rama: {branch}.',
+  'I could not look at that folder.': 'No he podido mirar esa carpeta.',
+  'There is an unfinished merge in that folder.': 'Hay una mezcla sin acabar en esa carpeta.',
   'That folder is now on no branch.': 'Esa carpeta no está ahora en ninguna rama.',
   'That work is no longer here: refresh.': 'Ese trabajo ya no está: actualiza.',
   'There are uncommitted changes in that folder.': 'Hay cambios sin confirmar en esa carpeta.',
