@@ -55,6 +55,7 @@ describe('the reactions of a comment', () => {
 
     expect([s.eight, s.twenty].map((x) => x.querySelector('.mr-reactions')!.className)).toEqual(['mr-reactions', 'mr-reactions none'])
 
+    expect([screen.queryAllByRole('alert').length, document.activeElement === add(s.eight) || document.activeElement === add(s.twenty), add(s.eight).title]).toEqual([0, false, 'Reaccionar'])
     // Nothing else is taken while one is being sent, and what main answers is what shows.
     let answer: (x: MrReactResult) => void = () => undefined
     s.react.mockImplementationOnce(() => new Promise((done) => (answer = done)))
@@ -74,12 +75,14 @@ describe('the reactions of a comment', () => {
     expect(s.react.mock.lastCall).toEqual([GH, '8', '👍', false])
 
     await waitFor(() => expect(document.activeElement).toBe(add(s.eight)))
-    s.react.mockResolvedValueOnce({ reactions: [r('❤️', 1, [], true)] }).mockResolvedValueOnce({ reactions: [] })
+    let late: (x: MrReactResult) => void = () => undefined
+    s.react.mockResolvedValueOnce({ reactions: [r('❤️', 1, [], true)] }).mockImplementationOnce(() => new Promise((done) => (late = done)))
     await s.user.click(add(s.eight))
     await s.user.click(six()[2]!)
     const box = screen.getByRole('textbox', { name: 'Escribe un comentario' })
     await s.user.click(await within(s.eight).findByRole('button', { name: '❤️ 1: tú' }))
     box.focus()
+    late({ reactions: [] })
     await waitFor(() => expect(names(s.eight)).toEqual(['Reaccionar']))
     expect(document.activeElement).toBe(box)
 
@@ -87,7 +90,8 @@ describe('the reactions of a comment', () => {
     await s.user.click(add(s.twenty))
     expect(add(s.twenty).getAttribute('aria-expanded')).toBe('true')
     expect(six().map((b) => [b.textContent, b.getAttribute('aria-checked')])).toEqual(['👍', '🎉', '❤️', '😄', '👀', '🚀'].map((e) => [e, 'false']))
-    await s.user.click(six()[4]!)
+    expect([...six(), screen.getByRole('menu')].map((b) => b.tabIndex)).toEqual([-1, -1, -1, -1, -1, -1, -1])
+    await s.user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{Enter}')
     await waitFor(() => expect(names(s.twenty)).toEqual(['👀 1: tú', 'Reaccionar']))
     expect(names(s.eight)).toEqual(['Reaccionar'])
     expect([six().length, document.activeElement === add(s.twenty)]).toEqual([0, true])

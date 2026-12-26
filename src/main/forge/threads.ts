@@ -297,12 +297,12 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
       try {
         const s = await session(url)
         const c = (await reacted(s)).get(commentId)
-        const name = REACTIONS.includes(emoji) || c?.reactions.some((r) => r.emoji === emoji) ? c?.names.get(emoji) : undefined
-        if (!c || !name) throw new Failure({ error: t('That comment is not in this MR') })
+        const unknown = new Failure({ error: t('That comment is not in this MR') })
+        if (!c || !(REACTIONS.includes(emoji) || c.reactions.some((r) => r.emoji === emoji))) throw unknown
         const refused = new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME[s.tgt.forge] }), fix: 'forge' })
         if (!c.canReact) throw refused
         const reactions = afterIt(c.reactions, emoji, on)
-        if (reactions !== c.reactions && !(await sendReaction(s.tgt.forge, c.node, name, on, asking(s)))) throw refused
+        if (reactions !== c.reactions && !(await sendReaction(s.tgt.forge, c.node, c.names.get(emoji)!, on, asking(s)))) throw refused
         return { reactions }
       } catch (err) {
         if (err instanceof Failure) return failed(err)

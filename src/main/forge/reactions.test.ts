@@ -51,18 +51,18 @@ const GH_REST = {
 const award = (name: string, emoji: string | null, username: string | null) => ({ name, emoji, user: username ? { username } : null })
 const glNote = (id: string, awards: unknown[] | undefined, awardEmoji = true) => ({ id: `gid://gitlab/${id}`, userPermissions: { awardEmoji }, awardEmoji: { nodes: awards } })
 const glSays = (nodes: unknown[]) => ({ data: { projects: { nodes: [{ mergeRequest: { notes: { nodes } } }] } } })
-const GL_REST = { '/api/v4/projects/10/merge_requests/5/discussions': [{ id: 'd1', individual_note: false, notes: [{ id: 8, author: { username: 'eva' }, created_at: at, body: 'ocho' }] }, { id: 'd2', individual_note: true, notes: [{ id: 9, author: { username: 'eva' }, created_at: at, body: 'nueve' }] }] }
+const GL_REST = { '/api/v4/projects/10/merge_requests/5/discussions': [{ id: 'd1', individual_note: false, notes: [{ id: 8, author: { username: 'eva' }, created_at: at, body: 'ocho' }] }, { id: 'd2', individual_note: true, notes: [{ id: 19, author: { username: 'eva' }, created_at: at, body: 'nueve' }] }] }
 
 const told = (r: Awaited<ReturnType<ReturnType<typeof createThreads>['read']>>) => ('threads' in r ? Object.fromEntries(r.threads.flatMap((t) => t.comments).map((c) => [c.id, [c.reactions, c.canReact]])) : r)
 
 describe('reactions', () => {
   it('the reactions of both forges come with their comments', async () => {
     const gh = await forge(GH_REST, () =>
-      ghSays([ghNode(20, [group('THUMBS_UP', 1, ['ana']), group('THUMBS_DOWN', 0), group('LAUGH', 1, [null]), group('HOORAY', 3, ['pau', 'ana', 'leo'], true), group('HEART', 9, ['a', 'b', 'c', 'pau', 'd', 'e'], true), group('MOON', 2)], false)], [ghNode(1, undefined)])
+      ghSays([ghNode(20, [group('THUMBS_UP', 1, ['ana']), group('THUMBS_DOWN', 0), group('LAUGH', 1, [null]), group('HOORAY', 3, ['pau', 'ana', 'leo'], true), group('HEART', 9, ['a', 'b', 'c', 'pau', 'd', 'e'], true), group('MOON', 2), group('ROCKET', 7, ['a', 'b', 'c', 'd', 'e', 'f'])], false)], [ghNode(1, undefined)])
     )
     expect(told(await gh.s.read(GH, true))).toEqual({
       1: [[], true],
-      20: [[{ emoji: '❤️', n: 9, mine: true, who: ['a', 'b', 'c', 'd', 'e'] }, { emoji: '🎉', n: 3, mine: true, who: ['ana', 'leo'] }, { emoji: '👍', n: 1, mine: false, who: ['ana'] }, { emoji: '😄', n: 1, mine: false, who: [] }], undefined],
+      20: [[{ emoji: '❤️', n: 9, mine: true, who: ['a', 'b', 'c', 'd', 'e'] }, { emoji: '🚀', n: 7, mine: false, who: ['a', 'b', 'c', 'd', 'e'] }, { emoji: '🎉', n: 3, mine: true, who: ['ana', 'leo'] }, { emoji: '👍', n: 1, mine: false, who: ['ana'] }, { emoji: '😄', n: 1, mine: false, who: [] }], undefined],
       // Beyond what the request brings: nothing is said of it.
       21: [undefined, undefined]
     })
@@ -75,10 +75,10 @@ describe('reactions', () => {
     expect(gh.asked).toHaveLength(1)
 
     const many = ['a', 'b', 'c', 'pau', 'd', 'e', 'f'].map((u) => award('heart', '❤', u))
-    const gl = await forge(GL_REST, () => glSays([glNote('DiffNote/8', [award('thumbsup', '👍', 'ana'), ...many, award('point_up_2', '👆', 'pau'), award('party_acme', null, 'ana'), award('party_acme', null, null)]), glNote('Note/9', undefined, false)]))
+    const gl = await forge(GL_REST, () => glSays([glNote('DiffNote/8', [award('thumbsup', '👍', 'ana'), ...many, award('point_up_2', '👆', 'pau'), award('party_acme', null, 'ana'), award('party_acme', null, null)]), glNote('Note/19', [], false)]))
     expect(told(await gl.s.read(GL, true))).toEqual({
       8: [[{ emoji: '❤️', n: 7, mine: true, who: ['a', 'b', 'c', 'd', 'e'] }, { emoji: ':party_acme:', n: 2, mine: false, who: ['ana'] }, { emoji: '👍', n: 1, mine: false, who: ['ana'] }, { emoji: '👆', n: 1, mine: true, who: [] }], true],
-      9: [[], undefined]
+      19: [[], undefined]
     })
     expect(gl.asked.map((q) => [q.url, q.variables])).toEqual([[`${LAB}/api/graphql`, { project: 'gid://gitlab/Project/10', iid: '5' }]])
     expect(gl.asked[0]!.query).toContain('notes(first:100,filter:ONLY_COMMENTS)')
@@ -88,7 +88,7 @@ describe('reactions', () => {
     for (const no of [{ errors: [{ message: 'x' }] }, new Response('x', { status: 403 }), { data: { repository: null, projects: null } }, { data: { repository: { pullRequest: null }, projects: { nodes: [] } } }, { data: { projects: { nodes: [{ mergeRequest: null }] } } }]) {
       const answer = () => (no instanceof Response ? no.clone() : no)
       expect(told(await (await forge(GH_REST, answer)).s.read(GH, true))).toEqual({ 1: [undefined, undefined], 20: [undefined, undefined], 21: [undefined, undefined] })
-      expect(told(await (await forge(GL_REST, answer)).s.read(GL, true))).toEqual({ 8: [undefined, undefined], 9: [undefined, undefined] })
+      expect(told(await (await forge(GL_REST, answer)).s.read(GL, true))).toEqual({ 8: [undefined, undefined], 19: [undefined, undefined] })
     }
   })
 
@@ -127,6 +127,8 @@ describe('reactions', () => {
     expect(await gl.s.react(GL, '8', '👍', true)).toEqual(no('GitLab'))
     errors = undefined
     expect(await gl.s.react(GL, '8', '👍', true)).toEqual(no('GitLab'))
+    // An answer without that MR is of ours to know, and it is not said as the forge's.
+    await expect((await forge({}, () => ({ data: { repository: { pullRequest: null } } }))).s.react(GH, '20', '👍', true)).rejects.toThrow()
     const out = await forge({}, () => new Response('x', { status: 500 }))
     expect(await out.s.react(GL, '8', '👍', true)).toMatchObject({ error: expect.stringContaining('GitLab') })
   })

@@ -18,18 +18,19 @@ interface GhNode {
   id: string
   databaseId?: number
   viewerCanReact?: boolean
-  reactionGroups?: Array<{ content: string; viewerHasReacted: boolean; reactors: { totalCount: number; nodes?: Array<{ login?: string } | null> } }>
+  reactionGroups?: Array<{ content: string; viewerHasReacted: boolean; reactors: { totalCount: number; nodes: Array<{ login?: string } | null> } }> | null
 }
+// What a forge leaves out of these throws, and M103 takes it as not read.
 interface GhAnswer {
-  repository?: { pullRequest?: { comments?: { nodes?: GhNode[] }; reviewThreads?: { nodes?: Array<{ comments?: { nodes?: GhNode[] } }> } } }
+  repository: { pullRequest: { comments: { nodes: GhNode[] }; reviewThreads: { nodes: Array<{ comments: { nodes: GhNode[] } }> } } }
 }
 interface GlNote {
   id: string
-  userPermissions?: { awardEmoji?: boolean }
-  awardEmoji?: { nodes?: Array<{ name: string; emoji?: string | null; user?: { username?: string } | null }> }
+  userPermissions: { awardEmoji: boolean }
+  awardEmoji: { nodes: Array<{ name: string; emoji?: string | null; user?: { username?: string } | null }> }
 }
 interface GlAnswer {
-  projects?: { nodes?: Array<{ mergeRequest?: { notes?: { nodes?: GlNote[] } } | null }> }
+  projects: { nodes: Array<{ mergeRequest: { notes: { nodes: GlNote[] } } }> }
 }
 
 const GH_COMMENT = `nodes{id databaseId viewerCanReact reactionGroups{content viewerHasReacted reactors(first:${NAMES + 1}){totalCount nodes{... on User{login} ... on Bot{login} ... on Organization{login} ... on Mannequin{login}}}}}`
@@ -42,10 +43,10 @@ const sorted = (all: MrReaction[]): MrReaction[] => all.filter((r) => r.n > 0).s
 
 function onGithub(c: GhNode, you: string): Reacted {
   const names = new Map(Object.entries(GITHUB).map(([name, emoji]) => [emoji, name]))
-  const reactions = (c.reactionGroups ?? []).flatMap(({ content, viewerHasReacted: mine, reactors }): MrReaction[] => {
-    const emoji = GITHUB[content]
-    const who = (reactors.nodes ?? []).flatMap((u) => (u?.login && u.login !== you ? [u.login] : []))
-    return emoji ? [{ emoji, n: reactors.totalCount, mine, who: who.slice(0, NAMES) }] : []
+  const known = (c.reactionGroups ?? []).filter((g) => g.content in GITHUB)
+  const reactions = known.map(({ content, viewerHasReacted: mine, reactors }) => {
+    const who = reactors.nodes.flatMap((u) => (u?.login && u.login !== you ? [u.login] : []))
+    return { emoji: GITHUB[content]!, n: reactors.totalCount, mine, who: who.slice(0, NAMES) }
   })
   return { node: c.id, canReact: c.viewerCanReact === true, reactions: sorted(reactions), names }
 }
@@ -53,7 +54,7 @@ function onGithub(c: GhNode, you: string): Reacted {
 function onGitlab(c: GlNote, you: string): Reacted {
   const names = new Map(Object.entries(GITLAB).map(([name, emoji]) => [emoji, name]))
   const all = new Map<string, MrReaction>()
-  for (const { name, emoji: drawn, user } of c.awardEmoji?.nodes ?? []) {
+  for (const { name, emoji: drawn, user } of c.awardEmoji.nodes) {
     const emoji = GITLAB[name] ?? (drawn || `:${name}:`)
     names.set(emoji, name)
     const r = all.get(emoji) ?? { emoji, n: 0, mine: false, who: [] }
@@ -62,19 +63,19 @@ function onGitlab(c: GlNote, you: string): Reacted {
     if (user?.username === you) r.mine = true
     else if (user?.username && r.who.length < NAMES) r.who.push(user.username)
   }
-  return { node: c.id, canReact: c.userPermissions?.awardEmoji === true, reactions: sorted([...all.values()]), names }
+  return { node: c.id, canReact: c.userPermissions.awardEmoji, reactions: sorted([...all.values()]), names }
 }
 
 /** M103: by the comment's id as REST gives it. */
 export async function readReactions(forge: ForgeId, ref: string, you: string, ask: Ask): Promise<Map<string, Reacted>> {
   if (forge === 'github') {
-    const [, owner, repo, number] = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(ref) ?? []
-    const mr = (await ask<GhAnswer>(GH_READ, { owner, repo, number: Number(number) })).repository?.pullRequest
-    const comments = [...(mr?.comments?.nodes ?? []), ...(mr?.reviewThreads?.nodes ?? []).flatMap((th) => th.comments?.nodes ?? [])]
+    const [, , owner, repo, , number] = ref.split('/')
+    const mr = (await ask<GhAnswer>(GH_READ, { owner, repo, number: Number(number) })).repository.pullRequest
+    const comments = [...mr.comments.nodes, ...mr.reviewThreads.nodes.flatMap((th) => th.comments.nodes)]
     return new Map(comments.map((c) => [String(c.databaseId), onGithub(c, you)]))
   }
-  const [, project, iid] = /^\/projects\/(\d+)\/merge_requests\/(\d+)$/.exec(ref) ?? []
-  const notes = (await ask<GlAnswer>(GL_READ, { project: `gid://gitlab/Project/${project}`, iid })).projects?.nodes?.[0]?.mergeRequest?.notes?.nodes ?? []
+  const [, , project, , iid] = ref.split('/')
+  const notes = (await ask<GlAnswer>(GL_READ, { project: `gid://gitlab/Project/${project}`, iid })).projects.nodes[0]!.mergeRequest.notes.nodes
   return new Map(notes.map((n) => [n.id.split('/').at(-1)!, onGitlab(n, you)]))
 }
 
@@ -86,8 +87,8 @@ export async function sendReaction(forge: ForgeId, node: string, name: string, o
     return true
   }
   const verb = on ? 'awardEmojiAdd' : 'awardEmojiRemove'
-  const r = await ask<Record<string, { errors?: string[] } | null>>(`mutation($id:AwardableID!,$name:String!){${verb}(input:{awardableId:$id,name:$name}){errors}}`, { id: node, name })
-  return r[verb]?.errors?.length === 0
+  const r = await ask<Record<string, { errors: string[] } | null>>(`mutation($id:AwardableID!,$name:String!){${verb}(input:{awardableId:$id,name:$name}){errors}}`, { id: node, name })
+  return r[verb]?.errors.length === 0
 }
 
 /** M104: as they stand after it, each where it was: nothing moves under the pointer. */

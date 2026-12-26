@@ -16,7 +16,7 @@ function saidOf(t: T, { emoji, n, mine, who }: MrReaction): string {
 }
 
 /** M106: the six; ←/→ move, Escape, Tab or a press outside close it. */
-function Choose({ mine, onChoose, onClose }: { mine: string[]; onChoose: (emoji: string) => void; onClose: (back: boolean) => void }) {
+function Choose({ mine, onChoose, onClose }: { mine: string[]; onChoose: (emoji: string) => void; onClose: () => void }) {
   const t = useT()
   const menu = useRef<HTMLDivElement>(null)
   const closing = useRef(onClose)
@@ -24,16 +24,19 @@ function Choose({ mine, onChoose, onClose }: { mine: string[]; onChoose: (emoji:
   useEffect(() => {
     menu.current!.querySelector('button')!.focus()
     const outside = (e: MouseEvent): void => {
-      if (!menu.current!.parentElement!.contains(e.target as Node)) closing.current(false)
+      if (!menu.current!.parentElement!.contains(e.target as Node)) closing.current()
     }
     document.addEventListener('mousedown', outside)
     return () => document.removeEventListener('mousedown', outside)
   }, [])
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Tab') return onClose(false)
-    // M43: prevented here, the screen leaves it alone.
-    if (['Escape', 'ArrowRight', 'ArrowLeft'].includes(e.key)) e.preventDefault()
-    if (e.key === 'Escape') return onClose(true)
+    // From the button that opened it, Tab goes on where it would.
+    if (e.key === 'Tab') return onClose()
+    if (e.key === 'Escape') {
+      // M43: prevented here, the screen leaves it alone.
+      e.preventDefault()
+      return onClose()
+    }
     const all = [...menu.current!.querySelectorAll('button')]
     const i = all.indexOf(document.activeElement as HTMLButtonElement)
     if (e.key === 'ArrowRight') all[(i + 1) % all.length]!.focus()
@@ -59,23 +62,21 @@ export function Reactions({ c, onReact }: { c: MrComment; onReact: OnReact }) {
   const button = useRef<HTMLButtonElement>(null)
   const all = c.reactions ?? []
   // The one that had the focus may be gone: it goes to what stays.
-  const pressed = useRef(false)
+  const [answers, setAnswers] = useState(0)
   useEffect(() => {
-    if (pressed.current && document.activeElement === document.body) button.current!.focus()
-    pressed.current = false
-  }, [c.reactions])
+    if (answers > 0 && document.activeElement === document.body) button.current!.focus()
+  }, [answers])
   const mine = all.filter((r) => r.mine).map((r) => r.emoji)
-  const close = (back: boolean): void => {
+  const close = (): void => {
     setOpen(false)
-    if (back) button.current!.focus()
+    button.current!.focus()
   }
   const press = async (emoji: string): Promise<void> => {
-    if (busy) return
-    pressed.current = true
     setBusy(true)
     setError('')
     const r = await onReact(c.id, emoji, !mine.includes(emoji))
     setBusy(false)
+    setAnswers((n) => n + 1)
     if ('error' in r) setError(r.error)
   }
   if (all.length === 0 && !c.canReact) return null
@@ -103,7 +104,7 @@ export function Reactions({ c, onReact }: { c: MrComment; onReact: OnReact }) {
                 mine={mine}
                 onClose={close}
                 onChoose={(emoji) => {
-                  close(true)
+                  close()
                   void press(emoji)
                 }}
               />
