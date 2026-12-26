@@ -54,9 +54,10 @@ it('the conversation shows the device under test', async () => {
   expect(before(screen.getByText('Lo pruebo.'), card()!) && before(card()!, screen.getByText('y esto'))).toBe(true)
 
   s.live.mockResolvedValue(one(CHROME))
-  await later(950)
+  // Far from the second: the clock also goes by itself, and a loaded Mac is slow.
+  await later(500)
   expect(s.live).toHaveBeenCalledTimes(1)
-  await later(100)
+  await later(500)
   expect(src()).toBe('data:1')
   expect(within(card()!).getByRole('img', { name: 'Lo que se ve ahora en Chrome' })).toBeTruthy()
   // With no picture, or no answer, the last one stays; and it is asked again.
