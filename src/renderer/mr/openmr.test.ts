@@ -12,7 +12,9 @@ const REVIEW = 'https://github.com/acme/shop-web/pull/88'
 const DONE = 'https://github.com/acme/shop-web/pull/90'
 const NOREPO = 'https://github.com/acme/api/pull/3'
 const BROKEN = 'https://github.com/acme/shop-web/pull/91'
-const at = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString()
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
+const at = (h: number): string => new Date(NOW - h * 3_600_000).toISOString()
 const mr = (url: string, title: string, o: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title, project: 'acme/shop-web', author: 'ana', updatedAt: at(1), ...o })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({ connected: ['github'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...o })
 

@@ -46,7 +46,7 @@ Selectors:
 ## MR (`mr`)
 
 Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
-- Three tabs/lists: «Mías», «Me toca revisar», «Sigo»; rows show CI (Pasa / Falla / En curso / Sin CI), «{n} archivos», «En conflicto», score chip with «Puntuar».
+- Four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar», «Sigo», the most critical first; rows say «Crítica» / «Alta» / «Media» / «Baja» / «Sin puntuar», «{n} sin contestar», «En conflicto», CI (Pasa / Falla / En curso / Sin CI), size, score chip with «Puntuar». Above them «Solo altas y críticas» and «Puntuar las {n} que faltan».
 - Click a row: MR page (`‹ Tus MR` goes back; J/K next/previous). Opens on «Conversación» (description, «Todo» / «Sin resolver n», threads, box «Escribe un comentario»), then «Código»; a thread offers «Contestar» / «Que conteste la IA» (then «Enviar»), «Que lo arregle la IA», «Resolver» / «Reabrir», «Citar»; side cards «Para fusionar», «Puntuación», «Contra su spec», «Revisores», «CI».
 - Top buttons: «Revisar ▾» menu (Puntuar, Comentar, A fondo), «Fusionar» (opens confirm), «Abrir en {forge} ↗», «Arreglar CI con Claude».
 - Lens drafts per lens (Intención, Seguridad, Diseño, Fiabilidad, Tests): «Publicar», «Mandar al agente», «Descartar».

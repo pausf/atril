@@ -1,6 +1,6 @@
 # MR
 
-Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
+Governs: src/main/forge/mrs.ts src/main/forge/page.ts src/main/forge/merge.ts src/main/forge/scores.ts src/main/forge/threads.ts src/main/forge/lenses.ts src/main/forge/openmr.ts src/main/forge/linecomments.ts src/main/forge/waiting.ts src/main/forge/suggest.ts src/main/forge/talk.ts src/renderer/mr/**
 
 The MR screen: your merge requests on GitHub and GitLab, the ones you review, and the ones in
 the projects you follow. Phase 2 of Atril; scores, threads and notifications build on it.
@@ -91,6 +91,10 @@ With an MR open, the code reads across the full width: the inbox takes no space,
 ### The MR's conversation (mr-talk, 26 dic 2026)
 
 Opening an MR shows what a person sees in GitLab: who opened it and why, everything people said in order, on which line, and what is still open. Each thread can be answered by hand, answered with the AI's words after reading them, given to the agent to fix, resolved or reopened. A new comment is written at the end. A card says what is missing to merge.
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+The MR screen shows four groups: «Te toca a ti», «Esperando a otros», «Listas para fusionar» and «Sigo». In the first three the most critical is on top, and each row says in words how critical it is, whose it is and its branch, how its checks are and how many threads wait for the person. One press leaves only the high and critical ones. One press scores the ones that lack a score.
 
 ## Scope boundaries
 
@@ -200,6 +204,10 @@ Out: scores (M11), the lens names, anything Libretto's own `/libretto-review` wr
 
 In: description, all the threads in one list, their format, people told apart, «Sin resolver» filter, resolve and reopen, the AI's proposal, handing a thread to the agent, a new comment, quoting, the «Para fusionar» card. Out, for the next landings: events between comments, commits, checks, reactions, comments on a new line, suggested changes, order by criticality, branches, making an MR, pictures of people, editing or deleting a comment.
 
+### The MR manager (mr-manager, 26 dic 2026)
+
+In: groups, order, criticality in words and colour, threads waiting per MR of yours, the filter, scoring the rest at once, the page's header saying the criticality and why. Out: automatic scoring, approving, branches, creating an MR, filters by project or author, changing how the score is made.
+
 ## Constraints
 
 ### MR lists (add-mr-lists, 9 nov 2026)
@@ -264,6 +272,13 @@ In: description, all the threads in one list, their format, people told apart, �
 - A comment is text from anybody: to Claude it is data, and Claude runs with no tools.
 - `src/main/index.ts` is at its limit of lines: the wiring goes in its own file.
 - The token never leaves main; no redirect is followed.
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+- No Claude call without a press.
+- Reading threads costs forge requests: only for the person's own MRs that have comments, at most 20, and only again when the MR changed.
+- `src/main/index.ts` is at its limit of lines.
+- Colour is never the only sign: the word is always there.
 
 ## Prior decisions
 
@@ -644,6 +659,32 @@ In: description, all the threads in one list, their format, people told apart, �
 - Q: «Que lo arregle la IA» with no agent on the branch? → A: it says so and offers «Seguir en Atril» (assumed)
 - Q: comments as plain text, as M23 says? → A: with their format, as GitLab shows them, through the chat's own Markdown, that never makes HTML (assumed)
 
+### The MR manager (mr-manager, 26 dic 2026)
+
+- Criticality is the score's risk with a name; there is no second scale and nothing else is stored.
+- What waits for the person is worked out in the window from the listing, by one pure function that the list, J/K and the counts share.
+- `waiting` of a row is counted by main with the same rule as «Te toca responder» (M20); when it cannot be read the row says nothing about it, never zero.
+- `src/main/forge/waiting.ts` is the mr capability's: its `Governs:` gains it when this lands. It is wired from `talk.ts`, that already holds the threads, not from `index.ts`.
+- The lists of main (M1, M2) do not change: only how the window groups them.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Score every MR when the lists load | spends the plan unasked |
+| A scale of our own from size and files | two scales that contradict each other; a one-line change to the session is critical and small |
+| Keep the three lists and only sort them | «mine» mixes what waits for you with what waits for others |
+| Main groups | the scores change in the window without a new listing |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: is the sketch right? → A: «me gusta el boceto de la mr asi que tira hacia alnte y desarrolla»
+- Q: where does the criticality come from? → A: from the risk Claude gives when an MR is scored: 5 critical, 4 high, 3 medium, 1 and 2 low (assumed)
+- Q: is every MR scored by itself? → A: no: it spends the person's plan. «Puntuar» on each row, and one button that scores all that lack it, saying how many (assumed)
+- Q: where does an MR with no score go? → A: after the high ones and before the medium ones, and «Solo altas y críticas» keeps it: what nobody has looked at is not known to be harmless (assumed)
+- Q: a score of an earlier commit? → A: it still orders, marked «De un commit anterior» as today (assumed)
+- Q: the MRs of followed projects? → A: their own group, last, folded as the person leaves it, by date (assumed)
+- Q: «Aprobar» on the page, as the sketch has? → A: not here: it goes with the code in depth, landing 3 (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -657,9 +698,8 @@ In: description, all the threads in one list, their format, people told apart, �
 - **M2** An MR that belongs to an earlier list shall not repeat in a later one (order: Mías, Me toca
   revisar, Sigo).
   Proof: src/main/forge/mrs.test.ts an mr shows once
-- **M3** Each row shall show the title, the project, the author, the CI state, the size — «+added
-  −removed · N archivos» on GitHub, «N archivos» on GitLab — and the age («hace 3 h», «hace 2 d»).
-  Proof: src/renderer/mr/mrs.test.ts the mr screen shows three lists with their rows
+- **M3** Each row shall show the title, the criticality (M70), whose it is — «Tuya» or «{author} te pide revisión», in «Sigo» «De {author}» —, the project and the branch when known, its score cell (M12, M13, M15: «Puntuar», «En cola», «Puntuando…», the chips, «De un commit anterior» or the error), the CI state, «En conflicto» (M40), «{n} sin contestar» (M71), the size — «+added −removed · N archivos» on GitHub, «N archivos» on GitLab — and the age («hace 3 h», «hace 2 d»).
+  Proof: src/renderer/mr/mrs.test.ts the mr screen shows the rows of every list
 - **M4** The CI state shall be «Falla» for GitHub check-run conclusions failure, timed_out,
   cancelled or action_required and GitLab pipelines failed or canceled; «En curso» for check runs
   queued or in progress and pipelines running, pending, created, preparing, waiting_for_resource or
@@ -668,7 +708,7 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/main/forge/mrs.test.ts ci states map to four words
 - **M5** When the person activates a row, Atril shall open the MR page (M43); the page's «Abrir en {forge} ↗» shall open that MR in the browser. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
-- **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Ninguna MR.».
+- **M6** If one of a forge's requests fails, then the screen shall keep every MR that forge did return and the other forge's MRs, and show above the sections, per failed forge, its W150 problem with «No puedo enseñarte tus MRs de {forge}.» under it, its button («Volver a comprobar» loads again; «Abrir Ajustes» opens Ajustes) and the detail folded; while any forge failed, an empty section shows no «Nada por aquí.».
   Proof: src/main/forge/mrs.test.ts one forge failing keeps the other
   Proof: src/renderer/mr/mrscreen.test.ts a failed list shows its problem and no empty sections
 - **M7** While the lists answered with no forge connected, the screen shall say «Conecta GitHub o GitLab en Ajustes» in its `.empty` block with one `btn p` button «Abrir Ajustes» that opens Ajustes, and its header shall hold no «Actualizar»; while the first answer is pending, «Actualizar» shows as before. Ceiling: one test holds a case per clause.
@@ -829,7 +869,7 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/main/forge/merge.test.ts a refused merge says why and merges nothing
 - **M42** On the page of an MR in Mías with `mergeable`, the header shall offer «Fusionar»; pressing it shall open an in-app confirmation «¿Fusionar «{title}» en {target}?» with «Fusionar» and «Cancelar», focus on «Cancelar», Escape cancelling it (M43's layers); «Fusionar» there shall call `mr.merge(url, true)` once (disabled while in flight), then go back to the inbox with «Fusionada: {title}» and, when the answer carries `list`, a `Problem` for the list with its sentence and button. A refusal (M41) or a failure (M50) shall show on the page as a `Problem` with its sentence and its button — «Volver a comprobar» for `retry`, which lists again; «Abrir en {forge} ↗» for `forge`. Without `mergeable`, or outside Mías, no «Fusionar» shall show. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/merge.test.ts fusionar asks first and merges once
-- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the distinct MRs of Mías, Me toca revisar and Sigo, an MR in two lists counted once at its first; {i} the open one's place in that order), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box or the box of M65 holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
+- **M43** When the person activates an inbox row, the MR screen shall show, with no modal and without the inbox, the page across the screen — «‹ Tus MR» followed, while the MR is in the latest listing, by «{i} de {n} · J/K» ({n} the MRs of the sections M69 shows, those hidden by the filter apart and those of a folded section included; {i} the open one's place in that order, M70), the line «{forge} · {project} · Tuya | De {author} · {branch} → {target}», the title and the header (M44) — and the side column on the right with the cards Para fusionar (M66), Puntuación, Contra su spec, Revisores and CI in that order (M48). The page shall be left with «‹ Tus MR», Escape or J/K (M52), asking first «Tienes una respuesta sin enviar. ¿Salir y descartarla?» when a reply box or the box of M65 holds text. Escape shall close only the topmost layer: the «Revisar ▾» menu when open, else the «Fusionar» confirmation when open, else the page. When the page is left for the inbox (by «‹ Tus MR», Escape or «Fusionar»), the row of the MR that was open shall be marked `aria-current` and hold the focus while its MR is in the latest listing, until another MR is opened. An Avisos notice for an MR (its `openUrl`) shall open its page as V6 says. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts a row opens the mr page across the screen
 - **M44** The page header shall hold, as buttons, only: «Seguir en Atril» or «Ir al trabajo» (M35), «Revisar ▾» (M45), «Fusionar» (M42) and «Abrir en {forge} ↗»; no «Revisar con Libretto», «Revisar en Atril», «Arreglar CI con Claude» nor «Te toca responder: {n}» shall appear in it. M33's `none` reason shall show as a note under the header with its link to Ajustes → Repos. One test holds every clause, one assertion each.
   Proof: src/renderer/mr/page.test.ts the header holds only short buttons
@@ -890,3 +930,19 @@ In: description, all the threads in one list, their format, people told apart, �
   Proof: src/renderer/mr/talk.test.ts a comment shows whatever was filtered or not read
 - **M66** The side column shall start, in Mías and Me toca revisar, with the card «Para fusionar», a line for each thing known, marked good, missing or bad, the mark said to a screen reader («bien», «falta», «mal»): the CI, good «Las pruebas pasan», bad «Las pruebas fallan», missing «Las pruebas están en marcha», nothing with no CI; bad «Choca con {target}» on `conflict`, good «No choca con {target}» on `mergeable`, nothing otherwise; the threads with a state, missing «1 hilo sin resolver» or «{n} hilos sin resolver», good «Todo resuelto»; and up to three lines for the reviewers, bad «{names} pide cambios», missing «Falta {names}», good «Aprobada por {names}», nothing for those who only commented or when their read failed. With no line it shall say «Aún no se sabe nada.». Ceiling: one test holds a case per clause.
   Proof: src/renderer/mr/talk.test.ts the card says what is missing to merge
+
+### The MR manager (mr-manager, 26 dic 2026)
+
+- **M69** The MR screen shall show, in this order, the sections «Te toca a ti», «Esperando a otros», «Listas para fusionar» and «Sigo», each with its count, and an MR in only one: «Te toca a ti» holds every MR of Me toca revisar, and those of Mías that are in conflict, whose CI fails or that have a thread waiting for the person (M71); «Listas para fusionar» the rest of Mías that are `mergeable` with their CI passing or with none; «Esperando a otros» the rest of Mías; «Sigo» those of Sigo. A section with nothing shall show «Nada por aquí.» — while no forge failed (M6) —, and a list that has more in the forge (M8) shall say «Hay más: ábrelas en {forge}» once, under the last section. And «Sigo» with nothing shall not show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the mrs are grouped by whose turn it is
+- **M70** In the first three sections the rows shall go by criticality — «Crítica» (risk 5), «Alta» (4), no score, «Media» (3), «Baja» (1 or 2) — and then the most recently updated first; «Sigo» by date alone. Each row of the first three shall say its criticality as a word with its colour, or «Sin puntuar»; those of «Sigo», that are never scored (M12), shall say neither. While an MR is scored again it shall keep the criticality it had. J/K and «{i} de {n}» (M43) shall follow the order on screen, a folded section included. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the most critical goes first
+- **M71** When the lists load, main shall count for each MR of Mías that has comments, 20 at most between both forges and the most recently updated first, the threads that wait for the person by M20's rule, resolved ones apart, and give it as the row's `waiting`; it shall not read again the threads of an MR whose `updatedAt` has not changed, and if they cannot be read, or on GitHub come without their state (M58), then the row shall carry no `waiting` and be asked for again on the next load. An MR with more than what M19 reads shall count what was read. When a reply or a resolution of Atril goes well for an MR, its count shall be forgotten, so that the next load reads it again. A row with `waiting` over 0 shall say «{n} sin contestar». Ceiling: one test holds a case per clause.
+  Proof: src/main/forge/waiting.test.ts the threads that wait are counted once per change
+  Proof: src/renderer/mr/manager.test.ts the mrs are grouped by whose turn it is
+- **M72** «Solo altas y críticas» shall be a pressed-or-not button that leaves in the first three sections only «Crítica», «Alta» and «Sin puntuar», each of the three saying at its foot «{n} más, menos críticas» for those it hides, and then not «Nada por aquí.»; a section's count shall be of all it holds; J/K shall pass over the hidden ones, the one that is open apart; its state shall last while Atril is open. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts only the high and critical ones
+- **M73** While some MR of Mías or Me toca revisar has no score and none is being worked out for it, the screen shall offer «Puntuar las {n} que faltan», with the note «Usa tu plan de Claude»; pressing it shall ask for each of them once, in the order on screen; loading or opening the screen shall ask for no score. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the ones with no score are scored at once
+- **M74** Where an MR has a score, its page shall show the criticality beside the title and a line «Por qué es {criticality}» with Claude's reason, as plain text, under the header; with no score neither shall show. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/mr/manager.test.ts the page says how critical it is and why

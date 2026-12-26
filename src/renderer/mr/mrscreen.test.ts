@@ -36,7 +36,7 @@ describe('mr screen problems', () => {
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^MR/ }))
 
-    const mine = (await screen.findByRole('button', { name: /^Mías/ })).closest('section')!
+    const mine = (await screen.findByRole('button', { name: /^Esperando a otros/ })).closest('section')!
     const alerts = screen.getAllByRole('alert')
     expect(alerts).toHaveLength(2)
     // Above the sections, one per failed forge.
@@ -50,7 +50,7 @@ describe('mr screen problems', () => {
 
     // What did answer stays; an empty section says nothing while a forge failed.
     expect(within(mine).getByText('Título de https://github.com/acme/web/pull/1')).toBeTruthy()
-    expect(screen.queryByText('Ninguna MR.')).toBeNull()
+    expect(screen.queryByText('Nada por aquí.')).toBeNull()
 
     // «Volver a comprobar» loads the lists again.
     const list = vi.mocked(api.mrApi.list)
@@ -68,8 +68,8 @@ describe('mr screen problems', () => {
     const user = userEvent.setup()
     render(createElement(App))
     await user.click(await screen.findByRole('button', { name: /^MR/ }))
-    await screen.findByRole('button', { name: /^Mías/ })
-    expect(screen.getAllByText('Ninguna MR.')).toHaveLength(2)
+    await screen.findByRole('button', { name: /^Esperando a otros/ })
+    expect(screen.getAllByText('Nada por aquí.')).toHaveLength(2)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

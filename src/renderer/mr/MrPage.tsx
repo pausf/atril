@@ -1,9 +1,11 @@
 import { useCallback, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react'
-import type { ForgeId, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrScoreState, MrThread, MrThreads, MrWork } from '../../preload/api'
+import type { ForgeId, MrDraft, MrItem, MrListName, MrMergeResult, MrPage as PageData, MrScore, MrScoreState, MrThread, MrThreads, MrWork } from '../../preload/api'
 import { Problem, fixLabel } from '../components/Problem'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { CodeView, place } from './CodeView'
+import { Criticality, levelName } from './Criticality'
+import { criticalityOf } from './groups'
 import { Draft, LensDrafts, useDrafts } from './LensDrafts'
 import { MergeConfirm } from './MergeConfirm'
 import { RevisarMenu, type Level } from './RevisarMenu'
@@ -24,7 +26,7 @@ const since = (now: string, sent: string): string => (now.startsWith(sent.trimEn
  * `pos`: its place in the inbox's order (M52), while listed.
  * `dirty` tells the screen a reply box holds text; `escape` closes the page's own top layer and says whether it did.
  */
-export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onRelist, dirty, escape }: { m: MrItem; list: MrListName; pos?: { i: number; n: number } | undefined; score: MrScoreState; onScore: () => void; onLeave: () => void; onMerged: (r: Extract<MrMergeResult, { merged: true }>) => void; onRelist: () => void; dirty: MutableRefObject<boolean>; escape: MutableRefObject<(() => boolean) | null> }) {
+export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged, onRelist, dirty, escape }: { m: MrItem; list: MrListName; pos?: { i: number; n: number } | undefined; score: MrScoreState; known: MrScore | undefined; onScore: () => void; onLeave: () => void; onMerged: (r: Extract<MrMergeResult, { merged: true }>) => void; onRelist: () => void; dirty: MutableRefObject<boolean>; escape: MutableRefObject<(() => boolean) | null> }) {
   const t = useT()
   const { openSettings, openRepos = openSettings, openWorkspace } = useContext(NavigationContext)
   const [work, setWork] = useState<MrWork | null>(null)
@@ -217,6 +219,7 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
       <Draft d={d} s={lens} />
     </div>
   )
+  const level = criticalityOf(known)
   const whose = list === 'mine' ? t('Yours') : t('By {author}', { author: m.author })
   const branch = m.branch ? ` · ${m.branch}${m.target ? ` → ${m.target}` : ''}` : ''
 
@@ -232,6 +235,7 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
         <div className="sub">{`${NAME[m.forge]} · ${m.project} · ${whose}${branch}`}</div>
         <div className="mr-page-title">
           <h2 id="mr-page-title">{m.title}</h2>
+          {level && <Criticality level={level} />}
           <div className="mr-page-head">
             {work?.kind === 'continue' && (
               <button type="button" className="btn" disabled={opening} onClick={() => void openWork()}>
@@ -254,6 +258,11 @@ export function MrPage({ m, list, pos, score, onScore, onLeave, onMerged, onReli
             </button>
           </div>
         </div>
+        {level && known && (
+          <p className="mr-why">
+            <b>{t('Why it is {level}', { level: levelName(t)[level].toLowerCase() })}</b> {known.ai.why}
+          </p>
+        )}
         {m.conflict && m.target && <div className="sub mr-conflict">{t('In conflict with {target}', { target: m.target })}</div>}
         {work?.kind === 'none' && (
           <p className="f-note mr-none">
