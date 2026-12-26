@@ -93,7 +93,7 @@ it('each thing that happens is said in its words', async () => {
     ['Claude no ha podido responder'],
     ['Lo paraste aquí']
   ])
-  expect(all('.ch-ev.bad').length).toBe(2)
+  expect(all('.ch-ev.bad').map((e) => e.textContent)).toEqual(['Ha fallado en segundo plano: Build endedBuild ended'])
   expect(all('.ch-ev code').map((c) => c.textContent)).toEqual(['git status', 'ls', 'true'])
   expect(within(screen.getByRole('note', { name: 'Mientras no estabas' })).getByText('Ibas a pasar las pruebas.')).toBeTruthy()
   expect(all('.ch-cut').map((c) => c.textContent!.replaceAll('\u00a0', ' '))).toEqual(['Aquí se resumió la conversación · de 255 mil a 45 mil tokens', 'Aquí se resumió la conversación'])

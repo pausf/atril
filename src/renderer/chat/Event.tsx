@@ -101,13 +101,15 @@ export function Event({ work, e, now }: { work: string; e: ChatEvent; now: boole
         <p>{e.text.replace(/\s*\([^()]*\/config\)$/, '')}</p>
       </div>
     )
+  // A check that made it go on did its job.
+  const bad = e.bad && e.what === 'background'
   const line = (
     <>
-      <Icon name={e.bad ? 'a-fail' : ICONS[e.what]} size={16} />
+      <Icon name={bad ? 'a-fail' : ICONS[e.what]} size={16} />
       {e.what === 'ran' && e.command !== undefined ? <code>{said}</code> : <span>{said}</span>}
     </>
   )
-  const kind = `ch-ev ev-${e.what}${e.bad ? ' bad' : ''}`
+  const kind = `ch-ev ev-${e.what}${bad ? ' bad' : ''}`
   if (e.text === '' || (e.text === said && said.length <= 80)) return <p className={kind}>{line}</p>
   return (
     <details className={kind} open={e.what === 'ran' && e.text.split('\n').length <= OPEN_LINES}>
