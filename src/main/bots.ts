@@ -5,7 +5,7 @@ import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
-import { BOT_ICONS, type BotIcon } from '../preload/bot-icons'
+import { toFace } from '../preload/bot-faces'
 import { atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
@@ -26,7 +26,8 @@ interface Stored {
   talks: Record<string, Turn[]>
   /** What waited and was already told. */
   told: string[]
-  icons: Record<string, BotIcon | undefined>
+  /** As kept: read through `toFace`, so a damaged one counts as none. */
+  faces: Record<string, unknown>
 }
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
@@ -47,7 +48,7 @@ class Refused extends Error {
 }
 
 const file = (): string => join(atrilHome(), 'bots.json')
-const nothing = (): Stored => ({ talks: {}, told: [], icons: {} })
+const nothing = (): Stored => ({ talks: {}, told: [], faces: {} })
 const going = (turns: Turn[] | undefined): Turn[] => (turns ?? []).filter((x) => !ENDED.includes(x.state))
 
 /** BT5: a choice with several picks comes as a list written inside its question. */
@@ -104,7 +105,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       async (raw) => {
         try {
           const s = JSON.parse(String(raw)) as Partial<Stored>
-          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, icons: obj(s.icons) as Stored['icons'] }
+          return { talks: obj(s.talks) as Stored['talks'], told: Array.isArray(s.told) ? s.told : nothing().told, faces: obj(s.faces) }
         } catch {
           await rename(file(), join(atrilHome(), `bots.damaged-${now()}.json`))
           return nothing()
@@ -292,8 +293,12 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     get: async (): Promise<Bots> => {
       if (why === undefined && seen.length === 0) await lookOnce()
       if (why) return why
-      const { talks, icons } = await read()
-      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...(icons[b.id] && { icon: icons[b.id]! }), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
+      const { talks, faces } = await read()
+      const face = (id: string): Pick<Bot, 'face'> => {
+        const kept = toFace(faces[id])
+        return kept ? { face: kept } : {}
+      }
+      return { state: 'ok', bots: seen.map((b): Bot => ({ ...b, ...face(b.id), turns: (talks[b.id] ?? []).map((x): BotTurn => ({ id: x.id, at: x.at, by: x.by, text: x.text, state: x.state, ...(x.answer && { answer: x.answer }), ...(x.error && { error: x.error }) })) })) }
     },
     watch: (on: unknown): void => {
       watched = on === true
@@ -343,12 +348,13 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
         return err instanceof Away || err instanceof Refused ? said(err) : { error: t('I do not know whether it arrived: look at it in OpenBot.'), detail: (err as Error).message }
       }
     },
-    setIcon: async (botId: unknown, icon: unknown): Promise<BotResult> => {
+    setFace: async (botId: unknown, raw: unknown): Promise<BotResult> => {
       const id = known(botId)
       if (!id) return gone()
-      const one = BOT_ICONS.find((x) => x === icon)
+      const face = toFace(raw)
+      if (!face) return { error: t('Atril cannot draw that face.') }
       await change((s) => {
-        s.icons[id] = one
+        s.faces[id] = face
       })
       return { ok: true }
     },
@@ -405,7 +411,7 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
   ipc.handle('atril:bots:add-routine', (_e, id: unknown, draft: unknown) => b.addRoutine(id, draft as BotRoutineDraft))
   ipc.handle('atril:bots:turn-routine', (_e, id: unknown, routine: unknown, on: unknown) => b.turnRoutine(id, routine, on))
   ipc.handle('atril:bots:run-routine', (_e, id: unknown, routine: unknown, name: unknown) => b.runRoutine(id, routine, name))
-  ipc.handle('atril:bots:icon', (_e, id: unknown, icon: unknown) => b.setIcon(id, icon))
+  ipc.handle('atril:bots:face', (_e, id: unknown, face: unknown) => b.setFace(id, face))
   ipc.handle('atril:bots:profile', (_e, id: unknown, to: unknown) => b.profile(id, to))
   ipc.handle('atril:bots:instructions', (_e, id: unknown) => b.instructions(id))
   ipc.handle('atril:bots:instruct', (_e, id: unknown, text: unknown, expected: unknown) => b.instruct(id, text, expected))

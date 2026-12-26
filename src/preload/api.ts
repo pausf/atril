@@ -1,5 +1,5 @@
 import type { Palette } from './themes'
-import type { BotIcon } from './bot-icons'
+import type { BotFace } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
 export interface ToolReport {
   tool: string
@@ -229,8 +229,8 @@ export interface BotProfile {
 export interface Bot {
   id: string
   name: string
-  /** BT12: the one chosen in Atril. */
-  icon?: BotIcon
+  /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
+  face?: BotFace
   waits: BotWait[]
   turns: BotTurn[]
 }
@@ -263,8 +263,7 @@ export interface BotsApi {
   addRoutine(botId: string, draft: BotRoutineDraft): Promise<BotResult>
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
-  /** BT12: none takes it away. */
-  setIcon(botId: string, icon?: BotIcon): Promise<BotResult>
+  setFace(botId: string, face: BotFace): Promise<BotResult>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
