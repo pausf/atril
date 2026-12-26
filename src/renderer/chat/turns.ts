@@ -1,0 +1,47 @@
+import type { ChatMessage, CodeChange } from '../../preload/api'
+
+const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/
+
+/** W1600: the changed file a step names by its whole path. */
+// ponytail: a file of another project with the same end passes for this one; the work's folder settles it.
+const changed = (files: CodeChange[], arg: string): CodeChange | undefined => files.filter((f) => arg.endsWith(`/${f.path}`)).sort((a, b) => b.path.length - a.path.length)[0]
+
+const asks = (m: ChatMessage): boolean => m.kind === 'person' && m.asked === undefined
+
+export interface Turns {
+  /** By the place of its last message, the files each turn that is over changed. */
+  cards: Map<number, CodeChange[]>
+  /** The last one: how long, NaN when its start is not here, and what was done. */
+  last: { ms: number; files: number; steps: number }
+}
+
+export function turnsOf(messages: ChatMessage[], files: CodeChange[], over: boolean): Turns {
+  const cards: Turns['cards'] = new Map()
+  let last: Turns['last'] = { ms: NaN, files: 0, steps: 0 }
+  for (let from = 0; from < messages.length; ) {
+    const next = messages.findIndex((m, i) => i > from && asks(m))
+    const end = next < 0 ? messages.length : next
+    const turn = messages.slice(from, end)
+    const steps = turn.flatMap((m) => (m.kind === 'did' ? m.steps : []))
+    const touched = [...new Set(steps.flatMap((s) => (EDITS.test(s.name) && !s.failed ? (changed(files, s.arg) ?? []) : [])))]
+    if (touched.length > 0 && (next >= 0 || over)) cards.set(end - 1, touched)
+    last = { ms: asks(turn[0]!) ? Date.parse(turn.at(-1)!.at) - Date.parse(turn[0]!.at) : NaN, files: touched.length, steps: steps.length }
+    from = end
+  }
+  return { cards, last }
+}
+
+const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0)
+
+/** W1599: the messages that open a day, by their place. `whole`: the first one is the conversation's. */
+export function daysOf(messages: ChatMessage[], whole: boolean): Map<number, number> {
+  const days = new Map<number, number>()
+  let was: number | null = null
+  messages.forEach((m, i) => {
+    const day = midnight(Date.parse(m.at))
+    if (Number.isNaN(day)) return
+    if (day !== was && (was !== null || whole)) days.set(i, day)
+    was = day
+  })
+  return days
+}

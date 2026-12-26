@@ -1,7 +1,7 @@
 import type { SubagentLine } from '../preload/api'
 
 // W69: Claude Code's transcript format is internal and undocumented; every field is checked by type and anything else is skipped.
-const ARG_KEYS = ['file_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt']
+const ARG_KEYS = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt']
 const MAX_ARG = 80
 const RESULT_LINES = 3
 const MAX_LINES = 500

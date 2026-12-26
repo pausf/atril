@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { AgentState, ChatMessage, ChatStep, CodeChange, SubagentEntry } from '../../preload/api'
+import { CodeLinks } from '../code/useCode'
+import { mockApi, mockSystemTheme } from '../mockApi'
+import { Chat } from './Chat'
+
+const NOW = new Date(2026, 11, 26, 12, 0)
+beforeEach(() => {
+  mockSystemTheme(false)
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const at = (h: number, m = 0, day = 26, month = 12, year = 2026): string => new Date(year, month - 1, day, h, m).toISOString()
+let n = 0
+const me = (when: string, text = 'haz', asked?: string): ChatMessage => ({ id: `m${++n}`, at: when, kind: 'person', text, ...(asked && { asked }) })
+const says = (when: string, text = 'voy'): ChatMessage => ({ id: `m${++n}`, at: when, kind: 'agent', text })
+const cut = (when: string): ChatMessage => ({ id: `m${++n}`, at: when, kind: 'cut' })
+const step = (name: string, arg = '', failed = false): ChatStep => ({ name, arg, failed })
+const did = (when: string, ...steps: ChatStep[]): ChatMessage => ({ id: `m${++n}`, at: when, kind: 'did', steps })
+const file = (path: string, o: Partial<CodeChange> = {}): CodeChange => ({ path, status: 'M', added: 3, removed: 1, ...o })
+
+interface Props {
+  state?: AgentState
+  doing?: string | null
+  stopped?: boolean
+  files?: CodeChange[] | null
+}
+async function chat(messages: ChatMessage[], first: Props = {}, more = false) {
+  mockApi({ chat: { w1: { messages, more, cursor: more ? 'c' : '' } } })
+  const open = vi.fn()
+  const el = ({ state = 'done', doing = null, stopped = false, files = [] }: Props) => (
+    <CodeLinks.Provider value={{ files, open }}>
+      <Chat id="w1" doing={doing} state={state} stopped={stopped} sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />
+    </CodeLinks.Provider>
+  )
+  const { rerender } = render(el(first))
+  await act(async () => undefined)
+  const rows = (sel = '.ch-me, .md, .ch-cut, .ch-who, .ch-day, .ch-files, .team'): (string | null)[] => [...document.querySelectorAll(sel)].map((e) => (e.classList.contains('team') ? 'EQUIPO' : e.classList.contains('ch-files') ? 'ARCHIVOS' : e.textContent))
+  return { rows, open, user: userEvent.setup(), set: (p: Props) => rerender(el(p)) }
+}
+const cards = (): HTMLElement[] => within(document.querySelector<HTMLElement>('.ch-files')!).getAllByRole('button')
+
+it('who speaks and when is seen', async () => {
+  const { rows } = await chat([says(at(9, 5), 'de antes'), me(at(10, 41)), says(at(10, 42), 'uno'), says(at(10, 50), 'dos'), cut(at(11)), did(at(11, 1), step('Read')), me(at(11, 2), 'esta', '¿Cuál?'), says(at(11, 3), 'tres'), me(at(11, 9))])
+  // Once before each stretch of the agent's, with the hour of what follows; none after the last thing the person says.
+  expect(rows('.ch-me, .md, .ch-cut, .ch-who, .ch-did')).toEqual(['Claude09:05', 'de antes', 'haz', 'Claude10:42', 'uno', 'dos', 'Aquí se resumió la conversación', 'Claude11:01', expect.stringContaining('1 archivo leído'), '¿Cuál?esta', 'Claude11:03', 'tres', 'haz'])
+  cleanup()
+
+  // The subagents that come before anything is said go under the line too.
+  const entry = { id: 'a', type: 'Explore', startedAt: Date.parse(at(10, 1)) / 1000, endedAt: Date.parse(at(10, 2)) / 1000 } as unknown as SubagentEntry
+  const messages = [me(at(10)), says(at(10, 5), 'ya')]
+  mockApi({ chat: { w1: { messages, more: false, cursor: '' } }, subagents: { w1: [entry] } })
+  render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
+  await vi.waitFor(() => expect(document.querySelector('.team')).not.toBeNull())
+  expect([...document.querySelectorAll('.ch-me, .ch-who, .team, .md')].map((e) => e.classList[0])).toEqual(['ch-me', 'ch-who', 'team', 'md'])
+
+  const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+  expect(css).toMatch(/\n\.ch-me \{[^}]*background: var\(--run-text\);[^}]*color: var\(--card\);/)
+  // The line of the agent's: every row of the conversation but these, and up over the gap to the one before.
+  expect(css).toMatch(/\n\.ch-in > :not\(\.ch-me, \.ch-back, \.ch-moved, \.ch-cut, \.ch-day, \.ch-older, \.ch-none, \.problem\) \{[^}]*position: relative;/)
+  expect(css).toMatch(/\n\.ch-in > :not\([^)]*\)::before \{[^}]*top: -16px;[^}]*bottom: 0;/)
+})
+
+it('each day says where it starts', async () => {
+  const { rows } = await chat([me(at(10, 0, 30, 12, 2025), 'a'), says(at(10, 1, 30, 12, 2025), 'b'), me(at(10, 0, 21), 'c'), me(at(23, 59, 25), 'd'), says(at(0, 1), 'e'), me(at(0, 2), 'f')])
+  expect(rows()).toEqual(['martes, 30 de diciembre de 2025', 'a', 'Claude10:01', 'b', 'lunes, 21 de diciembre', 'c', 'Ayer', 'd', 'Hoy', 'Claude00:01', 'e', 'f'])
+  cleanup()
+  // With an earlier page nobody knows yet whether the day starts here.
+  expect((await chat([me(at(10), 'a'), me(at(11), 'b')], {}, true)).rows()).toEqual(['a', 'b'])
+  cleanup()
+  // An hour that is none is not told.
+  expect((await chat([me('', 'a'), says('no', 'b'), me(at(9), 'c')])).rows()).toEqual(['a', 'Claude', 'b', 'Hoy', 'c'])
+})
+
+it('the files of a turn are cards that open the code', async () => {
+  const W = '/Users/x/w/'
+  const files = [file('src/a.ts'), file('a.ts', { status: 'A', added: 18, removed: 0 }), file('old.ts', { status: 'D', added: 0, removed: 9 }), file('nb.ipynb')]
+  const messages = [
+    me(at(9)),
+    did(at(9, 1), step('Edit', `${W}src/a.ts`), step('Read', `${W}nb.ipynb`), step('Write', `${W}old.ts`, true)),
+    me(at(9, 2), 'la primera', '¿Cuál?'),
+    did(at(9, 3), step('Write', `${W}a.ts`), step('MultiEdit', `${W}src/a.ts`), step('Edit', '/otro/sitio/z.ts'), step('Edit', 'xa.ts')),
+    says(at(9, 4), 'hecho'),
+    me(at(9, 5)),
+    did(at(9, 6), step('NotebookEdit', `${W}nb.ipynb`)),
+    says(at(9, 7), 'ya')
+  ]
+  const { rows, open, user, set } = await chat(messages, { files, state: 'working', doing: 'Leyendo' })
+  const order = ['Hoy', 'haz', 'Claude09:01', '¿Cuál?la primera', 'Claude09:03', 'hecho', 'ARCHIVOS', 'haz', 'Claude09:06', 'ya']
+  expect(rows()).toEqual(order)
+  expect(cards().map((e) => [e.textContent, e.title])).toEqual([
+    ['a.tssrc+3−1', 'Lo que la rama lleva cambiado en src/a.ts'],
+    ['a.tsnuevo+18', 'Lo que la rama lleva cambiado en a.ts']
+  ])
+  await user.click(cards()[1]!)
+  expect(open.mock.calls).toEqual([['a.ts']])
+  // The last turn's come when it is over, and not while it waits for the person.
+  for (const state of ['needs-you', 'paused'] as const) {
+    set({ files, state })
+    expect(rows()).toEqual(order)
+  }
+  for (const state of ['done', 'idle', 'stopped'] as const) {
+    set({ files, state })
+    expect(rows()).toEqual([...order, 'ARCHIVOS'])
+  }
+  set({ files, state: 'working', stopped: true })
+  expect(rows()).toEqual([...order, 'ARCHIVOS'])
+  set({ files: null, state: 'done' })
+  expect(rows()).not.toContain('ARCHIVOS')
+  cleanup()
+
+  // Deleted, and more than fit.
+  const eight = ['old.ts', ...[1, 2, 3, 4, 5, 6, 7].map((i) => `f${i}.ts`)]
+  const many = await chat([me(at(9)), did(at(9, 1), ...eight.map((f) => step('Edit', W + f)))], { files: [...files, ...eight.slice(1).map((f) => file(f))] })
+  expect(cards().map((e) => e.textContent)).toEqual(['old.tsborrado−9', 'f1.ts+3−1', 'f2.ts+3−1', 'f3.ts+3−1', 'f4.ts+3−1', 'f5.ts+3−1', '2 más'])
+  await many.user.click(screen.getByRole('button', { name: '2 más' }))
+  expect([cards().length, cards().at(-1)!.textContent, document.activeElement!.textContent]).toEqual([8, 'f7.ts+3−1', 'f6.ts+3−1'])
+})
+
+it('the end says how long, how many files and steps', async () => {
+  const end = (): string | null | undefined => document.querySelector('.ch-end')?.textContent
+  const turn = (minutes: number, ...steps: ChatStep[]): ChatMessage[] => [me(at(8)), did(at(8, 30), step('Read')), me(at(9)), ...(steps.length ? [did(at(9, 1), ...steps)] : []), says(new Date(Date.parse(at(9)) + minutes * 60_000).toISOString())]
+  const seen = async (messages: ChatMessage[], files: CodeChange[] = [], more = false) => {
+    const { set } = await chat(messages, { state: 'working', files }, more)
+    set({ state: 'done', files })
+    const text = end()
+    cleanup()
+    return text
+  }
+  const a = [file('a.ts'), file('b.ts')]
+  expect(await seen(turn(4.9, step('Edit', '/w/a.ts'), step('Edit', '/w/b.ts'), step('Bash', 'x')), a)).toBe('Ha terminado4 min · 2 archivos · 3 pasos')
+  expect(await seen(turn(65, step('Edit', '/w/a.ts')), a)).toBe('Ha terminado1 h 5 min · 1 archivo · 1 paso')
+  expect(await seen(turn(120))).toBe('Ha terminado2 h')
+  expect(await seen(turn(0.9))).toBe('Ha terminado')
+  // The person's message is further up: how long is not known.
+  expect(await seen([did(at(9), step('Read'), step('Read'))], [], true)).toBe('Ha terminado2 pasos')
+  expect(await seen([me('no'), says(at(9))])).toBe('Ha terminado')
+})
