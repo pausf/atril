@@ -38,7 +38,7 @@ export function useLive(id: string, on: boolean): Live {
   const onHeld = (held: boolean): void => setSeen((was) => (was.live ? { ...was, live: { ...was.live, held } } : was))
   const live = seen.of === id ? seen.live : null
   // Another QA may not have the device that was shown.
-  const gone = only !== undefined && live !== null && !live.screens.some((s) => s.platform === only)
+  const gone = live !== null && !live.screens.some((s) => s.platform === only)
   useEffect(() => {
     if (gone) setOnly(undefined)
   }, [gone])
@@ -134,7 +134,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
         ) : (
           <div className="seg" role="tablist" aria-label={t('Devices')} onKeyDown={onTabKey}>
             {tabs.map((p) => (
-              <button key={p ?? 'all'} id={`live-tab-${p ?? 'all'}`} type="button" role="tab" aria-selected={p === only} aria-controls="live-panel" tabIndex={p === only ? 0 : -1} onClick={() => setOnly(p)}>
+              <button key={String(p)} id={`live-tab-${p ?? 'all'}`} type="button" role="tab" aria-selected={p === only} aria-controls="live-panel" tabIndex={p === only ? 0 : -1} onClick={() => setOnly(p)}>
                 {p ? NAMES[p] : screens.length === 2 ? t('Both') : t('All three')}
               </button>
             ))}

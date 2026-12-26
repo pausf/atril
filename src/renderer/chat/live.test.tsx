@@ -47,15 +47,17 @@ it('the conversation shows the device under test', async () => {
   const s = await open(one({ platform: 'chrome', run: '%1', held: false }))
   // Nothing to take yet.
   expect(card()!.textContent).toBe('En directoChromeArrancando…')
+  expect(within(card()!).queryByRole('tabpanel')).toBeNull()
   expect(card()!.querySelector('img')).toBeNull()
   // After what is read, and before what is on its way.
   const before = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
   expect(before(screen.getByText('Lo pruebo.'), card()!) && before(card()!, screen.getByText('y esto'))).toBe(true)
 
   s.live.mockResolvedValue(one(CHROME))
-  await later(950)
+  // Far from the second: the clock also goes by itself, and a loaded Mac is slow.
+  await later(500)
   expect(s.live).toHaveBeenCalledTimes(1)
-  await later(100)
+  await later(500)
   expect(src()).toBe('data:1')
   expect(within(card()!).getByRole('img', { name: 'Lo que se ve ahora en Chrome' })).toBeTruthy()
   // With no picture, or no answer, the last one stays; and it is asked again.
@@ -137,6 +139,7 @@ it('the person takes the device and gives it back', async () => {
   // Refused: it is said, nothing changes, and it goes with the next press.
   vi.mocked(s.qaApi.take).mockResolvedValueOnce({ error: 'No se pudo escribir en el QA' })
   await user.click(button('Tomar el control'))
+  await later(0)
   expect([within(card()!).getByRole('alert').textContent, ...mark()]).toEqual(['No se pudo escribir en el QA', 'live', '', false, ''])
   s.live.mockResolvedValue(one({ ...CHROME, held: true }))
   let answer: (r: QaResult) => void = () => undefined
@@ -186,6 +189,7 @@ it('the person takes the device and gives it back', async () => {
 
   s.live.mockResolvedValue(one(CHROME))
   await user.click(button('Devolvérselo a Claude'))
+  await later(0)
   expect(s.qaApi.give).toHaveBeenCalledExactlyOnceWith('w1')
   expect(mark()).toEqual(['live', '', false, ''])
 
@@ -223,8 +227,13 @@ it('the three devices are seen side by side and used one at a time', async () =>
 
   // One alone: only that one is asked for, at once.
   s.live.mockResolvedValue({ run: '%1', held: false, screens: [web!, { ...and!, src: 'data:a2' }, ios!] })
+  expect(within(card()!).getByRole('tablist', { name: 'Dispositivos' })).toBeTruthy()
+  expect(within(card()!).getByRole('tabpanel', { name: 'Los tres' })).toBeTruthy()
   tab('Los tres').focus()
-  await user.keyboard('{ArrowLeft}{ArrowLeft}')
+  // It does not scroll the conversation.
+  expect(fireEvent.keyDown(tab('Los tres'), { key: 'ArrowLeft' })).toBe(false)
+  expect(document.activeElement).toBe(tab('iPhone'))
+  await user.keyboard('{ArrowLeft}')
   expect([document.activeElement, s.live.mock.lastCall]).toEqual([tab('Android'), ['w1', 'android']])
   await later(0)
   expect([shown(), within(card()!).queryByRole('figure')]).toEqual([['data:a2'], null])
@@ -238,6 +247,7 @@ it('the three devices are seen side by side and used one at a time', async () =>
   // Held: a press goes to its own, and the box to the last one pressed that can be written on.
   s.live.mockResolvedValue({ run: '%1', held: true, screens: [web!, and!, ios!] })
   await user.click(button('Tomar el control')!)
+  await later(0)
   const box = () => within(card()!).queryByRole<HTMLInputElement>('textbox')
   const press = async (n: number): Promise<void> => {
     const img = within(card()!).getAllByRole('img')[n]!
@@ -270,4 +280,6 @@ it('the three devices are seen side by side and used one at a time', async () =>
   s.live.mockResolvedValue({ run: '%2', held: false, screens: [and!, web!] })
   await later(1000)
   expect([shown(), tab('Los dos').getAttribute('aria-selected')]).toEqual([[], 'true'])
+  await later(1000)
+  expect(s.live.mock.lastCall).toEqual(['w1', undefined])
 })

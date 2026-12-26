@@ -83,8 +83,8 @@ Rollback: revert; `<id>.before` folders stay until their works are removed by ha
 
 ## Checklist
 
-- [x] the run before is kept, and a pair is answered · Closes: W1637, W1638
-- [x] tried again by itself, and compared · waits on box 1 · Closes: W1639, W1640
+- [ ] the run before is kept, and a pair is answered · Closes: W1637, W1638
+- [ ] tried again by itself, and compared · waits on box 1 · Closes: W1639, W1640
 
 ## Review findings
 
