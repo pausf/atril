@@ -9,7 +9,9 @@ import { mockApi, mockSystemTheme } from '../mockApi'
 
 const GH = 'https://github.com/acme/web/pull/1'
 const GL = 'https://git.example.com/grp/shop/-/merge_requests/7'
-const at = (h: number): string => new Date(Date.now() - h * 3_600_000).toISOString()
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
+const at = (h: number): string => new Date(NOW - h * 3_600_000).toISOString()
 const mr = (url: string, o: Partial<MrItem> = {}): MrItem => ({ forge: 'github', url, title: `Título de ${url}`, project: 'acme/web', author: 'ana', updatedAt: at(1), ...o })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({ connected: ['github', 'gitlab'], mine: [], review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [], ...o })
 const c = (id: string, author: string, h: number, body = `texto ${id}`) => ({ id, author, at: at(h), body })

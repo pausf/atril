@@ -1,3 +1,4 @@
+import type { Palette } from './themes'
 import type { BotIcon } from './bot-icons'
 import type { Lang, LangChoice } from './i18n'
 export interface ToolReport {
@@ -1538,7 +1539,7 @@ export type MenuAction =
   | { kind: 'code' }
 
 export type Theme = 'light' | 'dark' | 'auto'
-export type Palette = 'original' | 'grafito'
+export type { Palette }
 
 /** W1463: one tool the agent used. */
 export interface ChatStep {

@@ -8,13 +8,15 @@ import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
 const HOUR = 3_600_000
+// One clock for every row: made a millisecond apart, their order would change.
+const NOW = Date.now()
 const mr = (url: string, o: Partial<MrItem> = {}): MrItem => ({
   forge: 'github',
   url,
   title: `Título de ${url}`,
   project: 'acme/web',
   author: 'ana',
-  updatedAt: new Date(Date.now() - HOUR).toISOString(),
+  updatedAt: new Date(NOW - HOUR).toISOString(),
   ...o
 })
 const lists = (o: Partial<MrLists> = {}): MrLists => ({

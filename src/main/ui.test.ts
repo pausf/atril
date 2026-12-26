@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTmp, tmp } from './test-helpers'
+import { PALETTES } from '../preload/themes'
 import { patchUi, readUi } from './ui'
 
 beforeEach(() => {
@@ -96,8 +97,10 @@ describe('ui store', () => {
     expect(await readUi()).toEqual({ ...fallback, crashLast: { at: 2, error: 'e' } })
   })
   it('keeps the palette and reads an unknown one as the original', async () => {
-    await patchUi({ palette: 'grafito' })
-    expect((await readUi()).palette).toBe('grafito')
+    for (const palette of PALETTES) {
+      await patchUi({ palette })
+      expect((await readUi()).palette).toBe(palette)
+    }
     writeFileSync(join(process.env['ATRIL_HOME']!, 'ui.json'), JSON.stringify({ palette: 'neon' }))
     expect((await readUi()).palette).toBe('original')
   })

@@ -2,12 +2,12 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
+import { PALETTES } from '../preload/themes'
 import { EFFORTS, MODELS } from './agent'
 import { atrilHome } from './paths'
 
 export const DEFAULT_UI: UiState = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
 const THEMES: readonly Theme[] = ['light', 'dark', 'auto']
-const PALETTES: readonly Palette[] = ['original', 'grafito']
 
 const file = (): string => join(atrilHome(), 'ui.json')
 

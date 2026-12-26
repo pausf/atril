@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Palette, Theme, UiState } from '../preload/api'
+import { sideOf } from '../preload/themes'
 import { translate, type Lang, type LangChoice } from '../preload/i18n'
 
 interface UiContextValue {
   /** null until ui.json has been read. */
   ui: UiState | null
+  /** The side a theme with both is worn with now. */
+  chosen: 'light' | 'dark'
   setTheme(theme: Theme): void
   setPalette(palette: Palette): void
   /** Main answers with the resolved language, which the window then speaks (W48). */
@@ -22,6 +25,7 @@ interface UiContextValue {
 const noop = (): void => {}
 export const UiContext = createContext<UiContextValue>({
   ui: null,
+  chosen: 'light',
   setTheme: noop,
   setPalette: noop,
   setLanguage: noop,
@@ -73,12 +77,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', on)
   }, [])
 
-  const theme = ui?.theme ?? 'auto'
-  useEffect(() => {
-    document.documentElement.dataset['theme'] = resolveTheme(theme, systemDark)
-  }, [theme, systemDark])
-
   const palette = ui?.palette ?? 'original'
+  const chosen = resolveTheme(ui?.theme ?? 'auto', systemDark)
+  const side = sideOf(palette) ?? chosen
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = side
+  }, [side])
+
   useEffect(() => {
     document.documentElement.dataset['palette'] = palette
   }, [palette])
@@ -91,7 +96,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const value = useMemo<UiContextValue>(
     () => ({
       ui,
-      setTheme: (t) => patch({ theme: t }),
+      chosen,
+      // W1593: asked for from the palette, where a one-sided theme could not show it.
+      setTheme: (t) => patch({ theme: t, ...(sideOf(palette) && { palette: 'original' }) }),
       setPalette: (p) => {
         // Set in the click itself (W73), not after the re-render.
         document.documentElement.dataset['palette'] = p
@@ -108,7 +115,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       accept: (id, commit) => patch({ reviewed: { [id]: commit } }),
       setSeen: (url, files) => patch({ seen: { [url]: files } })
     }),
-    [ui, patch]
+    [ui, chosen, palette, patch]
   )
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }

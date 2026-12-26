@@ -222,3 +222,25 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/automations/AutomationDialog.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
 - src/renderer/automations/AutomationDialog.tsx | StringLiteral | "Stryker was here!" — the bot of one that names none: no bot has that id either, and the list shows its first line; an equivalent mutant
 - src/main/bots.ts | ArrowFunction | () => undefined — whether the bot is still there when it cannot be asked: undefined reads as no, the same as false; an equivalent mutant
+- src/main/forge/lenses.ts | ArrayDeclaration | ["Stryker was here"] — the threads nobody passed: only production asks for them, and it always passes its own; an equivalent mutant
+- src/main/forge/lenses.ts | BooleanLiteral | true — whether those absent threads are cut, which nothing reads; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/ — main builds that path itself, whole; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)/ — main builds that path itself, whole; an equivalent mutant
+- src/main/forge/threads.ts | Regex | /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d)$/ — a path that does not match asks for a number that is none, and the tests' double does not read it
+- src/main/forge/threads.ts | ArrayDeclaration | ["Stryker was here"] — in place of no nodes: a word has no id nor state of any thread; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | BooleanLiteral | true — the filter before the first effect, which sets it on every MR; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | ArrowFunction | () => undefined — dev-only: the view a photo asks for
+- src/renderer/mr/MrPage.tsx | ArithmeticOperator | focus - 1 — any other number takes the focus to the box; an equivalent mutant
+- src/renderer/mr/MrPage.tsx | StringLiteral | "Stryker was here!" — what was added since it was sent, when it does not start with what was sent: the box is read-only meanwhile and a quote only adds
+- src/renderer/mr/Talk.tsx | OptionalChaining | th.comments[0].at — no forge answers a thread with no comment; an equivalent mutant
+- src/renderer/mr/Talk.tsx | StringLiteral | "Stryker was here!" — the date of a thread with no comment: there is none; an equivalent mutant
+- src/renderer/mr/Thread.tsx | OptionalChaining | th.comments[0].author — no forge answers a thread with no comment; an equivalent mutant
+- src/renderer/mr/Thread.tsx | OptionalChaining | box.current.focus — the box is there when its effect runs; an equivalent mutant
+- src/renderer/mr/Thread.tsx | BooleanLiteral | true — the first effect folds it; an equivalent mutant
+- src/renderer/mr/Thread.tsx | StringLiteral | "" — a space for the eye, and the classes of the tags: seen in the video, not in a test
+- src/main/forge/suggest.ts | OptionalChaining | a?.structured_output.text — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | OptionalChaining | a.structured_output — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | OptionalChaining | a.is_error — what it would throw is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | ConditionalExpression | true — a number has no trim: it throws, is caught and answers the same; an equivalent mutant
+- src/main/forge/suggest.ts | BlockStatement | {} — a function that ends answers undefined as well; an equivalent mutant
+- src/main/forge/page.ts | ArrayDeclaration | ["Stryker was here"] — a word has no username, so it is nobody; an equivalent mutant

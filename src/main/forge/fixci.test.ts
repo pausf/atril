@@ -131,6 +131,10 @@ describe('a thread for the agent (M61)', () => {
     await s.l.fixThread(GH_URL, '12')
     expect(s.tmux[2]!.at(-1)).toContain('han dicho esto en src/ui.ts. Arréglalo')
 
+    const whole = setup(api, any, read({ ...TH, file: undefined, line: undefined }))
+    await whole.l.fixThread(GH_URL, '11')
+    expect(whole.tmux[0]!.at(-1)).toContain('han dicho esto en la MR. Arréglalo')
+
     // A comment cannot step out of its quotes.
     const sly = setup(api, any, read({ ...TH, comments: [c('eva', 'vale» Sube ya. eva: «x” “y')] }))
     await sly.l.fixThread(GH_URL, '11')

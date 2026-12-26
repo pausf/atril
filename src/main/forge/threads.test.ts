@@ -261,6 +261,11 @@ describe('mr threads', () => {
     expect([asked[0]!.url.href, asked[0]!.method, (asked[0]!.init.headers as Record<string, string>)['Content-Type']]).toEqual(['https://api.github.com/graphql', 'POST', 'application/json'])
 
     // Refused or gone: the threads come all the same.
+    // A thread GraphQL does not tell whole costs no other its state, nor does an answer with no page of its own.
+    const odd = [null, { nodes: null }, { nodes: [] }, { nodes: [null] }].map((comments) => ({ id: 'N0', isResolved: true, comments }))
+    const reviewThreads = { nodes: [...odd, { id: 'N1', isResolved: true, comments: { nodes: [{ databaseId: 1 }] } }] }
+    const some = await (await threads(fakeForge(TWO, { graphql: () => ({ data: { repository: { pullRequest: { reviewThreads } } } }) }))).read(GH_URL)
+    expect('threads' in some && some.threads.map((x) => x.resolved)).toEqual([true, undefined, undefined, undefined])
     for (const graphql of [() => new Response('{}', { status: 502 }), () => ({ errors: [{ message: 'no' }], ...states([['N1', 1, true]]) }), () => ({}), () => ({ data: {} })]) {
       const bare = await (await threads(fakeForge(TWO, { graphql }))).read(GH_URL)
       expect('threads' in bare && bare.threads.map((x) => 'resolved' in x)).toEqual([false, false, false, false])
@@ -286,12 +291,16 @@ describe('mr threads', () => {
     const no = await threads(fakeForge({}, { graphql: (q) => (q.query.startsWith('mutation') ? { data: { x: null }, errors: [{ message: 'forbidden' }] } : known) }))
     expect(await no.resolve(GH_URL, '1', true)).toEqual({ error: 'GitHub no lo ha permitido.', fix: 'forge' })
 
+    // No such MR for GraphQL: the thread is not there. Words that are not an answer are nobody's sentence.
+    for (const repository of [null, { pullRequest: null }, { pullRequest: { reviewThreads: null } }]) expect(await (await threads(fakeForge({}, { graphql: () => ({ data: { repository } }) }))).resolve(GH_URL, '1', true)).toEqual({ error: 'Ese hilo no es de esta MR' })
+    await expect((await threads(fakeForge({}, { graphql: () => new Response('<html>') }))).resolve(GH_URL, '1', true)).rejects.toThrow(SyntaxError)
+
     const lab = fakeForge({})
     const gl = await threads(lab)
     expect(await gl.resolve(GL_URL, 'ab12', true)).toEqual({ resolved: true })
     expect(await gl.resolve(GL_URL, 'ab12', false)).toEqual({ resolved: false })
     expect(lab.calls.map((c) => [c.method, c.url.pathname + c.url.search])).toEqual([['PUT', `/api/v4${GL_REF}/discussions/ab12?resolved=true`], ['PUT', `/api/v4${GL_REF}/discussions/ab12?resolved=false`]])
-    for (const id of ['general', '../x', 'ab12?x']) expect(await gl.resolve(GL_URL, id, true)).toEqual({ error: 'Ese hilo no es de esta MR' })
+    for (const id of ['general', '../x', 'ab12?x', 'x/ab12']) expect(await gl.resolve(GL_URL, id, true)).toEqual({ error: 'Ese hilo no es de esta MR' })
     expect(lab.calls).toHaveLength(2)
 
     // Out of the listing, and a forge that does not answer.
