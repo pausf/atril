@@ -89,8 +89,10 @@ Rollback: revert; a `qa-targets.json` with `also` is read as before, and a QA la
 
 ## Checklist
 
-- [ ] chosen, launched and told to the agent, the live card showing the first of the list · Closes: W1630, W1631, W1632, W1634
-- [ ] seen and used in the conversation · waits on box 1 · Closes: W1633, W1635, W1636
+- [x] chosen, launched and told to the agent, the live card showing the first of the list · Closes: W1630, W1631, W1632, W1634
+  Evidence: driven with a real Chrome, an Android 16 emulator and an iPhone simulator at once; cold review fixed; the tests of the change green · Mutation: Live.tsx 100.0% (182/182), qa-ipc.ts 100.0% (4/4), qa-live.ts 98.9% (91/92), qa-targets.ts 100.0% (84/84), qa.ts 99.5% (221/222), Chat.tsx 100.0% (11/11), Also.tsx 100.0% (22/22), QaScreen.tsx 100.0% (13/13); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] seen and used in the conversation · waits on box 1 · Closes: W1633, W1635, W1636
+  Evidence: driven with a real Chrome, an Android 16 emulator and an iPhone simulator at once; cold review fixed; the tests of the change green · Mutation: Live.tsx 100.0% (182/182), qa-ipc.ts 100.0% (4/4), qa-live.ts 98.9% (91/92), qa-targets.ts 100.0% (84/84), qa.ts 99.5% (221/222), Chat.tsx 100.0% (11/11), Also.tsx 100.0% (22/22), QaScreen.tsx 100.0% (13/13); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
