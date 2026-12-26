@@ -249,6 +249,25 @@ describe('mr page', () => {
     }
   })
 
+  it('the page says whether you approved it', async () => {
+    const said = (state: string, at = '2026-11-08T10:00:00Z', login = 'pau') => ({ user: { login }, state, submitted_at: at })
+    const gh = async (reviews: unknown, again: string[] = []) => await (await page(fakeForge({ [`${GH_REF}#diff`]: DIFF, [GH_REF]: { requested_reviewers: again.map((login) => ({ login })) }, [`${GH_REF}/reviews`]: reviews }))).read(GH_URL)
+    const later = '2026-11-09T10:00:00Z'
+    expect(await gh([said('APPROVED'), said('CHANGES_REQUESTED', later, 'ana')])).toMatchObject({ approved: true })
+    expect(await gh([said('APPROVED'), said('COMMENTED', later)])).toMatchObject({ approved: true })
+    expect(await gh([said('CHANGES_REQUESTED'), said('APPROVED', later)])).toMatchObject({ approved: true })
+    // In the order they were sent, whatever the order they come in; one with no date is not sent yet, and one of nobody is nobody's.
+    const draft = { user: { login: 'pau' }, state: 'APPROVED' }
+    expect(await gh([said('APPROVED', later), said('CHANGES_REQUESTED')])).toMatchObject({ approved: true })
+    expect(await gh([said('APPROVED'), { user: null, state: 'APPROVED', submitted_at: later }])).toMatchObject({ approved: true })
+    for (const [reviews, again] of [[[draft, said('CHANGES_REQUESTED')]], [[said('CHANGES_REQUESTED'), draft]], [[]], [[said('COMMENTED')]], [[said('APPROVED'), said('CHANGES_REQUESTED', later)]], [[said('APPROVED', later, 'ana')]], [[said('APPROVED')], ['pau']], [[said('APPROVED'), said('DISMISSED', later)]], [Array.from({ length: 100 }, () => said('APPROVED'))], [500]] as Array<[unknown, string[]?]>) expect(await gh(reviews, again)).not.toHaveProperty('approved')
+    const lab = async (approvals: unknown) => await (await page(fakeForge({ [`/api/v4${GL_REF}/diffs`]: [], [`/api/v4${GL_REF}`]: { reviewers: [{ username: 'pau' }] }, [`/api/v4${GL_REF}/approvals`]: approvals }))).read(GL_URL)
+    expect(await lab({ approved_by: [{ user: { username: 'pau' } }] })).toMatchObject({ approved: true })
+    expect(await lab({ approved_by: [{ user: null }, { user: { username: 'ana' } }, { user: { username: 'pau' } }] })).toMatchObject({ approved: true })
+    expect(await lab({})).toMatchObject({ reviewers: [{ name: 'pau', state: 'pending' }] })
+    for (const a of [{ approved_by: [{ user: { username: 'ana' } }] }, {}, 403]) expect(await lab(a)).not.toHaveProperty('approved')
+  })
+
   it('the page brings the description', async () => {
     const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { head: { sha: 'c1' }, body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
     const forge = fakeForge(gh)

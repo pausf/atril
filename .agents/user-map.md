@@ -50,6 +50,7 @@ Reach: rail click (badge «MR: n por revisar»), palette «MR» or an MR item.
 - Click a row: MR page (`‹ Tus MR` goes back; J/K next/previous). Opens on «Conversación» (description, «Todo» / «Sin resolver n», threads, box «Escribe un comentario»), then «Código» (nav «Archivos» with «n de m vistos», checkbox «Visto» per file, a line's number «Comentar la línea n», ⇧ for several, box «Comentar file:n» with «Que lo haga la IA» in one's own MRs, «Comentar», «Cancelar»); a thread offers «Contestar» / «Que conteste la IA» (then «Enviar»), «Que lo arregle la IA», «Resolver» / «Reabrir», «Citar»; side cards «Para fusionar», «Puntuación», «Contra su spec», «Revisores», «CI».
 - Top buttons: «Revisar ▾» menu (Puntuar, Comentar, A fondo), «Fusionar» (opens confirm), «Abrir en {forge} ↗», «Arreglar CI con Claude».
 - Lens drafts per lens (Intención, Seguridad, Diseño, Fiabilidad, Tests): «Publicar», «Mandar al agente», «Descartar».
+- A comment with a proposed change shows it as a card (`.mr-change`, «Cambio que propone {author}», − and + lines); in one's own MRs «Aplicar el cambio» asks first (dialog «¿Aplicar este cambio en {branch}?») and then says «Aplicado». In «Me toca revisar» the header offers «Aprobar» (dialog «¿Aprobar «{title}»?»), then «Aprobada».
 - Snapshot views `mr-score`, `mr-thread`, `mr-lens` open the first row.
 Selectors:
 - `[data-tour="mr"]`, `[data-tour="mr-tools"]`, `.mr-screen`, `.mr-page`, `.mr-file`, `.mr-thread`
@@ -186,7 +187,9 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Buscar (palette) | `CmdOrCtrl+K` | see Command palette |
 | Tour | Help → Tutorial | see Tour |
 | Cerrar trabajo (inline confirm, `.ws-confirm`) | «Cerrar trabajo…» on a live work, or Mac notification | «Cerrar», «Cancelar» |
-| ¿Fusionar «{title}» en {target}? (`MergeConfirm`) | «Fusionar» on an MR page | «Cancelar», confirm |
+| ¿Fusionar «{title}» en {target}? (`Confirm`) | «Fusionar» on an MR page | «Cancelar», confirm |
+| ¿Aplicar este cambio en {branch}? (`Confirm`) | «Aplicar el cambio» in a comment of one's own MR | «Cancelar», «Aplicar» |
+| ¿Aprobar «{title}»? (`Confirm`) | «Aprobar» on an MR to review | «Cancelar», «Aprobar» |
 | Crear repo (`CreateRepo`, `newrepo-title`) | Ajustes «＋ Crear repo…» (snapshot `create-repo`) | Dónde, Nombre, Descripción, Visibilidad (Privado / Público), «Clonar y añadir a Atril», «Cancelar»/«Cerrar», «Crear» |
 | Revisar y aprobar (`ApprovalModal`) | Agent card asking for approval | «Seguir», «Cambiar el documento», «Parar» |
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
