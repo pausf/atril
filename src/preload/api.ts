@@ -235,7 +235,7 @@ export interface Bot {
   turns: BotTurn[]
 }
 /** BT1, BT9: the bots, or why there are none. */
-export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing' | 'off' } | { state: 'error'; detail: string }
+export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
 export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
 export interface BotRoutine {
   id: string
@@ -269,8 +269,8 @@ export interface BotsApi {
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>
   /** BT14: `expected` is the text that was read. */
   instruct(botId: string, text: string, expected: string): Promise<BotResult>
-  /** OpenBot itself, or its page when it is not there. */
-  open(): Promise<BotResult>
+  /** OpenBot itself, or its page when it does not open; `download` goes for the app instead. */
+  open(download?: boolean): Promise<BotResult>
   onChange(listener: () => void): () => void
 }
 

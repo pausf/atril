@@ -2156,3 +2156,8 @@ Check: none — no test reads what a screen offers against the map
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
+
+## 2026-12-26 · get-openbot · 6→7
+Class: should-fix · sometimes · sticks
+One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.
+Check: src/main/bots.test.ts «openbot is opened, or its download»

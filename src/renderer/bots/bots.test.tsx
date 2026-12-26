@@ -158,7 +158,7 @@ it('what a bot asks is answered', async () => {
   expect(within(only).queryByText('Ver detalle')).toBeNull()
   await user.click(within(only).getByRole('button', { name: 'Abrir OpenBot' }))
   await user.click(within(area.getByRole('region', { name: 'Te espera en OpenBot.' })).getByRole('button', { name: 'Abrir OpenBot' }))
-  expect(b.open).toHaveBeenCalledTimes(2)
+  expect(b.open.mock.calls).toEqual([[], []])
 }, 30_000)
 
 it('its routines are run and paused', async () => {
@@ -232,21 +232,24 @@ it('an answer becomes a task', async () => {
 
 it('it says why there are none', async () => {
   const { user, b, area, set } = await open({ state: 'missing' })
-  await area.findByRole('heading', { name: 'OpenBot no está en este Mac' })
-  expect(area.getByText('Es la aplicación donde viven tus bots. Cuando la instales y tengas uno, aparece aquí solo.')).toBeTruthy()
-  expect(area.getAllByRole('button').map((e) => e.textContent)).toEqual(['Ver OpenBot'])
-  await user.click(area.getByRole('button', { name: 'Ver OpenBot' }))
-  await set({ state: 'off' })
-  expect(area.queryByRole('heading', { name: 'OpenBot no está en este Mac' })).toBeNull()
-  expect(area.getByText('Puede ser una de estas dos cosas:')).toBeTruthy()
-  expect(area.getByRole('heading', { name: 'Todavía no veo tus bots' })).toBeTruthy()
-  expect(area.getAllByRole('listitem').map((e) => e.textContent)).toEqual(['OpenBot está cerrado. Ábrelo y aparecen aquí.', 'Ningún bot deja entrar a Atril. En OpenBot, abre los ajustes del bot, «Permissions», y activa «Local scripts».'])
+  await area.findByRole('heading', { name: 'Tu primer bot, en tres pasos' })
+  const steps = () => area.getAllByRole('listitem').map((e) => e.textContent)
+  const [open1, open2, enter] = ['Ábrelo, inicia sesión y crea un bot', 'Si ya tienes uno, OpenBot tiene que estar abierto.', 'Deja entrar a AtrilEn OpenBot, abre los ajustes del bot, «Permissions», y activa «Local scripts».']
+  expect(steps()).toEqual(['Instala OpenBotEs de otra empresa: gratis para uso personal y con licencia de pago en el trabajo.', open1, enter])
+  expect(area.getAllByRole('button').map((e) => e.textContent)).toEqual(['Descargar OpenBot'])
+  await user.click(area.getByRole('button', { name: 'Descargar OpenBot' }))
+  // Installed, opened before or not: the first is done, and the other two are never told apart.
+  for (const data of [{ state: 'missing' as const, installed: true as const }, { state: 'off' as const }]) {
+    await set(data)
+    expect(steps()).toEqual(['Instala OpenBotHecho', open1! + open2!, enter])
+    expect(area.getAllByRole('button').map((e) => e.textContent)).toEqual(['Abrir OpenBot'])
+  }
   await user.click(area.getByRole('button', { name: 'Abrir OpenBot' }))
   await set({ state: 'error', detail: 'HTTP 500' })
   expect(area.getByRole('alert').textContent).toContain('OpenBot no responde.')
   expect(area.getByText('Hasta que lo haga, no puedes ver tus bots aquí.')).toBeTruthy()
   await user.click(area.getByRole('button', { name: 'Abrir OpenBot' }))
-  expect(b.open).toHaveBeenCalledTimes(3)
+  expect(b.open.mock.calls).toEqual([[true], [], []])
   await set(ok(bot('Ada')))
   expect(area.getByRole('region', { name: 'Ada' })).toBeTruthy()
   await user.click(area.getByRole('button', { name: 'Abrir OpenBot' }))
