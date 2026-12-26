@@ -119,8 +119,10 @@ None.
 
 ## Checklist
 
-- [ ] the device seen live · Closes: W1621, W1622, W1625, W1627
-- [ ] taken and given back · waits on box 1 · Closes: W1623, W1624, W1626, W1628, W1629
+- [x] the device seen live · Closes: W1621, W1622, W1625, W1627
+  Evidence: tried on a real Chrome, an Android 16 emulator and an iPhone 16 Pro Max simulator; cold review fixed; the tests of the change green · Mutation: qa-ipc.ts 100.0% (25/25), qa-live.ts 99.3% (429/432), qa-profile.ts 100.0% (13/13), qa-report.ts 100.0% (4/4), qa.ts 97.4% (37/38), small-picture.ts 94.1% (16/17), workspaces.ts 100.0% (11/11), Chat.tsx 100.0% (11/11), Live.tsx 98.7% (154/156); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] taken and given back · waits on box 1 · Closes: W1623, W1624, W1626, W1628, W1629
+  Evidence: tried on a real Chrome, an Android 16 emulator and an iPhone 16 Pro Max simulator; cold review fixed; the tests of the change green · Mutation: qa-ipc.ts 100.0% (25/25), qa-live.ts 99.3% (429/432), qa-profile.ts 100.0% (13/13), qa-report.ts 100.0% (4/4), qa.ts 97.4% (37/38), small-picture.ts 94.1% (16/17), workspaces.ts 100.0% (11/11), Chat.tsx 100.0% (11/11), Live.tsx 98.7% (154/156); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
