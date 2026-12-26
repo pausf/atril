@@ -1,0 +1,94 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { IpcMain } from 'electron'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ChatFinds, ChatPage } from '../preload/api'
+import { chatPage } from './chat'
+import { findIn, serveFind } from './chat-find'
+import { cleanTmp, tmp } from './test-helpers'
+import { sessionName } from './tmux'
+
+let home: string
+beforeEach(() => {
+  home = tmp()
+  process.env['ATRIL_HOME'] = home
+  mkdirSync(join(home, 'transcripts'))
+  writeFileSync(join(home, 'transcripts', sessionName('w1')), join(home, 's.jsonl') + '\n')
+})
+afterEach(() => {
+  delete process.env['ATRIL_HOME']
+  cleanTmp()
+})
+
+let serial = 0
+const line = (type: string, content: unknown, more: object = {}): string => JSON.stringify({ type, uuid: `u${++serial}`, timestamp: `2026-12-26T10:00:${String(serial % 60).padStart(2, '0')}.000Z`, message: { role: type, content }, ...more }) + '\n'
+const person = (text: string): string => line('user', text)
+const agent = (text: string): string => line('assistant', [{ type: 'text', text }])
+const write = (...lines: string[]): void => {
+  serial = 0
+  writeFileSync(join(home, 's.jsonl'), lines.join(''))
+}
+const always = (): boolean => true
+const find = (words: string): Promise<ChatFinds | null> => findIn(chatPage, 'w1', words, always)
+const pieces = async (words: string): Promise<string[]> => {
+  const r = await find(words)
+  if (!r || 'unreadable' in r) throw new Error('unreadable')
+  return r.found.map((f) => `${f.who} ${f.before}[${f.match}]${f.after}`)
+}
+
+it('the words are found in the whole conversation', async () => {
+  serial = 0
+  write(
+    person('Quita la SESIÓN\n\n  del   carrito'),
+    agent('La sesio\u0301n ya no está'),
+    line('user', [{ type: 'tool_result', tool_use_id: 't', content: 'out' }], { toolUseResult: { answers: { '¿Qué sesión?': 'la sesión de ana' } } }),
+    line('assistant', [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: 'echo sesion' } }]),
+    person('Mira esto:\n\n- /private/sesion.png'),
+    // More than a page of others.
+    ...Array.from({ length: 130 }, (_, i) => agent(`nada ${i}`)),
+    agent(`${'a'.repeat(70)} sesion ${'b'.repeat(70)}`)
+  )
+  expect(await pieces('  sesion ')).toEqual([`agent ${'a'.repeat(59)} [sesion] ${'b'.repeat(59)}`, 'person la [sesión] de ana', 'agent La [sesión] ya no está', 'person Quita la [SESIÓN] del carrito'])
+  expect(await pieces('SESIÓN\n del')).toEqual(['person Quita la [SESIÓN del] carrito'])
+  expect(await find('la sesión de a')).toEqual({ found: [{ id: 'u3:0', at: '2026-12-26T10:00:03.000Z', who: 'person', before: '', match: 'la sesión de a', after: 'na' }], more: false })
+  // Letters of two units before it do not move the place.
+  write(agent('😀İ ñandú'))
+  expect(await pieces('NANDU')).toEqual(['agent 😀İ [ñandú]'])
+
+  // Too few, and too many: the first two hundred characters.
+  expect([await find(' ñ '), await pieces('ña')]).toEqual([{ found: [], more: false }, ['agent 😀İ [ña]ndú']])
+  write(agent('c'.repeat(200)))
+  expect(await pieces('c'.repeat(200) + 'no')).toHaveLength(1)
+  expect(await pieces('c'.repeat(199) + 'no')).toEqual([])
+
+  write(...Array.from({ length: 100 }, (_, i) => agent(`uno ${i}`)))
+  expect(await find('uno')).toMatchObject({ more: false })
+  write(...Array.from({ length: 101 }, (_, i) => agent(`uno ${i}`)))
+  const many = await find('uno')
+  expect(many).toMatchObject({ more: true })
+  expect([(many as { found: unknown[] }).found.length, (await pieces('uno'))[99]]).toEqual([100, 'agent [uno] 1'])
+
+  writeFileSync(join(home, 'transcripts', sessionName('w1')), join(home, 'gone.jsonl') + '\n')
+  expect(await find('uno')).toEqual(await chatPage('w1'))
+})
+
+it('a new search stops the one before', async () => {
+  const waits: ((p: ChatPage) => void)[] = []
+  const page = vi.fn<(id: string, cursor?: string) => Promise<ChatPage>>(() => new Promise((r) => waits.push(r)))
+  let ask: (e: { sender: { id: number } }, id: unknown, words: unknown) => Promise<ChatFinds | null> = () => Promise.resolve(null)
+  serveFind({ handle: (ch: string, h: never) => void (ch === 'atril:chat:find' && (ask = h)) } as unknown as Pick<IpcMain, 'handle'>, page)
+  const says = (text: string, more: boolean): ChatPage => ({ messages: [{ kind: 'agent', id: text, at: '', text }], more, cursor: 'c' })
+  const first = ask({ sender: { id: 1 } }, 'w1', 'uno')
+  const other = ask({ sender: { id: 2 } }, 'w1', 'uno')
+  const second = ask({ sender: { id: 1 } }, 'w1', 'dos')
+  waits[0]!(says('uno', true))
+  waits[1]!(says('uno', true))
+  waits[2]!(says('dos', false))
+  expect(await first).toBeNull()
+  expect(await second).toMatchObject({ found: [{ id: 'dos' }], more: false })
+  // Another window's goes on, from where the page before starts.
+  await vi.waitFor(() => expect(page).toHaveBeenCalledTimes(4))
+  expect(page.mock.lastCall).toEqual(['w1', 'c'])
+  waits[3]!(says('uno', false))
+  expect(await other).toMatchObject({ found: [{ id: 'uno' }, { id: 'uno' }] })
+})

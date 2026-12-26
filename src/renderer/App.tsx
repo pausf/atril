@@ -514,6 +514,8 @@ function Shell() {
       if (bigAvailable) showCode({ back: wide ? !panelFolded : panelOpen })
       return
     }
+    // The work that is on screen answers it.
+    if (a.kind === 'find') return
     if (a.kind === 'overview') {
       if (overviewAvailable) showAll(!all)
       return

@@ -8863,6 +8863,13 @@ button.skct[aria-pressed='true'] {
 .ch-acts:is(:hover, :focus-within) > button {
   opacity: 1;
 }
+.ch-acts > button[aria-pressed='true'] {
+  color: var(--run);
+  opacity: 1;
+}
+.ch-acts > button[aria-pressed='true'] path {
+  fill: currentColor;
+}
 .ch-acts > button:hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
@@ -8897,6 +8904,113 @@ button.skct[aria-pressed='true'] {
 .ch-pic + .ch-acts,
 .chat:has(.ch-pic) .ch-new {
   opacity: 0;
+}
+/* W1648 */
+.ch-found {
+  outline: 2px solid var(--run);
+  outline-offset: 6px;
+  border-radius: 8px;
+  scroll-margin-top: 20px;
+}
+::highlight(found) {
+  text-decoration: underline 3px var(--run);
+}
+/* W1647: over the messages, in their column. */
+.fi {
+  width: 100%;
+  max-width: var(--talk);
+  margin: 0 auto 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.fi-top {
+  display: flex;
+  gap: 8px;
+}
+.fi input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.fi input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+}
+.fi > p {
+  margin: 8px 2px 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+.fi > p:empty {
+  margin: 0;
+}
+.fi ul {
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: min(300px, 34vh);
+  overflow-y: auto;
+  list-style: none;
+}
+.fi li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fi-row {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fi-row:hover,
+.fi-row[aria-current] {
+  background: var(--hover);
+}
+.fi-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.fi-row time {
+  color: var(--sub);
+}
+.fi-row span {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fi mark {
+  background: none;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline 2px var(--run);
+}
+.fi-whole {
+  flex-basis: 100%;
+  max-height: 200px;
+  margin: 0 10px 8px;
+  overflow-y: auto;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .ch-post {
   display: grid;
