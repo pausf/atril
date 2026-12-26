@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`mr-manager` (M69): the MR manager
+`get-openbot` (BT9, BT18): OpenBot in 3 steps
 
 ## Next
 

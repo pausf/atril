@@ -8,7 +8,7 @@ afterEach(() => setLang('es'))
 
 it('the channels of a thread take only what they expect', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
-  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), fixThread: vi.fn(async () => ({ sent: 'b' })) }
+  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), fixThread: vi.fn(async () => ({ sent: 'b' })), commentLine: vi.fn(), fixLines: vi.fn() }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
 
