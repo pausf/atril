@@ -32,7 +32,7 @@ async function boot(over: Parameters<typeof mockApi>[0] = {}) {
   const talk = (w: string) => ({ messages: [said(`${w}1`, `${w} hola`, 'person'), said(`${w}2`, `${w} quité la sesión vieja`)], more: false, cursor: '' })
   const api = mockApi({ workspaces: [workspace('w1', 'PF-1'), workspace('w2', 'PF-2')], states: { w1: 'done', w2: 'done' }, chat: { w1: talk('uno'), w2: talk('dos') }, ...over })
   render(<App />)
-  await screen.findByRole('button', { name: /^PF-1/ })
+  await screen.findByRole('button', { name: /^(PF-1|Los festivos)/ })
   const open = async (): Promise<HTMLElement> => {
     act(() => api.menu({ kind: 'palette' }))
     return screen.findByRole('dialog', { name: 'Buscar' })
@@ -170,4 +170,13 @@ it('the enlarged code makes room for the conversation', async () => {
   act(() => api.menu({ kind: 'bigCode' }))
   act(() => api.menu({ kind: 'find' }))
   expect([large(), document.activeElement === screen.getByRole('searchbox', { name: 'Buscar en la conversación' })]).toEqual([null, true])
+})
+
+it('a work is in the palette by the name it has everywhere', async () => {
+  const { open } = await boot({ workspaces: [{ ...workspace('w1', 'feat/days'), title: 'Los festivos' }] })
+  await open()
+  type('festivos')
+  expect(rows()).toEqual([expect.stringMatching(/^Los festivos · web/)])
+  type('feat/days')
+  expect(rows()).toEqual([expect.stringMatching(/^Los festivos · web/)])
 })

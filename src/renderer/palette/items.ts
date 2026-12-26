@@ -1,5 +1,6 @@
 import type { AgentState, ChatSaid, JiraIssue, MrLists, Palette, Theme, WorkspaceView } from '../../preload/api'
 import { stateOf } from '../agents'
+import { nameOf } from '../projects'
 import { translate, type LangChoice } from '../../preload/i18n'
 import type { ConnectionId } from '../settings/Settings'
 import type { Screen } from '../components/Rail'
@@ -97,7 +98,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
     ...actions.map(([id, say, run]): PaletteItem => ({ id: `action:${id}`, kind: 'action', label: say(t), search: say(both), run })),
     ...works.map((w): PaletteItem => {
       const state = stateOf(s.states, w)
-      return { id: `ws:${w.id}`, kind: 'workspace', label: `${w.branch} · ${w.repoId}`, search: both(w.merged ? 'Merged' : STATE_KEYS[state]), state, merged: w.merged, run: () => s.openWorkspace(w.id) }
+      return { id: `ws:${w.id}`, kind: 'workspace', label: `${nameOf(w)} · ${w.repoId}`, search: `${w.branch} ${both(w.merged ? 'Merged' : STATE_KEYS[state])}`, state, merged: w.merged, run: () => s.openWorkspace(w.id) }
     }),
     ...mrs.map((m): PaletteItem => ({ id: `mr:${m.url}`, kind: 'mr', label: `${m.title} · ${m.project}`, run: () => s.openMr(m.url) })),
     ...s.issues.map((i): PaletteItem => ({ id: `task:${i.key}`, kind: 'task', label: `${i.key} ${i.summary}`, run: () => s.startTask(i) }))

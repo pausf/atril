@@ -69,6 +69,8 @@ Out: closed works; contracts, code and tools' output; keeping an index on disk; 
   Proof: src/renderer/palette/said.test.tsx nothing is said to be missing while it is still looked for
 - **W1668** When a message is chosen, Atril shall open its work with the conversation on screen, also from its terminal and when that work is the one already open, with the box of W1647 open and holding the words, and go to that message as W1648 does; if it is no longer there, the box shall say so while it holds those words.
   Proof: src/renderer/palette/said.test.tsx a message chosen in the palette is gone to in its work
+- **W1670** (amends W55, W744) Each workspace item's label shall be «{name} · {repo}», its name the one the sidebar gives it: its title, or its branch when it has none; typing words of its branch shall keep it all the same.
+  Proof: src/renderer/palette/said.test.tsx a work is in the palette by the name it has everywhere
 - **W1669** When a message is chosen in the palette, or the search of the conversation is asked for (W1647), with the enlarged code open, Atril shall close it: it covers the conversation.
   Proof: src/renderer/palette/said.test.tsx the enlarged code makes room for the conversation
 
@@ -114,4 +116,4 @@ None.
 
 ## Checklist
 
-- [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669
+- [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669, W1670
