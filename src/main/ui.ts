@@ -30,12 +30,20 @@ const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
 const COMMIT = /^[0-9a-f]{40,64}$/
 
+const SEEN_MRS = 200
+/** M80: an MR with no file left is gone; the ones touched last are at the end. */
+function seenOf(v: unknown): UiState['seen'] {
+  const mrs = Object.entries(entries(v, (x): x is object => typeof x === 'object')).map(([url, files]) => [url, entries(files, (x): x is string => typeof x === 'string')] as const)
+  return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
+}
+
 function clean(raw: unknown): UiState {
   const r = (raw ?? {}) as Record<string, unknown>
   const folded = entries(r['folded'], (v): v is boolean => typeof v === 'boolean')
   const big = orNone(entries(r['bigDismissed'], (v): v is number => Number.isInteger(v) && (v as number) > 0))
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
+  const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
   return {
@@ -50,6 +58,7 @@ function clean(raw: unknown): UiState {
     ...(big && { bigDismissed: big }),
     ...(ok && { assumedOk: ok }),
     ...(reviewed && { reviewed }),
+    ...(seen && { seen }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start })
@@ -72,13 +81,15 @@ export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
     const own = clean(patch)
+    const touched = (patch as { seen?: object } | null)?.seen ?? {}
     const p = clean({
       ...current,
       ...(patch as object | null),
       folded: { ...current.folded, ...own.folded },
       bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
       assumedOk: { ...current.assumedOk, ...own.assumedOk },
-      reviewed: { ...current.reviewed, ...own.reviewed }
+      reviewed: { ...current.reviewed, ...own.reviewed },
+      seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched }
     })
     await mkdir(atrilHome(), { recursive: true })
     const tmp = `${file()}.tmp`

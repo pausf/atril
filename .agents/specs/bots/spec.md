@@ -1,6 +1,6 @@
 # Bots
 
-Governs: src/main/bots* src/renderer/bots/**
+Governs: src/main/bots* src/renderer/bots/** src/preload/bot-faces.ts
 
 The bots of the person's OpenBot, read and written through its door for local scripts: what each one is doing, what it asks, what it does by itself, and the word of an automation that found something. Looking spends nothing; only a message sent on purpose does.
 
@@ -15,6 +15,14 @@ The bots of the person's OpenBot, read and written through its door for local sc
 - I give a bot its name, title, description, instructions and icon without leaving Atril.
 - An automation of mine can wake a bot when it finds something, and from the run I go to what the bot said.
 
+### Faces for the bots (bot-faces, 26 dic 2026)
+
+Each bot in Atril is somebody: a character with a colour, in the sidebar, in the list, at the head of its conversation and in «Editar». It shows how the bot is without reading: blinking when free, looking around while it works, hopping when it needs the person.
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+Somebody with no OpenBot sees, in «Bots», what to do next and one button for it, and ends on their first bot without pressing «refresh».
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -22,6 +30,14 @@ The bots of the person's OpenBot, read and written through its door for local sc
 In: what the outcomes say, on this Mac's OpenBot.
 Out: installing OpenBot; a server elsewhere; its model, account and permissions; making agents; attachments; browser
 takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
+
+### Faces for the bots (bot-faces, 26 dic 2026)
+
+In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot is missing, off or does not answer. Out: the plush characters, drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+In: the screen with no bots, and telling an OpenBot that is installed and never opened from one that is not there. Out: downloading or installing it, updates, licences, its settings.
 
 ## Constraints
 
@@ -31,6 +47,18 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 - The token is read by main on each call, sent only to `127.0.0.1`, never logged, stored, nor given to the window.
 - What a bot writes is somebody else's text: shown as text or safe Markdown, never as HTML, never as an instruction to Atril.
 - Nothing is sent to a bot without a press, or an automation whose switch the person turned on after naming it.
+
+### Faces for the bots (bot-faces, 26 dic 2026)
+
+- Colours only as tokens in `:root`; the same in every theme, on which the white eyes read at 3:1 at least.
+- The page's policy lets images in only from `data:`.
+- Under reduced motion nothing moves.
+- The eight colours are Atril's (the package has its own, some too light for white eyes): blue #3b82e0, orange #d9741a, green #1f9d63, pink #d646a5, violet #8b5cf6, red #e0483f, teal #16958a, brown #8b5e3c.
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- Nothing about OpenBot is said to anybody: the button opens a fixed address, with this Mac's chip and nothing else.
+- Without OpenBot nothing else in Atril changes or insists.
 
 ## Prior decisions
 
@@ -67,6 +95,47 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 - Q: where in the sidebar? → A: above its foot, outside what scrolls, so they stay at hand under a long list of works (the person: «Así siempre están a mano»)
 - Q: with no bots? → A: no section: the rail's «Bots» says why there are none (assumed)
 
+### Faces for the bots (bot-faces, 26 dic 2026)
+
+- The characters are the flat ones of `@norbert_bodziony/bloub` (MIT, Copyright 2026 Jérémy Perret), worked out again as still paths from their measures, with its licence beside them. The package is not a dependency: it draws with SolidJS. Its plush and `openbot` parts are noncommercial: nothing of them comes in.
+- An image of one's own is kept in `bots.json` as a `data:` address, made 128 × 128 in the window before it is sent. Ceiling: 100,000 characters each; a file each if there are ever hundreds of bots.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The package itself | Brings SolidJS and an engine for a still drawing |
+| Twelve characters of our own | Drawn and set aside: he prefers OpenBot's |
+| Keeping the icons beside the characters | Two ways to look like something; he asked for characters |
+| Keeping the image as a file | One more path to guard for what fits in 20 KB |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: the official ones, or drawn for Atril? → A: «o o avatares usa lo de openbot». The flat ones, MIT; the plush ones and OpenBot's own face are PolyForm Noncommercial and stay out
+- Q: which one does a bot wear in OpenBot? → A: its local API does not tell, so it is chosen in Atril (assumed)
+- Q: a bot nobody touched? → A: a character and a colour worked out from its id, always the same (assumed)
+- Q: the icons of BT12, in Atril since today? → A: they go; a bot that had one gets its character (assumed)
+- Q: the person wants the one it wears in OpenBot? → A: they put in an image of their own (assumed)
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- OpenBot is never inside Atril's installer: its licence (PolyForm Noncommercial) asks for written consent to embed it in a product for others.
+- Atril opens the download; it does not fetch it.
+- A step is ticked by what Atril sees, never by a press.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Homebrew or our own download | no cask of theirs, and nobody said it may be fetched for others |
+| A tick the person presses | it would lie the day OpenBot is taken off |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: does Atril download the file? → A: no: a button opens OpenBot's own download in the browser. Its pages do not say whether somebody else may fetch it (assumed)
+- Q: what does it say before the press? → A: that it is another company's app, free for personal use and with a paid licence at work (assumed)
+- Q: how many steps? → A: three: install it; open it, sign in and make a bot; let Atril in (assumed)
+- Q: when is a step ticked? → A: only when Atril can see it. Between the second and the third it cannot (OpenBot closed and no bot letting Atril in look the same), so both stay open and share the button (assumed)
+- Q: in the first steps of Atril too? → A: no: bots are optional and that list is what Atril needs (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -95,16 +164,34 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
   Proof: src/renderer/usermap.test.ts the user map names every screen, view and shortcut
 - **BT8** From a bot's answer, «Crear tarea» shall open the new-task dialog with it written, and create nothing.
   Proof: src/renderer/bots/bots.test.tsx an answer becomes a task
-- **BT9** With no bots, the screen shall say what is wrong in one sentence and give one button: «Ver OpenBot» (its page) when it is missing, and «Abrir OpenBot» when it is `off`, with the two things it may be: that it is closed, or that no bot lets Atril in, and where that is turned on (the bot's settings, «Permissions», «Local scripts»). Either shall look again by itself every 5 s while the screen is open.
+- **BT9** With no bots because OpenBot is missing or `off`, the screen shall show three steps in order: «Instala OpenBot», «Ábrelo, inicia sesión y crea un bot» and «Deja entrar a Atril», the last with where: the bot's settings, «Permissions», «Local scripts»; the first ticked, in words, when the app is in `/Applications` or in the person's own, or its data folder is there; the other two never ticked nor told apart, as they look the same from outside. While the first is not done there shall be one button, «Descargar OpenBot», and before it that it is another company's app, free for personal use and with a paid licence at work; after it, one, «Abrir OpenBot». It shall look again by itself every 5 s while the screen is open, and end on the bot when there is one. With an error it shall say it as today, with «Abrir OpenBot».
   Proof: src/renderer/bots/bots.test.tsx it says why there are none
+  Proof: src/main/bots.test.ts an openbot that was never opened is told from none
+  Proof: src/main/paths.test.ts an app may be in either applications folder
 - **BT11** While there are bots, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with one row for each: its icon (BT12), its name and, in words, «Te necesita» or «Trabajando…» when so. A press shall open «Bots» on that bot, from any screen, and the row of the bot on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; with no bots it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen. The conversation shall be headed by the bot's icon, its name and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
   Proof: src/renderer/bots/rows.test.tsx the bots are in the sidebar
-- **BT12** «Editar» on a bot shall open a dialog with its icon, one of eight or the first letter of its name, marked in the list, the sidebar and the dialog itself. Main shall keep it in `bots.json` and take only one of the eight, or none. Ceiling: one test holds a case per clause.
-  Proof: src/renderer/bots/edit.test.tsx a bot gets its icon
-  Proof: src/main/bots.test.ts the icon of a bot is kept
+- **BT12** «Editar» on a bot shall open a dialog with its face, large, and under it twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/edit.test.tsx a bot gets its face
+  Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT13** The dialog shall have its name, already written, and its title and description, empty and saying that OpenBot does not tell what they hold and that empty leaves them as they are. On «Guardar», main shall send `POST …/profile` with only what is written and is not the name it had, and with nothing to send it shall not call. With the name empty «Guardar» shall be off. Main shall refuse a name that is empty or passes 80 characters, a title of more than 80 and a description of more than 2,000. The new name shall be read back in the list at once. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts a bot is renamed
   Proof: src/renderer/bots/edit.test.tsx a bot gets its name
 - **BT14** The dialog shall show the bot's instructions (`GET …/instructions`) and, if changed, main shall send them with the text that was read as `expected`, also when it is empty because there is no file yet, 32,000 characters at most. If they changed meanwhile, or hold a value OpenBot masks (409), nothing shall be written and the dialog shall stay open with what was typed and OpenBot's reason; saving again shall carry the same `expected`, so it never goes over the other change, and «Traer lo de OpenBot» shall read them again in place of what was typed. If they cannot be read, their box shall be off with the reason, and the rest can be saved. Saving again after a part failed shall send what failed and what was changed since, and not what is already saved as it is on screen. What is typed shall outlive a look at OpenBot that fails. Ceiling: one test holds a case per clause.
   Proof: src/main/bots.test.ts the instructions are not written over another change
   Proof: src/renderer/bots/edit.test.tsx its instructions are changed
+
+### Faces for the bots (bot-faces, 26 dic 2026)
+
+- **BT15** When the person picks an image file in that dialog, the window shall crop it to a centred square of 128 × 128 and show it as the bot's face, over the character and colour, that stay kept; «Quitar la imagen» shall bring them back, and so shall choosing a character or a colour. «Guardar» shall send it as a `data:` address. If the file cannot be read as an image, then the dialog shall say so and keep the face it had. Main shall take only `image/png` or `image/webp` in base64, 100,000 characters at most. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/edit.test.tsx a bot wears an image of its own
+  Proof: src/main/bots.test.ts the face of a bot is kept
+- **BT16** The face shall show how the bot is: `waits` when something waits for the person, else `busy` while a turn is queued or running, else `awake`, with its own eyes in each and its own movement: a blink while `awake`, eyes that look around while `busy`, a hop of the whole face while `waits`. An image shall hop as a face does and show nothing else. It shall be hidden from a screen reader, since the words beside it say the same. Where OpenBot is missing, off or does not answer, a cloud in grey shall sleep over the explanation. While reduced motion is asked for, nothing of it shall move. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/face.test.tsx a face says how its bot is
+  Proof: src/renderer/bots/face.test.tsx nobody home sleeps
+- **BT17** Every character shall have its own drawing and every colour its token (`--face-blue`, `orange`, `green`, `pink`, `violet`, `red`, `teal`, `brown`), on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them. Ceiling: one test holds a case per clause.
+  Proof: src/renderer/bots/face.test.tsx the characters are told apart
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- **BT18** «Descargar OpenBot» shall open in the browser `https://openbot.run/download/macos/latest`, with `?arch=x64` when Atril runs on an Intel Mac, and open no app; «Abrir OpenBot», wherever it is, shall open the app, and if it does not open, its page and never the download.
+  Proof: src/main/bots.test.ts openbot is opened, or its download

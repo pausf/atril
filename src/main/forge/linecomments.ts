@@ -8,6 +8,8 @@ export interface LinePost {
   /** GitLab's position needs the path before a rename. */
   oldFile: string
   line: number
+  /** GitLab wants both numbers for a line the change does not touch. */
+  old?: number
   body: string
 }
 
@@ -33,7 +35,7 @@ export async function postLine(tgt: ScoreTarget, secret: Record<string, string>,
     const refs = mr.diff_refs
     if (!refs?.base_sha || !refs.start_sha || refs.head_sha !== p.head) return 'moved'
     path = `${tgt.ref}/discussions`
-    payload = { body: p.body, position: { position_type: 'text', base_sha: refs.base_sha, start_sha: refs.start_sha, head_sha: refs.head_sha, old_path: p.oldFile, new_path: p.file, new_line: p.line } }
+    payload = { body: p.body, position: { position_type: 'text', base_sha: refs.base_sha, start_sha: refs.start_sha, head_sha: refs.head_sha, old_path: p.oldFile, new_path: p.file, new_line: p.line, ...(p.old && { old_line: p.old }) } }
   }
   const name = FORGE_NAME[tgt.forge]
   const { base, headers } = forgeApi(tgt.forge, secret['site'] ?? 'https://gitlab.com', secret['token'] ?? '')

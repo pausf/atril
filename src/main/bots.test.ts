@@ -34,7 +34,7 @@ const openbot = async (fail?: Parameters<typeof startFake>[0]['fail']): Promise<
 const set = (now: () => number = Date.now) => {
   const tell = vi.fn()
   const changed = vi.fn()
-  return { b: createBots({ tell, changed, now }), tell, changed }
+  return { b: createBots({ tell, changed, now, apps: [join(home, 'none'), join(home, 'apps')] }), tell, changed }
 }
 const bots = (r: Bots): Bot[] => (r.state === 'ok' ? r.bots : [])
 /** One answer that OpenBot's stand-in would never give. */
@@ -123,7 +123,7 @@ it('a message is followed to its answer', async () => {
   expect(await turn()).not.toHaveProperty('delivery')
   // For nobody else on this Mac; and nothing is written while nothing moves.
   expect(statSync(join(home, 'bots.json')).mode & 0o777).toBe(0o600)
-  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ told: [], icons: {} })
+  expect(JSON.parse(readFileSync(join(home, 'bots.json'), 'utf8'))).toMatchObject({ told: [], faces: {} })
   changed.mockClear()
   await b.look()
   expect(changed).not.toHaveBeenCalled()
@@ -425,14 +425,35 @@ it('what a check found goes as data, and its answer is told', async () => {
   expect(tell.mock.calls.slice(1).map(([, text]) => text)).toEqual(['Ha fallado: sin sesión', 'Ha fallado', 'Se ha parado', 'Se ha parado: límite', 'a medias', 'OpenBot ya no sabe nada de este mensaje.'])
 })
 
-it('OpenBot is opened, or its page', async () => {
-  const browse = vi.fn(async () => undefined)
+it('an openbot that was never opened is told from none', async () => {
+  const { b } = set()
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing' })
+  // A folder of applications without it is not it.
+  mkdirSync(join(home, 'apps'))
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing' })
+  mkdirSync(join(home, 'apps/OpenBot.app'))
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'missing', installed: true })
+  // Opened once, it is there wherever it was installed.
+  mkdirSync(app)
+  await b.look()
+  expect(await b.get()).toEqual({ state: 'off' })
+})
+
+it('openbot is opened, or its download', async () => {
+  const browse = vi.fn<(url: string) => Promise<void>>(async () => undefined)
   const run = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))
-  expect(await openOpenBot(run, browse)).toEqual({ ok: true })
+  expect(await openOpenBot(run, browse, false)).toEqual({ ok: true })
   expect([run.mock.calls, browse.mock.calls]).toEqual([[['open', ['-a', 'OpenBot']]], []])
+  // An app in the bin is not downloaded again by «Open».
   run.mockResolvedValueOnce({ code: 1, stdout: '', stderr: '' })
-  await openOpenBot(run, browse)
-  expect(browse).toHaveBeenCalledWith('https://openbot.run')
+  await openOpenBot(run, browse, false)
+  await openOpenBot(run, browse, true, 'arm64')
+  await openOpenBot(run, browse, true, 'x64')
+  expect(browse.mock.calls).toEqual([['https://openbot.run'], ['https://openbot.run/download/macos/latest'], ['https://openbot.run/download/macos/latest?arch=x64']])
+  expect(run).toHaveBeenCalledTimes(2)
 })
 
 it('the window reaches each thing by its channel', async () => {
@@ -440,8 +461,11 @@ it('the window reaches each thing by its channel', async () => {
   const { b } = set()
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const add = (name: string, fn: (...a: unknown[]) => unknown): void => void on.set(name.replace('atril:bots:', ''), fn)
-  serveBots({ handle: add, on: add } as never, b, async () => ({ error: 'x' }))
+  const opened: boolean[] = []
+  serveBots({ handle: add, on: add } as never, b, async (download) => (opened.push(download), { error: 'x' }))
   const go = (name: string, ...a: unknown[]): unknown => on.get(name)!(null, ...a)
+  for (const v of [undefined, 'true', true]) await go('open', v)
+  expect(opened).toEqual([false, false, true])
   expect(await go('get')).toMatchObject({ state: 'ok' })
   expect(await go('send', 'agent-ada', 'hola')).toEqual({ ok: true })
   expect(await go('answer', 'agent-ada', 'p', {})).toEqual({ error: 'Eso ya no espera respuesta.' })
@@ -450,9 +474,9 @@ it('the window reaches each thing by its channel', async () => {
   expect(await go('add-routine', 'agent-otto', { name: 'a', instruction: 'b', schedule: { kind: 'daily', time: '09:00' } })).toEqual({ ok: true })
   expect(await go('turn-routine', 'agent-ada', 'r-dep', false)).toEqual({ ok: true })
   expect(await go('run-routine', 'agent-ada', 'r-dep', 'Dependencias')).toEqual({ ok: true })
-  expect(await go('icon', 'agent-ada', 'mr')).toEqual({ ok: true })
+  expect(await go('face', 'agent-ada', { character: 'drop', colour: 'red' })).toEqual({ ok: true })
   expect(await go('profile', 'agent-ada', { name: 'Vigía' })).toEqual({ ok: true })
-  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', icon: 'mr' }, {}] })
+  expect(await go('get')).toMatchObject({ bots: [{ name: 'Vigía', face: { character: 'drop', colour: 'red' } }, {}] })
   expect(await go('instruct', 'agent-otto', 'uno', '')).toEqual({ ok: true })
   expect(await go('instructions', 'agent-otto')).toEqual({ text: 'uno' })
   expect(await go('open')).toEqual({ error: 'x' })
@@ -461,22 +485,30 @@ it('the window reaches each thing by its channel', async () => {
   await vi.waitFor(() => expect(asked(f, '/v1/agents')).toBe(before + 1))
 })
 
-it('the icon of a bot is kept', async () => {
+it('the face of a bot is kept', async () => {
   await openbot()
+  // What an earlier Atril kept is no face.
+  writeFileSync(join(home, 'bots.json'), JSON.stringify({ talks: {}, told: [], icons: { 'agent-ada': 'mr' }, faces: { 'agent-ada': { character: 'mr' } } }))
   const { b, changed } = set()
   await b.look()
-  expect(await b.setIcon('nadie', 'mr')).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
+  expect(bots(await b.get())[0]).not.toHaveProperty('face')
+  const ghost = { character: 'ghost', colour: 'teal' }
+  expect(await b.setFace('nadie', ghost)).toEqual({ error: 'Ese bot ya no deja entrar a Atril.' })
   changed.mockClear()
-  expect(await b.setIcon('agent-ada', 'mr')).toEqual({ ok: true })
+  expect(await b.setFace('agent-ada', { ...ghost, more: 1 })).toEqual({ ok: true })
   expect(changed).toHaveBeenCalledTimes(1)
   const later = set()
   await later.b.look()
-  expect(bots(await later.b.get()).map((x) => x.icon)).toEqual(['mr', undefined])
-  // Only one of the eight, or none.
-  for (const none of ['<svg>', undefined]) {
-    await b.setIcon('agent-ada', 'mr')
-    expect(await b.setIcon('agent-ada', none)).toEqual({ ok: true })
-    expect(bots(await b.get())[0]).not.toHaveProperty('icon')
+  expect(bots(await later.b.get()).map((x) => x.face)).toEqual([ghost, undefined])
+  // Anything else is refused and what there was stays.
+  const image = (n: number, type = 'png'): string => `data:image/${type};base64,`.padEnd(n, 'A')
+  for (const bad of [undefined, null, 'ghost', { character: 'ghost' }, { colour: 'teal' }, { character: '<svg>', colour: 'teal' }, { ...ghost, colour: '#fff' }, { ...ghost, image: 7 }, { ...ghost, image: [image(40)] }, { ...ghost, image: '' }, { ...ghost, image: image(100_001) }, { ...ghost, image: image(40, 'svg+xml') }, { ...ghost, image: 'https://example.com/a.png' }, { ...ghost, image: `x${image(40)}` }, { ...ghost, image: `${image(40)}"` }, { ...ghost, image: 'data:image/png;base64,' }]) {
+    expect(await b.setFace('agent-ada', bad)).toEqual({ error: 'Atril no sabe dibujar esa cara.' })
+    expect(bots(await b.get())[0]!.face).toEqual(ghost)
+  }
+  for (const good of [image(100_000), `${image(40, 'webp')}==`]) {
+    expect(await b.setFace('agent-ada', { ...ghost, image: good })).toEqual({ ok: true })
+    expect(bots(await b.get())[0]!.face).toEqual({ ...ghost, image: good })
   }
 })
 
@@ -566,7 +598,7 @@ it('Atril looks by itself while it is open, except for a photograph', async () =
   start(true)
   vi.advanceTimersByTime(3000)
   const b = start(false)
-  expect([vi.getTimerCount(), await on.get('atril:bots:open')!(), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
+  expect([vi.getTimerCount(), await on.get('atril:bots:open')!({}), run.mock.calls.length]).toEqual([1, { ok: true }, 1])
   vi.advanceTimersByTime(1000)
   await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(1))
   expect(asked(f, '/v1/agents')).toBe(1)
