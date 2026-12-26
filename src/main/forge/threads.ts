@@ -24,6 +24,8 @@ interface GhComment {
   path?: string
   line?: number | null
   original_line?: number | null
+  start_line?: number | null
+  start_side?: string | null
   side?: string
   diff_hunk?: string
   user?: { login?: string }
@@ -39,6 +41,7 @@ interface GlNote {
   author?: { username?: string }
   created_at: string
   body?: string
+  suggestions?: Array<{ appliable?: boolean; applied?: boolean }>
   position?: { new_path?: string | null; old_path?: string | null; new_line?: number | null; old_line?: number | null }
 }
 interface GlDiscussion {
@@ -62,11 +65,14 @@ class Failure extends Error {
 /** W150 for a post: the sentence, and when the forge answered, its code and its fix. */
 const failed = ({ problem: p }: Failure): { error: string; detail?: string; fix?: NetProblem['fix'] } => ({ error: p.error, ...(p.detail && { detail: p.detail }), ...(p.fix && { fix: p.fix }) })
 
+const changes = (c: GhComment | GlNote): Pick<MrComment, 'changes'> => ('suggestions' in c && c.suggestions?.length ? { changes: c.suggestions.map((s) => (s.applied ? 'applied' : s.appliable ? 'open' : 'closed')) } : {})
+
 const comment = (c: GhComment | GlNote): MrComment => ({
   id: String(c.id),
   author: ('user' in c && c.user?.login) || c.author?.username || '',
   at: c.created_at,
-  body: c.body ?? ''
+  body: c.body ?? '',
+  ...changes(c)
 })
 
 type Draft = Omit<MrThread, 'yourTurn'>
@@ -101,6 +107,7 @@ function github(review: GhComment[], issue: GhComment[]): { drafts: Draft[]; gen
       ...(root.path && { file: root.path }),
       ...(line != null && { line }),
       ...(root.line == null && line != null && { outdated: true as const }),
+      ...(root.line != null && root.start_line != null && (root.start_side === 'LEFT' ? { mixed: true as const } : { from: root.start_line })),
       ...(root.side === 'LEFT' && { side: 'old' as const }),
       ...(code && { code }),
       comments: cs.map(comment)

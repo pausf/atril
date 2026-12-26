@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`get-openbot` (BT9, BT18): OpenBot in 3 steps
+`mr-apply` (M44, M78, M79, M81, M82): apply
 
 ## Next
 
