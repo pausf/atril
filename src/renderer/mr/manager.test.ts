@@ -16,8 +16,9 @@ const lists = (o: Partial<MrLists>): MrLists => ({ connected: ['gitlab'], mine: 
 beforeEach(() => mockSystemTheme(false))
 afterEach(cleanup)
 
-async function open(o: Partial<MrLists>, scores: Record<string, MrScoreState> = {}) {
+async function open(o: Partial<MrLists>, scores: Record<string, MrScoreState> = {}, before: (api: ReturnType<typeof mockApi>) => void = () => undefined) {
   const api = mockApi({ mrs: lists(o), scores: Object.fromEntries(Object.entries(scores).map(([k, v]) => [url(k), v])) })
+  before(api)
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
@@ -90,11 +91,10 @@ it('the most critical goes first', async () => {
 })
 
 it('only the high and critical ones', async () => {
-  const { user, rows, heads, section } = await open({ mine: six(), review: [mr('suave', 1, { author: 'eva' })], following: [mr('ajena', 1, { author: 'eva' })] }, { ...LEVELS, suave: score(1) })
+  const { api, user, rows, heads, section } = await open({ mine: six(), review: [mr('suave', 1, { author: 'eva' })], following: [mr('ajena', 1, { author: 'eva' })] }, { ...LEVELS, suave: score(1) })
   await vi.waitFor(() => expect(rows('Esperando a otros')[0]).toBe('cinco'))
   const filter = (): HTMLElement => screen.getByRole('button', { name: 'Solo altas y críticas' })
   expect([filter().getAttribute('aria-pressed'), screen.queryByText(/menos críticas$/)]).toEqual(['false', null])
-  // The one that is open keeps its place though the filter would hide it.
   await user.click(filter())
   expect(filter().getAttribute('aria-pressed')).toBe('true')
   expect(['Te toca a ti', 'Esperando a otros', 'Sigo'].map(rows)).toEqual([[], ['cinco', 'cuatro', 'otra', 'nada'], ['ajena']])
@@ -102,6 +102,11 @@ it('only the high and critical ones', async () => {
   expect(['Te toca a ti', 'Esperando a otros', 'Listas para fusionar'].map((s) => [...section(s).querySelectorAll('.f-note')].filter((e) => !e.closest('.mr-line')).map((e) => e.textContent))).toEqual([['1 más, menos críticas'], ['3 más, menos críticas'], ['Nada por aquí.']])
   await user.click(screen.getByRole('button', { name: /^nada/ }))
   expect(await screen.findByText('4 de 5 · J/K')).toBeTruthy()
+  // Scored low while it is open: it keeps its place though the filter would hide it now.
+  act(() => api.pushScore(url('nada'), score(1)))
+  expect(screen.getByText('4 de 5 · J/K')).toBeTruthy()
+  // «Sigo» keeps what it has, even one that was scored when it was yours to review.
+  act(() => api.pushScore(url('ajena'), score(1)))
   await user.keyboard('j')
   expect(await screen.findByRole('region', { name: 'ajena' })).toBeTruthy()
   // It lasts while Atril is open, on another screen too.
@@ -128,8 +133,12 @@ it('the ones with no score are scored at once', async () => {
   expect(screen.queryByRole('button', { name: /que faltan?$/ })).toBeNull()
   expect(screen.queryByText('Usa tu plan de Claude')).toBeNull()
   cleanup()
-  await open({ mine: [mr('sola', 1)] })
+  // Nothing known of its score yet: it lacks one, on its page too.
+  const none = await open({ mine: [mr('sola', 1)] }, undefined, (api) => vi.mocked(api.mrApi.scoreOf).mockReturnValue(new Promise(() => undefined)))
   expect(await screen.findByRole('button', { name: 'Puntuar la que falta' })).toBeTruthy()
+  await none.user.click(screen.getByRole('button', { name: /^sola/ }))
+  expect(await screen.findByRole('region', { name: 'sola' })).toBeTruthy()
+  expect([...document.querySelector('.mr-side')!.querySelectorAll('button')].map((b) => b.textContent)).toContain('Puntuar')
 })
 
 it('the page says how critical it is and why', async () => {

@@ -129,6 +129,10 @@ describe('mr page', () => {
     expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\n--- ${odd.replace('b/', 'a/')}\n+++ ${odd}\n@@ -1 +1 @@\n-x\n+y\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 2]])
     expect(named(`diff --git ${odd.replace('b/', 'a/')} ${odd}\nBinary files differ\n`)).toEqual([['café "dos".ts', 'café "dos".ts', 0]])
 
+    expect(named(String.raw`diff --git "a/x\"b/y.ts" "b/x\"b/y.ts"`)).toEqual([['x"b/y.ts', 'x"b/y.ts', 0]])
+    // A first line with no name in it: the ones below say it.
+    expect(named('diff --git ?\nBinary files differ\n')).toEqual([['', '', 0]])
+
     // GitLab's unsent file.
     const gl = parseDiff('diff --git a/big.json b/big.json\n--- a/big.json\n+++ b/big.json\n\\ GitLab did not send this file: too large\n')
     expect(gl).toEqual([{ path: 'big.json', oldPath: 'big.json', added: 0, removed: 0, lines: [], tooLarge: true }])

@@ -32,17 +32,18 @@ const side = (): HTMLElement | null => document.querySelector('.side-bots')
 const row = (name: string): HTMLElement => within(side()!).getByRole('button', { name: new RegExp(`^${name}`) })
 
 it('the bots are in the sidebar', async () => {
-  const ada = bot('Ada', { icon: 'mr', turns: [{ id: 'd', at: 0, by: 'me', text: 'x', state: 'completed' }] })
+  const ada = bot('Ada', { turns: [{ id: 'd', at: 0, by: 'me', text: 'x', state: 'completed' }] })
   const { user, set } = await open({ state: 'ok', bots: [ada, bot('Otto', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] }), bot('Vera', { turns: [{ id: 't', at: 0, by: 'me', text: 'x', state: 'running' }] })] })
   await waitFor(() => expect(side()).not.toBeNull())
   // Under what scrolls, over the foot.
   expect([side()!.previousElementSibling!.className, side()!.nextElementSibling!.className]).toEqual(['side-scroll', 'side-foot'])
-  expect(within(side()!).getAllByRole('button').map((e) => e.textContent)).toEqual(['Ada', 'OOttoTe necesita', 'VVeraTrabajando…'])
+  expect(within(side()!).getAllByRole('button').map((e) => e.textContent)).toEqual(['Ada', 'OttoTe necesita', 'VeraTrabajando…'])
   expect(within(side()!).getByRole('heading', { name: 'Bots' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Tus bots' })).toBe(side())
   const face = (name: string): HTMLElement => row(name).querySelector<HTMLElement>('.bot-face')!
-  expect([face('Ada').style.width, face('Ada').style.height, face('Ada').querySelector('svg')!.getAttribute('width')]).toEqual(['22px', '22px', '14'])
-  expect([row('Ada').querySelector('svg') !== null, row('Otto').querySelector('svg')]).toEqual([true, null])
+  expect([face('Ada').style.width, face('Ada').style.height]).toEqual(['22px', '22px'])
+  // How each is, on its face too.
+  expect(['Ada', 'Otto', 'Vera'].map((n) => face(n).className)).toEqual(['bot-face awake', 'bot-face waits', 'bot-face busy'])
   expect(within(side()!).getAllByRole('button').map((e) => e.getAttribute('aria-current'))).toEqual([null, null, null])
   // From any screen, to that bot.
   await user.click(row('Vera'))
@@ -82,7 +83,7 @@ it('with no room for the sidebar the list is in the screen', async () => {
   expect(await screen.findByRole('region', { name: 'Otto' })).toBeTruthy()
   expect(document.querySelector('.bots-in')!.className).toBe('bots-in')
   await set({ state: 'ok', bots: [bot('Ada'), bot('Otto', { turns: [{ id: 't', at: 0, by: 'me', text: 'x', state: 'queued' }] }), bot('Vera', { waits: [{ id: 's', kind: 'there', inOpenBot: true }] })] })
-  expect(list.getAllByRole('button').map((e) => [e.textContent, e.getAttribute('aria-current'), e.querySelector('small')!.className])).toEqual([['AAdaLibre', null, ''], ['OOttoTrabajando…', 'true', ''], ['VVeraTe necesita', null, 'waits']])
+  expect(list.getAllByRole('button').map((e) => [e.textContent, e.getAttribute('aria-current'), e.querySelector('small')!.className])).toEqual([['AdaLibre', null, ''], ['OttoTrabajando…', 'true', ''], ['VeraTe necesita', null, 'waits']])
 })
 
 it('a notice of a bot is in the list and leads to it', async () => {

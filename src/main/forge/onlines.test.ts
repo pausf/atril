@@ -16,6 +16,7 @@ const GH = 'https://github.com/acme/web/pull/41'
 const GL = 'https://git.example.com/acme/web/-/merge_requests/7'
 const targets: Record<string, { forge: 'github' | 'gitlab'; ref: string; author: string }> = {
   [GH]: { forge: 'github', ref: '/repos/acme/web/pulls/41', author: 'leo' },
+  [`${GH}2`]: { forge: 'github', ref: '/repos/acme/web/pulls/412', author: 'leo' },
   [GL]: { forge: 'gitlab', ref: '/projects/7/merge_requests/7', author: 'leo' }
 }
 const note = (o: object = {}) => ({ head: 'h1', file: 'src/b.ts', oldFile: 'src/a.ts', line: 12, body: 'Mejor así', ...o })
@@ -64,6 +65,14 @@ it('a comment lands on its line once', async () => {
   for (const status of [400, 422]) expect(await forge({ status }).commentLine(GH, note())).toEqual({ error: 'La forja no aceptó un comentario en esa línea' })
   expect(await forge({ status: 500 }).commentLine(GH, note())).toHaveProperty('error', expect.stringContaining('GitHub'))
   expect(await forge({ fail: true }).commentLine(GL, note())).toHaveProperty('error', expect.stringContaining('GitLab'))
+  // Without a token, or with one that cannot be read, Settings; a fault of Atril's own is not told as the forge's.
+  const settings = { error: 'Conecta GitHub o GitLab en Ajustes', fix: 'settings' }
+  for (const readSecret of [async () => null, async () => ({ site: 'x' }), async () => Promise.reject(new Error('llavero'))]) {
+    const { commentLine } = createThreads({ store: { ...store, readSecret } as unknown as SecretStore, target: (u) => targets[u], fetchImpl: none.fetchImpl as unknown as typeof fetch })
+    expect(await commentLine(GL, note())).toEqual(settings)
+  }
+  const broken = createThreads({ store, target: () => ({ ...targets[GL]!, get ref(): string { throw new RangeError('atril') } }), fetchImpl: none.fetchImpl as unknown as typeof fetch })
+  await expect(broken.commentLine(GL, note())).rejects.toThrow('atril')
 })
 
 function agents(o: { branch?: string; send?: 'sent' | 'gone' } = {}) {
@@ -85,15 +94,18 @@ const AGENTS = (branch: string) => ({ workspaces: async () => [{ id: 'w1', branc
 
 it('a note on a line goes to the agent once', async () => {
   const a = agents()
-  const one = { file: 'src/b.ts', from: 12, to: 12, code: '  const «x» = “1”', words: 'Ponle\n«otro» nombre' }
+  const one = { file: 'src/b.ts', from: 12, to: 12, code: '  const «x» = “1”', words: 'Ponle\n\n «otro»  nombre ' }
   expect(await a.lenses.fixLines(GH, one)).toEqual({ sent: 'feat/x' })
   expect(await a.lenses.fixLines(GH, { ...one, to: 14, code: 'y'.repeat(700) })).toEqual({ sent: 'feat/x' })
   expect(a.typed).toEqual(['En src/b.ts, línea 12: «const "x" = "1"». Ponle "otro" nombre', `En src/b.ts, líneas 12-14: «${'y'.repeat(600)}». Ponle "otro" nombre`])
   // Two presses at once type once; without words, nothing.
   const both = await Promise.all([a.lenses.fixLines(GH, one), a.lenses.fixLines(GH, one)])
   expect(both).toEqual([{ sent: 'feat/x' }, { error: 'Ya se está enviando a ese trabajo' }])
+  // Each MR on its own.
+  expect(await Promise.all([a.lenses.fixLines(GH, one), a.lenses.fixLines(`${GH}2`, one)])).toEqual([{ sent: 'feat/x' }, { sent: 'feat/x' }])
+  expect(await a.lenses.fixLines(GH, { ...one, words: 'x'.repeat(4000) })).toEqual({ sent: 'feat/x' })
   for (const words of [' ', 'x'.repeat(4001)]) expect(await a.lenses.fixLines(GH, { ...one, words })).toEqual({ error: 'Escribe qué quieres que haga, en 4.000 caracteres como mucho' })
-  expect(a.typed).toHaveLength(3)
+  expect(a.typed).toHaveLength(6)
   expect(await agents({ branch: 'other' }).lenses.fixLines(GH, one)).toEqual({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })
   expect(await agents({ send: 'gone' }).lenses.fixLines(GH, one)).toHaveProperty('error')
 })
@@ -117,13 +129,14 @@ it('main takes a note on a line only whole', async () => {
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   expect(await call('commentLine', 'u', note())).toEqual({ posted: true })
   expect(await call('commentLine', 'u', { ...note({ old: 3 }), extra: 1 })).toEqual({ posted: true })
-  expect(d.commentLine.mock.calls).toEqual([['u', note()], ['u', note({ old: 3 })]])
+  expect(d.commentLine.mock.calls).toStrictEqual([['u', note()], ['u', note({ old: 3 })]])
   const bad = { error: 'Esa línea no es de esta MR' }
   for (const o of [{ head: 1 }, { head: '' }, { file: '' }, { oldFile: 2 }, { line: 0 }, { line: 1.5 }, { line: '3' }, { old: 0 }, { old: 'x' }, { body: 4 }]) expect(await call('commentLine', 'u', note(o)), JSON.stringify(o)).toEqual(bad)
   for (const a of [[1, note()], ['u', null], ['u', 'x'], ['u']]) expect(await call('commentLine', ...a)).toEqual(bad)
   const req = { file: 'a.ts', from: 1, to: 2, code: 'c', words: 'w' }
   expect(await call('fixLines', 'u', req)).toEqual({ sent: 'b' })
+  expect(await call('fixLines', 'u', { ...req, to: 1 })).toEqual({ sent: 'b' })
   for (const o of [{ file: 1 }, { file: '' }, { from: 0 }, { to: 'x' }, { from: 3 }, { code: 1 }, { words: 1 }]) expect(await call('fixLines', 'u', { ...req, ...o }), JSON.stringify(o)).toEqual(bad)
   for (const a of [[1, req], ['u', null]]) expect(await call('fixLines', ...a)).toEqual(bad)
-  expect([d.commentLine.mock.calls.length, d.fixLines.mock.calls]).toEqual([2, [['u', req]]])
+  expect([d.commentLine.mock.calls.length, d.fixLines.mock.calls]).toEqual([2, [['u', req], ['u', { ...req, to: 1 }]]])
 })
