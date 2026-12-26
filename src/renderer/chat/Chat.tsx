@@ -320,8 +320,10 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
   // W1648: page after page until the message is there.
   useLayoutEffect(() => {
     if (goal?.state !== 'looking' || (messages === null && unreadable === null)) return
-    if (messages?.some((m) => m.id === goal.id)) setGoal({ ...goal, state: 'there' })
-    else if (unreadable !== null || before === null) setGoal({ ...goal, state: 'gone' })
+    // First: what was read is still here, and nothing of it is drawn.
+    if (unreadable !== null) setGoal({ ...goal, state: 'gone' })
+    else if (messages!.some((m) => m.id === goal.id)) setGoal({ ...goal, state: 'there' })
+    else if (before === null) setGoal({ ...goal, state: 'gone' })
     else void older(goal.id)
   }, [goal, messages, before, unreadable, older])
   useLayoutEffect(() => {

@@ -6,7 +6,7 @@ type PageOf = (id: string, cursor?: string) => Promise<ChatPage>
 
 function matchIn(m: ChatMessage, words: string): ChatFound | null {
   if (m.kind !== 'agent' && m.kind !== 'person') return null
-  const text = flat(filesIn(m.text).words)
+  const text = flat(m.kind === 'person' ? filesIn(m.text).words : m.text)
   const at = fold(text).indexOf(words)
   if (at < 0) return null
   const end = at + words.length

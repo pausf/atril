@@ -58,9 +58,10 @@ A conversation of days is long, and what matters in it is one sentence. It has t
 - **W1647** When the person presses ⌘F, «Buscar en la conversación» in the menu «Trabajo», while a work is on screen in «Uno», its conversation shall show, also from its terminal, with a box above it and the focus in it, «Buscar en la conversación»; otherwise the entry shall be disabled. 200 ms after the last key it shall search, and show the matches as a list of buttons with who, when and the piece with the match marked, «Buscando…» meanwhile, «Nadie ha dicho eso aquí» with none, «Hay más: escribe algo más concreto» when there are more, and «No puedo leer esta conversación» when it cannot be read. With fewer than 2 characters it shall show no matches and no words of there being none. An answer to words that are no longer the ones written shall not be shown. ⌘F again shall go to the box and select what is written. Escape with the focus in the box or its list, or «Cerrar», shall close it, and the focus shall go to the messages. Going to another work closes it.
   Proof: src/renderer/chat/find.test.tsx a word is found in the conversation
   Proof: src/renderer/chat/find.test.tsx searching the conversation is in the menu
-- **W1648** When a match is pressed, the conversation shall show that message, asking for the pages before one after another until it is there and drawing them at once, saying «Buscándolo…» meanwhile; then it shall scroll it to the top of what is seen, or as near as the end lets it, put the focus on it, outline it in the accent until another one is pressed or the box is closed, and mark the match in it where its text has it in one piece. From then on, and until the person goes to the end, new messages shall not move what is seen, and are told by «Mensajes nuevos» as when reading further up (W1468). When the pages end without it, it shall say «Ese mensaje ya no está en la conversación». The box stays open; closing it while it asks stops asking. Ceiling: where it is left on screen is seen in the app, as jsdom has no layout.
+- **W1648** When a match is pressed, the conversation shall show that message, asking for the pages before one after another until it is there and drawing them at once, saying «Buscándolo…» meanwhile; then it shall scroll it to the top of what is seen, or as near as the end lets it, put the focus on it, outline it in the accent until another one is pressed or the box is closed, and mark the match in it where its text has it in one piece. From then on, and until the person goes to the end, new messages shall not move what is seen, and are told by «Mensajes nuevos» as when reading further up (W1468). When the pages end without it, it shall say «Ese mensaje ya no está en la conversación», until other words are written. The box stays open; closing it while it asks stops asking. Ceiling: where it is left on screen is seen in the app, as jsdom has no layout.
   Proof: src/renderer/chat/find.test.tsx it goes to a message however far back it is
   Proof: src/renderer/chat/find.test.tsx it goes to a message that is still being written
+  Proof: src/renderer/chat/find.test.tsx a match near the end stays where it was left when more comes
   Proof: src/renderer/chat/find.test.tsx closing it while it asks stops asking
 - **W1649** Under each message of the transcript, the agent's, the person's and their answers, and not under one still being sent, there shall be «Guardar», shown as pressed when it is kept; a press shall keep it, or take it away, in `$ATRIL_HOME/kept/<work>.json`, with the message's id, time, who said it and its words, without the files under them and cut to 20,000 characters. With 200 kept in the work it shall say «No caben más: quita alguno» and keep nothing. Two presses at once shall leave both. A file that cannot be understood shall be renamed to `<work>.damaged-<time>.json` and start empty; one that cannot be read or written shall change nothing, and the press shall say «No se ha guardado».
   Proof: src/main/kept.test.ts what is kept is there after closing Atril
@@ -83,12 +84,23 @@ In the window: `src/renderer/chat/Find.tsx`, the box and its list, in the conver
 
 | Risk | What catches it |
 |---|---|
-| going far back in a very long conversation leaves thousands of messages drawn | measured in the real app with 5,000 messages; the ceiling is written here |
+| the pages drawn one by one took 48 s for 5,000 messages; gathered and drawn once, 3.3 s | measured in the real app with `find-rec.mjs big`; the ceiling stays in the thousands |
 | the window moves by itself after going to a message | the test that sends a new message after it |
 
 The menu's entry is enabled with the condition of «Código del trabajo», so nothing new goes to main. The accents' folding is of its own, one character for one: the one of the palette changes the length, and the place of the match would be lost.
 
 Rollback: one revert; the `kept` folder stays and nobody reads it.
+
+## Review findings
+
+A cold work-reviewer ran the eleven proofs (all green) and found six; all fixed:
+
+1. blocks · rare · sticks: a conversation that stops being readable while it is on screen, and a press on a message of it, took the window down. Fixed.
+2. should-fix · sometimes · sticks: «Ese mensaje ya no está…» and «No se ha guardado» stayed over the searches that came after. Fixed.
+3. should-fix · sometimes · sticks: the list of files at the end of an agent's message was not searched. Fixed.
+4. nit · always · sticks: two behaviours of going to a message with no test that needed them. Tests added; the code was right.
+5. nit · rare · sticks: Korean and Japanese were cut to their first piece, as if they had accents. Fixed.
+6. nit · rare · sticks: a match whose accents come apart was found and not marked. Fixed.
 
 ## Checklist
 

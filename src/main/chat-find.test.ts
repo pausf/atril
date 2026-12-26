@@ -56,6 +56,13 @@ it('the words are found in the whole conversation', async () => {
   expect(await pieces('sesion')).toEqual(['agent Las rutas la [sesión] #1'])
   expect(await pieces('**sesión** `#')).toEqual(['agent Las rutas la [sesión #]1'])
 
+  // An agent's list of files is what it said, unlike the ones under the person's words.
+  write(agent('He tocado:\n\n- ./src/sesion.ts'), person('Mira:\n\n- ./src/sesion.ts'))
+  expect(await pieces('sesion')).toEqual(['agent He tocado: - ./src/[sesion].ts'])
+  // Only accents: other scripts are not cut to their first piece.
+  write(agent('\u{d55c}\u{ae00} \u{304c}\u{304e} Ça'))
+  expect([await pieces('\u{d558}\u{ae00}'), await pieces('\u{304b}\u{304e}'), await pieces('ca')]).toEqual([[], [], ['agent \u{d55c}\u{ae00} \u{304c}\u{304e} [Ça]']])
+
   // Letters of two units before it do not move the place.
   write(agent('😀İ ñandú'))
   expect(await pieces('NANDU')).toEqual(['agent 😀İ [ñandú]'])

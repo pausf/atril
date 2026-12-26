@@ -173,13 +173,38 @@ it('it goes to a message however far back it is', async () => {
 
 it('it goes to a message that is still being written', async () => {
   const { chat, user, api, id, open } = await boot({ messages: [said('p', 'hola', 'person')], more: false, cursor: '' })
-  act(() => api.pushChat(id, { messages: [said('w', `una sesión ${'larga '.repeat(300)}`)] }))
+  act(() => api.pushChat(id, { messages: [said('w', `una sesio\u0301n ${'larga '.repeat(300)}`)] }))
   vi.mocked(chat.find).mockResolvedValue({ found: [found('w')], more: false })
+  open()
+  await user.type(box()!, 'una sesion')
+  await waitFor(() => expect(rows()).toHaveLength(1))
+  await user.click(press(/ya no está$/))
+  await waitFor(() => expect(shown()!.textContent).toContain('larga larga'))
+  expect(lit.get('found')!.toString()).toBe('una sesión')
+})
+
+it('a match near the end stays where it was left when more comes', async () => {
+  const { chat, user, api, id, open } = await boot()
+  const messages = screen.getByRole('group', { name: 'Mensajes' })
+  let height = 900
+  vi.spyOn(messages, 'scrollHeight', 'get').mockImplementation(() => height)
+  vi.spyOn(messages, 'clientHeight', 'get').mockReturnValue(400)
+  Element.prototype.scrollIntoView = () => void (messages.scrollTop = 490)
+  vi.mocked(chat.find).mockResolvedValue({ found: [found('a')], more: false })
   open()
   await user.type(box()!, 'sesion')
   await waitFor(() => expect(rows()).toHaveLength(1))
   await user.click(press(/ya no está$/))
-  await waitFor(() => expect(shown()!.textContent).toContain('una sesión'))
+  act(() => void messages.dispatchEvent(new Event('scroll')))
+  height = 1200
+  act(() => api.pushChat(id, { messages: [said('d', 'nuevo')] }))
+  expect(messages.scrollTop).toBe(490)
+  // The person goes to the end by themself: from there on it follows again.
+  messages.scrollTop = 800
+  act(() => void messages.dispatchEvent(new Event('scroll')))
+  height = 1300
+  act(() => api.pushChat(id, { messages: [said('e', 'otro')] }))
+  expect(messages.scrollTop).toBe(1300)
 })
 
 it('closing it while it asks stops asking', async () => {
@@ -245,6 +270,16 @@ it('what is kept is found again, also without its conversation', async () => {
   vi.mocked(first.chat.keep).mockResolvedValueOnce({ refused: 'disk' })
   await first.user.click(press('Quitar'))
   expect([status(), rows().length]).toEqual(['No se ha guardado', 1])
+  // It is about that press, not about what is looked for next.
+  await first.user.type(box()!, 'nada')
+  await waitFor(() => expect(status()).toBe('Nadie ha dicho eso aquí'))
+  // The conversation goes while it is on screen: its messages are no longer drawn.
+  await first.user.clear(box()!)
+  act(() => first.api.pushChat(first.id, { page: { unreadable: 'gone.jsonl' } }))
+  await first.user.click(press(/Título/))
+  expect([status(), panel().querySelector('.fi-whole')!.textContent]).toEqual(['Ese mensaje ya no está en la conversación', kept[0]!.text])
+  await first.user.type(box()!, 'nada')
+  await waitFor(() => expect(status()).toBe('Nadie ha dicho eso aquí'))
   cleanup()
 
   const { chat, user, open } = await boot({ unreadable: 'gone.jsonl' })

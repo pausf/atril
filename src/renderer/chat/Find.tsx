@@ -22,6 +22,8 @@ export function light(el: Element, words: string): () => void {
   const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   while (sought && texts.nextNode()) {
     const node = texts.currentNode as Text
+    // An accent on its own is one more character: it looks the same joined.
+    node.data = node.data.normalize('NFC')
     const from = fold(node.data).indexOf(sought)
     if (from < 0) continue
     const range = new Range()
@@ -68,7 +70,8 @@ export function Find({ id, asked, goal, onGo, onClose }: { id: string; asked: nu
 
   const told = (): string => {
     if (goal?.state === 'looking') return t('Looking for it…')
-    if (goal?.state === 'gone') return t('That message is no longer in the conversation')
+    // Of a row that is here: with other words it is no longer what was asked.
+    if (goal?.state === 'gone' && list.some((m) => m.id === goal.id)) return t('That message is no longer in the conversation')
     if (refused) return t('It was not kept')
     if (!searching) return kept.length === 0 ? t('What you keep will be here') : ''
     if (!finds) return t('Searching…')
@@ -90,7 +93,10 @@ export function Find({ id, asked, goal, onGo, onClose }: { id: string; asked: nu
       }}
     >
       <div className="fi-top">
-        <input ref={box} type="search" aria-label={t('Search in the conversation')} placeholder={t('Search in the conversation')} value={words} maxLength={200} onChange={(e) => setWords(e.target.value)} />
+        <input ref={box} type="search" aria-label={t('Search in the conversation')} placeholder={t('Search in the conversation')} value={words} maxLength={200} onChange={(e) => {
+            setWords(e.target.value)
+            setRefused(false)
+          }} />
         <button type="button" className="btn" onClick={onClose}>
           {t('Close')}
         </button>
