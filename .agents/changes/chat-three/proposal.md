@@ -61,6 +61,7 @@ In: chrome with android and ios; android with ios where the same folder and comm
   Proof: src/main/qa-live.test.ts several screens are seen, and only the ones asked for
 - **W1634** While the chosen target has `others`, the QA card shall show «También en» with a box per platform, ticked as they say, disabled while the QA runs, and with two phones in the launch «Dos móviles a la vez piden mucho a un Mac de 16 GB».
   Proof: src/renderer/qa/also.test.tsx the other devices are chosen in the qa card
+  Proof: src/renderer/qa-screen.test.ts one more device for the target, but not while it runs
 - **W1635** (amends W1625, W1626) With more than one screen, the card «En directo» shall have a tab list with one per platform and, last and chosen at first, «Los dos» or «Los tres»; it shall ask only for the ones shown. Each screen shall keep its last picture of that `run` while it is not asked for or gives none, and say «Arrancando…» until it has one. With them all, each picture shall have its device's name under it. «Tomar el control» shall be offered once any of the screens has a picture. The tabs shall be used with the arrows as the others of the app.
   Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
 - **W1636** (amends W1626) While held, a press on a picture shall go to its device. With one device shown, the box, the arrows and Enter shall go to it, and an iPhone shall have «Abrir el simulador» in their place. With them all, they shall go to the last one pressed that is not an iPhone, the first such at the start, said in the box («Escribir en Android») and, also with something written, beside it («Android»), and «Abrir el simulador» shall be there too when there is an iPhone.
@@ -88,8 +89,8 @@ Rollback: revert; a `qa-targets.json` with `also` is read as before, and a QA la
 
 ## Checklist
 
-- [x] chosen, launched and told to the agent, the live card showing the first of the list · Closes: W1630, W1631, W1632, W1634
-- [x] seen and used in the conversation · waits on box 1 · Closes: W1633, W1635, W1636
+- [ ] chosen, launched and told to the agent, the live card showing the first of the list · Closes: W1630, W1631, W1632, W1634
+- [ ] seen and used in the conversation · waits on box 1 · Closes: W1633, W1635, W1636
 
 ## Review findings
 
