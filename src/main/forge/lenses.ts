@@ -372,7 +372,7 @@ export function createLenses({ store, run, fetchImpl = fetch, target, listed, po
 
     /** M77: hands the person's words about some lines to M28's agent as one line. */
     async fixLines(url: string, { file, from, to, code, words }: MrLinesFix): Promise<MrFixThreadResult> {
-      if (!words.trim()) return { error: t('Write what you want it to do') }
+      if (!words.trim() || words.length > THREAD_CHARS) return { error: t('Write what you want it to do, in 4,000 characters at most') }
       const key = `lines\n${url}`
       if (busy.has(key)) return { error: t('Already sending to that workspace') }
       busy.add(key)

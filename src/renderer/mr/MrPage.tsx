@@ -364,7 +364,7 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
             <LensDrafts s={lens} drafts={placed.top} />
             {data === null && <div className="empty">{t('Loading the code…')}</div>}
             {data && 'cut' in data && data.cut && <p className="f-note">{t('Too large to show here: open it in {forge}', { forge: NAME[m.forge] })}</p>}
-            <CodeView forge={m.forge} files={files} threads={all} placed={placed} thread={thread} draft={draft}
+            <CodeView forge={m.forge} files={files} placed={placed} thread={thread} draft={draft}
               on={{
                 onPick: head ? point : undefined,
                 pick,

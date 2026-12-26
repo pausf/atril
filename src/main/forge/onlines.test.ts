@@ -90,7 +90,7 @@ it('a note on a line goes to the agent once', async () => {
   // Two presses at once type once; without words, nothing.
   const both = await Promise.all([a.lenses.fixLines(GH, one), a.lenses.fixLines(GH, one)])
   expect(both).toEqual([{ sent: 'feat/x' }, { error: 'Ya se está enviando a ese trabajo' }])
-  expect(await a.lenses.fixLines(GH, { ...one, words: ' ' })).toEqual({ error: 'Escribe qué quieres que haga' })
+  for (const words of [' ', 'x'.repeat(4001)]) expect(await a.lenses.fixLines(GH, { ...one, words })).toEqual({ error: 'Escribe qué quieres que haga, en 4.000 caracteres como mucho' })
   expect(a.typed).toHaveLength(3)
   expect(await agents({ branch: 'other' }).lenses.fixLines(GH, one)).toEqual({ error: 'No hay un único trabajo de esta MR abierto en Atril.', none: true })
   expect(await agents({ send: 'gone' }).lenses.fixLines(GH, one)).toHaveProperty('error')

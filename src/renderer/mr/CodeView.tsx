@@ -144,7 +144,7 @@ function File({ f, forge, placed, thread, draft, on, folded, onFold }: { f: MrPa
 }
 
 /** M47, M80: the list of files, then each with its lines, both numbers and the sign; what M47 places after a line goes right after it. */
-export function CodeView({ forge, files, threads, placed, thread, draft, on }: { forge: ForgeId; files: MrPageFile[]; threads: MrThread[]; placed: Placed; thread: (th: MrThread, onLine: boolean) => ReactNode; draft: (d: MrDraft) => ReactNode; on: CodeActions }) {
+export function CodeView({ forge, files, placed, thread, draft, on }: { forge: ForgeId; files: MrPageFile[]; placed: Placed; thread: (th: MrThread, onLine: boolean) => ReactNode; draft: (d: MrDraft) => ReactNode; on: CodeActions }) {
   // What the person folded or unfolded by its name; «Visto» decides the rest.
   const [folds, setFolds] = useState<Record<string, boolean>>({})
   const all = useRef<HTMLDivElement>(null)
@@ -154,7 +154,7 @@ export function CodeView({ forge, files, threads, placed, thread, draft, on }: {
       {files.length > 0 && (
         <FileList
           files={files}
-          open={(f) => threads.filter((x) => (x.file === f.path || x.file === f.oldPath) && x.resolved !== true).length}
+          open={(f) => [...(placed.onFile.get(f.path) ?? []), ...f.lines.flatMap((_, i) => placed.onLine.get(key(f.path, i))?.threads ?? [])].filter((x) => x.resolved === false).length}
           seen={on.seen}
           onGo={(f) => {
             fold(f, false)

@@ -26,7 +26,7 @@ afterEach(() => {
 
 async function code(stored: UiState, files: MrPageFile[]) {
   cleanup()
-  mockApi({ mrs: lists({ review: [mr] }), pages: { [URL_]: { files, reviewers: [], head: 'h1' } }, threads: { [URL_]: { threads: [th('1', { resolved: false }), th('2', { resolved: true }), th('3', { line: undefined }), th('4', { file: 'big.json' })], more: false } } }, stored)
+  mockApi({ mrs: lists({ review: [mr] }), pages: { [URL_]: { files, reviewers: [], head: 'h1' } }, threads: { [URL_]: { threads: [th('1', { resolved: false }), th('2', { resolved: true }), th('3', { line: undefined }), th('4', { file: 'big.json', resolved: false }), th('5', { line: 90, resolved: false })], more: false } } }, stored)
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
@@ -45,7 +45,7 @@ it('a file is marked as seen', async () => {
   const stored: UiState = { tutorialSeen: true, theme: 'auto', folded: {} }
   const s = await code(stored, FILES())
   // The list comes first; the file without lines has no box and is not counted.
-  expect(within(s.list).getAllByRole('button').map((b) => b.textContent)).toEqual(['a.ts2 sin resolver+1 −0', 'b.ts+1 −0', 'big.json1 sin resolver+900 −3'])
+  expect(within(s.list).getAllByRole('button').map((b) => b.textContent)).toEqual(['a.ts1 sin resolver+1 −0', 'b.ts+1 −0', 'big.json1 sin resolver+900 −3'])
   expect(within(s.list).getByText('0 de 2 vistos')).toBeTruthy()
   expect(within(s.region('big.json')).queryByRole('checkbox')).toBeNull()
 

@@ -219,6 +219,25 @@ describe('mr page', () => {
     expect(none.calls).toHaveLength(0)
   })
 
+  it('the head is never ahead of the lines', async () => {
+    for (const [ref, url, own] of [[GH_REF, GH_URL, { head: { sha: 'c1' } }], [`/api/v4${GL_REF}`, GL_URL, { sha: 'c1' }]] as const) {
+      let answer!: (r: Response) => void
+      const asked: string[] = []
+      const f = vi.fn((u: URL, init: RequestInit) => {
+        const diff = JSON.stringify(init.headers).includes('diff') || u.pathname.endsWith('/diffs')
+        asked.push(diff ? 'diff' : u.pathname)
+        if (diff) return Promise.resolve(new Response(url === GH_URL ? DIFF : '[]'))
+        return u.pathname === ref ? new Promise<Response>((r) => (answer = r)) : Promise.resolve(new Response('[]'))
+      })
+      const read = createPage({ store: await connected(), fetchImpl: f as unknown as typeof fetch, target: (u) => targets[u] }).read(url)
+      await vi.waitFor(() => expect(asked).toContain(ref))
+      expect(asked).not.toContain('diff')
+      answer(new Response(JSON.stringify(own)))
+      expect(await read).toMatchObject({ head: 'c1' })
+      expect(asked).toContain('diff')
+    }
+  })
+
   it('the page brings the description', async () => {
     const gh = { [`${GH_REF}#diff`]: DIFF, [GH_REF]: { head: { sha: 'c1' }, body: '## Por qué\n\nFalta el IVA', created_at: '2026-11-09T10:00:00Z', requested_reviewers: [{ login: 'leo' }] } }
     const forge = fakeForge(gh)

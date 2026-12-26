@@ -158,7 +158,8 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
 
       // Each part on its own: a failed reviewers request fails its card, only the diff fails the page.
       const [diff, people, wrote] = await Promise.all([
-        fetchDiff(get, tgt).then(
+        // After the MR's own answer: a push in between leaves the head old, never ahead of the lines (M46).
+        about.then(() => fetchDiff(get, tgt)).then(
           (text): Diff => ({ text }),
           (err: unknown): Diff => {
             if (err instanceof TooLarge) return { tooLarge: true as const }
