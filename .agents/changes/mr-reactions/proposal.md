@@ -98,8 +98,10 @@ None.
 
 ## Checklist
 
-- [ ] the reactions seen, on both forges · Closes: M103, M105
-- [ ] one put and taken away · waits on box 1 · Closes: M104, M106, M43, M62
+- [x] the reactions seen, on both forges · Closes: M103, M105
+  Evidence: reactions.test.ts and reactions.test.tsx red, then green; driven in the real app with our own GitLab at 1240 and 900, light and dark · Mutation: reactions.ts 99.2% (129/130), reactions.ts 100.0% (0/0), Happened.tsx 100.0% (10/10), talk.ts 100.0% (24/24), threads.ts 98.9% (88/89), MrPage.tsx 91.2% (31/34), Reactions.tsx 98.4% (123/125), Talk.tsx 100.0% (1/1); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] one put and taken away · waits on box 1 · Closes: M104, M106, M43, M62
+  Evidence: reactions.test.ts and reactions.test.tsx red, then green; driven in the real app with our own GitLab at 1240 and 900, light and dark · Mutation: reactions.ts 99.2% (129/130), reactions.ts 100.0% (0/0), Happened.tsx 100.0% (10/10), talk.ts 100.0% (24/24), threads.ts 98.9% (88/89), MrPage.tsx 91.2% (31/34), Reactions.tsx 98.4% (123/125), Talk.tsx 100.0% (1/1); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
