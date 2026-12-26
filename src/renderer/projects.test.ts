@@ -243,6 +243,8 @@ it('a work is one card', () => {
   expect(block('.ws-item.live > .ws-card:has(> .ws-row[aria-pressed=\'true\'])').trim().split('\n').slice(1)).toEqual(['  border-color: var(--sub);'])
   expect(block('.proj-works')).not.toContain('border')
   expect(css).not.toContain('.ws-item.asks')
+  // The recommended answer is seen at a glance.
+  expect(block('.ask-opt.rec')).toContain('border-color: var(--sub)')
   // The chat's live screen was styled by `.live`, that a row also is: a second box around it.
   expect(css).not.toMatch(/^\.live[\s.:{,]/m)
   // A question is read over up to three lines; the name and the state take one each.

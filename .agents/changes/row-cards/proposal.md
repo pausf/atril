@@ -16,6 +16,12 @@ Durable decisions: the two in Prior decisions below
 
 Proposal 2, «One card»: a white card per work, a thin edge that is darker on the open one, the name and the time above, the whole question when it asks, and below a dot with its state in words.
 
+While it was being built, about the question cards:
+
+> En la pregunta de Claude siempre te sale la recomendada por qué no lo pones tú?
+
+Atril had a tag for it, small and grey, and it knew «(Recommended)» and «(Recomendado)» but not «(Recomendada)»: 9 of the 104 marked questions of this Mac.
+
 ## Decision log
 
 ### Session 2026-12-26
@@ -24,6 +30,8 @@ Proposal 2, «One card»: a white card per work, a thin edge that is darker on t
 - Q: the close button, that the picture does not show? → A: over the time when the pointer or the keyboard is on the card, and always on a stopped one (assumed)
 - Q: a work that is building? → A: its state and then its step, «Trabajando · Construir · 1 de 3 partes» (assumed)
 - Q: the time of a work that did not ask? → A: since it ended; while it works or is stopped, none: Atril does not know since when it works (assumed)
+
+- Q: is the recommended one chosen by itself? → A: only in Automático, as today (W205); otherwise it is marked and the person presses it (assumed)
 
 ## Outcomes
 
@@ -67,6 +75,11 @@ At a glance each work is one box that says who it is, how it is in words, and wh
   Proof: src/renderer/projects.test.ts a work is one card
 - **W1673** While a work that is not merged is `done` and its last activity is known, its row shall say how long ago that was, as W1425 does for one that waits.
   Proof: src/renderer/rows.test.ts a row that ended says since when
+- **W1681** Atril shall take as the recommended option one whose label ends in «Recommended», «Recomendado» or «Recomendada» between round or square brackets, in any case, and shall show it without them.
+  Proof: src/preload/recommended.test.ts the recommended option is known however it is marked
+- **W1682** The recommended option of a question shall have a darker edge and the word «Recommended», which a screen reader says after its name; where several can be chosen, the word alone.
+  Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
+  Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared
 
 ## Approach
 
@@ -116,3 +129,4 @@ A cold reviewer ran the proofs, all green, and found four things. All fixed.
 ## Checklist
 
 - [ ] a work in the sidebar is one card with its state in words · Closes: W1422, W1454, W1455, W800, W802, W1461, W1673
+- [ ] the recommended answer is always known and seen · Closes: W1681, W1682

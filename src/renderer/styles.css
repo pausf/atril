@@ -2144,6 +2144,9 @@ kbd {
   margin-top: 4px;
   cursor: pointer;
 }
+.ask-opt.rec {
+  border-color: var(--sub);
+}
 .ask-opt.picked {
   border-color: var(--you);
 }
@@ -2307,10 +2310,11 @@ svg.ask-look {
 }
 .ask-rec {
   font-size: 11px;
-  color: var(--sub);
-  background: var(--chip);
+  font-weight: 600;
+  color: var(--on-text);
+  background: var(--text);
   border-radius: 4px;
-  padding: 0 4px;
+  padding: 1px 6px;
 }
 .ask-desc {
   flex-basis: 100%;

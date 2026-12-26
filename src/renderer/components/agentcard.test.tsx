@@ -224,7 +224,7 @@ describe('agent card', () => {
       text: 'Te pregunta: ¿Cómo?',
       questions: [
         q('¿Cómo?', [['Ya']]),
-        q('¿Qué hacemos con <b>esto</b>?', [['Partirla (Recommended)', 'Dos MRs, más fáciles de revisar'], ['Dejarla', 'Una sola MR'], ['Otra (Recomendado)']])
+        q('¿Qué hacemos con <b>esto</b>?', [['Partirla (Recomendada)', 'Dos MRs, más fáciles de revisar'], ['Dejarla', 'Una sola MR'], ['Otra (Recomendado)']])
       ],
       next: 1,
       idle: false
@@ -245,6 +245,9 @@ describe('agent card', () => {
     expect(opts[0]!.querySelector('.ask-rec')?.textContent).toBe('Recomendada')
     expect(opts[0]!.querySelector('.ask-desc')?.textContent).toBe('Dos MRs, más fáciles de revisar')
     expect(opts[1]!.querySelector('.ask-rec')).toBeNull()
+    expect(opts.map((b) => b.classList.contains('rec'))).toEqual([true, false, true, false])
+    // A screen reader hears it too, before what the option is.
+    expect(within(card()).getByRole('button', { name: 'Partirla', description: 'Recomendada Dos MRs, más fáciles de revisar' })).toBe(opts[0])
     expect(opts[2]!.querySelector('.ask-label')?.textContent).toBe('Otra')
     expect(opts[2]!.querySelector('.ask-rec')).toBeTruthy()
     await user.click(opts[1]!)

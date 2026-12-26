@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
+import { RECOMMENDED } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
 import { Icon } from './Icon'
@@ -44,9 +45,6 @@ export type Asks = number | 'pick' | 'instead' | null
 const ANSWERED = 'atril-answered'
 /** An answer went: every card of that work reads its wait again. */
 export const tellAnswered = (workspaceId: string): void => void window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
-
-// The same mark Automático picks by (W205).
-const RECOMMENDED = /\s*\((Recommended|Recomendado)\)\s*$/
 
 /** W294: «Pausar» on a looping turn end goes to the pause, not to the agent. */
 type Choice = QuickChoice | 'pause'
@@ -329,16 +327,16 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
                 <button
                   key={i}
                   type="button"
-                  className={`ask-opt${mine ? ' picked' : chosen ? ' faded' : ''}`}
+                  className={`ask-opt${b.recommended ? ' rec' : ''}${mine ? ' picked' : chosen ? ' faded' : ''}`}
                   disabled={busy}
                   aria-label={b.label}
-                  aria-describedby={[b.description && `${id}-${i}-about`, look && `${id}-${i}-look`].filter(Boolean).join(' ') || undefined}
+                  aria-describedby={[b.recommended && `${id}-${i}-rec`, b.description && `${id}-${i}-about`, look && `${id}-${i}-look`].filter(Boolean).join(' ') || undefined}
                   onClick={() => press(b.choice)}
                 >
                   <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>
                   <span className="ask-text">
                     <span className="ask-label">{b.label}</span>
-                    {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
+                    {b.recommended && <span className="ask-rec" id={`${id}-${i}-rec`}>{t('Recommended')}</span>}
                     {b.description && <span className="ask-desc" id={`${id}-${i}-about`}>{b.description}</span>}
                   </span>
                   {look && <Look id={`${id}-${i}-look`} {...look} />}
@@ -363,7 +361,8 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
             <ul className="ask-multi">
               {question.options.map((o, i) => (
                 <li key={i}>
-                  <span className="ask-label">{o.label}</span>
+                  <span className="ask-label">{o.label.replace(RECOMMENDED, '')}</span>
+                  {RECOMMENDED.test(o.label) && <span className="ask-rec">{t('Recommended')}</span>}
                   {o.description && <span className="ask-desc">{o.description}</span>}
                 </li>
               ))}

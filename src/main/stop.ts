@@ -1,7 +1,8 @@
 import type { AgentWait, ApprovalStop, FlowStage, WorkspaceView } from '../preload/api'
 import { stageOf } from './flow/stage'
 import type { Runner } from './run'
-import { RECOMMENDED, waitOf } from './status'
+import { RECOMMENDED } from '../preload/recommended'
+import { waitOf } from './status'
 
 // The skill's «stop here» option, in the words Claude tends to use for it (review-spec, «The stop»).
 const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
