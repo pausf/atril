@@ -21,6 +21,7 @@ The second part of «bringing things in» of the approved chat sketch. Today a f
 - Q: what can be named? → A: the files of the work and the other works. Jira tasks and bots wait: the agent cannot open either by its name (assumed)
 - Q: which files? → A: what git follows and what is new and not ignored, as they are when the list opens (assumed)
 - Q: where does it open? → A: over the message box, as wide as it (assumed)
+- Q: does the box stay at two lines? → A: no: driven in the app, naming a work filled them and hid the words before. It grows (assumed)
 
 ## Outcomes
 
@@ -45,6 +46,7 @@ Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, 
 
 1. The list opens, is filtered, and a file is written into the message.
 2. The other works are in it too.
+3. The box grows with its words.
 
 ## Verification criteria
 
@@ -56,6 +58,8 @@ Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, 
   Proof: src/renderer/mention.test.tsx another work can be named
 - **W1614** When the window asks main for the files of a work, main shall answer the paths git follows and the new ones it does not ignore, each once, without those deleted from the disk nor those with a control character or a backquote in their path, at most 20,000; for a work that does not exist, or when git fails, none.
   Proof: src/main/named.test.ts the files of a work are what git knows
+- **W1615** The message box shall grow with its words from two lines to a third of the window's height, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
+  Proof: src/renderer/look.test.ts the message box grows with its words
 
 ## Approach
 
@@ -102,3 +106,4 @@ One cold spec-reviewer, four findings, all settled above: the works' own cap (W1
 
 - [ ] a file of the work is named with @ · Closes: W1611, W1612, W1614
 - [ ] another work is named with @ · waits on box 1 · Closes: W1613
+- [ ] what a name writes can be read in the box · Closes: W1615

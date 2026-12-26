@@ -104,6 +104,11 @@ describe('the new look', () => {
     expect(css).toMatch(/\.composer-row:focus-within \{/)
   })
 
+  it('the message box grows with its words', () => {
+    const rule = /\.composer textarea \{([^}]*)\}/.exec(css)![1]
+    for (const line of ['field-sizing: content;', 'min-height: 2lh;', 'max-height: 33vh;']) expect(rule).toContain(line)
+  })
+
   it('no line of shortcuts sits under the message box', async () => {
     const user = await boot(true)
     await user.click(screen.getByRole('button', { name: /^PF-1/ }))

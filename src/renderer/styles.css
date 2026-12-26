@@ -2528,6 +2528,10 @@ svg.ask-look {
 .composer textarea {
   display: block;
   width: 100%;
+  /* W1615: it grows with its words. */
+  field-sizing: content;
+  min-height: 2lh;
+  max-height: 33vh;
   resize: none;
   border: 0;
   padding: 0;
