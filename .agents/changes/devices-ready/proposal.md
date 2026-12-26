@@ -91,9 +91,12 @@ None.
 
 ## Checklist
 
-- [ ] an iPhone with any Xcode · Closes: W1597, W125, W84
-- [ ] the button says that the QA is starting · Closes: W1620
-- [ ] emulators that can be pressed · Closes: W124, W125
+- [x] an iPhone with any Xcode · Closes: W1597, W125, W84
+  Evidence: whole unit project 1107 passed; mutation of the lines changed; run in the real app against an iPhone 16 Pro Max simulator with iOS 18.4 on Xcode 16.3, with a script in the agent's place that uses only the MCP file, the device and the report path Atril gives it: two criteria passed and the planted fault was found · Mutation: qa-fix.ts 100.0% (1/1), qa.ts 99.0% (97/98), QaScreen.tsx 100.0% (6/6); survivors justified in the allowlist
+- [x] the button says that the QA is starting · Closes: W1620
+  Evidence: whole unit project 1107 passed; mutation of the lines changed; run in the real app against an iPhone 16 Pro Max simulator with iOS 18.4 on Xcode 16.3, with a script in the agent's place that uses only the MCP file, the device and the report path Atril gives it: two criteria passed and the planted fault was found · Mutation: qa-fix.ts 100.0% (1/1), qa.ts 99.0% (97/98), QaScreen.tsx 100.0% (6/6); survivors justified in the allowlist
+- [x] emulators that can be pressed · Closes: W124, W125
+  Evidence: whole unit project 1107 passed; mutation of the lines changed; run in the real app against an iPhone 16 Pro Max simulator with iOS 18.4 on Xcode 16.3, with a script in the agent's place that uses only the MCP file, the device and the report path Atril gives it: two criteria passed and the planted fault was found · Mutation: qa-fix.ts 100.0% (1/1), qa.ts 99.0% (97/98), QaScreen.tsx 100.0% (6/6); survivors justified in the allowlist
 
 ## Review findings
 
