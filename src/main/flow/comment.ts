@@ -38,15 +38,15 @@ export function commentDoc(words: string): { type: 'doc'; version: 1; content: N
     const row = rows[i]!
     // After three quotes there are no more in the line: that is code in it.
     const fence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})\s*(\S*)/.exec(row)
-    const heading = /^(#{1,6}) +(\S.*)$/.exec(row)
-    const item = /^\s*(?:[-*+]|(\d{1,9})[.)]) +(\S.*)$/.exec(row)
+    const heading = /^(#{1,6}) +(\S.*)/.exec(row)
+    const item = /^\s*(?:[-*+]|(\d{1,9})[.)]) +(\S.*)/.exec(row)
     if (fence) {
       flush()
-      const end = rows.findIndex((r, j) => j > i && r.trim().startsWith(fence[1]!) && new Set(r.trim()).size === 1)
-      const code = rows.slice(i + 1, end < 0 ? undefined : end).join('\n')
+      const end = rows.findIndex((r, j) => j > i && r.trim().includes(fence[1]!) && new Set(r.trim()).size === 1)
+      const code = rows.slice(i + 1, end === -1 ? undefined : end).join('\n')
       // Jira refuses an empty text node.
       content.push({ type: 'codeBlock', attrs: fence[2] ? { language: fence[2] } : {}, content: code ? [{ type: 'text', text: code }] : [] })
-      if (end < 0) break
+      if (end === -1) break
       i = end
     } else if (heading) {
       flush()

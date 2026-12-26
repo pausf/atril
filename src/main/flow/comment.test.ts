@@ -34,6 +34,19 @@ it("a message becomes a comment of the work's task", async () => {
   expect(commentDoc('````md\n```python\nx\n```\n```` no\n  `````  \nfin').content).toEqual([{ type: 'codeBlock', attrs: { language: 'md' }, content: [text('```python\nx\n```\n```` no')] }, p(text('fin'))])
   expect(commentDoc('~~~ `a`\n```\n~~~').content).toEqual([{ type: 'codeBlock', attrs: { language: '`a`' }, content: [text('```')] }])
   expect(commentDoc('así:\n    const a = 1  ').content).toEqual([p(text('así:'), { type: 'hardBreak' }, text('    const a = 1'))])
+  // What only looks like one of them is said as it was written.
+  expect(commentDoc('`eso``\rmira ```js\ny # no').content).toEqual([p(text('`eso``'), { type: 'hardBreak' }, text('mira ```js'), { type: 'hardBreak' }, text('y # no'))])
+  // Each begins where it is, also right after words; a line of only spaces is an empty one.
+  expect(commentDoc('- a\n \n-  b\nsigue\n##  Dos\nuno\n \ndos\n\ntres\n10. diez').content).toEqual([
+    { type: 'bulletList', content: [li(text('a'))] },
+    { type: 'bulletList', content: [li(text('b'))] },
+    p(text('sigue')),
+    { type: 'heading', attrs: { level: 2 }, content: [text('Dos')] },
+    p(text('uno')),
+    p(text('dos')),
+    p(text('tres')),
+    { type: 'orderedList', attrs: { order: 10 }, content: [li(text('diez'))] }
+  ])
   // A block that is never closed takes the rest.
   expect(commentDoc('a\n````\n```\nb')).toEqual({ type: 'doc', version: 1, content: [p(text('a')), { type: 'codeBlock', attrs: {}, content: [text('```\nb')] }] })
 
@@ -56,9 +69,9 @@ it("a message becomes a comment of the work's task", async () => {
   await Promise.all([s.post('a', 'uno'), s.post('a', 'dos')])
   expect(s.fetchImpl.mock.calls.map(([, i]) => JSON.parse(i.body as string) as unknown)).toEqual([{ body: commentDoc('uno') }, { body: commentDoc('dos') }])
   answer = async () => new Response('', { status: 401 })
-  expect(await s.post('a', 'b'.repeat(30_000))).toMatchObject({ detail: 'HTTP 401', fix: 'settings' })
+  expect(await s.post('a', 'b'.repeat(30_000))).toEqual({ error: 'Jira ha rechazado tu token.', detail: 'HTTP 401', fix: 'settings' })
   answer = () => Promise.reject(new Error('ENOTFOUND'))
-  expect(await s.post('a', 'uno')).toHaveProperty('error')
+  expect(await s.post('a', 'uno')).toHaveProperty('error', expect.stringContaining('Jira'))
 
   s.fetchImpl.mockClear()
   expect(await s.post('a', ' \n')).toEqual({ error: 'Escribe algo que publicar.' })

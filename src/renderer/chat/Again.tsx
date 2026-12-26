@@ -30,7 +30,7 @@ function selectedBefore(row: Element): string {
 const quoted = (text: string): string => `${text.replace(/^/gm, '> ')}\n\n`
 
 /** W1644: the part of a message inside the conversation's scrolling area, once in sight, and whether it is all of it. */
-async function pictureOf(text: Element): Promise<'whole' | 'part' | null> {
+async function pictureOf(text: Element): Promise<{ whole: boolean } | null> {
   text.scrollIntoView({ block: 'nearest' })
   text.classList.add('ch-pic')
   try {
@@ -40,7 +40,7 @@ async function pictureOf(text: Element): Promise<'whole' | 'part' | null> {
     const [top, bottom] = [Math.max(m.top - AIR, area.top), Math.min(m.bottom + AIR, area.bottom)]
     const done = await window.atril.chat.picture({ x: m.left - AIR, y: top, width: m.width + 2 * AIR, height: bottom - top })
     // A point is the rounding of the screen.
-    return !done ? null : m.top < area.top - 1 || m.bottom > area.bottom + 1 ? 'part' : 'whole'
+    return done ? { whole: m.top >= area.top - 1 && m.bottom <= area.bottom + 1 } : null
   } catch {
     return null
   } finally {
@@ -72,11 +72,11 @@ export function Again({ work, id, at, who, text }: { work: string; id: string; /
   const copy = (): void => void navigator.clipboard.writeText(words).then(() => setSaid({ text: t('Copied') }), () => setSaid({ text: t('It was not copied') }))
   const picture = async (): Promise<void> => {
     const r = await pictureOf(row.current!.previousElementSibling!)
-    setSaid({ text: r === null ? t('It was not copied') : r === 'whole' ? t('Copied') : t('Copied: only what fits on screen') })
+    setSaid({ text: r === null ? t('It was not copied') : r.whole ? t('Copied') : t('Copied: only what fits on screen') })
   }
   const share = (e: { currentTarget: Element }): void => {
     const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
-    void window.atril.chat.share(text, { x, y, width, height }).catch(() => false).then((ok) => ok || setSaid({ text: t('It could not be shared') }))
+    void window.atril.chat.share(text, { x, y, width, height }).catch(() => undefined).then((ok) => ok || setSaid({ text: t('It could not be shared') }))
   }
   const { kept, keep } = useContext(Keeping)
   const isKept = kept.some((k) => k.id === id)
