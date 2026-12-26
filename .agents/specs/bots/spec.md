@@ -19,6 +19,10 @@ The bots of the person's OpenBot, read and written through its door for local sc
 
 Each bot in Atril is somebody: a character with a colour, in the sidebar, in the list, at the head of its conversation and in «Editar». It shows how the bot is without reading: blinking when free, looking around while it works, hopping when it needs the person.
 
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+Somebody with no OpenBot sees, in «Bots», what to do next and one button for it, and ends on their first bot without pressing «refresh».
+
 ## Scope boundaries
 
 ### Your OpenBot bots (openbot-bots, 25 dic 2026)
@@ -30,6 +34,10 @@ takeovers and secret questions, which are answered in OpenBot; pods and Datadog.
 ### Faces for the bots (bot-faces, 26 dic 2026)
 
 In: twelve characters, eight colours, an image of one's own, three states, and one asleep where OpenBot is missing, off or does not answer. Out: the plush characters, drawing one's own character, moving images, sending the face to OpenBot, faces elsewhere than on bots.
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+In: the screen with no bots, and telling an OpenBot that is installed and never opened from one that is not there. Out: downloading or installing it, updates, licences, its settings.
 
 ## Constraints
 
@@ -46,6 +54,11 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
 - The page's policy lets images in only from `data:`.
 - Under reduced motion nothing moves.
 - The eight colours are Atril's (the package has its own, some too light for white eyes): blue #3b82e0, orange #d9741a, green #1f9d63, pink #d646a5, violet #8b5cf6, red #e0483f, teal #16958a, brown #8b5e3c.
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- Nothing about OpenBot is said to anybody: the button opens a fixed address, with this Mac's chip and nothing else.
+- Without OpenBot nothing else in Atril changes or insists.
 
 ## Prior decisions
 
@@ -103,6 +116,26 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
 - Q: the icons of BT12, in Atril since today? → A: they go; a bot that had one gets its character (assumed)
 - Q: the person wants the one it wears in OpenBot? → A: they put in an image of their own (assumed)
 
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- OpenBot is never inside Atril's installer: its licence (PolyForm Noncommercial) asks for written consent to embed it in a product for others.
+- Atril opens the download; it does not fetch it.
+- A step is ticked by what Atril sees, never by a press.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Homebrew or our own download | no cask of theirs, and nobody said it may be fetched for others |
+| A tick the person presses | it would lie the day OpenBot is taken off |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: does Atril download the file? → A: no: a button opens OpenBot's own download in the browser. Its pages do not say whether somebody else may fetch it (assumed)
+- Q: what does it say before the press? → A: that it is another company's app, free for personal use and with a paid licence at work (assumed)
+- Q: how many steps? → A: three: install it; open it, sign in and make a bot; let Atril in (assumed)
+- Q: when is a step ticked? → A: only when Atril can see it. Between the second and the third it cannot (OpenBot closed and no bot letting Atril in look the same), so both stay open and share the button (assumed)
+- Q: in the first steps of Atril too? → A: no: bots are optional and that list is what Atril needs (assumed)
+
 ## Task breakdown
 
 ## Verification criteria
@@ -131,8 +164,10 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
   Proof: src/renderer/usermap.test.ts the user map names every screen, view and shortcut
 - **BT8** From a bot's answer, «Crear tarea» shall open the new-task dialog with it written, and create nothing.
   Proof: src/renderer/bots/bots.test.tsx an answer becomes a task
-- **BT9** With no bots, the screen shall say what is wrong in one sentence and give one button: «Ver OpenBot» (its page) when it is missing, and «Abrir OpenBot» when it is `off`, with the two things it may be: that it is closed, or that no bot lets Atril in, and where that is turned on (the bot's settings, «Permissions», «Local scripts»). Either shall look again by itself every 5 s while the screen is open.
+- **BT9** With no bots because OpenBot is missing or `off`, the screen shall show three steps in order: «Instala OpenBot», «Ábrelo, inicia sesión y crea un bot» and «Deja entrar a Atril», the last with where: the bot's settings, «Permissions», «Local scripts»; the first ticked, in words, when the app is in `/Applications` or in the person's own, or its data folder is there; the other two never ticked nor told apart, as they look the same from outside. While the first is not done there shall be one button, «Descargar OpenBot», and before it that it is another company's app, free for personal use and with a paid licence at work; after it, one, «Abrir OpenBot». It shall look again by itself every 5 s while the screen is open, and end on the bot when there is one. With an error it shall say it as today, with «Abrir OpenBot».
   Proof: src/renderer/bots/bots.test.tsx it says why there are none
+  Proof: src/main/bots.test.ts an openbot that was never opened is told from none
+  Proof: src/main/paths.test.ts an app may be in either applications folder
 - **BT11** While there are bots, the sidebar shall show the section «Bots» under what scrolls and above «Abrir proyecto», with one row for each: its icon (BT12), its name and, in words, «Te necesita» or «Trabajando…» when so. A press shall open «Bots» on that bot, from any screen, and the row of the bot on screen shall be marked. The section shall take at most a third of the sidebar's height and scroll inside; with no bots it shall not be there. While the sidebar stands beside «Bots», that screen shall not repeat the list; in a window with no room for both, the list shall be inside the screen. The conversation shall be headed by the bot's icon, its name and «Editar». Ceiling: one test holds a case per clause; the height is seen in the real app.
   Proof: src/renderer/bots/rows.test.tsx the bots are in the sidebar
 - **BT12** «Editar» on a bot shall open a dialog with its face, large, and under it twelve characters and eight colours to choose from, each group a radio group, a button «Ponerle uno al azar» that chooses among them, and the face shall change as they are chosen. A bot with nothing kept shall wear a character and a colour worked out from its id, the same ones always, and twenty bots shall not all wear the same. What is kept is `{ character, colour, image? }` in `bots.json`: main shall take only one of the twelve with one of the eight, with or without the image of BT15, and answer an error to anything else, keeping what there was; an icon kept by an earlier Atril shall count as nothing kept. There is no way back to «nothing kept»: what is worked out is shown chosen, and saving without touching it keeps nothing. Ceiling: one test holds a case per clause.
@@ -155,3 +190,8 @@ In: twelve characters, eight colours, an image of one's own, three states, and o
   Proof: src/renderer/bots/face.test.tsx nobody home sleeps
 - **BT17** Every character shall have its own drawing and every colour its token (`--face-blue`, `orange`, `green`, `pink`, `violet`, `red`, `teal`, `brown`), on which the white eyes read at 3:1 at least; the licence of the drawings shall be beside them. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/face.test.tsx the characters are told apart
+
+### Getting OpenBot (get-openbot, 26 dic 2026)
+
+- **BT18** «Descargar OpenBot» shall open in the browser `https://openbot.run/download/macos/latest`, with `?arch=x64` when Atril runs on an Intel Mac, and open no app; «Abrir OpenBot», wherever it is, shall open the app, and if it does not open, its page and never the download.
+  Proof: src/main/bots.test.ts openbot is opened, or its download

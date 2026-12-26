@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { homedir } from 'node:os'
-import { atrilHome, automationDir, resourcesDir, userHome } from './paths'
+import { appDirs, atrilHome, automationDir, resourcesDir, userHome } from './paths'
 import { claudeConfigPath } from './trust'
 
 const root = join(__dirname, '../..')
@@ -19,6 +19,10 @@ afterEach(() => {
 })
 
 describe('paths', () => {
+  it('an app may be in either applications folder', () => {
+    expect(appDirs()).toEqual(['/Applications', `${homedir()}/Applications`])
+  })
+
   it('a test without its own home never reaches the real one', () => {
     delete process.env['ATRIL_HOME']
     delete process.env['ATRIL_CLAUDE_JSON']
