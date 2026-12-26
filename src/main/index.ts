@@ -31,6 +31,8 @@ import { createLenses } from './forge/lenses'
 import { createOpenMr, workOfNotice, type MrEntry } from './forge/openmr'
 import { createOutcome } from './forge/outcome'
 import { createQueue, createScorer } from './forge/scores'
+import { createSuggest } from './forge/suggest'
+import { serveTalk } from './forge/talk'
 import { createThreads } from './forge/threads'
 import { createPage, parseDiff } from './forge/page'
 import { createMerge } from './forge/merge'
@@ -471,7 +473,7 @@ app.whenReady().then(async () => {
     // Each list holds an MR once and Mías comes first, so the first list an URL is seen in is its own.
     latestMrs = new Map()
     for (const list of ['mine', 'review', 'following'] as const)
-      for (const m of r[list]) if (!latestMrs.has(m.url)) latestMrs.set(m.url, { list, forge: m.forge, project: m.project, ...(m.branch && { branch: m.branch }) })
+      for (const m of r[list]) if (!latestMrs.has(m.url)) latestMrs.set(m.url, { list, forge: m.forge, title: m.title, project: m.project, ...(m.branch && { branch: m.branch }) })
     // Avisos come from comparing listings; a failure there must never break the listing itself.
     // Fake photo listings never reach the real feed.
     if (!fake) tell(avisos.onListing(r))
@@ -622,9 +624,6 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:flow:proof', (_e, id: unknown, fresh: unknown) => (typeof id === 'string' ? proofCheck.proof(id, fresh === true) : null))
   ipcMain.handle('atril:qa:preparePublish', (_e, id: unknown) => qaPublish.preparePublish(String(id)))
   ipcMain.handle('atril:qa:publish', (_e, id: unknown, token: unknown) => qaPublish.publish(String(id), typeof token === 'string' ? token : undefined))
-  ipcMain.handle('atril:mr:reply', (_e, url: unknown, threadId: unknown, body: unknown) =>
-    typeof url === 'string' && typeof threadId === 'string' && typeof body === 'string' ? threads.reply(url, threadId, body) : { error: t('Write a reply') }
-  )
   const lenses = createLenses({
     store: secretStore,
     run,
@@ -633,8 +632,9 @@ app.whenReady().then(async () => {
     listed: (url) => guards.threadTarget(url) !== undefined,
     post: (url, body) => threads.reply(url, 'general', body),
     send: (id, text) => replyToAgent(id, text, run),
-    workspaces: () => listWorkspaces(run)
+    workspaces: () => listWorkspaces(run), threads: threads.read
   })
+  serveTalk(ipcMain, { ...threads, ...lenses, suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs believable drafts without Claude or a forge.
   const fakeLens = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'mr-lens'
   const text = (v: unknown): string => (typeof v === 'string' ? v : '')

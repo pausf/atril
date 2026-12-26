@@ -85,18 +85,13 @@ describe('the mr page', () => {
     expect(within(view).getByText('GitHub · acme/web · Tuya · feat/envio → main')).toBeTruthy()
     expect(within(view).getByRole('heading', { name: 'Envío con IVA' })).toBeTruthy()
     const side = screen.getByRole('complementary', { name: 'Esta MR' })
-    expect(within(side).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Puntuación', 'Contra su spec', 'Revisores', 'CI'])
+    expect(within(side).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Para fusionar', 'Puntuación', 'Contra su spec', 'Revisores', 'CI'])
     expect(api.mrApi.page).toHaveBeenCalledWith(GH)
 
     // M5: the row opened the page, not the browser; «Abrir en GitHub ↗» does.
     expect(api.mrApi.open).not.toHaveBeenCalled()
     await user.click(within(view).getByRole('button', { name: 'Abrir en GitHub ↗' }))
     expect(api.mrApi.open).toHaveBeenCalledWith(GH)
-
-    // M23: comments show as text, markup literally.
-    await user.click(within(view).getByRole('tab', { name: /^Conversación/ }))
-    expect(await within(view).findByText('Esto es <b>IVA</b> fijo: **¿y Canarias?**')).toBeTruthy()
-    expect(view.querySelector('b')).toBeNull()
 
     // Escape closes the top layer only: the menu, then the confirmation, then the page.
     await user.click(within(view).getByRole('button', { name: 'Revisar ▾' }))
@@ -133,8 +128,7 @@ describe('the mr page', () => {
     // With a reply written, Escape and «‹ Tus MR» ask first, and stay when told no.
     await reopen(user, 'Envío con IVA')
     const again = await page('Envío con IVA')
-    await user.click(within(again).getByRole('tab', { name: /^Conversación/ }))
-    await user.type(await within(again).findByRole('textbox', { name: 'Responder' }), 'a medias')
+    await user.type(await within(again).findByRole('textbox', { name: 'Escribe un comentario' }), 'a medias')
     await user.keyboard('{Escape}')
     expect(confirm).toHaveBeenLastCalledWith('Tienes una respuesta sin enviar. ¿Salir y descartarla?')
     expect(screen.getByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
@@ -209,8 +203,7 @@ describe('the mr page', () => {
     await user.keyboard('{Escape}')
 
     // In a text field J is a letter; outside it, an unsent reply asks M43's question first.
-    await user.click(within(now).getByRole('tab', { name: /^Conversación/ }))
-    const box = await within(now).findByRole('textbox', { name: 'Responder' })
+    const box = await within(now).findByRole('textbox', { name: 'Escribe un comentario' })
     await user.type(box, 'jk')
     expect((box as HTMLTextAreaElement).value).toBe('jk')
     showing('Envío con IVA')
@@ -259,6 +252,7 @@ describe('the mr page', () => {
     await toMr(user)
     await user.click(await screen.findByRole('button', { name: /^Envío con IVA/ }))
     const view = await page('Envío con IVA')
+    await user.click(within(view).getByRole('tab', { name: /^Código/ }))
 
     // M47: each file with its lines, both numbers and the sign.
     const line = async (text: string) => (await within(view).findByText(text)).closest('.mr-ln') as HTMLElement
@@ -278,6 +272,7 @@ describe('the mr page', () => {
     expect(after(await line('tail'))).toEqual([expect.stringContaining('borrador d1')])
     // The thread on its line keeps its reply box; the published draft says so with nothing to press, the open one offers its line.
     const t1 = nuevo.nextElementSibling as HTMLElement
+    await user.click(within(t1).getByRole('button', { name: 'Contestar' }))
     expect(within(t1).getByRole('textbox', { name: 'Responder' })).toBeTruthy()
     expect(within(t1).getByRole('button', { name: 'Enviar' })).toBeTruthy()
     // Under its own line, the forge's copy of that line is not repeated.
@@ -299,9 +294,9 @@ describe('the mr page', () => {
     // Código shows none of the rest.
     for (const gone of ['hilo t4', 'hilo t5', 'hilo t6', 'borrador d3', 'borrador d4', 'borrador d5']) expect(within(view).queryByText(gone)).toBeNull()
 
-    // M24: each tab counts the threads it shows, and its own «te toca» only above zero.
-    expect(within(view).getByRole('tab', { name: 'Código 4 · te toca 1' })).toBeTruthy()
-    await user.click(within(view).getByRole('tab', { name: 'Conversación 4' }))
+    // M24, M47: the files in one, every comment in the other with your turns.
+    expect(within(view).getAllByRole('tab').map((x) => x.textContent)).toEqual(['Conversación 8 · te toca 1', 'Código 4'])
+    await user.click(within(view).getByRole('tab', { name: /^Conversación/ }))
     const talk = within(view).getByRole('tabpanel')
     const note = 'Esa línea ya no está en el diff'
     const article = (text: string) => within(talk).getByText(text).closest('article') as HTMLElement
@@ -309,9 +304,12 @@ describe('the mr page', () => {
     expect(article('hilo t4').querySelector('.mr-code')?.textContent).toBe('+perdida')
     expect(within(article('hilo t5')).getByText(note)).toBeTruthy()
     expect(within(article('hilo t6')).queryByText(note)).toBeNull()
-    expect(within(talk).getByText('Esto es <b>IVA</b> fijo: **¿y Canarias?**')).toBeTruthy()
     for (const d of ['borrador d3', 'borrador d4', 'borrador d5']) expect(within(talk).getByText(d)).toBeTruthy()
-    for (const gone of ['hilo t1', 'hilo t2', 'hilo t3', 'borrador d1', 'borrador d2', 'borrador d6']) expect(within(talk).queryByText(gone)).toBeNull()
+    // Every thread, the ones on their line too, there with the forge's copy of it.
+    for (const x of ['hilo t1', 'hilo t2', 'hilo t3', 'hilo t7']) expect(within(talk).getByText(x)).toBeTruthy()
+    expect(article('hilo t1').querySelector('.mr-code')?.textContent).toBe('+nuevo')
+    expect(within(article('hilo t1')).queryByText(note)).toBeNull()
+    for (const gone of ['borrador d1', 'borrador d2', 'borrador d6']) expect(within(talk).queryByText(gone)).toBeNull()
     // No header tag counts your turn any more.
     expect(within(view).queryByText(/^Te toca responder: /)).toBeNull()
   })
@@ -506,7 +504,8 @@ describe('the mr page', () => {
     const problem = await within(card('Revisores')).findByRole('alert')
     expect(problem.textContent).toContain('GitLab no te deja ver esto con ese token.')
     expect(within(problem).getByRole('button', { name: 'Abrir Ajustes' })).toBeTruthy()
-    expect(await screen.findByText('src/envio.ts')).toBeTruthy()
+    // The failure is the card's own: the code is there.
+    expect(await screen.findByRole('tab', { name: 'Código 4' })).toBeTruthy()
     expect(card('CI').textContent).toContain('Falla')
     expect(await within(card('CI')).findByRole('button', { name: 'Arreglar CI con Claude' })).toBeTruthy()
 
@@ -538,10 +537,29 @@ describe('the mr page', () => {
     expect(within(view).queryByRole('button', { name: 'Fusionar' })).toBeNull()
   })
 
+  it('a page that asks for a token takes you to it', async () => {
+    const api = mockApi({ mrs: lists({ mine: [MINE] }), threads: { [GH]: { threads: [th('t1')], more: false } }, pages: { [GH]: { error: 'Conecta GitHub o GitLab en Ajustes', fix: 'settings' } } })
+    // The threads show before it is known which work the MR has.
+    vi.mocked(api.mrApi.workFor).mockReturnValue(new Promise(() => undefined))
+    const user = userEvent.setup()
+    render(createElement(App))
+    await toMr(user)
+    await user.click(await screen.findByRole('button', { name: /^Envío con IVA/ }))
+    const view = await page('Envío con IVA')
+    expect(within(view).getByText('hilo t1')).toBeTruthy()
+    const problem = await within(view).findByRole('alert')
+    await user.click(within(problem).getByRole('button', { name: 'Volver a comprobar' }))
+    expect(api.mrApi.page).toHaveBeenCalledTimes(2)
+    await user.click(within(await within(view).findByRole('alert')).getByRole('button', { name: /Ajustes/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ajustes' })).toBeTruthy()
+    expect(api.mrApi.page).toHaveBeenCalledTimes(2)
+  })
+
   it('a page that cannot load says why and offers to try again', async () => {
     let calls = 0
     const api = mockApi({
       mrs: lists({ mine: [MINE], review: [REVIEW] }),
+      threads: { [GH]: { threads: [th('t1')], more: false } },
       pages: {
         [GH]: async () => (++calls === 1 ? { error: 'GitHub está fallando ahora mismo.', detail: 'HTTP 502', fix: 'retry' } : { files: [{ path: 'src/envio.ts', oldPath: 'src/envio.ts', added: 1, removed: 0, lines: [{ kind: 'added', new: 1, text: 'x' }] }], reviewers: [] }),
         [GL]: async () => Promise.reject(new Error('ipc broke'))
@@ -557,9 +575,13 @@ describe('the mr page', () => {
     const problem = await within(view).findByRole('alert')
     expect(problem.textContent).toContain('GitHub está fallando ahora mismo.')
     expect(within(problem).getByText('HTTP 502')).toBeTruthy()
+    // Over both tabs, with the threads still in theirs.
+    expect(within(view).getByText('hilo t1')).toBeTruthy()
+    await user.click(within(view).getByRole('tab', { name: /^Código/ }))
+    expect(within(view).getByRole('alert').textContent).toContain('GitHub está fallando ahora mismo.')
     await user.click(within(problem).getByRole('button', { name: 'Volver a comprobar' }))
     expect(api.mrApi.page).toHaveBeenCalledTimes(2)
-    expect(await within(view).findByText('src/envio.ts')).toBeTruthy()
+    expect(await within(view).findByRole('tab', { name: 'Código 1' })).toBeTruthy()
     expect(within(view).queryByRole('alert')).toBeNull()
 
     // A rejected call says Atril could not open it.

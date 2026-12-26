@@ -38,6 +38,15 @@
   --face-brown: #8b5e3c;
   --face-asleep: #8a8d94;
   --face-eye: #fff;
+  --who-0: #3f6fb5;
+  --who-1: #9a5b1e;
+  --who-2: #2f7d55;
+  --who-3: #a3447a;
+  --who-4: #6d55b8;
+  --who-5: #b0483f;
+  --who-6: #23777a;
+  --who-7: #6b6259;
+  --on-who: #fff;
   --bg: #e9e9ee;
   --win: #fbfbfd;
   --card: #ffffff;
@@ -104,6 +113,15 @@
   --face-brown: #8b5e3c;
   --face-asleep: #8a8d94;
   --face-eye: #fff;
+  --who-0: #3f6fb5;
+  --who-1: #9a5b1e;
+  --who-2: #2f7d55;
+  --who-3: #a3447a;
+  --who-4: #6d55b8;
+  --who-5: #b0483f;
+  --who-6: #23777a;
+  --who-7: #6b6259;
+  --on-who: #fff;
   /* The ring of light of a working agent. */
   --glow-1: #4aa8ff;
   --glow-2: #8b6cff;
@@ -3560,7 +3578,7 @@ button.auto-last:hover {
   color: var(--you-text);
 }
 .mr-thread {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3577,7 +3595,7 @@ button.auto-last:hover {
   overflow-wrap: anywhere;
 }
 .mr-lens {
-  border: 1px solid var(--ed-7);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   margin: 0 0 12px;
@@ -3600,7 +3618,7 @@ button.auto-last:hover {
   gap: 8px;
 }
 .mr-draft {
-  background: var(--ed-3);
+  background: var(--chip);
   border-radius: 8px;
   padding: 8px 10px;
 }
@@ -3612,7 +3630,7 @@ button.auto-last:hover {
 .mr-draft-place {
   margin-left: 8px;
   font-size: 12px;
-  color: var(--ed-12);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .mr-draft-actions {
@@ -3631,35 +3649,179 @@ button.auto-last:hover {
 .mr-code {
   margin: 0;
   padding: 4px 8px;
-  background: var(--ed-3);
-  color: var(--ed-12);
+  background: var(--chip);
+  color: var(--text);
   border-radius: 6px;
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.mr-comment .who {
+.mr-comment + .mr-comment {
+  margin-top: 8px;
+}
+.mr-thread > .mr-acts,
+.mr-comment + .mr-box {
+  margin-top: 6px;
+}
+.mr-thread > .tag {
+  align-self: flex-start;
+}
+.mr-comment {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 10px;
+}
+.mr-who {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--who);
+  color: var(--on-who);
+  font-size: 11px;
   font-weight: 600;
 }
-.mr-comment .age {
-  color: var(--ed-5);
+.tone-0 {
+  --who: var(--who-0);
+}
+.tone-1 {
+  --who: var(--who-1);
+}
+.tone-2 {
+  --who: var(--who-2);
+}
+.tone-3 {
+  --who: var(--who-3);
+}
+.tone-4 {
+  --who: var(--who-4);
+}
+.tone-5 {
+  --who: var(--who-5);
+}
+.tone-6 {
+  --who: var(--who-6);
+}
+.tone-7 {
+  --who: var(--who-7);
+}
+.mr-said {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-height: 24px;
+  margin: 0;
+}
+.mr-said .who {
+  font-weight: 600;
+}
+.mr-said .age {
+  color: var(--sub);
   font-size: 12px;
 }
-.mr-comment p {
-  margin: 2px 0 0;
-  white-space: pre-wrap;
+.mr-said .linklike {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0;
+}
+.mr-comment:hover .linklike,
+.mr-comment:focus-within .linklike {
+  opacity: 1;
+}
+.mr-about {
+  padding: 0 0 16px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.mr-about .md {
+  margin-top: 8px;
+}
+.mr-only {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+.mr-only button {
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mr-only button[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--text);
+  font-weight: 600;
+}
+.mr-fold {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
-.mr-thread textarea {
+.mr-fold small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.mr-thread.folded {
+  padding: 8px 14px;
+}
+.mr-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mr-box textarea {
   font: inherit;
-  background: var(--ed-6);
-  color: var(--ed-2);
-  border: 1px solid var(--ed-7);
-  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--faint);
+  border-radius: 8px;
   resize: vertical;
 }
-.mr-thread > button {
-  align-self: flex-end;
+.mr-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.mr-new {
+  margin-top: 4px;
+}
+.mr-missing {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mr-missing li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.mr-missing .good .icon {
+  color: var(--ok-text);
+}
+.mr-missing .wait .icon {
+  color: var(--sub);
+}
+.mr-missing .bad .icon {
+  color: var(--bad-text);
 }
 .mr-thread .mr-score-error {
   max-width: none;
@@ -6725,19 +6887,11 @@ button.fx-bt {
 .mr-page .mr-thread .tag.your-turn {
   color: var(--you-text);
 }
-.mr-page .mr-code,
-.mr-page .mr-draft {
-  background: var(--chip);
-  color: var(--text);
-}
-.mr-page .mr-comment .age,
 .mr-page .mr-draft-place {
   color: var(--sub);
 }
-.mr-page .mr-thread textarea {
-  background: var(--card);
-  color: var(--text);
-  border-color: var(--faint);
+.mr-page .f-note {
+  margin: 0;
 }
 .mr-file-h {
   display: flex;

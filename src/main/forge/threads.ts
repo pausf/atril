@@ -1,4 +1,4 @@
-import type { MrComment, MrReply, MrThread, MrThreads } from '../../preload/api'
+import type { MrComment, MrReply, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
@@ -41,6 +41,12 @@ interface GlDiscussion {
   id: string
   individual_note?: boolean
   notes?: GlNote[]
+}
+
+/** M58: REST does not say whether a thread is resolved, nor resolves it. */
+const STATES = `query($owner:String!,$repo:String!,$number:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}`
+interface GhStates {
+  repository?: { pullRequest?: { reviewThreads?: { pageInfo?: { hasNextPage?: boolean; endCursor?: string }; nodes?: Array<{ id: string; isResolved: boolean; comments?: { nodes?: Array<{ databaseId?: number }> } }> } } }
 }
 
 class Failure extends Error {
@@ -171,16 +177,46 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
     return { items, more: true }
   }
 
+  type Session = Awaited<ReturnType<typeof session>>
+
+  async function graphql<T>({ call }: Session, query: string, variables: object): Promise<T> {
+    const r = (await (await call('/graphql', { method: 'POST', body: JSON.stringify({ query, variables }) })).json()) as { data?: T; errors?: unknown[] }
+    // GraphQL refuses with a 200 and its reasons in the body.
+    if (r.errors?.length || !r.data) throw new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME.github }), fix: 'forge' })
+    return r.data
+  }
+
+  /** M58: thread id (its first comment's) → GraphQL's own id and state. */
+  async function states(s: Session): Promise<Map<string, { node: string; resolved: boolean }>> {
+    const [, owner, repo, number] = /^\/repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)$/.exec(s.tgt.ref) ?? []
+    const out = new Map<string, { node: string; resolved: boolean }>()
+    let after: string | undefined
+    for (let page = 1; page <= PAGES; page++) {
+      const found = (await graphql<GhStates>(s, STATES, { owner, repo, number: Number(number), after })).repository?.pullRequest?.reviewThreads
+      for (const n of found?.nodes ?? []) out.set(String(n.comments?.nodes?.[0]?.databaseId), { node: n.id, resolved: n.isResolved })
+      if (!found?.pageInfo?.hasNextPage) break
+      after = found.pageInfo.endCursor
+    }
+    return out
+  }
+
   const issueRef = (ref: string): string => ref.replace(/\/pulls\/(\d+)$/, '/issues/$1')
 
   return {
     async read(url: string): Promise<MrThreads> {
       try {
-        const { tgt, call, you } = await session(url)
+        const s = await session(url)
+        const { tgt, call, you } = s
         if (tgt.forge === 'github') {
-          const [review, issue] = await Promise.all([pages<GhComment>(call, `${tgt.ref}/comments`), pages<GhComment>(call, `${issueRef(tgt.ref)}/comments`)])
+          const [review, issue, resolved] = await Promise.all([
+            pages<GhComment>(call, `${tgt.ref}/comments`),
+            pages<GhComment>(call, `${issueRef(tgt.ref)}/comments`),
+            // M58: without their state the threads are still worth reading.
+            states(s).catch(() => new Map<string, { resolved: boolean }>())
+          ])
           const { drafts, general } = github(review.items, issue.items)
-          return { threads: finish(drafts, general, 'github', you, tgt.author), more: review.more || issue.more }
+          const known = drafts.map((d) => ({ ...d, ...(resolved.has(d.id) && { resolved: resolved.get(d.id)!.resolved }) }))
+          return { threads: finish(known, general, 'github', you, tgt.author), more: review.more || issue.more }
         }
         const r = await pages<GlDiscussion>(call, `${tgt.ref}/discussions`)
         const { drafts, general } = gitlab(r.items)
@@ -204,6 +240,26 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
             : threadId === GENERAL ? `${tgt.ref}/notes` : `${tgt.ref}/discussions/${threadId}/notes`
         const res = await call(path, { method: 'POST', body: JSON.stringify({ body }) })
         return { comment: comment((await res.json()) as GhComment) }
+      } catch (err) {
+        if (err instanceof Failure) return failed(err)
+        throw err
+      }
+    },
+
+    /** M59: resolves or reopens one thread. */
+    async resolve(url: string, threadId: string, resolved: boolean): Promise<MrResolveResult> {
+      try {
+        const s = await session(url)
+        const unknown = new Failure({ error: t('That thread is not in this MR') })
+        if (s.tgt.forge === 'github') {
+          const node = (await states(s)).get(threadId)?.node
+          if (!node) throw unknown
+          await graphql(s, `mutation($id:ID!){${resolved ? 'resolve' : 'unresolve'}ReviewThread(input:{threadId:$id}){thread{isResolved}}}`, { id: node })
+        } else {
+          if (!/^[0-9a-f]+$/.test(threadId)) throw unknown
+          await s.call(`${s.tgt.ref}/discussions/${threadId}?resolved=${resolved}`, { method: 'PUT' })
+        }
+        return { resolved }
       } catch (err) {
         if (err instanceof Failure) return failed(err)
         throw err
