@@ -4,6 +4,7 @@ import type { Change } from '../../preload/suggestion'
 import { fixLabel } from '../components/Problem'
 import { useT } from '../ui'
 import { Comment } from './Comment'
+import type { OnReact } from './Reactions'
 import { linesOut, Suggested, takesChanges } from './Suggested'
 
 export interface ReplyState {
@@ -42,6 +43,7 @@ export interface ThreadActions extends BoxActions {
   /** M34's way to an agent, when main found none. */
   onWork?: (() => void) | undefined
   onQuote: (body: string) => void
+  onReact: OnReact
   /** M79: only in Mías, with a head on screen. */
   onApply?: ((comment: string, nth: number, change: Change) => void) | undefined
   /** The one button of a refusal. */
@@ -127,6 +129,7 @@ export function Thread({ th, author, file, forge, note, onLine, state, on }: { t
               c={c}
               author={author}
               onQuote={() => on.onQuote(c.body)}
+              onReact={on.onReact}
               change={
                 takesChanges(th)
                   ? (change, nth, of) => {

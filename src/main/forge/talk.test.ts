@@ -8,7 +8,7 @@ afterEach(() => setLang('es'))
 
 it('the channels of a thread take only what they expect', async () => {
   const on = new Map<string, (...a: unknown[]) => unknown>()
-  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), fixThread: vi.fn(async () => ({ sent: 'b' })), commentLine: vi.fn(), fixLines: vi.fn(), applyChange: vi.fn(), approve: vi.fn(), newMr: {} as never, looks: {} as never }
+  const d = { read: vi.fn(async () => ({ error: 'x' })), reply: vi.fn(async () => ({ error: 'r' })), resolve: vi.fn(async () => ({ resolved: true })), suggest: vi.fn(async () => ({ text: 's' })), react: vi.fn(async () => ({ reactions: [] })), fixThread: vi.fn(async () => ({ sent: 'b' })), commentLine: vi.fn(), fixLines: vi.fn(), applyChange: vi.fn(), approve: vi.fn(), newMr: {} as never, looks: {} as never }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
 
@@ -23,6 +23,10 @@ it('the channels of a thread take only what they expect', async () => {
   const seen = [[['u', '1', 'hola']], [['u', '1', false]], [['u', '1', 'pista'], ['u', '1', '']], [['u', '1']]]
   expect(right).toEqual(seen)
 
+  expect(await call('react', 'u', '8', '👍', false)).toEqual({ reactions: [] })
+  for (const a of [[1, '8', '👍', true], ['u', 8, '👍', true], ['u', '8', 1, true], ['u', '8', '👍', 'true']]) expect(await call('react', ...a)).toEqual({ error: 'Ese comentario no es de esta MR' })
+  expect(d.react.mock.calls).toEqual([['u', '8', '👍', false]])
+
   const unknown = { error: 'Ese hilo no es de esta MR' }
   for (const a of [[1, '1', 'x'], ['u', 1, 'x'], ['u', '1', 1]]) expect(await call('reply', ...a)).toEqual({ error: 'Escribe una respuesta' })
   for (const a of [[1, '1', true], ['u', 1, true], ['u', '1', 'true']]) expect(await call('resolve', ...a)).toEqual(unknown)
@@ -35,7 +39,7 @@ it('the channels that act in your name take only what they expect', async () => 
   const on = new Map<string, (...a: unknown[]) => unknown>()
   const no = vi.fn()
   const read = vi.fn(async () => ({ threads: [], more: false }))
-  const d = { read, reply: no, resolve: no, suggest: no, fixThread: no, commentLine: no, fixLines: no, applyChange: vi.fn(async () => ({ done: true as const })), approve: vi.fn(async () => ({ done: true as const })), newMr: {} as never, looks: {} as never }
+  const d = { read, reply: no, resolve: no, suggest: no, react: no, fixThread: no, commentLine: no, fixLines: no, applyChange: vi.fn(async () => ({ done: true as const })), approve: vi.fn(async () => ({ done: true as const })), newMr: {} as never, looks: {} as never }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
   const what = { thread: 'd1', comment: '8', nth: 0, head: 'abc', change: { lines: ['a'] } }

@@ -45,6 +45,7 @@ const api: AtrilApi = {
     threads: (url) => ipcRenderer.invoke('atril:mr:threads', url),
     reply: (url, threadId, body) => ipcRenderer.invoke('atril:mr:reply', url, threadId, body),
     resolve: (url, threadId, resolved) => ipcRenderer.invoke('atril:mr:resolve', url, threadId, resolved),
+    react: (url, commentId, emoji, on) => ipcRenderer.invoke('atril:mr:react', url, commentId, emoji, on),
     suggest: (url, threadId, hint) => ipcRenderer.invoke('atril:mr:suggest', url, threadId, hint),
     fixThread: (url, threadId) => ipcRenderer.invoke('atril:mr:fixThread', url, threadId),
     commentLine: (url, note) => ipcRenderer.invoke('atril:mr:commentLine', url, note),
