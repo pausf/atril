@@ -118,11 +118,24 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
       }
       const json = async <T>(path: string): Promise<T> => (await (await get(path)).json()) as T
 
+      interface Mr {
+        requested_reviewers?: Array<{ login?: string }>
+        reviewers?: Array<{ username?: string }>
+        body?: string | null
+        description?: string | null
+        created_at?: string
+      }
+      const mr = json<Mr>(tgt.ref)
+      const about = mr.then(
+        (m) => ({ body: (tgt.forge === 'github' ? m.body : m.description) ?? '', at: m.created_at ?? '' }),
+        () => undefined
+      )
+
       const reviewers = async (): Promise<MrReviewer[]> => {
         const out = new Map<string, MrReviewer['state']>()
         if (tgt.forge === 'github') {
           const [pull, reviews] = await Promise.all([
-            json<{ requested_reviewers?: Array<{ login?: string }> }>(tgt.ref),
+            mr,
             json<Array<{ user?: { login?: string }; state?: string; submitted_at?: string }>>(`${tgt.ref}/reviews?per_page=100`)
           ])
           const latest = (Array.isArray(reviews) ? reviews : []).filter((r) => r.user?.login && GH_STATES[r.state ?? '']).sort((a, b) => (a.submitted_at ?? '').localeCompare(b.submitted_at ?? ''))
@@ -130,11 +143,11 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
           for (const n of pending) out.set(n, 'pending')
           for (const r of latest) if (!pending.includes(r.user!.login!)) out.set(r.user!.login!, GH_STATES[r.state!]!)
         } else {
-          const [mr, approvals] = await Promise.all([
-            json<{ reviewers?: Array<{ username?: string }> }>(tgt.ref),
+          const [own, approvals] = await Promise.all([
+            mr,
             json<{ approved_by?: Array<{ user?: { username?: string } }> }>(`${tgt.ref}/approvals`)
           ])
-          for (const r of mr.reviewers ?? []) if (r.username) out.set(r.username, 'pending')
+          for (const r of own.reviewers ?? []) if (r.username) out.set(r.username, 'pending')
           for (const a of approvals.approved_by ?? []) if (a.user?.username) out.set(a.user.username, 'approved')
         }
         out.delete(tgt.author)
@@ -142,7 +155,7 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
       }
 
       // Each part on its own: a failed reviewers request fails its card, only the diff fails the page.
-      const [diff, people] = await Promise.all([
+      const [diff, people, wrote] = await Promise.all([
         fetchDiff(get, tgt).then(
           (text): Diff => ({ text }),
           (err: unknown): Diff => {
@@ -152,12 +165,13 @@ export function createPage({ store, fetchImpl = fetch, target }: Deps) {
           }
         ),
         // Anything that breaks the reviewers, a body that is not JSON included, fails their card only (M46).
-        reviewers().catch((err: unknown): Problem => (err instanceof Failure ? err.problem : netProblem(name, { error: err })))
+        reviewers().catch((err: unknown): Problem => (err instanceof Failure ? err.problem : netProblem(name, { error: err }))),
+        about
       ])
       if ('problem' in diff) return diff.problem
       const files = 'text' in diff ? parsed(diff.text, CAP_BYTES) : []
       const contract = files.map((f) => !f.deleted && CONTRACT.exec(f.path)?.[1]).find(Boolean)
-      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...(contract && { contract }) }
+      return { files: files.map(strip), ...('tooLarge' in diff && { cut: true }), reviewers: people, ...(wrote && { about: wrote }), ...(contract && { contract }) }
     }
   }
 }

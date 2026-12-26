@@ -657,6 +657,12 @@ export type MrThreads = { threads: MrThread[]; more: boolean } | { error: string
 /** `detail` and `fix` when the forge itself failed (W150). */
 export type MrReply = { comment: MrComment } | { error: string; detail?: string; fix?: NetFix }
 
+/** M59–M61: what a thread's own actions answer; `none`: no agent of Atril's is on the MR's branch. */
+type MrRefusal = Exclude<MrReply, { comment: MrComment }>
+export type MrResolveResult = { resolved: boolean } | MrRefusal
+export type MrSuggestResult = { text: string } | MrRefusal
+export type MrFixThreadResult = { sent: string } | (MrRefusal & { none?: true })
+
 export type LensName = 'intent' | 'security' | 'design' | 'reliability' | 'tests'
 /** M53: Libretto's three words for a finding. */
 export type LensSeverity = 'blocks' | 'should-fix' | 'nit'
@@ -712,7 +718,7 @@ export interface MrReviewer {
 }
 /** M46: what the page reads when it opens. `cut`: GitHub would not send the diff at all; a failed reviewers request is its own problem. */
 export type MrPage =
-  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; contract?: string }
+  | { files: MrPageFile[]; cut?: true; reviewers: MrReviewer[] | { error: string; detail?: string; fix?: NetFix }; about?: { body: string; at: string }; contract?: string }
   | { error: string; detail?: string; fix?: NetFix }
 export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
@@ -731,6 +737,12 @@ export interface MrApi {
   threads(url: string): Promise<MrThreads>
   /** Posts one reply to a thread of that MR as the person (M21). */
   reply(url: string, threadId: string, body: string): Promise<MrReply>
+  /** M59. */
+  resolve(url: string, threadId: string, resolved: boolean): Promise<MrResolveResult>
+  /** M60: Claude's words for a reply, `new` for a comment on no thread; posts nothing. */
+  suggest(url: string, threadId: string, hint: string): Promise<MrSuggestResult>
+  /** M61: types the thread into the one agent on the MR's branch. */
+  fixThread(url: string, threadId: string): Promise<MrFixThreadResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */
