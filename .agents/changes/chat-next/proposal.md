@@ -80,4 +80,5 @@ A cold work-reviewer ran both proofs (green) and found four:
 
 ## Checklist
 
-- [ ] a turn that ends offers what is usually answered · Closes: W1651, W1652
+- [x] a turn that ends offers what is usually answered · Closes: W1651, W1652
+  Evidence: the two proofs of `next.test.tsx` were seen red before the code and pass now, with a third for the cases mutation asked for; driven in the app at 1240 and 900 wide, light and dark · Mutation: Chat.tsx 88.0% (22/25), Next.tsx 100.0% (67/67), turns.ts 100.0% (54/54); survivors justified in the allowlist
