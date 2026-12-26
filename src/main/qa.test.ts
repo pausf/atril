@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resourcesDir } from './paths'
-import { detectQa, launchQa, qaLive, qaStatus, readRunning, stopQa } from './qa'
+import { detectQa, deviceHolder, launchQa, qaLive, qaStatus, readRunning, stopQa } from './qa'
 import { runFix } from './qa-fix'
 import { setOther } from './qa-targets'
 import type { Runner } from './run'
@@ -193,6 +193,7 @@ describe('launchQa', () => {
     expect(await readRunning('expqa001')).toEqual(phones)
     expect(mcpOf('expqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile('expqa001') } })
     const app = promptOf(f.splits[1]!)
+    expect(app).toMatch(/\S\n\n- Android: usa solo Pixel_8, .*\n- iOS: usa solo iPhone 17, /)
     expect(app).toContain('en Android y iOS a la vez')
     expect(app).not.toMatch(/navegador|10\.0\.2\.2|MCP de Xcode/)
 
@@ -201,21 +202,44 @@ describe('launchQa', () => {
     expect([await readRunning('webqa001'), await readRunning('nobody00')]).toEqual([[{ platform: 'safari' }], []])
   })
 
+  it('a device is its own work\'s, and never of a name that is no work', async () => {
+    seed(rec('andqa001', android()), rec('andqa002', android()))
+    const f = fake()
+    expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
+    expect([await deviceHolder('andqa001', f.run), await deviceHolder('andqa002', f.run)]).toEqual([null, 'andqa001'])
+    // Its pane closed by hand, it launches again on the same.
+    f.panes = ['%1']
+    expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
+    // The file touched by hand: a path is no work, though it leads to a live one.
+    writeFileSync(join(home, 'qa', 'devices.json'), '{"Pixel_8":"x/../andqa001"}')
+    expect(await launchQa('andqa002', f.run)).toEqual({ ok: true })
+    expect(devices()).toEqual({ Pixel_8: 'andqa002' })
+  })
+
   it('a qa that lacks one of its devices starts nothing and keeps none', async () => {
     seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa001', ios(), 'ios'), rec('iosqa002', ios(), 'ios'), rec('andqa001', android()))
     const f = fake()
     await setOther('webqa001', 'android', true)
     await setOther('webqa001', 'ios', true)
     const nothing = async (fix: string): Promise<void> => {
-      const [splits, had] = [f.splits.length, devices()]
+      const file = join(home, 'qa', 'devices.json')
+      // As it is written: it is not even touched.
+      writeFileSync(file, JSON.stringify(devices()))
+      const [splits, had] = [f.splits.length, readFileSync(file, 'utf8')]
       expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { fix } })
-      expect([f.splits.length, devices(), existsSync(join(home, 'qa', 'webqa001.live'))]).toEqual([splits, had, false])
+      expect([f.splits.length, readFileSync(file, 'utf8'), existsSync(join(home, 'qa', 'webqa001.live'))]).toEqual([splits, had, false])
     }
     // Every iPhone is another work's: the Android is not kept, and «Ver el otro QA» opens that work.
     await launchQa('iosqa001', f.run)
     await launchQa('iosqa002', f.run)
     await nothing('open-workspace')
     expect(await runFix('webqa001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: 'iosqa001' })
+    expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { what: 'Todos los simuladores están ocupados por otro QA', detail: 'iPhone 17 lo usa feat/iosqa001' } })
+    // A target without phones misses none.
+    seed(rec('webqa001', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'web'), rec('iosqa002', ios(), 'ios'), rec('andqa001', android()), rec('pageqa01', project({ 'package.json': pkg({ scripts: ['dev'] }) }), 'page'), rec('noneqa01', project({ 'README.md': 'x' }), 'none'))
+    expect([await deviceHolder('pageqa01', f.run), await deviceHolder('noneqa01', f.run)]).toEqual([null, null])
+    // The work that has it may be gone from the list with its QA still open.
+    expect(await launchQa('webqa001', f.run)).toMatchObject({ problem: { detail: 'iPhone 17 lo usa iosqa001' } })
     // An Android of another work is not in the way while there is a free one.
     f.avds = 'Pixel_7\nPixel_8\n'
     await launchQa('andqa001', f.run)
@@ -469,7 +493,7 @@ describe('launchQa', () => {
       // A chosen target whose folder is not in this worktree: «Elegir a mano», never tmux's own error.
       writeFileSync(join(home, 'qa-targets.json'), JSON.stringify({ gone: { chosen: 'chrome:apps/gone', manual: [{ key: 'chrome:apps/gone', platform: 'chrome', dir: 'apps/gone', command: 'pnpm dev', why: 'Lo elegiste a mano', source: 'manual' }] } }))
       seed(rec('prb00001', project({ 'README.md': 'x' })), rec('prb00002', android()), rec('prb00003', ios()), rec('prb00004', android()), rec('prb00005', project({ 'package.json': pkg({ scripts: ['dev'] }) })), rec('prb00006', project({ 'README.md': 'x' }), 'gone'))
-      expect(await problem('prb00006')).toMatchObject({ fix: 'pick-manual' })
+      expect(await problem('prb00006')).toEqual({ what: 'La carpeta apps/gone no existe en este trabajo', cant: 'No puedes probarlo en vivo hasta que elijas cómo abrirlo', fix: 'pick-manual', detail: expect.stringMatching(/\/apps\/gone$/) as string })
 
       // Nothing started for any problem: the one split is prb00004's.
       expect(f.splits).toHaveLength(1)

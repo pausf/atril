@@ -161,8 +161,8 @@ type Holds = Record<string, string>
 
 async function readHolds(): Promise<Holds> {
   try {
-    const v = JSON.parse(await readFile(holdsFile(), 'utf8')) as unknown
-    return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Holds) : {}
+    // Each names a file of ours: only what an id can be.
+    return Object.fromEntries(Object.entries(JSON.parse(await readFile(holdsFile(), 'utf8')) as Holds).filter(([, by]) => /^[\w-]+$/.test(by)))
   } catch {
     return {}
   }
@@ -187,28 +187,28 @@ function withHolds<T>(fn: (held: Holds) => Promise<{ value: T; write: boolean }>
   return next
 }
 
-/** W124, W1631: a hold counts while its workspace is starting or its QA pane lives. One device of each list, or the place of the first list with none and nothing is held. */
-function reserve(id: string, lists: QaDevice[][], run: Runner): Promise<QaDevice[] | number> {
-  return withHolds<QaDevice[] | number>(async (held) => {
+/** W124: the other workspace that has each device; a hold counts while its workspace is starting or its QA pane lives. */
+function holders(id: string, list: QaDevice[], held: Holds, run: Runner): Promise<(string | null)[]> {
+  return Promise.all(list.map(async (d) => {
+    const by = held[d.id] ?? id
+    return by !== id && (starting.has(by) || (await qaLive(by, run))) ? by : null
+  }))
+}
+
+/** W1631: one device of each list, or the first list with none free and who has its first; then nothing is held. */
+function reserve(id: string, lists: QaDevice[][], run: Runner): Promise<QaDevice[] | { taken: number; by: string }> {
+  return withHolds<QaDevice[] | { taken: number; by: string }>(async (held) => {
     const mine: QaDevice[] = []
     for (const [i, list] of lists.entries()) {
-      const free = await firstFree(id, list, held, run)
-      if (!free) return { value: i, write: false }
+      const by = await holders(id, list, held, run)
+      const free = list[by.indexOf(null)]
+      if (!free) return { value: { taken: i, by: by[0]! }, write: false }
       mine.push(free)
     }
     for (const [k, v] of Object.entries(held)) if (v === id) delete held[k]
     for (const d of mine) held[d.id] = id
     return { value: mine, write: true }
   })
-}
-
-async function firstFree(id: string, list: QaDevice[], held: Holds, run: Runner): Promise<QaDevice | undefined> {
-  for (const d of list) {
-    const by = held[d.id]
-    if (by && by !== id && /^[\w-]+$/.test(by) && (starting.has(by) || (await qaLive(by, run)))) continue
-    return d
-  }
-  return undefined
 }
 
 const release = (id: string): Promise<void> =>
@@ -238,7 +238,9 @@ export const PLATFORM_LABEL: Record<QaPlatform, string> = { chrome: 'Chrome', sa
 
 const REPORT_SHAPE = '{"criteria":[{"id":"W1","status":"pass","note":"one sentence","steps":[{"text":"what you did","ms":1200,"shot":"captura.png","view":"login"}]}]}'
 
-const toolsOf = (platform: QaPlatform, bridge: boolean): string => (platform === 'ios' && bridge ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp')
+function toolsOf(platform: QaPlatform, bridge: boolean): string {
+  return platform === 'ios' && bridge ? t("mobile-mcp and Xcode's MCP") : 'mobile-mcp'
+}
 
 /** What a QA is launched on: a browser has no device. */
 interface Place {
@@ -318,9 +320,13 @@ async function problemOf(platform: QaPlatform, run: Runner): Promise<{ problem: 
   return { bridge }
 }
 
-const isPhone = (p: QaPlatform): boolean => p === 'android' || p === 'ios'
+function isPhone(p: QaPlatform): boolean {
+  return p === 'android' || p === 'ios'
+}
 /** W1631: its own first. */
-const platformsOf = (target: QaTarget): QaPlatform[] => [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)]
+function platformsOf(target: QaTarget): QaPlatform[] {
+  return [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)]
+}
 
 /** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. */
 export async function launchQa(id: string, run: Runner, request?: string, key?: string): Promise<QaLaunchResult> {
@@ -348,7 +354,7 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
       const checked = await problemOf(platform, run)
       if ('problem' in checked) return checked.problem
       bridge ||= checked.bridge
-      if (platform === target.platform && !(await lstat(join(ws.path, target.dir)).then((st) => st.isDirectory(), () => false)))
+      if (!(await lstat(join(ws.path, target.dir)).then((st) => st.isDirectory(), () => undefined)))
         return fail(t('The folder {dir} does not exist in this workspace', { dir: target.dir }), t('You cannot test it live until you choose how to open it'), 'pick-manual', join(ws.path, target.dir))
       if (!isPhone(platform)) continue
       const list = await listDevices(platform, run)
@@ -363,15 +369,13 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     }
     // A browser QA holds no device: one left from an earlier mobile run is freed here.
     const got = await reserve(id, lists, run)
-    if (typeof got === 'number') {
-      const first = lists[got]![0]!
-      const by = (await readHolds())[first.id]
-      const branch = (await readRecords()).find((r) => r.id === by)?.branch ?? by ?? ''
+    if ('taken' in got) {
+      const branch = (await readRecords()).find((r) => r.id === got.by)?.branch ?? got.by
       return fail(
-        phones[got] === 'android' ? t('Every emulator is in use by another QA') : t('Every simulator is in use by another QA'),
+        phones[got.taken] === 'android' ? t('Every emulator is in use by another QA') : t('Every simulator is in use by another QA'),
         t('You cannot test this workspace until another QA finishes'),
         'open-workspace',
-        t('{branch} is using {device}', { device: first.name, branch })
+        t('{branch} is using {device}', { device: lists[got.taken]![0]!.name, branch })
       )
     }
     const places: Place[] = platforms.map((platform) => (isPhone(platform) ? { platform, device: got[phones.indexOf(platform)]! } : { platform }))
@@ -402,10 +406,7 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
   const lists = await Promise.all(platformsOf(target).filter(isPhone).map(async (p) => pressable(await listDevices(p, run))))
   const held = await readHolds()
   for (const list of lists) {
-    const by = await Promise.all(list.map(async ({ id: device }) => {
-      const who = held[device]
-      return who && who !== id && /^[\w-]+$/.test(who) && (await qaLive(who, run)) ? who : null
-    }))
+    const by = await holders(id, list, held, run)
     if (by[0] && !by.includes(null)) return by[0]
   }
   return null
