@@ -15,11 +15,11 @@ export type Answers = Record<string, unknown>
 export async function forges(list: MrListName, answers: Answers, tokens = true) {
   const store = createSecretStore(enc)
   if (tokens) for (const [f, site] of [['github', 'https://github.com'], ['gitlab', GL]] as const) await store.saveSecret(f, { token: 'tok', site }, { account: 'pau', site })
-  const calls: Array<{ what: string; body?: unknown; init: RequestInit }> = []
+  const calls: Array<{ what: string; query: string; body?: unknown; init: RequestInit }> = []
   const fetchImpl = vi.fn(async (input: URL | string, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(String(input))
     const what = `${init.method ?? 'GET'} ${url.pathname.replace('/api/v4', '')}`
-    calls.push({ what, init, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) })
+    calls.push({ what, query: url.search, init, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) })
     const found = answers[what]
     const a: unknown = typeof found === 'function' ? await (found as (n: number) => unknown)(calls.filter((c) => c.what === what).length) : found
     if (a instanceof Error) throw a

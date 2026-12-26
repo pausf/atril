@@ -8,6 +8,7 @@ import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
 import { Branches, useBranches } from './Branches'
 import { MrPage } from './MrPage'
+import { createdText, NewMr, type Created } from './NewMr'
 import { Criticality } from './Criticality'
 import { criticalityOf, groupsOf, isSerious, type Criticality as Level, type GroupId } from './groups'
 import { isStale } from './ScoreView'
@@ -21,6 +22,10 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   const [opened, setOpened] = useState<string | null>(null)
   const [tab, setTab] = useState<'mrs' | 'branches'>('mrs')
   const branches = useBranches(tab === 'branches')
+  // M89: the work whose MR is being made, the one just left, and what was created.
+  const [making, setMaking] = useState<string | null>(null)
+  const [left, setLeft] = useState<string | null>(null)
+  const [created, setCreated] = useState<Created | null>(null)
   // M43: the row of the MR just left stays marked and focused until another MR opens.
   const [last, setLast] = useState<string | null>(null)
   const [merged, setMerged] = useState<{ title: string; list?: { error: string; detail: string; fix: NetFix } } | null>(null)
@@ -34,6 +39,8 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     if (dirty.current && !window.confirm(t('You have an unsent reply. Leave and discard it?'))) return
     dirty.current = false
     if (url) setMerged(null)
+    if (url !== created?.created) setCreated(null)
+    setMaking(null)
     setLast(url ? null : opened)
     setOpened(url)
   }
@@ -72,6 +79,13 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     const first = result?.mine[0]
     if (first) void window.atril.snapshotView().then((v) => /^mr-(score|thread|lens)$/.test(v ?? '') && setOpened((cur) => cur ?? first.url))
   }, [result])
+  // M92: its page opens once the listing has it.
+  useEffect(() => {
+    if (making && created && listOf(created.created)) goRef.current(created.created)
+  }, [result, making, created])
+  useEffect(() => {
+    if (!making && left) [...document.querySelectorAll<HTMLElement>('[data-new-mr]')].find((b) => b.dataset['newMr'] === left)?.focus()
+  }, [making, left])
   const handled = useRef<string | null>(null)
   useEffect(() => {
     const m = result && [...result.mine, ...result.review, ...result.following].find((r) => r.url === openUrl)
@@ -79,6 +93,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     handled.current = m.url
     setLast(null)
     setTab('mrs')
+    setMaking(null)
     setOpened(m.url)
   }, [result, openUrl])
   const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
@@ -108,9 +123,9 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   }
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
-      <ScreenHeader title={t('MR')} lead={opened ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
+      <ScreenHeader title={t('MR')} lead={opened || making ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
         {/* M7: with no forge there is nothing to refresh, as in Tareas. */}
-        {onBranches ? (
+        {making ? null : onBranches ? (
           <button className="refresh" onClick={branches.refresh} disabled={branches.loading}>
             {branches.loading ? t('Updating…') : t('Refresh')}
           </button>
@@ -140,7 +155,12 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
           detail={e.detail}
         />
       ))}
-      {!opened && (
+      {opened && created?.created === opened && created.missing.length > 0 && (
+        <p className="f-note mr-merged" role="status">
+          {createdText(t, created.missing)}
+        </p>
+      )}
+      {!opened && !making && (
         <div className="mr-tabs mr-views" role="tablist" onKeyDown={tabKeys}>
           {(['mrs', 'branches'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} tabIndex={tab === v ? 0 : -1} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>
@@ -150,8 +170,18 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
         </div>
       )}
       <div className={opened ? 'mr-layout' : undefined}>
-      {opened ? null : onBranches ? (
-        <Branches b={branches} lists={result} onMr={go} />
+      {opened ? null : making ? (
+        <NewMr
+          key={making}
+          id={making}
+          onBack={() => (setLeft(making), setCreated(null), setMaking(null))}
+          onCreated={(r) => {
+            setCreated(r)
+            void refresh()
+          }}
+        />
+      ) : onBranches ? (
+        <Branches b={branches} lists={result} onMr={go} onNew={setMaking} />
       ) : !result ? (
         <div className="empty">{t('Loading your MRs…')}</div>
       ) : result.connected.length === 0 ? (

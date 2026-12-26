@@ -794,7 +794,46 @@ export interface BranchProject {
 /** M86, M87: the card as it is after the press, or why not. */
 export type BranchActResult = { card: BranchCard } | { error: string; detail?: string; fix?: 'terminal'; card?: BranchCard }
 
+/** M94: somebody the forge says can review; `id` is what it asks them by. */
+export interface NewMrPerson {
+  id: string
+  name: string
+}
+export type NewMrRefusal = { error: string; detail?: string; fix?: 'settings' | 'retry' }
+/** M89, M90: what the page of a new MR starts with. */
+export interface NewMrStart {
+  branch: string
+  base: string
+  /** The commit it was read at: the one that goes up. */
+  head: string
+  title: string
+  body: string
+  /** Without it, neither GitHub nor the GitLab connected has this repo. */
+  forge?: ForgeId
+  /** None when nothing was tested. */
+  qa?: { pass: number; fail: number; of: number }
+  clash: string[] | null
+  dirty: number
+}
+export interface NewMrAsk {
+  head: string
+  title: string
+  body: string
+  draft: boolean
+  reviewers: NewMrPerson[]
+}
+/** M92–M94: `missing` are the ones that were asked and the forge does not name. */
+export type NewMrResult = { created: string; missing: string[] } | { already: string } | (NewMrRefusal & { pushed?: true })
+
 export interface MrApi {
+  /** M89: what a new MR of that work starts with. */
+  newStart(id: string): Promise<NewMrStart | NewMrRefusal>
+  /** M91: Claude writes the title and the description. */
+  newWrite(id: string, short: boolean): Promise<{ title: string; body: string } | NewMrRefusal>
+  /** M94. */
+  newPeople(id: string, query: string): Promise<{ people: NewMrPerson[] } | NewMrRefusal>
+  /** M92: pushes that commit and creates the MR. */
+  newCreate(id: string, ask: NewMrAsk, confirmed: boolean): Promise<NewMrResult>
   list(): Promise<MrLists>
   /** Opens an MR of the latest listing in the browser; anything else is ignored (W52). */
   open(url: string): Promise<void>

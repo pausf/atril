@@ -5,6 +5,7 @@ import type { ActDeps } from './act'
 import { createApply } from './apply'
 import { createApprove } from './approve'
 import { createBranches } from './branches'
+import { createNewMr, serveNewMr, type NewMrDeps } from './newmr'
 import { createWaiting } from './waiting'
 
 interface Deps {
@@ -17,11 +18,12 @@ interface Deps {
   fixLines: (url: string, fix: MrLinesFix) => Promise<MrFixThreadResult>
   applyChange: (url: string, change: MrChangeRef, confirmed: boolean) => Promise<MrActResult>
   approve: (url: string, head: string, confirmed: boolean) => Promise<MrActResult>
+  newMr: ReturnType<typeof createNewMr>
 }
 
-/** M79, M81: the two things done in the forge's own name, only in the MRs of the latest listing. */
-export function createActs(deps: ActDeps): Pick<Deps, 'applyChange' | 'approve'> {
-  return { applyChange: createApply(deps), approve: createApprove(deps) }
+/** M79, M81, M92: what is done in the forge in the person's name. */
+export function createActs(deps: ActDeps & Omit<NewMrDeps, 'fetchImpl'>): Pick<Deps, 'applyChange' | 'approve' | 'newMr'> {
+  return { applyChange: createApply(deps), approve: createApprove(deps), newMr: createNewMr(deps) }
 }
 
 const some = (v: unknown): v is string => typeof v === 'string' && v !== ''
@@ -50,7 +52,7 @@ function changeOf(v: unknown): MrChangeRef | null {
 }
 
 /** M21, M59–M61: what a person does with a thread; the window's arguments are checked here. Answers who counts the threads that wait (M71). */
-export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, branch, updateBranch, solveBranch } = createBranches()): Pick<ReturnType<typeof createWaiting>, 'fill'> {
+export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, branch, updateBranch, solveBranch }: Pick<ReturnType<typeof createBranches>, 'branches' | 'branch' | 'updateBranch' | 'solveBranch'> = createBranches()): Pick<ReturnType<typeof createWaiting>, 'fill'> {
   const waiting = createWaiting(d.read)
   const moved = async <R extends object>(url: string, done: Promise<R>): Promise<R> => {
     const r = await done
@@ -82,5 +84,6 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, bra
   ipc.handle('atril:mr:branch', (_e, id: unknown) => branch(String(id)))
   ipc.handle('atril:mr:updateBranch', (_e, id: unknown) => updateBranch(String(id)))
   ipc.handle('atril:mr:solveBranch', (_e, id: unknown) => solveBranch(String(id)))
+  serveNewMr(ipc, d.newMr)
   return waiting
 }

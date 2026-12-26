@@ -68,7 +68,7 @@ it('the branches tab', async () => {
   expect(within(s.li('Trabajo c')).getByText('El mismo sitio cambió en main: 1, 2, 3 y 2 más')).toBeTruthy()
   expect(within(s.li('Trabajo i')).getByText('El mismo sitio cambió en main: x.ts')).toBeTruthy()
   expect(within(s.li('Trabajo h')).getByText('No sé si choca con main: este git no sabe decirlo.')).toBeTruthy()
-  expect([s.buttons('El descuento'), s.buttons('Trabajo h'), s.buttons('Trabajo mr')]).toEqual([['Ir al trabajo'], ['Ir al trabajo'], ['Ver su MR', 'Ir al trabajo']])
+  expect([s.buttons('El descuento'), s.buttons('Trabajo h'), s.buttons('Trabajo mr')]).toEqual([['Crear MR', 'Ir al trabajo'], ['Crear MR', 'Ir al trabajo'], ['Ver su MR', 'Ir al trabajo']])
   // What cannot be compared says why, and no state.
   for (const [id, why] of [['j', 'No sé con qué compararla: este repo no tiene origin.'], ['k', 'No sé con qué compararla: no encuentro la rama principal de origin.'], ['l', 'Esa carpeta está ahora en otra rama: otra.'], ['m', 'Esa carpeta no está ahora en ninguna rama.'], ['n', 'No he podido mirar esa carpeta.']]) {
     expect([within(s.li(`Trabajo ${id}`)).getByText(why!).tagName, s.tag(`Trabajo ${id}`), s.buttons(`Trabajo ${id}`)]).toEqual(['P', null, ['Ir al trabajo']])
@@ -110,8 +110,8 @@ it('the branches tab', async () => {
 it('a branch is brought up to date', async () => {
   const s = await open([project([card('a', { behind: 4 }), card('b', { behind: 1, clash: ['x'] }), card('c'), card('mr', { behind: 2 })])])
   await screen.findByRole('listitem', { name: 'Trabajo a' })
-  expect(s.buttons('Trabajo b')).toEqual(['Que la IA lo resuelva', 'Ir al trabajo'])
-  expect(s.buttons('Trabajo c')).toEqual(['Ir al trabajo'])
+  expect(s.buttons('Trabajo b')).toEqual(['Que la IA lo resuelva', 'Crear MR', 'Ir al trabajo'])
+  expect(s.buttons('Trabajo c')).toEqual(['Crear MR', 'Ir al trabajo'])
   let answer!: (r: BranchActResult) => void
   const later = () => vi.mocked(s.api.updateBranch).mockReturnValueOnce(new Promise((r) => (answer = r)))
   later()
@@ -127,7 +127,7 @@ it('a branch is brought up to date', async () => {
   await s.press('Trabajo a', 'Poner al día')
   expect(within(s.li('Trabajo a')).queryByRole('alert')).toBeNull()
   await act(async () => answer({ card: card('a', { ahead: 2, behind: 0 }) }))
-  expect([s.li('Trabajo a').querySelector('.br-count')!.textContent, s.buttons('Trabajo a')]).toEqual(['↑2al día', ['Ir al trabajo']])
+  expect([s.li('Trabajo a').querySelector('.br-count')!.textContent, s.buttons('Trabajo a')]).toEqual(['↑2al día', ['Crear MR', 'Ir al trabajo']])
   expect(vi.mocked(s.api.updateBranch).mock.calls).toEqual([['a'], ['a']])
   expect(s.api.branches).toHaveBeenCalledTimes(1)
 
@@ -165,16 +165,16 @@ it('the agent resolves', async () => {
   const clash = (id: string, o: Partial<Known> = {}) => card(id, { behind: 1, clash: ['x.ts'], ...o })
   const s = await open([project([clash('r1'), clash('r2', { dirty: 1 }), clash('r3', { rest: false }), clash('r4', { state: 'stopped' }), clash('r5', { state: 'needs-you' }), clash('r6', { state: 'needs-you', rest: false })])])
   await screen.findByRole('listitem', { name: 'Trabajo r1' })
-  expect(['r2', 'r3', 'r4', 'r6'].map((id) => s.buttons(`Trabajo ${id}`))).toEqual([['Ir al trabajo'], ['Ir al trabajo'], ['Ir al trabajo'], ['Ir al trabajo']])
+  expect(['r2', 'r3', 'r4', 'r6'].map((id) => s.buttons(`Trabajo ${id}`))).toEqual([['Crear MR', 'Ir al trabajo'], ['Crear MR', 'Ir al trabajo'], ['Crear MR', 'Ir al trabajo'], ['Crear MR', 'Ir al trabajo']])
   // It ended with a question: it is at rest too.
-  expect(s.buttons('Trabajo r5')).toEqual(['Que la IA lo resuelva', 'Ir al trabajo'])
+  expect(s.buttons('Trabajo r5')).toEqual(['Que la IA lo resuelva', 'Crear MR', 'Ir al trabajo'])
   expect(within(s.li('Trabajo r4')).getByText('Su agente está parado: ábrelo para que lo resuelva.')).toBeTruthy()
   vi.mocked(s.api.solveBranch).mockResolvedValueOnce({ error: 'No he podido escribir al agente.' }).mockResolvedValueOnce({ card: clash('r1') })
   await s.press('Trabajo r1', 'Que la IA lo resuelva')
   expect((await within(s.li('Trabajo r1')).findByRole('alert')).textContent).toContain('No he podido escribir al agente.')
   await s.press('Trabajo r1', 'Que la IA lo resuelva')
   expect((await within(s.li('Trabajo r1')).findByRole('status')).textContent).toBe('Enviado al agente')
-  expect(s.buttons('Trabajo r1')).toEqual(['Ir al trabajo'])
+  expect(s.buttons('Trabajo r1')).toEqual(['Crear MR', 'Ir al trabajo'])
   expect(vi.mocked(s.api.solveBranch).mock.calls).toEqual([['r1'], ['r1']])
   // Still told on coming back at once.
   await s.user.click(screen.getByRole('tab', { name: 'MR' }))
