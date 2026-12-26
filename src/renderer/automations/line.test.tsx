@@ -45,8 +45,12 @@ it('a task is left in line and the line started', async () => {
   expect(leave()).toHaveProperty('disabled', true)
   await user.type(form().getByLabelText('¿Qué hay que hacer? (opcional)'), 'Haz algo')
   await user.click(form().getByRole('radio', { name: 'Automático' }))
-  line.add.mockResolvedValueOnce({ error: 'Ya hay 50 tareas en la fila.' })
+  let answer!: (r: { error: string }) => void
+  line.add.mockReturnValueOnce(new Promise((ok) => (answer = ok)))
   await user.click(leave())
+  // Nothing starts: the other button does not say so.
+  expect([leave(), form().getByRole('button', { name: 'Empezar' })].map((b) => (b as HTMLButtonElement).disabled)).toEqual([true, true])
+  await act(async () => answer({ error: 'Ya hay 50 tareas en la fila.' }))
   expect(form().getByText('Ya hay 50 tareas en la fila.')).toBeTruthy()
   line.add.mockRejectedValueOnce(new Error('ENOSPC'))
   await user.click(leave())
