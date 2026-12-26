@@ -2341,6 +2341,7 @@ svg.ask-look {
   gap: 6px;
 }
 .composer-row {
+  container-type: inline-size;
   border: 1px solid var(--faint);
   border-radius: 14px;
   background: var(--card);
@@ -2359,6 +2360,17 @@ svg.ask-look {
   flex: 1;
   /* Its button never goes under the send one: the effort's words give way first. */
   min-width: 236px;
+}
+/* W1604: in a narrow column the context takes a row of its own. */
+@container (max-width: 380px) {
+  .composer-tools {
+    flex-wrap: wrap;
+  }
+  .composer-tools > .ctx-line {
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+  }
 }
 .send {
   flex: none;
@@ -8317,6 +8329,12 @@ button.skct[aria-pressed='true'] {
 .ch-in > .ch-who::before {
   top: 0;
 }
+/* Those with a border count from inside it. */
+.ch-in > :is(.ch-did, .ch-end, .team)::before {
+  top: -17px;
+  bottom: -1px;
+  left: -28px;
+}
 .ch-who {
   display: flex;
   align-items: center;
@@ -8417,6 +8435,7 @@ button.skct[aria-pressed='true'] {
   color: var(--bad-text);
 }
 .ch-did summary .bad {
+  flex: none;
   background: var(--bad-bg);
   color: var(--bad-text);
 }
@@ -8509,8 +8528,9 @@ button.skct[aria-pressed='true'] {
 }
 .ch-end {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
   margin: 0;
   padding: 11px 14px;
   border: 1px solid var(--line);

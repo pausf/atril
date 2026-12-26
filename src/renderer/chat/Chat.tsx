@@ -49,7 +49,9 @@ export function didLabel(t: T, steps: ChatStep[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1)
 }
 
-const Message = memo(function Message({ of, m, live }: { of: string; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
+const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight}`
+
+const Message = memo(function Message({ of, folder, m, live }: { of: string; folder: string | undefined; m: ChatMessage; /** Arriving now; a stretch of tools, still growing. */ live: boolean }) {
   const t = useT()
   /** What the person chose for a stretch of tools; null until they press it. */
   const [chosen, setChosen] = useState<boolean | null>(null)
@@ -99,7 +101,7 @@ const Message = memo(function Message({ of, m, live }: { of: string; m: ChatMess
       <ul ref={steps}>
         {m.steps.map((s, i) => (
           <li key={i} className={s.failed ? 'bad' : undefined}>
-            <b>{s.name}</b> <code>{s.arg}</code>
+            <b>{s.name}</b> <code>{folder ? s.arg.replaceAll(`${folder}/`, '') : s.arg}</code>
             {s.failed && <span className="sr-only">{t('failed@@step')}</span>}
           </li>
         ))}
@@ -136,7 +138,7 @@ export interface ChatQa extends Pending {
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLanded, onTerminal }: { id: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -262,6 +264,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
   }, [messages, sent, doing, openDid, ended, arriving, back])
 
+  const size = useRef<string | null>(null)
   /** The person just folded or unfolded something: what they look at stays, even when that leaves the end behind. */
   const unfolded = useRef(false)
   // A card opening above, or a smaller window, must not leave the last message under the edge.
@@ -269,6 +272,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
     const el = box.current
     if (!el || !window.ResizeObserver) return
     const ro = new ResizeObserver(() => {
+      size.current = sizeOf(el)
       if (unfolded.current) atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
       unfolded.current = false
       if (atEnd.current) el.scrollTop = el.scrollHeight
@@ -349,7 +353,7 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
     <Fragment key="start">{between(-1)}</Fragment>,
     ...all.map((m, i) => (
       <Fragment key={m.id}>
-        <Message of={id} m={m} live={m.id === openDid || arriving.has(m.id)} />
+        <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
       </Fragment>
@@ -369,6 +373,8 @@ export function Chat({ id, qa, doing, state, stopped = false, sent, onSub, onLan
   const onScroll = (): void => {
     const el = box.current
     if (!el) return
+    // The browser moves what no longer fits before telling the change of size: nobody has scrolled.
+    if (size.current !== null && size.current !== sizeOf(el)) return
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
     if (atEnd.current) {
       setUnread(false)

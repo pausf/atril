@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, ChatMessage, ChatStep, CodeChange, SubagentEntry } from '../../preload/api'
@@ -68,6 +68,45 @@ it('who speaks and when is seen', async () => {
   // The line of the agent's: every row of the conversation but these, and up over the gap to the one before.
   expect(css).toMatch(/\n\.ch-in > :not\(\.ch-me, \.ch-back, \.ch-moved, \.ch-cut, \.ch-day, \.ch-older, \.ch-none, \.problem\) \{[^}]*position: relative;/)
   expect(css).toMatch(/\n\.ch-in > :not\([^)]*\)::before \{[^}]*top: -16px;[^}]*bottom: 0;/)
+})
+
+it('the steps leave out the folder of the work', async () => {
+  mockApi({ chat: { w1: { messages: [did(at(10), step('Read', '/wt/shop/src/a.ts'), step('Bash', 'cd /wt/shop && node /wt/shop/b.mjs /wt/shopping/c'))], more: false, cursor: '' } } })
+  render(<Chat id="w1" folder="/wt/shop" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
+  await vi.waitFor(() => expect([...document.querySelectorAll('.ch-did li code')].map((c) => c.textContent)).toEqual(['src/a.ts', 'cd /wt/shop && node b.mjs /wt/shopping/c']))
+})
+
+it('a narrower window keeps the end in sight', async () => {
+  let resized = (): void => undefined
+  vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { resized = f } observe(): void {} disconnect(): void {} })
+  await chat([me(at(10)), says(at(10, 1))])
+  vi.unstubAllGlobals()
+  const el = document.querySelector<HTMLElement>('.ch-box')!
+  const size = (clientWidth: number, clientHeight: number, scrollHeight: number): void => {
+    for (const [k, value] of Object.entries({ clientWidth, clientHeight, scrollHeight })) Object.defineProperty(el, k, { configurable: true, value })
+  }
+  const told = (scrollTop: number): void => {
+    el.scrollTop = scrollTop
+    fireEvent.scroll(el)
+  }
+  size(500, 400, 1000)
+  resized()
+  // The browser tells the scroll before the change of size: nobody has scrolled.
+  size(300, 400, 1500)
+  told(600)
+  resized()
+  expect(el.scrollTop).toBe(1500)
+  size(300, 200, 1500)
+  told(1100)
+  resized()
+  expect(el.scrollTop).toBe(1500)
+  // Whoever reads further up stays there.
+  told(300)
+  size(200, 200, 1900)
+  resized()
+  expect(el.scrollTop).toBe(300)
+  const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
+  expect(css).toMatch(/\n@container \(max-width: 380px\) \{\n {2}\.composer-tools \{[^}]*flex-wrap: wrap;[^}]*\}\n {2}\.composer-tools > \.ctx-line \{[^}]*order: 1;[^}]*flex-basis: 100%;/)
 })
 
 it('each day says where it starts', async () => {
