@@ -9,7 +9,8 @@ import { atrilHome, userHome } from './paths'
 import type { QaFix, QaKind, QaLaunchResult, QaPlatform, QaResult, QaShot, QaStatus, QaTarget } from '../preload/api'
 import type { Runner } from './run'
 import { hasPane, killPane, splitCommand } from './tmux'
-import { emptyProfile, forgetQa, profileDir, runningFile } from './qa-profile'
+import { keepBefore } from './qa-before'
+import { emptyProfile, forgetQa, profileDir, reportFile, runningFile, shotsDir } from './qa-profile'
 import { qaTargets } from './qa-targets'
 import { readRecords } from './workspaces'
 
@@ -135,9 +136,7 @@ async function listDevices(platform: QaPlatform, run: Runner): Promise<QaDevice[
 }
 
 const qaDir = (): string => join(atrilHome(), 'qa')
-export const shotsDir = (id: string): string => join(qaDir(), id)
 const paneFile = (id: string): string => join(qaDir(), `${id}.pane`)
-export const reportFile = (id: string): string => join(shotsDir(id), 'report.json')
 const browserFile = (id: string): string => join(qaDir(), `${id}.browser.json`)
 const holdsFile = (): string => join(qaDir(), 'devices.json')
 
@@ -320,8 +319,8 @@ const isPhone = (p: QaPlatform): boolean => p === 'android' || p === 'ios'
 /** W1631: its own first. */
 const platformsOf = (target: QaTarget): QaPlatform[] => [target.platform, ...(target.others ?? []).filter((o) => o.on).map((o) => o.platform)]
 
-/** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. */
-export async function launchQa(id: string, run: Runner, request?: string, key?: string): Promise<QaLaunchResult> {
+/** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. `only`: the criterion asked for, when it is one. */
+export async function launchQa(id: string, run: Runner, request?: string, key?: string, only: string | null = null): Promise<QaLaunchResult> {
   const ws = (await readRecords()).find((r) => r.id === id && r.mode !== 'review')
   if (!ws) return { error: t('That work no longer exists') }
   const listed = await qaTargets(id)
@@ -382,6 +381,7 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }) + '\n')
     await writeFile(runningFile(id), JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) }))) + '\n')
     const prompt = await qaPrompt(target, places, ws.path, ws.branch, ws.baseCommit, shots, id, request, bridge)
+    await keepBefore(id, ws.path, only)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')
     return { ok: true }

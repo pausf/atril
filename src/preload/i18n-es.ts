@@ -1194,6 +1194,8 @@ export const ES: Record<string, string> = {
   '{p} of {n} pass': '{p} de {n} pasan',
   'Have it fixed': 'Que lo arregle',
   'Test again': 'Volver a probar',
+  'Test this one again': 'Repetir esta prueba',
+  'Compare before and after': 'Comparar antes y después',
   'Nothing tested yet': 'Todavía no se ha probado nada',
   'Failing@@filter': 'Fallan',
   'Passing@@filter': 'Pasan',

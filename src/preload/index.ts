@@ -217,6 +217,7 @@ const api: AtrilApi = {
     stop: (id) => ipcRenderer.invoke('atril:qa:stop', id),
     report: (id) => ipcRenderer.invoke('atril:qa:report', id),
     retest: (id, criterion) => ipcRenderer.invoke('atril:qa:retest', id, criterion),
+    before: (id, criterion) => ipcRenderer.invoke('atril:qa:before', id, criterion),
     bug: (id, req) => ipcRenderer.invoke('atril:qa:bug', id, req),
     choose: (id, key) => ipcRenderer.invoke('atril:qa:choose', id, key),
     manual: (id, req) => ipcRenderer.invoke('atril:qa:manual', id, req),
