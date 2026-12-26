@@ -1234,6 +1234,8 @@ export interface QaTarget {
   command: string
   why: string
   source: 'detected' | 'file' | 'manual'
+  /** W1630: the phones that can be tested along with it, and which are chosen; absent when none can. */
+  others?: Array<{ platform: QaPlatform; on: boolean }>
 }
 
 export interface QaTargets {
@@ -1389,6 +1391,8 @@ export interface QaApi {
   /** W122: «Elegir a mano»; refused with a sentence. */
   manual(workspaceId: string, req: QaManualRequest): Promise<QaTargets | { error: string }>
   unmanual(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  /** W1630: one more device for the chosen target, or one less. */
+  other(workspaceId: string, platform: QaPlatform, on: boolean): Promise<QaTargets | { error: string }>
   /** W174: the work's MR among the person's own (Mías), by repo and branch. */
   mrFor(workspaceId: string): Promise<QaMr>
   /** W170: one general comment with the QA's result on that MR. */

@@ -221,6 +221,7 @@ const api: AtrilApi = {
     choose: (id, key) => ipcRenderer.invoke('atril:qa:choose', id, key),
     manual: (id, req) => ipcRenderer.invoke('atril:qa:manual', id, req),
     unmanual: (id, key) => ipcRenderer.invoke('atril:qa:unmanual', id, key),
+    other: (id, platform, on) => ipcRenderer.invoke('atril:qa:other', id, platform, on),
     fix: (id, fix) => ipcRenderer.invoke('atril:qa:fix', id, fix),
     mrFor: (id) => ipcRenderer.invoke('atril:qa:mrFor', id),
     preparePublish: (id) => ipcRenderer.invoke('atril:qa:preparePublish', id),

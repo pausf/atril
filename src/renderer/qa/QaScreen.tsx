@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
+import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaPlatform, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
 import { fixLabel as netFixLabel, Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
+import { Also } from './Also'
 import { QaAll } from './QaAll'
 import { QaBug } from './QaBug'
 import { QaHow } from './QaHow'
@@ -160,6 +161,11 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
     applyTargets(id, await window.atril.qa.unmanual(id, key))
   }
 
+  // The choice is the repo's; the other works ask for theirs when they are opened.
+  const other = async (platform: QaPlatform, on: boolean): Promise<void> => {
+    if (id !== null) applyTargets(id, await window.atril.qa.other(id, platform, on))
+  }
+
   const retest = async (cid: string | null): Promise<void> => {
     if (id === null || !report) return
     setBusy(true)
@@ -270,6 +276,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               )}
             </div>
           )}
+          {report.target && <Also target={report.target} locked={busy || status?.live === true} onPick={(platform, on) => void other(platform, on)} />}
           {report.note && <p className="qat-note">{report.note}</p>}
           {picking && id && (
             <QaPick

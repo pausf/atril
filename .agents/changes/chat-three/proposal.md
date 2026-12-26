@@ -50,7 +50,7 @@ In: chrome with android and ios; android with ios where the same folder and comm
 
 ## Verification criteria
 
-- **W1630** `atril:qa:report` shall give, for the chosen target, `could`: `android` and `ios` for a chrome one; for an android or ios one, the other when a target has it with the same folder and command; and none otherwise. It shall give `also`, those kept for that target that are in `could`. `atril:qa:also` (work, platform, on) shall add or take that one platform in `qa-targets.json`, kept per repo and target key, so what is ticked for the web changes nothing of the native app; one that is not in `could` shall be refused with nothing written.
+- **W1630** Every target that main answers shall have `others`, the phones that can be tested along with it, each with whether it is chosen: `android` and `ios` for a chrome one; for an android or ios one, the other when a target has it with the same folder and command; and no `others` otherwise. `atril:qa:other` (work, platform, on) shall add or take that one platform for the chosen target in `qa-targets.json`, kept per repo and target key, so what is ticked for the web changes nothing of the native app; one that is not in its `others` shall be refused with nothing written.
   Proof: src/main/qa-targets.test.ts the other devices of a target are chosen once per project
 - **W1631** (amends W84, W124, W125, W1597, W1621) When a QA launches with others chosen, main shall first look, platform by platform (the target's own, then android, then ios), for a missing tool or no usable device, in W125's order, and only then reserve a device per phone all at once: if one is held by another work, none is kept and the answer is W125's «Ver el otro QA», which shall open the work that holds a device of any of the platforms of the launch. With a problem nothing shall start. The MCP file shall have the servers of each platform, W1597's bridge included wherever there is an iPhone, and `.live` shall have a list with one `{ platform, device? }` each, in that order; one with a single object, written before this change, shall be read as a list of one.
   Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
@@ -59,7 +59,7 @@ In: chrome with android and ios; android with ios where the same folder and comm
   Proof: src/main/qa.test.ts a qa on several devices has the tools and the device of each
 - **W1633** (amends W1622, W1624) `atril:qa:live` shall take the platforms to look at and answer `{ run, held, screens }`, with one screen per entry of `.live` but Safari's, always and in its order, with `platform`, `device?` and, for those asked that gave a picture, `src`; all of them looked at at once, one that fails or is late leaving the others as they are. Two questions at once shall take one picture of each platform, whoever asked for it. `atril:qa:touch` shall take the platform of the screen touched, and refuse one that is not in `.live`.
   Proof: src/main/qa-live.test.ts several screens are seen, and only the ones asked for
-- **W1634** While `could` has something, the QA card shall show «También en» with a box per platform, ticked as `also` says, disabled while the QA runs, and with two phones in the launch «Dos móviles a la vez piden mucho a un Mac de 16 GB».
+- **W1634** While the chosen target has `others`, the QA card shall show «También en» with a box per platform, ticked as they say, disabled while the QA runs, and with two phones in the launch «Dos móviles a la vez piden mucho a un Mac de 16 GB».
   Proof: src/renderer/qa/also.test.tsx the other devices are chosen in the qa card
 - **W1635** (amends W1625, W1626) With more than one screen, the card «En directo» shall have a tab list with one per platform and, last and chosen at first, «Los dos» or «Los tres»; it shall ask only for the ones shown. Each screen shall keep its last picture of that `run` while it is not asked for or gives none, and say «Arrancando…» until it has one. With them all, each picture shall have its device's name under it. «Tomar el control» shall be offered once any of the screens has a picture. The tabs shall be used with the arrows as the others of the app.
   Proof: src/renderer/chat/live.test.tsx the three devices are seen side by side and used one at a time
@@ -68,7 +68,7 @@ In: chrome with android and ios; android with ios where the same folder and comm
 
 ## Approach
 
-`qa-targets.ts` keeps `also` beside `chosen`. `launchQa` turns the target and `also` into a list of platforms and maps the steps it has today over it; `reserve` takes a list of lists. `qa-live.ts` already looks at one `{ platform, device }`: `look` maps over the list with `Promise.all`, and joins two questions by work and platform. `Live.tsx` gets the tabs; the picture and its press become a small component used once per screen.
+`qa-targets.ts` keeps `also`, by target, beside `chosen`. `launchQa` turns the target and `also` into a list of platforms and maps the steps it has today over it; `reserve` takes a list of lists. `qa-live.ts` already looks at one `{ platform, device }`: `look` maps over the list with `Promise.all`, and joins two questions by work and platform. `Live.tsx` gets the tabs; the picture and its press become a small component used once per screen.
 
 | Considered | Why it lost |
 |---|---|

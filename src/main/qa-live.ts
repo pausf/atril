@@ -154,7 +154,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
   async function running(id: string): Promise<{ pane: string; r: QaRunning } | null> {
     // The id names files under qa/: only a recorded work's gets that far.
     if (!(await readRecords()).some((w) => w.id === id)) return null
-    const [pane, r] = await Promise.all([qaPane(id, run), readRunning(id)])
+    const [pane, [r]] = await Promise.all([qaPane(id, run), readRunning(id)])
     // tmux starts its ids again with a new server: a hold goes with its pane.
     if (holds.get(id) !== pane) holds.delete(id)
     // Nor does what the person signed into outlive its QA.
