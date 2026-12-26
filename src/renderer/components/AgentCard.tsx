@@ -92,7 +92,7 @@ function OtherField({ text, busy, onText, onSend, onClose }: { text: string; bus
 }
 
 /** W1425: how long the row has been waiting; its own clock, so only this text renders again. */
-function Waited({ since }: { since: number }) {
+export function Waited({ since }: { since: number }) {
   const t = useT()
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -206,14 +206,15 @@ export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiS
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
   // Every question of the call answered: the agent takes it from here.
   if (compact) {
-    if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask">{t('Sent')}</span>
+    if (wait.kind === 'question' && !question && wait.questions.length > 0) return <span className="ws-ask only">{t('Sent')}</span>
     const what = question?.question ?? (wait.kind === 'question' ? t('Asks you something') : wait.kind === 'permission' ? t('Asks for permission') : t('Finished its turn'))
     return (
       <>
         {wait.since !== undefined && <Waited since={wait.since} />}
-        <span className="ws-ask" title={what}>
+        <span className={question ? 'ws-ask' : 'ws-ask only'} title={what}>
           {what}
         </span>
+        {question && <span className="ws-says">{t('Asks you')}</span>}
       </>
     )
   }
