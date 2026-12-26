@@ -3539,6 +3539,132 @@ button.auto-last:hover {
   border-color: var(--ring);
   background: var(--chip);
 }
+.mr-views {
+  margin: 0 0 14px;
+}
+/* A line that leaves the main branch and reaches each card with the colour of its state. */
+.br-project h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.br-main {
+  position: relative;
+  margin: 0;
+  padding: 0 0 10px 36px;
+  color: var(--sub);
+  font: 12px ui-monospace, Menlo, monospace;
+}
+.br-main::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--sub);
+  border-radius: 50%;
+}
+.br-list {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.br-list .br-card {
+  --tone: var(--sub);
+  position: relative;
+  margin: 0 0 10px 36px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+}
+.br-list .br-card[data-tone='run'] {
+  --tone: var(--run);
+}
+.br-list .br-card[data-tone='you'] {
+  --tone: var(--you);
+}
+.br-list .br-card[data-tone='bad'] {
+  --tone: var(--bad);
+}
+.br-list .br-card[data-tone='ok'] {
+  --tone: var(--ok);
+}
+.br-main + .br-list > .br-card::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: -12px;
+  bottom: -1px;
+  border-left: 2px solid var(--line);
+}
+.br-main + .br-list > .br-card:last-child::before {
+  bottom: auto;
+  height: 22px;
+}
+.br-main + .br-list > .br-card::after {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 8px;
+  width: 21px;
+  height: 14px;
+  border: 2px solid var(--tone);
+  border-width: 0 0 2px 2px;
+  border-radius: 0 0 0 10px;
+}
+.br-top,
+.br-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.br-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+}
+.br-name b,
+.br-name code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-name code,
+.br-count {
+  color: var(--sub);
+  font-size: 12px;
+}
+.br-name code {
+  padding: 2px 0;
+  background: none;
+}
+.br-count {
+  display: flex;
+  gap: 8px;
+}
+.br-card p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.br-card .br-clash {
+  color: var(--bad-text);
+}
+.br-commits {
+  margin: 8px 0 0;
+  padding: 0 0 0 16px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.br-commits .more {
+  list-style: none;
+}
+.br-acts {
+  margin-top: 10px;
+}
+
 .mr-why {
   margin: 0 0 12px;
   color: var(--sub);
