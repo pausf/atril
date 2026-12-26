@@ -863,6 +863,10 @@ While a QA runs, whoever is in that work's conversation sees the screen it is te
 - The agent says «he abierto la MR» with its address: below there is a card with its title, its project, its number and how it stands, and a press opens it inside Atril.
 - A pasted task or Figma file is told apart at a glance.
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+From a message of the agent the person takes it elsewhere without copying and pasting: to an app of the Mac, as a picture, to the work's Jira task or to its MR. Nothing leaves without a press that names where it goes.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1827,6 +1831,12 @@ In: the run's card, in the conversation and in «Todas las pruebas» (it is the 
 
 In: messages of the conversation. Out: asking any forge, Jira or Figma for a link; links in the bots' chat, in an MR's comments and in the subagents' text; other sites; a preview picture; links in code blocks.
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- In: the agent's messages, one at a time.
+- Out: the person's own messages; several at once; the whole conversation; pictures attached to a Jira or MR comment; Slack or mail of Atril's own (the Mac's menu has them).
+- Already there and not touched: copy as text (W1616), open in the editor (W1495), open in the browser (W1472).
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2588,6 +2598,11 @@ its ceiling of lines.
 
 - A link in a message is data: main only reads its text and looks it up in what it already has.
 - A card is a button, by keyboard too; its state is said in words, not only by its colour. Both themes, colours by token.
+
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- Tokens live only in main. Main checks what the window asks: the MR has to be in its latest lists; the task is the work's own `jiraKey`, never one the window names.
+- The words go as they are: an agent's message is data, and Atril runs nothing of it.
 
 ## Prior decisions
 
@@ -6422,6 +6437,19 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: which message? → A: the agent's and the person's, under their text; the text keeps its link as it is (assumed)
 - Q: where does it lead? → A: an MR of the lists opens in Atril's MR screen; everything else, in the browser, as links do (assumed)
 
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- The MR gets the message with the existing reply to its general conversation (M21), and Jira with one new comment: F56 edits its own comment, the contract's, and this one never touches it.
+- Markdown: the forges read it as it is; Jira gets paragraphs, lists and code as its own document, and what it does not know as it was written: a line-by-line reading in main, of one level of list. Ceiling: a nested list keeps its lines and loses its steps.
+- The work's MR is found by its branch and its project: the one of a fork with a branch of the same name would be offered too, as the lists do not say which is a fork's. The button names the MR.
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a screen of its own to share, or the Mac's menu? → A: the Mac's: it knows the person's apps (assumed)
+- Q: post to Jira and to the MR on one press? → A: no: others read it. A box shows the words, to be changed, and its button says where they go (assumed)
+- Q: which MR is the work's? → A: the one in any of the three lists whose branch and project are the work's, a work of review included; main matches it, since only main knows the repo's origin; with none, the way is not there (assumed)
+- Q: closing the box with words changed? → A: they are kept for that message until posted or the app is closed, so nothing has to be asked (assumed)
+- Q: a picture of a message taller than the window? → A: what is in sight, and it is said (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8692,3 +8720,19 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/links.test.ts each address says what it is without asking anybody
 - **W1642** Under an agent's message, once it is whole, and under a person's, the chat shall show the cards W1641 answers for the links that its text draws (W1472), those in code left out: an icon, the title, or the `ref` when it has none, and below, the `ref` beside a title, and its state in words. There shall be no card and no room for it while it is not known, when there is none, or if it cannot be asked. It shall be asked again when the lists of MRs or of tasks are read again. The card of one that is `here` shall open it in the MR screen; any other, in the browser through `atril:chat:open`.
   Proof: src/renderer/chat/links.test.tsx a message shows what its links are
+
+### Taking a message out of the conversation (chat-out, 26 dic 2026)
+
+- **W1643** Under each message of the agent there shall be «Compartir», which opens at the button the Mac's own menu with the message's text as it was written. Main shall open it only for a text that is not empty and has at most 100,000 characters; for a longer one the button shall say «Es demasiado largo para compartirlo». Ceiling: the menu itself is the Mac's and is seen in the app.
+  Proof: src/main/out.test.ts the Mac's menu gets the message
+  Proof: src/renderer/chat/out.test.tsx a message is shared, or copied as a picture
+  Proof: src/renderer/chat/out.test.tsx a message too long is not shared
+- **W1644** Beside it there shall be «Copiar como imagen», which puts in the clipboard a picture of the message's written text as it is on screen, with its code and links but without any button nor the files and cards under it, and a little air around, brought into sight first, and says «Copiado» for two seconds; when it does not fit, the picture shall be of the part inside the conversation's own scrolling area, never of what is above or below it, and it shall say «Copiado: solo lo que cabe en pantalla»; when there is no picture, «No se ha copiado». Main shall take only what is inside the window that asks, and nothing for a part with no size.
+  Proof: src/main/out.test.ts a picture of the window's own part
+  Proof: src/renderer/chat/out.test.tsx a message is shared, or copied as a picture
+- **W1645** Where main answers that the work has a Jira task, or an MR in its latest lists whose branch and project are the work's, there shall be «Publicar…», which opens under the message a box with its words, to be changed, and one button for each place, «Publicar en WEB-7», «Publicar en la MR !44». Nothing is sent before one is pressed. While it is sent no button takes a press; afterwards the box closes and says where it was posted; if it fails, the box stays with its words and the error in words, with its way out, and trying again sends the words that are there then. Going to another work and back changes nothing of it: what is being sent is still being sent, and what failed is told. Escape, «Cancelar» and «Publicar…» again close it and the focus goes back to «Publicar…»; the words changed are there when it is opened again, until they are posted or Atril is closed. An empty text is not sent.
+  Proof: src/main/out.test.ts where a message of the work can be posted
+  Proof: src/renderer/chat/out.test.tsx a message is posted where the person says
+  Proof: src/renderer/chat/out.test.tsx only the places there are, and Settings when Jira is not connected
+  Proof: src/renderer/chat/out.test.tsx what is being posted is posted once, with the words on screen
+  Proof: src/renderer/chat/out.test.tsx two messages that say the same have each their own words
