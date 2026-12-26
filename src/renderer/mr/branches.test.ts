@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, BranchActResult, BranchCard, BranchProject, MrItem, MrLists } from '../../preload/api'
 import { App } from '../App'
-import { mockApi, mockSystemTheme } from '../mockApi'
+import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
 type Known = Extract<BranchCard, { why?: undefined }>
 const card = (id: string, o: Partial<Known> = {}): Known => ({ id, title: `Trabajo ${id}`, branch: `feat/${id}`, base: 'main', ahead: 1, behind: 0, commits: ['uno'], dirty: 0, clash: [], state: 'done', rest: true, ...o })
@@ -23,16 +23,20 @@ afterEach(() => {
   cleanup()
 })
 
-async function open(branches: BranchProject[], mrs = lists()) {
+async function open(branches: BranchProject[], mrs = lists(), before: (api: ReturnType<typeof mockApi>['mrApi']) => void = () => undefined) {
   cleanup()
-  const api = mockApi({ mrs, branches })
+  const api = mockApi({ mrs, branches, workspaces: [workspace('a', 'feat/a')] })
+  before(api.mrApi)
   const subs: Array<(id: string, s: AgentState) => void> = []
   window.atril.status.onChange = (cb) => (subs.push(cb), () => undefined)
   const tell = (id: string, s: AgentState) => act(() => subs.forEach((f) => f(id, s)))
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(await screen.findByRole('button', { name: /^MR/ }))
-  await user.click(await screen.findByRole('tab', { name: 'Ramas' }))
+  const tab = await screen.findByRole('tab', { name: 'Ramas' })
+  // Nothing is read until it is asked for.
+  expect(api.mrApi.branches).not.toHaveBeenCalled()
+  await user.click(tab)
   const li = (name: string) => screen.getByRole('listitem', { name })
   const buttons = (name: string) => within(li(name)).queryAllByRole('button').map((b) => b.textContent)
   const tag = (name: string) => li(name).querySelector('.tag')?.textContent ?? null
@@ -44,7 +48,7 @@ it('the branches tab', async () => {
   let s = await open([
     project([
       card('a', { title: 'El descuento', ahead: 7, behind: 4, commits: ['c7', 'c6', 'c5', 'c4', 'c3'], state: 'working' }),
-      card('b', { state: 'needs-you' }),
+      card('b', { state: 'needs-you', behind: 1 }),
       card('c', { clash: ['1', '2', '3', '4', '5'], dirty: 1 }),
       card('d', { dirty: 2 }),
       card('e', { dirty: 1 }),
@@ -52,7 +56,8 @@ it('the branches tab', async () => {
       card('f', { ahead: 0, commits: [] }),
       card('g'),
       card('h', { clash: null, behind: 2 }),
-      card('i', { state: 'working', clash: ['x.ts'], behind: 1 })
+      card('i', { state: 'working', clash: ['x.ts', 'y.ts', 'z.ts'], behind: 1 }),
+      card('p', { state: 'stopped' })
     ]),
     project([{ id: 'j', title: 'Trabajo j', branch: 'feat/j', why: 'origin' }, { id: 'k', title: 'Trabajo k', branch: 'feat/k', why: 'main' }, { id: 'l', title: 'Trabajo l', branch: 'feat/l', why: 'elsewhere', on: 'otra' }, { id: 'm', title: 'Trabajo m', branch: 'feat/m', why: 'elsewhere', on: '' }, { id: 'n', title: 'Trabajo n', branch: 'feat/n', why: 'unread' }], { id: 'api', stale: true })
   ])
@@ -66,12 +71,18 @@ it('the branches tab', async () => {
   expect(s.li('Trabajo g').querySelector('.br-count')!.textContent).toBe('↑1al día')
   expect(s.li('Trabajo f').querySelector('.br-commits')).toBeNull()
   expect(within(s.li('Trabajo c')).getByText('El mismo sitio cambió en main: 1, 2, 3 y 2 más')).toBeTruthy()
-  expect(within(s.li('Trabajo i')).getByText('El mismo sitio cambió en main: x.ts')).toBeTruthy()
+  expect(within(s.li('Trabajo i')).getByText('El mismo sitio cambió en main: x.ts, y.ts, z.ts')).toBeTruthy()
   expect(within(s.li('Trabajo h')).getByText('No sé si choca con main: este git no sabe decirlo.')).toBeTruthy()
+  expect(a.querySelector('.br-count')!.getAttribute('title')).toBe('Commits de esta rama y commits de main que le faltan')
+  // A ready one says no more than that.
+  expect([[...s.li('Trabajo g').querySelectorAll('.br-commits li')].map((x) => x.textContent), s.li('Trabajo g').querySelector('p')]).toEqual([['uno'], null])
+  expect(s.li('Trabajo p').querySelector('p')).toBeNull()
+  expect([...document.querySelectorAll('.br-main')].map((x) => x.textContent)).toEqual(['main'])
+  expect([s.buttons('Trabajo b'), s.buttons('Trabajo i')]).toEqual([['Ir al trabajo'], ['Ir al trabajo']])
   expect([s.buttons('El descuento'), s.buttons('Trabajo h'), s.buttons('Trabajo mr')]).toEqual([['Ir al trabajo'], ['Ir al trabajo'], ['Ver su MR', 'Ir al trabajo']])
   // What cannot be compared says why, and no state.
   for (const [id, why] of [['j', 'No sé con qué compararla: este repo no tiene origin.'], ['k', 'No sé con qué compararla: no encuentro la rama principal de origin.'], ['l', 'Esa carpeta está ahora en otra rama: otra.'], ['m', 'Esa carpeta no está ahora en ninguna rama.'], ['n', 'No he podido mirar esa carpeta.']]) {
-    expect([within(s.li(`Trabajo ${id}`)).getByText(why!).tagName, s.tag(`Trabajo ${id}`), s.buttons(`Trabajo ${id}`)]).toEqual(['P', null, ['Ir al trabajo']])
+    expect([within(s.li(`Trabajo ${id}`)).getByText(why!).tagName, s.tag(`Trabajo ${id}`), s.buttons(`Trabajo ${id}`), s.li(`Trabajo ${id}`).dataset['tone']]).toEqual(['P', null, ['Ir al trabajo'], 'calm'])
   }
   const stale = within(screen.getByRole('region', { name: 'api' })).getByRole('alert')
   expect(stale.textContent).toContain('No he podido traer lo último de origin.')
@@ -85,16 +96,35 @@ it('the branches tab', async () => {
   await s.user.keyboard('{Escape}')
   await waitFor(() => expect(screen.getByRole('tab', { name: 'Ramas' }).getAttribute('aria-selected')).toBe('true'))
   // The arrows go from one tab to the other.
+  const tabs = () => screen.getAllByRole('tab').map((x) => [x.tabIndex, x.className])
+  expect(tabs()).toEqual([[-1, ''], [0, 'on']])
   screen.getByRole('tab', { name: 'Ramas' }).focus()
+  await s.user.keyboard('x')
+  expect(tabs()).toEqual([[-1, ''], [0, 'on']])
+  expect(fireEvent.keyDown(screen.getByRole('tab', { name: 'Ramas' }), { key: 'ArrowRight' })).toBe(false)
+  await waitFor(() => expect(document.activeElement!.textContent).toBe('MR'))
+  screen.getByRole('tab', { name: 'MR' }).focus()
+  await s.user.keyboard('{ArrowRight}')
   await s.user.keyboard('{ArrowLeft}')
   expect([document.activeElement!.textContent, screen.getByRole('tab', { name: 'MR' }).getAttribute('aria-selected')]).toEqual(['MR', 'true'])
   await s.user.keyboard('{ArrowRight}')
-  expect(document.activeElement!.textContent).toBe('Ramas')
+  expect([document.activeElement!.textContent, screen.getByRole('tab', { name: 'Ramas' }).getAttribute('aria-selected')]).toEqual(['Ramas', 'true'])
+  await s.press('El descuento', 'Ir al trabajo')
+  await waitFor(() => expect(document.querySelector('.mr-screen')).toBeNull())
+  expect(document.querySelector('.ws-row[aria-pressed="true"]')!.textContent).toContain('feat/a')
 
   // Ready only when every forge answered; without one the tab is there too.
   s = await open([project([card('g')])], lists({ errors: [{ forge: 'gitlab', error: 'x', detail: '', fix: 'retry' }] }))
   await screen.findByRole('listitem', { name: 'Trabajo g' })
-  expect(s.tag('Trabajo g')).toBe('Sin MR a la vista')
+  expect([s.tag('Trabajo g'), s.li('Trabajo g').dataset['tone']]).toEqual(['Sin MR a la vista', 'calm'])
+  // The same branch name in another project is another branch; the first that can be compared names the main one.
+  s = await open([project([{ id: 'l', title: 'Trabajo l', branch: 'feat/l', why: 'unread' }, card('mr')], { origin: 'github.com/otro/web' })])
+  await screen.findByRole('listitem', { name: 'Trabajo mr' })
+  expect([s.tag('Trabajo mr'), document.querySelector('.br-main')!.textContent]).toEqual(['Lista para MR', 'main'])
+  // The MRs are still on their way.
+  s = await open([project([card('mr')])], lists(), (api) => vi.mocked(api.list).mockReturnValue(new Promise(() => undefined)))
+  await screen.findByRole('listitem', { name: 'Trabajo mr' })
+  expect(s.tag('Trabajo mr')).toBe('Sin MR a la vista')
   s = await open([project([card('mr')], { origin: 'github.com/otro/web' })], lists({ connected: [], mine: [] }))
   await screen.findByRole('listitem', { name: 'Trabajo mr' })
   expect([s.tag('Trabajo mr'), !!screen.getByRole('button', { name: 'Actualizar' })]).toEqual(['Sin MR a la vista', true])
@@ -102,9 +132,22 @@ it('the branches tab', async () => {
   s = await open([project([card('mr')], { origin: 'git.acme.dev/acme/web' })], lists({ mine: [{ ...MR, url: 'https://git.acme.dev:8443/acme/web/-/merge_requests/1' }] }))
   await screen.findByRole('listitem', { name: 'Trabajo mr' })
   expect(s.tag('Trabajo mr')).toBe('Tiene MR')
-  s = await open([])
+  await open([])
   expect(await screen.findByText('Ningún trabajo tiene rama todavía.')).toBeTruthy()
-  vi.mocked(s.api.branches).mockReturnValueOnce(new Promise(() => undefined))
+
+  // One reading at a time, and it says so; one that fails says why and can be asked again.
+  let fail!: (e: Error) => void
+  s = await open([], lists(), (api) => vi.mocked(api.branches).mockReturnValueOnce(new Promise((_, no) => (fail = no))))
+  expect(screen.getByText('Mirando las ramas…')).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Actualizando…' }) as HTMLButtonElement).disabled).toBe(true)
+  await s.user.click(screen.getByRole('tab', { name: 'MR' }))
+  await s.user.click(screen.getByRole('tab', { name: 'Ramas' }))
+  expect(s.api.branches).toHaveBeenCalledTimes(1)
+  await act(async () => fail(new Error('se cayó')))
+  const alert = screen.getByRole('alert')
+  expect([alert.textContent!.includes('No he podido mirar las ramas.'), alert.querySelector('code')!.textContent]).toEqual([true, 'se cayó'])
+  await s.user.click(within(alert).getByRole('button', { name: 'Volver a comprobar' }))
+  expect(await screen.findByText('Ningún trabajo tiene rama todavía.')).toBeTruthy()
 })
 
 it('a branch is brought up to date', async () => {
@@ -144,7 +187,12 @@ it('a branch is brought up to date', async () => {
   await s.user.keyboard('{Escape}')
   await waitFor(() => expect(s.li('Trabajo mr').querySelector('.br-count')!.textContent).toBe('↑9↓2'))
   expect(vi.mocked(s.api.branch).mock.calls).toEqual([['mr']])
-  expect(within(s.li('Trabajo mr')).getByRole('alert').textContent).toContain('Hay cambios sin confirmar')
+  expect(within(s.li('Trabajo mr')).getByRole('alert').textContent).toBe('Hay cambios sin confirmar en esa carpeta.')
+
+  vi.mocked(s.api.updateBranch).mockRejectedValueOnce(new Error('se cayó'))
+  await s.press('Trabajo mr', 'Poner al día')
+  await waitFor(() => expect(within(s.li('Trabajo mr')).getByRole('alert').textContent).toContain('No se ha podido hacer.'))
+  expect(within(s.li('Trabajo mr')).getByRole('alert').querySelector('code')!.textContent).toBe('se cayó')
 
   // A reading that was on its way brings the rest, not an older card over a newer one.
   let read!: (p: BranchProject[]) => void
@@ -166,6 +214,7 @@ it('the agent resolves', async () => {
   const s = await open([project([clash('r1'), clash('r2', { dirty: 1 }), clash('r3', { rest: false }), clash('r4', { state: 'stopped' }), clash('r5', { state: 'needs-you' }), clash('r6', { state: 'needs-you', rest: false })])])
   await screen.findByRole('listitem', { name: 'Trabajo r1' })
   expect(['r2', 'r3', 'r4', 'r6'].map((id) => s.buttons(`Trabajo ${id}`))).toEqual([['Ir al trabajo'], ['Ir al trabajo'], ['Ir al trabajo'], ['Ir al trabajo']])
+  expect(s.li('Trabajo r1').textContent).not.toContain('Su agente está parado')
   // It ended with a question: it is at rest too.
   expect(s.buttons('Trabajo r5')).toEqual(['Que la IA lo resuelva', 'Ir al trabajo'])
   expect(within(s.li('Trabajo r4')).getByText('Su agente está parado: ábrelo para que lo resuelva.')).toBeTruthy()
@@ -188,4 +237,41 @@ it('the agent resolves', async () => {
   s.tell('r1', 'done')
   await waitFor(() => expect(s.tag('Trabajo r1')).toBe('Lista para MR'))
   expect([vi.mocked(s.api.branch).mock.calls, vi.mocked(s.api.branches).mock.calls.length]).toEqual([[['r1']], reads])
+})
+
+it('what was sent to the agent is told while it is news', async () => {
+  const clash = (id: string) => card(id, { behind: 1, clash: ['x.ts'] })
+  const now = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  const s = await open([project([clash('t1'), clash('t2'), clash('t3'), card('t4', { state: 'working' })])])
+  await screen.findByRole('listitem', { name: 'Trabajo t1' })
+  const said = () => ['t1', 't2', 't3'].map((id) => !!within(s.li(`Trabajo ${id}`)).queryByRole('status'))
+  const back = async () => {
+    await s.user.click(screen.getByRole('tab', { name: 'MR' }))
+    await s.user.click(screen.getByRole('tab', { name: 'Ramas' }))
+  }
+  for (const id of ['t1', 't2', 't3']) {
+    vi.mocked(s.api.solveBranch).mockResolvedValueOnce({ card: clash(id) })
+    await s.press(`Trabajo ${id}`, 'Que la IA lo resuelva')
+  }
+  await waitFor(() => expect(said()).toEqual([true, true, true]))
+  // One that worked and still clashes can be asked again.
+  vi.mocked(s.api.branch).mockResolvedValue(clash('t1'))
+  s.tell('t1', 'working')
+  s.tell('t1', 'done')
+  await back()
+  expect(said()).toEqual([false, true, true])
+  expect(s.buttons('Trabajo t1')).toEqual(['Que la IA lo resuelva', 'Ir al trabajo'])
+  // One that no longer clashes says nothing.
+  vi.mocked(s.api.branches).mockResolvedValue([project([clash('t1'), card('t2'), clash('t3'), card('t4', { state: 'working' })])])
+  await s.user.click(screen.getByRole('button', { name: 'Actualizar' }))
+  await waitFor(() => expect(said()).toEqual([false, false, true]))
+  // A minute later it is no longer news.
+  clock.mockReturnValue(now + 60_000)
+  await back()
+  expect(said()).toEqual([false, false, false])
+  // One that was already working when it was read is read again when it ends.
+  vi.mocked(s.api.branch).mockClear()
+  s.tell('t4', 'done')
+  expect(vi.mocked(s.api.branch).mock.calls).toEqual([['t4']])
 })
