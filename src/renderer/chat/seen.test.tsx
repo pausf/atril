@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentState, ChatMessage, ChatStep, CodeChange, SubagentEntry } from '../../preload/api'
 import { CodeLinks } from '../code/useCode'
@@ -33,13 +34,14 @@ interface Props {
   doing?: string | null
   stopped?: boolean
   files?: CodeChange[] | null
+  sent?: ComponentProps<typeof Chat>['sent']
 }
 async function chat(messages: ChatMessage[], first: Props = {}, more = false) {
   mockApi({ chat: { w1: { messages, more, cursor: more ? 'c' : '' } } })
   const open = vi.fn()
-  const el = ({ state = 'done', doing = null, stopped = false, files = [] }: Props) => (
+  const el = ({ state = 'done', doing = null, stopped = false, files = [], sent = [] }: Props) => (
     <CodeLinks.Provider value={{ files, open }}>
-      <Chat id="w1" doing={doing} state={state} stopped={stopped} sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />
+      <Chat id="w1" doing={doing} state={state} stopped={stopped} sent={sent} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />
     </CodeLinks.Provider>
   )
   const { rerender } = render(el(first))
@@ -203,6 +205,11 @@ it('the end says how long, how many files and steps', async () => {
     cleanup()
     return text
   }
+  // What is said after it goes after it.
+  const { set } = await chat([me(at(9)), says(at(9, 1))], { state: 'working' })
+  set({ sent: [{ key: 1, text: 'y ahora', at: Date.now() }] })
+  expect([...document.querySelectorAll('.ch-end, .ch-me')].map((e) => e.className)).toEqual(['ch-me', 'ch-end', 'ch-me'])
+  cleanup()
   const a = [file('a.ts'), file('b.ts')]
   expect(await seen(turn(4.9, step('Edit', '/w/a.ts'), step('Edit', '/w/b.ts'), step('Bash', 'x')), a)).toBe('Ha terminado4 min · 2 archivos · 3 pasos')
   expect(await seen(turn(65, step('Edit', '/w/a.ts')), a)).toBe('Ha terminado1 h 5 min · 1 archivo · 1 paso')

@@ -417,13 +417,6 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
               {rows}
-              {sent.map((s) => (
-                <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
-                  <Said text={s.text} />
-                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
-                </div>
-              ))}
-              {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />
@@ -431,6 +424,13 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
                   <small>{figures(t, turns.last)}</small>
                 </p>
               )}
+              {sent.map((s) => (
+                <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
+                  <Said text={s.text} />
+                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
+                </div>
+              ))}
+              {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {(doing !== null || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
                   <i aria-hidden="true">
