@@ -1479,7 +1479,7 @@ Check: none — a race; seen once as a flake of review.test.ts
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
 A button added after a flexible row squeezed it instead of wrapping under it.
-Check: src/renderer/projects.test.ts «the close button never moves a row»
+Check: src/renderer/projects.test.ts «a work is one card»
 
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
