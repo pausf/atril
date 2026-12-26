@@ -22,7 +22,7 @@ When the agent finishes, the person nearly always answers one of a few things, a
 - Q: does a press send it? → A: no, it writes it in the box (assumed): nothing goes to the agent that the person has not seen written.
 - Q: a button to dictate? → A: not here (assumed): the Mac already dictates in any text box with its own key, and a button for it cannot be tried without turning on the person's microphone.
 
-A cold reader found, before any code, that an end of turn with a question is `needs-you` and never `done` (W219), as is any end in Entrada, Spec or Plan (W1161): the first draft's «Sí, adelante» would never have been seen. Settled here: both states. Also settled: a message on its way hides the group, a turn that ends in tools offers nothing, only `Bash` is a command, any edited file counts, and «Mensajes nuevos» goes first.
+A cold reader found, before any code, that an end of turn with a question is `needs-you` and never `done` (W219), as is any end in Entrada, Spec or Plan (W1161): the first draft's «Sí, adelante» would never have been seen. Settled here: both states. Also settled: a message just sent hides the group, a turn that ends in tools offers nothing, only `Bash` is a command, any edited file counts, and «Mensajes nuevos» goes first.
 
 ## Outcomes
 
@@ -47,7 +47,7 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 ## Verification criteria
 
-- **W1651** While the conversation is on screen with its end in sight or nothing new under it, its work's agent is `done` or `needs-you`, the last message is words of the agent (not a stretch of tools, which is how a permission or a question with options leaves it), nothing sent is on its way (W1474), and the message box takes messages (W1619) and has neither words nor files, there shall be under the messages a group «Respuestas rápidas» with a button for each of these that holds for the last turn, the first three, in this order: «Sí, adelante», when that message ends in a question mark, with no letter nor number after it; «Arregla lo que ha fallado», when the turn's last step failed; «Pasa las pruebas», when a step of the turn edited a file (Edit, Write, MultiEdit, NotebookEdit; one that failed did not) and no `Bash` came after the last of them; «Explícame lo que has cambiado», when a step of the turn edited a file. With none there shall be no group. A turn goes from the person's last message, as in W1600.
+- **W1651** While the conversation is on screen with its end in sight or nothing new under it, its work's agent is `done`, or is `needs-you` and waits neither for a permission nor for a question with options, the last message is words of the agent, nothing was sent from the box after it, and the message box takes messages (W1619) and has neither words nor files, there shall be under the messages a group «Respuestas rápidas» with a button for each of these that holds for the last turn, the first three, in this order: «Sí, adelante», when that message ends in a question mark, with no letter nor number after it; «Arregla lo que ha fallado», when the turn's last step failed; «Pasa las pruebas», when a step of the turn edited a file (Edit, Write, MultiEdit, NotebookEdit; one that failed did not) and no `Bash` came after the last of them; «Explícame lo que has cambiado», when a step of the turn edited a file. With none there shall be no group. A turn goes from the person's last message, as in W1600.
   Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/next.test.tsx a turn that ends offers what is usually answered
 - **W1652** When one of them is pressed, its words shall be in the message box with the focus at their end, nothing shall be sent, and the group shall be gone until the box is empty again.
@@ -56,7 +56,7 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 ## Approach
 
-`src/renderer/chat/turns.ts` gets `nextOf(messages)`: the last turn cut as `turnsOf` cuts it, and which of the four hold. `src/renderer/chat/Next.tsx` draws them, reads the draft with `useDraft` and writes it with `setDraft`, both of `src/renderer/given.ts`; `Chat.tsx` puts it last in its section, over the box of `Composer`, with its key by the last message. The words are the interface's, so they go to the agent in the person's language.
+`src/renderer/chat/turns.ts` gets `nextOf(messages)`: the last turn cut as `turnsOf` cuts it, and which of the four hold. `src/renderer/chat/Next.tsx` draws them, reads the draft with `useDraft` and writes it with `setDraft`, both of `src/renderer/given.ts`; `Chat.tsx` puts it last in its section, over the box of `Composer`. The words are the interface's, so they go to the agent in the person's language.
 
 | Considered | Why it lost |
 |---|---|
@@ -68,6 +68,15 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 | a row that comes and goes moves what is being read | the conversation follows its end when its box changes size (W1468); seen in the app |
 
 Rollback: one revert; nothing is stored.
+
+## Review findings
+
+A cold work-reviewer ran both proofs (green) and found four:
+
+1. should-fix · sometimes · self-heals: with a question of several options pending, the group was under its card, and sending from it would have taken the question away. Fixed: what the agent waits for is asked.
+2. should-fix · rare · sticks: a text the transcript never shows as said (`!git status`) hid the group for good. Fixed: only what was sent after the last message counts.
+3. should-fix · always · sticks: no case with a box that takes nothing, nor further up with nothing new. Added.
+4. nit · rare · self-heals: of a turn that begins in a page not loaded, an edit up there is not seen. Accepted: at most a suggestion is missing, and loading that page brings it.
 
 ## Checklist
 

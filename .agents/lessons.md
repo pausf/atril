@@ -2517,3 +2517,28 @@ Class: should-fix · always · sticks
 
 Going back 5,000 messages took 48 s because every page was drawn as it came. Nothing in the tests said so: it was seen by trying it with a long conversation. What asks for many pages gathers them and draws once.
 Check: src/renderer/chat/find.test.tsx «it goes to a message however far back it is»
+
+## 2026-12-26 · chat-next · 6→7
+Class: should-fix · sometimes · self-heals
+
+The contract took for granted that a question leaves a stretch of tools as the last message; main drops that tool, so it does not. What the agent waits for is asked to who knows it, not guessed from the messages.
+Check: src/renderer/chat/next.test.tsx «a turn that ends offers what is usually answered»
+
+## 2026-12-26 · chat-next · 6→7
+Class: should-fix · rare · sticks
+
+«Sent and not yet seen» was read as «on its way», and some texts are never seen. A list that something else has to empty is not a state: compare the dates.
+Check: src/renderer/chat/next.test.tsx «a suggestion is written and not sent»
+
+## 2026-12-26 · chat-next · 6→7
+Class: should-fix · always · sticks
+
+A criterion's list of conditions had a case for each but one. The cases are counted against the sentence, condition by condition.
+Check: src/renderer/chat/next.test.tsx «a turn that ends offers what is usually answered»
+
+## 2026-12-26 · chat-next · 6→7
+Class: nit · rare · self-heals
+Accepted: at most a suggestion is missing, and loading the page before brings it
+
+The last turn is cut from what is loaded, and its start may not be.
+Check: none — accepted

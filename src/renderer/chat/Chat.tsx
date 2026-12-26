@@ -558,7 +558,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
           {t('New messages')}
         </button>
       )}
-      {!unread && takes && !stopped && sent.length === 0 && (state === 'done' || state === 'needs-you') && unreadable === null && messages && <Next work={id} messages={messages} />}
+      {!unread && takes && unreadable === null && messages && !sent.some((s) => s.at > Date.parse(messages.at(-1)?.at ?? '')) && <Next work={id} messages={messages} state={state} />}
     </section>
     </Keeping.Provider>
     </Places.Provider>
