@@ -278,7 +278,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/mr/Branches.tsx | BooleanLiteral | true — reading, before the tab is opened: opening it says so anyway, and nobody sees it until then; an equivalent mutant
 - src/renderer/mr/Branches.tsx | ConditionalExpression | true — the state of a branch that cannot be compared, which has none to read; an equivalent mutant
 - src/main/forge/newmr.ts | ArrayDeclaration | ["Stryker was here"] — a folder with no templates, whose odd entry is no `.md`, and an answer that names no reviewers, whose odd one has no id: nobody is taken for somebody asked; an equivalent mutant
-- src/main/forge/newmr.ts | MethodExpression | (await readdir(join(root, place)).catch((): string[] => [])).filter(n => n.endsWith('.md') — on this Mac a folder is read in order already; sorted anyway, because nothing promises it
+- src/main/forge/newmr.ts | MethodExpression | (await readdir(join(root, place)).catch((): string[] => [])).filter(n => n.endsWith('.md')) — on this Mac a folder is read in order already; sorted anyway, because nothing promises it
 - src/main/forge/newmr.ts | BlockStatement | {} — a catch that answers undefined, the same as one that answers nothing; an equivalent mutant
 - src/renderer/mr/NewMr.tsx | BooleanLiteral | false — whether the page is here, before its first effect, which says so; an equivalent mutant
 - src/renderer/mr/NewMr.tsx | ArrayDeclaration | [] — deps that do not change while the page is there: its work is its key, and the language is changed in another screen; an equivalent mutant
