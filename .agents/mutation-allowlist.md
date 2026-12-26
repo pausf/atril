@@ -263,3 +263,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/forge/page.ts | Regex | /(--- |\+\+\+ |rename from |rename to )(.+)/ — no header line has one of these further in than another; an equivalent mutant
 - src/renderer/mr/MrPage.tsx | ArithmeticOperator | (line.focus ?? 0) - 1 — any other number takes the focus to the box; an equivalent mutant
 - src/renderer/mr/CodeView.tsx | ArrayDeclaration | ["Stryker was here"] — in place of no threads: a word is not unresolved, so it is not counted; an equivalent mutant
+- src/main/forge/page.ts | Regex | /diff --git a\/(.+) b\/(.+)$/ — the diff is cut right before each «diff --git», so the row starts with it; an equivalent mutant
+- src/main/forge/page.ts | Regex | /^diff --git a\/(.+) b\/(.+)/ — it is one row and the last group is greedy, so it reaches the end; an equivalent mutant

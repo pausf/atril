@@ -255,7 +255,7 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
       if (!note.body.trim() || note.body.length > COMMENT_CHARS) return { error: t('Write a comment of up to 60,000 characters') }
       const tgt = target(url)
       if (!tgt) return { error: t('This MR is no longer in the list: refresh') }
-      const secret = await store.readSecret(tgt.forge).catch(() => null)
+      const secret = await store.readSecret(tgt.forge).catch(() => undefined)
       if (!secret?.['token']) return { error: t('Connect GitHub or GitLab in Settings'), fix: 'settings' }
       try {
         const r = await postLine(tgt, secret, fetchImpl, note)

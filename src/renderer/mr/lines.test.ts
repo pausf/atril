@@ -145,6 +145,8 @@ it('a line takes a comment', async () => {
   confirm.mockClear()
   await s.user.click(s.line(13))
   expect(screen.queryByText(/^Publicado/)).toBeNull()
+  await s.user.click(s.line(13))
+  expect(document.activeElement === s.box('13')).toBe(true)
   await s.user.keyboard('{Escape}')
   expect([screen.queryByRole('textbox', { name: /^Comentar src/ }), document.activeElement === s.line(13)]).toEqual([null, true])
   expect(screen.getByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
