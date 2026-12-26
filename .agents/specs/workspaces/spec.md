@@ -835,6 +835,10 @@ clones while I do something else, and shows in the sidebar when it is ready. If 
 
 - Typing «@ses» in the message box shows the files whose path has it and the works whose name has it; Enter writes the chosen one and the person goes on writing.
 
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Under an answer, «Copiar el mensaje» and «Citar»; beside what the person said, «Copiar el mensaje» and «Escribir otra vez». What is quoted or written again is in the message box, with the caret at its end.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1773,6 +1777,12 @@ In: the message box of a work, for a message.
 
 Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, W1601); the box while it answers a question; the bots' conversations.
 
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+In: the messages of a work's conversation.
+
+Out: copying a stretch of tools, a run of tests or the whole conversation; keeping messages; searching; sending to Jira or an MR; the bots' conversations.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2501,6 +2511,11 @@ its ceiling of lines.
 
 - The window asks main for the names; main runs git in the work's folder, reads no file and trusts no name.
 - `src/main/index.ts` is at its limit of lines: the handler is registered with the conversation's.
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Nothing is sent by these buttons.
+- The conversation is long: no message is drawn again because another's button was pressed.
 
 ## Prior decisions
 
@@ -6233,6 +6248,24 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: where does it open? → A: over the message box, as wide as it (assumed)
 - Q: does the box stay at two lines? → A: no: driven in the app, naming a work filled them and hid the words before. It grows (assumed)
 
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- Buttons under the message, as in the log.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| a bar over the selection | no keyboard way to it, and it covers what is read |
+| a context menu | nobody would find it |
+
+#### Decision log, answers as given (2026-12-26)
+- Q: a menu over the message, a bar that floats over a selection, or buttons under it? → A: small buttons under it, shown on hover and on focus, as «Volver aquí» is today; a floating bar cannot be reached with the keyboard (assumed)
+- Q: words or drawings on the buttons? → A: drawings, with their name on hover and for a screen reader, in the free space: under an answer in the gap there is, and beside the person's bubble at its left, where «Volver aquí» is not (assumed)
+- Q: quote what? → A: what is selected in that message, or the whole of it (assumed)
+- Q: does writing again undo what came after? → A: no: that is «Volver aquí» (W1542). It only brings the words and the files back to the box (assumed)
+- Q: is what the box holds lost? → A: never: what comes goes after it (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8424,3 +8457,14 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/main/named.test.ts the files of a work are what git knows
 - **W1615** The message box shall grow with its words from two lines to a third of the window's height, less in one under 840 px high but never under three lines, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
   Proof: src/renderer/look.test.ts the message box grows with its words
+
+### Copy, quote, write again (chat-again, 26 dic 2026)
+
+- **W1616** Under each message of the agent and of the person the conversation shall have a button «Copiar el mensaje», seen while the pointer is over the message or the focus is in its buttons, which puts in the clipboard the message as it was written, with its Markdown (of the person's, the words, without the list of files W1608 adds), and says «Copiado» for two seconds, also to a screen reader; if the clipboard refuses it shall say «No se ha copiado». A message still arriving (W1486) and one still «Enviando…» shall have none; one sent that no longer says so and has not arrived (W1474) shall. Showing them shall move nothing. Ceiling: one test holds a case per clause; that they are seen on hover and on focus is read in the style, and that nothing moves is measured in the app.
+  Proof: src/renderer/chat/again.test.tsx a message is copied as it was written
+- **W1617** Under each message of the agent there shall be «Citar», which adds to the message box, after what it holds without its last spaces and one empty line, or first when it holds nothing, what is selected inside that message, or its whole text when nothing is, each line after «> », then an empty line, and puts the focus and the caret at the end. A selection with words from outside that message shall count as none; one that only ends at the start of what follows, as three clicks on the last paragraph do, shall not.
+  Proof: src/renderer/chat/again.test.tsx an answer is quoted in the message box
+- **W1618** Under each message of the person, answers to a question apart, there shall be «Escribir otra vez», which adds its words to the message box in the way of W1617, without the «> », and to its files the ones the message gave (W1610), a picture shown as one if main can still read it (W1610) and by its name otherwise, with the focus and the caret at the end of the words. Past the 20 of W1605 it shall say what W1605 says.
+  Proof: src/renderer/chat/again.test.tsx what was said comes back to the box
+- **W1619** While the message box takes no message (W1605's condition), «Citar» and «Escribir otra vez» shall be disabled and «Copiar el mensaje» shall not.
+  Proof: src/renderer/chat/again.test.tsx nothing comes to a box that takes no message
