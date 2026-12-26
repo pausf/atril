@@ -119,9 +119,12 @@ None.
 
 ## Checklist
 
-- [ ] four groups by whose turn, the threads that wait counted, the most critical first · Closes: M69, M70, M71, M3, M43 but for the filter
-- [ ] only the high and critical ones, and scoring the rest at once · waits on box 1 · Closes: M72, M73, the filter in M43
-- [ ] the page says how critical it is and why · waits on box 1 · Closes: M74
+- [x] four groups by whose turn, the threads that wait counted, the most critical first · Closes: M69, M70, M71, M3, M43 but for the filter
+  Evidence: manager.test.ts, waiting.test.ts, groups and mrs tests red first, then green; the unit project 1011 green; driven in the real app at three sizes and both themes · Mutation: mrs.ts 100.0% (15/15), talk.ts 100.0% (42/42), Criticality.tsx 100.0% (10/10), MrPage.tsx 90.9% (10/11), MrScreen.tsx 98.0% (145/148), groups.ts 100.0% (81/81), useMrs.tsx 89.3% (25/28), Tour.tsx 100.0% (10/10), waiting.ts 95.9% (47/49); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] only the high and critical ones, and scoring the rest at once · waits on box 1 · Closes: M72, M73, the filter in M43
+  Evidence: manager.test.ts, waiting.test.ts, groups and mrs tests red first, then green; the unit project 1011 green; driven in the real app at three sizes and both themes · Mutation: mrs.ts 100.0% (15/15), talk.ts 100.0% (42/42), Criticality.tsx 100.0% (10/10), MrPage.tsx 90.9% (10/11), MrScreen.tsx 98.0% (145/148), groups.ts 100.0% (81/81), useMrs.tsx 89.3% (25/28), Tour.tsx 100.0% (10/10), waiting.ts 95.9% (47/49); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] the page says how critical it is and why · waits on box 1 · Closes: M74
+  Evidence: manager.test.ts, waiting.test.ts, groups and mrs tests red first, then green; the unit project 1011 green; driven in the real app at three sizes and both themes · Mutation: mrs.ts 100.0% (15/15), talk.ts 100.0% (42/42), Criticality.tsx 100.0% (10/10), MrPage.tsx 90.9% (10/11), MrScreen.tsx 98.0% (145/148), groups.ts 100.0% (81/81), useMrs.tsx 89.3% (25/28), Tour.tsx 100.0% (10/10), waiting.ts 95.9% (47/49); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Spec review
 
