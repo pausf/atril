@@ -135,10 +135,14 @@ None.
 
 ## Checklist
 
-- [ ] the conversation reads as in the forge, with what is missing to merge · Closes: M57, M58, M62, M63, M66, M47, M24, M23, M43, M51
-- [ ] a thread and the MR are answered by hand or with the AI · waits on box 1 · Closes: M60, M64, M65
-- [ ] a thread is resolved and reopened · waits on box 1 · Closes: M59, M67
-- [ ] a thread is given to the agent · waits on box 1 · Closes: M61, M68
+- [x] the conversation reads as in the forge, with what is missing to merge · Closes: M57, M58, M62, M63, M66, M47, M24, M23, M43, M51
+  Evidence: driven in the real app against a GitLab of our own, 1240x800 and 900x640, both themes; its tests red, then green · Mutation: MrPage.tsx 93.7% (266/284), Thread.tsx 94.8% (128/135), page.ts 96.9% (31/32), suggest.ts 96.6% (142/147), talk.ts 100.0% (69/69), threads.ts 94.3% (82/87), Markdown.tsx 100.0% (9/9), Comment.tsx 100.0% (23/23), Missing.tsx 100.0% (99/99), Talk.tsx 96.9% (63/65), lenses.ts 96.4% (53/55), SideCards.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a thread and the MR are answered by hand or with the AI · waits on box 1 · Closes: M60, M64, M65
+  Evidence: driven in the real app against a GitLab of our own, 1240x800 and 900x640, both themes; its tests red, then green · Mutation: MrPage.tsx 93.7% (266/284), Thread.tsx 94.8% (128/135), page.ts 96.9% (31/32), suggest.ts 96.6% (142/147), talk.ts 100.0% (69/69), threads.ts 94.3% (82/87), Markdown.tsx 100.0% (9/9), Comment.tsx 100.0% (23/23), Missing.tsx 100.0% (99/99), Talk.tsx 96.9% (63/65), lenses.ts 96.4% (53/55), SideCards.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a thread is resolved and reopened · waits on box 1 · Closes: M59, M67
+  Evidence: driven in the real app against a GitLab of our own, 1240x800 and 900x640, both themes; its tests red, then green · Mutation: MrPage.tsx 93.7% (266/284), Thread.tsx 94.8% (128/135), page.ts 96.9% (31/32), suggest.ts 96.6% (142/147), talk.ts 100.0% (69/69), threads.ts 94.3% (82/87), Markdown.tsx 100.0% (9/9), Comment.tsx 100.0% (23/23), Missing.tsx 100.0% (99/99), Talk.tsx 96.9% (63/65), lenses.ts 96.4% (53/55), SideCards.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a thread is given to the agent · waits on box 1 · Closes: M61, M68
+  Evidence: driven in the real app against a GitLab of our own, 1240x800 and 900x640, both themes; its tests red, then green · Mutation: MrPage.tsx 93.7% (266/284), Thread.tsx 94.8% (128/135), page.ts 96.9% (31/32), suggest.ts 96.6% (142/147), talk.ts 100.0% (69/69), threads.ts 94.3% (82/87), Markdown.tsx 100.0% (9/9), Comment.tsx 100.0% (23/23), Missing.tsx 100.0% (99/99), Talk.tsx 96.9% (63/65), lenses.ts 96.4% (53/55), SideCards.tsx 100.0% (6/6); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
