@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
+import type { QaCriterion, QaEntry, QaLaunchResult, QaMr, QaPictureRow, QaPlatform, QaProblem, QaPublishResult, QaReport, QaShot, QaStatus, QaTargets, WorkspaceView } from '../../preload/api'
 import { fixLabel as netFixLabel, Problem } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLocale, useT } from '../ui'
 import { useModalKeys } from '../flow/modalKeys'
+import { Also } from './Also'
 import { QaAll } from './QaAll'
 import { QaBug } from './QaBug'
 import { QaHow } from './QaHow'
@@ -26,6 +27,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   const [reports, setReports] = useState<Record<string, QaReport | null>>({})
   const [statuses, setStatuses] = useState<Record<string, QaStatus | null>>({})
   const [busy, setBusy] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [problem, setProblem] = useState<QaProblem | null>(null)
   const [picking, setPicking] = useState(false)
@@ -113,10 +115,12 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   const press = async (): Promise<void> => {
     if (id === null || !status) return
     setBusy(true)
+    setStarting(!status.live)
     setError(null)
     setProblem(null)
     const r: QaLaunchResult | null = status.live ? await window.atril.qa.stop(id) : report?.target ? await window.atril.qa.launch(id, report.target.key) : null
     setBusy(false)
+    setStarting(false)
     // W126: a problem shows as its own box, never as a raw error.
     if (r && 'problem' in r && r.problem) setProblem(r.problem)
     else if (r && 'error' in r) setError(r.error)
@@ -155,6 +159,11 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
   const unmanual = async (key: string): Promise<void> => {
     if (id === null) return
     applyTargets(id, await window.atril.qa.unmanual(id, key))
+  }
+
+  // The choice is the repo's; the other works ask for theirs when they are opened.
+  const other = async (platform: QaPlatform, on: boolean): Promise<void> => {
+    applyTargets(id!, await window.atril.qa.other(id!, platform, on))
   }
 
   const retest = async (cid: string | null): Promise<void> => {
@@ -267,6 +276,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
               )}
             </div>
           )}
+          {report.target && <Also target={report.target} locked={busy || status?.live === true} onPick={(platform, on) => void other(platform, on)} />}
           {report.note && <p className="qat-note">{report.note}</p>}
           {picking && id && (
             <QaPick
@@ -293,7 +303,7 @@ export function QaScreen({ workspaces, start, onChat, pending, setPending, openS
             )}
             {status && (status.live || report.target) && (
               <button type="button" className={status.live ? 'btn' : 'btn p'} disabled={busy} onClick={() => void press()}>
-                {status.live ? t('Stop QA') : t('Test live')}
+                {status.live ? t('Stop QA') : starting ? t('Starting…') : t('Test live')}
               </button>
             )}
           </div>

@@ -192,6 +192,7 @@ describe('a livelier conversation', () => {
     // One that grows as news counts as news.
     push({ messages: [did('old', 3)] })
     expect([open(), q('.ch-did.live li').length, q('.ch-doing')[0]!.className]).toEqual([[true], 3, 'ch-doing'])
+    expect(q('.ch-doing > i > i')).toHaveLength(3)
     push({ messages: [agent('a', 'listo')] })
     expect([open(), q('.ch-doing')[0]!.className]).toEqual([[false], 'ch-doing talks'])
     push({ messages: [did('n', 1)] })

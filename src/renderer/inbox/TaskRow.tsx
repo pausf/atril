@@ -34,7 +34,7 @@ export function TaskRow({ i, section, repos, works, states, onStart, onOpenWorks
   const t = useT()
   const work = works.find((w) => w.id === i.workspaceId)
   return (
-    <article className="task">
+    <article className="task" data-task={i.key} tabIndex={-1}>
       <span className="k">{i.key}</span>
       <span className="s" title={i.summary}>
         {i.summary}

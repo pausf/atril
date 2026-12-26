@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-export type CrashWhere = 'main' | 'ventana' | 'proceso'
+export type CrashWhere = 'main' | 'window' | 'process'
 export interface RawCrash {
   where: CrashWhere
   message: string
@@ -21,7 +21,7 @@ export interface Report {
 
 const MAX = 4000
 /** The report is public, so it is written in English. */
-const WHERE: Record<CrashWhere, string> = { main: 'main', ventana: 'window', proceso: 'process' }
+const WHERE: Record<CrashWhere, string> = { main: 'main', window: 'window', process: 'process' }
 // A path runs across spaces until a quote, `)`, `,`, a `:<digits>` line suffix or the end of the line.
 const PATH_CH = String.raw`(?:[^'"(),\n:]|:(?!\d))*`
 const KEEP = /app\.asar\/|out\/(?:main|preload|renderer)\//

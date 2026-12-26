@@ -24,7 +24,7 @@ afterEach(cleanup)
 
 describe('libretto panel', () => {
   it('the steps show as six named segments on top of the panel', async () => {
-    const user = await boot({ stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 3, total: 7, firstOpen: 'T4' } })
+    const user = await boot({ stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 3, total: 7, firstOpen: 'T4' } })
     const group = await screen.findByRole('group', { name: 'Pasos de Libretto' })
 
     // On top of the panel, over what the chosen tab shows; none in the centre.
@@ -67,19 +67,19 @@ describe('libretto panel', () => {
     }
     const checklist = { file: 'proposal.md', closed: 0, total: 0 }
     expect(await line({ stage: 'spec', change: 'add-x', others: [], checklist: { ...checklist, total: 7 } })).toBe('Spec')
-    expect(await line({ stage: 'construir', change: 'add-x', others: [], checklist })).toBe('Construir')
-    expect(await line({ stage: 'construir', change: 'add-x', others: [] })).toBe('Construir')
-    expect(await line({ stage: 'sin-libretto', change: 'add-x', others: [] })).toBeUndefined()
+    expect(await line({ stage: 'build', change: 'add-x', others: [], checklist })).toBe('Construir')
+    expect(await line({ stage: 'build', change: 'add-x', others: [] })).toBe('Construir')
+    expect(await line({ stage: 'no-libretto', change: 'add-x', others: [] })).toBeUndefined()
 
     // Spec reached, Plan not yet: one button. Without a change, or without Libretto, no steps at all.
     await boot({ stage: 'spec', change: 'add-x', others: [] })
     expect(Array.from((await screen.findByRole('group', { name: 'Pasos de Libretto' })).querySelectorAll('button')).map(text)).toEqual(['Spec'])
     cleanup()
-    await boot({ stage: 'entrada', others: [] })
+    await boot({ stage: 'intake', others: [] })
     await screen.findByRole('heading', { name: 'PF-1' })
     expect(screen.queryByRole('group', { name: 'Pasos de Libretto' })).toBeNull()
     cleanup()
-    await boot({ stage: 'sin-libretto', others: [] })
+    await boot({ stage: 'no-libretto', others: [] })
     await screen.findByText(/sin Libretto/)
     expect(screen.queryByRole('group', { name: 'Pasos de Libretto' })).toBeNull()
   })

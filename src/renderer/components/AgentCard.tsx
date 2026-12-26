@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AgentWait, QuickChoice } from '../../preload/api'
 import { localiseActivity } from '../../preload/activity-i18n'
+import { takesText } from '../../preload/takes-text'
 import { useT } from '../ui'
+import { Icon } from './Icon'
+import { bare, CELL, wireframe, type Wireframe } from './wireframe'
 import { ReplyProblem } from './Problem'
 import { ApprovalModal } from './ApprovalModal'
 import { DocModal } from '../flow/DocModal'
@@ -13,8 +16,8 @@ interface Props {
   activityAt: number | undefined
   /** Tells the row whether the card is there, so it can join it and drop its own cut line. */
   onShown?: (shown: boolean) => void
-  /** The strip above the terminal: an end of turn hands the focus to the composer (W202). */
-  focusComposer?: boolean
+  /** W1567: over the message box, which takes the answers in writing. Told the question that takes one, `pick` when only an option will do, or `instead` when words take the place of a permission; an end of turn hands it the focus (W202). */
+  onAsks?: (question: Asks) => void
   /** W82: a card in «Todos» shows no multiSelect question. */
   skipMultiSelect?: boolean
   /** W800: the sidebar row says what it waits for in one line; the card itself shows in the strip. */
@@ -37,7 +40,10 @@ export function useAsking(): [Set<string>, (id: string, shown: boolean) => void]
 }
 
 export const composerId = (workspaceId: string): string => `composer-${workspaceId}`
+export type Asks = number | 'pick' | 'instead' | null
 const ANSWERED = 'atril-answered'
+/** An answer went: every card of that work reads its wait again. */
+export const tellAnswered = (workspaceId: string): void => void window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
 
 // The same mark Automático picks by (W205).
 const RECOMMENDED = /\s*\((Recommended|Recomendado)\)\s*$/
@@ -50,6 +56,7 @@ interface Button {
   choice: Choice
   description?: string
   recommended?: boolean
+  preview?: string
   /** W201: a key that is not its number (deny is Esc, as in Claude Code's own menu); no number key presses it. */
   key?: string
 }
@@ -95,9 +102,42 @@ function Waited({ since }: { since: number }) {
   return <span className="ws-wait">{ago(t, since, now)}</span>
 }
 
+/** W1569: a drawing with more letters than this in a line is laid one under the other. */
+const SIDE_BY_SIDE = 40
+
+/** W1569: what an option shows: a sketch when it is a drawing, else the text as it came. */
+function Look({ id, text, sketch }: { id: string; text: string; sketch: Wireframe | null }) {
+  if (!sketch)
+    return (
+      <pre id={id} className="ask-look">
+        {text}
+      </pre>
+    )
+  const { cols, rows, strokes, shades, words } = sketch
+  return (
+    <svg id={id} className="ask-look" viewBox={`0 0 ${cols * CELL.w} ${rows * CELL.h}`} style={{ maxWidth: cols * CELL.w * 1.15 }}>
+      {shades.map((s) => (
+        <rect key={`${s.x} ${s.y}`} className="sk-shade" x={s.x * CELL.w} y={s.y * CELL.h} width={CELL.w} height={CELL.h} opacity={s.dark} />
+      ))}
+      <path d={strokes} />
+      {words.map((w) => (
+        <Fragment key={`${w.x} ${w.y}`}>
+          {w.as === 'button' && <rect className="sk-btn" x={w.x * CELL.w} y={w.y * CELL.h + 0.5} width={w.cols * CELL.w} height={CELL.h - 1} rx={4} />}
+          <text className={w.as === 'button' ? 'sk-on' : undefined} x={(w.x + (w.as === 'start' ? 0 : w.cols / 2)) * CELL.w} y={(w.y + 0.76) * CELL.h} textAnchor={w.as === 'start' ? 'start' : 'middle'}>
+            {w.text}
+          </text>
+        </Fragment>
+      ))}
+    </svg>
+  )
+}
+
+const toBox = (workspaceId: string): void => document.getElementById(composerId(workspaceId))?.focus()
+
 /** W76, W200–W202: one card per kind of wait; mounted only while the workspace is needs-you. */
-export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, skipMultiSelect, compact }: Props) {
+export function AgentCard({ workspaceId, activityAt, onShown, onAsks, skipMultiSelect, compact }: Props) {
   const t = useT()
+  const id = useId()
   const [wait, setWait] = useState<AgentWait | null>(null)
   const [result, setResult] = useState<{ sent: boolean; text: string; choice?: Choice; gone?: boolean } | null>(null)
   // W644: the text of the open «Other…» field, null while it is closed.
@@ -149,10 +189,18 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     if (failed) box.current?.querySelector('[role=alert]')?.scrollIntoView?.({ block: 'nearest' })
   }, [failed, result])
 
+  const over = onAsks !== undefined
   const turnEnd = wait !== null && wait.kind !== 'question' && wait.kind !== 'permission'
   useEffect(() => {
-    if (turnEnd && focusComposer) document.getElementById(composerId(workspaceId))?.focus()
-  }, [turnEnd, focusComposer, workspaceId])
+    if (turnEnd && over) toBox(workspaceId)
+  }, [turnEnd, over, workspaceId])
+
+  const due = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
+  const asks: Asks = wait?.kind === 'permission' ? 'instead' : !wait || !due || due.multiSelect || due.options.length === 0 ? null : takesText(due) ? wait.next : 'pick'
+  useEffect(() => {
+    onAsks?.(asks)
+    return () => onAsks?.(null)
+  }, [asks, onAsks])
 
   if (!wait || !shown) return null
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
@@ -192,6 +240,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
         label: o.label.replace(RECOMMENDED, ''),
         description: o.description,
         recommended: RECOMMENDED.test(o.label),
+        preview: o.preview,
         choice: { option, question: wait.next }
       }))
   } else {
@@ -206,20 +255,26 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
   }
 
   const press = (choice: Choice): void => {
-    setResult({ sent: false, text: '' })
+    setResult({ sent: false, text: '', choice })
     void (choice === 'pause' ? window.atril.status.pause(workspaceId) : window.atril.status.answer(workspaceId, choice)).then((r) => {
       if (!('ok' in r)) return setResult({ sent: false, text: r.error, choice, gone: r.fix === 'reopen' })
-      setResult({ sent: true, text: t('Sent') })
+      setResult({ sent: true, text: t('Sent'), choice })
       // Several questions in one call: the next one shows once main has moved on, here and in the other card.
-      window.dispatchEvent(new CustomEvent(ANSWERED, { detail: workspaceId }))
+      tellAnswered(workspaceId)
     })
   }
   const sent = result?.sent === true
   // W340: pressed and main has not answered yet; it waits for the answer to land (W339).
   const sending = result !== null && !result.sent && !result.text
   const busy = sent || sending
-  // W644: a question that offers options ends with «Other…», one number past them (no selector entry exists for prose or multiSelect).
-  const canOther = question !== undefined && !question.multiSelect && question.options.length > 0
+  // W644: one number past the options, for the person's own words: «Other…» in «Todos», the message box under this card in «Uno».
+  const canOther = takesText(question)
+  const write = (): void => (over ? toBox(workspaceId) : setOther((text) => text ?? ''))
+  const chosen = busy ? JSON.stringify(result.choice) : undefined
+  // W1569: side by side only when all there is to see are drawings that fit so.
+  const looks = buttons.map((b) => (b.preview ? { text: bare(b.preview), sketch: wireframe(bare(b.preview)) } : null))
+  const drawn = looks.filter((l) => l !== null)
+  const widest = Math.max(0, ...drawn.map((l) => l.sketch?.cols ?? Infinity))
   const onKey = (e: KeyboardEvent): void => {
     // W649: the field is text; a digit typed in it is a word, never an option.
     if (busy || e.target instanceof HTMLInputElement) return
@@ -232,7 +287,7 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
     if (!Number.isInteger(n) || n < 1 || n > buttons.length + (canOther ? 1 : 0)) return
     if (n <= buttons.length && buttons[n - 1]!.key) return
     e.preventDefault()
-    if (n > buttons.length) return setOther((text) => text ?? '')
+    if (n > buttons.length) return write()
     press(buttons[n - 1]!.choice)
   }
 
@@ -249,27 +304,56 @@ export function AgentCard({ workspaceId, activityAt, onShown, focusComposer, ski
             </button>
           </div>
         )}
-        {question?.header && <p className="ask-head">{question.header}</p>}
+        {question && (question.header || wait.questions.length > 1) && (
+          <div className="ask-top">
+            {question.header && <p className="ask-head">{question.header}</p>}
+            {wait.questions.length > 1 && (
+              <span className="ask-step">
+                {t('{n} of {total}', { n: wait.next + 1, total: wait.questions.length })}
+                {wait.questions.map((_, i) => (
+                  <i key={i} className={i <= wait.next ? 'on' : undefined} />
+                ))}
+              </span>
+            )}
+          </div>
+        )}
         <p className="ask-q">{head}</p>
         {wait.box && <p className="ask-note">{t('On: {box}', { box: wait.box })}</p>}
-        {buttons.map((b, i) => (
-          <button key={i} type="button" className="ask-opt" disabled={busy} aria-label={b.label} onClick={() => press(b.choice)}>
-            <kbd aria-hidden="true">{b.key ?? i + 1}</kbd>
-            <span className="ask-text">
-              <span className="ask-label">{b.label}</span>
-              {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
-              {b.description && <span className="ask-desc">{b.description}</span>}
-            </span>
-          </button>
-        ))}
-        {canOther && (
-          <button type="button" className="ask-opt" disabled={busy} aria-label={t('Other…')} onClick={() => setOther((text) => text ?? '')}>
-            <kbd aria-hidden="true">{buttons.length + 1}</kbd>
-            <span className="ask-text">
-              <span className="ask-label">{t('Other…')}</span>
-            </span>
-          </button>
-        )}
+        <div className={drawn.length > 0 && widest <= SIDE_BY_SIDE ? 'ask-cmp' : question ? 'ask-opts' : 'ask-acts'} style={{ '--w': widest } as CSSProperties}>
+          <div className="ask-list">
+            {buttons.map((b, i) => {
+              const mine = chosen === JSON.stringify(b.choice)
+              const look = looks[i]
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`ask-opt${mine ? ' picked' : chosen ? ' faded' : ''}`}
+                  disabled={busy}
+                  aria-label={b.label}
+                  aria-describedby={[b.description && `${id}-${i}-about`, look && `${id}-${i}-look`].filter(Boolean).join(' ') || undefined}
+                  onClick={() => press(b.choice)}
+                >
+                  <kbd aria-hidden="true">{mine ? <Icon name="check" size={13} /> : (b.key ?? i + 1)}</kbd>
+                  <span className="ask-text">
+                    <span className="ask-label">{b.label}</span>
+                    {b.recommended && <span className="ask-rec">{t('Recommended')}</span>}
+                    {b.description && <span className="ask-desc" id={`${id}-${i}-about`}>{b.description}</span>}
+                  </span>
+                  {look && <Look id={`${id}-${i}-look`} {...look} />}
+                </button>
+              )
+            })}
+            {canOther && !over && (
+              <button type="button" className="ask-opt" disabled={busy} aria-label={t('Other…')} onClick={write}>
+                <kbd aria-hidden="true">{buttons.length + 1}</kbd>
+                <span className="ask-text">
+                  <span className="ask-label">{t('Other…')}</span>
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
         {canOther && other !== null && (
           <OtherField text={other} busy={busy} onText={setOther} onSend={() => press({ question: wait.next, other })} onClose={() => setOther(null)} />
         )}

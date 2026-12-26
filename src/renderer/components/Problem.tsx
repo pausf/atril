@@ -31,11 +31,19 @@ export const fixLabel = (t: T, fix: WorkFix | NetFix | undefined, forge?: string
                 : undefined
 
 /** W159: the two fixes every workspace problem does the same way; false leaves the fix to the caller. */
-export function sharedFix(fix: WorkFix | undefined, openSettings: () => void): boolean {
-  if (fix === 'settings') openSettings()
+export function sharedFix(fix: WorkFix | undefined, openRepos: () => void): boolean {
+  if (fix === 'settings') openRepos()
   else if (fix === 'git') void window.atril.installTool('git')
   else return false
   return true
+}
+
+/** The button of a work that could not start, the same in both dialogs that start one. */
+export function startFix({ fix, file }: Pick<WorkRefusal, 'fix' | 'file'>, by: { repos: () => void; worktree: () => void; terminal: () => void }): void {
+  if (sharedFix(fix, by.repos)) return
+  if (fix === 'worktree') by.worktree()
+  else if (fix === 'reveal') void window.atril.revealState(file ?? 'repos')
+  else by.terminal()
 }
 
 /**
@@ -80,7 +88,7 @@ export function Problem({ what, cant, fix, onFix, alt, onAlt, detail, busy, onCl
  */
 export function ReplyProblem({ workspaceId, what, gone, cant, onRetry, onReopened }: { workspaceId: string; what: string; gone: boolean; cant: string; onRetry: () => void; onReopened: () => void }) {
   const t = useT()
-  const { openSettings, openWorkspace } = useContext(NavigationContext)
+  const { openSettings, openRepos = openSettings, openWorkspace } = useContext(NavigationContext)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<WorkRefusal | null>(null)
   if (refusal)
@@ -90,7 +98,7 @@ export function ReplyProblem({ workspaceId, what, gone, cant, onRetry, onReopene
         cant={t('Its agent does not go on until you reopen it.')}
         fix={fixLabel(t, refusal.fix)}
         onFix={() =>
-          sharedFix(refusal.fix, openSettings) ||
+          sharedFix(refusal.fix, openRepos) ||
           void (refusal.fix === 'forget'
             ? window.atril.workspaces.forget(workspaceId)
             : refusal.fix === 'reveal'

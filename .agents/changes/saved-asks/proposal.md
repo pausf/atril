@@ -1,7 +1,6 @@
 # saved-asks
 
 Tracker: none
-Queued: 2026-12-24
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 

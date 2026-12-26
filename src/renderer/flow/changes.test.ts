@@ -12,7 +12,7 @@ const changes: FileChange[] = [
   { path: 'src/Delivery/PromiseDate.php', status: 'M', added: 2, removed: 1 },
   { path: 'old.php', status: 'D', added: 0, removed: 3 }
 ]
-const building: FlowStage = { stage: 'construir', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3, firstOpen: 'b' } }
+const building: FlowStage = { stage: 'build', change: 'add-x', others: [], checklist: { file: 'proposal.md', closed: 1, total: 3, firstOpen: 'b' } }
 
 async function boot(flow: FlowStage, files: FileChange[] = changes, stored?: UiState) {
   const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1', false)], states: { aaaaaaa1: 'working' }, flow, changes: files }, stored)
@@ -27,7 +27,7 @@ afterEach(cleanup)
 describe('file changes', () => {
   it('the panel shows no list of changes', async () => {
     // From Construir on the panel holds no «Cambios»: no section, no list of the branch's files, no «ver N archivos».
-    for (const flow of [{ stage: 'plan', change: 'add-x', others: [] } as FlowStage, building, { ...building, stage: 'terminado' } as FlowStage]) {
+    for (const flow of [{ stage: 'plan', change: 'add-x', others: [] } as FlowStage, building, { ...building, stage: 'done' } as FlowStage]) {
       await boot(flow)
       await screen.findByRole('group', { name: 'Pasos de Libretto' })
       expect(screen.queryByRole('heading', { name: /Cambios/ })).toBeNull()

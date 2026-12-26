@@ -6,7 +6,7 @@ import { fromError } from './window'
 function Fallback({ detail, onReload }: { detail: string; onReload: () => void }) {
   const t = useT()
   return (
-    <main className="ajustes">
+    <main className="settings">
       <Problem what={t('Something failed on this screen.')} fix={t('Reload')} onFix={onReload} detail={detail} />
     </main>
   )

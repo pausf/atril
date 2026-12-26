@@ -3,7 +3,7 @@ const EVERY = 5 * 60_000
 interface Deps {
   /** `lastMrs` of index.ts: written by every listing, the window's and this one's. */
   last: () => { at: number } | null
-  /** Lists and feeds Avisos, as the window's listings do. */
+  /** Lists and feeds Notices, as the window's listings do. */
   list: () => Promise<unknown>
   connected: () => Promise<boolean>
   now?: () => number

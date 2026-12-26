@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AgentState, ForgeId, MrLists, WorkspaceRecord } from '../preload/api'
+import type { AgentState, ForgeId, MrLists, WorkspaceView } from '../preload/api'
 import { getLang, t } from './lang'
 import { atrilHome } from './paths'
 import type { Repo } from './repos'
@@ -22,10 +22,13 @@ export interface Findings {
 
 type Audit = { file: string; cmd: string; args: string[]; count: (out: unknown) => number | undefined }
 
-const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
+/** A field of whatever came; undefined when there is none. */
+const field = (v: unknown, k: string): unknown => (Object(v) as Record<string, unknown>)[k]
 const serious = (out: unknown): number | undefined => {
-  const v = obj(obj(obj(out)['metadata'])['vulnerabilities'])
-  return typeof v['high'] === 'number' && typeof v['critical'] === 'number' ? v['high'] + v['critical'] : undefined
+  const v = field(field(out, 'metadata'), 'vulnerabilities')
+  const high = field(v, 'high')
+  const critical = field(v, 'critical')
+  return typeof high === 'number' && typeof critical === 'number' ? high + critical : undefined
 }
 const AUDITS: readonly Audit[] = [
   { file: 'pnpm-lock.yaml', cmd: 'pnpm', args: ['audit', '--json'], count: serious },
@@ -34,12 +37,8 @@ const AUDITS: readonly Audit[] = [
     file: 'composer.lock',
     cmd: 'composer',
     args: ['audit', '--locked', '--format=json', '--no-interaction', '--no-plugins', '--no-scripts'],
-    // Composer gives no totals: a list of advisories per package.
-    count: (out) => {
-      const all = obj(out)['advisories']
-      if (typeof all !== 'object' || all === null) return undefined
-      return Object.values(all).filter((l) => Object.values(obj(l)).some((a) => ['high', 'critical'].includes(String(obj(a)['severity'])))).length
-    }
+    // Composer gives no totals: a list of advisories per package. Without that list it throws, which is not to know.
+    count: (out) => Object.values(field(out, 'advisories') as object).filter((l) => Object.values(l as object).some((a) => ['high', 'critical'].includes(String(field(a, 'severity'))))).length
   }
 ]
 
@@ -57,10 +56,10 @@ async function audit({ cmd, args, count }: Audit, path: string, run: Runner): Pr
 /** AU4: my MRs there that need a hand, and the dependencies with a serious hole. */
 export async function checkRepo(repo: Repo, d: { run: Runner; lists: () => Promise<MrLists | null>; isOf: (project: string, url: string) => Promise<boolean>; /** Where it is; null without a remote, so without MRs. */ forge: () => Promise<ForgeId | null>; now?: number }): Promise<Findings> {
   const out: Findings = { found: [], unread: [] }
-  const [lists, forge] = await Promise.all([d.lists().catch(() => null), d.forge()])
+  const [lists, forge] = await Promise.all([d.lists().catch(() => undefined), d.forge()])
   // Not connected, or more than a listing brings: the ones not seen may be the red ones.
   if (forge && (!lists?.connected.includes(forge) || lists.errors.length > 0 || lists.more.mine.includes(forge))) out.unread.push(t('your MRs'))
-  for (const m of lists?.mine ?? []) {
+  if (lists) for (const m of lists.mine) {
     const moved = Date.parse(m.updatedAt)
     const why = [m.ci === 'fail' && t('its CI is red'), m.conflict && t('it has conflicts'), (d.now ?? Date.now()) - moved >= 3 * DAY && t('it has not moved since {day}', { day: day(moved) })].filter((w): w is string => typeof w === 'string')
     if (why.length && (await d.isOf(m.project, m.url))) out.found.push(`${m.title}: ${why.join(', ')}`)
@@ -83,13 +82,13 @@ async function worktrees(dir: string, depth = 0): Promise<string[]> {
 }
 
 /** AU5: works nobody came back to, commits only on this Mac, folders of no work. */
-export async function checkStuck(works: WorkspaceRecord[], d: { run: Runner; stateOf: (session: string) => Promise<{ state: AgentState; at: number } | null>; now?: number }): Promise<Findings> {
+export async function checkStuck(works: WorkspaceView[], d: { run: Runner; stateOf: (work: WorkspaceView) => Promise<{ state: AgentState; at: number } | null>; now?: number }): Promise<Findings> {
   const now = d.now ?? Date.now()
   const out: Findings = { found: [], unread: [] }
   for (const w of works) {
     if (w.mode === 'review' || w.merged) continue
     const name = w.title ?? w.branch
-    const s = await d.stateOf(w.session)
+    const s = await d.stateOf(w)
     if (s && now - s.at >= 4 * HOUR) {
       if (s.state === 'needs-you') out.found.push(t('{name} has been waiting for you since {when}', { name, when: moment(s.at) }))
       if (s.state === 'stopped') out.found.push(t('{name} is stopped, with no sign since {when}', { name, when: moment(s.at) }))
@@ -97,7 +96,7 @@ export async function checkStuck(works: WorkspaceRecord[], d: { run: Runner; sta
     // Its newest commit that no remote has.
     const r = await d.run('git', ['-C', w.path, 'log', '-1', '--format=%ct', `${w.baseCommit}..HEAD`, '--not', '--remotes'])
     if (r.code !== 0) out.unread.push(t('the commits of {name}', { name }))
-    else if (r.stdout.trim() && now - Number(r.stdout.trim()) * 1000 >= DAY) out.found.push(t('{name} has commits only on this Mac', { name }))
+    else if (r.stdout && now - Number(r.stdout) * 1000 >= DAY) out.found.push(t('{name} has commits only on this Mac', { name }))
   }
   const own = new Set(works.map((w) => w.path))
   for (const path of await worktrees(join(atrilHome(), 'wt'))) if (!own.has(path)) out.found.push(t('The folder {path} belongs to no work', { path }))

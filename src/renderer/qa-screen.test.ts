@@ -104,7 +104,7 @@ describe('qa screen', () => {
   it('the QA screen reports each criterion', async () => {
     const { api, user } = await open()
 
-    // The rail entry sits between Libretto and Avisos.
+    // The rail entry sits between Libretto and Notices.
     const names = screen.getAllByRole('navigation', { name: 'Pantallas' })[0]!.textContent
     expect(names).toMatch(/Libretto\s*QA\s*Avisos/)
 
@@ -451,6 +451,44 @@ describe('qa screen', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Safari · apps/admin' })).toBeNull())
   })
 
+  it('the button says that the QA is starting', async () => {
+    const { api, user } = await open()
+    await screen.findByText(W1)
+    let answer: (r: { ok: true }) => void = () => undefined
+    const later = (): Promise<{ ok: true }> => new Promise((r) => (answer = r))
+    vi.mocked(api.qaApi.launch).mockReturnValueOnce(later())
+    await user.click(screen.getByRole('button', { name: 'Probar en vivo' }))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezando…' }).disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+    // Stopping it is not starting it, even when it is seen gone before the answer comes.
+    await user.click(screen.getByRole('button', { name: 'Probar en vivo' }))
+    vi.mocked(api.qaApi.stop).mockReturnValueOnce(later())
+    await user.click(await screen.findByRole('button', { name: 'Detener QA' }))
+    vi.mocked(api.qaApi.status).mockResolvedValue(status())
+    await settle(3100)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Probar en vivo' }).disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+  })
+  it('one more device for the target, but not while it runs', async () => {
+    const with_ = (on: boolean): QaTarget => ({ ...WEB[0]!, others: [{ platform: 'ios', on }] })
+    const { api, user } = await open({ qaReports: { [A]: report({ target: with_(false), targets: [with_(false)] }) } })
+    await screen.findByText(W1)
+    const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('checkbox', { name: 'iOS' })
+    expect([box().checked, box().matches(':disabled')]).toEqual([false, false])
+    vi.mocked(api.qaApi.other).mockResolvedValueOnce({ targets: [with_(true)], chosen: WEB[0]!.key, note: null })
+    await user.click(box())
+    expect(api.qaApi.other).toHaveBeenCalledExactlyOnceWith(A, 'ios', true)
+    await waitFor(() => expect(box().checked).toBe(true))
+
+    let answer: (r: { ok: true }) => void = () => undefined
+    vi.mocked(api.qaApi.launch).mockReturnValueOnce(new Promise((r) => (answer = r)))
+    await user.click(screen.getByRole('button', { name: 'Probar en vivo' }))
+    expect(box().matches(':disabled')).toBe(true)
+    vi.mocked(api.qaApi.status).mockResolvedValue(status(true))
+    await act(async () => answer({ ok: true }))
+    await screen.findByRole('button', { name: 'Detener QA' })
+    expect(box().matches(':disabled')).toBe(true)
+  })
   it('a launch problem shows its fix and detail folded', async () => {
     const problem = { what: 'No tienes ningún emulador de Android', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd' as const, detail: 'emulator -list-avds no devolvió ninguno' }
     const { api, user } = await open({ qaLaunch: { error: problem.what, problem } })

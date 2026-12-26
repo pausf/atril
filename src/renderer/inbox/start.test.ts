@@ -55,6 +55,25 @@ describe('start dialog', () => {
     expect(start.mock.calls[1]).toStrictEqual([{ ...asked, worktree: true }])
   })
 
+  it('each refusal has its own way out', async () => {
+    const { start } = mount('Bug')
+    const terminal = vi.fn(async () => ({ ok: true as const }))
+    window.atril.workspaces.terminal = terminal
+    const reveal = vi.spyOn(window.atril, 'revealState').mockResolvedValue(true)
+    start.mockResolvedValueOnce({ error: 'Dañado.', fix: 'reveal' }).mockResolvedValueOnce({ error: 'Dañado.', fix: 'reveal', file: 'workspaces' }).mockResolvedValueOnce({ error: 'tmux no ha podido.', fix: 'terminal' })
+    const user = userEvent.setup()
+    const refused = async (): Promise<void> => {
+      await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezar' }).disabled).toBe(false))
+      await user.click(screen.getByRole('button', { name: 'Empezar' }))
+      await user.click(within(await screen.findByRole('alert')).getAllByRole('button')[0]!)
+    }
+    await refused()
+    await refused()
+    expect([reveal.mock.calls, terminal.mock.calls]).toEqual([[['repos'], ['workspaces']], []])
+    await refused()
+    expect([reveal.mock.calls.length, terminal.mock.calls, start.mock.calls.length]).toEqual([2, [[{ repoId: 'shop-web' }]], 3])
+  })
+
   it('a story with a plain summary suggests nothing', async () => {
     const { proposeStart } = mount('Story')
     await waitFor(() => expect(proposeStart).toHaveBeenCalled())

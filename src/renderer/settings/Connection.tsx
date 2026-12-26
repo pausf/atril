@@ -1,6 +1,9 @@
 import { useEffect, useRef, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
-import type { CredentialFix } from '../../preload/api'
+import type { CredentialFix, ForgeId } from '../../preload/api'
 import { useT } from '../ui'
+
+/** Each time a connection is read, whether it is saved (S53). */
+export type OnSaved = (id: 'jira' | ForgeId, saved: boolean) => void
 
 type Saved = { saved: false } | { saved: true; account?: string; site?: string }
 

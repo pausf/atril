@@ -5,7 +5,7 @@ import { FoldSection } from '../components/Fold'
 import { Icon } from '../components/Icon'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { type Failed, Problem, fixLabel, rejection } from '../components/Problem'
-import { useT } from '../ui'
+import { useT, useUi } from '../ui'
 import { SplitDialog } from './SplitDialog'
 import { originOf, TaskRow, type TaskProps } from './TaskRow'
 
@@ -20,7 +20,7 @@ export interface InboxState {
   show: (list: InboxResult) => void
 }
 
-// One reader for the whole app: the sidebar summary and the Tareas screen share it.
+// One reader for the whole app: the sidebar summary and the Tasks screen share it.
 export function useInbox(): InboxState {
   const [result, setResult] = useState<InboxResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -64,6 +64,8 @@ interface InboxProps extends TaskProps {
   onNewTask: () => void
   /** «Open another project…»: what follows gets the id of the one opened. */
   onOpenProject: (then: (repoId: string) => void) => void
+  /** W1585: the task to have in sight and focused. */
+  lit?: { key: string }
 }
 
 /** The filter of the tasks with no project. */
@@ -71,7 +73,7 @@ const NONE = ''
 
 type Told = { text: string } | { problem: { error: string; detail?: string } | StateProblem; again?: () => void }
 
-export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: InboxProps) {
+export function Inbox({ inbox, startError, onNewTask, onOpenProject, lit, ...row }: InboxProps) {
   const { result, issues, loading, refresh } = inbox
   const t = useT()
   const [splitting, setSplitting] = useState<JiraIssue | null>(null)
@@ -98,7 +100,18 @@ export function Inbox({ inbox, startError, onNewTask, onOpenProject, ...row }: I
       setTold({ problem: { error: t("Atril couldn't keep the project of {key}.", { key: i.key }), detail: rejection(e) }, again: () => void place(i, repo) })
     }
   }
-  // A board picked in Ajustes must show up the next time Tareas opens, not five minutes later.
+  const { setFolded } = useUi()
+  const sought = useRef(lit)
+  // Each render: the row may still be loading, or in a group the person folded.
+  useEffect(() => {
+    const row = sought.current && document.querySelector<HTMLElement>(`[data-task="${CSS.escape(sought.current.key)}"]`)
+    if (!row) return
+    if (row.closest('[hidden]')) return setFolded(row.closest<HTMLElement>('[data-section]')!.dataset.section!, false)
+    sought.current = undefined
+    void row.scrollIntoView({ block: 'center' })
+    row.focus()
+  })
+  // A board picked in Settings must show up the next time Tasks opens, not five minutes later.
   useEffect(() => void refresh(), [refresh])
   // With no token there is nothing to count or refresh; «New task» still works (I26).
   const connected = !(result && 'error' in result && result.error === 'unconfigured')

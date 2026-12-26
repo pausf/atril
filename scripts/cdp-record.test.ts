@@ -35,10 +35,14 @@ describe('cdp-record', () => {
       ],
       103
     )
-    expect(list.trim().split('\n')).toEqual(["file '/f/a.jpg'", 'duration 0.500', "file '/f/b.jpg'", 'duration 0.040', "file '/f/c.jpg'", 'duration 2.490', "file '/f/c.jpg'"])
+    expect(list.trim().split('\n')).toEqual(["file '/f/a.jpg'", 'duration 0.500', "file '/f/c.jpg'", 'duration 2.500', "file '/f/c.jpg'"])
     // The last frame is held at least a second.
     expect(concatList([{ file: '/f/a.jpg', ts: 100 }], 100.2)).toContain('duration 1.000')
     expect(() => concatList([], 1)).toThrow(/no frames/)
+    // Something that moves paints sixty times a second: two seconds of it last two seconds, and end as the page did.
+    const spun = concatList(Array.from({ length: 121 }, (_, i) => ({ file: `/f/${i}.jpg`, ts: 100 + i / 60 })), 103)
+    const each = [...spun.matchAll(/^duration (.+)$/gm)].map((m) => Number(m[1]))
+    expect([each.reduce((sum, d) => sum + d, 0).toFixed(1), Math.min(...each) >= 0.04, spun.trimEnd().split('\n').at(-1)]).toEqual(['3.0', true, "file '/f/120.jpg'"])
 
     const [mp4, gif] = ffmpegArgs('/f/list.txt', '/out/demo')
     expect(mp4.join(' ')).toContain('-f concat -safe 0 -i /f/list.txt')

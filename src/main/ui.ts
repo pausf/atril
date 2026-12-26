@@ -3,12 +3,12 @@ import { join } from 'node:path'
 import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
+import { PALETTES } from '../preload/themes'
 import { EFFORTS, MODELS } from './agent'
 import { atrilHome } from './paths'
 
 export const DEFAULT_UI: UiState = { tutorialSeen: false, theme: 'auto', folded: {}, language: 'system', palette: 'original' }
 const THEMES: readonly Theme[] = ['light', 'dark', 'auto']
-const PALETTES: readonly Palette[] = ['original', 'grafito']
 
 const file = (): string => join(atrilHome(), 'ui.json')
 
@@ -32,6 +32,12 @@ const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Ob
 const COMMIT = /^[0-9a-f]{40,64}$/
 
 const isAsk = (v: unknown, k: string): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_ASK && k.trim() === k && k !== '' && k.length <= 60
+const SEEN_MRS = 200
+/** M80: an MR with no file left is gone; the ones touched last are at the end. */
+function seenOf(v: unknown): UiState['seen'] {
+  const mrs = Object.entries(entries(v, (x): x is object => typeof x === 'object')).map(([url, files]) => [url, entries(files, (x): x is string => typeof x === 'string')] as const)
+  return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
+}
 
 function clean(raw: unknown): UiState {
   const r = (raw ?? {}) as Record<string, unknown>
@@ -40,6 +46,7 @@ function clean(raw: unknown): UiState {
   const ok = orNone(entries(r['assumedOk'], (v, k): v is true => k !== '' && v === true))
   const reviewed = orNone(entries(r['reviewed'], (v): v is string => typeof v === 'string' && COMMIT.test(v)))
   const asks = orNone(entries(r['asks'], isAsk))
+  const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
   return {
@@ -47,13 +54,15 @@ function clean(raw: unknown): UiState {
     theme: THEMES.includes(r['theme'] as Theme) ? (r['theme'] as Theme) : DEFAULT_UI.theme,
     folded,
     language: LANG_CHOICES.includes(r['language'] as LangChoice) ? (r['language'] as LangChoice) : 'system',
-    palette: PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
+    // W1653: its name before.
+    palette: r['palette'] === 'grafito' ? 'graphite' : PALETTES.includes(r['palette'] as Palette) ? (r['palette'] as Palette) : 'original',
     ...(r['setupDismissed'] === true ? { setupDismissed: true } : {}),
     ...(r['skillsWriteOk'] === true ? { skillsWriteOk: true as const } : {}),
     ...(typeof r['librettoRepo'] === 'string' && r['librettoRepo'] && { librettoRepo: r['librettoRepo'] }),
     ...(big && { bigDismissed: big }),
     ...(ok && { assumedOk: ok }),
     ...(reviewed && { reviewed }),
+    ...(seen && { seen }),
     ...(r['crashReports'] === 'on' ? { crashReports: 'on' as const } : {}),
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start }),
@@ -91,6 +100,7 @@ export function patchUi(patch: unknown): Promise<UiState> {
   const next = queue.then(async () => {
     const current = await readUi()
     const own = clean(patch)
+    const touched = (patch as { seen?: object } | null)?.seen ?? {}
     const p = clean({
       ...current,
       ...(patch as object | null),
@@ -98,6 +108,7 @@ export function patchUi(patch: unknown): Promise<UiState> {
       bigDismissed: { ...current.bigDismissed, ...own.bigDismissed },
       assumedOk: { ...current.assumedOk, ...own.assumedOk },
       reviewed: { ...current.reviewed, ...own.reviewed },
+      seen: { ...Object.fromEntries(Object.entries(current.seen ?? {}).filter(([url]) => !(url in touched))), ...touched },
       // One that cannot be kept changes nothing: only the empty text deletes.
       asks: { ...current.asks, ...entries((patch as { asks?: unknown } | null)?.asks, (v, k): v is string => v === '' || isAsk(v, k)) }
     })

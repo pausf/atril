@@ -18,6 +18,7 @@ async function openCard() {
   const user = userEvent.setup()
   render(createElement(App))
   await user.click(rail(/Ajustes/))
+  await user.click(document.querySelector<HTMLElement>('.set-index button:nth-child(2)')!)
   const card = await screen.findByRole('region', { name: 'Repos' })
   return { user, card }
 }

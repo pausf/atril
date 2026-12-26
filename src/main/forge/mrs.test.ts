@@ -149,7 +149,7 @@ describe('mr lists', () => {
     expect(r.following[1]).toMatchObject({ forge: 'gitlab', title: 'MR grp/front!8', project: 'grp/front', author: 'leo', ci: 'fail', files: 7, branch: 'feat/8' })
     expect(r.following[1]!.added).toBeUndefined()
     expect(r.mine[0]!.project).toBe('pau/web')
-    // Avisos' «Comentario nuevo»: the count the listing already carries, no extra request.
+    // Notices' «Comentario nuevo»: the count the listing already carries, no extra request.
     expect(r.mine.map((m) => m.notes)).toEqual([3, 5])
     expect(Date.parse(r.following[0]!.updatedAt)).toBeGreaterThan(0)
 
@@ -190,6 +190,21 @@ describe('mr lists', () => {
     expect(r.mine.map((m) => m.url)).toEqual(['https://github.com/acme/api/pull/1'])
     expect(r.review.map((m) => m.url)).toEqual(['https://github.com/acme/api/pull/2', `${GL}/grp/front/-/merge_requests/8`])
     expect(r.following.map((m) => m.url)).toEqual(['https://github.com/acme/api/pull/3', `${GL}/grp/front/-/merge_requests/9`])
+  })
+
+  it('a pull says how many comments it has on lines', async () => {
+    const pulls: Record<string, object> = { 1: { review_comments: 2 }, 2: { review_comments: 0 }, 3: { head: { ref: 'feat/3' } }, 4: { head: { sha: 'sha4' } }, 5: { head: null } }
+    const usual = githubRoutes({ mine: [1, 2, 3, 4, 5].map((n) => ghHit('pau/web', n, 'pau', n)) })
+    const { f, calls } = fake((u) => {
+      const n = /\/pulls\/(\d+)$/.exec(u.pathname)?.[1]
+      return n ? { ...ghPull('pau/web', Number(n), 'pau'), ...pulls[n] } : usual(u)
+    }, () => undefined)
+    const { mine, errors } = await listMrs(await connected(['github']), f)
+    expect(errors).toEqual([])
+    expect(mine.map((m) => [m.title.slice(-1), m.lineNotes, m.head, m.branch, m.ci, m.files])).toEqual([['1', 2, 'sha1', 'feat/1', 'pass', 4], ['2', undefined, 'sha2', 'feat/2', 'pass', 4], ['3', undefined, undefined, 'feat/3', undefined, 4], ['4', undefined, 'sha4', undefined, 'pass', 4], ['5', undefined, undefined, undefined, undefined, 4]])
+    // With no comment, no head or no branch, the row does not say it at all.
+    expect(mine.map((m) => ['lineNotes', 'head', 'branch'].filter((k) => k in m))).toEqual([['lineNotes', 'head', 'branch'], ['head', 'branch'], ['branch'], ['head'], []])
+    expect(calls.filter((c) => c.url.pathname.endsWith('/check-runs'))).toHaveLength(3)
   })
 
   it('ci states map to four words', () => {
