@@ -2369,3 +2369,8 @@ Check: scripts/cdp-record.test.ts «frames»
 Class: should-fix · rare · sticks
 A request that only moved with its code was taken for one that had gone, and the focus went to it with nobody asking: what is the same thing in a list is told by its id, never by its object, which changes with any of its fields.
 Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»
+
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · rare · self-heals
+A launch that asks the system several things can take long on a busy Mac, and a button that only turns grey looks broken: say what is being waited for, and give a limit to whatever the launch can do without.
+Check: src/renderer/qa-screen.test.ts «the button says that the QA is starting»

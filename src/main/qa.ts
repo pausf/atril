@@ -61,9 +61,6 @@ export async function detectQa(path: string): Promise<QaInfo | null> {
   return null
 }
 
-// `xcrun` is also in the Command Line Tools, that have no simulators: only an Xcode finds `simctl`.
-const VERSION_ARGS: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version'], xcrun: ['--find', 'simctl'] }
-
 /** adb and emulator often live only in the Android SDK folder, not on PATH. */
 function sdkPaths(tool: string): string[] {
   const sub = tool === 'adb' ? join('platform-tools', 'adb') : tool === 'emulator' ? join('emulator', 'emulator') : null
@@ -74,7 +71,9 @@ function sdkPaths(tool: string): string[] {
 
 /** The first way to call `tool` that answers, or null. */
 async function which(tool: string, run: Runner): Promise<string | null> {
-  for (const cmd of [tool, ...sdkPaths(tool)]) if ((await run(cmd, VERSION_ARGS[tool]!)).code === 0) return cmd
+  // `xcrun` is also in the Command Line Tools, that have no simulators: only an Xcode finds `simctl`.
+  const asked: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version'], xcrun: ['--find', 'simctl'] }
+  for (const cmd of [tool, ...sdkPaths(tool)]) if ((await run(cmd, asked[tool]!)).code === 0) return cmd
   return null
 }
 
@@ -84,7 +83,7 @@ const NEEDS: Record<QaPlatform, string[]> = { chrome: ['node'], safari: ['node']
 async function tools(platform: QaPlatform, run: Runner): Promise<{ missing: string[]; bridge: boolean }> {
   const found = await Promise.all(NEEDS[platform].map(async (tool) => [tool, await which(tool, run)] as const))
   const missing = found.filter(([, cmd]) => cmd === null).map(([tool]) => tool)
-  const bridge = platform === 'ios' && (await run('xcrun', ['--find', 'mcpbridge'])).code === 0
+  const bridge = platform === 'ios' && (await run('xcrun', ['--find', 'mcpbridge'], { timeoutMs: 5000 })).code === 0
   return { missing, bridge }
 }
 

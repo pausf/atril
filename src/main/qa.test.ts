@@ -101,9 +101,11 @@ describe('launchQa', () => {
       avds: 'Pixel_8\n',
       sims: SIMS,
       calls: [] as string[][],
+      bridgeMs: undefined as number | undefined,
       run: undefined as unknown as Runner
     }
-    f.run = async (cmd, args) => {
+    f.run = async (cmd, args, opts) => {
+      if (args[1] === 'mcpbridge') f.bridgeMs = opts?.timeoutMs
       f.calls.push([cmd, ...args])
       if (f.missing.has(cmd) || (cmd === 'xcrun' && args[0] === '--find' && f.missing.has(args[1]!))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
       const tool = cmd.split('/').at(-1)!
@@ -192,6 +194,8 @@ describe('launchQa', () => {
     expect(mcpOf('iosqa001')).toEqual({ mcpServers: { xcode: { command: 'xcrun', args: ['mcpbridge'] }, 'mobile-mcp': mobile } })
     for (const part of ['iOS', 'xcodebuild', 'iPhone 17', 'xcrun simctl boot UDID-17', 'mobile-mcp y el MCP de Xcode', 'dos minutos']) expect(promptOf(f.splits.at(-1)!)).toContain(part)
     for (const other of f.splits.slice(0, -1)) expect(promptOf(other)).not.toMatch(/dos minutos|Xcode/)
+    // Not finding it can take long, and the QA works without it.
+    expect(f.bridgeMs).toBe(5000)
     // Case: an Xcode without its MCP: mobile-mcp alone, and the prompt names nothing else.
     expect(await stopQa('iosqa001', f.run)).toEqual({ ok: true })
     f.missing = new Set(['mcpbridge'])
@@ -222,11 +226,12 @@ describe('launchQa', () => {
   it('each live qa gets its own device', async () => {
     seed(rec('dev00001', android()), rec('dev00002', android()), rec('dev00003', android()), rec('dev00004', android()), rec('ios00001', ios()), rec('ios00002', ios()))
     const f = fake()
-    // An Android 8.1 cannot be pressed: it is never the first, nor the last one left. One nobody can read counts.
+    // An Android 8.1 cannot be pressed: it is never the first, nor the last one left. One that does not say counts.
     const avd = mkdtempSync(join(tmpdir(), 'atril-avd-'))
     process.env['ANDROID_AVD_HOME'] = avd
     writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
     writeFileSync(join(avd, 'Pixel_8.ini'), 'path=/x\ntarget=android-28\n')
+    writeFileSync(join(avd, 'Pixel_9.ini'), 'path=/x\n')
     f.avds = 'Nexus_5\nPixel_8\nPixel_9\n'
     const deviceIn = (): string => promptOf(f.splits.at(-1)!)
 
@@ -397,6 +402,11 @@ describe('launchQa', () => {
       writeFileSync(held, JSON.stringify({ Nexus_5: 'prb00005', Pixel_8: 'prb00004' }))
       writeFileSync(join(home, 'qa', 'prb00005.pane'), readFileSync(join(home, 'qa', 'prb00004.pane'), 'utf8'))
       expect(await runFix('prb00002', 'open-workspace', deps)).toEqual({ ok: true, open: 'prb00004' })
+
+      // No emulator to ask: nobody holds what cannot be listed.
+      f.missing = new Set(['emulator'])
+      expect(await runFix('prb00002', 'open-workspace', deps)).toHaveProperty('error')
+      f.missing = new Set()
 
       // A name main does not know is refused, «Elegir a mano» included, and so is a workspace that is not there.
       const calls = f.calls.length

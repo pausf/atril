@@ -54,8 +54,10 @@ In: which tools iOS needs, which emulators count, one sentence in the prompt. Ou
   Proof: src/main/qa.test.ts each live qa gets its own device
 - **W125** (amended) If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD, or with none newer than Android 8.1 → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8_API_35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no Xcode (`xcrun --find simctl` fails: the Command Line Tools alone bring `xcrun`) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of W124's). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
   Proof: src/main/qa.test.ts every launch problem comes with its fix
-- **W1597** When QA launches on ios, main shall give the agent Xcode's own MCP only where `xcrun --find mcpbridge` finds it, name in the prompt only the tools it was given, and say there that the first call on a simulator can take two minutes; no such sentence shall go to another platform. One test holds a case with it and another without.
+- **W1597** When QA launches on ios, main shall give the agent Xcode's own MCP only where `xcrun --find mcpbridge` finds it within 5 s, name in the prompt only the tools it was given, and say there that the first call on a simulator can take two minutes; no such sentence shall go to another platform. One test holds a case with it and another without.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+- **W1620** While a QA pressed on the QA screen is starting, «Probar en vivo» shall read «Empezando…» and take no press.
+  Proof: src/renderer/qa-screen.test.ts the button says that the QA is starting
 - **W84** (amended) When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, mobile-mcp and, where W1597 finds it, `xcrun mcpbridge`; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
 
@@ -90,6 +92,7 @@ None.
 ## Checklist
 
 - [ ] an iPhone with any Xcode · Closes: W1597, W125, W84
+- [ ] the button says that the QA is starting · Closes: W1620
 - [ ] emulators that can be pressed · Closes: W124, W125
 
 ## Review findings
@@ -100,3 +103,4 @@ A cold reader ran the three proofs (green) and found four things and a doubt, al
 - nit · rare: «Ver el otro QA» could open the work holding an emulator that no longer counts.
 - nit · rare: two tests read this Mac's own emulators.
 - «Crear un Pixel 8» would have failed for whoever already has an old one of that name.
+- found filming it, once: the button stayed grey for some 50 s with no word. Three later launches took 1.5 to 3 s and the cause is not known; now the one lookup that is not needed has 5 s, and the button says what it is doing.

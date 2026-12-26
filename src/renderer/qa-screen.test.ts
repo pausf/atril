@@ -451,6 +451,24 @@ describe('qa screen', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Safari · apps/admin' })).toBeNull())
   })
 
+  it('the button says that the QA is starting', async () => {
+    const { api, user } = await open()
+    await screen.findByText(W1)
+    let answer: (r: { ok: true }) => void = () => undefined
+    const later = (): Promise<{ ok: true }> => new Promise((r) => (answer = r))
+    vi.mocked(api.qaApi.launch).mockReturnValueOnce(later())
+    await user.click(screen.getByRole('button', { name: 'Probar en vivo' }))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Empezando…' }).disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+    // Stopping it is not starting it, even when it is seen gone before the answer comes.
+    await user.click(screen.getByRole('button', { name: 'Probar en vivo' }))
+    vi.mocked(api.qaApi.stop).mockReturnValueOnce(later())
+    await user.click(await screen.findByRole('button', { name: 'Detener QA' }))
+    vi.mocked(api.qaApi.status).mockResolvedValue(status())
+    await settle(3100)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Probar en vivo' }).disabled).toBe(true)
+    await act(async () => answer({ ok: true }))
+  })
   it('a launch problem shows its fix and detail folded', async () => {
     const problem = { what: 'No tienes ningún emulador de Android', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd' as const, detail: 'emulator -list-avds no devolvió ninguno' }
     const { api, user } = await open({ qaLaunch: { error: problem.what, problem } })
