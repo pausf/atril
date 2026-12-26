@@ -137,8 +137,15 @@ export function MrPage({ m, list, pos, score, known, onScore, onLeave, onMerged,
     if ('resolved' in r) setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => (x.id === id ? { ...x, resolved: r.resolved } : x)) } : d))
   }
   // M106: what main answers is what shows, in every tab.
+  const sent = useRef(new Map<string, ReturnType<OnReact>>())
   const react: OnReact = async (id, emoji, on) => {
-    const r = await window.atril.mr.react(m.url, id, emoji, on).catch(failure)
+    // Another tab draws the comment again, without what it was waiting for.
+    const going = sent.current.get(id)
+    if (going) return going
+    const asked = window.atril.mr.react(m.url, id, emoji, on).catch(failure)
+    sent.current.set(id, asked)
+    const r = await asked
+    sent.current.delete(id)
     if ('reactions' in r) setThreads((d) => (d && 'threads' in d ? { ...d, threads: d.threads.map((x) => ({ ...x, comments: x.comments.map((c) => (c.id === id ? { ...c, reactions: r.reactions } : c)) })) } : d))
     return r
   }

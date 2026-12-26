@@ -1,4 +1,5 @@
 import type { MrComment, MrLineNote, MrLineResult, MrReply, MrReactResult, MrResolveResult, MrThread, MrThreads } from '../../preload/api'
+import { REACTIONS } from '../../preload/reactions'
 import { FORGE_NAME, forgeApi, type ForgeId } from '../credentials/forge'
 import type { SecretStore } from '../credentials/store'
 import { t } from '../lang'
@@ -296,7 +297,7 @@ export function createThreads({ store, fetchImpl = fetch, target }: Deps) {
       try {
         const s = await session(url)
         const c = (await reacted(s)).get(commentId)
-        const name = c?.names.get(emoji)
+        const name = REACTIONS.includes(emoji) || c?.reactions.some((r) => r.emoji === emoji) ? c?.names.get(emoji) : undefined
         if (!c || !name) throw new Failure({ error: t('That comment is not in this MR') })
         const refused = new Failure({ error: t('{forge} did not allow it.', { forge: FORGE_NAME[s.tgt.forge] }), fix: 'forge' })
         if (!c.canReact) throw refused

@@ -37,10 +37,10 @@ function Choose({ mine, onChoose, onClose }: { mine: string[]; onChoose: (emoji:
     const all = [...menu.current!.querySelectorAll('button')]
     const i = all.indexOf(document.activeElement as HTMLButtonElement)
     if (e.key === 'ArrowRight') all[(i + 1) % all.length]!.focus()
-    if (e.key === 'ArrowLeft') all.at(i - 1)!.focus()
+    if (e.key === 'ArrowLeft') all.at(Math.max(i, 0) - 1)!.focus()
   }
   return (
-    <div className="mr-choose" role="menu" aria-label={t('React')} ref={menu} onKeyDown={onKey}>
+    <div className="mr-choose" role="menu" tabIndex={-1} aria-label={t('React')} ref={menu} onKeyDown={onKey}>
       {REACTIONS.map((emoji) => (
         <button key={emoji} type="button" role="menuitemcheckbox" aria-checked={mine.includes(emoji)} tabIndex={-1} onClick={() => onChoose(emoji)}>
           {emoji}
@@ -58,6 +58,12 @@ export function Reactions({ c, onReact }: { c: MrComment; onReact: OnReact }) {
   const [error, setError] = useState('')
   const button = useRef<HTMLButtonElement>(null)
   const all = c.reactions ?? []
+  // The one that had the focus may be gone: it goes to what stays.
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (pressed.current && document.activeElement === document.body) button.current!.focus()
+    pressed.current = false
+  }, [c.reactions])
   const mine = all.filter((r) => r.mine).map((r) => r.emoji)
   const close = (back: boolean): void => {
     setOpen(false)
@@ -65,6 +71,7 @@ export function Reactions({ c, onReact }: { c: MrComment; onReact: OnReact }) {
   }
   const press = async (emoji: string): Promise<void> => {
     if (busy) return
+    pressed.current = true
     setBusy(true)
     setError('')
     const r = await onReact(c.id, emoji, !mine.includes(emoji))

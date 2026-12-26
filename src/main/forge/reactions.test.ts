@@ -109,6 +109,8 @@ describe('reactions', () => {
     const notHere = { error: 'Ese comentario no es de esta MR' }, no = (name: string) => ({ error: `${name} no lo ha permitido.`, fix: 'forge' })
     expect(await gh.s.react(GH, '99', '👍', true)).toEqual(notHere)
     expect(await gh.s.react(GH, '20', '👆', true)).toEqual(notHere)
+    // One that somebody had and took away, and is not of the six.
+    expect(await gh.s.react(GH, '20', '👎', true)).toEqual(notHere)
     expect(await gh.s.react(GH, '21', '👍', true)).toEqual(no('GitHub'))
     expect(await gh.s.react('https://github.com/otra/pull/1', '20', '👍', true)).toEqual({ error: 'Esta MR ya no está en la lista: actualiza' })
     expect(gh.written()).toEqual(sent)

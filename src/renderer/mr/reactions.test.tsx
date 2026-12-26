@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -66,10 +67,21 @@ describe('the reactions of a comment', () => {
     await waitFor(() => expect(names(s.eight)).toEqual(['👍 5: ana, leo, tú y 2 más', 'Reaccionar']))
     expect(add(s.eight).getAttribute('aria-disabled')).toBe('false')
     expect(s.react.mock.calls).toEqual([[GH, '8', '👍', true]])
+    // The one that goes takes no focus with it; the person's own place elsewhere is left alone.
     s.react.mockResolvedValueOnce({ reactions: [] })
     await s.user.click(chip('👍 5: ana, leo, tú y 2 más'))
     await waitFor(() => expect(names(s.eight)).toEqual(['Reaccionar']))
     expect(s.react.mock.lastCall).toEqual([GH, '8', '👍', false])
+
+    await waitFor(() => expect(document.activeElement).toBe(add(s.eight)))
+    s.react.mockResolvedValueOnce({ reactions: [r('❤️', 1, [], true)] }).mockResolvedValueOnce({ reactions: [] })
+    await s.user.click(add(s.eight))
+    await s.user.click(six()[2]!)
+    const box = screen.getByRole('textbox', { name: 'Escribe un comentario' })
+    await s.user.click(await within(s.eight).findByRole('button', { name: '❤️ 1: tú' }))
+    box.focus()
+    await waitFor(() => expect(names(s.eight)).toEqual(['Reaccionar']))
+    expect(document.activeElement).toBe(box)
 
     // The six, on a general comment; the one chosen there is that comment's alone.
     await s.user.click(add(s.twenty))
@@ -103,6 +115,26 @@ describe('the reactions of a comment', () => {
     expect(within(s.twenty).queryByRole('alert')).toBeNull()
   })
 
+  it('a comment sends one reaction at a time, whatever the tab', async () => {
+    const s = await open({ canReact: true, reactions: [r('👍', 1, ['ana'])] })
+    let answer: (x: MrReactResult) => void = () => undefined
+    s.react.mockImplementationOnce(() => new Promise((done) => (answer = done)))
+    await s.user.click(within(s.eight).getByRole('button', { name: '👍 1: ana' }))
+    await s.user.click(screen.getByRole('tab', { name: /^Código/ }))
+    await s.user.click(screen.getByRole('tab', { name: /^Conversación/ }))
+    await s.user.click(await screen.findByRole('button', { name: '👍 1: ana' }))
+    expect(s.react).toHaveBeenCalledTimes(1)
+    answer({ reactions: [r('👍', 2, ['ana'], true)] })
+    await s.user.click(await screen.findByRole('button', { name: '👍 2: ana y tú' }))
+    await waitFor(() => expect(s.react).toHaveBeenCalledTimes(2))
+  })
+
+  it('the button that waits is seen with the pointer or the focus in the comment', () => {
+    const css = readFileSync('src/renderer/styles.css', 'utf8')
+    expect(css).toMatch(/\.mr-reactions\.none \{[^}]*opacity: 0;/)
+    expect(css).toMatch(/\.mr-comment:hover \.mr-reactions,\n\.mr-comment:focus-within \.mr-reactions \{\n {2}opacity: 1;/)
+  })
+
   it('escape closes the reactions and not the mr', async () => {
     const s = await open({ canReact: true, reactions: [] }, { canReact: true, reactions: [] })
     const focused = () => six().findIndex((b) => b === document.activeElement)
@@ -116,6 +148,17 @@ describe('the reactions of a comment', () => {
     expect(went).toEqual([1, 0, 5, 0, 0, 0])
     await s.user.keyboard('{Escape}')
     expect([six().length, document.activeElement === add(s.eight)]).toEqual([0, true])
+    expect(screen.getByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
+
+    // Also after a press between two of them.
+    await s.user.click(add(s.eight))
+    await s.user.click(screen.getByRole('menu', { name: 'Reaccionar' }))
+    expect([six().length, focused()]).toEqual([6, -1])
+    await s.user.keyboard('{ArrowLeft}')
+    expect(focused()).toBe(5)
+    await s.user.click(screen.getByRole('menu', { name: 'Reaccionar' }))
+    await s.user.keyboard('{Escape}')
+    expect(six()).toHaveLength(0)
     expect(screen.getByRole('region', { name: 'Envío con IVA' })).toBeTruthy()
 
     // A press outside and Tab close it, and the focus goes where the person takes it.
