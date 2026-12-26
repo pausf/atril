@@ -290,3 +290,16 @@ it('what is kept is found again, also without its conversation', async () => {
   expect(status()).toBe('Ese mensaje ya no está en la conversación')
   expect(panel().querySelector('.fi-whole')!.textContent).toBe(kept[0]!.text)
 })
+
+it('a kept message that is gone and removed is no longer spoken of', async () => {
+  const kept: KeptMessage = { id: 'z', at, who: 'agent', text: 'se fue' }
+  const { chat, user, open } = await boot()
+  vi.mocked(chat.kept).mockResolvedValue([kept])
+  open()
+  await waitFor(() => expect(rows()).toHaveLength(1))
+  await user.click(press(/se fue$/))
+  await waitFor(() => expect(status()).toBe('Ese mensaje ya no está en la conversación'))
+  vi.mocked(chat.keep).mockResolvedValueOnce({ kept: [] })
+  await user.click(press('Quitar'))
+  await waitFor(() => expect(status()).toBe('Lo que guardes estará aquí'))
+})

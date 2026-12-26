@@ -156,6 +156,10 @@ export function Workspace({
     setFind((f) => ({ of: to.of, n: f.n + 1, to: { ...to, n: f.n + 1 } }))
     onWent()
   })
+  // Gone to once: coming back from the terminal does not go again.
+  useEffect(() => {
+    if (!chat) setFind(({ of, n }) => ({ of, n }))
+  }, [chat])
   // After the one that ends the search of the work before.
   useEffect(() => {
     if (goTo && goTo.of === ws?.id) onGoTo(goTo)
