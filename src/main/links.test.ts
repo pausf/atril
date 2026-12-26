@@ -36,7 +36,7 @@ it('each address says what it is without asking anybody', async () => {
 
   // Another host, another scheme, another page, or no address.
   const not = ['http://github.com/a/b/pull/1', 'https://github.com:444/a/b/pull/1', 'https://github.com.evil.dev/a/b/pull/1', 'https://evil.dev/github.com/a/b/pull/1', 'https://github.com@evil.dev/a/b/pull/1',
-    'https://github.com/a/b/pull/1x', 'https://github.com/a/b/pull/', 'https://github.com/a/b/issues/1', 'https://github.com/a/pull/1', 'https://github.com/x/a/b/pull/1', 'https://gitlab.com/shop/-/merge_requests/1', 'https://gitlab.com/a/b/-/issues/1', 'https://gitlab.com/a/b/-/merge_requests/1x', 'https://git.other.dev/a/b/-/merge_requests/1',
+    'https://github.com/a/b/pull/1x', 'https://github.com/a/b/pull/', 'https://github.com/a/b/issues/1', 'https://github.com/a/pull/1', 'https://github.com/x/a/b/pull/1', 'https://gitlab.com/shop/-/merge_requests/1', 'https://gitlab.com//a/b/-/merge_requests/1', 'https://gitlab.com/a/b/-/issues/1', 'https://gitlab.com/a/b/-/merge_requests/1x', 'https://git.other.dev/a/b/-/merge_requests/1',
     'https://other.atlassian.net/browse/WEB-7', 'https://acme.atlassian.net/browse/web', 'https://acme.atlassian.net/x/browse/WEB-7', 'https://acme.atlassian.net/browse/WEB-7x', 'https://figma.com/community/AbC1', 'https://figma.com/x/file/AbC1/Uno', 'https://notfigma.com/file/AbC1/Uno', 'github.com/a/b/pull/1', '']
   expect(cardsOf(not, known)).toEqual([])
   expect(one('https://git.acme.dev/web/shop/-/merge_requests/3', NONE)).toBeUndefined()
@@ -48,8 +48,8 @@ it('each address says what it is without asking anybody', async () => {
 
   let ask: (e: unknown, urls: unknown) => Promise<unknown> = async () => null
   let asked = 0
-  serveLinks({ handle: (_ch: string, h: never) => void (ask = h) }, async () => (asked++, known))
-  expect(await ask(null, [5, `${GH}4`, null])).toMatchObject([{ title: 'Fotos' }])
+  serveLinks({ handle: (ch: string, h: never) => void (ch === 'atril:chat:links' && (ask = h)) }, async () => (asked++, known))
+  expect(await ask(null, [5, [`${GH}1`], `${GH}4`, null])).toMatchObject([{ title: 'Fotos' }])
   expect([await ask(null, 'https://github.com/a/b/pull/1'), await ask(null, undefined), await ask(null, {})]).toEqual([[], [], []])
   expect(asked).toBe(1)
 })

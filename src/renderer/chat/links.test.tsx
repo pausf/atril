@@ -54,10 +54,10 @@ it('a message shows what its links are', async () => {
   expect(chat.links).toHaveBeenCalledTimes(2)
   vi.mocked(chat.links).mockImplementationOnce(() => new Promise((done) => (answer = done)))
   await act(async () => ui.rerender(at(before, `${MR} ${FIGMA}`)))
-  vi.mocked(chat.links).mockResolvedValueOnce([figma])
+  vi.mocked(chat.links).mockResolvedValueOnce([{ ...figma, title: 'Ficha' }])
   await act(async () => ui.rerender(at(read, FIGMA)))
   await act(async () => answer([mr]))
-  expect(cards()).toEqual(['Figma'])
+  expect(cards()).toEqual(['FichaFigma'])
   // It cannot be asked, or there is nothing to ask.
   vi.mocked(chat.links).mockRejectedValueOnce(new Error('x'))
   await act(async () => ui.rerender(at(read, MR)))

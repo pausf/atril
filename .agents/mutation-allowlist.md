@@ -308,3 +308,4 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/qa-entries.ts | ConditionalExpression | true — `typeof v === 'object'` of `isObject`: in a JSON what is no object nor null has no fields to read, so it is dropped all the same; the other conditions of the file have their case
 - src/main/qa-entries.ts | ArrayDeclaration | ["Stryker was here"] — in place of no steps: a word is no step and is dropped; an equivalent mutant
 - src/main/qa-before.ts | StringLiteral | "Stryker was here!" — the content of `end`: only its date is read; an equivalent mutant
+- src/main/links.ts | MethodExpression | card.url.toUpperCase() — the key only tells two addresses apart, whichever case both are put in; an equivalent mutant
