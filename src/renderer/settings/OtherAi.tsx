@@ -5,7 +5,7 @@ import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 
 /** MC11, MC12: the door by which another AI uses Atril. */
-export function OtherAi({ onState }: { onState: (on: boolean) => void }) {
+export function OtherAi({ onState }: { onState: (door: 'open' | 'shut' | 'stuck') => void }) {
   const t = useT()
   const [door, setDoor] = useState<DoorState | null>(null)
   const [busy, setBusy] = useState(false)
@@ -19,7 +19,7 @@ export function OtherAi({ onState }: { onState: (on: boolean) => void }) {
     try {
       const now = await answer
       setDoor(now)
-      onState(now.on)
+      onState(now.trouble ? 'stuck' : now.on ? 'open' : 'shut')
       return !now.trouble
     } catch (err) {
       setFailed({ detail: rejection(err), again })

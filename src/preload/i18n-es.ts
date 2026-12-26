@@ -2452,6 +2452,7 @@ export const ES: Record<string, string> = {
   'Branches': 'Ramas',
   'Other AIs': 'Otras IA',
   'They can come in': 'Pueden entrar',
+  'They cannot come in': 'No pueden entrar',
   'Off@@door': 'Apagado',
   'Connect another AI': 'Conectar otra IA',
   'Another AI of this Mac, or your robot, can see through MCP what Atril sees: works, conversations, MRs, tests, bots and pods, and learn of each notice as it comes. It only looks: it changes nothing.': 'Otra IA de este Mac, o tu robot, puede ver por MCP lo que ve Atril: trabajos, conversaciones, MRs, pruebas, bots y pods, y enterarse de cada aviso en cuanto llega. Solo mira: no cambia nada.',

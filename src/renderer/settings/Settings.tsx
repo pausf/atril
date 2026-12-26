@@ -253,7 +253,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
   const [saved, setSaved] = useState<Partial<Record<ConnectionId, boolean>>>({})
   const [repos, setRepos] = useState<number | null>(null)
   const [mac, setMac] = useState<{ n: number; total: number } | null>(null)
-  const [others, setOthers] = useState<boolean | null>(null)
+  const [others, setOthers] = useState<'open' | 'shut' | 'stuck' | null>(null)
   const onSaved = useCallback<OnSaved>((id, on) => setSaved((s) => ({ ...s, [id]: on })), [])
   const onMac = useCallback((n: number, total: number) => setMac({ n, total }), [])
   const listed = (r: RepoView[]): void => {
@@ -269,7 +269,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
     connections: { name: t('Connections'), state: known.every((on) => on !== undefined) ? t('{n} of 3 connected', { n: known.filter(Boolean).length }) : null },
     repos: { name: t('Repos'), state: repos === null ? null : repos === 1 ? t('1 repo') : t('{n} repos', { n: repos }) },
     notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
-    others: { name: t('Other AIs'), state: others === null ? null : others ? t('They can come in') : t('Off@@door') },
+    others: { name: t('Other AIs'), state: others && { open: t('They can come in'), shut: t('Off@@door'), stuck: t('They cannot come in') }[others] },
     appearance: { name: t('Appearance and language'), state: ui && `${sideOf(palette) ? themeName(t)[palette] : theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }

@@ -59,10 +59,10 @@ it('another AI is connected from Settings', async () => {
 })
 
 it('why the door did not open is said', async () => {
-  const { mcp, card, press, sw } = await boot({ on: true, address, trouble: { why: 'taken', detail: 'EADDRINUSE' } })
+  const { mcp, entry, card, press, sw } = await boot({ on: true, address, trouble: { why: 'taken', detail: 'EADDRINUSE' } })
   const alert = await card.findByRole('alert')
   expect(alert.textContent).toContain('Otro programa está usando el puerto de Atril.Hasta entonces no puede entrar ninguna otra IA')
-  expect([sw.getAttribute('aria-checked'), card.queryByText(address), within(alert).getByText('EADDRINUSE') !== null]).toEqual(['true', null, true])
+  expect([sw.getAttribute('aria-checked'), entry.textContent, card.queryByText(address), within(alert).getByText('EADDRINUSE') !== null]).toEqual(['true', 'Otras IANo pueden entrar', null, true])
   for (const [why, words] of [['keychain', 'guardar la clave en el Llavero'], ['other', 'abrir la entrada']] as const) {
     vi.mocked(mcp.turn).mockResolvedValueOnce({ on: true, address, trouble: { why, detail: 'x' } })
     await press('Volver a intentar')
