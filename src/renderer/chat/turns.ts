@@ -7,6 +7,22 @@ const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/
 const changed = (files: CodeChange[], arg: string, folder: string | undefined): CodeChange | undefined =>
   files.filter((f) => (folder && arg.startsWith(`${folder}/`) ? arg === `${folder}/${f.path}` : arg.endsWith(`/${f.path}`))).sort((a, b) => b.path.length - a.path.length)[0]
 
+/** W1651: what is usually answered to the last turn, by what was done in it. */
+export type Next = 'yes' | 'fix' | 'test' | 'explain'
+export function nextOf(messages: ChatMessage[]): Next[] {
+  const said = messages.at(-1)
+  if (said?.kind !== 'agent') return []
+  const steps = messages.slice(messages.findLastIndex(asks) + 1).flatMap((m) => (m.kind === 'did' ? m.steps : []))
+  const edit = steps.findLastIndex((s) => EDITS.test(s.name) && !s.failed)
+  const holds: Record<Next, boolean> = {
+    yes: /\?[^\p{L}\p{N}]*$/u.test(said.text),
+    fix: steps.at(-1)?.failed === true,
+    test: edit >= 0 && !steps.slice(edit).some((s) => s.name === 'Bash'),
+    explain: edit >= 0
+  }
+  return (['yes', 'fix', 'test', 'explain'] as const).filter((n) => holds[n]).slice(0, 3)
+}
+
 const asks = (m: ChatMessage): boolean => m.kind === 'person' && m.asked === undefined
 
 export interface Turns {

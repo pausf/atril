@@ -7,6 +7,7 @@ import { useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal } from './Find'
+import { Next } from './Next'
 import { Places } from './Post'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
@@ -557,6 +558,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
           {t('New messages')}
         </button>
       )}
+      {!unread && takes && !stopped && sent.length === 0 && (state === 'done' || state === 'needs-you') && unreadable === null && messages && <Next work={id} messages={messages} />}
     </section>
     </Keeping.Provider>
     </Places.Provider>
