@@ -54,6 +54,12 @@ it('one test is tried again by itself', async () => {
   await user.click(s.button('W3')!)
   expect(screen.getByRole('alert').textContent).toContain('Falta Node')
   expect(said(s.button('W3'))).toEqual(['Repetir esta prueba', 'false'])
+  // It comes back passing: still unfolded, and the focus where it was.
+  const w1 = s.row('W1') as HTMLDetailsElement
+  await act(async () => void fireEvent(w1, new Event('toggle')))
+  s.button('W1')!.focus()
+  await s.now(report(2, entry('W1', 'pass'), entry('W2', 'pass')))
+  expect([w1.open, document.activeElement === s.button('W1'), s.button('W2')]).toEqual([true, true, null])
   // All of them, as always.
   await user.click(screen.getByRole('button', { name: 'Volver a probar' }))
   expect(Object.keys(s.seen.pending)).toEqual(['W1', 'W2', 'W3'].map((c) => `${s.id}:${c}`))

@@ -57,13 +57,14 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
   const locale = useLocale()
   const [large, setLarge] = useState<number | null>(null)
   const [seen, setSeen] = useState(false)
+  const [repeated, setRepeated] = useState(false)
   const steps = entry?.steps ?? []
   const took = steps.length > 0 && steps.every((s) => s.ms !== undefined) ? steps.reduce((a, s) => a + s.ms!, 0) : null
   const srcs = steps.flatMap((s) => (s.shot && shots.has(s.shot) ? [shots.get(s.shot)!] : []))
   const said = { pass: t('Passing'), fail: t('Failing'), untested: t('Untested') }[status]
   const note = entry?.note || (status === 'untested' ? t('QA has not got to test it') : '')
   return (
-    <details className="qrun-row" open={status === 'fail'} onToggle={(e) => {
+    <details className="qrun-row" open={status === 'fail' || seen} onToggle={(e) => {
       setSeen(e.currentTarget.open)
       if (e.currentTarget.open) onOpen()
     }}>
@@ -96,8 +97,13 @@ function Row({ id, at, it: { c, entry, status }, shots, onOpen, waiting, held, o
             })}
           </div>
         )}
-        {status !== 'pass' && (
-          <button type="button" className="btn" aria-disabled={held} onClick={() => held || onRepeat()}>
+        {/* One that was asked again keeps its button when it passes: the focus is on it. */}
+        {(status !== 'pass' || repeated) && (
+          <button type="button" className="btn" aria-disabled={held} onClick={() => {
+            if (held) return
+            setRepeated(true)
+            onRepeat()
+          }}>
             {waiting ? t('Testing…') : t('Test this one again')}
           </button>
         )}

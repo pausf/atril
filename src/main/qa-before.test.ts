@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { launchQa } from './qa'
@@ -72,18 +72,21 @@ it('the captures of the run before are kept, one per criterion and screen', asyn
   // One alone, in the pane there is: before it is told, and only that one.
   expect(await qaRetest('w1', 'W1', run)).toEqual({ ok: true })
   expect(sent).toHaveLength(1)
-  expect(keptThen).toEqual(['c-W1/android.cart.png', 'c-W1/cart.png'])
-  expect(readFileSync(join(home, 'qa', 'w1.before', 'c-W1', 'cart.png'), 'utf8')).toBe('full')
+  expect(keptThen).toEqual(['c-W1/android.cart.png', 'c-W1/chrome.cart.png'])
+  expect(readFileSync(join(home, 'qa', 'w1.before', 'c-W1', 'chrome.cart.png'), 'utf8')).toBe('full')
   await qaRetest('w1', '..', run)
-  expect(kept()).toEqual(['c-../odd.png', 'c-W1/android.cart.png', 'c-W1/cart.png'])
+  expect(kept()).toEqual(['c-../chrome.odd.png', 'c-W1/android.cart.png', 'c-W1/chrome.cart.png'])
   expect(existsSync(join(home, 'qa', 'w1', 'report.json'))).toBe(true)
 
   // One alone that has to launch it: the rest stay as they were.
   panes = []
   report({ W1: [['a.png', 'cart', 'other']], W2: [['d.png', 'paid', 'paid']] })
+  // From before any was asked for by itself.
+  utimesSync(join(home, 'qa', 'w1.live'), 1000, 1000)
+  for (const f of ['a.png', 'd.png']) utimesSync(join(home, 'qa', 'w1', f), 2000, 2000)
   expect(await qaRetest('w1', 'W2', run)).toEqual({ ok: true })
-  expect(keptThen).toEqual(['c-../odd.png', 'c-W1/android.cart.png', 'c-W1/cart.png', 'c-W2/paid.png'])
-  expect(readFileSync(join(home, 'qa', 'w1.before', 'c-W1', 'cart.png'), 'utf8')).toBe('full')
+  expect(keptThen).toEqual(['c-../chrome.odd.png', 'c-W1/android.cart.png', 'c-W1/chrome.cart.png', 'c-W2/chrome.paid.png'])
+  expect(readFileSync(join(home, 'qa', 'w1.before', 'c-W1', 'chrome.cart.png'), 'utf8')).toBe('full')
 
   // Refused: nothing kept and nothing gone.
   expect(await launchQa('w1', run)).toHaveProperty('error')
@@ -92,7 +95,7 @@ it('the captures of the run before are kept, one per criterion and screen', asyn
 
   // All of them: what there was goes first.
   expect(await qaRetest('w1', null, run)).toEqual({ ok: true })
-  expect(keptThen).toEqual(['c-W1/cart.png', 'c-W2/paid.png'])
+  expect(keptThen).toEqual(['c-W1/chrome.cart.png', 'c-W2/chrome.paid.png'])
 
   // It cannot be kept: the QA goes on.
   rmSync(join(home, 'qa', 'w1.before'), { recursive: true })
@@ -109,9 +112,10 @@ it('a criterion answers its screen before and now only when it changed', async (
   const handlers = new Map<string, (e: unknown, ...a: unknown[]) => Promise<unknown>>()
   serveQa({ handle: (ch: string, h: never) => void handlers.set(ch, h) }, run, () => ({ jpeg: Buffer.from(''), w: 1, h: 1 }))
   const ask = (...a: unknown[]) => handlers.get('atril:qa:before')!(null, ...a)
+  await launchQa('w1', run)
   report({ W1: [['a.png', 'cart', 'one'], ['b.png', 'pay', 'two']], W2: [['d.png', 'pay', 'same']] })
   expect(await ask('w1', 'W1')).toBeNull()
-  await launchQa('w1', run)
+  await qaRetest('w1', null, run)
   expect(await ask('w1', 'W1')).toBeNull()
 
   // The last screen that changed, each by its own last capture.
@@ -128,8 +132,63 @@ it('a criterion answers its screen before and now only when it changed', async (
 
   // Only plain files of the two folders.
   report({ W1: [['a.png', 'cart', 'ONE']] })
-  const old = join(home, 'qa', 'w1.before', 'c-W1', 'cart.png')
+  const old = join(home, 'qa', 'w1.before', 'c-W1', 'chrome.cart.png')
   rmSync(old)
   symlinkSync(join(path, 'package.json'), old)
   expect(await beforeOf('w1', 'W1')).toBeNull()
+})
+
+it('no pair is of two devices nor of two criteria', async () => {
+  const ago = (file: string, s: number) => utimesSync(join(home, 'qa', file), new Date(Date.now() - s * 1000), new Date(Date.now() - s * 1000))
+  const on = (...platforms: string[]) => writeFileSync(join(home, 'qa', 'w1.live'), JSON.stringify(platforms.map((platform) => ({ platform }))))
+  // On an Android, and then on an iPhone, with the same names.
+  on('android')
+  report({ W1: [['a.png', 'cart', 'android']] })
+  panes = ['%7']
+  writeFileSync(join(home, 'qa', 'w1.pane'), '%7\n')
+  await qaRetest('w1', null, run)
+  expect(kept()).toEqual(['c-W1/android.cart.png'])
+  on('ios')
+  report({ W1: [['a.png', 'cart', 'iphone']] })
+  expect(await beforeOf('w1', 'W1')).toBeNull()
+  // On several, one that does not say which is of none.
+  on('android', 'ios')
+  report({ W1: [['android-b.png', 'cart', 'ANDROID'], ['a.png', 'cart', 'who']] })
+  expect(await beforeOf('w1', 'W1')).toEqual(pair('android', 'ANDROID'))
+
+  // One from before the device there is now is of none; the same device again is the same.
+  on('android')
+  report({ W1: [['android-b.png', 'cart', 'ANDROID']] })
+  ago('w1/android-b.png', 60)
+  expect(await beforeOf('w1', 'W1')).toBeNull()
+  ago('w1.live', 90)
+  expect(await beforeOf('w1', 'W1')).toEqual(pair('android', 'ANDROID'))
+
+  // W1 again: what is written from then on under a name of W2's is W1's.
+  report({ W1: [['1.png', 'cart', 'one']], W2: [['2.png', 'pay', 'two']] })
+  await qaRetest('w1', null, run)
+  report({ W1: [['1.png', 'cart', 'ONE']], W2: [['2.png', 'pay', 'TWO']] })
+  ago('w1/2.png', 30)
+  await qaRetest('w1', 'W1', run)
+  expect(await beforeOf('w1', 'W2')).toEqual(pair('two', 'TWO'))
+  ago('w1.before/c-W2/end', 10)
+  report({ W1: [['2.png', 'cart', 'W1 here']], W2: [['2.png', 'pay', 'W1 here']] })
+  await qaRetest('w1', '..', run)
+  expect(await beforeOf('w1', 'W2')).toBeNull()
+  // Nor is it kept as W2's.
+  await qaRetest('w1', 'W2', run)
+  expect(kept()).toEqual(['c-W1/android.cart.png'])
+})
+
+it('a launch on the same device leaves since when as it was', async () => {
+  const live = join(home, 'qa', 'w1.live')
+  await launchQa('w1', run)
+  utimesSync(live, 1000, 1000)
+  panes = []
+  await launchQa('w1', run)
+  expect(lstatSync(live).mtimeMs).toBe(1_000_000)
+  writeFileSync(live, '[{"platform":"android"}]')
+  panes = []
+  await launchQa('w1', run)
+  expect(readFileSync(live, 'utf8')).toBe('[{"platform":"chrome"}]')
 })

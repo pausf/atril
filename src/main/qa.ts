@@ -142,20 +142,6 @@ function browserFile(id: string): string {
 }
 const holdsFile = (): string => join(qaDir(), 'devices.json')
 
-/** W1621: what a QA was launched on: the target on screen can change while it runs. */
-export interface QaRunning {
-  platform: QaPlatform
-  device?: { id: string; name: string }
-}
-export async function readRunning(id: string): Promise<QaRunning[]> {
-  try {
-    // One launched before there could be several says only its own.
-    return [JSON.parse(await readFile(runningFile(id), 'utf8')) as QaRunning | QaRunning[]].flat()
-  } catch {
-    return []
-  }
-}
-
 type Holds = Record<string, string>
 
 async function readHolds(): Promise<Holds> {
@@ -381,9 +367,12 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     await emptyProfile(id)
     // Port 0: the browser picks a free one and writes it in its profile.
     await writeFile(browserFile(id), JSON.stringify({ browser: { launchOptions: { args: ['--remote-debugging-port=0'] } } }))
-    await writeFile(runningFile(id), JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) }))))
-    const prompt = await qaPrompt(target, places, ws.path, ws.branch, ws.baseCommit, shots, id, request, bridge)
+    // Before the next line: it reads what the captures there are were taken on.
     await keepBefore(id, ws.path, only)
+    const running = JSON.stringify(places.map(({ platform, device }) => ({ platform, ...(device && { device: { id: device.id, name: device.name } }) })))
+    // Its date says since when.
+    if ((await text(runningFile(id))) !== running) await writeFile(runningFile(id), running)
+    const prompt = await qaPrompt(target, places, ws.path, ws.branch, ws.baseCommit, shots, id, request, bridge)
     const pane = await splitCommand(id, join(ws.path, target.dir), agentArgv({ hooks: false, mcpConfig: config, prompt }), run)
     await writeFile(paneFile(id), pane + '\n')
     return { ok: true }

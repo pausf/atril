@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { QaEntry, QaPair } from '../preload/api'
 import { readCriteria } from './qa-criteria'
 import { readEntries } from './qa-entries'
-import { beforeDir, shotsDir } from './qa-profile'
+import { beforeDir, readRunning, runningFile, shotsDir } from './qa-profile'
 import { readRecords } from './workspaces'
 
 const MAX_BYTES = 2 * 1024 * 1024
@@ -11,13 +11,22 @@ const MAX_BYTES = 2 * 1024 * 1024
 /** Never the bare id: `..` is one that a spec can have. */
 const folderOf = (id: string, criterion: string): string => join(beforeDir(id), `c-${criterion}`)
 
-/** The last capture of each screen, the screens in the order of those captures: a `view` on two devices is two. */
-function screensOf(entry: QaEntry): Map<string, string> {
+/** Written when another criterion is asked for: from then on, a file with this one's name may show the other. */
+const endOf = (id: string, criterion: string): string => join(folderOf(id, criterion), 'end')
+const dateOf = (file: string): Promise<number | null> => lstat(file).then((st) => st.mtimeMs, () => null)
+
+/**
+ * The last capture of each screen, the screens in the order of those captures: a `view` on two devices is two.
+ * One whose device or whose criterion is in doubt is none: no pair before a false one.
+ */
+async function screensOf(id: string, entry: QaEntry): Promise<Map<string, string>> {
+  const [running, since, end] = await Promise.all([readRunning(id), dateOf(runningFile(id)), dateOf(endOf(id, entry.id))])
   const last = new Map<string, string>()
-  for (const { view, shot } of entry.steps) {
-    if (!view || !shot) continue
-    const on = /^(chrome|android|ios)-/.exec(shot)
-    const screen = `${on ? `${on[1]}.` : ''}${view}.png`
+  for (const { view, shot, shotAt } of entry.steps) {
+    if (!view || !shot || shotAt! < since! || shotAt! > (end ?? Infinity)) continue
+    const on = /^(chrome|android|ios)-/.exec(shot)?.[1] ?? (running.length === 1 && running[0]!.platform)
+    if (!on) continue
+    const screen = `${on}.${view}.png`
     last.delete(screen)
     last.set(screen, shot)
   }
@@ -33,15 +42,22 @@ async function plain(file: string): Promise<Buffer | null> {
 export async function keepBefore(id: string, path: string, only: string | null): Promise<void> {
   try {
     const { criteria } = await readCriteria(path)
-    const { entries } = await readEntries(id, new Set(criteria.map((c) => c.id).filter((c) => only === null || c === only)))
+    const asked = criteria.map((c) => c.id).filter((c) => only === null || c === only)
+    const { entries } = await readEntries(id, new Set(asked))
+    const taken = await Promise.all(entries.map(async (e) => ({ to: folderOf(id, e.id), screens: await screensOf(id, e) })))
     await rm(only === null ? beforeDir(id) : folderOf(id, only), { recursive: true, force: true })
-    for (const entry of entries) {
-      for (const [screen, shot] of screensOf(entry)) {
+    for (const { to, screens } of taken) {
+      for (const [screen, shot] of screens) {
         const picture = await plain(join(shotsDir(id), shot))
         if (!picture) continue
-        await mkdir(folderOf(id, entry.id), { recursive: true })
-        await writeFile(join(folderOf(id, entry.id), screen), picture)
+        await mkdir(to, { recursive: true })
+        await writeFile(join(to, screen), picture)
       }
+    }
+    for (const { id: other } of criteria.filter((c) => !asked.includes(c.id))) {
+      await mkdir(folderOf(id, other), { recursive: true })
+      // The first one counts.
+      await writeFile(endOf(id, other), '', { flag: 'wx' }).catch(() => undefined)
     }
   } catch {
     // Without them there is nothing to compare, and the QA goes on.
@@ -54,7 +70,8 @@ export async function beforeOf(id: string, criterion: unknown): Promise<QaPair |
   if (!ws) return null
   const { criteria } = await readCriteria(ws.path)
   const { entries } = await readEntries(id, new Set(criteria.map((c) => c.id).filter((c) => c === criterion)))
-  for (const [screen, shot] of entries.flatMap((e) => [...screensOf(e)]).reverse()) {
+  const screens = await Promise.all(entries.map((e) => screensOf(id, e)))
+  for (const [screen, shot] of screens.flatMap((m) => [...m]).reverse()) {
     const [before, now] = await Promise.all([plain(join(folderOf(id, String(criterion)), screen)), plain(join(shotsDir(id), shot))])
     if (before && now && !before.equals(now)) return { before: `data:image/png;base64,${before.toString('base64')}`, now: `data:image/png;base64,${now.toString('base64')}` }
   }

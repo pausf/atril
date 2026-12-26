@@ -10286,6 +10286,9 @@ button.skct[aria-pressed='true'] {
   color: var(--sub);
   font-size: 12.5px;
 }
+.qrun-in > .btn {
+  margin-top: 8px;
+}
 .qcmp {
   position: relative;
   width: fit-content;
@@ -10304,12 +10307,14 @@ button.skct[aria-pressed='true'] {
   max-width: 100%;
   max-height: 420px;
 }
-/* Two devices may have two sizes: the one before takes the room of the one of now. */
+/* Two devices may have two sizes: the one before is fitted, whole, in the room of the one of now. */
 .qcmp img + img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  background: var(--chip);
+  object-fit: contain;
 }
 .qcmp i {
   position: absolute;
