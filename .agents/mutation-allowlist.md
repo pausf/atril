@@ -244,7 +244,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/forge/suggest.ts | ConditionalExpression | true — a number has no trim: it throws, is caught and answers the same; an equivalent mutant
 - src/main/forge/suggest.ts | BlockStatement | {} — a function that ends answers undefined as well; an equivalent mutant
 - src/main/forge/page.ts | ArrayDeclaration | ["Stryker was here"] — a word has no username, so it is nobody; an equivalent mutant
-- src/renderer/mr/MrPage.tsx | StringLiteral | "" — the tab before the first effect, which sets it on every MR; the names in the checks of the three lines below; equivalent mutants
+- src/renderer/mr/MrPage.tsx | StringLiteral | "" — the tab before the first effect, which sets it on every MR; and the key each of the compiler's checks asks for; equivalent mutants
 - src/renderer/mr/MrPage.tsx | ConditionalExpression | true — dev-only: the view a photo asks for; elsewhere, a check for the compiler of what is always so
 - src/renderer/mr/MrPage.tsx | ConditionalExpression | false — dev-only: the view a photo asks for; elsewhere, a check for the compiler of what is always so
 - src/renderer/mr/MrPage.tsx | LogicalOperator | !d && 'error' in d — a reply is only added over threads already read, checked four lines above; an equivalent mutant
