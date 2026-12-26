@@ -2,7 +2,6 @@
 
 Tracker: none
 Targets: bots
-Queued: 2026-12-25
 Durable decisions: the two in Prior decisions below
 
 ## The ask, verbatim
@@ -93,9 +92,12 @@ None.
 
 ## Checklist
 
-- [ ] every bot with its character and colour, chosen or worked out · Closes: BT12, BT17
-- [ ] how it is, on its face · waits on box 1 · Closes: BT16
-- [ ] an image of one's own · waits on box 1 · Closes: BT15
+- [x] every bot with its character and colour, chosen or worked out · Closes: BT12, BT17
+  Evidence: typecheck, lint, both test projects and the anchors green; driven in the real app at 1240 and 900 px, both themes, and recorded · Mutation: bots.ts 100.0% (29/29), bot-faces.ts 100.0% (41/41), BotFace.tsx 100.0% (32/32), Bots.tsx 100.0% (13/13), EditBot.tsx 98.9% (92/93), crop.ts 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] how it is, on its face · waits on box 1 · Closes: BT16
+  Evidence: typecheck, lint, both test projects and the anchors green; driven in the real app at 1240 and 900 px, both themes, and recorded · Mutation: bots.ts 100.0% (29/29), bot-faces.ts 100.0% (41/41), BotFace.tsx 100.0% (32/32), Bots.tsx 100.0% (13/13), EditBot.tsx 98.9% (92/93), crop.ts 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] an image of one's own · waits on box 1 · Closes: BT15
+  Evidence: typecheck, lint, both test projects and the anchors green; driven in the real app at 1240 and 900 px, both themes, and recorded · Mutation: bots.ts 100.0% (29/29), bot-faces.ts 100.0% (41/41), BotFace.tsx 100.0% (32/32), Bots.tsx 100.0% (13/13), EditBot.tsx 98.9% (92/93), crop.ts 100.0% (9/9); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
