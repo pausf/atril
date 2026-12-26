@@ -104,5 +104,7 @@ A cold work-reviewer ran the eleven proofs (all green) and found six; all fixed:
 
 ## Checklist
 
-- [ ] a word is found, and the conversation goes to it · Closes: W1646, W1647, W1648
-- [ ] a message is kept, and shown in the box while nothing is searched · waits on box 1 · Closes: W1649, W1650
+- [x] a word is found, and the conversation goes to it · Closes: W1646, W1647, W1648
+  Evidence: unit and slow projects green; the tests of W1646–W1650 seen red, then green · Mutation: chat-find.ts 100.0% (65/65), kept.ts 98.0% (100/102), menu.ts 100.0% (10/10), words.ts 100.0% (36/36), App.tsx 100.0% (4/4), Again.tsx 100.0% (31/31), Chat.tsx 92.0% (126/137), Find.tsx 98.8% (171/173), Workspace.tsx 86.7% (39/45), chat.ts 100.0% (2/2); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a message is kept, and shown in the box while nothing is searched · waits on box 1 · Closes: W1649, W1650
+  Evidence: unit and slow projects green; the tests of W1646–W1650 seen red, then green · Mutation: chat-find.ts 100.0% (65/65), kept.ts 98.0% (100/102), menu.ts 100.0% (10/10), words.ts 100.0% (36/36), App.tsx 100.0% (4/4), Again.tsx 100.0% (31/31), Chat.tsx 92.0% (126/137), Find.tsx 98.8% (171/173), Workspace.tsx 86.7% (39/45), chat.ts 100.0% (2/2); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
