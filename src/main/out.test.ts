@@ -20,7 +20,7 @@ vi.mock('electron', () => ({
 }))
 afterEach(() => vi.clearAllMocks())
 
-const mr = (over: Partial<MrItem>): MrItem => ({ forge: 'gitlab', url: 'https://gitlab.com/acme/shop/-/merge_requests/44', title: 'x', project: 'acme/shop', author: 'ana', updatedAt: '', branch: 'feat/a', ...over })
+const mr = (over: Partial<MrItem>): MrItem => ({ forge: 'gitlab', url: 'https://gitlab.com/acme/shop2/-/merge_requests/44', title: 'x', project: 'acme/shop2', author: 'ana', updatedAt: '', branch: 'feat/a', ...over })
 const works: Record<string, { path: string; branch: string; jiraKey?: string }> = { a: { path: '/w/a', branch: 'feat/a', jiraKey: 'WEB-7' }, b: { path: '/w/b', branch: 'feat/b' }, none: { path: '/w/none', branch: 'feat/a' } }
 
 function serve(lists: Partial<MrLists> | null = null) {
@@ -28,7 +28,7 @@ function serve(lists: Partial<MrLists> | null = null) {
   serveOut({ handle: (ch: string, h: never) => void on.set(ch, h) } as unknown as Pick<IpcMain, 'handle'>, {
     find: async (id) => works[id],
     lists: () => lists && ({ mine: [], review: [], following: [], ...lists } as unknown as MrLists),
-    run: async (_cmd, args) => (args.includes('/w/none') ? { code: 2, stdout: '', stderr: 'no origin' } : { code: 0, stdout: 'https://GitLab.com/Acme/shop.git\n', stderr: '' })
+    run: async (_cmd, args) => (args.includes('/w/none') ? { code: 2, stdout: '', stderr: 'no origin' } : { code: 0, stdout: 'https://GitLab.com/Acme/shop2.git\n', stderr: '' })
   })
   const capturePage = vi.fn<(at: object) => Promise<{ isEmpty: () => boolean; toPNG: () => Buffer }>>(async () => ({ isEmpty: () => false, toPNG: () => Buffer.from('png') }))
   const sender = { zoom: 1, getZoomFactor: () => sender.zoom, capturePage }
@@ -44,7 +44,7 @@ it("the Mac's menu gets the message", async () => {
   expect(await ask('share', 'a'.repeat(100_000), at)).toBe(true)
   expect(popup.mock.lastCall).toEqual([{ window: win, x: 20, y: 88 }])
   menus.mockClear()
-  for (const [text, part] of [['', at], [' \n', at], ['a'.repeat(100_001), at], [5, at], ['a', null], ['a', { ...at, x: 'uno' }], ['a', { ...at, y: 900 }]]) expect(await ask('share', text, part)).toBe(false)
+  for (const [text, part] of [['', at], [' \n', at], ['a'.repeat(100_001), at], [5, at], ['a', null], ['a', { ...at, x: 'uno' }], ['a', { ...at, y: 900 }], ['a', { ...at, y: '20' }]]) expect(await ask('share', text, part)).toBe(false)
   expect(menus).not.toHaveBeenCalled()
 })
 
@@ -74,7 +74,7 @@ it("a picture of the window's own part", async () => {
 it('where a message of the work can be posted', async () => {
   const found = { task: 'WEB-7', mr: { url: mr({}).url, ref: '!44' } }
   for (const list of ['mine', 'review', 'following']) expect(await serve({ [list]: [mr({})] }).ask('places', 'a')).toEqual(found)
-  const hub = mr({ forge: 'github', url: 'https://github.com/acme/shop/pull/12' })
+  const hub = mr({ forge: 'github', url: 'https://github.com/acme/shop2/pull/12' })
   // Another branch, another project, another forge, and a list not read yet.
   for (const lists of [{ mine: [mr({ branch: 'feat/z' }), mr({ project: 'acme/other' }), hub] }, null]) expect(await serve(lists).ask('places', 'a')).toEqual({ task: 'WEB-7' })
   expect(await serve({ mine: [mr({ branch: 'feat/b', forge: 'github' })] }).ask('places', 'b')).toEqual({ mr: { url: mr({}).url, ref: '#44' } })

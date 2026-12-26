@@ -16,14 +16,17 @@ afterEach(() => {
 const ANSWER = '# Hecho\n\n**ya**'
 const at = '2026-12-26T10:00:00.000Z'
 let n = 0
-async function boot(places: OutPlaces = {}, text = ANSWER, twice = false) {
+async function boot(places: OutPlaces | 'no answer' = {}, text = ANSWER, twice = false) {
   mockSystemTheme(false, true)
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
   vi.stubGlobal('IntersectionObserver', class { observe(): void {} disconnect(): void {} })
   const [id, other] = [`w${++n}`, `w${++n}`]
   const messages: ChatMessage[] = [{ kind: 'person', id: 'p', at, text: 'hazlo' }, { kind: 'agent', id: 'a', at, text }, ...(twice ? [{ kind: 'person' as const, id: 'p2', at, text: 'otra' }, { kind: 'agent' as const, id: 'a2', at, text }] : [])]
   const { chat } = mockApi({ workspaces: [workspace(id, 'PF-1'), workspace(other, 'PF-2')], states: { [id]: 'done', [other]: 'done' }, chat: { [id]: { messages, more: false, cursor: '' }, [other]: { messages, more: false, cursor: '' } } })
-  vi.mocked(chat.places).mockImplementation(async (w) => (w === id ? places : {}))
+  vi.mocked(chat.places).mockImplementation(async (w) => {
+    if (places === 'no answer') throw new Error(places)
+    return w === id ? places : {}
+  })
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -31,6 +34,8 @@ async function boot(places: OutPlaces = {}, text = ANSWER, twice = false) {
   return { user, chat, id }
 }
 const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name })
+/** What the message's buttons say of their last press. */
+const last = (): string | null => button('Compartir').closest('.ch-acts')!.querySelector('[role="status"]')!.textContent
 const said = (words: string): Promise<unknown> => waitFor(() => expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain(words))
 
 it('a message is shared, or copied as a picture', async () => {
@@ -40,11 +45,16 @@ it('a message is shared, or copied as a picture', async () => {
   expect(screen.queryByRole('button', { name: 'Publicar…' })).toBeNull()
 
   vi.spyOn(button('Compartir'), 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 26, 24))
+  for (const name of ['Copiar como imagen', 'Compartir']) expect([button(name).title, button(name).getAttribute('aria-label')]).toEqual([name, name])
   await user.click(button('Compartir'))
+  await act(async () => undefined)
+  expect(last()).toBe('')
   expect(vi.mocked(chat.share).mock.calls).toEqual([[ANSWER, { x: 10, y: 20, width: 26, height: 24 }]])
   vi.mocked(chat.share).mockResolvedValueOnce(false)
   await user.click(button('Compartir'))
   await said('No se ha podido compartir')
+  await user.click(screen.getAllByRole('button', { name: 'Copiar el mensaje' }).at(-1)!)
+  await said('Copiado')
   vi.mocked(chat.share).mockRejectedValueOnce(new Error('x'))
   await user.click(button('Compartir'))
   await said('No se ha podido compartir')
@@ -62,16 +72,21 @@ it('a message is shared, or copied as a picture', async () => {
   await user.click(button('Copiar como imagen'))
   await said('Copiado')
   expect([seen.mock.calls, vi.mocked(chat.picture).mock.lastCall, marked, md.classList.contains('ch-pic')]).toEqual([[[{ block: 'nearest' }]], [{ x: 92, y: 192, width: 516, height: 316 }], true, false])
-  // It fits by a hair.
-  rect.mockReturnValue(new DOMRect(100, 100, 500, 450))
-  await user.click(button('Copiar como imagen'))
-  await waitFor(() => expect(chat.picture).toHaveBeenCalledTimes(2))
-  await said('Copiado')
+  // It fits by a hair, on both sides; then not by the top, nor by the bottom.
+  const part = 'Copiado: solo lo que cabe en pantalla'
+  for (const [y, height, words] of [[99, 452, 'Copiado'], [98, 300, part], [200, 352, part]] as const) {
+    vi.mocked(chat.picture).mockResolvedValueOnce(false)
+    await user.click(button('Copiar como imagen'))
+    await said('No se ha copiado')
+    rect.mockReturnValue(new DOMRect(100, y, 500, height))
+    await user.click(button('Copiar como imagen'))
+    await said(words)
+  }
   // Taller than the conversation: only its part, and never what is above or below.
   rect.mockReturnValue(new DOMRect(100, 50, 500, 900))
   await user.click(button('Copiar como imagen'))
-  await said('Copiado: solo lo que cabe en pantalla')
-  expect(vi.mocked(chat.picture).mock.lastCall).toEqual([{ x: 92, y: 100, width: 516, height: 450 }])
+  await waitFor(() => expect(vi.mocked(chat.picture).mock.lastCall).toEqual([{ x: 92, y: 100, width: 516, height: 450 }]))
+  await said(part)
   vi.mocked(chat.picture).mockResolvedValueOnce(false)
   await user.click(button('Copiar como imagen'))
   await said('No se ha copiado')
@@ -100,12 +115,18 @@ it('a message is posted where the person says', async () => {
   const reply = vi.mocked(window.atril.mr.reply)
   const names = (): (string | null)[] => within(box()!).getAllByRole('button').map((b) => b.textContent)
   await user.click(await screen.findByRole('button', { name: 'Publicar…' }))
+  expect([button('Publicar…').title, button('Publicar…').getAttribute('aria-label')]).toEqual(['Publicar…', 'Publicar…'])
   expect([words().value, document.activeElement === words(), button('Publicar…').getAttribute('aria-expanded')]).toEqual([ANSWER, true, 'true'])
   expect(names()).toEqual(['Cancelar', 'Publicar en WEB-7', 'Publicar en la MR !44'])
 
   // Three ways to close it, and none loses the words.
   await user.type(words(), ' y más')
+  // The Esc is its own: nothing else of the window hears it.
+  const heard = vi.fn()
+  document.addEventListener('keydown', heard)
   await user.keyboard('{Escape}')
+  document.removeEventListener('keydown', heard)
+  expect(heard).not.toHaveBeenCalled()
   expect([box(), document.activeElement === button('Publicar…'), button('Publicar…').getAttribute('aria-expanded')]).toEqual([null, true, 'false'])
   await user.click(button('Publicar…'))
   expect(words().value).toBe(`${ANSWER} y más`)
@@ -166,8 +187,10 @@ it('what is being posted is posted once, with the words on screen', async () => 
   await user.click(button('Publicar en WEB-7'))
   await screen.findByRole('alert')
   await user.clear(words())
+  await user.type(words(), ' ')
   await user.click(button('Volver a comprobar'))
   expect(chat.toTask).toHaveBeenCalledTimes(1)
+  await user.clear(words())
   await user.type(words(), 'corregido')
   await user.click(button('Volver a comprobar'))
   await waitFor(() => expect(vi.mocked(chat.toTask).mock.calls).toEqual([[id, ANSWER], [id, 'corregido']]))
@@ -183,6 +206,7 @@ it('what is being posted is posted once, with the words on screen', async () => 
   await user.click(button('Publicar en la MR !44'))
   expect([document.activeElement === words(), button('Cancelar').disabled]).toEqual([true, true])
   await user.keyboard('{Escape}')
+  expect(box()).not.toBeNull()
   await user.click(button('Publicar…'))
   expect(box()).not.toBeNull()
 
@@ -201,7 +225,8 @@ it('what is being posted is posted once, with the words on screen', async () => 
   await there()
   await act(async () => answer({ error: 'GitLab está fallando ahora mismo.' }))
   await back()
-  expect((await screen.findByRole('alert')).textContent).toContain('GitLab está fallando ahora mismo.')
+  // Nothing to unfold where nothing more is known.
+  expect((await screen.findByRole('alert')).textContent).toBe('GitLab está fallando ahora mismo.Tu texto sigue aquí.Volver a comprobar')
   expect(words().value).toBe('corregido')
   await user.click(button('Volver a comprobar'))
   await there()
@@ -224,7 +249,7 @@ it('two messages that say the same have each their own words', async () => {
 it('only the places there are, and Settings when Jira is not connected', async () => {
   const { user, chat } = await boot({ task: 'WEB-7' })
   await user.click(await screen.findByRole('button', { name: 'Publicar…' }))
-  expect(screen.queryByRole('button', { name: /la MR/ })).toBeNull()
+  expect(within(screen.getByRole('group', { name: 'Publicar este mensaje' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancelar', 'Publicar en WEB-7'])
   vi.mocked(chat.toTask).mockResolvedValueOnce({ error: 'Conecta Jira en Ajustes.', fix: 'settings' })
   await user.click(button('Publicar en WEB-7'))
   await user.click(await screen.findByRole('button', { name: 'Abrir Ajustes' }))
@@ -235,7 +260,8 @@ it('only the places there are, and Settings when Jira is not connected', async (
   expect(within(screen.getByRole('group', { name: 'Publicar este mensaje' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancelar', 'Publicar en la MR #1'])
   cleanup()
   // Main did not answer: no way there.
-  const third = await boot()
+  const third = await boot('no answer')
   expect(third.chat.places).toHaveBeenCalled()
+  await act(async () => undefined)
   expect(screen.queryByRole('button', { name: 'Publicar…' })).toBeNull()
 })
