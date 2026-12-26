@@ -26,7 +26,7 @@ export function useLive(id: string, on: boolean): Live {
       const now = document.hidden ? undefined : await window.atril.qa.live(id, only).catch(() => undefined)
       if (!here) return
       // Not answered, or with no picture this time: the last one stays.
-      if (now !== undefined) setSeen((was) => ({ of: id, live: now && was.of === id && was.live?.run === now.run ? { ...now, screens: now.screens.map((s, i) => ({ ...was.live!.screens[i], ...s })) } : now }))
+      if (now !== undefined) setSeen((was) => ({ of: id, live: now && was.live?.run === now.run ? { ...now, screens: now.screens.map((s, i) => ({ ...was.live!.screens[i], ...s })) } : now }))
       timer = setTimeout(() => void tick(), now === null ? IDLE_MS : AGAIN_MS)
     }
     void tick()
@@ -158,7 +158,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
       )}
       {held && phone && (
         <div className="live-row">
-          <p>{t('An iPhone can only be pressed in its own window: look for “{device}”.', { device: phone.device ?? '' })}</p>
+          <p>{t('An iPhone can only be pressed in its own window: look for “{device}”.', { device: phone.device! })}</p>
           <button type="button" className="btn" onClick={() => void ask(() => window.atril.qa.simulator(id))}>
             {t('Open the simulator')}
           </button>

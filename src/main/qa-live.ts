@@ -20,22 +20,21 @@ const holds = new Map<string, string>()
 
 /** W1629: the person has that work's screen. */
 export async function isHeld(id: string, run: Runner): Promise<boolean> {
-  const pane = await qaPane(id, run)
-  return pane !== null && holds.get(id) === pane
+  return holds.get(id) === (await qaPane(id, run))
 }
 
 /** W1622: the browser is reached by the path it wrote in its own profile: any other browser on that port refuses it. */
 async function onPage<T>(id: string, limit: number, use: (send: Send) => Promise<T>): Promise<T> {
   const [port, path] = (await readFile(join(profileDir(id), 'DevToolsActivePort'), 'utf8')).split('\n')
-  if (!/^\d+$/.test(port!) || !/^\/devtools\/browser\/[\w-]+$/.test(path ?? '')) throw new Error('port') // i18n-ignore
+  if (!/^\d+$/.test(port!) || !/^\/devtools\/browser\/[\w-]+$/.test(path!)) throw new Error()
   const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`)
   const waiting = new Map<number, (r: { result?: Record<string, unknown>; error?: unknown }) => void>()
   let last = 0
   let session: string | undefined
   let gone: (e: Error) => void = () => undefined
   const closed = new Promise<never>((_, no) => (gone = no))
-  const timer = setTimeout(() => gone(new Error('late')), limit) // i18n-ignore
-  ws.onerror = ws.onclose = () => gone(new Error('closed')) // i18n-ignore
+  const timer = setTimeout(() => gone(new Error()), limit)
+  ws.onerror = ws.onclose = () => gone(new Error())
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data)) as { id?: number; result?: Record<string, unknown> }
     waiting.get(m.id!)?.(m)
@@ -55,8 +54,8 @@ async function onPage<T>(id: string, limit: number, use: (send: Send) => Promise
     const mine = targetInfos.filter((x) => x.type === 'page').map((x) => x.targetId)
     // Only this list has the tab in front first (measured); the ids say that it is this browser's.
     const list = (await (await Promise.race([closed, fetch(`http://127.0.0.1:${port}/json/list`)])).json()) as Array<{ id: string }>
-    const page = list.find((x) => mine.includes(x.id))
-    if (!page) throw new Error('no page') // i18n-ignore
+    // With none, the next line fails, as it should.
+    const page = list.find((x) => mine.includes(x.id))!
     session = (await send('Target.attachToTarget', { targetId: page.id, flatten: true }))['sessionId'] as string
     return await use(send)
   } finally {
@@ -87,9 +86,9 @@ async function touchPage(send: Send, act: QaTouch): Promise<void> {
 /** W1624: only what is one of the four, whole. */
 export function touchOf(v: unknown): QaTouch | null {
   const a = v as { press?: unknown; write?: unknown; enter?: unknown; scroll?: unknown } | null
-  if (typeof a !== 'object' || a === null || Object.keys(a).length !== 1) return null
+  if (!a || Object.keys(a).length !== 1) return null
   if (Array.isArray(a.press)) return a.press.length === 2 && a.press.every((n) => typeof n === 'number' && n >= 0 && n <= 1) ? { press: [a.press[0], a.press[1]] } : null
-  if (typeof a.write === 'string') return a.write !== '' && a.write.length <= MAX_WRITE && a.write.replace(CONTROL, '').replace(/[\n\t]/g, '') === a.write ? { write: a.write } : null
+  if (typeof a.write === 'string') return a.write !== '' && a.write.length <= MAX_WRITE && a.write.search(CONTROL) < 0 && !/[\n\t]/.test(a.write) ? { write: a.write } : null
   if (a.enter === true) return { enter: true }
   return a.scroll === 'up' || a.scroll === 'down' ? { scroll: a.scroll } : null
 }
@@ -111,7 +110,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
 
   const ok = async (cmd: string, args: string[], o: object = opts): Promise<string> => {
     const r = await run(cmd, args, o)
-    if (r.code !== 0) throw new Error('refused') // i18n-ignore
+    if (r.code !== 0) throw new Error()
     return r.stdout
   }
 
@@ -121,7 +120,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     const on = [...(await ok(adb!, ['devices'])).matchAll(/^(emulator-\d+)\tdevice$/gm)].map((m) => m[1]!)
     const names = await Promise.all(on.map((s) => run(adb!, ['-s', s, 'emu', 'avd', 'name'], opts)))
     const mine = on.filter((_, i) => names[i]!.stdout.split(/\r?\n/)[0] === avd)
-    if (mine.length !== 1) throw new Error('not one') // i18n-ignore
+    if (mine.length !== 1) throw new Error()
     return ['-s', mine[0]!, 'shell']
   }
 
@@ -132,7 +131,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
       await take(join(dir, 'screen.png'))
       return await readFile(join(dir, 'screen.png'))
     } finally {
-      await rm(dir, { recursive: true, force: true })
+      await rm(dir, { recursive: true })
     }
   }
 
@@ -168,7 +167,7 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       // Each step has its limit, and so has the whole.
-      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('late')), limitMs))) // i18n-ignore
+      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error()), limitMs)))
       const small = shrink(await Promise.race([picture(id, r), late]))
       sizes.set(keyOf(id, r.platform), { w: small.w, h: small.h })
       return `data:image/jpeg;base64,${small.jpeg.toString('base64')}`
