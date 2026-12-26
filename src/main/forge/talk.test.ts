@@ -36,16 +36,18 @@ it('the channels that act in your name take only what they expect', async () => 
   const d = { read, reply: no, resolve: no, suggest: no, fixThread: no, commentLine: no, fixLines: no, applyChange: vi.fn(async () => ({ done: true as const })), approve: vi.fn(async () => ({ done: true as const })) }
   serveTalk({ handle: (ch: string, f: (...a: unknown[]) => unknown) => void on.set(ch, f) } as unknown as Pick<IpcMain, 'handle'>, d)
   const call = (ch: string, ...a: unknown[]) => on.get(`atril:mr:${ch}`)!({}, ...a)
-  const what = { thread: 'd1', comment: '8', nth: 0, head: 'abc' }
+  const what = { thread: 'd1', comment: '8', nth: 0, head: 'abc', change: { lines: ['a'] } }
   expect(await call('applyChange', 'u', { ...what, more: 1 }, true)).toEqual({ done: true })
   expect(await call('applyChange', 'u', { ...what, nth: 2 }, 'true')).toEqual({ done: true })
   expect(await call('approve', 'u', 'abc', true)).toEqual({ done: true })
   expect(await call('approve', 'u', 'abc', 1)).toEqual({ done: true })
-  const seen = [[['u', what, true], ['u', { ...what, nth: 2 }, false]], [['u', 'abc', true], ['u', 'abc', false]]]
+  const wide = { ...what, change: { lines: [], above: 0, below: 2 } }
+  expect(await call('applyChange', 'u', { ...wide, change: { ...wide.change, more: 1 } }, true)).toEqual({ done: true })
+  const seen = [[['u', what, true], ['u', { ...what, nth: 2 }, false], ['u', wide, true]], [['u', 'abc', true], ['u', 'abc', false]]]
   expect([d.applyChange.mock.calls, d.approve.mock.calls]).toEqual(seen)
 
   const gone = { error: 'Esta MR ya no está en la lista: actualiza', fix: 'retry' }
-  for (const bad of [null, undefined, 'x', {}, { ...what, thread: '../9' }, { ...what, comment: 8 }, { ...what, comment: '' }, { ...what, head: 'a/b' }, { ...what, nth: -1 }, { ...what, nth: 0.5 }, { ...what, nth: '0' }]) expect(await call('applyChange', 'u', bad, true)).toEqual(gone)
+  for (const bad of [null, undefined, 'x', {}, { ...what, thread: '../9' }, { ...what, comment: 8 }, { ...what, comment: '' }, { ...what, head: 'a/b' }, { ...what, nth: -1 }, { ...what, nth: 0.5 }, { ...what, nth: '0' }, { ...what, change: undefined }, { ...what, change: { lines: 'a' } }, { ...what, change: { lines: [1] } }, { ...what, change: { lines: [], above: 1 } }, { ...what, change: { lines: [], above: -1, below: 0 } }, { ...what, change: { lines: [], above: 0, below: 0.5 } }]) expect(await call('applyChange', 'u', bad, true)).toEqual(gone)
   expect(await call('applyChange', 7, what, true)).toEqual(gone)
   for (const a of [[7, 'abc'], ['u', 7], ['u', 'x y'], ['u', '']]) expect(await call('approve', ...a, true)).toEqual(gone)
   expect([d.applyChange.mock.calls, d.approve.mock.calls]).toEqual(seen)

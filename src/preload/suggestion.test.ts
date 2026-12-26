@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { changesOf, piecesOf, rangeOf } from './suggestion'
+import { alreadyIn, changesOf, piecesOf, rangeOf } from './suggestion'
 
 const F = '```'
 
@@ -11,10 +11,20 @@ it('a comment is cut into its text and its changes', () => {
   expect(changesOf(`${F}suggestion\na\n${F}\n${F}suggestion:-0+0\nb\n${F}`)).toEqual([{ lines: ['a'] }, { lines: ['b'], above: 0, below: 0 }])
   // Not one: never closed, closed by less, another word, other numbers, wavy, or written inside another fence.
   for (const body of [`${F}suggestion\na`, `${F}\`suggestion\na\n${F}`, `${F}suggestions\na\n${F}`, `${F}ts\na\n${F}`, `${F}suggestion:-1\na\n${F}`, `${F}suggestion:-a+b\na\n${F}`, '~~~suggestion\na\n~~~', `~~~md\n${F}suggestion\na\n${F}\n~~~`, `  ${F}suggestion\n  a\n  ${F}`, `> ${F}suggestion\n> a\n> ${F}`, 'nada']) expect(piecesOf(body), body).toEqual([{ text: body }])
+  // Three ticks with more ticks after them open nothing.
+  expect(changesOf(`${F}npm test${F} falla\n\n${F}suggestion\na\n${F}`)).toEqual([{ lines: ['a'] }])
   expect([piecesOf(''), piecesOf(' \n ')]).toEqual([[], []])
 })
 
 it('a change says which lines it takes out', () => {
   const lines: string[] = []
   expect([rangeOf({ lines }, { line: 7 }), rangeOf({ lines }, { line: 7, from: 5 }), rangeOf({ lines, above: 2, below: 1 }, { line: 7, from: 5 }), rangeOf({ lines, above: 0, below: 0 }, { line: 7, from: 5 })]).toEqual([[7, 7], [5, 7], [5, 8], [7, 7]])
+})
+
+it('a change that is already in the code is seen', () => {
+  const inside = (code: string, from: number, to: number, ...lines: string[]): boolean => alreadyIn((n) => code.split('\n')[n - 1], [from, to], lines)
+  // The same lines, with Windows line ends, and added after, before or around the one they hang from.
+  expect([inside('a\nb\nc', 2, 2, 'b'), inside('a\nb\r\nc', 2, 2, 'b'), inside('a\nb\nX\nc', 2, 2, 'b', 'X'), inside('a\nX\nb\nc', 3, 3, 'X', 'b'), inside('X\nb\nY', 2, 2, 'X', 'b', 'Y')]).toEqual([true, true, true, true, true])
+  // Another text, part of it, fewer lines than go, none, and lines nobody has seen.
+  expect([inside('a\nb\nc', 2, 2, 'x'), inside('a\nb\nc', 2, 2, 'b', 'X'), inside('a\nb\nc', 2, 3, 'b'), inside('a\nb', 2, 2), inside('a\nb', 2, 2, 'b', 'undefined')]).toEqual([false, false, false, false, false])
 })

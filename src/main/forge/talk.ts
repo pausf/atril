@@ -38,9 +38,14 @@ function fixOf(v: unknown): MrLinesFix | null {
 
 /** Part of a request's path: a forge's own ids, never a slash or a dot. */
 const id = (v: unknown): v is string => typeof v === 'string' && /^\w+$/.test(v)
+const count = (v: unknown): v is number => v === 0 || nth(v)
 function changeOf(v: unknown): MrChangeRef | null {
-  const { thread, comment, nth: which, head } = (v ?? {}) as Record<string, unknown>
-  return id(thread) && id(comment) && id(head) && (which === 0 || nth(which)) ? { thread, comment, nth: which, head } : null
+  const { thread, comment, nth: which, head, change } = (v ?? {}) as Record<string, unknown>
+  const { lines, above, below } = (change ?? {}) as Record<string, unknown>
+  if (!id(thread) || !id(comment) || !id(head) || !count(which) || !Array.isArray(lines) || !lines.every((l) => typeof l === 'string')) return null
+  const ref = { thread, comment, nth: which, head }
+  if (above === undefined && below === undefined) return { ...ref, change: { lines } }
+  return count(above) && count(below) ? { ...ref, change: { lines, above, below } } : null
 }
 
 /** M21, M59–M61: what a person does with a thread; the window's arguments are checked here. Answers who counts the threads that wait (M71). */

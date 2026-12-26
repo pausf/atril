@@ -80,6 +80,14 @@ it('a proposed change shows as a change', async () => {
   // Already in the code on screen: nothing goes, nothing to press.
   s = await open([th(fence('ocho\n'))])
   expect([s.rows(s.changes()[0]!), s.apply()]).toEqual([['+ocho'], null])
+  // The same with Windows line ends, and lines that were added beside it.
+  const code = (...text: string[]) => ({ page: { ...PAGE, files: [{ ...FILE, lines: text.map((x, i) => ({ kind: 'context' as const, old: i + 7, new: i + 7, text: x })) }] } })
+  s = await open([th(fence('ocho\n'))], code('siete\r', 'ocho\r'))
+  expect([s.rows(s.changes()[0]!), s.apply()]).toEqual([['+ocho'], null])
+  s = await open([th(fence('ocho\nNUEVA\n'))], code('siete', 'ocho', 'NUEVA'))
+  expect([s.rows(s.changes()[0]!), s.apply()]).toEqual([['+ocho', '+NUEVA'], null])
+  s = await open([th(fence('OCHO\n'))], code('siete\r', 'ocho\r'))
+  expect(s.rows(s.changes()[0]!)).toEqual(['−ocho', '+OCHO'])
   // Taking out an empty line is a change.
   s = await open([th(fence(''))], { page: { ...PAGE, files: [{ ...FILE, lines: [{ kind: 'context', old: 8, new: 8, text: '' }] }] } })
   expect([s.rows(s.changes()[0]!), !!s.apply()]).toEqual([['−'], true])
@@ -138,7 +146,7 @@ it('a proposed change is applied with a yes', async () => {
   const yes = within(dialog).getByRole('button', { name: 'Aplicar' }) as HTMLButtonElement
   await s.user.dblClick(yes)
   expect(yes.disabled).toBe(true)
-  expect(vi.mocked(s.api.applyChange).mock.calls).toEqual([[URL_, { thread: 't1', comment: 'c2', nth: 1, head: 'h1' }, true]])
+  expect(vi.mocked(s.api.applyChange).mock.calls).toEqual([[URL_, { thread: 't1', comment: 'c2', nth: 1, head: 'h1', change: { lines: ['B'] } }, true]])
   expect(within(s.view).queryByRole('alert')).toBeNull()
   const now = counts()
   vi.mocked(s.api.threads).mockResolvedValue({ threads: [th(two, { outdated: true })], more: false })
@@ -164,6 +172,8 @@ it('a proposed change is offered only where it can be applied', async () => {
   const s = await open([th(fence('A\n'), { forge: 'gitlab', comments: [{ ...said(fence('A\n')), changes: ['applied'] }] })])
   expect(s.rows(s.changes()[0]!)).toEqual(['+A'])
   expect(await lab(['closed', 'open'])).toEqual(['none', 'button'])
+  // Nor is it known what a closed one would take out: the code may have moved under it.
+  expect((await open([th(fence('A\n'), { forge: 'gitlab', comments: [{ ...said(fence('A\n')), changes: ['closed'] }] })])).changes()[0]!.querySelectorAll('.removed')).toHaveLength(0)
   expect(await lab(['open'])).toEqual(['none', 'none'])
   expect(await lab()).toEqual(['none', 'none'])
 })
