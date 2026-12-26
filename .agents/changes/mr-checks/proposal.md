@@ -2,7 +2,6 @@
 
 Tracker: none
 Targets: mr
-Queued: after mr-create
 Durable decisions: the two in Prior decisions below
 
 ## The ask, verbatim
@@ -103,4 +102,5 @@ One cold reader of the work, 2026-12-26: four findings and one question, all fix
 
 ## Checklist
 
-- [ ] the two tabs, read, opened on the forge and followed · Closes: M95, M96, M97, M98, M99
+- [x] the two tabs, read, opened on the forge and followed · Closes: M95, M96, M97, M98, M99
+  Evidence: whole unit project 1072 passed on main, then 181 of the forge, MR and recorder tests with the last cases; driven in the real app against a GitLab of our own, counting what it was asked · Mutation: checks.ts 99.5% (205/206), mrs.ts 100.0% (0/0), Checks.tsx 98.6% (146/148), talk.ts 100.0% (2/2), MrPage.tsx 97.4% (38/39); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
