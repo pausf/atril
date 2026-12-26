@@ -128,3 +128,4 @@ A cold work-reviewer (Sonnet) re-ran every proof, all green, and found seven thi
 - the cut could split an emoji (nit · rare · sticks)
 - a phone's picture had no limit as a whole (nit · rare · self-heals)
 - the times of a test of W1625 were loosened: put back as they were (nit · rare · sticks)
+- asked, and true: with a scrollbar on screen a press fell up to 15 px to the left, also in «Tomar el control» (should-fix · sometimes · sticks): fixed in both, red first

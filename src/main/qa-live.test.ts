@@ -81,10 +81,10 @@ async function browser(id: string, o: { path?: string; port?: (port: number) => 
         'Target.getTargets': { targetInfos: (o.types ?? ['page', 'page', 'browser_ui']).map((type, i) => ({ type, targetId: `t${i}` })) },
         'Target.attachToTarget': { sessionId: 's1' },
         'Page.captureScreenshot': { data: (o.shot ?? Buffer.from('page')).toString('base64') },
-        'Page.getLayoutMetrics': { cssVisualViewport: { clientWidth: 1000, clientHeight: 600, pageX: 5, pageY: 700 } },
+        'Page.getLayoutMetrics': { cssVisualViewport: { clientWidth: 985, clientHeight: 600, pageX: 5, pageY: 700 } },
         'Page.getFrameTree': { frameTree: { frame: { id: 'f1' } } },
         'Page.createIsolatedWorld': { executionContextId: 9 },
-        'Runtime.evaluate': { result: { value: o.place?.() } }
+        'Runtime.evaluate': { result: { value: String(m.params['expression']).includes('innerWidth') ? { w: 1000, h: 600 } : o.place?.() } }
       }[m.method]
       // Before each answer, something nobody asked for.
       for (const said of [{ method: 'Target.attachedToTarget' }, { id: m.id, result: result ?? {} }]) {
@@ -520,9 +520,11 @@ describe('something of the screen pointed at', () => {
     expect(readFileSync(r.picture).equals(PNG)).toBe(true)
     // In a world of its own, where the page has no say; nothing is pressed nor held.
     const did = page.asked.slice(2)
-    expect(did.map((a) => a.method)).toEqual(['Page.getLayoutMetrics', 'Page.getFrameTree', 'Page.createIsolatedWorld', 'Runtime.evaluate', 'Page.captureScreenshot'])
-    expect(did.slice(2).map((a) => a.params)).toEqual([
+    expect(did.map((a) => a.method)).toEqual(['Page.getFrameTree', 'Page.createIsolatedWorld', 'Runtime.evaluate', 'Runtime.evaluate', 'Page.getLayoutMetrics', 'Page.captureScreenshot'])
+    expect(did.filter((a) => a.method !== 'Page.getLayoutMetrics').slice(1).map((a) => a.params)).toEqual([
       { frameId: 'f1' },
+      // The scrollbar is in the picture, and not in the page.
+      { expression: '({ w: innerWidth, h: innerHeight })', contextId: 9, returnByValue: true },
       { expression: `(${atPoint})(250, 300)`, contextId: 9, returnByValue: true },
       { format: 'png', clip: { x: 181, y: 976, width: 112, height: 70, scale: 1 } }
     ])
@@ -530,7 +532,7 @@ describe('something of the screen pointed at', () => {
     // Only what is seen of it.
     place = { ...PAY, x: -10, y: -400, w: 3000, h: 3000 }
     await q.point('site', 'chrome', [0, 1])
-    expect(page.asked.at(-1)!.params['clip']).toEqual({ x: 5, y: 700, width: 1000, height: 600, scale: 1 })
+    expect(page.asked.at(-1)!.params['clip']).toEqual({ x: 5, y: 700, width: 985, height: 600, scale: 1 })
   })
 
   it('what the page says is only words', () => {

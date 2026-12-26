@@ -2713,3 +2713,9 @@ Class: nit · rare · sticks
 
 A test's times were loosened because it was red once, with a mutation running beside it; alone it was green. A test that fails under load is run alone before it is touched.
 Check: none — a judgement made while running tests
+
+## 2026-12-26 · point-and-ask · 6→7
+Class: should-fix · sometimes · sticks
+
+A press on the picture fell up to 15 px to the left: the size asked of Chrome leaves the scrollbar out, and the picture has it (measured: 741 against 756). It was already so in «Tomar el control». The double had both sizes the same.
+Check: src/main/qa-live.test.ts «a press and a text reach the device only while it is held»
