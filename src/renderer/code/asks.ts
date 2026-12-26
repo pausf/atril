@@ -63,8 +63,7 @@ export function follow(work: string, path: string, lines: MrPageLine[]): void {
     return by ? { ...a, first: a.first + by, from: a.from + by, to: a.to + by } : a
   }
   const { open, kept } = asksOf(work)
-  const now = { open: open && moved(open), kept: kept.map(moved) }
-  if (now.open !== open || now.kept.some((a, i) => a !== kept[i])) change(work, now)
+  change(work, { open: open && moved(open), kept: kept.map(moved) })
 }
 
 let last = 0

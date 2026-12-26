@@ -2305,3 +2305,8 @@ The recorder gave every frame at least 0.04 s, so a page with a spinner (sixty f
 times slower than it ran, in a video that says it has its real timing; its test held the floor as right. A floor on each part of a sum changes the sum:
 join the parts that are too small, do not stretch them.
 Check: scripts/cdp-record.test.ts «frames»
+
+## 2026-12-26 · code-asks · 6→7
+Class: should-fix · rare · sticks
+A request that only moved with its code was taken for one that had gone, and the focus went to it with nobody asking: what is the same thing in a list is told by its id, never by its object, which changes with any of its fields.
+Check: src/renderer/code/asks.test.tsx «the code written again leaves the person writing»
