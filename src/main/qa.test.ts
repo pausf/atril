@@ -68,9 +68,12 @@ describe('launchQa', () => {
   beforeEach(() => {
     home = tmp()
     process.env['ATRIL_HOME'] = home
+    // Never this Mac's own emulators.
+    process.env['ANDROID_AVD_HOME'] = join(home, 'avd')
   })
   afterEach(() => {
     delete process.env['ATRIL_HOME']
+    delete process.env['ANDROID_AVD_HOME']
   })
 
   const rec = (id: string, path: string, repoId = 'demo') => ({ id, repoId, branch: `feat/${id}`, mode: 'worktree', path, baseCommit: 'abc123', agent: 'claude', session: `atril-${id}`, paneId: '%1' })
@@ -100,7 +103,7 @@ describe('launchQa', () => {
     }
     f.run = async (cmd, args) => {
       f.calls.push([cmd, ...args])
-      if (f.missing.has(cmd) || (cmd === 'xcrun' && args[1] === 'mcpbridge' && f.missing.has('mcpbridge'))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
+      if (f.missing.has(cmd) || (cmd === 'xcrun' && args[0] === '--find' && f.missing.has(args[1]!))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
       if (cmd === 'tmux' && args.includes('split-window')) {
         f.splits.push(args)
         await turn()
@@ -240,7 +243,6 @@ describe('launchQa', () => {
     expect(await launchQa('dev00004', f.run)).toHaveProperty('error')
     expect(f.splits).toHaveLength(splits)
 
-    delete process.env['ANDROID_AVD_HOME']
     rmSync(avd, { recursive: true })
 
     // iPhone simulators only, by udid.
@@ -274,6 +276,7 @@ describe('launchQa', () => {
     const sdkEnv = [process.env['ANDROID_HOME'], process.env['ANDROID_SDK_ROOT']]
     delete process.env['ANDROID_HOME']
     delete process.env['ANDROID_SDK_ROOT']
+    delete process.env['ANDROID_AVD_HOME']
     try {
       seed(rec('prb00001', project({ 'README.md': 'x' })), rec('prb00002', android()), rec('prb00003', ios()), rec('prb00004', android()), rec('prb00005', project({ 'package.json': pkg({ scripts: ['dev'] }) })))
       const f = fake()
@@ -327,6 +330,9 @@ describe('launchQa', () => {
       // iOS: no xcrun, then no iPhone simulator.
       f.missing = new Set(['xcrun'])
       expect(await problem('prb00003')).toEqual({ what: 'Falta Xcode', cant: 'No puedes probar en iOS sin él', fix: 'update-xcode', detail: 'Falta: xcrun' })
+      // Only the Command Line Tools: `xcrun` answers and there is no Xcode to open.
+      f.missing = new Set(['simctl'])
+      expect(await problem('prb00003')).toMatchObject({ what: 'Falta Xcode', fix: 'update-xcode' })
       f.missing = new Set()
       f.sims = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-26-0': [{ name: 'iPad Air', udid: 'IPAD-2' }] } })
       expect(await problem('prb00003')).toEqual({ what: 'No hay ningún simulador de iPhone', cant: 'No puedes probar en iOS hasta que tengas uno', fix: 'open-xcode', detail: 'xcrun simctl list devices available no trajo ningún iPhone' })
@@ -353,13 +359,21 @@ describe('launchQa', () => {
       expect(terminal().at(-1)).toBe('tell application "Terminal" to do script "brew install node"')
       expect(await runFix('prb00002', 'create-avd', deps)).toEqual({ ok: true })
       expect(terminal().at(-1)).toBe(
-        'tell application "Terminal" to do script "sdkmanager \\"system-images;android-35;google_apis;arm64-v8a\\" && avdmanager create avd -n Pixel_8 -k \\"system-images;android-35;google_apis;arm64-v8a\\" -d pixel_8"'
+        'tell application "Terminal" to do script "sdkmanager \\"system-images;android-35;google_apis;arm64-v8a\\" && avdmanager create avd -n Pixel_8_API_35 -k \\"system-images;android-35;google_apis;arm64-v8a\\" -d pixel_8"'
       )
       expect(await runFix('prb00002', 'install-android-studio', deps)).toEqual({ ok: true })
       expect(await runFix('prb00003', 'update-xcode', deps)).toEqual({ ok: true })
       expect(opened).toEqual(['https://developer.android.com/studio', 'macappstore://apps.apple.com/app/id497799835'])
       expect(await runFix('prb00003', 'open-xcode', deps)).toEqual({ ok: true })
       expect(f.calls.at(-1)).toEqual(['open', '-a', 'Xcode'])
+      expect(await runFix('prb00002', 'open-workspace', deps)).toEqual({ ok: true, open: 'prb00004' })
+      // A QA of before still holding an old one is not the one in the way.
+      mkdirSync(avd, { recursive: true })
+      writeFileSync(join(avd, 'Nexus_5.ini'), 'target=android-27\n')
+      f.avds = 'Nexus_5\nPixel_8\n'
+      const held = join(home, 'qa', 'devices.json')
+      writeFileSync(held, JSON.stringify({ Nexus_5: 'prb00005', Pixel_8: 'prb00004' }))
+      writeFileSync(join(home, 'qa', 'prb00005.pane'), readFileSync(join(home, 'qa', 'prb00004.pane'), 'utf8'))
       expect(await runFix('prb00002', 'open-workspace', deps)).toEqual({ ok: true, open: 'prb00004' })
 
       // A name main does not know is refused, «Elegir a mano» included, and so is a workspace that is not there.

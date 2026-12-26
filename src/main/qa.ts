@@ -61,7 +61,8 @@ export async function detectQa(path: string): Promise<QaInfo | null> {
   return null
 }
 
-const VERSION_ARGS: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version'], xcrun: ['--version'] }
+// `xcrun` is also in the Command Line Tools, that have no simulators: only an Xcode finds `simctl`.
+const VERSION_ARGS: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version'], xcrun: ['--find', 'simctl'] }
 
 /** adb and emulator often live only in the Android SDK folder, not on PATH. */
 function sdkPaths(tool: string): string[] {
@@ -106,6 +107,13 @@ async function tooOld(avd: string): Promise<boolean> {
   const ini = await text(join(process.env['ANDROID_AVD_HOME'] ?? join(userHome(), '.android', 'avd'), `${avd}.ini`))
   const api = /^target=android-(\d+)/m.exec(ini ?? '')?.[1]
   return api !== undefined && Number(api) <= OLD_API
+}
+
+/** W124: the ones a QA can press on. */
+async function pressable(platform: QaPlatform, list: QaDevice[]): Promise<QaDevice[]> {
+  if (platform !== 'android') return list
+  const old = await Promise.all(list.map((d) => tooOld(d.id)))
+  return list.filter((_, i) => !old[i])
 }
 
 /** W124: the person's devices in their own order: AVDs, or available iPhone simulators. */
@@ -290,8 +298,7 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     else {
       const android = target.platform === 'android'
       const list = await listDevices(target.platform, checked.emulator, run)
-      const usable: QaDevice[] = []
-      for (const d of list) if (!android || !(await tooOld(d.id))) usable.push(d)
+      const usable = await pressable(target.platform, list)
       if (list.length > 0 && usable.length === 0)
         return fail(t('Your Android emulators are too old'), t('You cannot test on Android until you create one'), 'create-avd', t('{names}: Android 8.1 or older, where nothing can be pressed', { names: list.map((d) => d.name).join(', ') }))
       if (list.length === 0)
@@ -330,7 +337,7 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
   const listed = await qaTargets(id)
   const target = listed?.targets.find((x) => x.key === listed.chosen)
   if (!target || (target.platform !== 'android' && target.platform !== 'ios')) return null
-  const list = await listDevices(target.platform, target.platform === 'android' ? await which('emulator', run) : null, run)
+  const list = await pressable(target.platform, await listDevices(target.platform, target.platform === 'android' ? await which('emulator', run) : null, run))
   const held = await readHolds()
   for (const d of list) {
     const by = held[d.id]

@@ -52,9 +52,11 @@ In: which tools iOS needs, which emulators count, one sentence in the prompt. Ou
 
 - **W124** (amended) When QA launches on android or ios, main shall reserve the first of the person's devices (android: `emulator -list-avds`, less those whose `<name>.ini`, in `$ANDROID_AVD_HOME` or `~/.android/avd`, says API 27 or older; ios: available iPhone simulators from `xcrun simctl list devices available -j`) not held in `$ATRIL_HOME/qa/devices.json` by another workspace whose QA pane lives, write `{device: workspaceId}` there, and name that device in the prompt (`emulator -avd <name>` or `xcrun simctl boot <udid>`); a hold whose pane no longer lives counts as free; when two workspaces launch at once with one free device, one shall get it and the other shall answer W125's «every device held».
   Proof: src/main/qa.test.ts each live qa gets its own device
-- **W125** (amended) If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD, or with none newer than Android 8.1 → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no `xcrun` → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of the list). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
+- **W125** (amended) If QA cannot launch, then main shall answer the first problem in this order, with what happened, what the person cannot do, one fix and the technical detail (every missing tool named there), and start nothing: no target → «Elegir a mano» (handled by the window alone); no `node` → «Instalar Node» (Terminal with `brew install node`); android with no `adb` or `emulator` → «Instalar Android Studio» (`https://developer.android.com/studio`); android with no AVD, or with none newer than Android 8.1 → «Crear un Pixel 8» (Terminal with `sdkmanager "system-images;android-35;google_apis;arm64-v8a" && avdmanager create avd -n Pixel_8_API_35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_8`); ios with no Xcode (`xcrun --find simctl` fails: the Command Line Tools alone bring `xcrun`) → «Actualizar Xcode» (`macappstore://apps.apple.com/app/id497799835`); ios with no available iPhone simulator → «Abrir Xcode» (`open -a Xcode`); every device held → «Ver el otro QA» (opens the workspace holding the first device of W124's). A missing Chrome or Playwright WebKit is not a launch problem: the agent meets it. The window shall send only the fix's name and the workspace id, and main shall refuse a name it does not know (`pick-manual` included). One test holds a case per problem.
   Proof: src/main/qa.test.ts every launch problem comes with its fix
 - **W1597** When QA launches on ios, main shall give the agent Xcode's own MCP only where `xcrun --find mcpbridge` finds it, name in the prompt only the tools it was given, and say there that the first call on a simulator can take two minutes; no such sentence shall go to another platform. One test holds a case with it and another without.
+  Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
+- **W84** (amended) When the person presses «Probar en vivo» on a workspace's target, main shall write `$ATRIL_HOME/qa/<id>.mcp.json` with, for chrome, Playwright MCP `--browser chrome`; for safari, Playwright MCP `--browser webkit` (both `--isolated --output-dir $ATRIL_HOME/qa/<id>/`); for android, mobile-mcp; for ios, mobile-mcp and, where W1597 finds it, `xcrun mcpbridge`; split the workspace's pane and start `claude` there in the target's folder with `--mcp-config` that file, `--strict-mcp-config` and a prompt naming the platform, the command, the reserved device (W124) on mobile, the change's proposal path and the screenshot folder; the QA pane's tmux id is kept in `$ATRIL_HOME/qa/<id>.pane`; a second press while that pane lives shall be refused; «Detener QA» shall kill only that pane, free its device and keep the MCP file and the screenshots. One test holds a case per clause.
   Proof: src/main/qa.test.ts live qa starts one scoped agent with its tools
 
 ## Approach
@@ -87,5 +89,14 @@ None.
 
 ## Checklist
 
-- [ ] an iPhone with any Xcode · Closes: W1597, W125
+- [ ] an iPhone with any Xcode · Closes: W1597, W125, W84
 - [ ] emulators that can be pressed · Closes: W124, W125
+
+## Review findings
+
+A cold reader ran the three proofs (green) and found four things and a doubt, all fixed:
+- should-fix · sometimes: a Mac with only the Command Line Tools was told to open an Xcode it does not have.
+- should-fix · always: W84 still asked for Xcode's own MCP on every iPhone; amended here.
+- nit · rare: «Ver el otro QA» could open the work holding an emulator that no longer counts.
+- nit · rare: two tests read this Mac's own emulators.
+- «Crear un Pixel 8» would have failed for whoever already has an old one of that name.

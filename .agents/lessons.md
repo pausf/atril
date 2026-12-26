@@ -2108,3 +2108,18 @@ Check: src/main/automations.test.ts «what is read is already kept»
 Class: nit · rare · self-heals
 A test that counts real milliseconds goes red on a busy Mac: 30 ms went by before the second reading. A limit is tested with its own clock.
 Check: test/wait.test.ts «until says what it last saw»
+
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · sometimes · sticks
+Dropping a requirement drops what it was checking on the side: the tool nobody needed was also the only proof that Xcode was there. Before removing a check, ask what else it was catching.
+Check: src/main/qa.test.ts «every launch problem comes with its fix»
+
+## 2026-12-26 · devices-ready · 6→7
+Class: should-fix · always · sticks
+A tool that becomes optional is named in more than one criterion: look for its name in the whole spec before writing the change.
+Check: none — a reading; the cold review asks it
+
+## 2026-12-26 · devices-ready · 6→7
+Class: nit · rare · sticks
+A list filtered in one place and whole in another gives two answers to «which one is first»: one function filters for both.
+Check: src/main/qa.test.ts «every launch problem comes with its fix»
