@@ -1290,6 +1290,7 @@ export interface QaStatus {
 }
 
 export type QaResult = { ok: true } | { error: string }
+export type QaTargetsResult = QaTargets | { error: string }
 
 /** W125: the fixes main knows; the window sends only one of these names. */
 export type QaFix = 'pick-manual' | 'install-node' | 'install-android-studio' | 'create-avd' | 'update-xcode' | 'open-xcode' | 'open-workspace'
@@ -1419,12 +1420,12 @@ export interface QaApi {
   fix(workspaceId: string, fix: QaFix): Promise<QaFixResult>
   stop(workspaceId: string): Promise<QaResult>
   /** W123: the tab pressed, remembered for the repo. */
-  choose(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  choose(workspaceId: string, key: string): Promise<QaTargetsResult>
   /** W122: «Elegir a mano»; refused with a sentence. */
-  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargets | { error: string }>
-  unmanual(workspaceId: string, key: string): Promise<QaTargets | { error: string }>
+  manual(workspaceId: string, req: QaManualRequest): Promise<QaTargetsResult>
+  unmanual(workspaceId: string, key: string): Promise<QaTargetsResult>
   /** W1630: one more device for the chosen target, or one less. */
-  other(workspaceId: string, platform: QaPlatform, on: boolean): Promise<QaTargets | { error: string }>
+  other(workspaceId: string, platform: QaPlatform, on: boolean): Promise<QaTargetsResult>
   /** W174: the work's MR among the person's own (Mías), by repo and branch. */
   mrFor(workspaceId: string): Promise<QaMr>
   /** W170: one general comment with the QA's result on that MR. */
