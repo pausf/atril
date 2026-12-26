@@ -51,7 +51,7 @@ export function Composer({ workspaceId, folder, over = false, stopped, tools, as
     e.preventDefault()
     send()
   }
-  const mentions = useMentions(workspaceId, takes, text, box, (all) => set({ text: all }))
+  const mentions = useMentions(workspaceId, folder, takes, text, box, (all) => set({ text: all }))
   const onKey = (e: KeyboardEvent): void => {
     if (mentions.onKey(e)) return
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return

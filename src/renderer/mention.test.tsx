@@ -17,7 +17,7 @@ async function boot(files = FILES, wait?: AgentWait) {
   n += 1
   one = `aaaaaaa${n}`
   const work = (id: string, branch: string, title?: string) => ({ ...workspace(`${id}${n}`, branch), ...(title && { title }) })
-  mockApi({ workspaces: [work('aaaaaaa', 'PF-1'), work('bbbbbbb', 'fix/login', 'Sesión con Google'), work('ccccccc', 'session/two'), work('ddddddd', 'PF-4'), work('eeeeeee', 'PF-5'), work('fffffff', 'PF-6')], states: { [one]: wait ? 'needs-you' : 'done' }, waits: wait ? { [one]: wait } : {}, names: { [one]: files }, chat: { [one]: { messages: [], more: false, cursor: '' } } })
+  mockApi({ workspaces: [work('aaaaaaa', 'PF-1'), work('bbbbbbb', 'fix/login', 'Sesión con Google'), work('ccccccc', 'session/two'), work('ddddddd', 'PF-4'), { ...work('eeeeeee', 'PF-5'), path: '/repos/shop' }, work('fffffff', 'PF-6')], states: { [one]: wait ? 'needs-you' : 'done' }, waits: wait ? { [one]: wait } : {}, names: { [one]: files }, chat: { [one]: { messages: [], more: false, cursor: '' } } })
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
@@ -142,10 +142,12 @@ it('another work can be named', async () => {
   await user.type(words(), '@ses')
   expect(options().slice(6)).toEqual([expect.stringMatching(/^Sesión con Google/), expect.stringMatching(/^session\/two/)])
   await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
-  expect(words().value).toBe(`«Sesión con Google» (\`fix/login\`, \`/tmp/bbbbbbb${n}\`) `)
+  expect(words().value).toBe(`«Sesión con Google» (\`fix/login\`, \`../bbbbbbb${n}\`) `)
   await user.type(words(), '@pf')
   expect(within(list()!).getAllByRole('option').map((o) => o.title)).toEqual(['PF-4', 'PF-5', 'PF-6'])
-  await user.keyboard('{Backspace}{Backspace}')
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(words().value).toMatch(/«PF-5» \(`PF-5`, `\/repos\/shop`\) $/)
+  await user.type(words(), '@')
   expect(within(list()!).getAllByRole('option')).toHaveLength(12)
   cleanup()
   const again = await boot()

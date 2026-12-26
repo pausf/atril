@@ -12,8 +12,12 @@ interface Choice extends Named {
 const FILES = 8
 const WORKS = 4
 
+const parent = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1)
+/** The folder of another work as the agent can say it from its own: they are usually side by side. */
+const beside = (from: string | undefined, path: string): string => (from !== undefined && parent(from) === parent(path) ? `../${path.slice(parent(path).length)}` : path)
+
 /** W1611–W1613: the list an «@» opens over the message box, and what the box needs for it. */
-export function useMentions(work: string, takes: boolean, text: string, box: RefObject<HTMLTextAreaElement | null>, write: (text: string) => void) {
+export function useMentions(work: string, folder: string | undefined, takes: boolean, text: string, box: RefObject<HTMLTextAreaElement | null>, write: (text: string) => void) {
   const t = useT()
   const id = useId()
   /** Where the «@» typed is, while its list is open. */
@@ -26,7 +30,7 @@ export function useMentions(work: string, takes: boolean, text: string, box: Ref
 
   const ask = (): void => {
     void window.atril.chat.names(work).then((all) => setFiles(all.map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path, writes: `\`${path}\`` }))), () => setFiles([]))
-    void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${w.path}\`)` }))), () => setWorks([]))
+    void window.atril.workspaces.list().then((all) => setWorks(('problem' in all ? [] : all).filter((w) => w.id !== work).map((w) => ({ name: nameOf(w), path: w.branch, of: w.repoId, writes: `${t('“{name}”', { name: nameOf(w) })} (\`${w.branch}\`, \`${beside(folder, w.path)}\`)` }))), () => setWorks([]))
   }
   /** The caret is somewhere else, or the words are others. */
   const follow = (value: string, caret: number, from: number | null): void => {
