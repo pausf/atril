@@ -284,8 +284,7 @@ it('a message shows its files and not their paths', async () => {
     media: { '/home/given/w/1.png': img('data:image/png;base64,QQ=='), './docs/plano.png': img('data:image/png;base64,Qg==') }
   })
   const mine = await screen.findAllByRole('article', { name: 'Tú' })
-  const a = within(mine[0]!)
-  await waitFor(() => expect(a.getAllByRole('button').map((b) => [b.getAttribute('aria-label'), b.querySelector('img')?.src])).toEqual([['Captura 1 de 5', 'data:image/png;base64,QQ=='], ['Captura 2 de 5', 'data:image/png;base64,Qg==']]))
+  await waitFor(() => expect([...mine[0]!.querySelectorAll('.shot')].map((b) => [b.getAttribute('aria-label'), b.querySelector('img')?.src])).toEqual([['Captura 1 de 5', 'data:image/png;base64,QQ=='], ['Captura 2 de 5', 'data:image/png;base64,Qg==']]))
   expect(mine[0]!.firstChild?.textContent).toBe('Como aquí')
   expect([...mine[0]!.querySelectorAll('.shots-name')].map((e) => [e.textContent, e.getAttribute('title')])).toEqual([
     ['con espacio.pdf', '/disk/con espacio.pdf'],

@@ -226,7 +226,7 @@ it('a request goes to the agent with its lines', async () => {
   mockApi({ chat: { w1: { messages: [{ id: 'm1', at: '', kind: 'person', text: text2 }], more: false, cursor: '' } } })
   render(<Chat id="w1" doing={null} state="done" sent={[]} onSub={() => undefined} onLanded={() => undefined} onTerminal={() => undefined} />)
   await screen.findByText(/sin cerrar/)
-  expect([...document.querySelector('.ch-me')!.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
+  expect([...document.querySelector('.ch-me')!.childNodes].slice(0, -1).map((n) => [n.nodeName, n.textContent])).toEqual([['#text', 'mira:'], ['PRE', 'uno\n  dos'], ['#text', 'y'], ['PRE', ''], ['#text', 'y esto'], ['PRE', 'tres'], ['#text', 'fin\n```\nsin cerrar']])
 })
 
 it('a request that does not go stays', async () => {

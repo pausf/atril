@@ -24,6 +24,8 @@ export interface Draft {
 }
 export const { get: draftOf, change: setDraft, use: useDraft } = byWork<Draft>({ text: '', files: [], busy: false, problem: null, note: '' })
 
+const tooMany = (t: T): string => t('A message takes {n} files: the rest were left out.', { n: MOST })
+
 const urlOf = (file: File): Promise<string> =>
   new Promise((done, fail) => {
     const r = new FileReader()
@@ -32,10 +34,10 @@ const urlOf = (file: File): Promise<string> =>
     r.readAsDataURL(file)
   })
 
+let last = 0
 const drop = (work: string, id: number): Item[] => draftOf(work).files.filter((f) => f.id !== id)
 export const takeOut = (work: string, id: number): void => setDraft(work, { files: drop(work, id), note: '' })
 
-let last = 0
 /** W1605, W1606: a picture is kept by main, for the agent to open; any other file is where it is. */
 export function take(work: string, given: File[], t: T): void {
   const room = MOST - draftOf(work).files.length
@@ -52,7 +54,7 @@ export function take(work: string, given: File[], t: T): void {
     if (path && !/[\r\n]/.test(path)) taken.push({ id, name: file.name, path })
     else not.push(file.name)
   }
-  const notes = [not.length > 0 && t('Could not take: {names}', { names: not.join(', ') }), given.length > room && t('A message takes {n} files: the rest were left out.', { n: MOST })]
+  const notes = [not.length > 0 && t('Could not take: {names}', { names: not.join(', ') }), given.length > room && tooMany(t)]
   setDraft(work, { files: [...draftOf(work).files, ...taken], note: notes.filter(Boolean).join(' ') })
 }
 
@@ -67,6 +69,19 @@ async function keep(work: string, id: number, file: File, t: T): Promise<void> {
   } catch {
     setDraft(work, { files: drop(work, id), note: t('Could not take: {names}', { names: file.name }) })
   }
+}
+
+/** W1617, W1618: `words` after what the box holds, and the files of a message already sent. */
+export function addWords(work: string, words: string, paths: string[], t: T): void {
+  const { text, files } = draftOf(work)
+  const was = text.trimEnd()
+  const more = paths.slice(0, MOST - files.length).map((path): Item => ({ id: ++last, name: path.slice(path.lastIndexOf('/') + 1), path }))
+  setDraft(work, { text: was ? `${was}\n\n${words}` : words, files: [...files, ...more], note: more.length < paths.length ? tooMany(t) : '' })
+  for (const { id, path } of more)
+    void window.atril.chat.media(work, path!).then(
+      (m) => m && 'src' in m && m.kind === 'image' && setDraft(work, { files: draftOf(work).files.map((f) => (f.id === id ? { ...f, src: m.src } : f)) }),
+      () => undefined
+    )
 }
 
 /** W1610: a message as `messageOf` wrote it, back in its words and its files. */
