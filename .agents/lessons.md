@@ -2211,6 +2211,16 @@ Check: src/renderer/given.test.tsx «the message says where its files are»
 Class: should-fix · always · sticks
 An amended criterion kept the proof of the old one, which knew nothing of the new clauses.
 Check: src/renderer/look.test.ts «the message box holds its tools and a round send button»
+
+## 2026-12-26 · chat-at · 6→7
+Class: should-fix · sometimes · sticks
+A list that opens many times kept the mark of the time before, and Enter chose what nobody had marked. What opens again starts again: its state is put back on opening, not on each way of closing it.
+Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
+
+## 2026-12-26 · chat-at · 6→7
+Class: should-fix · sometimes · sticks
+`\s` was used for «a space», and a line break is one too.
+Check: src/renderer/mention.test.tsx «what is chosen is written in its place»
 ## 2026-12-26 · get-openbot · 6→7
 Class: should-fix · sometimes · sticks
 One handler served two buttons and guessed from the disk which had been pressed, so «Open» could download. What the person pressed is known where they press it: pass it, do not work it out again.

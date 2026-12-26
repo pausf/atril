@@ -114,6 +114,8 @@ interface Options {
   /** What `chat.shot` and `chat.media` answer, by reference and by path. */
   shots?: Record<string, string>
   media?: Record<string, WorkMedia>
+  /** What `chat.names` answers, by work. */
+  names?: Record<string, string[]>
   /** Each work's changed files; what `code.file` answers, by path. */
   code?: Record<string, CodeChange[]>
   codeFiles?: Record<string, WorkFile>
@@ -531,6 +533,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       open: vi.fn(async () => undefined),
       shot: vi.fn(async (_id: string, ref: string) => o.shots?.[ref] ?? null),
       media: vi.fn(async (_id: string, path: string) => o.media?.[path] ?? null),
+      names: vi.fn(async (id: string) => o.names?.[id] ?? []),
       give: vi.fn(async (id: string): Promise<Given> => ({ path: `/given/${id}/1.png` })),
       pathOf: vi.fn((file: File) => (file.type.startsWith('image/') ? '' : `/disk/${file.name}`)),
       onNews: (cb: (id: string, news: ChatNews) => void) => {

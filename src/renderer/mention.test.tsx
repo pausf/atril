@@ -1,0 +1,233 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { AgentWait } from '../preload/api'
+import { App } from './App'
+import { matching, wordAt } from './mention'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+import { fold } from './palette/items'
+
+vi.mock('./components/Terminal', () => ({ Terminal: () => null }))
+
+let n = 0
+let one = ''
+const FILES = ['src/auth/session.ts', 'src/auth/session.test.ts', 'a/session.ts', 'docs/Sesión.md', 'src/possession.ts', 'sessions/x.ts', 'README.md', 'src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/e.ts']
+async function boot(files = FILES, wait?: AgentWait) {
+  mockSystemTheme(false, true)
+  vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} unobserve(): void {} })
+  n += 1
+  one = `aaaaaaa${n}`
+  const work = (id: string, branch: string, title?: string) => ({ ...workspace(`${id}${n}`, branch), ...(title && { title }) })
+  mockApi({ workspaces: [work('aaaaaaa', 'PF-1'), work('bbbbbbb', 'fix/login', 'Sesión con Google'), work('ccccccc', 'session/two'), work('ddddddd', 'PF-4'), { ...work('eeeeeee', 'PF-5'), path: '/repos/shop' }, work('fffffff', 'PF-6')], states: { [one]: wait ? 'needs-you' : 'done' }, waits: wait ? { [one]: wait } : {}, names: { [one]: files }, chat: { [one]: { messages: [], more: false, cursor: '' } } })
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^PF-1/ }))
+  await user.click(words())
+  return user
+}
+const words = (): HTMLTextAreaElement => screen.getByRole('textbox', { name: 'Escribe al agente' })
+const list = (): HTMLElement | null => screen.queryByRole('listbox', { name: 'Lo que puedes nombrar' })
+const options = (): (string | null)[] => (list() ? within(list()!).getAllByRole('option') : []).map((o) => o.textContent)
+const files = (): (string | null)[] => (list() ? within(list()!).getAllByRole('option') : []).filter((o) => FILES.includes(o.title)).map((o) => o.title)
+const marked = (): string | undefined => (list() ? within(list()!).getAllByRole('option', { selected: true }) : []).map((o) => o.title).join()
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+it('an at sign offers the files of the work', async () => {
+  const user = await boot()
+  await user.type(words(), 'mira @')
+  await screen.findByRole('listbox')
+  expect(files()).toEqual(['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/e.ts', 'README.md', 'a/session.ts', 'sessions/x.ts'])
+  await user.keyboard('SES')
+  expect(files()).toEqual(['a/session.ts', 'docs/Sesión.md', 'src/auth/session.ts', 'src/auth/session.test.ts', 'src/possession.ts', 'sessions/x.ts'])
+  expect(within(list()!).getAllByRole('option')[0]!.textContent).toBe('session.tsa/')
+  expect(vi.mocked(window.atril.chat.names).mock.calls).toEqual([[one]])
+  // The caret out of the word, at either side; back in it opens nothing.
+  words().setSelectionRange(5, 5)
+  fireEvent.select(words())
+  expect(list()).toBeNull()
+  words().setSelectionRange(7, 7)
+  fireEvent.select(words())
+  expect(list()).toBeNull()
+
+  await user.clear(words())
+  await user.type(words(), '@ses')
+  expect(list()).not.toBeNull()
+  await user.keyboard(' ')
+  expect(list()).toBeNull()
+  // After a line break, and before one.
+  await user.clear(words())
+  await user.type(words(), 'uno{Enter}{Enter}dos')
+  words().setSelectionRange(4, 4)
+  await user.keyboard('@read')
+  expect([words().value, files()]).toEqual(['uno\n@read\ndos', ['README.md']])
+  await user.keyboard('zzz')
+  expect(list()).toBeNull()
+  await user.keyboard('{Backspace>3/}')
+  expect(files()).toEqual(['README.md'])
+  // Escape: not again for this one.
+  const out = vi.fn()
+  window.addEventListener('keydown', out)
+  await user.keyboard('{Escape}')
+  expect(out).not.toHaveBeenCalled()
+  await user.keyboard('m')
+  window.removeEventListener('keydown', out)
+  expect(out).toHaveBeenCalledTimes(1)
+  expect([words().value, list(), document.activeElement === words()]).toEqual(['uno\n@readm\ndos', null, true])
+  // The focus out of the box.
+  await user.clear(words())
+  await user.type(words(), '@re')
+  expect(list()).not.toBeNull()
+  fireEvent.blur(words())
+  expect(list()).toBeNull()
+  // Inside a word, and pasted.
+  await user.clear(words())
+  await user.type(words(), 'pau@re')
+  expect(list()).toBeNull()
+  await user.clear(words())
+  await user.type(words(), '@a pau@')
+  expect(list()).toBeNull()
+  await user.clear(words())
+  await user.paste('@')
+  await user.keyboard('re')
+  expect([words().value, list()]).toEqual(['@re', null])
+
+  // Words that waited for their work.
+  await user.clear(words())
+  await user.type(words(), '@re')
+  expect(list()).not.toBeNull()
+  await user.click(screen.getByRole('button', { name: /^PF-4/ }))
+  await user.click(screen.getByRole('button', { name: /^PF-1/ }))
+  await user.click(words())
+  await user.keyboard('a')
+  expect([words().value, list()]).toEqual(['@rea', null])
+
+  vi.mocked(window.atril.chat.names).mockRejectedValueOnce(new Error('ipc'))
+  vi.spyOn(window.atril.workspaces, 'list').mockRejectedValueOnce(new Error('ipc'))
+  await user.clear(words())
+  await user.type(words(), '@')
+  expect(list()).toBeNull()
+})
+
+it('an answer names nothing', async () => {
+  const user = await boot(FILES, { kind: 'question', questions: [{ question: '¿Color?', header: 'Color', multiSelect: false, options: [{ label: 'Rojo', description: '' }] }], next: 0, idle: false })
+  await screen.findByPlaceholderText(/escribe tu respuesta/)
+  await user.type(words(), '@ses')
+  expect(list()).toBeNull()
+  expect(window.atril.chat.names).not.toHaveBeenCalled()
+})
+
+it('what is chosen is written in its place', async () => {
+  const user = await boot()
+  expect([words().getAttribute('aria-haspopup'), words().getAttribute('aria-autocomplete'), words().getAttribute('aria-controls'), words().getAttribute('aria-activedescendant')]).toEqual(['listbox', 'list', null, null])
+  await user.type(words(), 'mira gracias')
+  words().setSelectionRange(5, 5)
+  await user.keyboard('@ ')
+  words().setSelectionRange(6, 6)
+  await user.keyboard('{Backspace}@session')
+  const option = (): Element | null => document.getElementById(words().getAttribute('aria-activedescendant')!)
+  expect([marked(), words().getAttribute('aria-controls'), option()?.getAttribute('title')]).toEqual(['a/session.ts', list()!.id, 'a/session.ts'])
+  const seen = vi.spyOn(Element.prototype, 'scrollIntoView')
+  await user.keyboard('{ArrowDown}')
+  expect([marked(), option()?.getAttribute('title')]).toEqual(['src/auth/session.ts', 'src/auth/session.ts'])
+  expect([seen.mock.contexts.map((e) => (e as HTMLElement).title), seen.mock.lastCall]).toEqual([['src/auth/session.ts'], [{ block: 'nearest' }]])
+  // The caret moved within the word keeps the one marked.
+  words().setSelectionRange(8, 8)
+  fireEvent.select(words())
+  expect(marked()).toBe('src/auth/session.ts')
+  words().setSelectionRange(13, 13)
+  await user.keyboard('{ArrowUp}{ArrowUp}')
+  expect(marked()).toBe('session/two')
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+  expect(marked()).toBe('src/auth/session.test.ts')
+  // Other words, from the first again.
+  await user.keyboard('.')
+  expect(marked()).toBe('a/session.ts')
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect([words().value, words().selectionStart, words().selectionEnd, list()]).toEqual(['mira `src/auth/session.ts` gracias', 27, 27, null])
+
+  await user.clear(words())
+  await user.type(words(), '@read{Tab}y')
+  expect([words().value, document.activeElement === words()]).toEqual(['`README.md` y', true])
+  await user.type(words(), ' @a.ts')
+  fireEvent.mouseDown(within(list()!).getAllByRole('option')[0]!)
+  expect([words().value, document.activeElement === words()]).toEqual(['`README.md` y `src/a.ts` ', true])
+  // The first at first, each time, whatever was marked in the one before.
+  for (const end of ['{Escape}', '{Enter}']) {
+    await user.clear(words())
+    await user.type(words(), `@{ArrowDown}{ArrowDown}${end} @`)
+    await screen.findByRole('listbox')
+    expect(marked()).toBe('src/a.ts')
+  }
+  // Before a line break, on its line.
+  await user.clear(words())
+  await user.type(words(), 'uno{Enter}dos')
+  words().setSelectionRange(3, 3)
+  await user.keyboard(' @read{Enter}y')
+  expect(words().value).toBe('uno `README.md` y\ndos')
+  // Fewer than there were.
+  await user.clear(words())
+  await user.type(words(), '@{ArrowUp}')
+  vi.mocked(window.atril.chat.names).mockResolvedValue(['solo.ts'])
+  vi.spyOn(window.atril.workspaces, 'list').mockResolvedValue([])
+  await user.clear(words())
+  await user.type(words(), '@')
+  await waitFor(() => expect(marked()).toBe('solo.ts'))
+  await user.keyboard('{ArrowUp}{Enter}')
+  expect(words().value).toBe('`solo.ts` ')
+  // Late, and shorter than what it takes the place of: the last one is marked.
+  let late!: (names: string[]) => void
+  vi.mocked(window.atril.chat.names).mockReturnValueOnce(new Promise((r) => (late = r))).mockResolvedValueOnce(FILES)
+  await user.clear(words())
+  await user.type(words(), '@')
+  await user.clear(words())
+  await user.type(words(), '@')
+  await waitFor(() => expect(files()).toHaveLength(8))
+  await user.keyboard('{ArrowUp}')
+  await act(async () => late(['x.ts', 'yy.ts']))
+  expect(marked()).toBe('yy.ts')
+  await user.clear(words())
+  // Its own scroll bar takes nothing away.
+  await user.type(words(), '@')
+  await screen.findByRole('listbox')
+  expect(fireEvent.mouseDown(list()!)).toBe(false)
+  // With another key held they are what they were.
+  await user.clear(words())
+  await user.type(words(), '@read{Shift>}{Enter}{/Shift}')
+  expect(words().value).toBe('@read\n')
+  await user.clear(words())
+  await user.type(words(), '@read{Meta>}{Enter}{/Meta}')
+  expect(vi.mocked(window.atril.status.compose).mock.calls).toEqual([[one, '@read']])
+})
+
+it('another work can be named', async () => {
+  const user = await boot()
+  await user.type(words(), '@ses')
+  expect(within(list()!).getAllByRole('option').slice(6).map((o) => o.lastChild?.textContent)).toEqual(['web', 'web'])
+  expect(options().slice(6)).toEqual([expect.stringMatching(/^Sesión con Google/), expect.stringMatching(/^session\/two/)])
+  await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
+  expect(words().value).toBe(`«Sesión con Google» (\`fix/login\`, \`../bbbbbbb${n}\`) `)
+  await user.type(words(), '@pf')
+  expect(within(list()!).getAllByRole('option').map((o) => o.title)).toEqual(['PF-4', 'PF-5', 'PF-6'])
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(words().value).toMatch(/«PF-5» \(`PF-5`, `\/repos\/shop`\) $/)
+  await user.type(words(), '@')
+  expect(within(list()!).getAllByRole('option')).toHaveLength(12)
+  cleanup()
+  const again = await boot()
+  vi.spyOn(window.atril.workspaces, 'list').mockResolvedValue({ problem: { error: 'x', fix: 'reveal' } } as never)
+  await again.type(words(), '@ses')
+  expect(within(list()!).getAllByRole('option')).toHaveLength(6)
+})
+
+it('the word is the one at its place, and the best name goes first', () => {
+  expect([wordAt('a @talmente', 0, 3), wordAt('nada', 0, 3), wordAt('@tal', 0, 3)]).toEqual([null, null, 'tal'])
+  expect(fold('SESIÓN')).toBe('sesion')
+  const [starts, holds] = [{ name: 'abc', path: 'long/abc' }, { name: 'xab', path: 'xab' }]
+  expect([matching([starts, holds], 'ab', 9), matching([holds, starts], 'ab', 9)]).toEqual([[starts, holds], [starts, holds]])
+})

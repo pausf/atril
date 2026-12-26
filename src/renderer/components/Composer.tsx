@@ -4,13 +4,14 @@ import { useT } from '../ui'
 import { type Asks, composerId, tellAnswered } from './AgentCard'
 import { AddFiles, Given } from './Given'
 import { Icon } from './Icon'
+import { useMentions } from './Mentions'
 import { ReplyProblem } from './Problem'
 
 /** W1605: whether the box takes files: not for an answer, nor when it takes nothing. */
 export const takesFiles = (stopped: boolean, asks: Asks): boolean => !stopped && (asks === null || asks === 'instead')
 
 /** W204: everything the person says to the agent goes through here; the terminal above only shows. */
-export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder?: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
+export function Composer({ workspaceId, folder, over, stopped, tools, asks = null, onSending }: { workspaceId: string; /** The work's, left out of its files' paths. */ folder: string; /** Files are being held over the column. */ over?: boolean; stopped: boolean; /** W1568: the question on the card right above that takes what is written here. */ asks?: Asks; /** At the foot of the box, beside «Send». */ tools?: ReactNode; /** W1474: told as it leaves; what it answers is called if it did not. */ onSending?: (text: string) => () => void }) {
   const t = useT()
   const { text, files, busy, problem, note } = useDraft(workspaceId)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -50,7 +51,9 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
     e.preventDefault()
     send()
   }
+  const mentions = useMentions(workspaceId, folder, takes, text, box, (all) => set({ text: all }))
   const onKey = (e: KeyboardEvent): void => {
+    mentions.onKey(e)
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
     e.preventDefault()
     send()
@@ -67,6 +70,7 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
 
   return (
     <form className="composer" onSubmit={submit}>
+      {mentions.list}
       <div className={over ? 'composer-row over' : 'composer-row'}>
         <Given work={workspaceId} files={files} onGone={() => box.current!.focus()} />
         {over && <p className="given-drop">{t('Drop it to give it to Claude')}</p>}
@@ -78,7 +82,11 @@ export function Composer({ workspaceId, folder, over, stopped, tools, asks = nul
           placeholder={stopped ? t('The agent is stopped.') : pick ? t('Pick one of the options above') : asks === 'instead' ? t('Or say what to do instead…  ⌘↩ sends') : asks !== null ? t('Or write your answer…  ⌘↩ sends') : t('Write to the agent…  ⌘↩ sends')}
           value={text}
           disabled={stopped || pick}
-          onChange={(e) => set({ text: e.target.value })}
+          {...mentions.props}
+          onChange={(e) => {
+            set({ text: e.target.value })
+            mentions.onTyped(e)
+          }}
           onPaste={onPaste}
           onKeyDown={onKey}
         />

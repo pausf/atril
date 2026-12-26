@@ -101,7 +101,7 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
   ]
 }
 
-const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Every typed word must appear in the label, ignoring case and accents; at most 50 kept. */
 export function filterItems(items: PaletteItem[], query: string): PaletteItem[] {

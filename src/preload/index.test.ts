@@ -37,6 +37,8 @@ it('the conversation crosses with its work, and stops being heard', async () => 
   await chat.give('aaaaaaa1', bytes)
   expect(invoke.mock.lastCall).toEqual(['atril:chat:give', 'aaaaaaa1', bytes])
   expect(chat.pathOf(new File([], 'a.txt'))).toBe('/disk/a.txt')
+  await chat.names('aaaaaaa1')
+  expect(invoke.mock.lastCall).toEqual(['atril:chat:names', 'aaaaaaa1'])
   await chat.open('https://e.co')
   expect(invoke.mock.lastCall).toEqual(['atril:chat:open', 'https://e.co'])
   const heard = vi.fn()

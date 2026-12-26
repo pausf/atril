@@ -291,3 +291,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/byWork.ts | ArrowFunction | () => undefined — taking a gone screen off the list of those told: React draws nothing for one that is gone, so only memory would tell
 - src/renderer/code/asks.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
 - src/renderer/given.ts | UpdateOperator | --last — ids only have to differ from each other, up or down; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ArrayDeclaration | ["Stryker was here"] — nothing is listed before the first «@», which empties both lists; an equivalent mutant
+- src/renderer/components/Mentions.tsx | StringLiteral | "Stryker was here!" — the word before the first «@», which is read again as it is typed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | ConditionalExpression | false — with no «@» open, a word found is kept with its place still at none, and nothing is listed; an equivalent mutant
+- src/renderer/components/Mentions.tsx | CallExpression | ; — closing the list as one is chosen: moving the caret closes it too, a moment later

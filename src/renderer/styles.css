@@ -2356,6 +2356,7 @@ svg.ask-look {
 }
 /* W204: «Escribe al agente», under the terminal. */
 .composer {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2369,6 +2370,53 @@ svg.ask-look {
 }
 .composer-row:focus-within {
   border-color: var(--sub);
+}
+/* W1611: over the box, as wide as it. */
+.mentions {
+  position: absolute;
+  bottom: 100%;
+  z-index: 5;
+  width: 100%;
+  max-height: 50vh;
+  margin: 0 0 6px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px var(--shadow);
+  list-style: none;
+}
+.mentions li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.mentions li:hover {
+  background: var(--hover);
+}
+.mentions li[aria-selected='true'] {
+  background: var(--chip);
+}
+.mentions b {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mentions span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .composer-row.over {
   border: 1px dashed var(--ring);
@@ -2500,6 +2548,11 @@ svg.ask-look {
 .composer textarea {
   display: block;
   width: 100%;
+  /* W1615: it grows with its words. */
+  field-sizing: content;
+  min-height: 2lh;
+  /* In a low window the conversation keeps its place and the button stays in view. */
+  max-height: clamp(3lh, 100vh - 560px, 33vh);
   resize: none;
   border: 0;
   padding: 0;
