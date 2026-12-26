@@ -2175,3 +2175,33 @@ Check: src/main/forge/onlines.test.ts «nothing in the code acts on the terminal
 Class: should-fix · rare · sticks
 Git writes a file's name in its own way when it has spaces, accents or quotes; a parser proved only with plain names loses those files in silence.
 Check: src/main/forge/page.test.ts «a diff parses into files with both line numbers»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: blocks · sometimes · sticks
+«Already there» was compared line by line with what goes out, so a change that adds lines was never there and could be written twice. An action that can be pressed again needs a test that presses it again on its own result.
+Check: src/preload/suggestion.test.ts «a change that is already in the code is seen»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+The window sent which comment, not what it said, and somebody can edit it in between. What a person confirms travels with the yes.
+Check: src/main/forge/apply.test.ts «a change that no longer fits is not applied»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Lines were compared with their Windows line end on one side only, and cut without it on the other. Bytes are tested with that ending, with no last line break and with the mark at the start.
+Check: src/main/forge/apply.test.ts «lines are replaced and nothing else»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+«Without force» stops a branch that went on, not one that went back. The tip is read right before it is moved.
+Check: src/main/forge/apply.test.ts «a change that no longer fits is not applied»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · rare · sticks
+A list filtered by the states that are drawn lost the one that takes an approval back, and one page passed for all of them.
+Check: src/main/forge/page.test.ts «the page says whether you approved it»
+
+## 2026-12-26 · mr-apply · 6→7
+Class: should-fix · sometimes · sticks
+Two texts were compared after taking one line break off each, and a change that ends in an empty line lost it on one side only: GitLab's changes of that kind would have been refused as stale. A surviving mutant led to it. Compare with the forms the other side may take, not with both sides trimmed.
+Check: src/main/forge/apply.test.ts «a proposed change is applied once»

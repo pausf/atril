@@ -32,7 +32,7 @@ import { createOpenMr, workOfNotice, type MrEntry } from './forge/openmr'
 import { createOutcome } from './forge/outcome'
 import { createQueue, createScorer } from './forge/scores'
 import { createSuggest } from './forge/suggest'
-import { serveTalk } from './forge/talk'
+import { createActs, serveTalk } from './forge/talk'
 import { createThreads } from './forge/threads'
 import { createPage, parseDiff } from './forge/page'
 import { createMerge } from './forge/merge'
@@ -634,7 +634,7 @@ app.whenReady().then(async () => {
     send: (id, text) => replyToAgent(id, text, run),
     workspaces: () => listWorkspaces(run), threads: threads.read
   })
-  const waiting = serveTalk(ipcMain, { ...threads, ...lenses, suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
+  const waiting = serveTalk(ipcMain, { ...threads, ...lenses, ...createActs({ store: secretStore, list: (url) => latestMrs.get(url)?.list, target: guards.threadTarget }), suggest: createSuggest({ run, queue, title: (url) => latestMrs.get(url)?.title, threads: threads.read }) })
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=mr-lens photographs believable drafts without Claude or a forge.
   const fakeLens = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'mr-lens'
   const text = (v: unknown): string => (typeof v === 'string' ? v : '')
