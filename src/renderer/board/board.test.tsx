@@ -333,6 +333,8 @@ it('the columns scroll and the page does not', () => {
   const css = readFileSync('src/renderer/styles.css', 'utf8')
   const rule = (selector: string): string => css.slice(css.indexOf(`\n${selector} {`)).split('}')[0]!
   expect([/overflow: hidden/.test(rule('.board-screen')), /overflow-x: auto/.test(rule('.bd-cols')), /grid-template-columns: repeat\(4, minmax\(240px, 1fr\)\)/.test(rule('.bd-cols'))]).toEqual([true, true, true])
+  // The question in a card is closed on its four sides.
+  expect(rule('.bd-card .ask')).toMatch(/border-top: 1px solid/)
 })
 
 it('a start that asks first stays on the board too', async () => {

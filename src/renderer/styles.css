@@ -3374,6 +3374,11 @@ svg.ask-look {
 .bd-card.you {
   border-color: var(--you);
 }
+/* Elsewhere it hangs from what is above; here it stands alone. */
+.bd-card .ask {
+  border-top: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
+  border-radius: var(--r);
+}
 .bd-card[draggable='true'] {
   cursor: grab;
 }
