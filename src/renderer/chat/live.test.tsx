@@ -138,6 +138,7 @@ it('the person takes the device and gives it back', async () => {
   // Refused: it is said, nothing changes, and it goes with the next press.
   vi.mocked(s.qaApi.take).mockResolvedValueOnce({ error: 'No se pudo escribir en el QA' })
   await user.click(button('Tomar el control'))
+  await later(0)
   expect([within(card()!).getByRole('alert').textContent, ...mark()]).toEqual(['No se pudo escribir en el QA', 'live', '', false, ''])
   s.live.mockResolvedValue(one({ ...CHROME, held: true }))
   let answer: (r: QaResult) => void = () => undefined
@@ -187,6 +188,7 @@ it('the person takes the device and gives it back', async () => {
 
   s.live.mockResolvedValue(one(CHROME))
   await user.click(button('Devolvérselo a Claude'))
+  await later(0)
   expect(s.qaApi.give).toHaveBeenCalledExactlyOnceWith('w1')
   expect(mark()).toEqual(['live', '', false, ''])
 
@@ -244,6 +246,7 @@ it('the three devices are seen side by side and used one at a time', async () =>
   // Held: a press goes to its own, and the box to the last one pressed that can be written on.
   s.live.mockResolvedValue({ run: '%1', held: true, screens: [web!, and!, ios!] })
   await user.click(button('Tomar el control')!)
+  await later(0)
   const box = () => within(card()!).queryByRole<HTMLInputElement>('textbox')
   const press = async (n: number): Promise<void> => {
     const img = within(card()!).getAllByRole('img')[n]!
