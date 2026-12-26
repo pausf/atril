@@ -71,11 +71,6 @@
   --ok: #34c759;
   --eff-low: #2f9ef2;
   --eff-high: #f2752f;
-  /* The ring of light of a working agent. */
-  --glow-1: #4aa8ff;
-  --glow-2: #8b6cff;
-  --glow-3: #ff6cb4;
-  --glow-4: #ffad5c;
   --ok-text: #1d7a35;
   --bad-text: #c4281c;
   --bad-bg: #ffefee;
@@ -122,11 +117,6 @@
   --who-6: #23777a;
   --who-7: #6b6259;
   --on-who: #fff;
-  /* The ring of light of a working agent. */
-  --glow-1: #4aa8ff;
-  --glow-2: #8b6cff;
-  --glow-3: #ff6cb4;
-  --glow-4: #ffad5c;
   /* the document editor is dark in both themes */
   --chg-add: #30d158;
   --chg-mod: #ff9f0a;
@@ -206,11 +196,6 @@
 /* Grafito (fase2-app.html, variant 1): cool OKLCH greys, one muted blue accent, muted green and red.
    Only overrides; --ed-* and Jira stay as in the original. */
 [data-palette='grafito'] {
-  /* The ring of light of a working agent. */
-  --glow-1: #5b9bd5;
-  --glow-2: #7a9cc0;
-  --glow-3: #9fc3e8;
-  --glow-4: #5b9bd5;
   --chg-add: #3f704b;
   --chg-mod: #65686b;
   --chg-del: #9f4d48;
@@ -256,11 +241,6 @@
   --term-line: #242729;
 }
 [data-palette='grafito'][data-theme='dark'] {
-  /* The ring of light of a working agent. */
-  --glow-1: #5b9bd5;
-  --glow-2: #7a9cc0;
-  --glow-3: #9fc3e8;
-  --glow-4: #5b9bd5;
   --chg-add: #93c69d;
   --chg-mod: #b5b8bb;
   --chg-del: #e59b94;
@@ -326,10 +306,6 @@
   --ok: #4a8a4a;
   --eff-low: #2e5b9a;
   --eff-high: #b37b10;
-  --glow-1: #2e5b9a;
-  --glow-2: #c82834;
-  --glow-3: #b37b10;
-  --glow-4: #4a8a4a;
   --ok-text: #3a6d3a;
   --bad-text: #bc2631;
   --bad-bg: #f5ddcb;
@@ -366,10 +342,6 @@
   --ok: #62b493;
   --eff-low: #5b7f9e;
   --eff-high: #df7e2e;
-  --glow-1: #5b7f9e;
-  --glow-2: #567795;
-  --glow-3: #df7e2e;
-  --glow-4: #62b493;
   --ok-text: #62b493;
   --bad-text: #df7874;
   --bad-bg: #2f222a;
@@ -406,10 +378,6 @@
   --ok: #599546;
   --eff-low: #3778b5;
   --eff-high: #a2813b;
-  --glow-1: #3778b5;
-  --glow-2: #3778b5;
-  --glow-3: #a2813b;
-  --glow-4: #599546;
   --ok-text: #426d33;
   --bad-text: #ac3f32;
   --bad-bg: #eae3d6;
@@ -446,10 +414,6 @@
   --ok: #5d9b3a;
   --eff-low: #8a5cd6;
   --eff-high: #e57a28;
-  --glow-1: #8a5cd6;
-  --glow-2: #4e8231;
-  --glow-3: #e57a28;
-  --glow-4: #5d9b3a;
   --ok-text: #70a752;
   --bad-text: #e47b74;
   --bad-bg: #342121;
@@ -486,10 +450,6 @@
   --ok: #4d8e34;
   --eff-low: #2a4e85;
   --eff-high: #a97e24;
-  --glow-1: #2a4e85;
-  --glow-2: #478330;
-  --glow-3: #a97e24;
-  --glow-4: #4d8e34;
   --ok-text: #3c6f29;
   --bad-text: #9e3e22;
   --bad-bg: #f2dfc9;
@@ -526,10 +486,6 @@
   --ok: #558a4c;
   --eff-low: #2888ca;
   --eff-high: #ad791a;
-  --glow-1: #2888ca;
-  --glow-2: #c43628;
-  --glow-3: #ad791a;
-  --glow-4: #558a4c;
   --ok-text: #41693a;
   --bad-text: #b03124;
   --bad-bg: #eedbce;
@@ -566,10 +522,6 @@
   --ok: #5cc98c;
   --eff-low: #2fa9b3;
   --eff-high: #f0b85a;
-  --glow-1: #2fa9b3;
-  --glow-2: #2fa9b3;
-  --glow-3: #f0b85a;
-  --glow-4: #5cc98c;
   --ok-text: #5cc98c;
   --bad-text: #e87570;
   --bad-bg: #2b2729;
@@ -606,10 +558,6 @@
   --ok: #6f8b40;
   --eff-low: #3f7686;
   --eff-high: #bf6736;
-  --glow-1: #3f7686;
-  --glow-2: #9e2b25;
-  --glow-3: #bf6736;
-  --glow-4: #6f8b40;
   --ok-text: #52672f;
   --bad-text: #9e2b25;
   --bad-bg: #efd9cc;
@@ -646,10 +594,6 @@
   --ok: #79b98c;
   --eff-low: #8f8f8f;
   --eff-high: #e4e4e4;
-  --glow-1: #8f8f8f;
-  --glow-2: #e4e4e4;
-  --glow-3: #e4e4e4;
-  --glow-4: #79b98c;
   --ok-text: #79b98c;
   --bad-text: #c87b75;
   --bad-bg: #2d2120;
@@ -686,10 +630,6 @@
   --ok: #4fbd86;
   --eff-low: #ee96a4;
   --eff-high: #ffc23d;
-  --glow-1: #ee96a4;
-  --glow-2: #e21836;
-  --glow-3: #ffc23d;
-  --glow-4: #4fbd86;
   --ok-text: #4fbd86;
   --bad-text: #ff4c60;
   --bad-bg: #38151a;
@@ -2421,6 +2361,7 @@ svg.ask-look {
   gap: 6px;
 }
 .composer-row {
+  container-type: inline-size;
   border: 1px solid var(--faint);
   border-radius: 14px;
   background: var(--card);
@@ -2439,6 +2380,17 @@ svg.ask-look {
   flex: 1;
   /* Its button never goes under the send one: the effort's words give way first. */
   min-width: 236px;
+}
+/* W1604: in a narrow column the context takes a row of its own. */
+@container (max-width: 380px) {
+  .composer-tools {
+    flex-wrap: wrap;
+  }
+  .composer-tools > .ctx-line {
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+  }
 }
 .send {
   flex: none;
@@ -8590,13 +8542,14 @@ button.skct[aria-pressed='true'] {
   max-width: min(85%, 560px);
   padding: 8px 13px;
   border-radius: 16px 16px 4px;
-  background: var(--chip);
+  background: var(--run-text);
+  color: var(--card);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .ch-me small {
   display: block;
-  color: var(--sub);
+  color: inherit;
   font-size: 12px;
 }
 .ch-back {
@@ -8701,12 +8654,165 @@ button.skct[aria-pressed='true'] {
   font-size: 12.5px;
 }
 .ch-did summary {
-  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px 6px 8px;
   cursor: pointer;
   border-radius: 10px;
 }
+.ch-did summary::after {
+  content: '›';
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+}
+.ch-did[open] summary::after {
+  rotate: 90deg;
+}
+.ch-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ch-kinds > span,
 .ch-did summary .bad {
-  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+/* W1598: all that the agent says and does hangs from one line, that reaches the row before over the gap. */
+.ch-in > :not(.ch-me, .ch-back, .ch-moved, .ch-cut, .ch-day, .ch-older, .ch-none, .problem) {
+  position: relative;
+  margin-left: 40px;
+}
+.ch-in > :not(.ch-me, .ch-back, .ch-moved, .ch-cut, .ch-day, .ch-older, .ch-none, .problem)::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  bottom: 0;
+  left: -27px;
+  width: 2px;
+  background: var(--line);
+}
+.ch-in > .ch-who::before {
+  top: 0;
+}
+/* Those with a border count from inside it. */
+.ch-in > :is(.ch-did, .ch-end, .team, .qrun)::before {
+  top: -17px;
+  bottom: -1px;
+  left: -28px;
+}
+.ch-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0;
+}
+.ch-who i {
+  position: absolute;
+  left: -40px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--on-text);
+  font-style: normal;
+}
+.ch-who i::before {
+  content: '✳';
+}
+.ch-who time {
+  color: var(--sub);
+  font-size: 12px;
+}
+.ch-day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.ch-day::before,
+.ch-day::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.ch-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.ch-files button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 9px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-files button:hover {
+  background: var(--hover);
+}
+.ch-files .more {
+  display: block;
+  color: var(--sub);
+  text-align: center;
+}
+.ch-files b,
+.ch-files small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-files small {
+  grid-area: 2 / 2 / auto / -1;
+  color: var(--sub);
+}
+.ch-files bdi + em::before {
+  content: ' · ';
+}
+.ch-files em {
+  font-style: normal;
+}
+.ch-files span {
+  display: flex;
+  gap: 6px;
+  grid-area: 1 / 3;
+  font-variant-numeric: tabular-nums;
+}
+.ch-files ins,
+.ch-files del {
+  color: var(--ok-text);
+  text-decoration: none;
+}
+.ch-files del {
+  color: var(--bad-text);
+}
+.ch-did summary .bad {
+  flex: none;
+  background: var(--bad-bg);
+  color: var(--bad-text);
 }
 .ch-did ul {
   list-style: none;
@@ -8767,14 +8873,17 @@ button.skct[aria-pressed='true'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* W1489: a ring of light while the agent works; it beats while it talks. */
-.ch-doing i {
+/* W1489: three dots while the agent works, livelier while it talks. */
+.ch-doing > i {
   flex: none;
-  width: 14px;
-  height: 14px;
+  display: flex;
+  gap: 4px;
+}
+.ch-doing i i {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: conic-gradient(var(--glow-1), var(--glow-2), var(--glow-3), var(--glow-4), var(--glow-1));
-  mask: radial-gradient(closest-side, transparent 62%, var(--text) 66%);
+  background: var(--run);
 }
 .ch-doing button {
   flex: none;
@@ -8794,10 +8903,19 @@ button.skct[aria-pressed='true'] {
 }
 .ch-end {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 10px;
   margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.ch-end small {
+  margin-left: auto;
   color: var(--sub);
+  font-size: 12.5px;
 }
 .ch-end svg {
   color: var(--ok-text);
@@ -9033,13 +9151,17 @@ button.skct[aria-pressed='true'] {
     animation: ch-word 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
     animation-delay: calc(var(--i) * var(--gap));
   }
-  .ch-doing i {
-    animation: ch-turn 1.6s linear infinite;
+  .ch-doing i i {
+    animation: ch-beat 1.2s ease-in-out infinite;
   }
-  .ch-doing.talks i {
-    animation:
-      ch-turn 1.6s linear infinite,
-      ch-beat 0.5s ease-in-out infinite alternate;
+  .ch-doing.talks i i {
+    animation-duration: 0.7s;
+  }
+  .ch-doing i i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .ch-doing i i:nth-child(3) {
+    animation-delay: 0.3s;
   }
   .ch-did.live li {
     animation: ch-step 0.28s ease-out;
@@ -9057,14 +9179,10 @@ button.skct[aria-pressed='true'] {
     background-position: 145% 0, 0 0;
   }
 }
-@keyframes ch-turn {
-  to {
-    rotate: 360deg;
-  }
-}
 @keyframes ch-beat {
-  to {
-    scale: 1.3;
+  30% {
+    opacity: 0.35;
+    translate: 0 -4px;
   }
 }
 @keyframes ch-word {
@@ -9511,6 +9629,16 @@ button.skct[aria-pressed='true'] {
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   background: var(--chip);
+}
+.ch-me :focus-visible {
+  outline-color: var(--card);
+}
+.ch-me .shots-more,
+.ch-me .shots p {
+  color: inherit;
+}
+.ch-me .shots-more:hover {
+  background: none;
 }
 .shots p {
   margin: 0;
