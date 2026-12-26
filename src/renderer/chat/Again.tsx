@@ -2,8 +2,10 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { composerId } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
-import { addWords, filesIn } from '../given'
+import { filesIn } from '../../preload/words'
+import { addWords } from '../given'
 import { useT } from '../ui'
+import { Keeping } from './Find'
 import { isPending, mayClose, Places, Post } from './Post'
 
 /** W1619: whether the message box takes a message now. By context: the messages are not drawn again for it. */
@@ -47,7 +49,7 @@ async function pictureOf(text: Element): Promise<{ whole: boolean } | null> {
 }
 
 /** W1616–W1618: what can be done with a message already said. `answer`: the person's to a question. */
-export function Again({ work, id, who, text }: { work: string; id: string; who: 'agent' | 'person' | 'answer'; text: string }) {
+export function Again({ work, id, at, who, text }: { work: string; id: string; /** When it was said; none, it is still on its way. */ at?: string; who: 'agent' | 'person' | 'answer'; text: string }) {
   const t = useT()
   const takes = useContext(BoxTakes)
   const row = useRef<HTMLDivElement>(null)
@@ -75,6 +77,12 @@ export function Again({ work, id, who, text }: { work: string; id: string; who: 
   const share = (e: { currentTarget: Element }): void => {
     const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
     void window.atril.chat.share(text, { x, y, width, height }).catch(() => undefined).then((ok) => ok || setSaid({ text: t('It could not be shared') }))
+  }
+  const { kept, keep } = useContext(Keeping)
+  const isKept = kept.some((k) => k.id === id)
+  const toKeep = async (): Promise<void> => {
+    const no = await keep({ id, at: at!, who: who === 'agent' ? 'agent' : 'person', text: words }, !isKept)
+    if (no) setSaid({ text: no === 'full' ? t('No more fit: take one away') : t('It was not kept') })
   }
   const long = text.length > MOST_SHARED
   const toBox = (more: string): void => {
@@ -113,6 +121,11 @@ export function Again({ work, id, who, text }: { work: string; id: string; who: 
       {who === 'person' && (
         <button type="button" aria-label={t('Write it again')} title={t('Write it again')} disabled={!takes} onClick={() => toBox(words)}>
           <Icon name="again" size={15} />
+        </button>
+      )}
+      {at !== undefined && (
+        <button type="button" aria-label={t('Keep')} title={t('Keep')} aria-pressed={isKept} onClick={() => void toKeep()}>
+          <Icon name="keep" size={15} />
         </button>
       )}
       <span role="status">{said?.text}</span>

@@ -314,3 +314,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Post.tsx | ArithmeticOperator | n - 1 — the number is only told apart from the one before, to draw again; an equivalent mutant
 - src/renderer/chat/Post.tsx | ConditionalExpression | true — with nothing on its way it awaits nothing and draws once more the same; an equivalent mutant
 - src/renderer/chat/Post.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/chat/Chat.tsx | UpdateOperator | --asked.current — a number that only has to be another one; an equivalent mutant
+- src/renderer/chat/Find.tsx | StringLiteral | "" — what the context answers with nobody around to keep: the conversation always gives its own
+- src/renderer/chat/Find.tsx | StringLiteral | "Stryker was here!" — words to light that no message has, as good as none; an equivalent mutant
+- src/main/kept.ts | StringLiteral | "" — without an encoding it is a Buffer, and JSON.parse reads it the same; an equivalent mutant
+- src/main/kept.ts | BlockStatement | {} — only a disk that fills up between the two steps leaves the file to take away, and no test fills one

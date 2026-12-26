@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-out` (W1643–W1645, F60): sharing
+`chat-find` (W1646–W1650): find
 
 ## Next
 

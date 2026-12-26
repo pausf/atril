@@ -78,12 +78,6 @@ export function addWords(work: string, words: string, paths: string[], t: T): vo
     )
 }
 
-/** W1610: a message as `messageOf` wrote it, back in its words and its files. */
-export function filesIn(text: string): { words: string; paths: string[] } {
-  const at = /\n\n(?:- (?:\.\/|\/[^/\n]+\/)[^\n]+(?:\n|$))+$/.exec(text)
-  return at ? { words: text.slice(0, at.index), paths: at[0].trim().split('\n').map((l) => l.slice(2)) } : { words: text, paths: [] }
-}
-
 /** W1608: the words, and where each file is. */
 export const messageOf = (text: string, files: Item[], folder: string | undefined, t: T): string =>
   files.length === 0 ? text.trim() : `${text.trim() || t('Look at this:')}\n\n${files.map((f) => `- ${folder && f.path!.startsWith(`${folder}/`) ? `.${f.path!.slice(folder.length)}` : f.path!}`).join('\n')}`

@@ -1735,6 +1735,7 @@ export type MenuAction =
   | { kind: 'overview' }
   | { kind: 'bigCode' }
   | { kind: 'code' }
+  | { kind: 'find' }
 
 export type Theme = 'light' | 'dark' | 'auto'
 export type { Palette }
@@ -1756,6 +1757,27 @@ export type ChatMessage = { id: string; at: string } & (
 export type ChatPage = { messages: ChatMessage[]; more: boolean; cursor: string } | { unreadable: string }
 /** W1466: a whole last page in place of what there was, or messages to add, or to replace by id. */
 export type ChatNews = { page: ChatPage } | { messages: ChatMessage[] }
+
+/** W1646: a message with the words looked for, and what is around them. */
+export interface ChatFound {
+  id: string
+  at: string
+  who: 'person' | 'agent'
+  before: string
+  match: string
+  after: string
+}
+/** `more`: there were others further back. */
+export type ChatFinds = { found: ChatFound[]; more: boolean } | { unreadable: string }
+/** W1649: a copy, as Claude Code deletes its conversations. */
+export interface KeptMessage {
+  id: string
+  at: string
+  who: 'person' | 'agent'
+  text: string
+}
+/** The latest message first; `full` at 200. */
+export type KeptAnswer = { kept: KeptMessage[] } | { refused: 'full' | 'disk' }
 
 /** W1506: a picture or a video as a `data:` address; `big` is over 25 MB. */
 export type WorkMedia = { kind: 'image' | 'video'; src: string } | { big: true }
@@ -1792,6 +1814,11 @@ export interface ChatApi {
   pathOf(file: File): string
   /** W1641: up to six, and nothing is asked of anybody. */
   links(urls: string[]): Promise<LinkCard[]>
+  /** W1646: null when the same window has asked for others since. */
+  find(workspaceId: string, words: string): Promise<ChatFinds | null>
+  kept(workspaceId: string): Promise<KeptMessage[]>
+  /** W1649: keeps a message, or takes it away. */
+  keep(workspaceId: string, message: KeptMessage, on: boolean): Promise<KeptAnswer>
   /** W1645: where a message of the work can be posted. */
   places(workspaceId: string): Promise<OutPlaces>
   /** W1643: opens the Mac's own menu under that part of the page; false when it did not. */

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { WorkMedia } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useModalKeys } from '../flow/modalKeys'
-import { filesIn } from '../given'
+import { filesIn } from '../../preload/words'
 import { useT } from '../ui'
 
 const NEWEST = 4

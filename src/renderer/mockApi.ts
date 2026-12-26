@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { BranchProject, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Aviso, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -211,7 +211,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
   Object.assign(stored, o.ui)
   // W1470: most tests are about the terminal; the chat's own ask for it.
   if (!o.chat) stored.folded = { terminal: false, ...stored.folded }
-  let menu: ((a: MenuAction) => void) | undefined
+  const menu = new Set<(a: MenuAction) => void>()
   let notified: ((id: string) => void) | undefined
   const stateListeners = new Set<(id: string, state: AgentState) => void>()
   const activityListeners = new Set<(id: string, lines: ActivityLine[]) => void>()
@@ -273,8 +273,11 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       setOverview: vi.fn(),
       setBig: vi.fn(),
       onAction: vi.fn((cb: (a: MenuAction) => void) => {
-        menu = cb
-        return off
+        menu.add(cb)
+        return () => {
+          menu.delete(cb)
+          off()
+        }
       })
     },
     doctor: async () => o.doctor ?? [],
@@ -532,6 +535,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
       }),
       page: vi.fn(async (_id: string, cursor: string) => o.chatPages?.[cursor] ?? { messages: [], more: false, cursor: '' }),
       links: vi.fn(async (): Promise<LinkCard[]> => []),
+      find: vi.fn(async (): Promise<ChatFinds | null> => ({ found: [], more: false })),
+      kept: vi.fn(async (): Promise<KeptMessage[]> => []),
+      keep: vi.fn(async (_id: string, m: KeptMessage, on: boolean): Promise<KeptAnswer> => ({ kept: on ? [m] : [] })),
       places: vi.fn(async (): Promise<OutPlaces> => ({})),
       share: vi.fn(async () => true),
       picture: vi.fn(async () => true),
@@ -707,7 +713,7 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
     pushAvisos: (items: Aviso[]) => {
       avisos = items
       avisoListeners.forEach((cb) => cb(items))
-    }, menu: (a: MenuAction) => menu?.(a), clickNotification: (id: string) => notified?.(id),
+    }, menu: (a: MenuAction) => menu.forEach((cb) => cb(a)), clickNotification: (id: string) => notified?.(id),
     pushState: (id: string, state: AgentState) => stateListeners.forEach((cb) => cb(id, state)),
     pushChat: (id: string, news: ChatNews) => chatListeners.forEach((cb) => cb(id, news)),
     chatHeard: () => chatListeners.size,

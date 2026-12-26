@@ -2487,3 +2487,33 @@ Class: should-fix · rare · sticks
 
 A line-by-line reading of Markdown took any line with three quotes for the edge of a block. A reading that is not a parser needs the lines that look like the mark and are not.
 Check: src/main/flow/comment.test.ts «a message becomes a comment of the work's task»
+
+## 2026-12-26 · chat-find · 6→7
+Class: blocks · rare · sticks
+
+What was read of a conversation stays in memory when it can no longer be read, but it is not drawn: looking for a message on screen went by the memory and took the window down. What is on screen is asked of what decides what is drawn.
+Check: src/renderer/chat/find.test.tsx «what is kept is found again, also without its conversation»
+
+## 2026-12-26 · chat-find · 6→7
+Class: should-fix · sometimes · sticks
+
+A line that tells how one press ended, in the same place as the state of the search, covered every state after it. What is told of an action ends with the next one.
+Check: src/renderer/chat/find.test.tsx «what is kept is found again, also without its conversation»
+
+## 2026-12-26 · chat-find · 6→7
+Class: should-fix · sometimes · sticks
+
+A helper that takes the files out of the person's words was used on the agent's too, where a list of files is the answer itself. A rule about one speaker is applied by who speaks.
+Check: src/main/chat-find.test.ts «the words are found in the whole conversation»
+
+## 2026-12-26 · chat-find · 6→7
+Class: nit · rare · sticks
+
+Taking accents off by keeping the first piece of each letter also cut Korean and Japanese. Only the marks that are accents are taken out.
+Check: src/main/chat-find.test.ts «the words are found in the whole conversation»
+
+## 2026-12-26 · chat-find · 6→7
+Class: should-fix · always · sticks
+
+Going back 5,000 messages took 48 s because every page was drawn as it came. Nothing in the tests said so: it was seen by trying it with a long conversation. What asks for many pages gathers them and draws once.
+Check: src/renderer/chat/find.test.tsx «it goes to a message however far back it is»

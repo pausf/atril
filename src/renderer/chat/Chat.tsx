@@ -1,11 +1,12 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatStep, OutPlaces } from '../../preload/api'
-import { filesIn } from '../given'
+import type { AgentState, ChatMessage, ChatPage, ChatStep, KeptMessage, OutPlaces } from '../../preload/api'
+import { filesIn } from '../../preload/words'
 import { Icon, type IconName } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { useT, type T } from '../ui'
 import { CodeLinks } from '../code/useCode'
 import { Links, MrLinks } from './Links'
+import { Find, Keeping, light, type Goal } from './Find'
 import { Places } from './Post'
 import { Markdown, pace } from './Markdown'
 import { QaRun } from '../qa/QaRun'
@@ -71,7 +72,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <>
         <Markdown text={m.text} live={live} />
-        {!live && <Again work={of} id={m.id} who="agent" text={m.text} />}
+        {!live && <Again work={of} id={m.id} at={m.at} who="agent" text={m.text} />}
         <Named workspaceId={of} text={m.text} />
         {!live && <Links text={m.text} />}
       </>
@@ -84,7 +85,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
         <Links text={filesIn(m.text).words} />
-        <Again work={of} id={m.id} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
+        <Again work={of} id={m.id} at={m.at} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
@@ -153,13 +154,30 @@ export interface ChatQa extends Pending {
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, onFound }: { /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
   const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
   useEffect(() => {
     void window.atril.chat.places(id).catch(() => NOWHERE).then(setPlaces)
   }, [id, way])
   const t = useT()
+  const [kept, setKept] = useState<KeptMessage[]>([])
+  useEffect(() => void window.atril.chat.kept(id).then(setKept, () => undefined), [id, find])
+  const keeping = useMemo(
+    () => ({
+      kept,
+      keep: async (m: KeptMessage, on: boolean) => {
+        const r = await window.atril.chat.keep(id, m, on).catch(() => ({ refused: 'disk' as const }))
+        if ('refused' in r) return r.refused
+        setKept(r.kept)
+        return null
+      }
+    }),
+    [id, kept]
+  )
+  const [goal, setGoal] = useState<Goal | null>(null)
+  /** Where the search left the messages: they stay there until the person moves them. */
+  const pinned = useRef<number | null>(null)
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
   const [unreadable, setUnreadable] = useState<string | null>(null)
@@ -229,21 +247,31 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     }
   }, [id, again, settle])
 
-  const older = useCallback((): void => {
+  /** Each time something is asked for; another number, and nobody waits for it. */
+  const asked = useRef(0)
+  /** The page before; with `to`, all of them until its message, drawn at once: one by one, 5,000 messages took 48 s. */
+  const older = useCallback(async (to?: string): Promise<void> => {
     if (before === null || asking.current) return
     asking.current = true
-    void window.atril.chat
-      .page(id, before)
-      .then((page) => {
-        // A new transcript came in the meantime: what was asked for is from the other one.
-        if (!asking.current) return
+    const mine = ++asked.current
+    const got: ChatMessage[][] = []
+    let cursor: string | null = before
+    try {
+      do {
+        const page: ChatPage = await window.atril.chat.page(id, cursor)
+        // A new transcript came in the meantime, or the search was closed: nobody waits for it.
+        if (!asking.current || mine !== asked.current) return
         if ('unreadable' in page) return setUnreadable(page.unreadable)
-        const el = box.current
-        hold.current = el ? el.scrollHeight - el.scrollTop : null
-        setMessages((was) => [...page.messages, ...(was ?? [])])
-        setBefore(page.more ? page.cursor : null)
-      })
-      .finally(() => (asking.current = false))
+        got.unshift(page.messages)
+        cursor = page.more ? page.cursor : null
+      } while (to !== undefined && cursor !== null && !got[0]!.some((m) => m.id === to))
+      const el = box.current
+      hold.current = el ? el.scrollHeight - el.scrollTop : null
+      setMessages((was) => [...got.flat(), ...(was ?? [])])
+      setBefore(cursor)
+    } finally {
+      if (mine === asked.current) asking.current = false
+    }
   }, [id, before])
 
   // W1489: the stretch of tools under way is open; it folds only with the end on screen, so nobody reading further up is moved.
@@ -271,6 +299,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     const el = box.current
     if (el) el.scrollTop = el.scrollHeight
     atEnd.current = true
+    pinned.current = null
     setUnread(false)
     setOpenDid(under.current)
   }, [])
@@ -283,6 +312,34 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
       hold.current = null
     } else if (atEnd.current) el.scrollTop = el.scrollHeight
   }, [messages, sent, doing, openDid, ended, arriving, back])
+
+  // W1648: page after page until the message is there.
+  useLayoutEffect(() => {
+    if (goal?.state !== 'looking' || (messages === null && unreadable === null)) return
+    // First: what was read is still here, and nothing of it is drawn.
+    if (unreadable !== null) setGoal({ ...goal, state: 'gone' })
+    else if (messages!.some((m) => m.id === goal.id)) setGoal({ ...goal, state: 'there' })
+    else if (before === null) setGoal({ ...goal, state: 'gone' })
+    else void older(goal.id)
+  }, [goal, messages, before, unreadable, older])
+  useLayoutEffect(() => {
+    if (goal?.state !== 'there') return
+    const el = box.current!
+    const said = [...el.querySelectorAll<HTMLElement>('[data-message]')].find((x) => x.dataset['message'] === goal.id)!.nextElementSibling as HTMLElement
+    said.tabIndex = -1
+    // Before scrolling: it is what leaves room for the outline.
+    said.classList.add('ch-found')
+    said.scrollIntoView({ block: 'start' })
+    said.focus({ preventScroll: true })
+    atEnd.current = false
+    pinned.current = el.scrollTop
+    const off = light(said, goal.words)
+    return () => {
+      off()
+      said.classList.remove('ch-found')
+      said.removeAttribute('tabindex')
+    }
+  }, [goal])
 
   const size = useRef<string | null>(null)
   /** The person just folded or unfolded something: what they look at stays, even when that leaves the end behind. */
@@ -378,6 +435,8 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     ...all.map((m, i) => (
       <Fragment key={m.id}>
         {dayAfter(i) && <Day day={days.get(i)!} />}
+        {/* W1648: to find it by, whatever it is drawn as. */}
+        <span hidden data-message={m.id} />
         <Message of={id} folder={folder} m={m} live={m.id === openDid || arriving.has(m.id)} />
         {ways.has(m.id) && <GoBack id={id} to={ways.get(m.id)!} onMoved={askBack} />}
         {between(i)}
@@ -400,6 +459,8 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
     if (!el) return
     // The browser moves what no longer fits before telling the change of size: nobody has scrolled.
     if (size.current !== null && size.current !== sizeOf(el)) return
+    if (pinned.current !== null && Math.abs(el.scrollTop - pinned.current) <= 1) return
+    pinned.current = null
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR
     if (atEnd.current) {
       setUnread(false)
@@ -410,7 +471,26 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
 
   return (
     <Places.Provider value={places}>
+    <Keeping.Provider value={keeping}>
     <section className="chat" aria-label={t('Conversation')}>
+      {find > 0 && (
+        <Find
+          id={id}
+          asked={find}
+          goal={goal}
+          onGo={(to, words) => {
+            settle()
+            asking.current = false
+            setGoal({ id: to, words, state: 'looking' })
+          }}
+          onClose={() => {
+            asking.current = false
+            setGoal(null)
+            onFound!()
+            toBox()
+          }}
+        />
+      )}
       <p className="sr-only" aria-live="polite">
         <span key={heard.n}>{heard.text}</span>
       </p>
@@ -429,7 +509,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
           ) : (
             <>
               {before !== null && (
-                <button type="button" className="btn ch-older" onClick={older}>
+                <button type="button" className="btn ch-older" onClick={() => void older()}>
                   {t('Show earlier messages')}
                 </button>
               )}
@@ -474,6 +554,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
         </button>
       )}
     </section>
+    </Keeping.Provider>
     </Places.Provider>
   )
 }

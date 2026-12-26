@@ -867,6 +867,11 @@ While a QA runs, whoever is in that work's conversation sees the screen it is te
 
 From a message of the agent the person takes it elsewhere without copying and pasting: to an app of the Mac, as a picture, to the work's Jira task or to its MR. Nothing leaves without a press that names where it goes.
 
+### Finding something said (chat-find, 26 dic 2026)
+
+- ⌘F in a conversation opens a box; a word gives the messages that say it, the latest first, each with who said it, when and the words around; a press goes to that message, however far back it is.
+- A message is kept with one press under it, and is found in the same place, also after the conversation is gone.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1837,6 +1842,11 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 - Out: the person's own messages; several at once; the whole conversation; pictures attached to a Jira or MR comment; Slack or mail of Atril's own (the Mac's menu has them).
 - Already there and not touched: copy as text (W1616), open in the editor (W1495), open in the browser (W1472).
 
+### Finding something said (chat-find, 26 dic 2026)
+
+- In: what the person and the agent said in the conversation of the work that is open.
+- Out: a sent text that has not arrived yet; other works and closed ones (`search-everything`); what the tools did and answered; searching by meaning (it would spend the plan); notes or names on what is kept; replacing.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2603,6 +2613,12 @@ its ceiling of lines.
 
 - Tokens live only in main. Main checks what the window asks: the MR has to be in its latest lists; the task is the work's own `jiraKey`, never one the window names.
 - The words go as they are: an agent's message is data, and Atril runs nothing of it.
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- No Claude call and nothing sent out: main reads the transcript, read only, as W1462 does.
+- What is written in a transcript is data: it is shown as text, never as Markdown nor as an address, in the list.
+- A conversation can be of hundreds of megabytes: a search is dropped as soon as another one is asked for.
 
 ## Prior decisions
 
@@ -6450,6 +6466,19 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 - Q: closing the box with words changed? → A: they are kept for that message until posted or the app is closed, so nothing has to be asked (assumed)
 - Q: a picture of a message taller than the window? → A: what is in sight, and it is said (assumed)
 
+### Finding something said (chat-find, 26 dic 2026)
+
+- Capitals and accents do not count: «sesion» finds «Sesión». The words are looked for as one piece, as they are written. Ceiling: words that another mark splits (`_se_sión`, a link) are not found.
+- What is kept is a copy of the words with the id of its message, and not only its id: the transcript is Claude Code's, which deletes it by itself after some weeks.
+
+#### Decision log, answers as given (2026-12-26)
+
+- Q: one screen for searching and another for what is kept? → A: one place, opened with ⌘F: with nothing written it shows what is kept, with words, what matches (assumed). If wrong: a second button.
+- Q: only what is loaded, or the whole conversation? → A: the whole of it, read in main (assumed): what is loaded is only the last sixty messages.
+- Q: all the works? → A: no, that is `search-everything`, queued apart (assumed).
+- Q: where is what is kept? → A: with its words, in Atril's folder, so it is still there when Claude Code deletes the conversation (assumed).
+- Q: dictate and suggested next steps? → A: another change; nothing here waits on them (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8736,3 +8765,23 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/chat/out.test.tsx only the places there are, and Settings when Jira is not connected
   Proof: src/renderer/chat/out.test.tsx what is being posted is posted once, with the words on screen
   Proof: src/renderer/chat/out.test.tsx two messages that say the same have each their own words
+
+### Finding something said (chat-find, 26 dic 2026)
+
+- **W1646** When the window asks main for words in a work's conversation, main shall answer the messages of the person, their answers to questions included, and of the agent that have them, the latest first, 100 at most and whether there are more, each with its id, its time, who said it and a piece: up to 60 characters before and after the first match, with every run of spaces and line breaks as one space, and where in it the match is. Capitals, accents and the marks of Markdown for bold, code and headings shall not count, nor be in the piece, and the files under the person's words (W1608) are not words. It shall look for the words with the spaces around taken out, their first 200 characters; for fewer than 2 it shall answer none. When the same window asks again before the answer, the earlier search shall stop reading and answer null. A transcript that cannot be read shall answer the same `unreadable` as its page (W1462).
+  Proof: src/main/chat-find.test.ts the words are found in the whole conversation
+  Proof: src/main/chat-find.test.ts a new search stops the one before
+- **W1647** When the person presses ⌘F, «Buscar en la conversación» in the menu «Trabajo», while a work is on screen in «Uno», its conversation shall show, also from its terminal, with a box above it and the focus in it, «Buscar en la conversación»; otherwise the entry shall be disabled. 200 ms after the last key it shall search, and show the matches as a list of buttons with who, when and the piece with the match marked, «Buscando…» meanwhile, «Nadie ha dicho eso aquí» with none, «Hay más: escribe algo más concreto» when there are more, and «No puedo leer esta conversación» when it cannot be read. With fewer than 2 characters it shall show no matches and no words of there being none. An answer to words that are no longer the ones written shall not be shown. ⌘F again shall go to the box and select what is written. Escape with the focus in the box or its list, or «Cerrar», shall close it, and the focus shall go to the messages. Going to another work closes it.
+  Proof: src/renderer/chat/find.test.tsx a word is found in the conversation
+  Proof: src/renderer/chat/find.test.tsx searching the conversation is in the menu
+- **W1648** When a match is pressed, the conversation shall show that message, asking for the pages before one after another until it is there and drawing them at once, saying «Buscándolo…» meanwhile; then it shall scroll it to the top of what is seen, or as near as the end lets it, put the focus on it, outline it in the accent until another one is pressed or the box is closed, and mark the match in it where its text has it in one piece. From then on, and until the person goes to the end, new messages shall not move what is seen, and are told by «Mensajes nuevos» as when reading further up (W1468). When the pages end without it, it shall say «Ese mensaje ya no está en la conversación», until other words are written. The box stays open; closing it while it asks stops asking. Ceiling: where it is left on screen is seen in the app, as jsdom has no layout.
+  Proof: src/renderer/chat/find.test.tsx it goes to a message however far back it is
+  Proof: src/renderer/chat/find.test.tsx it goes to a message that is still being written
+  Proof: src/renderer/chat/find.test.tsx a match near the end stays where it was left when more comes
+  Proof: src/renderer/chat/find.test.tsx closing it while it asks stops asking
+- **W1649** Under each message of the transcript, the agent's, the person's and their answers, and not under one still being sent, there shall be «Guardar», shown as pressed when it is kept; a press shall keep it, or take it away, in `$ATRIL_HOME/kept/<work>.json`, with the message's id, time, who said it and its words, without the files under them and cut to 20,000 characters. With 200 kept in the work it shall say «No caben más: quita alguno» and keep nothing. Two presses at once shall leave both. A file that cannot be understood shall be renamed to `<work>.damaged-<time>.json` and start empty; one that cannot be read or written shall change nothing, and the press shall say «No se ha guardado».
+  Proof: src/main/kept.test.ts what is kept is there after closing Atril
+  Proof: src/main/kept.test.ts two at once, one too many, and a file that is damaged or cannot be written
+  Proof: src/renderer/chat/find.test.tsx a message is kept from under it
+- **W1650** While fewer than 2 characters are written in the box of W1647, it shall show what is kept in the work, the latest message first, each as a match without mark, with the start of its words, and «Quitar»; with none, «Lo que guardes estará aquí». A press goes to the message as W1648; when it is no longer there, or the conversation cannot be read, it shall show its whole words under it, as text.
+  Proof: src/renderer/chat/find.test.tsx what is kept is found again, also without its conversation

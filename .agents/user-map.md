@@ -81,6 +81,7 @@ Reach: rail click, palette «QA».
 - Cards group «Trabajos» (pick a work), tabs group «Objetivos» (targets), «Elegir a mano» (platform, folder, command, «Guardar»).
 - Per criterion: Pasa / Falla / Sin probar, «Probar este», «Ver cómo», «Marcar como bug».
 - «También en» (`.qat-also`): boxes «Android» and «iOS», the phones the same QA goes through too.
+- `CmdOrCtrl+F` opens `.fi` (`role="search"`) over the conversation: searchbox «Buscar en la conversación», `.fi-row` for each match, «Cerrar» or Escape. With nothing written it lists what was kept, each with «Quitar». Pressing a row goes to its message, `.ch-found`. «Guardar» (`aria-pressed`) is under each message.
 - Under a message of the agent, on hover: «Copiar el mensaje», «Citar», «Copiar como imagen», «Compartir» (the Mac's menu) and, when the work has a Jira task or an MR in the lists, «Publicar…», which opens `.ch-post`: the words, «Cancelar», «Publicar en WEB-7», «Publicar en la MR !44».
 - Under a message that links an MR, a Jira task or a Figma file, a card (`.ch-links button`); an MR of the lists opens in the MR screen, the rest in the browser.
 - In a run's row, unfolded: «Repetir esta prueba» (one that fails or was not tried) and, when its screen changed since the run before, both pictures (`.qcmp`) with the range «Comparar antes y después».
@@ -211,6 +212,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 
 | Accelerator | Menu label | What it does |
 |---|---|---|
+| `CmdOrCtrl+F` | Buscar en la conversación (Work menu) | opens or refocuses the box over the conversation, while a work is on screen |
 | `CmdOrCtrl+Shift+P` | Pausar / Reanudar (Work menu) | pauses a working selected work or resumes a paused one |
 | `CmdOrCtrl+Return` | Siguiente | goes to the next work/task waiting for you (Work and Tasks screens) |
 | `CmdOrCtrl+Shift+F` | Modo foco | toggles focus mode |

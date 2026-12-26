@@ -5,6 +5,8 @@ import { readNew } from './jsonl'
 import { toolArg } from './subagent-log'
 import { serveGiven } from './given'
 import { serveMedia } from './media'
+import { serveFind } from './chat-find'
+import { serveKept } from './kept'
 import { serveNames } from './named'
 import { LONGEST, list, newest, obj, picturesOf, type Obj, type Picture } from './transcript'
 
@@ -388,6 +390,8 @@ export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (ur
   serveMedia(ipc)
   serveGiven(ipc)
   serveNames(ipc)
+  serveFind(ipc, chatPage)
+  serveKept(ipc)
   ipc.handle('atril:chat:open', async (_e, url: unknown) => {
     const web = webAddress(url)
     if (web) await openExternal(web)

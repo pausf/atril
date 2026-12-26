@@ -40,6 +40,7 @@ export function menuTemplate(d: MenuDeps): MenuItemConstructorOptions[] {
         { label: t('Focus mode'), accelerator: 'CmdOrCtrl+Shift+F', type: 'checkbox', checked: d.focusOn, enabled: d.focusOn || d.focusAvailable, click: () => d.send({ kind: 'focusMode' }) },
         { label: t('Enlarge code'), accelerator: 'CmdOrCtrl+Shift+E', enabled: d.bigAvailable === true, click: () => d.send({ kind: 'bigCode' }) },
         { label: t('Code of the work'), accelerator: 'CmdOrCtrl+E', enabled: d.bigAvailable === true, click: () => d.send({ kind: 'code' }) },
+        { label: t('Search in the conversation'), accelerator: 'CmdOrCtrl+F', enabled: d.bigAvailable === true, click: () => d.send({ kind: 'find' }) },
         { label: t('All agents'), accelerator: 'CmdOrCtrl+Shift+A', enabled: d.overviewAvailable, click: () => d.send({ kind: 'overview' }) },
         { label: t('Back'), accelerator: 'CmdOrCtrl+Alt+Left', enabled: d.focusOn, click: () => d.send({ kind: 'back' }) },
         { label: t('Search…'), accelerator: 'CmdOrCtrl+K', click: () => d.send({ kind: 'palette' }) },
