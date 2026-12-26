@@ -202,7 +202,7 @@ describe('launchQa', () => {
     expect([await readRunning('webqa001'), await readRunning('nobody00')]).toEqual([[{ platform: 'safari' }], []])
   })
 
-  it('a device is its own work\'s, and never of a name that is no work', async () => {
+  it('a device belongs to a work, and never to a name that is none', async () => {
     seed(rec('andqa001', android()), rec('andqa002', android()))
     const f = fake()
     expect(await launchQa('andqa001', f.run)).toEqual({ ok: true })
