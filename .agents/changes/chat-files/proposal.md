@@ -64,10 +64,11 @@ Out: `@` to name a file, a task or another work; links that become cards; files 
   Proof: src/main/workspaces.test.ts forgetting a broken work runs no git
 - **W1607** The settings file Atril passes to the agents of its works shall name the folder of those pictures as an additional one, and it shall exist by then. The QA agent, which gets no settings file, is out.
   Proof: src/main/agent.test.ts claude loads the hooks file that reports agent state
-- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it, with «./» before. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. Ceiling: one test holds a case per clause.
+- **W1608** When a message with files is sent, what reaches the agent shall be the words, an empty line, and a line «- {path}» for each file in the order they were added; with no words, which shall be enough to send, «Mira esto:» in their place. Inside the work's folder the path shall be from it, with «./» before. An answer to a question shall go without them, and they shall stay for the next message. While a picture is being saved the message shall not be sent, and one that could not be shall be taken out saying why. Accepted, the files sent shall go and one added meanwhile shall stay; refused, all shall stay with the words. What the box said of files not taken shall go with the message. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx the message says where its files are
-- **W1609** When the person goes to another work and comes back, the words and the files not sent shall be in the box as they left them, each work its own. A message on its way when they left shall still be on its way on coming back, with «Enviar» disabled; accepted, it shall not be offered again, and refused, it shall be there with the reason. Ceiling: one test holds a case per clause.
+- **W1609** When the person goes to another work and comes back, the words and the files not sent shall be in the box as they left them, each work its own. A message on its way when they left shall still be on its way on coming back, with «Enviar» disabled; accepted, it shall not be offered again, and refused, it shall be there with the reason, which waits while a question is on the card. Why an answer failed is about its question: it shall go when they leave, and the words stay. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx what is half written waits for its work
+  Proof: src/renderer/given.test.tsx why it did not go is kept for a message, and not for an answer
 - **W1610** Where a message of the person ends as W1608 writes one, an empty line and then only lines «- {path}» whose path starts with «./» or with «/» and a folder, the conversation shall show, in place of those lines, each file: a picture kept by W1606, or a picture or film inside the work's folder, as W1506 shows it; any other, or one that is no longer there, by its name, with its whole path on hover. Any other list shall be shown as written. Main shall read for the window, besides what W1506 allows, only the pictures kept for that same work. Ceiling: one test holds a case per clause.
   Proof: src/renderer/given.test.tsx a message shows its files and not their paths
   Proof: src/main/media.test.ts a picture given is read only for its work
@@ -117,6 +118,10 @@ Main looks at the first bytes though the window has already filtered: what is wr
 ## Spec review
 
 One cold spec-reviewer, seven findings, all settled above: files in an answer (W1608), a message with no words (W204), the terminal's view, files with no path and more than 20 (W1605), the message on its way (W1609), the QA agent (W1607), and a first box that nobody would have called.
+
+## Review findings of the work
+
+One cold work-reviewer, six findings, all fixed: a test left the environment without its folder (blocks); the reason a message did not go was lost on changing work, and the one of an answer came back offered as a message; a picture sent before it was drawn stayed in the box; the proof of W1485 lacked the new clauses; the note of files not taken outlived its message.
 
 ## Checklist
 
