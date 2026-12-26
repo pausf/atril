@@ -79,8 +79,10 @@ Rollback: one revert, nothing kept on disk.
 
 ## Checklist
 
-- [ ] a message goes to the Mac's menu and to the clipboard as a picture · Closes: W1643, W1644
-- [ ] a message is posted to the task or the MR · Closes: W1645, F60
+- [x] a message goes to the Mac's menu and to the clipboard as a picture · Closes: W1643, W1644
+  Evidence: src/main/out.test.ts, src/main/flow/comment.test.ts and src/renderer/chat/out.test.tsx green; the real app driven at 1240 and 900 wide, light and dark · Mutation: comment.ts 99.1% (219/221), tojira.ts 100.0% (19/19), branches.ts 100.0% (15/15), out.ts 100.0% (116/116), Again.tsx 100.0% (90/90), Chat.tsx 88.9% (16/18), Post.tsx 97.3% (108/111); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] a message is posted to the task or the MR · Closes: W1645, F60
+  Evidence: src/main/out.test.ts, src/main/flow/comment.test.ts and src/renderer/chat/out.test.tsx green; the real app driven at 1240 and 900 wide, light and dark · Mutation: comment.ts 99.1% (219/221), tojira.ts 100.0% (19/19), branches.ts 100.0% (15/15), out.ts 100.0% (116/116), Again.tsx 100.0% (90/90), Chat.tsx 88.9% (16/18), Post.tsx 97.3% (108/111); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
