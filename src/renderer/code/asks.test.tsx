@@ -153,7 +153,31 @@ it('the code written again leaves the person writing', async () => {
   await later()
   await screen.findByText('de antes')
   await user.keyboard(' y')
-  expect([words().value, box('a.ts, línea 15').contains(document.activeElement)]).toEqual(['una y cosa', true])
+  // It follows its code to where it is now.
+  expect([words().value, box('a.ts, línea 16').contains(document.activeElement), marked()]).toEqual(['una y cosa', true, ['igual 15']])
+  await user.click(btn('Añadir otra'))
+  // With several alike, the nearest; changed or gone, it stays at its number.
+  const rows = (...texts: string[]): void => {
+    codeFiles['src/a.ts'] = { path: 'src/a.ts', lines: texts.map((text, i) => ({ kind: 'added', new: i + 1, text })) }
+    code[id] = [{ ...file('src/a.ts'), at: (code[id]![0]!.at ?? 0) + 1 }, file('b.ts')]
+  }
+  const twelve = Array.from({ length: 12 }, (_, i) => `x${i}`)
+  rows('igual 15', ...twelve, 'igual 15', 'y', 'z', 'igual 15', 'fin')
+  await later()
+  expect(await screen.findByRole('group', { name: 'línea 17' })).toBeTruthy()
+  rows(...twelve, ...twelve)
+  await later()
+  await waitFor(() => expect(screen.queryByText('igual 15')).toBeNull())
+  expect(box('línea 17')).toBeTruthy()
+  // One on several lines, and what is first of them with it.
+  await user.click(plus(3))
+  await shift(user, 2)
+  await user.type(words(), 'dos')
+  rows('nueva', ...twelve, ...twelve)
+  await later()
+  expect(await screen.findByRole('group', { name: 'a.ts, líneas 3-4' })).toBeTruthy()
+  await shift(user, 5)
+  expect(marked()).toEqual(['x2', 'x3'])
 })
 
 it('escape in the box is not the drawer’s', async () => {

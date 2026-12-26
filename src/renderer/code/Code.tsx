@@ -3,7 +3,7 @@ import type { CodeChange, MrPageLine, WorkFile } from '../../preload/api'
 import { Icon } from '../components/Icon'
 import { useT, useWide } from '../ui'
 import { AskBar, AskBox, Kept, unsent } from './AskBox'
-import { change, point, useAsks } from './asks'
+import { change, follow, point, useAsks } from './asks'
 
 const NEAR = 3
 const SIGN = { added: '+', removed: '−', context: '' } as const
@@ -126,6 +126,9 @@ export function Code({ workspaceId, files, working, pick, onPick }: Props) {
     again.focus({ preventScroll: true })
     again.setSelectionRange(writing.selectionStart, writing.selectionEnd)
   })
+  useLayoutEffect(() => {
+    if (path && lines) follow(workspaceId, path, lines)
+  }, [workspaceId, path, lines])
   // What was pressed goes away with its box or its request: the focus goes to the box that opens, or back to the line.
   const had = useRef(asks)
   useLayoutEffect(() => {

@@ -50,13 +50,30 @@ export const useAsks = (work: string): Asks => useSyncExternalStore(subscribe, (
 /** W1474: by work, how its conversation is told that a message left; what it answers takes it back. */
 export const tellChat = new Map<string, (text: string) => () => void>()
 
+/** The new file's lines: they come whole and in order. */
+const textOf = (lines: MrPageLine[]): string[] => lines.flatMap((l) => (l.new === undefined ? [] : [l.text]))
+
+/** W1503: the agent has written the file: what was asked about some lines goes with them, to the nearest alike. */
+export function follow(work: string, path: string, lines: MrPageLine[]): void {
+  const text = textOf(lines)
+  const moved = (a: Ask): Ask => {
+    if (a.path !== path) return a
+    const size = a.to - a.from
+    const by = text.flatMap((_, i) => (text.slice(i, i + size + 1).join('\n') === a.code ? [i + 1 - a.from] : [])).sort((x, y) => Math.abs(x) - Math.abs(y))[0]
+    return by ? { ...a, first: a.first + by, from: a.from + by, to: a.to + by } : a
+  }
+  const { open, kept } = asksOf(work)
+  const now = { open: open && moved(open), kept: kept.map(moved) }
+  if (now.open !== open || now.kept.some((a, i) => a !== kept[i])) change(work, now)
+}
+
 let last = 0
 /** W1503: points at a line, or up to it from the one pressed first. */
 export function point(work: string, path: string, lines: MrPageLine[], n: number, first: number): void {
   const { open, going, problem } = asksOf(work)
   if (open && going.includes(open.id)) return
   const [from, to] = [Math.min(first, n), Math.max(first, n)]
-  const code = lines.flatMap((l) => (l.new !== undefined && l.new >= from && l.new <= to ? [l.text] : [])).join('\n')
+  const code = textOf(lines).slice(from - 1, to).join('\n')
   change(work, { open: { id: open?.id ?? ++last, words: open?.words ?? '', path, first, from, to, code }, problem: open ? settled(problem, open.id) : problem, sent: false })
 }
 
