@@ -6,7 +6,7 @@ import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, Bo
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
 import { toFace } from '../preload/bot-faces'
-import { atrilHome, automationDir } from './paths'
+import { appDirs, atrilHome, automationDir } from './paths'
 import type { Runner } from './run'
 
 const KEEP = 200
@@ -34,9 +34,12 @@ const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
+const PAGE = 'https://openbot.run'
+const isInstalled = (apps: string[]): Promise<boolean> => Promise.any(apps.map((d) => access(join(d, 'OpenBot.app')))).then(() => true, () => false)
+
 /** No address to call, or nobody there: nothing was sent. */
 class Away extends Error {
-  constructor(readonly state: 'missing' | 'off') {
+  constructor(readonly state: 'missing' | 'off', readonly installed = false) {
     super(state)
   }
 }
@@ -87,13 +90,15 @@ export function scheduleOf(raw: unknown): BotSchedule | undefined {
 }
 
 interface Deps {
+  /** Where an app may be installed. */
+  apps?: string[]
   /** V27: something waits for the person, or a bot an automation woke has answered. */
   tell: (bot: { id: string; name: string }, text: string) => void
   changed: () => void
   now?: () => number
 }
 
-export function createBots({ tell, changed, now = Date.now }: Deps) {
+export function createBots({ tell, changed, now = Date.now, apps = appDirs() }: Deps) {
   let state: Promise<Stored> | undefined
   let queue: Promise<unknown> = Promise.resolve()
   let seen: { id: string; name: string; waits: BotWait[] }[] = []
@@ -139,7 +144,8 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
     try {
       ;[url, token] = (await Promise.all(['url', 'token'].map(async (f) => (await readFile(join(automationDir(), f), 'utf8')).trim()))) as [string, string]
     } catch {
-      throw new Away(await access(dirname(automationDir())).then(() => 'off' as const, () => 'missing' as const))
+      const opened = await access(dirname(automationDir())).then(() => true, () => false)
+      throw opened ? new Away('off') : new Away('missing', await isInstalled(apps))
     }
     if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(url)) throw new Error(t('OpenBot gives an address that is not on this Mac.'))
     const clean = (s: string): string => s.replaceAll(token, '•••')
@@ -212,7 +218,7 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
       await follow()
     } catch (err) {
       seen = []
-      why = err instanceof Away ? { state: err.state } : { state: 'error', detail: err instanceof Error ? err.message : String(err) }
+      why = err instanceof Away ? { state: err.state, ...(err.installed && { installed: true }) } : { state: 'error', detail: err instanceof Error ? err.message : String(err) }
     }
     if (JSON.stringify([seen, why]) !== before) changed()
   }
@@ -394,14 +400,15 @@ export function createBots({ tell, changed, now = Date.now }: Deps) {
   }
 }
 
-/** BT9: the app, or its page when it is not on this Mac. */
-export async function openOpenBot(run: Runner, browse: (url: string) => Promise<void>): Promise<BotResult> {
-  if ((await run('open', ['-a', 'OpenBot'])).code !== 0) await browse('https://openbot.run')
+/** BT18: its download for this Mac's chip, or the app, and its page when it does not open. */
+export async function openOpenBot(run: Runner, browse: (url: string) => Promise<void>, download: boolean, arch: string = process.arch): Promise<BotResult> {
+  if (download) await browse(`${PAGE}/download/macos/latest${arch === 'x64' ? '?arch=x64' : ''}`)
+  else if ((await run('open', ['-a', 'OpenBot'])).code !== 0) await browse(PAGE)
   return { ok: true }
 }
 
 export type BotsMain = ReturnType<typeof createBots>
-export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open: () => Promise<BotResult>): void {
+export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open: (download: boolean) => Promise<BotResult>): void {
   ipc.handle('atril:bots:get', () => b.get())
   ipc.on('atril:bots:watch', (_e, on: unknown) => b.watch(on))
   ipc.handle('atril:bots:send', (_e, id: unknown, text: unknown) => b.send(id, text))
@@ -415,12 +422,12 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
   ipc.handle('atril:bots:profile', (_e, id: unknown, to: unknown) => b.profile(id, to))
   ipc.handle('atril:bots:instructions', (_e, id: unknown) => b.instructions(id))
   ipc.handle('atril:bots:instruct', (_e, id: unknown, text: unknown, expected: unknown) => b.instruct(id, text, expected))
-  ipc.handle('atril:bots:open', () => open())
+  ipc.handle('atril:bots:open', (_e, download: unknown) => open(download === true))
 }
 
 export function startBots(ipc: Pick<IpcMain, 'handle' | 'on'>, { run, browse, tell, push, still }: { run: Runner; browse: (url: string) => Promise<void>; tell: Deps['tell']; push: () => void; still: boolean }): BotsMain {
   const bots = createBots({ tell, changed: push })
-  serveBots(ipc, bots, () => openOpenBot(run, browse))
+  serveBots(ipc, bots, (download) => openOpenBot(run, browse, download))
   if (!still) bots.start()
   return bots
 }

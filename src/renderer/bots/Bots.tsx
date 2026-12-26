@@ -14,6 +14,35 @@ import { Wait } from './Wait'
 /** BT16: nobody home. */
 const Sleeping = () => <Drawn face={{ character: 'cloud', colour: 'asleep' }} state="asleep" size={72} />
 
+/** BT9: from nothing to a first bot, each step ticked by what Atril sees. */
+function Steps({ installed, onOpen, onDownload }: { installed: boolean; onOpen: () => void; onDownload: () => void }) {
+  const t = useT()
+  return (
+    <div className="empty bots-none">
+      <Sleeping />
+      <h2>{t('Your first bot, in three steps')}</h2>
+      <p>{t('Your bots live in OpenBot, an app of its own. When you have one, it appears here by itself.')}</p>
+      <ol className="bot-steps">
+        <li>
+          <b>{t('Install OpenBot')}</b>
+          {installed ? <span className="tag ok">{t('Done@@step')}</span> : <p>{t("It is another company's app: free for personal use, with a paid licence at work.")}</p>}
+        </li>
+        <li>
+          <b>{t('Open it, sign in and make a bot')}</b>
+          {installed && <p>{t('If you already have one, OpenBot has to be open.')}</p>}
+        </li>
+        <li>
+          <b>{t('Let Atril in')}</b>
+          <p>{t('In OpenBot, open the settings of the bot, «Permissions», and turn on «Local scripts».')}</p>
+        </li>
+      </ol>
+      <button type="button" className="btn p" onClick={installed ? onOpen : onDownload}>
+        {installed ? t('Open OpenBot') : t('Download OpenBot')}
+      </button>
+    </div>
+  )
+}
+
 /** `shown`: V27, the bot a notice or its row in the sidebar is about; a new object each time. `listed`: BT11, the sidebar is beside it. */
 export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string }; listed: boolean; onShown: (id: string) => void; onTask: (text: string) => void }) {
   const t = useT()
@@ -75,6 +104,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
     }
   }
   const openBot = (): void => void go(window.atril.bots.open())
+  const download = (): void => void go(window.atril.bots.open(true))
 
   return (
     <section className="tasks-screen bots">
@@ -86,30 +116,7 @@ export function Bots({ shown, listed, onShown, onTask }: { shown: { id?: string 
         )}
       </ScreenHeader>
       {failed && <Problem what={failed.error} detail={failed.detail ?? ''} {...(failed.inOpenBot ? { fix: t('Open OpenBot'), onFix: openBot } : {})} onClose={() => setFailed(null)} />}
-      {data?.state === 'missing' && (
-        <div className="empty bots-none">
-          <Sleeping />
-          <h2>{t('OpenBot is not on this Mac')}</h2>
-          <p>{t('It is the app your bots live in. Once it is installed and has a bot, it appears here by itself.')}</p>
-          <button type="button" className="btn p" onClick={openBot}>
-            {t('See OpenBot')}
-          </button>
-        </div>
-      )}
-      {data?.state === 'off' && (
-        <div className="empty bots-none">
-          <Sleeping />
-          <h2>{t('I cannot see your bots yet')}</h2>
-          <p>{t('It can be one of two things:')}</p>
-          <ol>
-            <li>{t('OpenBot is closed. Open it and they appear here.')}</li>
-            <li>{t('No bot lets Atril in. In OpenBot, open the settings of the bot, «Permissions», and turn on «Local scripts».')}</li>
-          </ol>
-          <button type="button" className="btn p" onClick={openBot}>
-            {t('Open OpenBot')}
-          </button>
-        </div>
-      )}
+      {(data?.state === 'missing' || data?.state === 'off') && <Steps installed={data.state === 'off' || !!data.installed} onOpen={openBot} onDownload={download} />}
       {data?.state === 'error' && (
         <>
           <Sleeping />
