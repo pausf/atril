@@ -131,11 +131,6 @@ export function Workspace({
   const t = useT()
   const panes = useRef<HTMLDivElement>(null)
   const wasBig = useRef(false)
-  // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back.
-  useEffect(() => {
-    if (wasBig.current && !big) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
-    wasBig.current = Boolean(big)
-  }, [big])
   const states = useAgentStates()
   const latest = useLatestActivity()
   const radar = useRadar()
@@ -143,6 +138,11 @@ export function Workspace({
   const [chat, toggleChat] = useFolded('terminal', true)
   /** W1647: how many times the search was asked for, while it is open. */
   const [find, setFind] = useState<{ of: string; n: number; to?: GoTo & { n: number } }>({ of: '', n: 0 })
+  // F39: the terminal stays mounted while the code is large; closing it gives the terminal its focus back, unless the search took it.
+  useEffect(() => {
+    if (wasBig.current && !big && find.n === 0) panes.current?.querySelector<HTMLElement>('.xterm-helper-textarea, .ch-box')?.focus()
+    wasBig.current = Boolean(big)
+  }, [big, find.n])
   const onFind = useEffectEvent((): void => {
     if (!ws || document.querySelector('[aria-modal="true"]')) return
     if (!chat) toggleChat()

@@ -63,12 +63,14 @@ Out: closed works; contracts, code and tools' output; keeping an index on disk; 
   Proof: src/main/chat-find.test.ts only the last words asked for go on
 - **W1665** When 400 ms have gone by since the last change of what is typed in the palette and it has at least 3 characters, the palette shall ask main for it, once, and meanwhile keep showing its own items.
   Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
-- **W1666** When the answer to what is typed comes, the palette shall add, after its own items and as options of the same list, one per message with who said it, the words with what is around them, the work's name and the kind «Mensaje»; an answer to other words, or a failed one, adds nothing.
+- **W1666** (amends W55: its 50 are of the palette's own items) When the answer to what is typed comes, the palette shall add, after its own items and as options of the same list, one per message, whatever number of its own there is, with who said it, the words with what is around them, the work's name and the kind «Mensaje»; an answer to other words, or a failed one, adds nothing.
   Proof: src/renderer/palette/said.test.tsx what was said in any work is found from the palette
-- **W1667** While that search is under way and nothing else matches, the palette shall say «Buscando en las conversaciones…» in place of W54's line of nothing found.
+- **W1667** While what is typed is to be searched (W1665), from the key pressed until its answer, and nothing else matches, the palette shall say «Buscando en las conversaciones…» in place of «Nada coincide con «…»».
   Proof: src/renderer/palette/said.test.tsx nothing is said to be missing while it is still looked for
-- **W1668** When a message is chosen, Atril shall open its work with the conversation on screen, also from its terminal and when that work is the one already open, with the box of W1647 open and holding the words, and go to that message as W1648 does.
+- **W1668** When a message is chosen, Atril shall open its work with the conversation on screen, also from its terminal and when that work is the one already open, with the box of W1647 open and holding the words, and go to that message as W1648 does; if it is no longer there, the box shall say so while it holds those words.
   Proof: src/renderer/palette/said.test.tsx a message chosen in the palette is gone to in its work
+- **W1669** When a message is chosen in the palette, or the search of the conversation is asked for (W1647), with the enlarged code open, Atril shall close it: it covers the conversation.
+  Proof: src/renderer/palette/said.test.tsx the enlarged code makes room for the conversation
 
 ## Approach
 
@@ -82,7 +84,7 @@ Electron main reads the transcripts by pages with `pageOf` (`chat.ts`); the pale
 
 ### The approach
 
-- `findIn` takes how many to stop at (100 today) and stays the only matcher. `findAll(pageOf, ids, words, live)`: works are read four at a time; each stops at 5 or at its first page; an `unreadable` page or a rejection gives none; the joined list is sorted by `at`, the latest first, and cut at 30. Channel `atril:chat:find-all`, with its own «last» map by window, apart from ⌘F's.
+- `findIn` takes how many to stop at (100 today) and stays the only matcher. `findAll(pageOf, ids, words, live)`: works are read four at a time; each goes back page after page until it has 5 or its conversation ends; an `unreadable` page or a rejection gives none; the joined list is sorted by `at`, the latest first, and cut at 30. Channel `atril:chat:find-all`, with its own «last» map by window, apart from ⌘F's.
 - `Palette` gets `find` and `openMessage` as props. An effect with a 400 ms timer asks; the answer is kept with the words it is of. Its rows are `PaletteItem`s of kind `message` appended after `filterItems`, so arrows, Enter and the count need nothing new. A row has two lines: who, the last 30 characters of what is before, the match in `<mark>`, what is after; and under it the work, with the same label its own item has. A message of a work the palette has no item for is not shown.
 - Choosing: `App` opens the work and hands `Workspace` a `goTo` `{ of, id, words }`, that `Workspace` takes once and gives back: it shows the chat if the terminal was on screen and opens the search as ⌘F does, with those words in its box and the goal already `looking`. From there W1647 and W1648 do all, the way out and the message that is gone included.
 
@@ -112,4 +114,4 @@ None.
 
 ## Checklist
 
-- [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668
+- [ ] what was said in any work is found from the palette and gone to · Closes: W1662, W1663, W1664, W1665, W1666, W1667, W1668, W1669

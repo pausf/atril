@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { ChatMessage, ChatSaid } from '../../preload/api'
+import type { ChatMessage, ChatSaid, FlowBoxes, FlowStage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
 
@@ -28,9 +28,9 @@ afterEach(() => {
 const at = '2026-12-26T10:05:00.000Z'
 const said = (id: string, text: string, kind: 'agent' | 'person' = 'agent'): ChatMessage => ({ id, at, kind, text })
 const found = (work: string, id: string, over: Partial<ChatSaid> = {}): ChatSaid => ({ work, id, at, who: 'agent', before: 'quité la ', match: 'sesión', after: ' vieja', ...over })
-async function boot() {
+async function boot(over: Parameters<typeof mockApi>[0] = {}) {
   const talk = (w: string) => ({ messages: [said(`${w}1`, `${w} hola`, 'person'), said(`${w}2`, `${w} quité la sesión vieja`)], more: false, cursor: '' })
-  const api = mockApi({ workspaces: [workspace('w1', 'PF-1'), workspace('w2', 'PF-2')], states: { w1: 'done', w2: 'done' }, chat: { w1: talk('uno'), w2: talk('dos') } })
+  const api = mockApi({ workspaces: [workspace('w1', 'PF-1'), workspace('w2', 'PF-2')], states: { w1: 'done', w2: 'done' }, chat: { w1: talk('uno'), w2: talk('dos') }, ...over })
   render(<App />)
   await screen.findByRole('button', { name: /^PF-1/ })
   const open = async (): Promise<HTMLElement> => {
@@ -142,8 +142,32 @@ it('a message chosen in the palette is gone to in its work', async () => {
   await screen.findByText('dos hola')
   expect([screen.queryByRole('search'), shown()]).toEqual([null, undefined])
   // One that is not there says so.
-  vi.mocked(api.chat.find).mockResolvedValue({ found: [found('w1', 'z')], more: false })
   await choose('w1', 'z', 'sesion')
   await screen.findByText('uno hola')
-  await waitFor(() => expect(within(screen.getByRole('search')).getByRole('status').textContent).toBe('Ese mensaje ya no está en la conversación'))
+  const status = (): string => within(screen.getByRole('search')).getByRole('status').textContent!
+  await waitFor(() => expect(status()).toBe('Ese mensaje ya no está en la conversación'))
+  // It is about those words, not about others.
+  await user.type(search(), 'es')
+  await waitFor(() => expect(status()).toBe('Nadie ha dicho eso aquí'))
+})
+
+it('the enlarged code makes room for the conversation', async () => {
+  const flow: FlowStage = { stage: 'build', change: 'x', others: [], checklist: { file: 'proposal.md', closed: 0, total: 1, firstOpen: 'uno' } }
+  const boxes: FlowBoxes = { boxes: [{ index: 0, text: 'uno', state: 'current', files: [] }], total: 0 }
+  const { api, user, findAll, open } = await boot({ flow, boxes })
+  await user.click(screen.getByRole('button', { name: /^PF-1/ }))
+  await screen.findByRole('list', { name: 'Casillas del checklist' })
+  const large = (): HTMLElement | null => screen.queryByRole('region', { name: 'Código ampliado' })
+  act(() => api.menu({ kind: 'bigCode' }))
+  expect(large()).not.toBeNull()
+  findAll.mockResolvedValue([found('w1', 'uno2')])
+  await open()
+  type('sesion')
+  await user.click(await screen.findByRole('option', { name: /Mensaje$/ }))
+  await waitFor(() => expect(document.querySelector('.ch-found')).not.toBeNull())
+  expect([large(), document.activeElement === document.querySelector('.ch-found')]).toEqual([null, true])
+  // So does its own search.
+  act(() => api.menu({ kind: 'bigCode' }))
+  act(() => api.menu({ kind: 'find' }))
+  expect([large(), document.activeElement === screen.getByRole('searchbox', { name: 'Buscar en la conversación' })]).toEqual([null, true])
 })

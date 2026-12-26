@@ -537,8 +537,8 @@ function Shell() {
       if (bigAvailable) showCode({ back: wide ? !panelFolded : panelOpen })
       return
     }
-    // The work that is on screen answers it.
-    if (a.kind === 'find') return
+    // The work that is on screen answers it; the enlarged code would cover the conversation.
+    if (a.kind === 'find') return void (document.querySelector('[aria-modal="true"]') ?? setBig(null))
     if (a.kind === 'overview') {
       if (overviewAvailable) showAll(!all)
       return
@@ -890,7 +890,7 @@ function Shell() {
           }}
         />
       )}
-      {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
+      {palette !== null && <Palette items={items()} initialQuery={palette} onSaid={(m, words) => (openWorkspace(m.work), setBig(null), setGoTo({ of: m.work, id: m.id, words }))} onClose={() => setPalette(null)} />}
       {tourOpen && <Tour startAt={tourStart} screen={screen} goTo={setScreen} onStep={reveals} onClose={closeTour} />}
       </NavigationContext.Provider>
       <Footer works={workspaces} onOpen={openWorkspace} />
