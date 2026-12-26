@@ -106,7 +106,7 @@ describe('the new look', () => {
 
   it('the message box grows with its words', () => {
     const rule = /\.composer textarea \{([^}]*)\}/.exec(css)![1]
-    for (const line of ['field-sizing: content;', 'min-height: 2lh;', 'max-height: 33vh;']) expect(rule).toContain(line)
+    for (const line of ['field-sizing: content;', 'min-height: 2lh;', 'max-height: clamp(3lh, 100vh - 560px, 33vh);']) expect(rule).toContain(line)
   })
 
   it('no line of shortcuts sits under the message box', async () => {

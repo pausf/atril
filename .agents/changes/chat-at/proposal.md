@@ -58,7 +58,7 @@ Out: Jira tasks, bots, folders, lines of a file (the code has its own requests, 
   Proof: src/renderer/mention.test.tsx another work can be named
 - **W1614** When the window asks main for the files of a work, main shall answer the paths git follows and the new ones it does not ignore, each once, without those deleted from the disk nor those with a control character or a backquote in their path, at most 20,000; for a work that does not exist, or when git fails, none.
   Proof: src/main/named.test.ts the files of a work are what git knows
-- **W1615** The message box shall grow with its words from two lines to a third of the window's height, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
+- **W1615** The message box shall grow with its words from two lines to a third of the window's height, or to three in a low window, and scroll from there. Ceiling: the test reads the style; the size was measured in the app.
   Proof: src/renderer/look.test.ts the message box grows with its words
 
 ## Approach

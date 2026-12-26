@@ -2531,7 +2531,8 @@ svg.ask-look {
   /* W1615: it grows with its words. */
   field-sizing: content;
   min-height: 2lh;
-  max-height: 33vh;
+  /* In a low window the conversation keeps its place and the button stays in view. */
+  max-height: clamp(3lh, 100vh - 560px, 33vh);
   resize: none;
   border: 0;
   padding: 0;
