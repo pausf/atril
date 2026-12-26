@@ -10,6 +10,7 @@ import { QaRun } from '../qa/QaRun'
 import { useReports, type Pending } from '../qa/useReports'
 import { backTo, GoBack, Moved, useBack } from './GoBack'
 import { GivenFiles, Named, Shots } from './Shots'
+import { Again, BoxTakes } from './Again'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, turnsOf } from './turns'
@@ -66,6 +67,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
     return (
       <>
         <Markdown text={m.text} live={live} />
+        {!live && <Again work={of} who="agent" text={m.text} />}
         <Named workspaceId={of} text={m.text} />
       </>
     )
@@ -76,6 +78,7 @@ const Message = memo(function Message({ of, folder, m, live }: { of: string; fol
         <Said text={filesIn(m.text).words} />
         <GivenFiles workspaceId={of} text={m.text} />
         {m.shots && <Shots workspaceId={of} refs={m.shots} />}
+        <Again work={of} who={m.asked === undefined ? 'person' : 'answer'} text={m.text} />
       </div>
     )
   const failed = m.steps.filter((s) => s.failed).length
@@ -144,7 +147,7 @@ export interface ChatQa extends Pending {
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal }: { id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [before, setBefore] = useState<string | null>(null)
@@ -418,7 +421,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
-              {rows}
+              <BoxTakes value={takes}>{rows}</BoxTakes>
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />
@@ -426,13 +429,15 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, sent, onSu
                   <small>{figures(t, turns.last)}</small>
                 </p>
               )}
+              <BoxTakes value={takes}>
               {sent.map((s) => (
                 <div key={`s${s.key}`} className="ch-me" role="article" aria-label={t('You@@speaker')}>
                   <Said text={filesIn(s.text).words} />
                   <GivenFiles workspaceId={id} text={s.text} />
-                  {Date.now() - s.at < LATE_MS && <small>{t('Sending…')}</small>}
+                  {Date.now() - s.at < LATE_MS ? <small>{t('Sending…')}</small> : <Again work={id} who="person" text={s.text} />}
                 </div>
               ))}
+              </BoxTakes>
               {back.undo !== null && <Moved id={id} undo={back.undo} onMoved={askBack} onGone={toBox} />}
               {(doing !== null || arriving.size > 0) && (
                 <p className={arriving.size > 0 ? 'ch-doing talks' : 'ch-doing'}>
