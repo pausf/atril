@@ -89,6 +89,8 @@ describe('launchQa', () => {
     }
   })
 
+  // How each tool says it is there; the emulator, also what it has.
+  const ASKED: Record<string, string[]> = { node: ['--version'], adb: ['version'], emulator: ['-version', '-list-avds'], xcrun: ['--find simctl', '--find mcpbridge', 'simctl list devices available -j'] }
   /** A fake tmux with the workspace pane %1, the person's devices, and every tool answering unless `missing` names it. */
   function fake() {
     const f = {
@@ -104,6 +106,8 @@ describe('launchQa', () => {
     f.run = async (cmd, args) => {
       f.calls.push([cmd, ...args])
       if (f.missing.has(cmd) || (cmd === 'xcrun' && args[0] === '--find' && f.missing.has(args[1]!))) return { code: 127, stdout: '', stderr: `spawn ${cmd} ENOENT` }
+      const tool = cmd.split('/').at(-1)!
+      if (ASKED[tool] && !ASKED[tool].includes(args.join(' '))) return { code: 1, stdout: '', stderr: 'usage' }
       if (cmd === 'tmux' && args.includes('split-window')) {
         f.splits.push(args)
         await turn()
@@ -117,7 +121,7 @@ describe('launchQa', () => {
         f.panes = f.panes.filter((p) => p !== args.at(-1))
         return { code: 0, stdout: '', stderr: '' }
       }
-      if (cmd === 'emulator' && args[0] === '-list-avds') return { code: 0, stdout: f.avds, stderr: '' }
+      if (tool === 'emulator' && args[0] === '-list-avds') return { code: 0, stdout: f.avds, stderr: '' }
       if (cmd === 'xcrun' && args[0] === 'simctl') return { code: 0, stdout: f.sims, stderr: '' }
       return { code: 0, stdout: 'v1\n', stderr: '' }
     }
@@ -145,6 +149,7 @@ describe('launchQa', () => {
     expect(both.filter((r) => 'ok' in r)).toHaveLength(1)
     expect(both.filter((r) => 'error' in r)).toHaveLength(1)
     expect(mcpOf('webqa001')).toEqual(playwright('chrome', shots))
+    expect(readFileSync(mcpFile, 'utf8')).toMatch(/\n\}\n$/)
     expect(existsSync(shots)).toBe(true)
     expect(f.splits).toHaveLength(1)
     const split = f.splits[0]!
@@ -194,6 +199,7 @@ describe('launchQa', () => {
     expect(mcpOf('iosqa001')).toEqual({ mcpServers: { 'mobile-mcp': mobile } })
     expect(promptOf(f.splits.at(-1)!)).toContain('dos minutos')
     expect(promptOf(f.splits.at(-1)!)).not.toContain('MCP de Xcode')
+    expect(promptOf(f.splits.at(-1)!)).toContain(' con mobile-mcp.')
     f.missing = new Set()
 
     // Case: «Detener QA» frees the device.
@@ -262,6 +268,21 @@ describe('launchQa', () => {
     const winner = race[0] && 'ok' in race[0] ? 'dev00002' : 'dev00004'
     expect(devices()).toEqual({ Pixel_8: winner, 'UDID-17': 'ios00001', 'UDID-17P': 'ios00002' })
 
+    // An emulator that is only in the SDK's folder is asked there, by a launch and by «Ver el otro QA».
+    const sdk = [process.env['ANDROID_HOME'], mkdtempSync(join(tmpdir(), 'atril-sdk-'))]
+    for (const sub of ['platform-tools', 'emulator']) mkdirSync(join(sdk[1]!, sub))
+    for (const file of ['platform-tools/adb', 'emulator/emulator']) writeFileSync(join(sdk[1]!, file), '')
+    process.env['ANDROID_HOME'] = sdk[1]
+    f.missing = new Set(['adb', 'emulator'])
+    try {
+      expect(await launchQa('dev00001', f.run)).toMatchObject({ problem: { fix: 'open-workspace' } })
+      expect(await runFix('dev00001', 'open-workspace', { run: f.run, open: async () => undefined })).toEqual({ ok: true, open: winner })
+    } finally {
+      if (sdk[0]) process.env['ANDROID_HOME'] = sdk[0]
+      else delete process.env['ANDROID_HOME']
+    }
+    f.missing = new Set()
+
     // A browser QA frees whatever device its workspace still held from an earlier mobile run.
     const web = rec('web00001', project({ 'package.json': pkg({ scripts: ['dev'] }) }))
     seed(rec('dev00002', android()), rec('dev00004', android()), rec('ios00001', ios()), rec('ios00002', ios()), web)
@@ -323,8 +344,9 @@ describe('launchQa', () => {
       const avd = join(process.env['HOME']!, '.android', 'avd')
       mkdirSync(avd, { recursive: true })
       writeFileSync(join(avd, 'Nexus_5.ini'), 'path=/x\ntarget=android-27\n')
-      f.avds = 'Nexus_5\n'
-      expect(await problem('prb00002')).toEqual({ what: 'Tus emuladores de Android son demasiado antiguos', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'Nexus_5: Android 8.1 o anterior, donde no se puede pulsar nada' })
+      writeFileSync(join(avd, 'Nexus_4.ini'), 'target=android-22\n')
+      f.avds = 'Nexus_5\nNexus_4\n'
+      expect(await problem('prb00002')).toEqual({ what: 'Tus emuladores de Android son demasiado antiguos', cant: 'No puedes probar en Android hasta que crees uno', fix: 'create-avd', detail: 'Nexus_5, Nexus_4: Android 8.1 o anterior, donde no se puede pulsar nada' })
       rmSync(join(process.env['HOME']!, '.android'), { recursive: true })
 
       // iOS: no xcrun, then no iPhone simulator.

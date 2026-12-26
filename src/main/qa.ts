@@ -80,18 +80,12 @@ async function which(tool: string, run: Runner): Promise<string | null> {
 
 const NEEDS: Record<QaPlatform, string[]> = { chrome: ['node'], safari: ['node'], android: ['node', 'adb', 'emulator'], ios: ['node', 'xcrun'] }
 
-interface Tools {
-  emulator: string | null
-  /** W1597: Xcode's own MCP, that only Xcode 26.3 or later brings. */
-  bridge: boolean
-}
-
-/** W125: every tool the platform needs that does not answer. */
-async function tools(platform: QaPlatform, run: Runner): Promise<Tools & { missing: string[] }> {
+/** W125: every tool the platform needs that does not answer. `bridge` (W1597): Xcode's own MCP, that only Xcode 26.3 or later brings. */
+async function tools(platform: QaPlatform, run: Runner): Promise<{ missing: string[]; bridge: boolean }> {
   const found = await Promise.all(NEEDS[platform].map(async (tool) => [tool, await which(tool, run)] as const))
   const missing = found.filter(([, cmd]) => cmd === null).map(([tool]) => tool)
   const bridge = platform === 'ios' && (await run('xcrun', ['--find', 'mcpbridge'])).code === 0
-  return { missing, bridge, emulator: found.find(([tool]) => tool === 'emulator')?.[1] ?? null }
+  return { missing, bridge }
 }
 
 export interface QaDevice {
@@ -105,21 +99,21 @@ const OLD_API = 27
 
 async function tooOld(avd: string): Promise<boolean> {
   const ini = await text(join(process.env['ANDROID_AVD_HOME'] ?? join(userHome(), '.android', 'avd'), `${avd}.ini`))
-  const api = /^target=android-(\d+)/m.exec(ini ?? '')?.[1]
-  return api !== undefined && Number(api) <= OLD_API
+  return Number(ini?.match(/target=android-(\d+)/)?.[1]) <= OLD_API
 }
 
 /** W124: the ones a QA can press on. */
-async function pressable(platform: QaPlatform, list: QaDevice[]): Promise<QaDevice[]> {
-  if (platform !== 'android') return list
+async function pressable(list: QaDevice[]): Promise<QaDevice[]> {
   const old = await Promise.all(list.map((d) => tooOld(d.id)))
   return list.filter((_, i) => !old[i])
 }
 
 /** W124: the person's devices in their own order: AVDs, or available iPhone simulators. */
-async function listDevices(platform: QaPlatform, emulator: string | null, run: Runner): Promise<QaDevice[]> {
+async function listDevices(platform: QaPlatform, run: Runner): Promise<QaDevice[]> {
   if (platform === 'android') {
-    const r = await run(emulator ?? 'emulator', ['-list-avds'])
+    const emulator = await which('emulator', run)
+    if (!emulator) return []
+    const r = await run(emulator, ['-list-avds'])
     if (r.code !== 0) return []
     return r.stdout
       .split('\n')
@@ -215,7 +209,7 @@ export const PLATFORM_LABEL: Record<QaPlatform, string> = { chrome: 'Chrome', sa
 const REPORT_SHAPE = '{"criteria":[{"id":"W1","status":"pass","note":"one sentence","steps":[{"text":"what you did","ms":1200,"shot":"captura.png","view":"login"}]}]}'
 
 /** W84, W119: the prompt names the platform, the device, the change, and asks for a report.json per criterion; `request` goes last (W116). */
-export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: string, branch: string, base: string, shots: string, id: string, request?: string, bridge = false): Promise<string> {
+export async function qaPrompt(target: QaTarget, device: QaDevice | null, path: string, branch: string, base: string, shots: string, id: string, request: string | undefined, bridge: boolean): Promise<string> {
   const { change, criteria } = await readCriteria(path)
   const what = change
     ? t("what the change's spec in {proposal} promises", { proposal: join(path, '.agents', 'changes', change, 'proposal.md') })
@@ -261,13 +255,13 @@ const starting = new Set<string>()
 const fail = (what: string, cant: string, fix: QaFix, detail: string): QaLaunchResult => ({ error: what, problem: { what, cant, fix, detail } })
 
 /** W125: the first problem in this order stops the launch, before anything starts. */
-async function problemOf(target: QaTarget, run: Runner): Promise<{ problem: QaLaunchResult } | Tools> {
-  const { missing, emulator, bridge } = await tools(target.platform, run)
+async function problemOf(target: QaTarget, run: Runner): Promise<{ problem: QaLaunchResult } | { bridge: boolean }> {
+  const { missing, bridge } = await tools(target.platform, run)
   const detail = t('Missing: {tools}', { tools: missing.join(', ') })
   if (missing.includes('node')) return { problem: fail(t('Node is missing'), t('You cannot test live: the QA tools run on Node'), 'install-node', detail) }
   if (missing.length > 0 && target.platform === 'android') return { problem: fail(t('The Android SDK is missing'), t('You cannot test on Android'), 'install-android-studio', detail) }
   if (missing.length > 0) return { problem: fail(t('Xcode is missing'), t('You cannot test on iOS without it'), 'update-xcode', detail) }
-  return { emulator, bridge }
+  return { bridge }
 }
 
 /** `request`: W116's ask, appended to the prompt when a retest has to start QA. `key`: the target; the repo's chosen one when absent. */
@@ -297,8 +291,8 @@ export async function launchQa(id: string, run: Runner, request?: string, key?: 
     if (target.platform !== 'android' && target.platform !== 'ios') await release(id)
     else {
       const android = target.platform === 'android'
-      const list = await listDevices(target.platform, checked.emulator, run)
-      const usable = await pressable(target.platform, list)
+      const list = await listDevices(target.platform, run)
+      const usable = await pressable(list)
       if (list.length > 0 && usable.length === 0)
         return fail(t('Your Android emulators are too old'), t('You cannot test on Android until you create one'), 'create-avd', t('{names}: Android 8.1 or older, where nothing can be pressed', { names: list.map((d) => d.name).join(', ') }))
       if (list.length === 0)
@@ -337,7 +331,7 @@ export async function deviceHolder(id: string, run: Runner): Promise<string | nu
   const listed = await qaTargets(id)
   const target = listed?.targets.find((x) => x.key === listed.chosen)
   if (!target || (target.platform !== 'android' && target.platform !== 'ios')) return null
-  const list = await pressable(target.platform, await listDevices(target.platform, target.platform === 'android' ? await which('emulator', run) : null, run))
+  const list = await pressable(await listDevices(target.platform, run))
   const held = await readHolds()
   for (const d of list) {
     const by = held[d.id]
