@@ -4,6 +4,7 @@ import { t } from '../lang'
 import type { ActDeps } from './act'
 import { createApply } from './apply'
 import { createApprove } from './approve'
+import { createBranches } from './branches'
 import { createWaiting } from './waiting'
 
 interface Deps {
@@ -49,7 +50,7 @@ function changeOf(v: unknown): MrChangeRef | null {
 }
 
 /** M21, M59–M61: what a person does with a thread; the window's arguments are checked here. Answers who counts the threads that wait (M71). */
-export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps): Pick<ReturnType<typeof createWaiting>, 'fill'> {
+export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps, { branches, branch, updateBranch, solveBranch } = createBranches()): Pick<ReturnType<typeof createWaiting>, 'fill'> {
   const waiting = createWaiting(d.read)
   const moved = async <R extends object>(url: string, done: Promise<R>): Promise<R> => {
     const r = await done
@@ -76,5 +77,10 @@ export function serveTalk(ipc: Pick<IpcMain, 'handle'>, d: Deps): Pick<ReturnTyp
     return typeof url === 'string' && change ? moved(url, d.applyChange(url, change, confirmed === true)) : gone()
   })
   ipc.handle('atril:mr:approve', (_e, url: unknown, head: unknown, confirmed: unknown) => (typeof url === 'string' && id(head) ? d.approve(url, head, confirmed === true) : gone()))
+  // An id that is not a text is no work's: it answers that one is gone.
+  ipc.handle('atril:mr:branches', () => branches())
+  ipc.handle('atril:mr:branch', (_e, id: unknown) => branch(String(id)))
+  ipc.handle('atril:mr:updateBranch', (_e, id: unknown) => updateBranch(String(id)))
+  ipc.handle('atril:mr:solveBranch', (_e, id: unknown) => solveBranch(String(id)))
   return waiting
 }

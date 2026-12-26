@@ -762,6 +762,37 @@ export type MrFixCiResult = { sent: string } | { error: string }
 /** M41, M50: `list` when the merge went through but listing again did not. A refusal never rejects. */
 export type MrMergeResult = { merged: true; list?: { error: string; detail: string; fix: NetFix } } | { error: string; detail?: string; fix: NetFix }
 
+/** M83–M85: where the branch of an open work stands against origin's default one. */
+export type BranchCard = { id: string; title: string; branch: string } & (
+  | {
+      why?: undefined
+      base: string
+      ahead: number
+      behind: number
+      /** Its own newest ones, by their first line. */
+      commits: string[]
+      dirty: number
+      /** The files that clash; null when this git cannot tell. */
+      clash: string[] | null
+      state: AgentState
+      /** Nothing of the agent's can touch its files now. */
+      rest: boolean
+    }
+  /** Why it cannot be compared; `on` is the branch its folder is on now, empty for none. */
+  | { why: 'origin' | 'main' | 'unread' }
+  | { why: 'elsewhere'; on: string }
+)
+export interface BranchProject {
+  id: string
+  /** Where `origin` is, as `host/group/name` in lower case; none without it. */
+  origin?: string
+  /** The fetch failed: the cards show what was last fetched. */
+  stale: boolean
+  cards: BranchCard[]
+}
+/** M86, M87: the card as it is after the press, or why not. */
+export type BranchActResult = { card: BranchCard } | { error: string; detail?: string; fix?: 'terminal'; card?: BranchCard }
+
 export interface MrApi {
   list(): Promise<MrLists>
   /** Opens an MR of the latest listing in the browser; anything else is ignored (W52). */
@@ -789,6 +820,14 @@ export interface MrApi {
   applyChange(url: string, change: MrChangeRef, confirmed: boolean): Promise<MrActResult>
   /** M81: approves an MR of Me toca revisar at `head`, only with `confirmed` true. */
   approve(url: string, head: string, confirmed: boolean): Promise<MrActResult>
+  /** M83: fetches once per project. */
+  branches(): Promise<BranchProject[]>
+  /** M84: one card again, without a fetch; null when its work is gone. */
+  branch(id: string): Promise<BranchCard | null>
+  /** M86: brings origin's default branch into a work's own. */
+  updateBranch(id: string): Promise<BranchActResult>
+  /** M87: asks the work's agent to solve what clashes. */
+  solveBranch(id: string): Promise<BranchActResult>
   /** Runs the lens review of an MR of Mías or Me toca revisar; resolves with its drafts when done (M25). */
   review(url: string): Promise<MrDraftsResult>
   /** The stored drafts of an MR (M26). */

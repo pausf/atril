@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { CiState, ForgeId, MrItem, MrListName, MrScoreState, NetFix } from '../../preload/api'
 import { FoldSection } from '../components/Fold'
 import { Problem, fixLabel } from '../components/Problem'
@@ -6,6 +6,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { NavigationContext } from '../settings/navigation'
 import { useT } from '../ui'
+import { Branches, useBranches } from './Branches'
 import { MrPage } from './MrPage'
 import { Criticality } from './Criticality'
 import { criticalityOf, groupsOf, isSerious, type Criticality as Level, type GroupId } from './groups'
@@ -18,6 +19,8 @@ const NAME: Record<ForgeId, string> = { github: 'GitHub', gitlab: 'GitLab' }
 export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | null }) {
   const { result, loading, refresh, scores, score, known, serious, setSerious } = mrs
   const [opened, setOpened] = useState<string | null>(null)
+  const [tab, setTab] = useState<'mrs' | 'branches'>('mrs')
+  const branches = useBranches(tab === 'branches')
   // M43: the row of the MR just left stays marked and focused until another MR opens.
   const [last, setLast] = useState<string | null>(null)
   const [merged, setMerged] = useState<{ title: string; list?: { error: string; detail: string; fix: NetFix } } | null>(null)
@@ -41,7 +44,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   // M52: J/K open the next or previous MR, unless typing, held, modified or under a menu or dialog.
   useEffect(() => {
     if (!opened) return
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.defaultPrevented) return
       if (e.key === 'Escape') {
         if (document.querySelector('[aria-modal="true"]') || escape.current?.()) return
@@ -75,6 +78,7 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
     if (!m || handled.current === openUrl) return
     handled.current = m.url
     setLast(null)
+    setTab('mrs')
     setOpened(m.url)
   }, [result, openUrl])
   const titles: Record<GroupId, string> = { you: t('Your turn@@mr'), others: t('Waiting for others'), ready: t('Ready to merge'), following: t('Following') }
@@ -94,14 +98,28 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
   const unscored = groups.flatMap((g) => (g.id === 'following' ? [] : g.shown)).filter((m) => !known[m.url] && ['none', 'error'].includes(scores[m.url]?.state ?? 'none'))
   const at = opened ? order.indexOf(opened) : -1
   stepRef.current = (d) => (at >= 0 ? order[at + d] : undefined)
+  const onBranches = !opened && tab === 'branches'
+  // The arrows of a tab list: the other one, selected and focused.
+  const tabKeys = (e: KeyboardEvent<HTMLElement>): void => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    setTab(tab === 'mrs' ? 'branches' : 'mrs')
+    e.currentTarget.querySelector<HTMLElement>('[aria-selected="false"]')!.focus()
+  }
   return (
     <section className={`tasks-screen mr-screen${opened ? ' open' : ''}`} data-tour="mr">
       <ScreenHeader title={t('MR')} lead={opened ? undefined : t('Your open MRs, the ones you have to review and those in the projects you follow on GitHub and GitLab.')}>
         {/* M7: with no forge there is nothing to refresh, as in Tareas. */}
-        {!(result && result.connected.length === 0) && (
-          <button className="refresh" onClick={() => void refresh()} disabled={loading}>
-            {loading ? t('Updating…') : t('Refresh')}
+        {onBranches ? (
+          <button className="refresh" onClick={branches.refresh} disabled={branches.loading}>
+            {branches.loading ? t('Updating…') : t('Refresh')}
           </button>
+        ) : (
+          !(result && result.connected.length === 0) && (
+            <button className="refresh" onClick={() => void refresh()} disabled={loading}>
+              {loading ? t('Updating…') : t('Refresh')}
+            </button>
+          )
         )}
       </ScreenHeader>
       {merged && (
@@ -122,8 +140,19 @@ export function MrScreen({ mrs, openUrl }: { mrs: MrsState; openUrl?: string | n
           detail={e.detail}
         />
       ))}
+      {!opened && (
+        <div className="mr-tabs mr-views" role="tablist" onKeyDown={tabKeys}>
+          {(['mrs', 'branches'] as const).map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+              {id === 'mrs' ? t('MR') : t('Branches')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={opened ? 'mr-layout' : undefined}>
-      {opened ? null : !result ? (
+      {opened ? null : onBranches ? (
+        <Branches b={branches} lists={result} onMr={go} />
+      ) : !result ? (
         <div className="empty">{t('Loading your MRs…')}</div>
       ) : result.connected.length === 0 ? (
         <div className="empty">
