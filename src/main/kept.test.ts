@@ -77,8 +77,14 @@ it('two at once, one too many, and a file that is damaged or cannot be written',
   }
   expect(await s.keep('w9', m('a'), true)).toEqual({ kept: [m('a')] })
 
+  // One that is there and does not open is not written over.
+  writeFileSync(file('shut'), 'mine', { mode: 0 })
+  expect(await s.keep('shut', m('a'), true)).toEqual({ refused: 'disk' })
+  chmodSync(file('shut'), 0o600)
+  expect(readFileSync(file('shut'), 'utf8')).toBe('mine')
+
   // What the window says is looked at: no work of ours, no message.
-  for (const [id, x] of [['../x', m('a')], ['w8', null], ['w8', { ...m('a'), id: 7 }], ['w8', { ...m('a'), at: 7 }], ['w8', { ...m('a'), who: 'x' }], ['w8', { ...m('a'), text: 7 }]]) expect(await s.keep(id, x, true)).toEqual({ refused: 'disk' })
+  for (const [id, x] of [['../x', m('a')], ['w8/../w8', m('a')], ['w8', null], ['w8', { ...m('a'), id: 7 }], ['w8', { ...m('a'), at: 7 }], ['w8', { ...m('a'), who: 'x' }], ['w8', { ...m('a'), text: 7 }]]) expect(await s.keep(id, x, true)).toEqual({ refused: 'disk' })
   expect(await s.list('../x')).toEqual([])
   expect(readdirSync(join(home, 'kept')).filter((f) => f.startsWith('w8') || f.includes('.tmp'))).toEqual([])
 })
