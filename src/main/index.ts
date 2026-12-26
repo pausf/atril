@@ -16,6 +16,7 @@ import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
+import { heard, serveDoor } from './mcp/door'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
@@ -371,6 +372,7 @@ installCrashHooks({ proc: process, app, ipc: ipcMain, isOwnWindow: (s) => Browse
 
 app.whenReady().then(async () => {
   await cdpGate()
+  const handlers = heard(ipcMain)
   // W128: before the doctor or any agent spawns anything.
   process.env['PATH'] = withBundledLibretto(await loginPath(run), join(librettoDir(), 'bin'))
   // Packaged builds take build/icon.icns from the bundle; in dev the Dock needs telling.
@@ -385,11 +387,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:harness:get', (_e, id: unknown) => harnessGet(id, { readRepos, health: (path) => repoHealth(path, run) }))
   ipcMain.handle('atril:harness:doc', (_e, id: unknown) => openDoc(id, (url) => void shell.openExternal(url)))
   ipcMain.handle('atril:repos:list', () => listRepos(run))
+  const pickRepo = async (): Promise<string | null> => (await dialog.showOpenDialog({ properties: ['openDirectory'] })).filePaths[0] ?? null
   ipcMain.handle('atril:repos:add', async () => {
-    const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] })
-    const path = picked.filePaths[0]
-    if (picked.canceled || !path) return null
-    return { ...(await registerRepo(path, run)), path }
+    const path = await pickRepo()
+    return path && { ...(await registerRepo(path, run)), path }
   })
   ipcMain.handle('atril:repos:addWithId', (_e, path: string, id: string) => registerRepo(path, run, { id }))
   ipcMain.handle('atril:repos:addPath', (_e, text: unknown) => addRepoByPath(text, run))
@@ -405,16 +406,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('atril:repos:carrySuggest', (_e, id: unknown) => suggestCarry(String(id), run))
   // The window sends an id only: main opens the picker (W158).
   ipcMain.handle('atril:repos:remove', (_e, id: unknown) => removeRepo(String(id)))
-  ipcMain.handle('atril:repos:relocate', (_e, id: unknown) =>
-    relocateRepo(
-      String(id),
-      async () => {
-        const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] })
-        return picked.canceled ? null : (picked.filePaths[0] ?? null)
-      },
-      run
-    )
-  )
+  ipcMain.handle('atril:repos:relocate', (_e, id: unknown) => relocateRepo(String(id), pickRepo, run))
   ipcMain.handle('atril:state:reveal', (_e, file: unknown) => revealState(file, (path) => shell.showItemInFolder(path)))
   const jiraCreds = jiraSettings(secretStore)
   // ponytail: dev-only, ATRIL_SNAPSHOT_VIEW=settings-board photographs the Jira card with a picked board.
@@ -500,7 +492,8 @@ app.whenReady().then(async () => {
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
   const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
-  const notices = createNotices((items) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items)), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
+  const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion() })
+  const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
   const notifier = createNotifier({
     make: (o) => {

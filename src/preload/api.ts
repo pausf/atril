@@ -1938,6 +1938,25 @@ export interface PodsApi {
   install(): Promise<void>
 }
 
+/** MC1, MC11: the door for another AI. */
+export interface DoorState {
+  on: boolean
+  address: string
+  /** MC12: turned on and yet shut. */
+  trouble?: { why: 'taken' | 'keychain' | 'other'; detail: string }
+  /** Epoch ms of the last time somebody asked for something since Atril opened. */
+  last?: number
+}
+export type DoorCopy = 'claude' | 'other'
+export interface DoorApi {
+  get(): Promise<DoorState>
+  turn(on: boolean): Promise<DoorState>
+  /** A new key: whoever had the one before stays out. */
+  renew(): Promise<DoorState>
+  /** Main writes it in the clipboard, key and all: the window never sees it. */
+  copy(what: DoorCopy): Promise<boolean>
+}
+
 export interface UiState {
   tutorialSeen: boolean
   /** «Ya lo tengo» on «Primeros pasos» (W97); missing reads as not dismissed. */
@@ -2244,6 +2263,7 @@ export interface AtrilApi {
   automations: AutomationsApi
   bots: BotsApi
   pods: PodsApi
+  mcp: DoorApi
   harness: HarnessApi
   workspaces: WorkspacesApi
   /** W147: shows that state file in Finder (Atril's folder if it is missing); any other name shows nothing. */

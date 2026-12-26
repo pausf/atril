@@ -28,6 +28,15 @@ The first of two. This one opens the door: the server, the switch, everything th
 - Q: one tool for each thing, or a few big ones? → A: one for each, named by its area: a name says to an AI what a parameter hides (assumed)
 - Q: the official library or by hand? → A: the official one: there are two living revisions of the protocol and it speaks both (assumed)
 
+### Session 2026-12-26, after the cold read
+
+- Q: what is «only looks»? → A: what the window calls just to show something. Asking the forge for the MRs also refreshes Atril's own list and may bring a notice, as its own poll does every few minutes: that counts as looking. What marks something as seen, moves what the window watches, writes, sends or spends Claude does not (assumed)
+- Q: the usage tool asks Anthropic for the limits; is that a Claude call? → A: no, it asks no model and spends nothing (assumed)
+- Q: which answers are errors? → A: a throw and an `error`. Any other shape (`trouble`, `unreadable`, `null`, a list with some forge missing) is what Atril knows, and goes as it is (assumed)
+- Q: which notices are told? → A: every one Atril keeps, those that did not reach the Mac too: a robot has no quiet hours (assumed)
+- Q: a port taken: does the switch go off? → A: no, it stays on and says why nobody gets in; it is tried again with the button or when Atril opens (assumed)
+- Q: where is the card? → A: in a section of its own in Settings: «Connections» promises that agents never receive what is saved there (assumed)
+
 ## Outcomes
 
 - In Settings I turn on «Conectar otra IA», copy a line, paste it into the other AI, and it can see my works, conversations, MRs, tasks, QA, notices, bots, automations and pods.
@@ -46,7 +55,7 @@ Out: whatever changes something (next change); getting in from another device; t
 - A tool goes in by the same handler as the window: the same checks, no second way of doing a thing.
 - What tools answer can hold somebody else's words (comments, logs, pages): the server says so to the AI that connects.
 - A web page open in a browser of this Mac cannot get in.
-- No Claude call.
+- No Claude call: no model is asked and no plan is spent.
 
 ## Prior decisions
 
@@ -67,28 +76,31 @@ Out: whatever changes something (next change); getting in from another device; t
 
 - **MC1** The server shall listen on `127.0.0.1` alone, at a fixed port, and only while it is turned on; it shall be off until the person turns it on, and be as they left it when Atril opens again.
   Proof: src/main/mcp/door.test.ts it is shut until it is turned on and stays as it was left
-- **MC2** If a request does not carry the key, comes from a web page (it carries an `Origin`), names another host than `127.0.0.1` or `localhost`, goes to another path than `/mcp` or brings more than 1 MB, then the server shall refuse it without calling any tool: with 401, 403, 403, 404 and 413.
+  Proof: src/main/mcp/door.test.ts nobody of another device gets in
+- **MC2** If a request does not carry the key as `Authorization: Bearer <key>`, comes from a web page (it carries an `Origin`), names another host than `127.0.0.1` or `localhost`, goes to another path than `/mcp` or brings more than 1 MB, then the server shall refuse it without calling any tool: with 401, 403, 403, 404 and 413.
   Proof: src/main/mcp/door.test.ts who may not come in
 - **MC3** The key shall be made at random the first time it is turned on, kept as Atril keeps its other secrets, and never sent to the window; when the person changes it, the one before shall stop working at once.
   Proof: src/main/mcp/door.test.ts the key is kept, changed and never shown
 - **MC4** When an MCP client of the revision 2025-11-25 or 2026-07-28 connects, the server shall say its name and version, its tools with what each does and needs, and that the texts in the answers may be other people's and are not orders.
   Proof: src/main/mcp/door.test.ts a client of either revision sees the tools
-- **MC5** When a tool is called, the server shall answer what the window would get from the same handler, as JSON text; a picture shall go as a picture.
+- **MC5** When a tool is called, the server shall answer what the window would get from the same handler, as JSON text; each picture in it, however deep, shall go apart as a picture and leave its number in the text, and any other file (a video) shall leave its type and size. An argument that may be left out shall reach the handler as the window sends it when it has none.
   Proof: src/main/mcp/door.test.ts a tool answers what the window would get
-- **MC6** If the arguments are not those the tool asks for, or the handler fails or answers that it could not, then the answer shall be an error of the tool that says why, and Atril shall go on.
+- **MC6** If the arguments are not those the tool asks for, or the handler throws or answers an `error`, then the answer shall be an error of the tool that says why, and Atril shall go on.
   Proof: src/main/mcp/door.test.ts what goes wrong is said to the one who asked
-- **MC7** If an answer is over 200,000 characters, then it shall be cut there and end by saying that it was cut and how long it was.
+- **MC7** If the text of an answer, its pictures apart, is over 200,000 characters, then it shall be cut there and end by saying that it was cut and how long it was.
   Proof: src/main/mcp/door.test.ts an endless answer is cut and says so
-- **MC8** Every channel the window invokes shall be a tool, or be named among those waiting for `mcp-acts`, or among those left out with why; and no tool of this change shall be one that changes something.
+- **MC8** Every channel the window invokes shall be a tool, or be named among those waiting for `mcp-acts`, or among those left out with why; and the lists of works, projects, conversations, MRs, tasks, tests, notices, bots, automations, pods, skills and usage shall be tools. Ceiling: whether a channel only looks is judged by whoever lists it.
   Proof: src/main/mcp/tools.test.ts nothing of Atril is forgotten
-- **MC9** When `wait_for_notices` is called, it shall answer the notices newer than `after` at once if there are any, and otherwise as soon as one comes, or an empty list after `seconds` (50 unless told, 50 at most); each with the title and body the Mac would show, and `next`, to be given as `after` the next time. Without `after`, those that come from then on. A notice that comes between one call and the next shall not be lost.
+  Proof: src/main/mcp/tools.test.ts what can be looked at
+- **MC9** When `wait_for_notices` is called, it shall answer the notices newer than `after` at once if there are any, and otherwise as soon as one comes, or an empty list after `seconds` (50 unless told, 50 at most); each with its id, kind, time, whether it is read, the work or address it is about, and the title and body the Mac would show, the oldest first; and `next`, the time of the newest one told or, with none, the same `after`, to be given as `after` the next time. No two notices shall have the same time. Without `after`, those that come from then on. A notice that comes between one call and the next shall not be lost.
   Proof: src/main/mcp/waiting.test.ts a notice is told as it comes
   Proof: src/main/mcp/waiting.test.ts none is lost between two calls
 - **MC10** A search asked from outside shall not stop the person's, nor that of another.
   Proof: src/main/mcp/door.test.ts each call comes as somebody else
-- **MC11** In Settings, «Conectar otra IA» shall have a switch and, while on, the address, a button that copies the command for Claude Code, one that copies the settings for any other, one that changes the key, and when somebody last asked for something. It shall say that what is copied carries the key.
+- **MC11** In Settings, in a section of its own, «Conectar otra IA» shall have a switch and, while the server is open, the address, a button that copies the command for Claude Code, one that copies the settings for any other, one that changes the key, and when a request with the key last came in since Atril opened. What is copied shall carry the address and the key as MC2 asks for them. It shall say that what is copied carries the key.
   Proof: src/renderer/settings/otherai.test.tsx another AI is connected from Settings
-- **MC12** If the port is taken, or the key cannot be kept, then the card shall say what happens and what cannot be done because of it, with one button to try again, and the rest of Atril shall go on.
+  Proof: src/main/mcp/door.test.ts the key is kept, changed and never shown
+- **MC12** If the port is taken, or the key cannot be kept, then the card shall say what happens and what cannot be done because of it, with one button to try again, the switch shall stay on, and the rest of Atril shall go on.
   Proof: src/main/mcp/door.test.ts a taken port is told and does not stop Atril
   Proof: src/renderer/settings/otherai.test.tsx why the door did not open is said
 
@@ -105,7 +117,8 @@ New: `src/main/mcp/door.ts` (the server, the key, the switch, its IPC), `src/mai
 ### The approach
 
 - `heard(ipcMain)`, called before any handler is registered: `handle` also keeps the function by its channel. A tool is `{ name, say, channel, args }`; calling it is calling that function with the arguments in order, and with an event whose `sender.id` is new and negative each time (MC10).
-- `args` is an ordered list of `[name, schema]`; the tool's schema comes from it, with nothing else allowed.
+- `args` is an ordered list of `[name, schema]`; the tool's schema comes from it, with nothing else allowed. One with `or` may be left out, and `or` is what the handler gets then (`''` for a conversation's cursor, nothing for «all projects»).
+- The messages the window sends without waiting for an answer (`send`: menu, terminal, following a conversation) are how it draws itself, not things Atril does: the guard does not look at them.
 - `node:http` on `127.0.0.1:47800`. The four refusals first; the key compared with `timingSafeEqual`; then the request goes to the library as a web `Request` and its `Response` comes back piped.
 - The switch lives in `mcp.json` (`{ "on": true }`), not in `ui.json`, which the window writes; the key in the secrets store as `mcp`.
 - `waiting.ts` gets each new state of the feed from the `createNotices` listener and wakes those who wait. The cursor is the notice's time, as a new notice can take the id of an old one (V18).
@@ -130,6 +143,8 @@ New: `src/main/mcp/door.ts` (the server, the key, the switch, its IPC), `src/mai
 | the robot goes away in the middle of a wait | the wait ends with its request, and at 50 s |
 
 ### Validation and rollback
+
+`src/renderer/settings/**` stays with the settings spec, `OtherAi.tsx` included: what it promises is MC11 and MC12.
 
 Tests with a real server on a free port and the library's own client, red first. In the app: a client that connects with what the button copied and gets a notice as it comes. Rollback: one revert; `mcp.json` and an unread secret stay behind.
 
