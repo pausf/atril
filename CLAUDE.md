@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`phone-install` (PH4, PH34–PH36): phone-install
+`worktree-rows` (W1692–W1698): worktree-rows
 
 ## Next
 

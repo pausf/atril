@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Asked, DoorState, Clusters, PhoneDoor, PodDetail, PodList, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
+import type { Asked, DoorState, Clusters, PhoneDoor, PodDetail, PodList, Line, WorkRefusal, BranchProject, ChatFinds, KeptAnswer, KeptMessage, AddressAnswer, CloneAnswer, ForgeRepos, BackList, BackResult, TeamMember, Tune, ActivityLine, ChatNews, ChatPage, ChatSaid, CodeChange, WorkFile, WorkMedia, AwaySummary, ContextReading, SubagentEntry, SubagentLine, AddRepoResult, Notice, FileChange, FlowBoxes, FlowDocs, NewTests, ToJiraResult, OutPlaces, SplitCreated, SplitError, SplitPiece, SplitProposal, ProofVideo, ForgeId, ForgeStatus, Given, Mode, MrDraft, PathProblem, MrDrafts, MrDraftsResult, MrFixCiResult, MrResolveResult, MrLists, MrMergeResult, MrPage, MrReply, MrScoreState, MrThreads, MrWork, NotifyPatch, RefineResult, NotifyPermission, SkillsList, SkillsUsage, NotifySettings, AgentState, StateProblem, QaBugResult, QaLaunchResult, QaLive, QaPointed, QaManualRequest, QaMr, QaPrepared, QaPublishResult, QaReport, QaPair, QaResult, QaStatus, QaTargets, AtrilApi, RemoveResult, QuickAnswer, AgentWait, RadarHit, FlowStage, HistoryEntry, IdeaJiraResult, IdeaResult, LinkCard, LibrettoCounts, LibrettoState, JiraIssue, JiraSettingsStatus, MenuAction, PlaceResult, NextItem, StartProposalResult, StartRequest, StartResult, RepoResult, RepoView, ToolReport, UiState, Spend, WorkCost, WorkReview, WorkspaceResult, WorkspaceView, WorkTree, HarnessResult, LessonsState, LibrettoInitResult, SpecCheck, BotResult, BotRoutine, Bots } from '../preload/api'
 
 export const workspace = (id: string, branch: string, alive = true): WorkspaceView => ({
   id,
@@ -302,7 +302,9 @@ export function mockApi(o: Options = {}, stored: UiState = { tutorialSeen: true,
         return r
       }),
       terminal: vi.fn(async () => ({ ok: true as const })),
-      cleanup: vi.fn(async (): Promise<void> => undefined)
+      cleanup: vi.fn(async (): Promise<void> => undefined),
+      trees: vi.fn(async (): Promise<Record<string, WorkTree[]>> => ({})),
+      revealTree: vi.fn(async () => true)
     },
     harness: {
       get: vi.fn(async (repoId: string): Promise<HarnessResult> =>

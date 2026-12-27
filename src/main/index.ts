@@ -88,6 +88,7 @@ import { createQuotaWatch, createUsage } from './usage'
 import { waitWithStop } from './stop'
 import { createClosing } from './cleanup'
 import { listWorkspaces, listWorkspacesOrNone, readRecordsOrNone, openWorktree, flowWorkspace, forgetWorkspace, reopenWorkspace, terminalAt, markMergedFrom, codeOf, panelBoxDiff, panelBoxes, workBase } from './workspaces'
+import { serveTrees } from './worktrees'
 import { createFlowHub } from './flow/watch'
 import { redGreen } from './flow/redgreen'
 import { installMenu } from './menu'
@@ -820,6 +821,7 @@ app.whenReady().then(async () => {
   sweep = closer.sweep
   ipcMain.handle('atril:ws:remove', (_e, id: string) => closer.close(id))
   ipcMain.handle('atril:ws:cleanup', (_e, id: unknown) => sweep(String(id)))
+  serveTrees(ipcMain, run, (path) => shell.showItemInFolder(path))
   ipcMain.handle('atril:ws:forget', async (_e, id: unknown) => {
     pty.detach(String(id))
     flow.forget(String(id))

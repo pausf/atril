@@ -11,6 +11,7 @@ import { Buffer } from 'node:buffer'
 import { GUARD_WORDS, guardLine, lastText, stuckAfter, summarise } from './summarise.mjs'
 import { claimSize } from './branchsize.mjs'
 import { checkpoint } from './checkpoint.mjs'
+import { treeNames, withNames } from './trees.mjs'
 import { boxOf, decideStop, lastSentence, openBoxes, proseQuestion, reason, shellsRunning } from './keepgoing.mjs'
 
 // W59: pushes and request creation in an automatic workspace need the person.
@@ -133,6 +134,18 @@ function trackSubagents(home, name, event, payload, at) {
   if (body === raw || (!raw && entries.length === 0)) return
   mkdirSync(join(home, 'subagents'), { recursive: true })
   replace(file, body)
+}
+
+// W1692: the worktrees of this session, by name, for main to know whose each one is.
+function keepTrees(home, session, event, payload, at) {
+  const id = text(payload?.agent_id)
+  const command = event === 'PreToolUse' && payload?.tool_name === 'Bash' ? lines(payload.tool_input?.command) : ''
+  const names = event === 'SubagentStart' && id ? [`agent-${id}`] : treeNames(command)
+  if (!names.length) return
+  const dir = join(home, 'worktrees')
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, session)
+  replace(file, withNames(existsSync(file) ? readFileSync(file, 'utf8') : '', names, at))
 }
 
 // W92: every transcript this session has used, one path per line, for main's cost totals; never their content.
@@ -266,6 +279,11 @@ try {
     keepTranscript(home, name, payload?.transcript_path)
   } catch {
     /* the cost pointer never costs the state its write */
+  }
+  try {
+    keepTrees(home, name, event, payload, at)
+  } catch {
+    /* a worktree not shown never costs the state its write */
   }
   // Neither subagent event is the agent working or waiting: no state, no activity line.
   if (!STATES[event]) {

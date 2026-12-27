@@ -1,0 +1,2 @@
+export function treeNames(command: string): string[]
+export function withNames(raw: string, names: string[], at: number): string
