@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`saved-asks` (W1550–W1555): asks
+`project-talk` (W1556–W1560): talk
 
 ## Next
 
