@@ -9,6 +9,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { ForgeCard } from './Forges'
 import { Language } from './Language'
 import { Notifications } from './Notifications'
+import { Dictation } from './Dictation'
 import { OtherAi } from './OtherAi'
 import { Phone } from './Phone'
 import { ConnectSteps, ConnectionRow, Field, Manage, useConnectionState, type OnSaved } from './Connection'
@@ -235,9 +236,9 @@ function JiraCard({ reveal, startOpen, onSaved }: { reveal?: number; startOpen: 
   )
 }
 
-const SECTIONS = ['connections', 'repos', 'notices', 'appearance', 'phone', 'others', 'help'] as const
+const SECTIONS = ['connections', 'repos', 'notices', 'appearance', 'phone', 'others', 'dictation', 'help'] as const
 export type SectionId = (typeof SECTIONS)[number]
-const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'notices', phone: 'phone', others: 'bots', appearance: 'look', help: 'help' }
+const ICONS: Record<SectionId, IconName> = { connections: 'link', repos: 'folder', notices: 'notices', phone: 'phone', others: 'bots', dictation: 'mic', appearance: 'look', help: 'help' }
 const sectionOf = (card: Reveal['card']): SectionId => SECTIONS.find((s) => s === card) ?? 'connections'
 
 /** S51: one section at a time; the others stay mounted, so what is half typed in them is not lost. */
@@ -256,6 +257,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
   const [mac, setMac] = useState<{ n: number; total: number } | null>(null)
   const [others, setOthers] = useState<'open' | 'shut' | 'stuck' | null>(null)
   const [phone, setPhone] = useState<'open' | 'shut' | 'stuck' | null>(null)
+  const [model, setModel] = useState<string | null>()
   const onSaved = useCallback<OnSaved>((id, on) => setSaved((s) => ({ ...s, [id]: on })), [])
   const onMac = useCallback((n: number, total: number) => setMac({ n, total }), [])
   const listed = (r: RepoView[]): void => {
@@ -273,6 +275,7 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
     notices: { name: t('Mac notifications@@section'), state: mac && t('{n} of {total} reach the Mac', mac) },
     phone: { name: t('Phone@@device'), state: phone && { open: t('It can come in'), shut: t('Off@@door'), stuck: t('It cannot come in') }[phone] },
     others: { name: t('Other AIs'), state: others && { open: t('They can come in'), shut: t('Off@@door'), stuck: t('They cannot come in') }[others] },
+    dictation: { name: t('Dictation'), state: model === undefined ? null : (model ?? t('No model yet')) },
     appearance: { name: t('Appearance and language'), state: ui && `${sideOf(palette) ? themeName(t)[palette] : theme[ui.theme]} · ${language[ui.language ?? 'system']}` },
     help: { name: t('Help'), state: t('Failures and diagnostics') }
   }
@@ -317,6 +320,9 @@ export function Settings({ reveal, jiraOpen = false, onRepos }: { onRepos: (repo
         </div>
         <div className="set-section" hidden={section !== 'others'}>
           <OtherAi onState={setOthers} />
+        </div>
+        <div className="set-section" hidden={section !== 'dictation'}>
+          <Dictation onChosen={setModel} />
         </div>
         <div className="set-section" hidden={section !== 'help'}>
           <Crashes />

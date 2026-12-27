@@ -102,3 +102,16 @@ it('what is behind each name is shown', () => {
   // Each looks through what the other AI could look at itself.
   expect(ACTS.flatMap((t) => (t.sees?.some((s) => !LOOKS.some((l) => l.channel === s.channel && l.args.length >= s.args.length)) ? [t.name] : []))).toEqual([])
 })
+
+it('the models of dictation are used from outside', () => {
+  const placed = Object.fromEntries([...LOOKS, ...ACTS].filter((t) => t.channel.startsWith('atril:dictation:')).map((t) => [t.name, [t.channel, t.leave, t.args.map(([n]) => n)]]))
+  expect(placed).toEqual({
+    list_dictation_models: ['atril:dictation:get', undefined, []],
+    download_dictation_model: ['atril:dictation:download', undefined, ['model', 'use']],
+    cancel_dictation_model: ['atril:dictation:cancel', undefined, []],
+    use_dictation_model: ['atril:dictation:use', undefined, ['model']],
+    delete_dictation_model: ['atril:dictation:remove', undefined, ['model']]
+  })
+  expect(LOOKS.filter((t) => t.name.includes('dictation')).map((t) => t.name)).toEqual(['list_dictation_models'])
+  expect(LEFT_OUT['atril:dictation:hear']).toMatch(/microphone/)
+})

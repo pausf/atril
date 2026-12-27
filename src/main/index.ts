@@ -16,6 +16,7 @@ import { startAutomations } from './automations-start'
 import { startBots } from './bots'
 import { serveTune, spentShares } from './tune'
 import { servePods } from './pods'
+import { serveDictation } from './dictation/serve'
 import { heard, serveDoor } from './mcp/door'
 import { network } from './phone/network'
 import { servePhones } from './phone/server'
@@ -66,13 +67,12 @@ import { doctor, inTerminal, installTool } from './doctor'
 import { createDiagnostics } from './diagnostics'
 import { createReport } from './flow/report'
 import { serveJira } from './flow/comment'
-import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState } from '../preload/api'
+import type { Notice, NotifyPatch, NotifyPermission, NotifyType, Mode, MrDrafts, MrDraftsResult, MrItem, MrLists, MrPage, MrReply, MrScoreState, MrThreads, SubagentEntry, SubagentLine, UiState, Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
 import { readInbox } from './jira/inbox'
 import { fakeInbox } from './jira/fake'
 import { servePlaces } from './jira/place'
 import { createSplitter, serveSplit } from './jira/split'
 import { proposeStart, start } from './jira/start'
-import type { Agent, AgentState, Effort, InboxResult, Model, NextItem, QaBugRequest, QuickAnswer, QuickChoice, StartIssue, StartRequest } from '../preload/api'
 import { registerSkills } from './skills/ipc'
 import { harnessGet, openDoc } from './repoharness'
 import { addRepoByPath, listRepos, readRepos, registerRepo, relocateRepo, removeRepo, repoHealth, setCarry, setOverride, suggestCarry } from './repos'
@@ -496,6 +496,7 @@ app.whenReady().then(async () => {
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
   const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
+  serveDictation(ipcMain)
   servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
   const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })

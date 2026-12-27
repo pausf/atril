@@ -63,6 +63,18 @@ describe('packaging', () => {
     expect(pkg.scripts.dist).toBe('node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac')
   })
 
+  it('the packaged app may listen', () => {
+    const config = loadConfig(undefined)
+    expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toMatch(/microphone/)
+    expect(readFileSync(join(root, 'build/entitlements.mac.plist'), 'utf8')).toMatch(/<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/)
+    // A library cannot be opened from inside the archive.
+    for (const name of ['transcribe-cpp', '@transcribe-cpp', 'koffi', '@koromix']) expect(config.asarUnpack).toContain(`**/node_modules/${name}/**`)
+    // The engine is a file of its own beside main's.
+    expect(readFileSync(join(root, 'electron.vite.config.ts'), 'utf8')).toContain("dictation: join(import.meta.dirname, 'src/main/dictation/engine.ts')")
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    expect(pkg.dependencies['transcribe-cpp']).toBe('0.6.0')
+  })
+
   it('the bundled libretto is built at package time and never committed', () => {
     const ignore = readFileSync(join(root, '.gitignore'), 'utf8').split('\n')
     expect(ignore).toContain('resources/libretto/bin/')

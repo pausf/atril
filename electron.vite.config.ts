@@ -24,7 +24,11 @@ const phonePage = (): Plugin => ({
 })
 
 export default defineConfig({
-  main: { plugins: [phonePage()] },
+  main: {
+    plugins: [phonePage()],
+    // DC4: the engine of dictation is a process of its own, so a file of its own.
+    build: { rolldownOptions: { input: { index: join(import.meta.dirname, 'src/main/index.ts'), dictation: join(import.meta.dirname, 'src/main/dictation/engine.ts') } } }
+  },
   preload: {},
   renderer: { plugins: [react()] }
 })

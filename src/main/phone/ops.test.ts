@@ -253,7 +253,7 @@ it('the merge requests, with the scores there are', async () => {
   const lists = { connected: ['github'], mine: [{ url: 'a' }, { url: 'b' }], review: [{ url: 'c' }], following: [{ url: 'd' }], more: {}, errors: [] }
   const scoreOf = vi.fn(() => ({ a: { state: 'done', score: { ai: { risk: 4 } } }, b: { state: 'running' }, c: { state: 'none' } }))
   const score = vi.fn()
-  expect(await OPS.get('mrs')!.run(goes({ 'mr:list': lists, 'mr:scoreOf': scoreOf, 'mr:score': score }))).toEqual({ lists, scores: { a: { ai: { risk: 4 } } } })
+  expect(await OPS.get('mrs')!.run(goes({ 'mr:list': lists, 'mr:scoreOf': scoreOf, 'mr:score': score }))).toStrictEqual({ lists, scores: { a: { ai: { risk: 4 } } } })
   expect(scoreOf.mock.calls).toEqual([[['a', 'b', 'c']]])
   expect(score).not.toHaveBeenCalled()
 })

@@ -454,6 +454,16 @@ it('a question is answered from the list', async () => {
   expect(buttons()).toEqual([])
 })
 
+it("the person's own words say they are on their way", async () => {
+  mac['now'] = waiting(asking([option('No'), option('Yes')]))
+  mac['answer'] = () => new Promise(() => undefined)
+  await boot()
+  await press('Otra…')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tu respuesta' }), { target: { value: 'Neither' } })
+  await press('Contestar')
+  expect(screen.getByRole('button', { name: 'Enviando…' }).matches(':disabled')).toBe(true)
+})
+
 it('an answer that does not land is said', async () => {
   const q = asking([option('No'), option('Yes')])
   mac['now'] = waiting(q)

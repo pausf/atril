@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { Asked, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
+import type { Asked, DictationState, ActivityLine, ChatNews, SubagentEntry, AgentState, Notice, AtrilApi, NotifyTarget, FlowStage, HistoryEntry, MenuAction, MrScoreState, NextItem, UsageResult, WorkCost, ContextReading } from './api'
 
 const api: AtrilApi = {
   menu: {
@@ -297,6 +297,21 @@ const api: AtrilApi = {
     list: (cluster) => ipcRenderer.invoke('atril:pods:list', cluster),
     detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
     install: () => ipcRenderer.invoke('atril:pods:install')
+  },
+  dictation: {
+    get: () => ipcRenderer.invoke('atril:dictation:get'),
+    download: (id, use) => ipcRenderer.invoke('atril:dictation:download', id, use),
+    cancel: () => ipcRenderer.invoke('atril:dictation:cancel'),
+    use: (id) => ipcRenderer.invoke('atril:dictation:use', id),
+    remove: (id) => ipcRenderer.invoke('atril:dictation:remove', id),
+    hear: (sound) => ipcRenderer.invoke('atril:dictation:hear', sound),
+    discard: () => ipcRenderer.invoke('atril:dictation:discard'),
+    openPrivacy: () => ipcRenderer.invoke('atril:dictation:privacy'),
+    onChange: (cb) => {
+      const heard = (_e: unknown, state: DictationState): void => cb(state)
+      ipcRenderer.on('atril:dictation:changed', heard)
+      return () => ipcRenderer.removeListener('atril:dictation:changed', heard)
+    }
   },
   mcp: {
     get: () => ipcRenderer.invoke('atril:mcp:get'),

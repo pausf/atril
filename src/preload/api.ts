@@ -2051,6 +2051,8 @@ export interface UiState {
   startWith?: { model: Model; effort: Effort }
   /** P13: the cluster chosen in «Pods»; missing reads as kubectl's current one. */
   podsCluster?: string
+  /** DC2: the model that writes down what is said. */
+  dictation?: DictationId
   /** W1550: the requests the person keeps, name to text; merges by name, an empty text deletes. */
   asks?: Record<string, string>
   /** F25: per workspace, the branch-size threshold the person chose «Dejarla así» for; merges key by key. */
@@ -2304,7 +2306,46 @@ export interface DiagnosticsApi {
   copy(): Promise<{ copied: true } | { error: string; detail?: string }>
 }
 
+export type DictationId = 'parakeet' | 'whisper-small' | 'whisper-turbo'
+/** DC1. */
+export interface DictationModel {
+  id: DictationId
+  name: string
+  good: string
+  /** Who must be named beside it, and its licence. */
+  by?: string
+  /** In bytes, as `have`. */
+  size: number
+  state: 'missing' | 'coming' | 'preparing' | 'here'
+  have?: number
+  /** Why it did not come the last time. */
+  failed?: { why: 'cancelled' | 'broken' | 'wrong'; detail: string }
+}
+/** The first is the recommended one. */
+export interface DictationState {
+  models: DictationModel[]
+  chosen: DictationId | null
+}
+export type DictationAnswer = DictationState & { refused?: 'busy' | 'using' | 'missing' }
+/** DC4. */
+export type Heard = { text: string } | { refused: 'none' | 'long' | 'busy' } | { failed: string }
+export interface DictationApi {
+  get(): Promise<DictationState>
+  /** Answers at once; how it goes comes by `onChange`. */
+  download(id: DictationId, use: boolean): Promise<DictationAnswer>
+  /** Also forgets why the last one did not come. */
+  cancel(): Promise<DictationAnswer>
+  use(id: DictationId): Promise<DictationAnswer>
+  remove(id: DictationId): Promise<DictationAnswer>
+  /** The sound, at 16 kHz and with one channel. */
+  hear(sound: Float32Array): Promise<Heard>
+  discard(): Promise<void>
+  openPrivacy(): Promise<void>
+  onChange(cb: (state: DictationState) => void): () => void
+}
+
 export interface AtrilApi {
+  dictation: DictationApi
   menu: MenuApi
   crash: CrashApi
   diagnostics: DiagnosticsApi
