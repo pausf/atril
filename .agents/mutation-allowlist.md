@@ -320,3 +320,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/kept.ts | StringLiteral | "" — without an encoding it is a Buffer, and JSON.parse reads it the same; an equivalent mutant
 - src/main/kept.ts | BlockStatement | {} — only a disk that fills up between the two steps leaves the file to take away, and no test fills one
 - src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(messages.at(-1)?.at ?? '') — only another answer when a person's press and an agent's message fall in the same millisecond, and either order is as true
+- src/main/notices.ts | ArrowFunction | () => undefined — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, renamed.test.ts «the notices of before are still there» goes red
+- src/main/notices.ts | ArrayDeclaration | [] — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, notices.test.ts «opening a work reads its agent notices» goes red
+- src/main/notify.ts | StringLiteral | "" — the address of an example, whose click opens nothing
+- src/renderer/palette/items.ts | StringLiteral | "" — an item's id only has to differ from the others, and one empty does
