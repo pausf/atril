@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn } from '../../preload/words'
 import { standing } from '../../preload/standing'
@@ -101,7 +101,7 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
   ])
   if (!Array.isArray(works)) return { error: works.problem.error }
   const shown = await Promise.all(
-    works.map(async ({ id, repoId, title, branch, alive, createdAt, merged }) => {
+    works.map(async ({ id, repoId, title, branch, alive, createdAt, merged, mode, model, effort, permanent }) => {
       // Whatever its state: one that was paused may be waiting too, and `same` will find it.
       const wait = await go<AgentWait | null>('status:wait', id)
       // Just answered: the states are looked at now and then, and what it waits for is known at once.
@@ -109,7 +109,7 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
       const line = lines[id]
       const step = await stepOf(go, id, `${state} ${line?.at} ${line?.text}`)
       const subs = state === 'working' && (await subsOf(go, id))
-      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), at: line?.at ?? createdAt ?? 0 }
+      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
     })
   )
   return { works: shown, bots, lang: ui.lang ?? 'en' }
@@ -208,6 +208,8 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['start', { takes: ([own, ...rest]) => typeof own === 'boolean' && words(2)(rest), run: (go, own: boolean, project: string, text: string) => start(go, project, text, own) }],
   ['pause', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:pause', work) }],
   ['resume', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:resume', work) }],
+  ['context', { takes: words(1), run: (go, work: string) => go<ContextReading | null>('cost:context', work) }],
+  ['compact', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:compact', work) }],
   ['changes', { takes: words(1), run: changes }],
   ['file', { takes: words(2), run: file }],
   ['repos', { takes: words(1), run: repos }],

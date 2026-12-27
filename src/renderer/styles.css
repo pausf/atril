@@ -2529,7 +2529,6 @@ svg.ask-look {
   gap: 6px;
 }
 .composer-row {
-  container-type: inline-size;
   border: 1px solid var(--faint);
   border-radius: 14px;
   background: var(--card);
@@ -2678,31 +2677,15 @@ svg.ask-look {
   gap: 8px;
   margin-top: 4px;
 }
-.composer-tools .btn {
+/* W1485: under its border, what is not of the message. */
+.composer-under {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+}
+.composer-under .btn {
   white-space: nowrap;
-}
-.composer-tools > .ctx-line {
-  flex: 1;
-  /* Its button never goes under the send one: the effort's words give way first. */
-  min-width: 236px;
-}
-/* W1604: in a narrow column the context takes a row of its own. */
-@container (max-width: 520px) {
-  .composer-tools {
-    flex-wrap: wrap;
-  }
-  .composer-tools > .ctx-line {
-    order: 1;
-    flex-basis: 100%;
-    min-width: 0;
-  }
-}
-/* W1560: «Turn into a task» takes the room of the bar; the number stays. */
-.composer-tools > .btn ~ .ctx-line {
-  min-width: 176px;
-}
-.composer-tools > .btn ~ .ctx-line .ctx-bar {
-  display: none;
 }
 .send {
   flex: none;
@@ -10484,53 +10467,71 @@ button.skct[aria-pressed='true'] {
   vertical-align: top;
   overflow-wrap: normal;
 }
-/* W1475: the context and «Compactar», under the message box. */
+/* W1475, W1708: compacting, a quiet icon, and the line it opens. */
 .ctx-line {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  margin-left: auto;
+}
+/* Over the whole message box, as the saved requests. */
+.ctx-line > .problem {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  width: 380px;
+  max-width: 100%;
+}
+.ctx-ask {
+  position: relative;
+}
+.ctx-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: var(--sub);
+  cursor: pointer;
 }
-.ctx-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ctx-row > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ctx-row > .ctx-bar {
-  flex: 0 1 72px;
-  min-width: 20px;
-}
-.ctx-row > .ctx-bar + span,
-.ctx-row > .btn {
-  flex: none;
-}
-.ctx-row .btn {
-  font-size: 12px;
-  padding: 2px 10px;
-}
-.ctx-bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--faint);
-  overflow: hidden;
-}
-.ctx-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--run);
-}
-.ctx-row.full {
+.ctx-icon.near {
   color: var(--you-text);
 }
-.ctx-row.full .ctx-bar i {
-  background: var(--you);
+.ctx-icon:is(:hover, [aria-expanded='true']) {
+  background: var(--hover);
+}
+.ctx-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 14px 44px var(--shadow-lg);
+  color: var(--text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.ctx-tip button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--run-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ctx-tip button:disabled {
+  color: var(--sub);
+  cursor: default;
+}
+.ctx-tip small {
+  color: var(--sub);
 }
 /* W1476: in a short window what can be read elsewhere gives its place to the conversation. */
 @media (max-height: 759px) {

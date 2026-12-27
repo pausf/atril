@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentWait, ChatMessage, ChatPage } from '../../preload/api'
@@ -25,7 +27,7 @@ beforeEach(() => {
   kept(true)
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  mac = { changes: { ok: [] }, now: { ok: { works: [], bots: [], lang: 'es' } } }
+  mac = { context: { ok: null }, changes: { ok: [] }, now: { ok: { works: [], bots: [], lang: 'es' } } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never
@@ -707,6 +709,72 @@ it('a conversation is read and written in', async () => {
   mac['now'] = now()
   await later(3000)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+})
+
+it('a conversation is compacted from the phone', async () => {
+  const at = (over: Partial<PhoneWork>) => (mac['now'] = now(work('a', over)))
+  const under = (): HTMLElement | null => document.querySelector('.ph-under')
+  const icon = (): HTMLElement => screen.getByRole('button', { name: /^Compactar la conversación/ })
+  at({ runs: {} })
+  mac['page'] = pageOf([])
+  mac['context'] = { ok: { percent: 82, window: 200_000 } }
+  await boot()
+  await press('Work a')
+  expect([under()!.textContent, under()!.previousElementSibling!.className]).toEqual(['Por defecto', 'ph-box'])
+  expect([icon().getAttribute('aria-label'), icon().className]).toEqual(['Compactar la conversación, llena al 82 %', 'ctx-icon near'])
+  fireEvent.click(icon())
+  expect(under()!.textContent).toBe('Por defectoLlena al 82 %Compactarcuando acabe su turno')
+
+  // With each look; what does not come leaves what was known.
+  at({ runs: { model: 'opus', effort: 'high' }, state: 'done' })
+  mac['context'] = { silent: true }
+  await later(3000)
+  expect(calls('context')).toEqual([['a'], ['a']])
+  expect(under()!.textContent).toBe('Opus · AltoLlena al 82 %Compactar')
+
+  let done: (s: Said<unknown>) => void = () => undefined
+  mac['compact'] = () => new Promise((r) => (done = r))
+  await press('Compactar')
+  expect(calls('compact')).toEqual([['a']])
+  expect((screen.getByRole('button', { name: 'Compactando…' }) as HTMLButtonElement).disabled).toBe(true)
+  const looked = calls('now').length
+  await act(async () => done({ ok: { error: 'Not now.' } }))
+  expect([screen.getByRole('alert').textContent, under()!.textContent, calls('now').length]).toEqual(['Not now.', 'Opus · Alto', looked + 1])
+  fireEvent.click(icon())
+  await press('Compactar')
+  expect(screen.getByRole('alert').textContent).toBe('')
+  await act(async () => done({ silent: true }))
+  expect(screen.getByRole('alert').textContent).toMatch(/^Tu Mac no ha respondido/)
+  // What is written next takes its words away.
+  mac['write'] = { ok: { ok: true } }
+  type('Go on')
+  await press('Enviar')
+  expect(screen.getByRole('alert').textContent).toBe('')
+  mac['compact'] = { ok: { ok: true } }
+  fireEvent.click(icon())
+  await press('Compactar')
+  expect([screen.getByRole('alert').textContent, under()!.textContent]).toEqual(['', 'Opus · Alto'])
+
+  at({ runs: { model: 'opus', effort: 'max', permanent: 20 } })
+  await later(3000)
+  expect(under()!.textContent).toBe('Opus · Permanente')
+  // A review says no model; a question of one choice takes the box and its line, and nobody there, the line.
+  at({})
+  await later(3000)
+  expect([under()!.textContent, !!icon()]).toEqual(['', true])
+  const question = (multiSelect: boolean) => wait({ kind: 'question', questions: [{ question: 'Which?', header: '', options: [], multiSelect }] })
+  at({ state: 'needs-you', wait: question(false) })
+  await later(3000)
+  expect(under()).toBeNull()
+  at({ state: 'needs-you', wait: question(true) })
+  await later(3000)
+  expect(under()).not.toBeNull()
+  at({ state: 'stopped', alive: false })
+  await later(3000)
+  expect([under(), !!screen.getByRole('textbox')]).toEqual([null, true])
+  const css = readFileSync(join(__dirname, 'page.css'), 'utf8')
+  expect(css).toMatch(/\n\.ctx-icon \{[^}]*width: 44px;\s*height: 44px;[^}]*color: var\(--sub\)/)
+  expect(css).toMatch(/\n\.ctx-icon\.near \{\s*color: var\(--you-text\)/)
 })
 
 it('what was being written is still there', async () => {

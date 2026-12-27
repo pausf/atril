@@ -124,8 +124,6 @@ it('a narrower window keeps the end in sight', async () => {
   size(200, 200, 1900)
   resized()
   expect(el.scrollTop).toBe(300)
-  const css = readFileSync(join(__dirname, '../styles.css'), 'utf8')
-  expect(css).toMatch(/\n@container \(max-width: 520px\) \{\n {2}\.composer-tools \{[^}]*flex-wrap: wrap;[^}]*\}\n {2}\.composer-tools > \.ctx-line \{[^}]*order: 1;[^}]*flex-basis: 100%;/)
 })
 
 it('each day says where it starts', async () => {

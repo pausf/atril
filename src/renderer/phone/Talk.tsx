@@ -1,10 +1,12 @@
 import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
-import type { ChatMessage, ChatPage } from '../../preload/api'
+import type { ChatMessage, ChatPage, ContextReading, QuickAnswer } from '../../preload/api'
 import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
 import { filesIn } from '../../preload/words'
 import { didLabel } from '../chat/did'
 import { Markdown, OpenWeb } from '../chat/Markdown'
+import { CompactIcon } from '../components/CompactIcon'
 import { Icon } from '../components/Icon'
+import { runsWords } from '../effort'
 import { useT } from '../ui'
 import { Answer, Changed } from './Answer'
 import { MacContext, refusal, useFollowed } from './mac'
@@ -16,7 +18,8 @@ export const openWeb = (url: string): void => void window.open(url, '_blank', 'n
 const one = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 /** PH18: a work's conversation. */
-export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
+export function Talk({ work }: { work: PhoneWork }) {
+  const { id, wait } = work
   const t = useT()
   const { ask, look } = useContext(MacContext)
   const [page, setPage] = useState<ChatPage | null>(null)
@@ -24,7 +27,8 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
   /** What was sent and the conversation has not yet: with how many of the person's messages it had. */
   const [sent, setSent] = useState<{ text: string; after: number }[]>([])
   const [failed, setFailed] = useWhy(id)
-  const [unread, setUnread] = useState('')
+  /** Why the messages before, or compacting, did not come. */
+  const [undone, setUndone] = useState('')
   const box = useRef<HTMLElement>(null)
   /** How far from its end it is to be left: 0 follows it. */
   const fromEnd = useRef(0)
@@ -52,12 +56,13 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
     if ('ok' in r && 'messages' in r.ok) {
       const { ok } = r
       setPage((was) => (was && 'messages' in was ? { ...ok, messages: [...ok.messages, ...was.messages] } : was))
-      setUnread('')
-    } else setUnread(t('Your Mac did not answer. Try again.'))
+      setUndone('')
+    } else setUndone(t('Your Mac did not answer. Try again.'))
   }
   const send = async (text: string): Promise<boolean> => {
     const why = refusal(t, await ask<PhoneAnswer>('write', id, wait ?? null, text), t('It changed while you were writing: look at what it asks now.'))
     setFailed(why)
+    setUndone('')
     look()
     if (!why) {
       fromEnd.current = 0
@@ -101,11 +106,36 @@ export function Talk({ work: { id, wait } }: { work: PhoneWork }) {
         )}
       </main>
       <p role="alert" className="ph-why">
-        {failed || unread}
+        {undone || failed}
       </p>
       {/* A question is answered in its card, that has a place for other words. */}
-      {!(question && !question.multiSelect) && <Box name={id} label={t('Write to the agent')} onSend={send} />}
+      {!(question && !question.multiSelect) && (
+        <>
+          <Box name={id} label={t('Write to the agent')} onSend={send} />
+          {work.alive && <Under work={work} onWhy={setUndone} />}
+        </>
+      )}
     </>
+  )
+}
+
+/** PH60: under the box, what the work runs with and compacting. */
+function Under({ work: { id, runs, state }, onWhy }: { work: PhoneWork; onWhy: (why: string) => void }) {
+  const t = useT()
+  const { ask, look } = useContext(MacContext)
+  const [reading, setReading] = useState<ContextReading | null>(null)
+  const [busy, going] = useGoing(`compact ${id}`)
+  useFollowed<ContextReading | null>('context', [id], useCallback((r) => void ('ok' in r && setReading(r.ok)), []))
+  const compact = async (): Promise<void> => {
+    onWhy('')
+    onWhy(refusal(t, await going(() => ask<QuickAnswer>('compact', id))))
+    look()
+  }
+  return (
+    <div className="ph-under">
+      <span>{runs && runsWords(t, runs)}</span>
+      <CompactIcon reading={reading} working={state === 'working'} busy={busy} onCompact={() => void compact()} />
+    </div>
   )
 }
 

@@ -455,6 +455,64 @@ button {
   padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
   border-top: 1px solid var(--line);
 }
+.ph-box:has(+ .ph-under) {
+  padding-bottom: 0;
+}
+/* PH60: under the box, what the work runs with and compacting. */
+.ph-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px env(safe-area-inset-bottom) 24px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ctx-ask {
+  position: relative;
+}
+.ctx-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+}
+.ctx-icon.near {
+  color: var(--you-text);
+}
+.ctx-tip {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  white-space: nowrap;
+}
+.ctx-tip button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--run);
+  font: inherit;
+  font-weight: 600;
+}
+.ctx-tip button:disabled {
+  color: var(--sub);
+}
+.ctx-tip small {
+  color: var(--sub);
+}
 .ph-box textarea {
   flex: 1;
   min-width: 0;
