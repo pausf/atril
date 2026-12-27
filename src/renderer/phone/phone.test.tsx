@@ -17,9 +17,12 @@ const ago = (min: number): number => T0 / 1000 - min * 60
 let mac: Record<string, Said<unknown> | ((...args: unknown[]) => Said<unknown> | Promise<Said<unknown>>)>
 const calls = (op: string): unknown[][] => vi.mocked(ask).mock.calls.filter((c) => c[1] === op).map((c) => c[2] ?? [])
 let hidden = false
+/** Whether the page was opened from the home screen of an iPhone. */
+const kept = (yes: boolean): void => void Object.defineProperty(navigator, 'standalone', { configurable: true, value: yes })
 beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   hidden = false
+  kept(true)
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   mac = { now: { ok: { works: [], lang: 'es' } } }
@@ -893,4 +896,50 @@ it('two that wait do not share what is done with them', async () => {
   expect((screen.getAllByRole('textbox') as HTMLTextAreaElement[]).map((b) => b.value)).toEqual(['Later', ''])
   await tap(screen.getAllByRole('button', { name: 'Contestar' })[0]!)
   expect(screen.getAllByRole('group', { name: 'Lo que espera el agente' }).map((g) => g.getAttribute('aria-busy'))).toEqual(['true', 'false'])
+})
+
+it('it says how to have it as an app', async () => {
+  const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) Safari')
+  const app = vi.fn(() => ({ matches: false }))
+  vi.stubGlobal('matchMedia', app)
+  const card = (): HTMLElement | null => screen.queryByRole('region', { name: 'Ten Atril como una app' })
+  const names = (): (string | null)[] => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+  kept(false)
+  mac['now'] = () => new Promise(() => undefined)
+  await boot()
+  expect(card()).toBeNull()
+  cleanup()
+
+  // Below what waits, above the rest.
+  mac['now'] = now(work('a'), work('b', { state: 'needs-you', wait: wait({ kind: 'turn-end' }) }))
+  await boot()
+  expect(names()).toEqual(['Te esperan', 'Ten Atril como una app', 'En marcha'])
+  expect(card()!.textContent).toContain('En Safari, pulsa Compartir')
+  cleanup()
+  agent.mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome')
+  await boot()
+  expect(card()!.textContent).toContain('En el menú de Chrome (⋮)')
+  cleanup()
+
+  // Already an app.
+  app.mockReturnValue({ matches: true })
+  await boot()
+  expect(card()).toBeNull()
+  expect(app).toHaveBeenLastCalledWith('(display-mode: standalone)')
+  cleanup()
+  app.mockReturnValue({ matches: false })
+  kept(true)
+  await boot()
+  expect(card()).toBeNull()
+  cleanup()
+
+  // Put away, for good.
+  kept(false)
+  await boot()
+  await press('Ya lo tengo')
+  expect(card()).toBeNull()
+  cleanup()
+  await boot()
+  expect(card()).toBeNull()
+  vi.unstubAllGlobals()
 })

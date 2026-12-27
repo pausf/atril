@@ -10,6 +10,10 @@ The person looks after their agents from the phone, away from the desk and on th
 
 In Settings the person turns on «Phone», scans a code and, from then on, that phone shows their works with what waits for them on top. There they answer a question, allow or refuse what an agent asks, read the conversation, write, pause, let go on, and start a task. Off, the Mac listens on nothing. «Remove» puts a phone out at once. What the person was writing is there when they come back.
 
+### The phone's page is an app (phone-install, 27 dic 2026)
+
+On an iPhone, what is kept on the home screen has Atril's icon and name, opens with nothing of the browser around it and is already connected. The page tells how, in the words of that phone, and does not say it again once it is an installed app or the person has said «Got it» (on Android over HTTP the icon opens the browser, so there it is the button).
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -17,6 +21,12 @@ In Settings the person turns on «Phone», scans a code and, from then on, that 
 In: `src/main/phone/`, `src/renderer/phone/` (the page), the card in Settings, the QR, the closed list, `electron.vite.config.ts`, the user map.
 
 Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from the phone (second change); notices pushed to the phone; use away from the Wi-Fi; HTTPS; more than one Mac; choosing model, effort, branch or automatic mode for a new task (it starts with the person's usual ones, in manual); connecting accounts from the phone.
+
+### The phone's page is an app (phone-install, 27 dic 2026)
+
+In: the icon and the name, the page that says how, the words in Settings.
+
+Out: HTTPS, a manifest and a service worker (they do nothing without it); notices with the phone locked; the stores.
 
 ## Constraints
 
@@ -29,6 +39,11 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 - The page asks nothing of the Internet.
 - A press on the phone never counts for something the person did not have on screen.
 - Buttons at least 44 px tall; text boxes at 16 px or more (iOS zooms below it); light and dark as the phone.
+
+### The phone's page is an app (phone-install, 27 dic 2026)
+
+- The icon is the only thing served besides the page; it says nothing of the person.
+- What waits for the person stays first.
 
 ## Prior decisions
 
@@ -61,6 +76,24 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 - Q: Can a phone allow something Atril knows only by the name of its tool? → A: no: that is looked at on the Mac (assumed).
 - Q: What if what waits changes while the person reads it? → A: the answer goes with what was on screen, and one to something else is not given (assumed).
 
+### The phone's page is an app (phone-install, 27 dic 2026)
+
+- (2026-12-27, phone-install) The Mac serves the icon at an address of its own: an iPhone takes no icon written inside the page.
+- (2026-12-27, phone-install) No manifest while the page goes over HTTP: Android ignores it there, and on an iPhone its start address would take the place of the one that carries the key.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| The icon as `data:` in the page | an iPhone only takes icons from an http address |
+| A manifest now | see Prior decisions |
+| Saying it only in Settings, on the Mac | whoever installs has the phone in their hand |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: An app of each store, or the page kept as an app? → A: the page (assumed: he said a PWA is fine; a store wants a paid account and a review).
+- Q: What does Android give without HTTPS? → A: an icon that opens the browser; Chrome only installs from an HTTPS address. Said to the person; an HTTPS address through Tailscale is asked and is another change (assumed).
+- Q: Where is it said? → A: in the page, below what waits for the person, until it is installed or put away (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -74,7 +107,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/main/phone/server.test.ts in another network it closes, and opens when back
 - **PH3** When the person asks for a code, the system shall make one that lasts 10 minutes, in place of the one before: an address `http://<ip>:47801/#c.<id>.<key>` with a random id of 16 bytes and key of 32. When a phone says hello with it, the system shall answer, encrypted under the code's key, an id and a key of its own, keep that phone with its name (its browser's word for it: iPhone, iPad, Android, or Phone), and the code shall serve no more: a second hello with it, or one after 10 minutes, shall be refused.
   Proof: src/main/phone/server.test.ts a code pairs one phone, once
-- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; if it does not name the door as it last opened, whatever the clocks say, it shall run nothing and answer, encrypted, only that `{ door }`, and the page shall ask once more with it; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
+- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; if it does not name the door as it last opened, whatever the clocks say, it shall run nothing and answer, encrypted, only that `{ door }`, and the page shall ask once more with it; a body over 256 KB shall get 413 and any address but the page's, `/icon.png` and `/ask` 404.
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
@@ -123,3 +156,12 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/renderer/phone/ask.test.ts only the answer to this question is believed
 - **PH23** If something moves in the works or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
+
+### The phone's page is an app (phone-install, 27 dic 2026)
+
+- **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
+  Proof: src/main/phone/server.test.ts the icon is served beside the page
+- **PH35** While the page is open in the browser with its works read, the system shall say, below what waits for the person, how it is kept on the home screen in that phone: Share in Safari, the menu of Chrome on Android.
+  Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
+- **PH36** When the person presses «Got it», the system shall not say it again on that phone; while it is open from the home screen of an iPhone or as an installed app, it shall not say it.
+  Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app

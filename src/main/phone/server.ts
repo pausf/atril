@@ -40,6 +40,7 @@ export interface PhoneDeps {
   network: () => Promise<Network | null>
   /** The whole document, with its code and styles inside. */
   page: string
+  icon: Buffer
   port?: number
 }
 
@@ -51,10 +52,10 @@ const askedOf = (v: unknown): Asked | undefined => {
 /** PH10: only what the page itself carries runs, and it talks to nobody else. */
 export function policyOf(page: string): string {
   const of = (tag: string): string => [...page.matchAll(new RegExp(`<${tag}[^>]*>(.*?)</${tag}>`, 'gs'))].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`).join(' ') || "'none'"
-  return `default-src 'none'; script-src ${of('script')}; style-src ${of('style')}; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
+  return `default-src 'none'; script-src ${of('script')}; style-src ${of('style')}; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
 }
 
-export function createPhones({ handlers, store, network, page, port = PORT }: PhoneDeps) {
+export function createPhones({ handlers, store, network, page, icon, port = PORT }: PhoneDeps) {
   const file = (): string => join(atrilHome(), 'phone.json')
   const phones = new Map<string, Phone>()
   /** The nonces each one has used, and when. */
@@ -134,6 +135,8 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
       return void res
         .writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policyOf(page), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' })
         .end(page)
+    // PH34: an iPhone takes no icon written inside the page.
+    if (method === 'GET' && url === '/icon.png') return void res.writeHead(200, { 'content-type': 'image/png' }).end(icon)
     if (method !== 'POST' || url !== '/ask') return void res.writeHead(404).end()
     const parts: Buffer[] = []
     let size = 0
