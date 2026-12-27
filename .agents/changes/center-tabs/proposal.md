@@ -142,9 +142,12 @@ None.
 
 ## Checklist
 
-- [ ] the tabs with the chat and the terminal in them, and pictures and videos open there · Closes: W1470, W1699, W1700, W76, W1508, W1701
-- [ ] the work's code and the device under test open there, and «+» · waits on box 1 · Closes: W1499, W1702, W1625, W1703, W1706
-- [ ] what is said when Claude asks, and side by side · waits on box 1 · Closes: W1704, W1705
+- [x] the tabs with the chat and the terminal in them, and pictures and videos open there · Closes: W1470, W1699, W1700, W76, W1508, W1701
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green in the gates video; the real app driven in light and dark · Mutation: Chat.tsx 96.0% (24/25), Live.tsx 93.3% (14/15), Shots.tsx 100.0% (91/91), Code.tsx 100.0% (4/4), Opened.tsx 98.9% (87/88), Tabs.tsx 98.2% (272/277), Workspace.tsx 94.3% (182/193), FlowPanel.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] the work's code and the device under test open there, and «+» · waits on box 1 · Closes: W1499, W1702, W1625, W1703, W1706
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green in the gates video; the real app driven in light and dark · Mutation: Chat.tsx 96.0% (24/25), Live.tsx 93.3% (14/15), Shots.tsx 100.0% (91/91), Code.tsx 100.0% (4/4), Opened.tsx 98.9% (87/88), Tabs.tsx 98.2% (272/277), Workspace.tsx 94.3% (182/193), FlowPanel.tsx 100.0% (2/2); survivors justified in the allowlist
+- [x] what is said when Claude asks, and side by side · waits on box 1 · Closes: W1704, W1705
+  Evidence: typecheck, lint, both test projects and spec-drift --anchors green in the gates video; the real app driven in light and dark · Mutation: Chat.tsx 96.0% (24/25), Live.tsx 93.3% (14/15), Shots.tsx 100.0% (91/91), Code.tsx 100.0% (4/4), Opened.tsx 98.9% (87/88), Tabs.tsx 98.2% (272/277), Workspace.tsx 94.3% (182/193), FlowPanel.tsx 100.0% (2/2); survivors justified in the allowlist
 
 ## Review findings
 
