@@ -2469,6 +2469,7 @@ export const ES: Record<string, string> = {
   'Earlier messages': 'Mensajes anteriores',
   '1 picture': '1 imagen',
   '{n} pictures': '{n} imágenes',
+  'It changed while you were looking: it waits for nothing now.': 'Ha cambiado mientras mirabas: ya no espera nada.',
   'It changed while you were looking: this is what it asks now.': 'Ha cambiado mientras mirabas: esto es lo que pide ahora.',
   'Your Mac did not answer: I do not know whether it arrived.': 'Tu Mac no ha respondido: no sé si ha llegado.',
   'This one is answered on your Mac.': 'Esta se contesta en tu Mac.',

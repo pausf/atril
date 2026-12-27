@@ -38,7 +38,7 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
 ## Constraints
 
 - Off by default; no port open while it is off.
-- No token, no path of Atril's own files and no key of another phone in any answer.
+- No token, no key of another phone and no path that Atril itself adds (attached files, pictures, what a tool worked on) in any answer; what the person and the agent wrote goes as they wrote it.
 - No call to Claude of its own.
 - Every request with a body is refused before it runs if it cannot be decrypted, is old or was already seen.
 - The page asks nothing of the Internet.
@@ -71,16 +71,19 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/main/phone/server.test.ts "in another network it closes, and opens when back"
 - **PH3** When the person asks for a code, the system shall make one that lasts 10 minutes, in place of the one before: an address `http://<ip>:47801/#c.<id>.<key>` with a random id of 16 bytes and key of 32. When a phone says hello with it, the system shall answer, encrypted under the code's key, an id and a key of its own, keep that phone with its name (its browser's word for it: iPhone, iPad, Android, or Phone), and the code shall serve no more: a second hello with it, or one after 10 minutes, shall be refused.
   Proof: src/main/phone/server.test.ts "a code pairs one phone, once"
-- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock, or before the door last opened, it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
+- **PH4** If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; if it does not name the door as it last opened, whatever the clocks say, it shall run nothing and answer, encrypted, only that `{ door }`, and the page shall ask once more with it; a body over 256 KB shall get 413 and any address but the page's and `/ask` 404.
   Proof: src/main/phone/server.test.ts "what is forged, old, repeated or too big runs nothing"
   Proof: src/main/phone/server.test.ts "what was recorded before it opened again runs nothing"
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+  Proof: src/renderer/phone/ask.test.ts "when the Mac opened again it is asked once more"
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects` or `start`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts "only what is on the list is run"
+  Proof: src/main/phone/ops.test.ts "nothing says where things are on the Mac"
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts "a key is never told twice"
-- **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again.
+- **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
   Proof: src/main/phone/server.test.ts "a removed phone is out at once"
-- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when), what each `needs-you` one waits for, and the person's language, and none of the works' folders, sessions or comments ids.
+  Proof: src/main/phone/server.test.ts "one that comes in while another is removed does not bring it back"
+- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when), what each one waits for, whatever its state, and the person's language, and none of the works' folders, sessions or comments ids.
   Proof: src/main/phone/ops.test.ts "what the phone sees of each work"
 - **PH9** When a phone answers or writes, the system shall read again what that work waits for and pass it on only if it is what the phone had on screen, also when that was nothing; if not, it shall answer `changed` and give nothing to the agent. It shall refuse to allow a tool of which only the name is known.
   Proof: src/main/phone/ops.test.ts "an answer to something else is not given"
@@ -102,20 +105,38 @@ Out: MRs, notices, pods, bots, Jira, QA and pictures of the conversation from th
   Proof: src/renderer/phone/phone.test.tsx "the code becomes this phone's key"
 - **PH15** The works shall come in three groups, only those that have any: «Waiting for you», the longest wait first, «Working» and «The rest», each group's works by their latest line, the newest first. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
   Proof: src/renderer/phone/phone.test.tsx "what waits goes first"
-- **PH16** A work that asks a question shall show it with its options, the recommended one picked beforehand, and «Answer»; one that asks permission, the tool and the whole command or file, with «Allow» and «Deny» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with several answers or with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words.
+- **PH16** A work that asks a question shall show it with its options, the recommended one picked beforehand, and «Answer»; one that asks permission, the tool and the whole command or file, with «Allow» and «Deny» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with several answers or with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words, and one asked in prose only them; not one whose options carry sketches, as on the Mac (W1568).
   Proof: src/renderer/phone/phone.test.tsx "a question is answered from the list"
-- **PH17** When an answer is on its way the system shall not take another press; when it lands the work shall leave «Waiting for you»; if it comes back `changed`, the page shall show what waits now and say that it changed; if it fails, it shall say so with «Try again» and keep what was picked.
+- **PH17** When an answer, a message, a pause or a new task is on its way the system shall not take another, also for who left that screen and came back; when it lands the work shall leave «Waiting for you»; if it comes back `changed`, the page shall show what waits now, or that nothing does, and say that it changed; if it fails, it shall say so with «Try again» and keep what was picked.
   Proof: src/renderer/phone/phone.test.tsx "an answer that does not land is said"
+  Proof: src/renderer/phone/phone.test.tsx "who leaves while it is on its way finds it so"
 - **PH18** When a work is opened, the page shall show its latest messages, «Earlier messages» while there are more, what the agent did as one line per stretch, the same question as the list, a box to write and a button to pause a working agent or let a paused one go on; the phone's back gesture shall go back to the list.
   Proof: src/renderer/phone/phone.test.tsx "a conversation is read and written in"
-- **PH19** What is written and not sent in a conversation shall be there after leaving that screen or closing the page, and be gone once sent.
+- **PH19** What is written and not sent, in a conversation or as the answer to a question, shall be there after leaving that screen or closing the page, and be gone once sent.
   Proof: src/renderer/phone/phone.test.tsx "what was being written is still there"
-- **PH20** «New task» shall ask what to do and in which project, the one used last picked beforehand, start it as «New task» does in Atril, and open its conversation; a refusal shall be told in Atril's words, with «In its own folder» when that gets past it, and lose nothing of what was written, that shall also be there after closing the page.
+- **PH20** «New task» shall ask what to do and in which project, the one used last picked beforehand, start it as «New task» does in Atril, and open its conversation unless the person left the form meanwhile; a refusal shall be told in Atril's words, with «In its own folder» when that gets past it, and lose nothing of what was written, that shall also be there after closing the page.
   Proof: src/renderer/phone/phone.test.tsx "a task is started from the phone"
 - **PH21** If the Mac does not answer, then the page shall say since when what is seen is from, keep it on screen, go on asking, and take the line away when it answers.
   Proof: src/renderer/phone/phone.test.tsx "without the Mac it says how old this is"
-- **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` of more than 60 seconds shall say that the two clocks do not agree.
+- **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` shall say that the two clocks do not agree.
   Proof: src/renderer/phone/ask.test.ts "only the answer to this question is believed"
+- **PH23** If something moves in the works or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
+  Proof: src/renderer/phone/phone.test.tsx "a press just after something moved counts for nothing"
+
+## Review findings
+
+Cold reading of 27 Dec 2026, all fixed:
+
+- A paused, merged or gone agent could not be written to: the wait is told whatever the state.
+- A question in prose sent the person to the Mac: it takes words in its card.
+- Words under «Other…» were lost on leaving: they are a draft too.
+- A recorded request could run after a restart if the phone's clock was ahead: each opening has a name of its own, in place of comparing clocks.
+- A card could move under the finger: 400 ms in which nothing counts.
+- Leaving a screen with a request in flight allowed a second one, or brought the person elsewhere.
+- Paths of Atril's own folder went inside the messages.
+- A removed phone could come back if another came in at once: one change at a time.
+- `changed` with nothing left waiting said nothing; a `late` press read as silence; a pause could be pressed twice; PH16 did not except sketches.
+- Asked by the reviewer, and true: a conversation slower to read than three seconds was thrown away each time. And no limit to calls at once: 50.
 
 ## Approach
 

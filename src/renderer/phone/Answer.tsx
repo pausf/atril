@@ -1,54 +1,60 @@
 import { useContext, useId, useState } from 'react'
 import type { AgentWait, QuickChoice, WaitQuestion } from '../../preload/api'
-import type { PhoneAnswer, PhoneWork } from '../../preload/phone'
+import type { PhoneAnswer } from '../../preload/phone'
 import { isRecommended, unmarked } from '../../preload/recommended'
 import { takesText } from '../../preload/takes-text'
 import { bare } from '../components/wireframe'
 import { turnWords } from '../components/turnWords'
 import { useT } from '../ui'
-import { MacContext } from './mac'
+import { MacContext, whyNot } from './mac'
+import { useDraft, useGoing } from './screen'
 
 /** PH16, PH17: what a work waits for, answered where it is read. */
-export function Answer({ work }: { work: PhoneWork }) {
+export const Answer = ({ id, wait }: { id: string; wait: AgentWait }) => (
+  <>
+    <Changed id={id} waits />
+    {/* Another wait starts afresh: nothing picked for the one before counts for it. */}
+    <Waiting key={JSON.stringify({ ...wait, idle: 0 })} id={id} wait={wait} />
+  </>
+)
+
+/** PH17: that it was answered when it no longer waited for that. */
+export function Changed({ id, waits }: { id: string; waits?: boolean }) {
   const t = useT()
-  const [changed, setChanged] = useState(false)
-  if (!work.wait) return null
+  if (useContext(MacContext).changed !== id) return null
   return (
-    <>
-      <p role="status" className="ph-changed">
-        {changed ? t('It changed while you were looking: this is what it asks now.') : ''}
-      </p>
-      {/* Another wait starts afresh: nothing picked for the one before counts for it. */}
-      <Waiting key={JSON.stringify({ ...work.wait, idle: 0 })} id={work.id} wait={work.wait} onChanged={setChanged} />
-    </>
+    <p role="status" className="ph-changed">
+      {waits ? t('It changed while you were looking: this is what it asks now.') : t('It changed while you were looking: it waits for nothing now.')}
+    </p>
   )
 }
 
-function Waiting({ id, wait, onChanged }: { id: string; wait: AgentWait; onChanged: (changed: boolean) => void }) {
+/** One of the choices, or words for a question that gives none. */
+type Given = QuickChoice | { words: string }
+
+function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
   const t = useT()
-  const { ask, look } = useContext(MacContext)
-  const [step, setStep] = useState<'idle' | 'going' | 'sent'>('idle')
-  const [failed, setFailed] = useState<{ why: string; choice: QuickChoice } | null>(null)
-  const give = async (choice: QuickChoice): Promise<void> => {
-    setStep('going')
+  const { ask, look, setChanged } = useContext(MacContext)
+  const [busy, going] = useGoing(`answer ${id}`)
+  const [sent, setSent] = useState(false)
+  const [failed, setFailed] = useState<{ why: string; choice: Given } | null>(null)
+  const give = async (choice: Given): Promise<boolean> => {
     setFailed(null)
-    onChanged(false)
-    const r = await ask<PhoneAnswer>('answer', id, wait, choice)
+    setChanged('')
+    const r = await going(() => ('words' in choice ? ask<PhoneAnswer>('write', id, wait, choice.words) : ask<PhoneAnswer>('answer', id, wait, choice)))
     const said = 'ok' in r ? r.ok : r
-    if ('ok' in said) setStep('sent')
-    else {
-      setStep('idle')
-      if ('changed' in said) onChanged(true)
-      else setFailed({ why: 'error' in said ? said.error : t('Your Mac did not answer: I do not know whether it arrived.'), choice })
-    }
+    const ok = 'ok' in said
+    if (ok) setSent(true)
+    else if ('changed' in said) setChanged(id)
+    else setFailed({ why: whyNot(t, said, t('Your Mac did not answer: I do not know whether it arrived.')), choice })
     look()
+    return ok
   }
-  const busy = step !== 'idle'
   const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
-  if (step === 'sent' || (wait.kind === 'question' && !question && wait.questions.length > 0)) return <p className="ph-asks">{t('Sent')}</p>
+  if (sent || (wait.kind === 'question' && !question && wait.questions.length > 0)) return <p className="ph-asks">{t('Sent')}</p>
   return (
     <div role="group" aria-label={t('What the agent is waiting for')} aria-busy={busy}>
-      {question ? <Question question={question} at={wait.next} busy={busy} onGive={give} /> : wait.kind === 'permission' ? <Permission wait={wait} busy={busy} onGive={give} /> : <TurnEnd wait={wait} busy={busy} onGive={give} />}
+      {question ? <Question draft={`answer ${id} ${question.question}`} question={question} at={wait.next} busy={busy} onGive={give} /> : wait.kind === 'permission' ? <Permission wait={wait} busy={busy} onGive={give} /> : <TurnEnd wait={wait} busy={busy} onGive={give} />}
       {failed && (
         <div role="alert" className="ph-failed">
           <p>{failed.why}</p>
@@ -63,20 +69,22 @@ function Waiting({ id, wait, onChanged }: { id: string; wait: AgentWait; onChang
 
 interface Piece {
   busy: boolean
-  onGive: (choice: QuickChoice) => Promise<void>
+  onGive: (choice: Given) => Promise<boolean>
 }
 
-function Question({ question, at, busy, onGive }: Piece & { question: WaitQuestion; at: number }) {
+function Question({ draft, question, at, busy, onGive }: Piece & { draft: string; question: WaitQuestion; at: number }) {
   const t = useT()
   const name = useId()
   const { options, multiSelect } = question
   const best = options.findIndex((o) => isRecommended(o.label))
+  const [words, setWords] = useDraft(draft)
+  /** Asked in prose, it has nothing to pick. */
+  const prose = !options.length
+  const own = prose || takesText(question)
   /** An option, or `options.length`: the person's own words. */
-  const [picked, setPicked] = useState(best)
-  const [words, setWords] = useState('')
-  const own = takesText(question)
+  const [picked, setPicked] = useState(own && (prose || words) ? options.length : best)
   const other = own && picked === options.length
-  if (multiSelect || !options.length)
+  if (multiSelect)
     return (
       <>
         <p className="ph-asks">{question.question}</p>
@@ -87,7 +95,8 @@ function Question({ question, at, busy, onGive }: Piece & { question: WaitQuesti
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        void onGive(other ? { question: at, other: words.trim() } : { question: at, option: picked })
+        const said = words.trim()
+        void onGive(prose ? { words: said } : other ? { question: at, other: said } : { question: at, option: picked }).then((ok) => ok && setWords(''))
       }}
     >
       <fieldset disabled={busy}>
@@ -103,7 +112,7 @@ function Question({ question, at, busy, onGive }: Piece & { question: WaitQuesti
             </span>
           </label>
         ))}
-        {own && (
+        {own && !prose && (
           <label className="ph-opt">
             <input type="radio" name={name} checked={other} onChange={() => setPicked(options.length)} />
             <span>{t('Other…')}</span>

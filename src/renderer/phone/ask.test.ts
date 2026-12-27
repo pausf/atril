@@ -32,7 +32,7 @@ it('only the answer to this question is believed', async () => {
   const fetch = mac((sent, asked) => ({ body: seal(key, about(sent), { ok: asked }) }))
   const before = Date.now()
   const r = (await ask(own, 'now', ['a'])) as { ok: { at: number } }
-  expect(r).toEqual({ ok: { at: expect.any(Number), op: 'now', args: ['a'] } })
+  expect(r).toEqual({ ok: { at: expect.any(Number), door: '', op: 'now', args: ['a'] } })
   expect(r.ok.at - before).toBeLessThan(5000)
   expect(fetch.mock.lastCall![0]).toBe('/ask')
   expect(await ask(own, 'now')).toMatchObject({ ok: { args: [] } })
@@ -50,4 +50,22 @@ it('only the answer to this question is believed', async () => {
   expect(await ask(own, 'now')).toEqual({ out: true })
   vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('no network'))))
   expect(await ask(own, 'now')).toEqual({ silent: true })
+})
+
+it('when the Mac opened again it is asked once more', async () => {
+  const about = (sent: Buffer) => `${id}\n${nonceOf(sent)}`
+  let open = 'd1'
+  const fetch = mac((sent, asked) => ({ body: seal(key, about(sent), (asked as { door: string }).door === open ? { ok: 'done' } : { door: open }) }))
+  expect(await ask(own, 'now')).toEqual({ ok: 'done' })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  // Known by now, until it opens again.
+  expect(await ask(own, 'now')).toEqual({ ok: 'done' })
+  expect(fetch).toHaveBeenCalledTimes(3)
+  open = 'd2'
+  expect(await ask(own, 'now')).toEqual({ ok: 'done' })
+  expect(fetch).toHaveBeenCalledTimes(5)
+  // One that never has enough is not asked for ever.
+  const never = mac((sent) => ({ body: seal(key, about(sent), { door: 'other' }) }))
+  expect(await ask(own, 'now')).toEqual({ silent: true })
+  expect(never).toHaveBeenCalledTimes(2)
 })

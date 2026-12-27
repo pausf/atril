@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
-import type { AgentState, AgentWait, ActivityLine, ChatPage, Listed, QuickAnswer, QuickChoice, RepoView, UiState, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, Listed, QuickAnswer, QuickChoice, RepoView, UiState, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
+import { filesIn } from '../../preload/words'
 import type { PhoneAnswer, PhoneNow, PhoneProject, PhoneStarted } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
@@ -23,7 +24,8 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
   if (!Array.isArray(works)) return { error: works.problem.error }
   const shown = await Promise.all(
     works.map(async ({ id, repoId, title, branch, alive, createdAt }) => {
-      const wait = states[id] === 'needs-you' ? await go<AgentWait | null>('status:wait', id) : null
+      // Whatever its state: one that was paused may be waiting too, and `same` will find it.
+      const wait = await go<AgentWait | null>('status:wait', id)
       // Just answered: the states are looked at now and then, and what it waits for is known at once.
       const state = states[id] === 'needs-you' && !wait ? 'working' : states[id]
       const line = lines[id]
@@ -65,13 +67,26 @@ async function start(go: Go, project: string, text: string, own: boolean): Promi
   return 'error' in r ? { error: r.error, own: r.fix === 'worktree' } : { work: r.workspace.id }
 }
 
+/** PH5: what the phone draws of a message, without where its files and pictures are on the Mac. */
+function drawn(m: ChatMessage): ChatMessage {
+  if (m.kind === 'agent' || m.kind === 'cut') return m
+  const shots = m.shots && { shots: m.shots.map(() => '') }
+  if (m.kind === 'did') return { ...m, steps: m.steps.map((s) => ({ ...s, arg: '' })), ...shots }
+  const { words, paths } = filesIn(m.text)
+  return { ...m, text: paths.length ? `${words}\n\n${paths.map((p) => `- ./${p.split('/').at(-1)}`).join('\n')}` : words, ...shots }
+}
+async function page(go: Go, work: string, cursor: string): Promise<ChatPage> {
+  const p = await go<ChatPage>('chat:page', work, cursor)
+  return 'unreadable' in p ? { unreadable: '' } : { ...p, messages: p.messages.map(drawn) }
+}
+
 const words = (n: number) => (args: unknown[]): boolean => args.length === n && args.every((a) => typeof a === 'string')
 const thing = (v: unknown): boolean => typeof v === 'object' && v !== null
 /** PH5: all that a phone can ask for. */
 export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['now', { takes: words(0), run: now }],
   ['answer', { takes: ([work, seen, choice, ...rest]) => typeof work === 'string' && thing(seen) && thing(choice) && !rest.length, run: answer }],
-  ['page', { takes: words(2), run: (go, work: string, cursor: string) => go<ChatPage>('chat:page', work, cursor) }],
+  ['page', { takes: words(2), run: page }],
   ['write', { takes: ([work, seen, text, ...rest]) => typeof work === 'string' && typeof seen === 'object' && typeof text === 'string' && !rest.length, run: write }],
   ['projects', { takes: words(0), run: projects }],
   ['start', { takes: ([own, ...rest]) => typeof own === 'boolean' && words(2)(rest), run: (go, own: boolean, project: string, text: string) => start(go, project, text, own) }],

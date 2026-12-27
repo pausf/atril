@@ -19,6 +19,8 @@ const MOST_IN = 256 * 1024
 const APART = 60_000
 const CODE_LASTS = 10 * 60_000
 const LOOK_EVERY = 30_000
+/** Whoever is on the same network can call: so many at once, and no more. */
+const MOST_CALLS = 50
 
 interface Phone {
   key: Buffer
@@ -28,6 +30,7 @@ interface Phone {
 }
 interface Asked {
   at: number
+  door: unknown
   op: unknown
   args: unknown[]
 }
@@ -42,8 +45,8 @@ export interface PhoneDeps {
 
 const nameOf = (agent = ''): string => /iPhone|iPad|Android/.exec(agent)?.[0] ?? 'Phone'
 const askedOf = (v: unknown): Asked | undefined => {
-  const { at, op, args } = (v ?? {}) as Partial<Asked>
-  return typeof at === 'number' && Array.isArray(args) ? { at, op, args } : undefined
+  const { at, door, op, args } = (v ?? {}) as Partial<Asked>
+  return typeof at === 'number' && Array.isArray(args) ? { at, door, op, args } : undefined
 }
 /** PH10: only what the page itself carries runs, and it talks to nobody else. */
 export function policyOf(page: string): string {
@@ -59,7 +62,8 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
   let code: { id: string; key: Buffer; until: number } | undefined
   let http: Server | undefined
   let where: Network | undefined
-  let openedAt = 0
+  /** PH4: another each time it opens: what was recorded before is not for this one, whatever the clocks say. */
+  let door = ''
   let trouble: PhoneDoor['trouble']
   let caller = 0
   let queue: Promise<unknown> = Promise.resolve()
@@ -96,15 +100,23 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
 
   const go: Go = async (channel, ...args) => handlers.get(`atril:${channel}`)!({ sender: { id: --caller } } as IpcMainInvokeEvent, ...(args as never[])) as never
 
+  /** One change at a time: two that keep the phones would each leave out what the other did. */
+  const inTurn = <R>(fn: () => Promise<R>): Promise<R> => {
+    const next = queue.then(fn)
+    queue = next.catch(() => undefined)
+    return next
+  }
   /** PH3: the code is spent before anything is waited for: two at once do not both come in. */
   const hello = async (name: string): Promise<unknown> => {
     code = undefined
     const id = randomBytes(16).toString('hex')
     const phone = { key: randomBytes(32), name, since: Date.now(), last: Date.now() }
-    const error = await save(new Map([...phones, [id, phone]]))
-    if (error) return { error }
-    phones.set(id, phone)
-    return { ok: { id, key: phone.key.toString('hex') } }
+    return inTurn(async () => {
+      const error = await save(new Map([...phones, [id, phone]]))
+      if (error) return { error }
+      phones.set(id, phone)
+      return { ok: { id, key: phone.key.toString('hex') } }
+    })
   }
   const answer = async ({ op, args }: Asked): Promise<unknown> => {
     const known = OPS.get(op)
@@ -143,8 +155,7 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     for (const [n, at] of used) if (now - at > 2 * APART) used.delete(n)
     used.set(nonce, now)
     if (phone) phone.last = now
-    const late = Math.abs(now - asked.at) > APART || asked.at < openedAt
-    const said = late ? { late: now } : phone ? await answer(asked) : asked.op === 'hello' ? await hello(nameOf(req.headers['user-agent'])) : { error: 'Say hello first' }
+    const said = Math.abs(now - asked.at) > APART ? { late: now } : asked.door !== door ? { door } : phone ? await answer(asked) : asked.op === 'hello' ? await hello(nameOf(req.headers['user-agent'])) : { error: 'Say hello first' }
     res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }).end(seal(key, `${id}\n${nonceOf(sealed)}`, said))
   }
 
@@ -157,7 +168,9 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     await shut()
     const detail = await load()
     if (detail !== undefined) return void (trouble = { why: 'keychain', detail })
+    door = randomBytes(8).toString('hex')
     const server = createServer((req, res) => void listen(req, res).catch(() => res.destroy()))
+    server.maxConnections = MOST_CALLS
     trouble = await new Promise((done) => {
       server.once('error', (e: NodeJS.ErrnoException) => done({ why: 'taken', detail: e.message }))
       server.listen(port, at.address, () => done(undefined))
@@ -165,7 +178,6 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
     if (trouble) return
     http = server
     where = at
-    openedAt = Date.now()
   }
   /** PH2: open where it was turned on, and shut anywhere else. */
   const look = async (again = true): Promise<void> => {
@@ -187,12 +199,7 @@ export function createPhones({ handlers, store, network, page, port = PORT }: Ph
       ...(code && where && { code: { url: `http://${where.address}:${port}/#c.${code.id}.${code.key.toString('hex')}`, until: code.until } })
     }
   }
-  /** One change at a time. */
-  const change = (fn: () => Promise<void>): Promise<PhoneDoor> => {
-    const next = queue.then(fn).then(state)
-    queue = next.catch(() => undefined)
-    return next
-  }
+  const change = (fn: () => Promise<void>): Promise<PhoneDoor> => inTurn(fn).then(state)
 
   return {
     state,

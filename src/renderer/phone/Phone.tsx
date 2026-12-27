@@ -5,17 +5,17 @@ import { Icon } from '../components/Icon'
 import { stateWords } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
 import { useT, useUi, UiContext } from '../ui'
-import { Answer } from './Answer'
+import { Answer, Changed } from './Answer'
 import { ask, keyIn, type Key } from './ask'
-import { MacContext, type Mac } from './mac'
+import { clocks, MacContext, type Mac } from './mac'
 import { NewTask } from './NewTask'
-import { useScreen } from './screen'
+import { useScreen, useStill } from './screen'
 import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
-/** PH22: as far as the Mac lets two clocks be. */
-const APART = 60_000
+/** PH17: how long it is said that a wait had changed. */
+const TOLD = 10_000
 
 type Link = 'coming' | 'on' | 'lost' | 'late' | 'out'
 
@@ -28,12 +28,12 @@ function useKey(): [Key | null, Link, (link: Link) => void] {
     let live = true
     void ask<{ id: string; key: string }>(key, 'hello').then((r) => {
       if (!live) return
-      if ('silent' in r) {
-        setLink('lost')
+      if ('silent' in r || 'late' in r) {
+        setLink('late' in r ? 'late' : 'lost')
         // The same code in another object: said hello with again.
         return void setTimeout(() => live && setKey({ ...key }), EVERY)
       }
-      if (!('ok' in r)) return setLink('late' in r ? 'late' : 'out')
+      if (!('ok' in r)) return setLink('out')
       const own = `#${r.ok.id}.${r.ok.key}`
       // In the place of the code, that is of no use any more: what is kept on the home screen is this.
       history.replaceState(null, '', own)
@@ -63,8 +63,7 @@ function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNo
       busy = false
       if (!live) return
       if ('ok' in r) setSeen({ now: r.ok, at: Date.now() })
-      // A few seconds behind just after Atril opened is no clock to be put right.
-      setLink('ok' in r ? 'on' : 'out' in r ? 'out' : 'late' in r && Math.abs(r.late - Date.now()) > APART ? 'late' : 'lost')
+      setLink('ok' in r ? 'on' : 'out' in r ? 'out' : 'late' in r ? 'late' : 'lost')
       if (!('out' in r)) timer = setTimeout(() => void look(), EVERY)
     }
     const back = (): void => void look()
@@ -83,7 +82,14 @@ function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNo
 export function Phone() {
   const [key, link, setLink] = useKey()
   const [seen, look] = useNow(key, setLink)
-  const mac: Mac = useMemo(() => ({ ask: (op, ...args) => ask(key!, op, args, 60_000), look }), [key, look])
+  const [changed, setChanged] = useState('')
+  const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, 60_000), [key])
+  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged }), [send, look, changed])
+  useEffect(() => {
+    if (!changed) return
+    const timer = setTimeout(() => setChanged(''), TOLD)
+    return () => clearTimeout(timer)
+  }, [changed])
   const [screen, go] = useScreen()
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
@@ -126,7 +132,7 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
   return (
     <p className="ph-lost" role="status">
       {link === 'late'
-        ? t("This phone's clock and the Mac's do not agree. Set both to be on time by themselves.")
+        ? clocks(t)
         : link === 'lost'
           ? at
             ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
@@ -138,6 +144,8 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
 
 function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
   const t = useT()
+  const box = useRef<HTMLElement>(null)
+  const still = useStill(box)
   const latest = byLatest(works ?? [])
   const groups: [string, PhoneWork[]][] = [
     [t('Waiting for you@@works'), latest.filter(waits).sort((a, b) => since(a) - since(b))],
@@ -149,7 +157,7 @@ function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefi
       <header className="ph-top">
         <h1>{t('Works')}</h1>
       </header>
-      <main>
+      <main ref={box} onClickCapture={still}>
         <Lost link={link} at={at} />
         {!works && link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
         {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
@@ -194,7 +202,14 @@ function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
         </button>
         <small>{ago(t, you ? since(work) : work.at, Date.now())}</small>
       </h3>
-      {you ? <Answer work={work} /> : line && <p>{line}</p>}
+      {you && work.wait ? (
+        <Answer id={work.id} wait={work.wait} />
+      ) : (
+        <>
+          <Changed id={work.id} />
+          {line && <p>{line}</p>}
+        </>
+      )}
       <p className="ph-of">
         {project}
         {state && !you && state !== 'working' && ` · ${stateWords(t, state)}`}

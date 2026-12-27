@@ -1,9 +1,9 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { PhoneProject, PhoneStarted } from '../../preload/phone'
 import { useT } from '../ui'
 import { Back } from './Back'
-import { MacContext } from './mac'
-import { useDraft } from './screen'
+import { MacContext, whyNot } from './mac'
+import { useDraft, useGoing } from './screen'
 
 /** PH20: a task for a project; `latest`, that of the work that moved last. */
 export function NewTask({ latest, onStarted }: { latest: string; onStarted: (work: string) => void }) {
@@ -13,13 +13,19 @@ export function NewTask({ latest, onStarted }: { latest: string; onStarted: (wor
   const [project, setProject] = useDraft('project', latest)
   const [projects, setProjects] = useState<PhoneProject[] | null>(null)
   const [failed, setFailed] = useState<{ why: string; own: boolean } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, going] = useGoing('new task')
+  /** Who left while it was starting is not brought to it. */
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => void (here.current = false)
+  }, [])
   const read = (): void => {
     setFailed(null)
     void ask<PhoneProject[] | { error: string }>('projects').then((r) => {
       if ('ok' in r && Array.isArray(r.ok)) return setProjects(r.ok)
       const got = 'ok' in r ? r.ok : r
-      setFailed({ why: 'error' in got ? got.error : t('Your Mac did not answer. Try again.'), own: false })
+      setFailed({ why: whyNot(t, got, t('Your Mac did not answer. Try again.')), own: false })
     })
   }
   useEffect(read, [])
@@ -27,16 +33,14 @@ export function NewTask({ latest, onStarted }: { latest: string; onStarted: (wor
   // The only one there is needs no picking; one that is gone is not picked.
   const into = usable.find((p) => p.id === project)?.id ?? (usable.length === 1 ? usable[0]!.id : '')
   const start = async (own: boolean): Promise<void> => {
-    setBusy(true)
     setFailed(null)
-    const r = await ask<PhoneStarted>('start', own, into, text.trim())
-    setBusy(false)
+    const r = await going(() => ask<PhoneStarted>('start', own, into, text.trim()))
     const got = 'ok' in r ? r.ok : r
     if ('work' in got) {
       setText('')
       setProject(into)
-      onStarted(got.work)
-    } else setFailed({ why: 'error' in got ? got.error : t('Your Mac did not answer: look at the works before you start it again.'), own: 'own' in got && got.own === true })
+      if (here.current) onStarted(got.work)
+    } else setFailed({ why: whyNot(t, got, t('Your Mac did not answer: look at the works before you start it again.')), own: 'own' in got && got.own === true })
   }
   return (
     <div className="ph-talk">

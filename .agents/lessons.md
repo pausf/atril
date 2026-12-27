@@ -2905,3 +2905,27 @@ Class: should-fix · always · self-heals
 «Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
 
 Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«Recorded before it opened» was decided by comparing the phone's clock with the Mac's. Two clocks never say which came first: what each opening gives and the other has to repeat does.
+Check: src/main/phone/server.test.ts «what was recorded before it opened again runs nothing»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · sometimes · sticks
+
+What the phone saw and what the Mac compared it with were taken under different conditions, so a paused agent always looked changed. Both sides of a comparison come from the same reading.
+Check: src/main/phone/ops.test.ts «what the phone sees of each work»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«On its way» lived in the component, and a screen that can be left loses it: the same thing could be sent twice. What is in flight belongs to the page, by name, not to who draws it.
+Check: src/renderer/phone/phone.test.tsx «who leaves while it is on its way finds it so»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+A list that is read every few seconds moves under the finger, and the press lands on another card with all its checks right.
+Check: src/renderer/phone/phone.test.tsx «a press just after something moved counts for nothing»

@@ -28,7 +28,7 @@ const freePort = async (): Promise<number> => {
   return port
 }
 const WORK = { id: 'w1', repoId: 'shop-web', branch: 'fix/cart', path: '/Users/me/shop', session: 'tm-1', paneId: '%1', alive: true, createdAt: 5, jiraComments: { a: '1' } }
-const HANDLERS: Record<string, (...a: never[]) => unknown> = { 'ws:list': async () => [WORK], 'status:list': () => ({ w1: 'working' }), 'activity:latest': () => ({}), 'ui:get': () => ({ lang: 'es' }) }
+const HANDLERS: Record<string, (...a: never[]) => unknown> = { 'ws:list': async () => [WORK], 'status:list': () => ({ w1: 'working' }), 'status:wait': async () => null, 'activity:latest': () => ({}), 'ui:get': () => ({ lang: 'es' }) }
 
 async function door(over: Partial<PhoneDeps> = {}) {
   const kept: Record<string, Record<string, string>> = {}
@@ -54,11 +54,16 @@ interface Who {
   key: Buffer
 }
 const post = (url: string, body: Buffer | string, agent = 'iPhone'): Promise<Response> => fetch(`${url}/ask`, { method: 'POST', body: new Uint8Array(Buffer.from(body)), headers: { 'user-agent': `Mozilla (${agent}; x)` } })
-const sealed = ({ id, key }: Who, op: unknown, args: unknown = [], at = Date.now()): Buffer => Buffer.concat([Buffer.from(`${id}\n`), seal(key, id, { at, op, args })])
+/** That of the Mac when it was last asked, as the page keeps it. */
+let known = ''
+const sealed = ({ id, key }: Who, op: unknown, args: unknown = [], at = Date.now()): Buffer => Buffer.concat([Buffer.from(`${id}\n`), seal(key, id, { at, door: known, op, args })])
 const read = async ({ id, key }: Who, sent: Buffer, r: Response): Promise<unknown> => unseal(key, `${id}\n${nonceOf(sent.subarray(id.length + 1))}`, Buffer.from(await r.arrayBuffer()))
 const ask = async (url: string, who: Who, op: unknown, args?: unknown, agent?: string): Promise<unknown> => {
   const sent = sealed(who, op, args)
-  return read(who, sent, await post(url, sent, agent))
+  const r = (await read(who, sent, await post(url, sent, agent))) as { door?: string }
+  if (!r.door) return r
+  known = r.door
+  return ask(url, who, op, args, agent)
 }
 const codeOf = (url = ''): Who => {
   const [, id, key] = /#c\.(\w{32})\.(\w{64})$/.exec(url)!
@@ -235,9 +240,13 @@ it('what was recorded before it opened again runs nothing', async () => {
   expect((await post(d.url, sent)).status).toBe(200)
   await d.p.turn(false)
   const next = d.make()
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 })
   await next.turn(true)
-  expect(await read(me, sent, await post(d.url, sent))).toEqual({ late: Date.now() })
+  // A phone whose clock is ahead: by its time, this was sealed after it opened.
+  const ahead = sealed(me, 'now', [], Date.now() + 30_000)
+  const ran = vi.fn(async () => [])
+  d.deps.handlers.set('atril:ws:list', ran as never)
+  for (const old of [sent, ahead]) expect(await read(me, old, await post(d.url, old))).toEqual({ door: expect.stringMatching(/^\w{16}$/) })
+  expect(ran).not.toHaveBeenCalled()
   expect(await ask(d.url, me, 'now')).toHaveProperty('ok')
 })
 
@@ -280,6 +289,35 @@ it('a removed phone is out at once', async () => {
   await d.make().turn(true)
   expect((await post(d.url, sealed(me, 'now'))).status).toBe(401)
   expect(await ask(d.url, other, 'now')).toHaveProperty('ok')
+})
+
+it('one that comes in while another is removed does not bring it back', async () => {
+  const kept: Record<string, Record<string, string>> = {}
+  let free: (() => void) | undefined
+  let slow = false
+  const saveSecret = async (s: string, f: Record<string, string>) => {
+    if (slow) {
+      slow = false
+      await new Promise<void>((done) => (free = done))
+    }
+    kept[s] = f
+    return { ok: true as const }
+  }
+  const d = await door({ store: { readSecret: async (s) => kept[s] ?? null, saveSecret } })
+  await d.p.turn(true)
+  const me = await pair(d)
+  const code = codeOf((await d.p.code()).code?.url)
+  slow = true
+  const out = d.p.remove(me.id)
+  await vi.waitFor(() => expect(free).toBeDefined())
+  const came = ask(d.url, code, 'hello') as Promise<{ ok: { id: string } }>
+  // Its code is spent as soon as it is heard, before anything is kept.
+  await vi.waitFor(async () => expect((await d.p.state()).code).toBeUndefined())
+  free!()
+  await out
+  const { ok } = await came
+  expect(Object.keys(kept['phones']!)).toEqual([ok.id])
+  expect((await d.p.state()).phones.map((p) => p.id)).toEqual([ok.id])
 })
 
 it('the page only runs its own code', async () => {
