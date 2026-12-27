@@ -11,10 +11,13 @@ vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => 
 const at = '2026-12-27T10:00:00.000Z'
 /** The centre changes its width. */
 let widen: (width: number) => void
+/** Any other thing changes its size. */
+let resized: (el: Element) => void
 beforeEach(() => {
   mockSystemTheme(false, true)
   const seen = new Map<Element, (e: unknown[]) => void>()
   widen = (width) => act(() => seen.get(document.querySelector('main.center')!)!([{ contentRect: { width } }]))
+  resized = (el) => act(() => seen.get(el)!([]))
   vi.stubGlobal('ResizeObserver', class {
     constructor(private readonly tell: (e: unknown[]) => void) {}
     observe(el: Element): void {
@@ -250,4 +253,26 @@ it('the plus opens what there is', async () => {
   await user.click(plus())
   await user.click(tab('Chat'))
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('the tab in front is always in sight', async () => {
+  // Each tab is 100 wide, its close button included, and the pill shows 250 of them.
+  let room = 250
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const pill = this.closest('.tab-pill-list')
+    if (!pill || this === pill) return new DOMRect(0, 0, room, 30)
+    return new DOMRect([...pill.children].indexOf(this) * 100 - pill.scrollLeft, 0, 100, 30)
+  })
+  const { user } = await open()
+  await user.click(shot('a.png'))
+  expect(list().scrollLeft).toBe(50)
+  await user.click(tab('Chat'))
+  expect(list().scrollLeft).toBe(0)
+  await user.click(tab('Terminal'))
+  expect(list().scrollLeft).toBe(0)
+  await user.click(tab('a.png'))
+  // Less room for them all.
+  room = 180
+  resized(list())
+  expect(list().scrollLeft).toBe(120)
 })

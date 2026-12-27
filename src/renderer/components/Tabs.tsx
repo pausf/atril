@@ -131,6 +131,21 @@ export function Tabs({ id, tabs, chat, onBase, onBring, onClose, onOpen, files, 
   const t = useT()
   const front = frontOf(tabs)
   const frontKey = front && keyOf(front)
+  // More than fit: the one in front is brought into the pill, that scrolls by itself; also when the pill gets narrower.
+  useEffect(() => {
+    const el = list.current!
+    const show = (): void => {
+      const one = el.querySelector('[aria-selected="true"]')!
+      const [on, room] = [(one.closest('.tab') ?? one).getBoundingClientRect(), el.getBoundingClientRect()]
+      if (on.right > room.right) el.scrollLeft += on.right - room.right
+      else if (on.left < room.left) el.scrollLeft -= room.left - on.left
+    }
+    show()
+    if (!window.ResizeObserver) return
+    const ro = new ResizeObserver(show)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [list, frontKey, chat])
   const onKey = (e: KeyboardEvent<HTMLElement>): void => {
     const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')]
     const at = all.indexOf(e.target as HTMLElement)

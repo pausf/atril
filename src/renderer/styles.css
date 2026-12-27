@@ -12273,6 +12273,10 @@ button.skct[aria-pressed='true'] {
 .tabs-beside {
   flex: none;
 }
+.tabs-beside[aria-pressed='true'] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
 .tab-asks {
   display: flex;
   flex: none;
@@ -12345,6 +12349,7 @@ button.skct[aria-pressed='true'] {
 }
 .tab-in .code-head {
   top: 0;
+  background: var(--win);
 }
 .tab-in .on-air {
   margin: 0;
