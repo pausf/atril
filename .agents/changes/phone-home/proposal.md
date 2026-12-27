@@ -134,6 +134,9 @@ Cold review of the work, 27 Dec: 16 proofs, all passed. Fixed: nothing proved th
 
 ## Checklist
 
-- [ ] how everything is at a glance · Closes: PH37, PH38, PH41, PH8, PH15, PH24
-- [ ] an answer with one press · Closes: PH16
-- [ ] what a work has changed · Closes: PH39, PH40, PH5, PH23
+- [x] how everything is at a glance · Closes: PH37, PH38, PH41, PH8, PH15, PH24
+  Evidence: pnpm check green; the phone tests red first, then green · Mutation: ops.ts 98.9% (93/94), Answer.tsx 100.0% (62/62), Bar.tsx 100.0% (1/1), Changes.tsx 97.0% (96/99), Code.tsx 100.0% (4/4), Phone.tsx 99.1% (209/211), Step.tsx 100.0% (6/6), Talk.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] an answer with one press · Closes: PH16
+  Evidence: pnpm check green; the phone tests red first, then green · Mutation: ops.ts 98.9% (93/94), Answer.tsx 100.0% (62/62), Bar.tsx 100.0% (1/1), Changes.tsx 97.0% (96/99), Code.tsx 100.0% (4/4), Phone.tsx 99.1% (209/211), Step.tsx 100.0% (6/6), Talk.tsx 100.0% (10/10); survivors justified in the allowlist
+- [x] what a work has changed · Closes: PH39, PH40, PH5, PH23
+  Evidence: pnpm check green; the phone tests red first, then green · Mutation: ops.ts 98.9% (93/94), Answer.tsx 100.0% (62/62), Bar.tsx 100.0% (1/1), Changes.tsx 97.0% (96/99), Code.tsx 100.0% (4/4), Phone.tsx 99.1% (209/211), Step.tsx 100.0% (6/6), Talk.tsx 100.0% (10/10); survivors justified in the allowlist
