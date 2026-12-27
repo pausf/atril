@@ -8,13 +8,18 @@ import { ago } from '../flow/ActivityFeed'
 import { useT, useUi, UiContext } from '../ui'
 import { Answer, Changed } from './Answer'
 import { ask, keyIn, type Key } from './ask'
+import { Bar } from './Bar'
 import { clocks, MacContext, type Mac } from './mac'
+import { Mr } from './Mr'
+import { Mrs, useMrs } from './Mrs'
 import { NewTask } from './NewTask'
 import { useDraft, useScreen, useStill } from './screen'
 import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
+/** PH31: Claude may take three minutes to write, after what is before it. */
+const waitFor = (op: string): number => (op === 'suggest' ? 240_000 : 60_000)
 /** PH17: how long it is said that a wait had changed. */
 const TOLD = 10_000
 
@@ -84,13 +89,17 @@ export function Phone() {
   const [key, link, setLink] = useKey()
   const [seen, look] = useNow(key, setLink)
   const [changed, setChanged] = useState('')
-  const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, 60_000), [key])
+  const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, waitFor(op)), [key])
   const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged }), [send, look, changed])
   useEffect(() => {
     const timer = setTimeout(() => setChanged(''), TOLD)
     return () => clearTimeout(timer)
   }, [changed])
   const [screen, go] = useScreen()
+  const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
+  const waiting = seen?.now.works.filter(waits).length ?? 0
+  const lost = (at: number): ReactNode => <Lost link={link} at={at} />
+  const bar = <Bar mrs={!!screen.mrs} waiting={waiting} onMrs={() => go({ mrs: true })} />
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
@@ -104,8 +113,12 @@ export function Phone() {
           <Talk key={open.id} work={open} at={seen!.at} lost={<Lost link={link} at={seen!.at} />} />
         ) : screen.fresh && seen ? (
           <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
+        ) : screen.mr ? (
+          <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} lost={lost} />
+        ) : screen.mrs ? (
+          <Mrs mrs={mrs} lost={lost(mrs.at)} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
-          <Works works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
+          <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
         )}
       </MacContext.Provider>
     </UiContext.Provider>
@@ -142,7 +155,7 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
   )
 }
 
-function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
+function Works({ bar, works, link, at, onOpen, onNew }: { bar: ReactNode; works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
@@ -182,11 +195,12 @@ function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefi
           {t('New task')}
         </button>
       )}
+      {bar}
     </>
   )
 }
 
-const Group = ({ name, children }: { name: string; children: ReactNode }) => (
+export const Group = ({ name, children }: { name: string; children: ReactNode }) => (
   <section aria-label={name}>
     <h2>{name}</h2>
     {children}

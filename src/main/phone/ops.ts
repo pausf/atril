@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
-import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, Listed, QuickAnswer, QuickChoice, RepoView, UiState, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, UiState, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn } from '../../preload/words'
-import type { PhoneAnswer, PhoneNow, PhoneProject, PhoneStarted } from '../../preload/phone'
+import type { PhoneAnswer, PhoneMr, PhoneMrs, PhoneNow, PhoneProject, PhoneStarted } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -80,6 +80,18 @@ async function page(go: Go, work: string, cursor: string): Promise<ChatPage> {
   return 'unreadable' in p ? { unreadable: '' } : { ...p, messages: p.messages.map(drawn) }
 }
 
+/** PH25. */
+async function mrs(go: Go): Promise<PhoneMrs> {
+  const lists = await go<MrLists>('mr:list')
+  const states = await go<Record<string, MrScoreState>>('mr:scoreOf', [...lists.mine, ...lists.review].map((m) => m.url))
+  return { lists, scores: Object.fromEntries(Object.entries(states).flatMap(([url, s]) => (s.state === 'done' ? [[url, s.score]] : []))) }
+}
+/** PH28: without the review contract of its repo, that nothing shows there. */
+async function mr(go: Go, url: string): Promise<PhoneMr> {
+  const [read, said] = await Promise.all([go<MrPage>('mr:page', url), go<MrThreads>('mr:threads', url)])
+  return { page: { ...read, contract: undefined } as MrPage, said }
+}
+
 const words = (n: number) => (args: unknown[]): boolean => args.length === n && args.every((a) => typeof a === 'string')
 const thing = (v: unknown): boolean => typeof v === 'object' && v !== null
 /** PH5: all that a phone can ask for. */
@@ -91,5 +103,11 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['projects', { takes: words(0), run: projects }],
   ['start', { takes: ([own, ...rest]) => typeof own === 'boolean' && words(2)(rest), run: (go, own: boolean, project: string, text: string) => start(go, project, text, own) }],
   ['pause', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:pause', work) }],
-  ['resume', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:resume', work) }]
+  ['resume', { takes: words(1), run: (go, work: string) => go<QuickAnswer>('status:resume', work) }],
+  ['mrs', { takes: words(0), run: mrs }],
+  ['mr', { takes: words(1), run: mr }],
+  ['reply', { takes: words(3), run: (go, url: string, thread: string, text: string) => go<MrReply>('mr:reply', url, thread, text) }],
+  ['suggest', { takes: words(3), run: (go, url: string, thread: string, hint: string) => go<MrSuggestResult>('mr:suggest', url, thread, hint) }],
+  // PH32: the page has asked, and this is the yes.
+  ['approve', { takes: words(2), run: (go, url: string, head: string) => go<MrActResult>('mr:approve', url, head, true) }]
 ])

@@ -14,7 +14,7 @@ import { useDraft, useGoing, useStill } from './screen'
 
 /** So near the end that what comes next is followed. */
 const NEAR = 80
-const openWeb = (url: string): void => void window.open(url, '_blank', 'noopener')
+export const openWeb = (url: string): void => void window.open(url, '_blank', 'noopener')
 const one = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 /** PH18: a work's conversation; `at` is when the works were last seen, and it is read again with them. */

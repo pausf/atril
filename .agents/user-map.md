@@ -16,6 +16,7 @@ The UI text is Spanish. Photos and drives start the app with `ATRIL_SNAPSHOT_VIE
 - `bots` · Bots (Bots): the person's OpenBot bots: talk to one, answer what it asks (`.bot-wait`), its routines (`.bot-routines`, folded), «Editar» (its face in three ways, «Personajes», «Tu imagen» and «Dibújalo»; name, title, description, instructions). Its number is how many wait for you. With none, three steps (`.bot-steps`) with one button: «Descargar OpenBot», or «Abrir OpenBot» once it is there. They are also at the foot of the sidebar (`.side-bots`), under the works, on every screen with room for it.
 - `skills` · Skills (Skills): Claude Code skills and plugins, on/off state, editor, usage.
 - `settings` · Ajustes (Settings): connections, repos, appearance, language, notifications, phone (its code to scan), other AIs, diagnostics, failures.
+- The phone's own page (after scanning that code): at the bottom «Trabajos» and «MR»; a work opens its conversation, «Nueva tarea» starts one; an MR opens with its threads («Contestar», «Que conteste la IA»), «Conversación», «Archivos» and, when it waits for your review, «Aprobar» then «Sí, aprobar».
 
 ## Trabajo (`work`)
 

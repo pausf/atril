@@ -1,3 +1,4 @@
+import type { MrItem } from '../../preload/api'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 
 /** PH18: what is on screen; nothing, the works. In the history, so the phone's own gesture goes back. */
@@ -5,6 +6,9 @@ export interface Screen {
   work?: string
   /** A new task. */
   fresh?: true
+  /** PH24: the MRs, and the one that is open as it was listed: approved, the next listing may not have it. */
+  mrs?: true
+  mr?: { row: MrItem; review: boolean }
 }
 const kept = (): Screen => (history.state as Screen | null) ?? {}
 
@@ -94,4 +98,37 @@ export function useStill(box: RefObject<HTMLElement | null>): (e: { preventDefau
     own.current = true
     setTimeout(() => (own.current = false), 0)
   }
+}
+
+const told = new Map<string, string>()
+/** What came of something, kept while the page is open: it may land when nobody looks. */
+export function useTold(name: string): [string, (what: string) => void] {
+  const what = useSyncExternalStore(watch, () => told.get(name) ?? '')
+  return [what, (next) => (told.set(name, next), tell())]
+}
+
+/** `after` once it is no longer on its way, whoever sent it. */
+export function useLanding(busy: boolean, after: () => void): void {
+  const was = useRef(busy)
+  useEffect(() => {
+    if (was.current && !busy) after()
+    was.current = busy
+  })
+}
+
+/** PH27: how old what a forge said may be before coming back to it reads it again. */
+const FRESH = 60_000
+/** Reads when what it reads is brought on screen or seen again, not more than once a minute; never on a clock. */
+export function useFresh(on: boolean, at: number, read: () => void): void {
+  const latest = useRef({ at, read })
+  latest.current = { at, read }
+  useEffect(() => {
+    if (!on) return
+    const look = (): void => {
+      if (!document.hidden && Date.now() - latest.current.at > FRESH) latest.current.read()
+    }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [on])
 }

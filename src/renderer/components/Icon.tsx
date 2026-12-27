@@ -15,6 +15,7 @@ const PATHS = {
   enlarge: '<path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/>',
   shrink: '<path d="M13.5 5v5.5H19M10.5 19v-5.5H5M13.5 10.5l6-6M10.5 13.5l-6 6"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1L19.500 9M19.500 4.500V9H15"/>',
   pause: '<path d="M9 6v12M15 6v12"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
   send: '<path d="M12 19V5M6 11l6-6 6 6"/>',

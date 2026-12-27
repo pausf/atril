@@ -229,7 +229,7 @@ const tap = async (on: HTMLElement): Promise<void> => {
   await later(0)
 }
 const press = (name: string): Promise<void> => tap(screen.getByRole('button', { name }))
-const buttons = (): (string | null)[] => screen.queryAllByRole('button').map((b) => b.textContent).filter((b) => b !== 'Work a' && b !== 'Nueva tarea')
+const buttons = (): (string | null)[] => within(screen.getByRole('main')).queryAllByRole('button').map((b) => b.textContent).filter((b) => b !== 'Work a')
 const radios = (): [string | null, boolean][] => (screen.queryAllByRole('radio') as HTMLInputElement[]).map((r) => [r.closest('label')!.textContent, r.checked])
 
 it('a question is answered from the list', async () => {

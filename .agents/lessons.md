@@ -3000,6 +3000,55 @@ Class: nit · sometimes · sticks
 
 A button that goes off when pressed drops the focus on the page, and a dialog's Escape hangs from the focus. Before turning it off, the focus goes somewhere that stays.
 Check: src/renderer/bots/edit.test.tsx «Claude draws a face»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · always · sticks
+
+The phone asked Claude for a comment on no thread by the name the comment is sent to, and the Mac knows that one by another: it always answered that the thread was not there. Two screens over the same handlers use the same names: read what the first one sends.
+
+Check: src/renderer/phone/mrs.test.tsx «Claude writes and the person sends»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · sometimes · sticks
+
+Words the person wrote over Claude's were taken for Claude's, and pressing again threw them away. What is kept to go back to has to be told apart from what was written since.
+
+Check: src/renderer/phone/mrs.test.tsx «Claude writes and the person sends»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: blocks · sometimes · sticks
+
+A question that was open went on being asked while what it was about changed under it, and the yes went out for a commit nobody had read. A confirmation belongs to the thing it was asked for, and goes with it.
+
+Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · sticks
+
+A reading that failed took away what had been read, and with it the box that said why something was not sent. An error is added to what is on screen; it does not replace it.
+
+Check: src/renderer/phone/mrs.test.tsx «a thread is answered»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · sticks
+
+Why something failed was kept in the screen that sent it, so who had left never knew. What is kept outside of the screen while it is on its way is kept outside when it ends too.
+
+Check: src/renderer/phone/mrs.test.tsx «a thread is answered»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: should-fix · sometimes · self-heals
+
+A new place was only read while the link was good, and with the link lost it was blank. Every place says what it is waiting for, or why it has nothing.
+
+Check: src/renderer/phone/mrs.test.tsx «the forge is not asked on a clock»
+
+## 2026-12-27 · phone-mrs · 6→7
+Class: nit · always · sticks
+
+The button that was pressed went with its press and the focus fell to the page. Where a question takes the place of its button, the focus goes to it, and back.
+
+Check: src/renderer/phone/mrs.test.tsx «approving takes two presses»
 ## 2026-12-27 · phone-install · 6→7
 Class: should-fix · always · sticks
 
@@ -3013,3 +3062,9 @@ Class: should-fix · always · sticks
 A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
 
 Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»
+
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
