@@ -11906,7 +11906,7 @@ p.ch-ev :is(span, code) {
 }
 .pod-said li {
   display: grid;
-  grid-template-columns: auto minmax(0, 14ch) minmax(0, 1fr);
+  grid-template-columns: auto fit-content(14ch) minmax(0, 1fr);
   gap: 10px;
 }
 .pod-said time,
