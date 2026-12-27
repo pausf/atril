@@ -48,6 +48,8 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
   /** What the cluster says when it is asked what its pods use. */
   let measures = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   const measured: string[] = []
+  /** The tasks of the cluster. */
+  let cronjobs = async (): Promise<RunResult> => ({ code: 0, stdout: '{"items":[]}', stderr: '' })
   /** How each Deployment goes, by `cluster/ns/name`; a text is why they cannot be read. */
   const deploys: Record<string, 'stuck' | 'going' | 'done'> | { fails: string } = {}
   const followed: string[] = []
@@ -66,6 +68,8 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
       return { code: 0, stdout: JSON.stringify({ items }), stderr: '' }
     }
     if (args[1] === 'pods.metrics.k8s.io') return measured.push(line), measures()
+    if (args[1] === 'cronjobs') return cronjobs()
+    if (args[1] === 'ingresses') return { code: 1, stdout: '', stderr: 'forbidden' }
     if (cmd === 'claude') {
       claude.push(/^Pod (\S+)/.exec(opts!.input!)![1]!)
       await held
@@ -100,6 +104,7 @@ function set(pods: Record<string, ReturnType<typeof one>[] | string> = {}) {
     followed,
     measured,
     measures: (f: typeof measures) => void (measures = f),
+    cronjobs: (f: typeof cronjobs) => void (cronjobs = f),
     told,
     over,
     changed,
@@ -605,4 +610,60 @@ it('deployments are only asked where one is watched', async () => {
   go()
   await round
   expect(s.told).toEqual([])
+})
+
+it('what is ahead is told once', async () => {
+  const s = set({ 'shop/pay': [one('CronJob/night', 'finished')] })
+  const NIGHT: PodThing = { cluster: 'shop', ns: 'pay', of: 'CronJob/night' }
+  let last = '2026-12-26T09:00:00Z'
+  const task = () => ({ code: 0, stdout: JSON.stringify({ items: [{ metadata: { name: 'night', creationTimestamp: '2026-12-01T00:00:00Z' }, spec: { schedule: '0 * * * *' }, status: { lastScheduleTime: last } }] }), stderr: '' })
+  s.cronjobs(async () => task())
+  await s.watch(NIGHT)
+  // What was due at ten is late from ten past.
+  await s.rounds(18)
+  expect(s.told).toEqual([])
+  await s.rounds(12)
+  const late = { ...NIGHT, ahead: 'late', due: '2026-12-26T10:00:00.000Z' }
+  expect([s.told, kept()]).toEqual([[late], { things: [{ ...NIGHT, down: false, ahead: ['late'] }], deaf: [] }])
+  // Once, though Atril opens again.
+  s.again()
+  await s.rounds(12)
+  expect([s.told, s.over]).toEqual([[late], []])
+  // What cannot be read leaves it as it was.
+  s.cronjobs(async () => ({ code: 1, stdout: '', stderr: 'forbidden' }))
+  await s.rounds(12)
+  expect(s.over).toEqual([])
+  last = '2026-12-26T10:00:00Z'
+  s.cronjobs(async () => task())
+  await s.rounds(22)
+  expect([s.over, s.told.length]).toEqual([[{ ...NIGHT, ahead: 'late' }], 1])
+  await vi.waitFor(() => expect(kept()).toEqual({ things: [{ ...NIGHT, down: false, ahead: [] }], deaf: [] }))
+  // The next one is something new; unmarked while it was being asked, nothing is told.
+  await s.rounds(70)
+  expect(s.told.at(-1)).toEqual({ ...late, due: '2026-12-26T11:00:00.000Z' })
+  last = '2026-12-26T11:00:00Z'
+  await s.rounds(12)
+  const times = s.told.length
+  let go = (): void => undefined
+  s.cronjobs(() => new Promise((yes) => (go = () => yes(task()))))
+  vi.setSystemTime(Date.parse('2026-12-26T12:30:00Z'))
+  await s.rounds(1)
+  await s.watch(NIGHT, false)
+  go()
+  await s.rounds(2)
+  expect(s.told).toHaveLength(times)
+})
+
+it('a fall says it louder', async () => {
+  const s = set({ 'shop/pay': [] })
+  const full = (how: How) => ({ ...one(API.of, how), spec: { containers: [{ name: 'app', resources: { limits: { memory: '1000' } } }] } })
+  let used = 400
+  s.measures(async () => ({ code: 0, stdout: JSON.stringify({ items: [{ metadata: { name: 'api-1' }, timestamp: new Date().toISOString(), containers: [{ name: 'app', usage: { cpu: '1m', memory: String((used += 5)) } }] }] }), stderr: '' }))
+  s.pods['shop/pay'] = [full('down')]
+  await s.watch(API)
+  await s.rounds(70)
+  expect(s.told).toEqual([])
+  s.pods['shop/pay'] = [full('well')]
+  await s.rounds(2)
+  expect([s.told, s.over]).toEqual([[{ ...API, ahead: 'memory', minutes: expect.any(Number) }], [API]])
 })

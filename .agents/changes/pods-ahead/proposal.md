@@ -56,16 +56,17 @@ Out: other limits to choose; notices of what is not watched; the disk that a pod
 
 ## Verification criteria
 
-- **P90** When the measures of a round have been kept (P65), main shall judge each container of what is watched, of its pods that are there and that has a limit of memory and measures of 30 minutes at least: it will not last when the averages of the three thirds of its last hour go up, the last measure is at 60 % of its limit or more, and at the pace of the line that best fits that hour it gets to the limit in less than two hours. It is over when no container of the thing has been so for 15 minutes. Limits already read shall not be read again. Ceiling: one test holds a case per clause.
+- **P90** When the measures of a round have been kept (P65), main shall judge each container of what is watched, of its pods that are there and that has a limit of memory and measures that go back 30 minutes at least, by those of its last hour: it will not last when, cut in three parts of the same time, the averages of the parts go up, the last measure is at 60 % of its limit or more, and at the pace of the line that best fits them it gets to the limit in less than two hours. It is over when all the containers that can be judged have been out of it for 15 minutes, and while none can be judged (Atril has just opened, the pod is new) it stays as it was. No question is asked for the limits: they come with the pods of the round. Ceiling: one test holds a case per clause.
   Proof: src/main/podahead.test.ts memory that will not last
-- **P91** When a watched CronJob should have started more than 10 minutes ago, by its timetable in its time zone (UTC without one), since it exists and after its last start, and has not, main shall say that it did not run and when it was due; not while it is suspended, nor with one of it running that does not let another (`Forbid`), nor with a timetable that is not understood. It is over when it starts. Asked every 5 minutes at most.
+- **P91** When a watched CronJob should have started more than 10 minutes ago, by its timetable in its time zone (UTC without one), since it exists and after its last start, and has not, main shall say that it did not run and when it was last due; not while it is suspended, nor with one of it running that does not let another (`Forbid`), nor with a timetable that is not understood. Of what was due while it was suspended Atril knows only what it saw: seen suspended, only what is due after it was seen so counts. It is over when it starts. Asked every 5 minutes at most.
   Proof: src/main/podahead.test.ts a task that did not run
-  Proof: src/main/cron.test.ts when a task was due
-- **P92** Every 6 hours at most, main shall connect to port 443 of the hosts, 20 at most, that the `tls` of the Ingresses that lead to a watched thing name, with the name of the host and sending nothing else, and take the date its certificate ends, whether or not it is trusted: with less than 14 days left it shall say of which host and how many, or that it has ended. An Ingress leads to a thing when one of its rules names a Service whose selector the pods of the thing meet. It is over when it shows one with more. One that does not answer in 5 seconds is left as it was.
+  Proof: src/main/podcron.test.ts when a task was due
+- **P92** Every 6 hours at most, main shall connect to port 443 of the hosts that the `tls` of the Ingresses that lead to a watched thing name, the first 20 of each namespace by name, with the name of the host and sending nothing else, and take the date its certificate ends, whether or not it is trusted: with less than 14 days left it shall say of which host and how many, or that it has ended. An Ingress leads to a thing when one of its rules names a Service whose selector the pods of the thing meet. It is over when it shows one with more, or no Ingress names it (with no pods it is not known). One that does not answer in 5 seconds is left as it was, whatever the rest say.
   Proof: src/main/podahead.test.ts a certificate that ends
-- **P93** Every 10 minutes at most, main shall read, of each machine with pods of what is watched, what it says of their volumes (`get --raw /api/v1/nodes/<name>/proxy/stats/summary`), and say of those with a claim that are at 90 % or more which one and how full; it is over below 85 %. A cluster that does not allow it shall not be asked again while Atril is open.
+  Proof: src/main/podcert.test.ts the date is read off what the host shows
+- **P93** Every 10 minutes at most, main shall read, of each machine with pods of what is watched, what it says of their volumes (`get --raw /api/v1/nodes/<name>/proxy/stats/summary`), and say of those with a claim that are at 90 % or more which one and how full; it is over below 85 %, or when its pods no longer have it (with no pods it is not known). Between the two it stays as it was, and so does what a machine that does not answer would say. A cluster that does not allow it shall not be asked again while Atril is open.
   Proof: src/main/podahead.test.ts a disk almost full
-- **P94** Each of the four shall be told once with a notice `pod`: «{name} se quedará sin memoria» with in how long, «{name} no se ha ejecutado» with when it was due, «El certificado de {host} caduca» with in how many days, «{name} tiene el disco casi lleno» with which and how full; with its namespace and its cluster, and none more until it is over, not even after Atril opens again. When it is over, only that one shall be marked as read. What cannot be read shall leave it as it was; while the thing is down (P20) neither the memory nor the disk are told. Unlike a fall (P19), what is so in the first round is told: it is news.
+- **P94** Each of the four shall be told once with a notice `pod`: «{name} se quedará sin memoria» with in how long, «{name} no se ha ejecutado» with when it was due, «El certificado de {host} caduca» with in how many days, or «ha caducado», «{name} tiene el disco casi lleno» with which and how full; with its namespace and its cluster, and none more until it is over, not even after Atril opens again. When one is over, only its notice shall be marked as read; and that the thing is well again, or no longer stuck, shall not mark any of these (P20, P79). Telling one shall leave alone what is known of a fall (P40). What cannot be read shall leave it as it was; while the thing is down (P20) neither the memory nor the disk are told, and when it is no longer, what is still so is. Unlike a fall (P19), what is so in the first round is told: it is news. That none of this can be read shall not mark the cluster as failed, but for a session that has ended (P51).
   Proof: src/main/podwatch.test.ts what is ahead is told once
   Proof: src/main/notices.test.ts only what is over is read
   Proof: src/main/notify.test.ts what is ahead says what and when
@@ -78,7 +79,7 @@ Out: other limits to choose; notices of what is not watched; the disk that a pod
 
 ### Summary
 
-`src/main/podahead.ts` finds what is ahead of the things of a namespace; `podwatch.ts` keeps and tells it, as it does falls. `src/main/cron.ts` knows when a task was due.
+`src/main/podahead.ts` finds what is ahead of the things of a namespace; `podwatch.ts` keeps and tells it, as it does falls. `src/main/podcron.ts` knows when a task was due.
 
 ### Technical context
 
@@ -91,7 +92,7 @@ Out: other limits to choose; notices of what is not watched; the disk that a pod
 
 ### The approach
 
-Each of the four is a function that is given what was read and answers `{ id, … }[]` or undefined when it is not known; `createPodAhead` asks, each at its own pace, and gives for each thing what is ahead now and which kinds could be read. `podwatch` compares it with what was told: new, it tells and saves; gone of a kind that was read, it closes and saves.
+Each of the four is given what was read and answers, for each thing, a list of `{ id, on, … }`: `on` true is ahead, false is over, and what is not known is not in the list. `gone(id)` tells of an id told before that nothing names any more. `createPodAhead` asks, each at its own pace. `podwatch` compares it with what was told: `on` and not told, it tells and saves; told and over, it closes and saves; the rest stays.
 
 ### The alternatives it beat
 
@@ -121,7 +122,4 @@ Reading a timetable by hand.
 
 ## Checklist
 
-- [ ] memory that will not last is told before it falls · Closes: P90, P94, P95
-- [ ] a scheduled task that did not run is told · waits on box 1 · Closes: P91
-- [ ] a certificate that ends in days is told · waits on box 1 · Closes: P92
-- [ ] a disk almost full is told · waits on box 1 · Closes: P93, P1
+- [ ] memory that will not last, a task that did not run, a certificate that ends and a disk almost full are told before they are a fall · Closes: P1, P90, P91, P92, P93, P94, P95

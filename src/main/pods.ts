@@ -26,7 +26,11 @@ interface Container {
   state?: { waiting?: { reason?: string }; running?: object; terminated?: Ended }
   lastState?: { terminated?: Ended }
 }
-interface Item {
+interface Holder {
+  name: string
+  resources?: { limits?: { memory?: string } }
+}
+export interface Item {
   metadata: {
     name: string
     namespace: string
@@ -36,6 +40,7 @@ interface Item {
     labels?: Record<string, string>
     ownerReferences?: { kind: string; name: string; controller?: boolean }[]
   }
+  spec?: { nodeName?: string; containers?: Holder[]; initContainers?: Holder[]; volumes?: { name: string; persistentVolumeClaim?: { claimName: string } }[] }
   status?: {
     phase?: string
     reason?: string
@@ -139,13 +144,21 @@ export const ask = (run: Runner, cluster: string, args: string[]): Promise<RunRe
 
 const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { items: Item[] }).items.map((i) => podOf(i, now))
 
-/** Those of one namespace, for who is already in its turn to ask (P51). */
-export async function podsOf(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+async function itemsOf(cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> {
   const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
-  return r.code === 0 ? read(r, now) : wrong(r)
+  return r.code === 0 ? (JSON.parse(r.stdout) as { items: Item[] }).items : wrong(r)
 }
 
-/** P18: those of one namespace, of a cluster already known. */
+/** P18, P90: as the cluster gives them, for who watches them. */
+export const itemsIn = (cluster: string, ns: string, run: Runner): Promise<Item[] | PodsProblem> => asked(cluster, run, false, () => itemsOf(cluster, ns, run))
+
+/** Those of one namespace, for who is already in its turn to ask (P51). */
+export async function podsOf(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
+  const items = await itemsOf(cluster, ns, run)
+  return 'trouble' in items ? items : items.map((i) => podOf(i, now))
+}
+
+/** Those of one namespace, of a cluster already known. */
 export const podsIn = (cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> => asked(cluster, run, false, () => podsOf(cluster, ns, run, now))
 
 export async function pods(cluster: unknown, run: Runner, now = Date.now(), pressed = false): Promise<PodList> {

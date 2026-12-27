@@ -3,7 +3,8 @@ import type { IpcMain } from 'electron'
 import { join } from 'node:path'
 import type { Pod, PodsTrouble, PodThing, PodWatch } from '../preload/api'
 import { atrilHome } from './paths'
-import { known, NAME, podsIn } from './pods'
+import { createPodAhead, type AheadNews } from './podahead'
+import { itemsIn, known, NAME, podOf, type Item } from './pods'
 import { podLogs } from './podlogs'
 import { rollouts, rolloutsIn } from './podrollout'
 import { createPodUsage } from './podusage'
@@ -15,20 +16,20 @@ const EVERY_MS = 30_000
 const DEAF = 10
 
 /** What a notice of these is about; `trouble` when it is the cluster that cannot be read. */
-export type PodNews = (PodThing & ({ reason: string } | { stuck: 1 })) | { cluster: string; trouble: PodsTrouble }
+export type PodNews = (PodThing & ({ reason: string } | { stuck: 1 } | AheadNews)) | { cluster: string; trouble: PodsTrouble }
 interface Deps {
   run: Runner
   /** What it filed: nothing when the kind is muted. */
   tell: (news: PodNews) => Promise<{ id: string }[]>
   /** P39: why it fell goes on its notice; `pod` is empty when that fall is over. */
   explain: (id: string, pod: string, why: { looks: string; first: string }) => Promise<unknown>
-  /** What was told is over: its notice has been seen. */
-  over: (about: PodThing | { cluster: string }) => Promise<unknown>
+  /** What was told is over: its notice has been seen. With `ahead`, only that one. */
+  over: (about: (PodThing & { ahead?: string }) | { cluster: string }) => Promise<unknown>
   changed: (now: PodWatch) => void
   now?: () => number
 }
-/** `down` and `stuck` are missing until their first round. */
-type Kept = PodThing & { down?: boolean; stuck?: boolean }
+/** `down` and `stuck` are missing until their first round; `ahead` is what has been told and is not over (P94). */
+type Kept = PodThing & { down?: boolean; stuck?: boolean; ahead?: string[] }
 interface Stored {
   things: Kept[]
   /** The clusters whose silence was told. */
@@ -71,7 +72,7 @@ export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
 
 const shown = (s: Stored): PodWatch => ({ things: s.things.map(bare), why: s.why === true })
 
-export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run }), usage = createPodUsage({ run, now })) {
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run }), usage = createPodUsage({ run, now }), ahead = createPodAhead({ run, now, seen: usage.seen })) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {
@@ -171,25 +172,53 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
     await save(s)
   }
 
+  /** P94. */
+  async function foresee(s: Stored, cluster: string, ns: string, items: Map<string, Item[]>): Promise<void> {
+    const things = s.things.filter((x) => x.cluster === cluster && x.ns === ns)
+    for (const { of, id, news } of await ahead.look(cluster, ns, things.map((x) => ({ of: x.of, pods: items.get(x.of) ?? [], told: x.ahead ?? [] })))) {
+      // Read again: it may have been unmarked meanwhile.
+      const x = s.things.find((y) => same(y, { cluster, ns, of }))
+      const told = x?.ahead ?? []
+      if (!x || told.includes(id) === (news !== undefined)) continue
+      if (news) {
+        // A fall already says it, and louder.
+        if (x.down && /^(memory|disk)/.test(id)) continue
+        await tell({ ...bare(x), ...news })
+        x.ahead = [...told, id]
+      } else {
+        await over({ ...bare(x), ahead: id })
+        x.ahead = told.filter((y) => y !== id)
+      }
+      await save(s)
+    }
+  }
+
   /** P65: one namespace after another, apart from the rounds. */
-  async function measure(seen: [cluster: string, ns: string, pods: Set<string>][]): Promise<void> {
-    for (const [cluster, ns, pods] of seen) if (pods.size > 0) await usage.measure(cluster, ns, pods)
+  async function measure(s: Stored, seen: [cluster: string, ns: string, items: Map<string, Item[]>][]): Promise<void> {
+    for (const [cluster, ns, items] of seen) {
+      const pods = new Set([...items.values()].flat().map((i) => i.metadata.name))
+      if (pods.size > 0) await usage.measure(cluster, ns, pods)
+      await foresee(s, cluster, ns, items)
+    }
   }
 
   async function look(): Promise<void> {
     const s = await load()
-    const seen: Parameters<typeof measure>[0] = []
+    const seen: Parameters<typeof measure>[1] = []
     for (const cluster of only(s.things.map((x) => x.cluster))) {
       let trouble: PodsTrouble | undefined
       let heard = false
       for (const ns of only(s.things.filter((x) => x.cluster === cluster).map((x) => x.ns))) {
-        const r = await podsIn(cluster, ns, run, now())
-        if ('trouble' in r) {
-          trouble ??= r.trouble
+        const items = await itemsIn(cluster, ns, run)
+        if ('trouble' in items) {
+          trouble ??= items.trouble
           continue
         }
         heard = true
-        seen.push([cluster, ns, new Set(r.filter((p) => s.things.some((x) => same(x, { cluster, ns, of: p.of }))).map((p) => p.name))])
+        const r = items.map((i) => podOf(i, now()))
+        const watched = new Map<string, Item[]>()
+        for (const [n, p] of r.entries()) if (s.things.some((x) => same(x, { cluster, ns, of: p.of }))) watched.set(p.of, [...(watched.get(p.of) ?? []), items[n]!])
+        seen.push([cluster, ns, watched])
         // Read again: something may have been unmarked meanwhile.
         const here = (): Kept[] => s.things.filter((x) => x.cluster === cluster && x.ns === ns)
         for (const x of here()) await judge(s, x, r)
@@ -214,7 +243,7 @@ export function createPodWatch({ run, tell, explain, over, changed, now = Date.n
       }
       await save(s)
     }
-    measuring ??= measure(seen)
+    measuring ??= measure(s, seen)
       .catch(() => undefined)
       .finally(() => (measuring = undefined))
   }

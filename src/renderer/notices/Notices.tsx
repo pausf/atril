@@ -3,7 +3,7 @@ import type { Notice, NoticeKind, PodsAsked } from '../../preload/api'
 import { claudeFailed, localiseActivity } from '../../preload/activity-i18n'
 import { podNews, podTarget } from '../../preload/pods-i18n'
 import { ago } from '../flow/ActivityFeed'
-import { useT, type T } from '../ui'
+import { useLocale, useT, type T } from '../ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
 /** V14: the filter's order; only the kinds stored show. */
@@ -123,6 +123,7 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
   const [filter, setFilter] = useState<NoticeKind | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const [closable, setClosable] = useState<Record<string, string>>({})
+  const locale = useLocale()
   const label = labels(t)
   // V15: main says which merged or closed MR still has a work open on its branch.
   const ends = notices.items
@@ -175,12 +176,12 @@ export function Notices({ notices, open }: { notices: NoticesState; open: (to: N
       {shown.length === 0 && <div className="empty">{t('Nothing yet. Here you will see agents that need you, MR reviews and comments, CI failures, finished QA runs and the pods you watch that go down.')}</div>}
       <ul className="notices-list" aria-label={t('Notices')}>
         {shown.map((n) => {
-          const detail = n.kind === 'pod' ? podNews(t, n.title, n.vars).body : !n.detail ? null : n.kind === 'bot' ? n.detail : n.kind === 'auto' ? n.detail.split('\n').join(' · ') : n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck' ? localiseActivity(n.detail, t) : null
+          const detail = n.kind === 'pod' ? podNews(t, n.title, n.vars, locale).body : !n.detail ? null : n.kind === 'bot' ? n.detail : n.kind === 'auto' ? n.detail.split('\n').join(' · ') : n.kind === 'ask' || n.kind === 'done' || n.kind === 'stuck' ? localiseActivity(n.detail, t) : null
           const ws = closable[n.id]
           return (
             <li key={n.id}>
               <button className={`mr-row notice-row${n.read ? '' : ' unread'}`} onClick={() => pick(n)}>
-                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : claudeFailed(n.detail) ? label.stopped : n.vars?.['stuck'] ? t('Stuck') : label[n.kind]}</span>
+                <span className={`tag k-${n.kind}`}>{isPermission(n) ? t('Asks for permission') : claudeFailed(n.detail) ? label.stopped : n.vars?.['stuck'] ? t('Stuck') : n.vars?.['ahead'] ? t('Before it falls') : label[n.kind]}</span>
                 <span className="s" title={n.title}>
                   {line(t, n)}
                   {detail && <span className="detail">{detail}</span>}

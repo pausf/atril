@@ -430,6 +430,24 @@ describe('agent notices', () => {
     expect(await read()).toEqual([deaf!.id, n!.id])
   })
 
+  it('only what is over is read', async () => {
+    const store = createNotices()
+    const api = { cluster: 'shop', ns: 'pay', of: 'Deployment/api' }
+    const [fall] = await store.onPod({ ...api, reason: 'OOMKilled' })
+    await store.podWhy(fall!.id, 'api-1', { looks: 'a', first: 'b' })
+    const [cert] = await store.onPod({ ...api, ahead: 'cert shop.example.com', days: 3 })
+    const [disk] = await store.onPod({ ...api, ahead: 'disk data', full: 95 })
+    const read = async () => (await store.list()).filter((x) => x.read).map((x) => x.id)
+    // What was looked into the fall stays on it.
+    expect((await store.list()).find((n) => n.id === fall!.id)!.vars!['pod']).toBe('api-1')
+    await store.podWell({ ...api, ahead: 'disk data' })
+    expect(await read()).toEqual([disk!.id])
+    await store.podWell(api)
+    expect(await read()).toEqual([disk!.id, fall!.id])
+    await store.podWell({ ...api, ahead: 'cert shop.example.com' })
+    expect(await read()).toEqual([disk!.id, cert!.id, fall!.id])
+  })
+
   it('why goes on the notice of its fall', async () => {
     const store = createNotices()
     const api = { cluster: 'shop', ns: 'pay', of: 'Deployment/api' }
