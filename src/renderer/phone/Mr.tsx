@@ -1,5 +1,5 @@
-import { useCallback, useContext, useId, useRef, useState, type ReactNode } from 'react'
-import type { ForgeId, MrActResult, MrComment, MrItem, MrPageFile, MrPageLine, MrReply, MrScore, MrSuggestResult, MrThread } from '../../preload/api'
+import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import type { ForgeId, MrActResult, MrComment, MrItem, MrPage, MrPageFile, MrPageLine, MrReply, MrScore, MrSuggestResult, MrThread, MrThreads } from '../../preload/api'
 import type { PhoneMr } from '../../preload/phone'
 import { Markdown, OpenWeb } from '../chat/Markdown'
 import { ago } from '../flow/ActivityFeed'
@@ -11,18 +11,30 @@ import { Back } from './Back'
 import { MacContext, whyNot } from './mac'
 import { Look, type MrsRead } from './Mrs'
 import { Group } from './Phone'
-import { useDraft, useFresh, useGoing, useLanding, useStill } from './screen'
+import { useDraft, useFresh, useGoing, useLanding, useStill, useTold } from './screen'
 import { openWeb } from './Talk'
 
 const GENERAL = 'general'
+/** M60: what Claude is asked for a comment on no thread with; it is sent to the one above. */
+const NEW = 'new'
+type Good<X> = Exclude<X, { error: string }>
+interface Seen {
+  page?: Good<MrPage> | undefined
+  said?: Good<MrThreads> | undefined
+  at: number
+  /** Why what was read last could not be, in the Mac's words. */
+  unread: string[]
+  failed: object | null
+}
+const goodOr = <X extends object>(now: X, was: Good<X> | undefined): Good<X> | undefined => ('error' in now ? was : (now as Good<X>))
 const forgeName = (forge: ForgeId): string => (forge === 'github' ? 'GitHub' : 'GitLab')
 
 /** PH29: one MR; `review`: it waits for the person's. */
-export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: MrsRead }) {
+export function Mr({ row, review, mrs, lost }: { row: MrItem; review: boolean; mrs: MrsRead; lost: (at: number) => ReactNode }) {
   const t = useT()
   const { ask } = useContext(MacContext)
   const { url, forge } = row
-  const [{ got, at, failed }, setSeen] = useState<{ got: PhoneMr | null; at: number; failed: object | null }>({ got: null, at: 0, failed: null })
+  const [{ page: code, said, at, unread, failed }, setSeen] = useState<Seen>({ at: 0, unread: [], failed: null })
   const [reading, setReading] = useState(false)
   /** What was sent, until the forge lists it. */
   const [sent, setSent] = useState<{ thread: string; comment: MrComment }[]>([])
@@ -32,18 +44,18 @@ export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: Mr
     setReading(true)
     const r = await ask<PhoneMr>('mr', url)
     setReading(false)
-    setSeen((was) => ('ok' in r ? { got: r.ok, at: Date.now(), failed: null } : { ...was, failed: r }))
+    if (!('ok' in r)) return setSeen((was) => ({ ...was, failed: r }))
+    const { page, said } = r.ok
+    // What cannot be read now does not take away what was.
+    setSeen((was) => ({ page: goodOr(page, was.page), said: goodOr(said, was.said), at: Date.now(), unread: [page, said].flatMap((x) => ('error' in x ? [x.error] : [])), failed: null }))
   }, [ask, url])
   useFresh(true, at, () => void read())
-  const { page, said } = got ?? {}
-  const unread = [page, said].flatMap((x) => (x && 'error' in x ? [x.error] : []))
   /** The Mac only knows those of its last listing: one it does not is looked for there first. */
   const again = async (listed: boolean): Promise<void> => {
     if (listed) await mrs.read()
     await read()
   }
-  const code = page && 'files' in page ? page : undefined
-  const threads = said && 'threads' in said ? said.threads : undefined
+  const threads = said?.threads
   const saidIn = (id: string): MrComment[] => {
     const there = threads?.find((th) => th.id === id)?.comments ?? []
     return [...there, ...sent.filter((s) => s.thread === id && !there.some((c) => c.id === s.comment.id)).map((s) => s.comment)]
@@ -67,12 +79,14 @@ export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: Mr
       </header>
       <main ref={box} onClickCapture={still}>
         <OpenWeb.Provider value={openWeb}>
-          {(failed || unread.length > 0) && (
+          {failed || unread.length > 0 ? (
             <div role="alert" className="ph-lost">
               {failed ? whyNot(t, failed, t('Your Mac did not answer. Try again.')) : [...new Set(unread)].map((why) => <p key={why}>{why}</p>)}
             </div>
+          ) : (
+            lost(at)
           )}
-          {!got && reading && <p className="ph-none">{t('Reading…')}</p>}
+          {!at && reading && <p className="ph-none">{t('Reading…')}</p>}
           {code?.about?.body.trim() && (
             <div className="ph-about">
               <Markdown text={code.about.body} plain />
@@ -96,7 +110,7 @@ export function Mr({ row, review, mrs }: { row: MrItem; review: boolean; mrs: Mr
               <Reply {...reply(GENERAL)} label={t('Write a comment')} always />
             </Group>
           )}
-          {said && 'more' in said && said.more && <p className="ph-none">{t('There are more: open them on {forge}', { forge: forgeName(forge) })}</p>}
+          {said?.more && <p className="ph-none">{t('There are more: open them on {forge}', { forge: forgeName(forge) })}</p>}
           {code && (
             <Group name={t('Files')}>
               {code.cut && <p className="ph-none">{t('Too large to show here: open it in {forge}', { forge: forgeName(forge) })}</p>}
@@ -198,12 +212,14 @@ function Reply({ url, id, label, always, onSent, onLanded }: ReplyTo & { label: 
   const t = useT()
   const { ask } = useContext(MacContext)
   const [text, setText] = useDraft(`mr ${url} ${id}`)
-  /** What the person had before Claude wrote over it, after a mark: it may be nothing. */
-  const [mine, setMine] = useDraft(`mr ${url} ${id} mine`)
+  /** What the person had before Claude wrote over it, and what Claude wrote. */
+  const [over, setOver] = useDraft(`mr ${url} ${id} mine`)
+  const [mine, written] = (over ? JSON.parse(over) : []) as [string?, string?]
   const [open, setOpen] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
   const [sending, send] = useGoing(`reply ${url} ${id}`)
   const [writing, write] = useGoing(`suggest ${url} ${id}`)
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useTold(`reply ${url} ${id}`)
   const busy = sending || writing
   useLanding(sending, onLanded)
   const post = async (): Promise<void> => {
@@ -212,25 +228,40 @@ function Reply({ url, id, label, always, onSent, onLanded }: ReplyTo & { label: 
     const got = 'ok' in r ? r.ok : r
     if ('comment' in got) {
       setText('')
-      setMine('')
+      setOver('')
       setOpen(false)
       onSent(got.comment)
     } else setFailed(whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.')))
   }
   const suggest = async (): Promise<void> => {
     setFailed('')
-    const hint = mine ? mine.slice(1) : text
-    const r = await write(() => ask<MrSuggestResult>('suggest', url, id, hint))
+    // Changed since, what Claude wrote is the person's.
+    const hint = mine !== undefined && text === written ? mine : text
+    const r = await write(() => ask<MrSuggestResult>('suggest', url, id === GENERAL ? NEW : id, hint))
     const got = 'ok' in r ? r.ok : r
     if ('text' in got) {
-      setMine(`=${hint}`)
+      setOver(JSON.stringify([hint, got.text]))
       setText(got.text)
     } else setFailed(whyNot(t, got, t('Your Mac did not answer. Try again.')))
   }
-  const boxed = always || open || busy || !!text || !!mine
+  const boxed = always || open || busy || !!text || !!over
   return (
     <div className="ph-reply">
-      {boxed && <textarea aria-label={label} placeholder={label} rows={text ? 4 : 2} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />}
+      {boxed && (
+        <textarea
+          ref={box}
+          aria-label={label}
+          placeholder={label}
+          rows={text ? 4 : 2}
+          value={text}
+          readOnly={busy}
+          autoFocus={open}
+          onChange={(e) => {
+            setText(e.target.value)
+            setFailed('')
+          }}
+        />
+      )}
       <div className="ph-two">
         {boxed ? (
           <button type="button" className="ph-b main" disabled={busy || !text.trim()} onClick={() => void post()}>
@@ -245,13 +276,15 @@ function Reply({ url, id, label, always, onSent, onLanded }: ReplyTo & { label: 
           {writing ? t('Writing…') : boxed ? t('Let the AI write it') : t('Let the AI reply')}
         </button>
       </div>
-      {mine && !busy && (
+      {mine !== undefined && !busy && (
         <button
           type="button"
           className="ph-b"
           onClick={() => {
-            setText(mine.slice(1))
-            setMine('')
+            setText(mine)
+            setOver('')
+            setOpen(true)
+            box.current!.focus()
           }}
         >
           {t('Back to mine')}
@@ -292,19 +325,29 @@ function File({ f, forge }: { f: MrPageFile; forge: ForgeId }) {
 function Approve({ url, head, approved, busy, onLook, onLanded }: { url: string; head: string; approved: boolean; busy: boolean; onLook: () => Promise<void>; onLanded: () => void }) {
   const t = useT()
   const { ask } = useContext(MacContext)
-  const [state, setState] = useState<'asking' | 'done' | null>(null)
-  const [failed, setFailed] = useState('')
+  /** The commit the question was asked for: with another on screen it is no longer asked. */
+  const [asked, setAsked] = useState('')
+  if (asked && asked !== head) setAsked('')
+  const [done, setDone] = useTold(`approved ${url}`)
+  const [failed, setFailed] = useTold(`approve ${url}`)
+  const box = useRef<HTMLElement>(null)
+  const still = useStill(box)
+  const pressed = useRef(false)
+  // What was pressed goes with its press: the focus stays in here.
+  useEffect(() => {
+    if (pressed.current && document.activeElement === document.body) (box.current!.querySelector<HTMLElement>('button:enabled') ?? box.current!).focus()
+  })
   const [sending, send] = useGoing(`approve ${url}`)
   useLanding(sending, onLanded)
   const approve = async (): Promise<void> => {
-    setState(null)
+    setAsked('')
     const r = await send(() => ask<MrActResult>('approve', url, head))
     const got = 'ok' in r ? r.ok : r
-    if ('done' in got) setState('done')
+    if ('done' in got) setDone(head)
     else setFailed(whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.')))
   }
   let shown: ReactNode
-  if (approved || state === 'done') shown = <p role="status">{t('Approved@@mr')}</p>
+  if (approved || done) shown = <p role="status">{t('Approved@@mr')}</p>
   else if (failed)
     shown = (
       <>
@@ -314,12 +357,12 @@ function Approve({ url, head, approved, busy, onLook, onLanded }: { url: string;
         </button>
       </>
     )
-  else if (state === 'asking')
+  else if (asked)
     shown = (
       <>
         <p>{t('Everybody will see it.')}</p>
         <div className="ph-two">
-          <button type="button" className="ph-b" autoFocus onClick={() => setState(null)}>
+          <button type="button" className="ph-b" onClick={() => setAsked('')}>
             {t('Cancel')}
           </button>
           <button type="button" className="ph-b main" onClick={() => void approve()}>
@@ -330,9 +373,21 @@ function Approve({ url, head, approved, busy, onLook, onLanded }: { url: string;
     )
   else
     shown = (
-      <button type="button" className="ph-b main" disabled={sending} onClick={() => setState('asking')}>
+      <button type="button" className="ph-b main" disabled={sending} onClick={() => setAsked(head)}>
         {sending ? t('Sending…') : t('Approve')}
       </button>
     )
-  return <footer className="ph-foot">{shown}</footer>
+  return (
+    <footer
+      ref={box}
+      tabIndex={-1}
+      className="ph-foot"
+      onClickCapture={(e) => {
+        pressed.current = true
+        still(e)
+      }}
+    >
+      {shown}
+    </footer>
+  )
 }

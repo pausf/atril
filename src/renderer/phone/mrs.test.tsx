@@ -187,11 +187,13 @@ it('the forge is not asked on a clock', async () => {
   expect(calls('mr')).toHaveLength(3)
   expect(screen.getByRole('alert').textContent).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.')
   expect(screen.getByText('src/sizes.ts')).toBeTruthy()
-  // The Mac no longer has it listed: the list is read before it.
+  // The Mac no longer has it listed: the list is read before it, and what was read stays.
   const gone = { error: 'This MR is no longer in the list' }
   mac['mr'] = { ok: { page: gone, said: gone } }
   await press('Volver a comprobar')
   expect(calls('mrs')).toHaveLength(4)
+  expect(screen.getByRole('alert').textContent).toBe('This MR is no longer in the list')
+  expect(screen.getByText('src/sizes.ts')).toBeTruthy()
   mac['mrs'] = mrs({ review: [row('u1')] })
   mac['mr'] = page([])
   await press('Volver a comprobar')
@@ -199,6 +201,22 @@ it('the forge is not asked on a clock', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
   await press('Volver')
   expect(calls('mrs')).toHaveLength(5)
+  // The Mac falls asleep: what is seen is old, and it is said.
+  mac['now'] = { silent: true }
+  await later(3000)
+  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde\. Esto es de las 10:\d\d/)
+  await press('MR u1')
+  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde/)
+  cleanup()
+  history.replaceState(null, '', location.href)
+
+  // Asleep from the start.
+  mac['now'] = { ok: { works: [], lang: 'es' } }
+  await boot()
+  mac['now'] = mac['mrs'] = { silent: true }
+  await later(3000)
+  await press('MR')
+  expect(screen.getByRole('main').textContent).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.')
 })
 
 it('an MR is read', async () => {
@@ -271,6 +289,7 @@ it('a thread is answered', async () => {
   const name = 'src/sizes.ts:10'
   await press('Contestar', thread(name))
   const box = () => thread(name).getByRole('textbox') as HTMLTextAreaElement
+  expect(document.activeElement).toBe(box())
   const send = () => thread(name).getByRole('button', { name: /^Envia/ }) as HTMLButtonElement
   expect(send().disabled).toBe(true)
   fireEvent.change(box(), { target: { value: ' It is hidden ' } })
@@ -291,9 +310,24 @@ it('a thread is answered', async () => {
   await press('Enviar', thread(name))
   expect(thread(name).getByRole('alert').textContent).toBe('You may not write here')
   mac['reply'] = { silent: true }
+  mac['mr'] = { ok: { page: { error: 'The forge does not answer' }, said: { error: 'The forge does not answer' } } }
   await press('Enviar', thread(name))
+  // The forge fails for the reading too: what was read stays, and why it was not sent.
   expect(thread(name).getByRole('alert').textContent).toBe('Tu Mac no ha respondido: no sé si ha llegado.')
+  expect(screen.getAllByRole('alert')[0]!.textContent).toBe('The forge does not answer')
   expect(calls('mr')).toHaveLength(read + 3)
+  // Typing again is another try.
+  fireEvent.change(box(), { target: { value: ' It is hidden' } })
+  expect(thread(name).queryByRole('alert')).toBeNull()
+  mac['mr'] = page([said('a', { file: 'src/sizes.ts', line: 10, yourTurn: true })])
+  mac['reply'] = () => new Promise((ok) => (land = ok))
+  await press('Enviar', thread(name))
+  await press('Volver')
+  await act(async () => land({ silent: true }))
+  await press('MR u1')
+  // It failed while nobody looked.
+  expect(thread(name).getByRole('alert').textContent).toBe('Tu Mac no ha respondido: no sé si ha llegado.')
+  fireEvent.change(box(), { target: { value: ' It is hidden ' } })
   // Closed and opened, it is still there.
   cleanup()
   history.replaceState(null, '', location.href)
@@ -347,38 +381,57 @@ it('Claude writes and the person sends', async () => {
   expect(box().value).toBe('It hides them.')
   // The person had written nothing, and may go back to that.
   await press('Volver a lo mío', thread(name))
-  expect(thread(name).queryByRole('textbox')).toBeNull()
-  await press('Contestar', thread(name))
+  expect(box().value).toBe('')
+  expect(document.activeElement).toBe(box())
   fireEvent.change(box(), { target: { value: 'say it hides' } })
   mac['suggest'] = { ok: { text: 'They are hidden, Ana.' } }
   await press('Que lo escriba la IA', thread(name))
   expect(calls('suggest').at(-1)).toEqual(['u1', 'a', 'say it hides'])
-  fireEvent.change(box(), { target: { value: 'They are hidden, Ana!' } })
   await press('Que lo escriba la IA', thread(name))
   expect(calls('suggest').at(-1)).toEqual(['u1', 'a', 'say it hides'])
   await press('Volver a lo mío', thread(name))
   expect(box().value).toBe('say it hides')
+  await press('Que lo escriba la IA', thread(name))
+  // Changed by the person, it is theirs.
+  fireEvent.change(box(), { target: { value: 'They hide, Ana!' } })
+  await press('Que lo escriba la IA', thread(name))
+  expect(calls('suggest').at(-1)).toEqual(['u1', 'a', 'They hide, Ana!'])
+  await press('Volver a lo mío', thread(name))
+  expect(box().value).toBe('They hide, Ana!')
   expect(thread(name).queryByRole('button', { name: 'Volver a lo mío' })).toBeNull()
   mac['suggest'] = { ok: { error: 'Claude has no quota left' } }
   await press('Que lo escriba la IA', thread(name))
-  expect(box().value).toBe('say it hides')
+  expect(box().value).toBe('They hide, Ana!')
   expect(thread(name).getByRole('alert').textContent).toBe('Claude has no quota left')
   mac['suggest'] = { silent: true }
   await press('Que lo escriba la IA', thread(name))
   expect(thread(name).getByRole('alert').textContent).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.')
+  // On no line it has another name for Claude than for the comment, as in the window.
+  mac['suggest'] = { ok: { text: 'All good.' } }
+  await press('Que lo escriba la IA', within(screen.getByRole('region', { name: 'Conversación' })))
+  expect(calls('suggest').at(-1)).toEqual(['u1', 'new', ''])
   expect(calls('reply')).toEqual([])
 })
 
 it('approving takes two presses', async () => {
-  mac['mrs'] = mrs({ review: [row('u1'), row('mineless')], mine: [row('own')] })
+  mac['mrs'] = mrs({ review: [row('u1'), row('mineless'), row('late')], mine: [row('own')] })
   mac['mr'] = page([])
   mac['approve'] = { ok: { error: 'It changed since you opened it', fix: 'retry' } }
   await open()
   await press('Aprobar')
   expect(calls('approve')).toEqual([])
   expect(screen.getByText('Lo verá todo el mundo.')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }))
   await press('Cancelar')
   expect(screen.queryByText('Lo verá todo el mundo.')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Aprobar' }))
+  // Somebody pushes while it is asked: the yes would be for what was not read.
+  await press('Aprobar')
+  mac['mr'] = page([], { head: 'h0' })
+  await press('Volver a comprobar')
+  expect(screen.queryByRole('button', { name: 'Sí, aprobar' })).toBeNull()
+  mac['mr'] = page([])
+  await press('Volver a comprobar')
   await press('Aprobar')
   await press('Sí, aprobar')
   expect(calls('approve')).toEqual([['u1', 'h1']])
@@ -414,15 +467,33 @@ it('approving takes two presses', async () => {
   mac['mr'] = page([])
   await press('MR mineless')
   await press('Aprobar')
+  // Approved, it is no longer among those listed, and the Mac knows no more of it.
+  mac['mr'] = { ok: { page: { error: 'No longer listed' }, said: { error: 'No longer listed' } } }
   await press('Sí, aprobar')
+  expect(screen.getByRole('alert').textContent).toBe('No longer listed')
+  expect(screen.getByText('src/sizes.ts')).toBeTruthy()
   expect(screen.getByRole('contentinfo').textContent).toBe('Aprobada')
+  expect(document.activeElement).toBe(screen.getByRole('contentinfo'))
   await press('Volver')
+  mac['mr'] = page([])
   await press('MR own')
   expect(screen.queryByRole('contentinfo')).toBeNull()
   await press('Volver')
   mac['mr'] = page([], { head: undefined })
   await press('MR u1')
   expect(screen.queryByRole('contentinfo')).toBeNull()
+  await press('Volver')
+
+  // Refused while nobody looked.
+  mac['mr'] = page([])
+  mac['approve'] = () => new Promise((ok) => (land = ok))
+  await press('MR late')
+  await press('Aprobar')
+  await press('Sí, aprobar')
+  await press('Volver')
+  await act(async () => land({ ok: { error: 'You may not approve it' } }))
+  await press('MR late')
+  expect(screen.getByRole('alert').textContent).toBe('You may not approve it')
 })
 
 it('a list that moves takes no press', async () => {

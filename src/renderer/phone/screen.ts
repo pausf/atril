@@ -99,7 +99,14 @@ export function useStill(box: RefObject<HTMLElement | null>): (e: { preventDefau
   }
 }
 
-/** Whether it is on its way, and `after` once it is no longer, whoever sent it. */
+const told = new Map<string, string>()
+/** What came of something, kept while the page is open: it may land when nobody looks. */
+export function useTold(name: string): [string, (what: string) => void] {
+  const what = useSyncExternalStore(watch, () => told.get(name) ?? '')
+  return [what, (next) => (told.set(name, next), tell())]
+}
+
+/** `after` once it is no longer on its way, whoever sent it. */
 export function useLanding(busy: boolean, after: () => void): void {
   const was = useRef(busy)
   useEffect(() => {

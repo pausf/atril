@@ -12,6 +12,8 @@ import { useFresh, useStill } from './screen'
 
 export interface MrsRead {
   got: PhoneMrs | null
+  /** When it was read; 0, never. */
+  at: number
   reading: boolean
   failed: object | null
   read: () => Promise<void>
@@ -33,7 +35,7 @@ export function useMrs(ask: Mac['ask'], on: boolean): MrsRead {
     setSeen((was) => ('ok' in r ? { got: { ...r.ok, scores: { ...was.got?.scores, ...r.ok.scores } }, at: Date.now(), failed: null } : { ...was, failed: r }))
   }, [ask])
   useFresh(on, at, () => void read())
-  return { got, reading, failed, read }
+  return { got, at, reading, failed, read }
 }
 
 export function Look({ busy, onLook }: { busy: boolean; onLook: () => void }) {
@@ -46,7 +48,7 @@ export function Look({ busy, onLook }: { busy: boolean; onLook: () => void }) {
 }
 
 /** PH26. */
-export function Mrs({ mrs: { got, reading, failed, read }, bar, onOpen }: { mrs: MrsRead; bar: ReactNode; onOpen: (mr: { row: MrItem; review: boolean }) => void }) {
+export function Mrs({ mrs: { got, reading, failed, read }, lost, bar, onOpen }: { mrs: MrsRead; lost: ReactNode; bar: ReactNode; onOpen: (mr: { row: MrItem; review: boolean }) => void }) {
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
@@ -59,10 +61,12 @@ export function Mrs({ mrs: { got, reading, failed, read }, bar, onOpen }: { mrs:
         <Look busy={reading} onLook={() => void read()} />
       </header>
       <main ref={box} onClickCapture={still}>
-        {failed && (
+        {failed ? (
           <p role="alert" className="ph-lost">
             {whyNot(t, failed, t('Your Mac did not answer. Try again.'))}
           </p>
+        ) : (
+          lost
         )}
         {got?.lists.errors.map((e) => (
           <p key={e.forge} role="alert" className="ph-lost">

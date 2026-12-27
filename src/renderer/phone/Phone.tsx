@@ -96,8 +96,9 @@ export function Phone() {
     return () => clearTimeout(timer)
   }, [changed])
   const [screen, go] = useScreen()
-  const mrs = useMrs(send, link === 'on' && !!screen.mrs && !screen.mr)
+  const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
   const waiting = seen?.now.works.filter(waits).length ?? 0
+  const lost = (at: number): ReactNode => <Lost link={link} at={at} />
   const bar = <Bar mrs={!!screen.mrs} waiting={waiting} onMrs={() => go({ mrs: true })} />
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
@@ -113,9 +114,9 @@ export function Phone() {
         ) : screen.fresh && seen ? (
           <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
         ) : screen.mr ? (
-          <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} />
+          <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} lost={lost} />
         ) : screen.mrs ? (
-          <Mrs mrs={mrs} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
+          <Mrs mrs={mrs} lost={lost(mrs.at)} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
           <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
         )}

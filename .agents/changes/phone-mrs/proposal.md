@@ -58,17 +58,17 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
   Proof: src/main/phone/ops.test.ts "the merge requests, with the scores there are"
 - **PH26** The MRs shall come in the groups of the window (M69), only those that have any and in its order, each with its title, project and when it moved, and, but in «Following» (M70), its criticality or that it has none, whether its checks fail, it clashes, and how many threads wait for the person. If a forge failed, then the page shall say it in the Mac's words above those of the other; without any forge connected it shall say to connect it on the Mac.
   Proof: src/renderer/phone/mrs.test.tsx "what waits for you goes first"
-- **PH27** The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing.
+- **PH27** The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile, also when reading it again fails. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing.
   Proof: src/renderer/phone/mrs.test.tsx "the forge is not asked on a clock"
 - **PH28** When a phone asks for `mr` with an address, the system shall answer that MR's page and threads together, each with its own trouble when it could not be read.
   Proof: src/main/phone/ops.test.ts "an MR with what is said in it"
 - **PH29** When an MR is opened, the page shall show what it is about, why Claude scored it so if it did, its threads, those whose turn is the person's first and the resolved ones last and folded whoever's turn it is, none moving from its place while the MR is open, each with the line it is about and the two before when they are in the diff, and its files folded, with their lines coloured and signed. The comments on no line shall each go apart, under «Conversation». A file, or a whole diff, too large to be sent shall say so. Threads that could not be read shall not hide the files, nor the other way round.
   Proof: src/renderer/phone/mrs.test.tsx "an MR is read"
-- **PH30** When the person answers a thread, or writes in the box that «Conversation» always has, the system shall send that text once, to that thread or as a general comment, and show it there; while it is on its way it shall take no other for the same place, also for who left and came back. If it fails, then the page shall say why, or that it is not known whether it arrived, read the threads again and keep the text. What is written and not sent shall be there after closing the page.
+- **PH30** When the person answers a thread, or writes in the box that «Conversation» always has, the system shall send that text once, to that thread or as a general comment, and show it there; while it is on its way it shall take no other for the same place, also for who left and came back. If it fails, then the page shall say why, or that it is not known whether it arrived, also to who had left and comes back, read the threads again and keep the text. What is written and not sent shall be there after closing the page.
   Proof: src/renderer/phone/mrs.test.tsx "a thread is answered"
-- **PH31** When «Let the AI write it» is pressed, the system shall ask Claude with what the person had typed as the hint, wait for it up to 4 minutes, and put its words in the box in place of the person's, who gets them back with «Back to mine»; pressed again over Claude's words, the hint shall still be the person's. Meanwhile the box shall take neither words nor presses, also for who left and came back. If it fails, then the box shall keep the person's words and the page shall say why. Nothing shall be sent to the forge.
+- **PH31** When «Let the AI write it» is pressed, the system shall ask Claude with what the person had typed as the hint, wait for it up to 4 minutes, and put its words in the box in place of the person's, who gets them back with «Back to mine»; pressed again over Claude's words untouched, the hint shall still be the person's, and once changed they are the person's. Meanwhile the box shall take neither words nor presses, also for who left and came back. If it fails, then the box shall keep the person's words and the page shall say why. Nothing shall be sent to the forge.
   Proof: src/renderer/phone/mrs.test.tsx "Claude writes and the person sends"
-- **PH32** Where an MR waits for the person's review, its head is known and they have not approved it, the page shall offer «Approve»; the press shall ask, saying that everybody in the MR will see it, and only «Yes, approve» shall do it, once, for the head that was read. Then «Approved» shall take its place, although the next listing no longer has the MR. If it is refused, as when it changed since, then the page shall say why in the Mac's words, or that it is not known whether it arrived, with «Check again».
+- **PH32** Where an MR waits for the person's review, its head is known and they have not approved it, the page shall offer «Approve»; the press shall ask, saying that everybody in the MR will see it, and only «Yes, approve» shall do it, once, for the head that was read; with another head on screen it shall no longer be asked. Then «Approved» shall take its place, although the next listing no longer has the MR. If it is refused, as when it changed since, then the page shall say why in the Mac's words, or that it is not known whether it arrived, with «Check again».
   Proof: src/renderer/phone/mrs.test.tsx "approving takes two presses"
 - **PH33** When a phone asks for `reply`, `suggest` or `approve`, the system shall run the window's handler with exactly the address, the thread, the words or the head it was given.
   Proof: src/main/phone/ops.test.ts "only what was on screen goes to the forge"
@@ -132,3 +132,16 @@ Reading the threads again after a silence, although «Try again» would be less:
 - [ ] the MRs are seen and one is read · Closes: PH24, PH25, PH26, PH27, PH28, PH29, PH5, PH23
 - [ ] a thread is answered · waits on box 1 · Closes: PH30, PH31, PH33 (of `reply`, `suggest`)
 - [ ] an MR is approved · waits on box 1 · Closes: PH32, PH33 (of `approve`)
+
+## Review findings
+
+A cold work-reviewer read the change and ran its proofs: eight findings, all fixed, each with its test.
+
+1. blocks: Claude's help for a comment on no thread always failed: it is asked for as `new`, as the window does.
+2. blocks: pressing it again threw away what the person had written over Claude's words: they are the hint now.
+3. blocks: with the question open, a commit pushed meanwhile was approved unread: the question goes when the commit changes, and the foot takes no press just after it moved.
+4. should-fix: a failed reading took the boxes and why a comment was not sent: what was read stays.
+5. should-fix: what failed while nobody looked was not said: it is kept until it is tried again.
+6. should-fix: the same for the description, the files and «Approved».
+7. should-fix: with the Mac silent the list was blank, and an old one did not say so.
+8. nit: the focus was lost in the foot.
