@@ -20,9 +20,9 @@ export const clocks = (t: T): string => t("This phone's clock and the Mac's do n
 /** Why something was not done: in the Mac's words, or in `unknown` when it did not say. */
 export const whyNot = (t: T, got: object, unknown: string): string => ('error' in got ? String(got.error) : 'late' in got ? clocks(t) : unknown)
 /** The same of an answer that may be what it was asked for: '' when it is. */
-export function refusal(t: T, r: Said<object>, changed = ''): string {
+export function refusal(t: T, r: Said<object>, changed?: string): string {
   const got = 'ok' in r ? r.ok : r
-  return 'ok' in got ? '' : 'changed' in got ? changed : whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.'))
+  return 'ok' in got ? '' : 'changed' in got && changed ? changed : whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.'))
 }
 
 /** Asked with each look at the works, one at a time and none thrown away: it may take more than there is between two looks. Gives how to ask it now. */

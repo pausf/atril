@@ -3211,6 +3211,7 @@ Class: nit · rare · sticks
 
 A command made shorter to be read was also the one copied, and it no longer ran. What is copied is checked by running it, not by reading it.
 Check: src/preload/words.test.ts «a command reads from the folder of its work»
+Check: scripts/land.py
 ## 2026-12-27 · phone-find · 6→7
 Class: should-fix · rare · sticks
 
