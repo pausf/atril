@@ -1,6 +1,8 @@
 import { useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import type { QaLive, QaPlatform, QaPointed, QaResult, QaScreen, QaTouch } from '../../preload/api'
+import { Icon } from '../components/Icon'
 import { useT, type T } from '../ui'
+import { OpenTab } from '../components/Tabs'
 import { BoxTakes, toBox } from './Again'
 
 const AGAIN_MS = 1000
@@ -9,6 +11,8 @@ const NAMES = { chrome: 'Chrome', safari: 'Safari', android: 'Android', ios: 'iP
 
 export interface Live {
   live: QaLive | null
+  /** Whether main has answered yet. */
+  known: boolean
   /** The one device shown; every one without it. */
   only: QaPlatform | undefined
   setOnly: (only: QaPlatform | undefined) => void
@@ -17,7 +21,7 @@ export interface Live {
 
 /** W1625, W1635: that work's QA that can be seen, asked while the conversation is on screen and only for what is shown. */
 export function useLive(id: string, on: boolean): Live {
-  const [seen, setSeen] = useState<{ of: string; live: QaLive | null }>({ of: id, live: null })
+  const [seen, setSeen] = useState<{ of: string; live: QaLive | null }>({ of: '', live: null })
   const [only, setOnly] = useState<QaPlatform>()
   useEffect(() => {
     if (!on) return
@@ -43,7 +47,7 @@ export function useLive(id: string, on: boolean): Live {
   useEffect(() => {
     if (gone) setOnly(undefined)
   }, [gone])
-  return { live, only: gone ? undefined : only, setOnly, onHeld }
+  return { live, known: seen.of === id, only: gone ? undefined : only, setOnly, onHeld }
 }
 
 const nameOf = ({ platform, device }: QaScreen): string => (device && device !== NAMES[platform] ? `${NAMES[platform]} · ${device}` : NAMES[platform])
@@ -68,13 +72,14 @@ function Screen({ s, t, onPress }: { s: QaScreen; t: T; onPress: ((at: [number, 
 }
 
 /** W1625, W1626, W1635: the screens under test, that the person can take and give back. */
-export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: string; live: QaLive }) {
+export function LiveCard({ id, live, only, setOnly, onHeld, onPointed }: Omit<Live, 'known'> & { id: string; live: QaLive; /** Before what was pointed at goes to the box. */ onPointed?: () => void }) {
   const t = useT()
   const [passing, setPassing] = useState(false)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
   const [pressed, setPressed] = useState<QaPlatform>()
   const { held, screens } = live
+  const open = useContext(OpenTab)
   const takes = useContext(BoxTakes)
   // W1660: each time it is turned on is another: an answer to one that was left is dropped.
   const [aim, setAim] = useState<{ asked: boolean } | null>(null)
@@ -94,6 +99,7 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
     mine.asked = false
     if ('error' in r) return setError(r.error)
     turn(null)
+    onPointed?.()
     toBox(id, lineOf(t, s, r, at), [r.picture], t)
   }
   const aiming = aim !== null
@@ -186,6 +192,11 @@ export function LiveCard({ id, live, only, setOnly, onHeld }: Live & { id: strin
         {(held || screens.some((s) => s.src)) && (
           <button type="button" className="btn" aria-disabled={passing} onClick={() => void pass()}>
             {held ? t('Give it back to Claude') : t('Take control')}
+          </button>
+        )}
+        {open && (
+          <button type="button" className="ibtn" aria-label={t('Open large')} title={t('Open large')} onClick={() => open({ kind: 'live' })}>
+            <Icon name="enlarge" size={16} />
           </button>
         )}
       </header>

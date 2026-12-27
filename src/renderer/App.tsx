@@ -5,7 +5,7 @@ import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import type { GoTo } from './chat/Find'
 import { MrLinks } from './chat/Links'
-import { CodeLinks, useCode } from './code/useCode'
+import { useCode } from './code/useCode'
 import { composerId } from './components/AgentCard'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
@@ -233,9 +233,6 @@ function Shell() {
     flushSync(showPanel)
     setSubAsk((was) => ({ n: was.n + 1, id }))
   }
-  const toCode = useRef(showCode)
-  toCode.current = showCode
-  const codeLinks = useMemo(() => ({ files: codeFiles, open: (file: string, line?: number) => toCode.current({ file, line }) }), [codeFiles])
   useEffect(() => {
     if (big) setPanelOpen(false)
   }, [big])
@@ -722,9 +719,9 @@ function Shell() {
                     onDismiss={dismissSetup}
                   />
                 ) : (
-                  <CodeLinks.Provider value={codeLinks}>
                   <MrLinks.Provider value={mrLinks}>
                   <Workspace
+                    files={codeFiles}
                     goTo={goTo}
                     onWent={wentTo}
                     ws={workspaces.find((w) => w.id === selected)}
@@ -754,7 +751,6 @@ function Shell() {
                     }
                   />
                   </MrLinks.Provider>
-                  </CodeLinks.Provider>
                 )}
                 <FlowPanel
                   steps={selectedWs && <Steps ws={selectedWs} flow={flow ?? null} />}

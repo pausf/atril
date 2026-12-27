@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { WorkMedia } from '../../preload/api'
 import { Icon } from '../components/Icon'
+import { OpenTab } from '../components/Tabs'
 import { useModalKeys } from '../flow/modalKeys'
 import { filesIn } from '../../preload/words'
 import { useT } from '../ui'
@@ -42,22 +43,50 @@ function Thumb({ of, src, name, onNear, onBroken, onOpen }: { of: string; src: s
   )
 }
 
-/** W1508: one capture, large, over everything. A button at its end keeps the focus: `disabled` would drop it, and Escape with it. */
+/** One step among the pictures of a group, that stops at its ends. */
+export const turning = (at: number, total: number, onMove: (at: number) => void) => (step: number): void => {
+  if (at + step >= 0 && at + step < total) onMove(at + step)
+}
+
+/** W1508: one capture of its group, large. A button at its end keeps the focus: `disabled` would drop it, and the keys with it. */
+export function LargePicture({ src, at, total, onMove, onBroken, children }: { /** Null, it cannot be read. */ src: string | null | undefined; at: number; total: number; onMove: (at: number) => void; onBroken?: () => void; children?: ReactNode }) {
+  const t = useT()
+  const name = t('Capture {n} of {total}', { n: at + 1, total })
+  const go = turning(at, total, onMove)
+  return (
+    <>
+      <header>
+        <span aria-live="polite">{name}</span>
+        {total > 1 && (
+          <>
+            <button type="button" className="ibtn" aria-label={t('Previous')} aria-disabled={at === 0} onClick={() => go(-1)}>
+              ‹
+            </button>
+            <button type="button" className="ibtn" aria-label={t('Next')} aria-disabled={at === total - 1} onClick={() => go(1)}>
+              ›
+            </button>
+          </>
+        )}
+        {children}
+      </header>
+      {src === undefined ? <div className="shot-wait" /> : src === null ? <p className="empty">{t('It can no longer be read.')}</p> : <img src={src} alt={name} onError={onBroken} />}
+    </>
+  )
+}
+
+/** The same over everything, where there are no tabs to open it in. */
 export function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined)[]; at: number; onMove: (at: number) => void; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDivElement>(null)
   const keys = useModalKeys(dialog, onClose)
-  const name = t('Capture {n} of {total}', { n: at + 1, total: srcs.length })
-  const go = (step: number): void => {
-    if (at + step >= 0 && at + step < srcs.length) onMove(at + step)
-  }
+  const go = turning(at, srcs.length, onMove)
   return createPortal(
     <div className="modal shot-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div
         className="shot-big"
         role="dialog"
         aria-modal="true"
-        aria-label={name}
+        aria-label={t('Capture {n} of {total}', { n: at + 1, total: srcs.length })}
         ref={dialog}
         tabIndex={-1}
         onKeyDown={(e) => {
@@ -66,23 +95,11 @@ export function Large({ srcs, at, onMove, onClose }: { srcs: (string | undefined
           else keys(e)
         }}
       >
-        <header>
-          <span aria-live="polite">{name}</span>
-          {srcs.length > 1 && (
-            <>
-              <button type="button" className="ibtn" aria-label={t('Previous')} aria-disabled={at === 0} onClick={() => go(-1)}>
-                ‹
-              </button>
-              <button type="button" className="ibtn" aria-label={t('Next')} aria-disabled={at === srcs.length - 1} onClick={() => go(1)}>
-                ›
-              </button>
-            </>
-          )}
+        <LargePicture src={srcs[at]} at={at} total={srcs.length} onMove={onMove}>
           <button type="button" className="ibtn" aria-label={t('Close')} onClick={onClose}>
             <Icon name="close" size={16} />
           </button>
-        </header>
-        {srcs[at] === undefined ? <div className="shot-wait" /> : <img src={srcs[at]} alt={name} />}
+        </LargePicture>
       </div>
     </div>,
     document.body
@@ -94,7 +111,7 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
   const t = useT()
   const [got, setGot] = useState<Record<string, string | null>>({})
   const [all, setAll] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
+  const open = useContext(OpenTab)
   const strip = useRef<HTMLDivElement>(null)
   const answer = useCallback((of: string, src: string | null): void => setGot((was) => ({ ...was, [of]: src })), [])
   const broken = useCallback((of: string): void => answer(of, null), [answer])
@@ -107,16 +124,6 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
     },
     [workspaceId, answer]
   )
-  // The large view goes through all of them, also the ones not drawn yet.
-  useEffect(() => {
-    if (open !== null) ask(open)
-  }, [open, ask])
-  // A stretch that grew may have taken away the capture the dialog gives the focus back to.
-  const was = useRef(open)
-  useEffect(() => {
-    if (was.current !== null && open === null && document.activeElement === document.body) strip.current?.querySelector<HTMLElement>('.shot')?.focus()
-    was.current = open
-  }, [open])
   // «N more» goes away under whoever pressed it: they go on at the first one it hid.
   useLayoutEffect(() => {
     if (all) strip.current?.querySelector('button')?.focus()
@@ -132,9 +139,8 @@ export function Shots({ workspaceId, refs }: { workspaceId: string; refs: string
         </button>
       )}
       {good.slice(hidden).map((r) => (
-        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => setOpen(r)} />
+        <Thumb key={r} of={r} src={got[r] ?? undefined} name={t('Capture {n} of {total}', { n: good.indexOf(r) + 1, total: good.length })} onNear={ask} onBroken={broken} onOpen={() => open?.({ kind: 'picture', of: refs[0]!, from: 'shot', all: good, at: good.indexOf(r) })} />
       ))}
-      {open !== null && good.includes(open) && <Large srcs={good.map((r) => got[r] ?? undefined)} at={good.indexOf(open)} onMove={(i) => setOpen(good[i]!)} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -154,7 +160,7 @@ export function GivenFiles({ workspaceId, text }: { workspaceId: string; text: s
 function Files({ workspaceId, names, given = false }: { workspaceId: string; names: string[]; given?: boolean }) {
   const t = useT()
   const [got, setGot] = useState<Record<string, WorkMedia | null>>({})
-  const [open, setOpen] = useState<number | null>(null)
+  const open = useContext(OpenTab)
   const put = useCallback((name: string, m: WorkMedia | null): void => setGot((was) => ({ ...was, [name]: m })), [])
   // One after another: each may be 25 MB.
   const ask = useCallback((): void => {
@@ -164,14 +170,31 @@ function Files({ workspaceId, names, given = false }: { workspaceId: string; nam
   }, [workspaceId, names, put])
   const el = useNear<HTMLDivElement>(ask)
   const shown = names.flatMap((name) => (got[name] ? [{ name, ...got[name] }] : []))
-  const pictures = shown.flatMap((m) => ('src' in m && m.kind === 'image' ? [m] : []))
+  const pictures = shown.flatMap((m) => ('src' in m && m.kind === 'image' ? [m.name] : []))
   return (
     <div className="shots" ref={el} hidden={!given && shown.length === 0 && Object.keys(got).length === names.length}>
       {shown.map((m) => {
         if ('big' in m) return <p key={m.name}>{t('{name} is over 25 MB: open it from its folder.', { name: m.name })}</p>
-        if (m.kind === 'video') return <video key={m.name} src={m.src} controls preload="metadata" aria-label={m.name} onError={() => put(m.name, null)} />
+        if (m.kind === 'video')
+          return (
+            <div className="shots-video" key={m.name}>
+              <video src={m.src} controls preload="metadata" aria-label={m.name} onError={() => put(m.name, null)} />
+              {open && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={(e) => {
+                    e.currentTarget.parentElement!.querySelector('video')!.pause()
+                    open({ kind: 'video', at: m.name })
+                  }}
+                >
+                  {t('Open large')}
+                </button>
+              )}
+            </div>
+          )
         return (
-          <button type="button" className="shot" key={m.name} aria-label={given ? t('Capture {n} of {total}', { n: names.indexOf(m.name) + 1, total: names.length }) : m.name} title={m.name} onClick={() => setOpen(pictures.findIndex((p) => p.name === m.name))}>
+          <button type="button" className="shot" key={m.name} aria-label={given ? t('Capture {n} of {total}', { n: names.indexOf(m.name) + 1, total: names.length }) : m.name} title={m.name} onClick={() => open?.({ kind: 'picture', of: names[0]!, from: 'media', all: pictures, at: pictures.indexOf(m.name) })}>
             <img src={m.src} alt="" onError={() => put(m.name, null)} />
           </button>
         )
@@ -184,7 +207,6 @@ function Files({ workspaceId, names, given = false }: { workspaceId: string; nam
               {name.slice(name.lastIndexOf('/') + 1)}
             </span>
           ))}
-      {open !== null && pictures[open] && <Large srcs={pictures.map((m) => m.src)} at={open} onMove={setOpen} onClose={() => setOpen(null)} />}
     </div>
   )
 }

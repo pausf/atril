@@ -50,7 +50,11 @@ async function open(messages: ChatMessage[], more: { shots?: Record<string, stri
   await screen.findByRole('region', { name: 'Conversación' })
   return { user, api }
 }
-const thumbs = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.shots button')]
+const thumbs = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.shots button:not(.btn)')]
+/** What is open beside the conversation, and the number it says. */
+const large = (): HTMLElement | null => document.querySelector('.tab-in')
+const number = (): string | null => large()!.querySelector('header span')!.textContent
+const picture = (): string | null | undefined => large()!.querySelector('img')?.getAttribute('src')
 const off = (b: HTMLElement): boolean => b.getAttribute('aria-disabled') === 'true'
 const names = (): (string | null)[] => thumbs().map((b) => b.getAttribute('aria-label') ?? b.textContent)
 
@@ -73,7 +77,7 @@ describe('pictures in the conversation', () => {
     expect(thumbs()[2]!.closest('details')).toBeNull()
     expect(api.chat.shot).not.toHaveBeenCalled()
     await user.click(thumbs()[2]!)
-    expect([off(thumbs()[2]!), screen.queryByRole('dialog')]).toEqual([true, null])
+    expect([off(thumbs()[2]!), large()]).toEqual([true, null])
     await near([thumbs()[2]!])
     expect(vi.mocked(api.chat.shot).mock.calls).toEqual([['aaaaaaa1', '1:0:2']])
     expect([off(thumbs()[2]!), thumbs()[3]!.querySelector('img')]).toEqual([false, null])
@@ -110,15 +114,16 @@ describe('pictures in the conversation', () => {
     await act(async () => release(src(1)))
     await user.click(thumbs()[0]!)
     await user.keyboard('{ArrowRight}')
-    const dialog = screen.getByRole('dialog')
-    expect([dialog.querySelector('img'), !!dialog.querySelector('.shot-wait'), dialog.getAttribute('tabindex')]).toEqual([null, true, '-1'])
+    expect([picture(), !!large()!.querySelector('.shot-wait'), large()!.getAttribute('tabindex')]).toEqual([undefined, true, '-1'])
     await act(async () => release(src(2)))
-    expect([dialog.querySelector('img')!.getAttribute('src'), dialog.querySelector('.shot-wait')]).toEqual([src(2), null])
-    // Its picture turns out not to draw: the large view goes with it, and the one left opens with no arrows.
-    fireEvent.error(thumbs()[1]!.querySelector('img')!)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect([picture(), large()!.querySelector('.shot-wait')]).toEqual([src(2), null])
+    // One that turns out not to draw keeps its number and says so; pressed again, the tab goes with those there are.
+    fireEvent.error(large()!.querySelector('img')!)
+    expect([number(), large()!.querySelector('img'), large()!.textContent]).toEqual(['Captura 2 de 2', null, expect.stringContaining('Ya no se puede leer.')])
+    await near([thumbs()[1]!])
+    await act(async () => release(null))
     await user.click(thumbs()[0]!)
-    expect(within(screen.getByRole('dialog')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Cerrar'])
+    expect([number(), within(large()!).queryAllByRole('button'), screen.getAllByRole('tab', { name: 'Captura' })]).toEqual(['Captura 1 de 1', [], [expect.anything()]])
     // A conversation left behind asks for nothing more.
     cleanup()
     expect(seen.size).toBe(0)
@@ -142,38 +147,35 @@ describe('pictures in the conversation', () => {
     const { user, api } = await open([did(refs)], { shots: Object.fromEntries([...refs, '1:0:6'].map((r, i) => [r, src(i)])) })
     await near([thumbs()[1]!])
     await user.click(thumbs()[1]!)
-    const shown = (): (string | null | undefined)[] => [screen.getByRole('dialog').getAttribute('aria-label'), screen.getByRole('dialog').querySelector('img')?.getAttribute('src')]
-    expect(shown()).toEqual(['Captura 3 de 6', src(2)])
+    expect([number(), picture()]).toEqual(['Captura 3 de 6', src(2)])
     await user.keyboard('{ArrowLeft}')
-    expect(shown()).toEqual(['Captura 2 de 6', src(1)])
-    // The stretch grows under the dialog and takes its capture out of the newest four.
+    expect([number(), picture()]).toEqual(['Captura 2 de 6', src(1)])
+    // The message grows meanwhile and takes its capture out of the newest four: the chat's tab takes the focus.
     await act(async () => api.pushChat('aaaaaaa1', { messages: [did([...refs, '1:0:6'])] }))
-    expect(shown()[0]).toBe('Captura 2 de 7')
+    expect(number()).toBe('Captura 2 de 6')
     await user.keyboard('{Escape}')
-    expect(document.activeElement).toBe(document.querySelector('.shots .shot'))
-    // Seen large and then drawn small, each is asked for once.
-    await user.click(screen.getByRole('button', { name: '3 más' }))
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Chat' }))
+    // Pressed again, with those it has by then.
     await near()
-    const asked = vi.mocked(api.chat.shot).mock.calls.map((c) => c[1])
-    expect(asked.slice().sort()).toEqual([...refs, '1:0:6'])
+    await user.click(thumbs()[4]!)
+    expect(number()).toBe('Captura 7 de 7')
   })
 
   it('a capture opens large and gives the focus back', async () => {
     const refs = ['1:0:0', '1:0:1', '1:0:2']
     const { user } = await open([{ id: '2', at, kind: 'did', steps: [], shots: refs }], { shots: Object.fromEntries(refs.map((r, i) => [r, src(i)])) })
     await near()
-    const dialog = (): HTMLElement | null => screen.queryByRole('dialog')
-    const shown = (): [string | null, string | null] => [dialog()!.getAttribute('aria-label'), dialog()!.querySelector('img')!.getAttribute('src')]
+    const shown = (): (string | null | undefined)[] => [number(), picture()]
     await user.click(thumbs()[1]!)
-    expect(shown()).toEqual(['Captura 2 de 3', src(1)])
+    expect([shown(), document.activeElement]).toEqual([['Captura 2 de 3', src(1)], large()])
     await user.keyboard('{ArrowRight}')
     expect(shown()).toEqual(['Captura 3 de 3', src(2)])
-    expect(off(within(dialog()!).getByRole('button', { name: 'Siguiente' }))).toBe(true)
+    const press = (name: string): HTMLElement => within(large()!).getByRole('button', { name })
+    expect(off(press('Siguiente'))).toBe(true)
     await user.keyboard('{ArrowRight}')
     expect(shown()).toEqual(['Captura 3 de 3', src(2)])
     await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
     expect(shown()).toEqual(['Captura 1 de 3', src(0)])
-    const press = (name: string): HTMLButtonElement => within(dialog()!).getByRole('button', { name })
     expect([off(press('Anterior')), off(press('Siguiente'))]).toEqual([true, false])
     await user.click(press('Siguiente'))
     expect(shown()[0]).toBe('Captura 2 de 3')
@@ -182,16 +184,11 @@ describe('pictures in the conversation', () => {
     expect(shown()[0]).toBe('Captura 1 de 3')
 
     await user.keyboard('{Escape}')
-    expect(dialog()).toBeNull()
+    expect(large()).toBeNull()
     expect(document.activeElement).toBe(thumbs()[1])
     await user.click(thumbs()[0]!)
-    await user.click(dialog()!.querySelector('img')!)
-    expect(dialog()).toBeTruthy()
-    await user.click(press('Cerrar'))
-    expect(dialog()).toBeNull()
-    await user.click(thumbs()[0]!)
-    await user.click(dialog()!.parentElement!)
-    expect(dialog()).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Cerrar Captura' }))
+    expect([large(), document.activeElement]).toEqual([null, thumbs()[0]])
   })
 
   it('a file the agent names is shown under its message', async () => {
@@ -220,8 +217,7 @@ describe('pictures in the conversation', () => {
     expect([video.controls, video.autoplay, video.getAttribute('src'), video.getAttribute('aria-label')]).toEqual([true, false, 'data:video/mp4;base64,v', 'v.mp4'])
     expect(screen.getByText('g.mov pasa de 25 MB: ábrelo desde su carpeta.')).toBeTruthy()
     await user.click(thumbs()[1]!)
-    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Captura 2 de 2')
-    expect(screen.getByRole('dialog').querySelector('img')!.getAttribute('src')).toBe(src('b'))
+    expect([number(), picture(), screen.getByRole('tablist', { name: 'Ver el trabajo como' }).querySelector('[aria-selected="true"]')!.textContent]).toEqual(['Captura 2 de 2', src('b'), 'b.JPG'])
 
     expect(mediaNames('`https://example.com/a.png` `file:///a.png` ![x](http://example.com/b.gif) `a.svg` `png` fotos/c.png')).toEqual([])
     expect(mediaNames('```\n`en-bloque.png`\n```\ny `fuera.webp`')).toEqual(['fuera.webp'])
@@ -234,10 +230,7 @@ describe('pictures in the conversation', () => {
     expect(mediaNames(Array.from({ length: 30 }, (_, i) => `\`${i}.png\``).join(' '))).toHaveLength(8)
     // What cannot be drawn leaves, and so does the room for it.
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await user.click(thumbs()[1]!)
-    fireEvent.error(thumbs()[1]!.querySelector('img')!)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(large()).toBeNull()
     act(() => document.querySelectorAll('.shots img, .shots video').forEach((el) => fireEvent.error(el)))
     expect(document.querySelectorAll('.shots img, .shots video')).toHaveLength(0)
 

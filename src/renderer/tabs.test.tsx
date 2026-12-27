@@ -1,0 +1,253 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ChatMessage, CodeChange, QaLive, UiState, WorkMedia } from '../preload/api'
+import { App } from './App'
+import { mockApi, mockSystemTheme, workspace } from './mockApi'
+
+vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => <div data-testid="term">{id}</div> }))
+
+const at = '2026-12-27T10:00:00.000Z'
+/** The centre changes its width. */
+let widen: (width: number) => void
+beforeEach(() => {
+  mockSystemTheme(false, true)
+  const seen = new Map<Element, (e: unknown[]) => void>()
+  widen = (width) => act(() => seen.get(document.querySelector('main.center')!)!([{ contentRect: { width } }]))
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly tell: (e: unknown[]) => void) {}
+    observe(el: Element): void {
+      seen.set(el, this.tell)
+    }
+    disconnect(): void {}
+  })
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(private readonly tell: (e: { isIntersecting: boolean }[]) => void) {}
+    observe(): void {
+      this.tell([{ isIntersecting: true }])
+    }
+    disconnect(): void {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const say = (id: string, text: string): ChatMessage => ({ id, at, kind: 'agent', text })
+const media: Record<string, WorkMedia> = { 'a.png': { kind: 'image', src: 'data:a' }, 'b.png': { kind: 'image', src: 'data:b' }, 'fotos/v.mp4': { kind: 'video', src: 'data:v' } }
+const change = (path: string): CodeChange => ({ path, status: 'M', added: 1, removed: 0, at: 1 })
+const live: QaLive = { run: 'r1', held: false, screens: [{ platform: 'chrome', src: 'data:page' }] }
+
+type Opts = NonNullable<Parameters<typeof mockApi>[0]>
+async function open(more: Opts = {}, { stored, code = [], test = null }: { stored?: UiState; code?: CodeChange[]; test?: QaLive | null } = {}) {
+  const user = userEvent.setup()
+  const chat = { aaaaaaa1: { messages: [say('1', 'Mira `a.png`'), say('2', 'y `b.png`'), say('3', 'el vídeo `fotos/v.mp4`'), say('4', 'en `src/pay.ts:7` y `src/cart.ts`')], more: false, cursor: '' }, aaaaaaa2: { messages: [say('9', 'lo otro, `a.png`')], more: false, cursor: '' } }
+  const api = mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1'), workspace('aaaaaaa2', 'PF-2')], states: { aaaaaaa1: 'working', aaaaaaa2: 'idle' }, chat, media, ...more }, stored)
+  vi.spyOn(window.atril.code, 'list').mockResolvedValue(code)
+  vi.spyOn(window.atril.code, 'file').mockImplementation(async (_id, path) => ({ path, lines: [{ kind: 'added', new: 7, text: `soy ${path}` }] }) as never)
+  const asked = vi.spyOn(window.atril.qa, 'live').mockResolvedValue(test)
+  render(<App />)
+  const pick = async (b: string): Promise<void> => user.click(await screen.findByText(b, { selector: '.ws-branch' }))
+  await pick('PF-1')
+  await screen.findByRole('button', { name: 'a.png' })
+  return { user, api, pick, asked }
+}
+const list = (): HTMLElement => screen.getByRole('tablist', { name: 'Ver el trabajo como' })
+const names = (): (string | null)[] => within(list()).getAllByRole('tab').map((x) => x.textContent)
+const tab = (name: string): HTMLElement => within(list()).getByRole('tab', { name })
+const front = (): string | null => within(list()).getByRole('tab', { selected: true }).textContent
+const opened = (): HTMLElement | null => document.querySelector('.tab-in')
+const talk = (): HTMLElement => document.querySelector('.talk-side')!
+const shot = (name: string): HTMLElement => within(talk()).getByRole('button', { name })
+
+it('tabs open, go and close', async () => {
+  const { user } = await open()
+  expect([names(), front(), opened()]).toEqual([['Chat', 'Terminal'], 'Chat', null])
+  await user.click(shot('a.png'))
+  expect([names(), front(), opened()!.getAttribute('aria-label'), document.activeElement]).toEqual([['Chat', 'Terminal', 'a.png'], 'a.png', 'a.png', opened()])
+  await user.click(tab('Chat'))
+  expect([front(), opened()]).toEqual(['Chat', null])
+  await user.click(shot('b.png'))
+  await user.click(tab('Chat'))
+  // Open already, it is gone to; only the one in front is drawn.
+  await user.click(shot('a.png'))
+  expect([names(), front(), document.querySelectorAll('.tab-in')]).toEqual([['Chat', 'Terminal', 'a.png', 'b.png'], 'a.png', expect.objectContaining({ length: 1 })])
+  await waitFor(() => expect(opened()!.querySelector('img')!.getAttribute('src')).toBe('data:a'))
+
+  // The arrows move the focus and bring nothing; Enter does.
+  const focused = (): string | null => document.activeElement!.textContent
+  act(() => tab('a.png').focus())
+  const steps: (string | null)[] = []
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 'ArrowLeft']) {
+    await user.keyboard(`{${key}}`)
+    steps.push(focused())
+  }
+  expect([steps, front()]).toEqual([['b.png', 'Chat', 'b.png', 'Chat', 'b.png', 'a.png'], 'a.png'])
+  expect(within(list()).getAllByRole('tab').map((x) => x.tabIndex)).toEqual([-1, -1, 0, -1])
+  await user.keyboard('{End}{Enter}')
+  expect([front(), focused()]).toEqual(['b.png', 'b.png'])
+  await user.keyboard('x')
+  expect(front()).toBe('b.png')
+
+  // Closed, what was in front before it comes back with the focus.
+  await user.keyboard('{Delete}')
+  expect([names(), front(), document.activeElement]).toEqual([['Chat', 'Terminal', 'a.png'], 'a.png', tab('a.png')])
+  // The chat cannot be closed.
+  await user.keyboard('{Home}{Delete}')
+  expect(names()).toHaveLength(3)
+  // The last one gives the focus back to what opened it.
+  await user.click(screen.getByRole('button', { name: 'Cerrar a.png' }))
+  expect([names(), front(), document.activeElement]).toEqual([['Chat', 'Terminal'], 'Chat', shot('a.png')])
+  // The middle button closes the one it is on, and no other button does.
+  await user.click(shot('a.png'))
+  fireEvent(tab('a.png'), new MouseEvent('auxclick', { bubbles: true, button: 2 }))
+  expect(names()).toHaveLength(3)
+  fireEvent(tab('a.png'), new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+  expect(names()).toHaveLength(2)
+})
+
+it('each work keeps its tabs and its conversation', async () => {
+  const { user, api, pick } = await open()
+  const box = screen.getByRole('textbox', { name: 'Escribe al agente' })
+  const room = screen.getByRole('region', { name: 'Conversación' })
+  await user.type(box, 'a medias')
+  await user.click(shot('a.png'))
+  expect([talk().hidden, box.isConnected, room.isConnected]).toEqual([true, true, true])
+  await pick('PF-2')
+  expect([names(), front(), talk().hidden]).toEqual([['Chat', 'Terminal'], 'Chat', false])
+  await pick('PF-1')
+  expect([names(), front()]).toEqual([['Chat', 'Terminal', 'a.png'], 'a.png'])
+  // The search is in the conversation.
+  act(() => api.menu({ kind: 'find' }))
+  expect([front(), talk().hidden, names()]).toEqual(['Chat', false, ['Chat', 'Terminal', 'a.png']])
+  expect((screen.getByRole('textbox', { name: 'Escribe al agente' }) as HTMLTextAreaElement).value).toBe('a medias')
+  // The terminal is one of the two, and what was open goes back to it.
+  await user.click(tab('Terminal'))
+  expect([front(), screen.getByTestId('term').textContent]).toEqual(['Terminal', 'aaaaaaa1'])
+  await user.click(tab('a.png'))
+  await user.click(tab('Terminal'))
+  expect(front()).toBe('Terminal')
+  await user.click(tab('a.png'))
+  await user.click(tab('Chat'))
+  expect([front(), screen.queryByTestId('term')]).toEqual(['Chat', null])
+})
+
+it('a video opens large', async () => {
+  const { user } = await open()
+  await user.click(await screen.findByRole('button', { name: 'Abrir en grande' }))
+  expect(vi.mocked(HTMLMediaElement.prototype.pause).mock.contexts).toEqual([talk().querySelector('video')])
+  expect(front()).toBe('v.mp4')
+  await waitFor(() => expect(opened()!.querySelector('video')).not.toBeNull())
+  expect([opened()!.querySelector('video')!.controls, opened()!.querySelector('video')!.autoplay, opened()!.querySelector('video')!.getAttribute('src')]).toEqual([true, false, 'data:v'])
+  fireEvent.error(opened()!.querySelector('video')!)
+  expect(opened()!.textContent).toBe('Ya no se puede leer.')
+})
+
+it('a file named in the chat opens beside it', async () => {
+  const { user, api } = await open({}, { code: [change('src/pay.ts'), change('src/cart.ts')] })
+  await user.click(await screen.findByRole('button', { name: 'src/pay.ts:7' }))
+  expect([names(), front()]).toEqual([['Chat', 'Terminal', 'pay.ts'], 'pay.ts'])
+  const text = async (words: string): Promise<HTMLElement> => within(opened()!).findByText(words)
+  await text('soy src/pay.ts')
+  expect(opened()!.querySelector('.code-l.here')!.getAttribute('data-line')).toBe('7')
+  expect(within(opened()!).queryByRole('button', { name: 'Ver en grande' })).toBeNull()
+  // Another file, the same tab; it stays when it is left and come back to.
+  await user.click(within(opened()!).getByRole('button', { name: /^cart\.ts/ }))
+  await text('soy src/cart.ts')
+  expect(names()).toEqual(['Chat', 'Terminal', 'cart.ts'])
+  await user.click(tab('Chat'))
+  await user.click(tab('cart.ts'))
+  await text('soy src/cart.ts')
+  await user.click(tab('Chat'))
+  await user.click(await screen.findByRole('button', { name: 'src/pay.ts:7' }))
+  expect(names()).toEqual(['Chat', 'Terminal', 'pay.ts'])
+  // The panel keeps its own.
+  act(() => api.menu({ kind: 'code' }))
+  expect([front(), document.querySelector('#panel-code')]).toEqual(['pay.ts', expect.anything()])
+})
+
+it('the device under test opens large', async () => {
+  const { user, asked } = await open({}, { test: live })
+  const card = await screen.findByRole('region', { name: 'En directo' })
+  await user.click(within(card).getByRole('button', { name: 'Abrir en grande' }))
+  expect(front()).toBe('En directo')
+  const big = await within(opened()!).findByRole('region', { name: 'En directo' })
+  expect([within(big).queryByRole('button', { name: 'Abrir en grande' }), within(talk()).queryByRole('region', { name: 'En directo' })]).toEqual([null, null])
+  // What is pointed at goes to the box, that has to be in sight.
+  vi.spyOn(window.atril.qa, 'point').mockResolvedValue({ picture: '/tmp/p.png' })
+  await user.click(within(big).getByRole('button', { name: 'Señalar' }))
+  await user.click(within(big).getByRole('img'))
+  await waitFor(() => expect(front()).toBe('Chat'))
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Escribe al agente' }))
+  asked.mockResolvedValue(null)
+  await user.click(tab('En directo'))
+  await within(opened()!).findByText('Ahora no hay ninguna prueba que ver.')
+})
+
+it('Claude asks while something else is looked at', async () => {
+  const { user, api } = await open()
+  await user.click(shot('a.png'))
+  expect(screen.queryByText('Claude te espera')).toBeNull()
+  await act(async () => api.pushState('aaaaaaa1', 'needs-you'))
+  expect(talk().hidden).toBe(true)
+  await user.click(within(screen.getByText('Claude te espera').parentElement!).getByRole('button', { name: 'Contestar' }))
+  expect([front(), talk().hidden, screen.queryByText('Claude te espera')]).toEqual(['Chat', false, null])
+  await user.click(tab('a.png'))
+  await act(async () => api.pushState('aaaaaaa1', 'done'))
+  expect(screen.queryByText('Claude te espera')).toBeNull()
+})
+
+it('the chat and what is open, side by side', async () => {
+  const { user, api } = await open()
+  const button = (): HTMLElement | null => screen.queryByRole('button', { name: 'Lado a lado' })
+  widen(900)
+  expect(button()).toBeNull()
+  await user.click(shot('a.png'))
+  expect([talk().hidden, button()!.getAttribute('aria-pressed')]).toEqual([true, 'false'])
+  await user.click(button()!)
+  expect([talk().hidden, opened() !== null, button()!.getAttribute('aria-pressed')]).toEqual([false, true, 'true'])
+  // Its card is in sight: no line for it; the search finds it there.
+  await act(async () => api.pushState('aaaaaaa1', 'needs-you'))
+  expect(screen.queryByText('Claude te espera')).toBeNull()
+  act(() => api.menu({ kind: 'find' }))
+  expect(front()).toBe('a.png')
+  widen(759)
+  expect([button(), talk().hidden]).toEqual([null, true])
+  widen(760)
+  expect([button()!.getAttribute('aria-pressed'), talk().hidden]).toEqual(['true', false])
+  await user.click(button()!)
+  expect(talk().hidden).toBe(true)
+})
+
+it('the plus opens what there is', async () => {
+  const { user, asked } = await open()
+  const plus = (): HTMLElement => screen.getByRole('button', { name: 'Abrir otra cosa' })
+  await user.click(plus())
+  await screen.findByText('Aún no hay nada que abrir')
+  await user.keyboard('{Escape}')
+  expect([screen.queryByRole('menu'), document.activeElement]).toEqual([null, plus()])
+  vi.mocked(window.atril.code.list).mockResolvedValue([change('src/pay.ts')])
+  let answer!: (l: QaLive | null) => void
+  asked.mockImplementation(() => new Promise((r) => (answer = r)))
+  await user.click(plus())
+  await screen.findByRole('menuitem', { name: 'Código' }, { timeout: 5000 })
+  expect(screen.queryByText('Mirando…')).toBeNull()
+  await act(async () => answer(live))
+  const items = screen.getAllByRole('menuitem')
+  expect(items.map((x) => x.textContent)).toEqual(['Código', 'En directo'])
+  await user.keyboard('{ArrowUp}')
+  expect(document.activeElement).toBe(items[1])
+  await user.keyboard('{ArrowDown}')
+  expect(document.activeElement).toBe(items[0])
+  await user.keyboard('{Enter}')
+  expect([front(), screen.queryByRole('menu')]).toEqual(['Código', null])
+  await within(opened()!).findByText('soy src/pay.ts')
+  // Leaving it closes it.
+  await user.click(plus())
+  await user.click(tab('Chat'))
+  expect(screen.queryByRole('menu')).toBeNull()
+})

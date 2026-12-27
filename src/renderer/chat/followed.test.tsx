@@ -265,7 +265,7 @@ describe('the chat in its work', () => {
     expect(pane()).toEqual(['pane talk', undefined])
     // Only opening a work's code and closing it moves the focus.
     expect(document.activeElement).not.toBe(box())
-    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+    await user.click(screen.getByRole('tab', { name: 'Terminal' }))
     expect(pane()).toEqual(['pane', `terminaltmux · ${works[0]!.session}`])
   })
 

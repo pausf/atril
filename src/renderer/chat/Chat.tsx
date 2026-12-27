@@ -132,6 +132,8 @@ export interface ChatQa extends Pending {
   onWork: (id: string) => void
   /** W1515: the conversation stays mounted behind the other screens, and asks nothing from there. */
   shown: boolean
+  /** W1703: the device under test is in front, beside the conversation or instead of it. */
+  liveTab?: boolean
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
@@ -370,7 +372,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
 
   // W1513: the run goes where it happened: after the last message said before its time.
   const report = useReports(qa ? [id] : [], qa ?? NO_QA, qa?.shown)[id]
-  const live = useLive(id, qa !== undefined && qa.shown !== false)
+  const live = useLive(id, qa !== undefined && qa.shown !== false && !qa.liveTab)
   const tested = qa && report && report.entries.length > 0 ? report : null
   /** After the last message said by then; null while that is further up, in a page not asked for. */
   const placeOf = (ms: number): number | null => {
@@ -503,7 +505,7 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{talk ? t('Ask about the project. Claude can only read here: when something has to change, turn it into a task.') : t('Nothing said yet')}</p>}
               <BoxTakes value={takes}>
                 {rows}
-                {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
+                {live.live && !qa?.liveTab && <LiveCard key={id} id={id} {...live} live={live.live} />}
               </BoxTakes>
               {ended && (
                 <p className="ch-end">
