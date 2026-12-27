@@ -936,7 +936,7 @@ it('it says how to have it as an app', async () => {
   // Put away, for good.
   kept(false)
   await boot()
-  await press('Ahora no')
+  await press('Entendido')
   expect(card()).toBeNull()
   cleanup()
   await boot()

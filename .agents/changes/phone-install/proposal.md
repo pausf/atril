@@ -21,7 +21,7 @@ The page already works from the home screen, but it goes there with a picture of
 
 ## Outcomes
 
-On an iPhone, what is kept on the home screen has Atril's icon and name, opens with nothing of the browser around it and is already connected. The page tells how, in the words of that phone, and does not say it again once it is installed or put away.
+On an iPhone, what is kept on the home screen has Atril's icon and name, opens with nothing of the browser around it and is already connected. The page tells how, in the words of that phone, and does not say it again once it is an installed app or the person has said «Got it» (on Android over HTTP the icon opens the browser, so there it is the button).
 
 ## Scope boundaries
 
@@ -46,11 +46,15 @@ Out: HTTPS, a manifest and a service worker (they do nothing without it); notice
 
 ## Verification criteria
 
+- **PH4** (amended) If a request comes from an unknown or removed phone, cannot be decrypted, or repeats one already seen, then the system shall answer 401 with nothing else and run nothing; if it was sealed more than 60 seconds away from the Mac's clock it shall run nothing and answer, encrypted, only `{ late }` with the Mac's time; if it does not name the door as it last opened, whatever the clocks say, it shall run nothing and answer, encrypted, only that `{ door }`, and the page shall ask once more with it; a body over 256 KB shall get 413 and any address but the page's, `/icon.png` and `/ask` 404.
+  Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
+  Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
+  Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
 - **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
   Proof: src/main/phone/server.test.ts the icon is served beside the page
 - **PH35** While the page is open in the browser with its works read, the system shall say, below what waits for the person, how it is kept on the home screen in that phone: Share in Safari, the menu of Chrome on Android.
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
-- **PH36** When the person presses «Not now», the system shall not say it again on that phone; while it is open from the home screen of an iPhone or as an installed app, it shall not say it.
+- **PH36** When the person presses «Got it», the system shall not say it again on that phone; while it is open from the home screen of an iPhone or as an installed app, it shall not say it.
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
 
 ## Approach
@@ -91,5 +95,14 @@ None.
 
 ## Checklist
 
-- [x] The icon, served and named by the page · Closes: PH34
+- [x] The icon, served and named by the page · Closes: PH4, PH34
 - [x] How it is installed, told by the page · Closes: PH35, PH36
+
+## Review findings
+
+A cold work-reviewer ran the proofs, all green, and found two things, both fixed.
+
+1. should-fix: PH4 said that any address but the page's and `/ask` answers 404, against PH34: it is amended.
+2. should-fix: on Android the icon opens the browser, so the card came back to who had already followed it: its button says «Got it», which serves for both, and PH36 says so.
+
+Seen in the iPhone simulator (iOS 18.4), pressed as a person would: added from Share, its icon and name, opened with nothing of Safari around it and already connected.

@@ -2496,7 +2496,6 @@ export const ES: Record<string, string> = {
   'Add a phone': 'Añadir un móvil',
   'Connected. To have it at hand, add the page to its home screen. If it is not yours, remove it.': 'Conectado. Para tenerlo a mano, añade la página a su pantalla de inicio. Si no es tuyo, quítalo.',
   'Have Atril as an app': 'Ten Atril como una app',
-  'Not now': 'Ahora no',
   'In the menu of Chrome (⋮), press «Add to Home screen».': 'En el menú de Chrome (⋮), pulsa «Añadir a pantalla de inicio».',
   'In Safari, press Share (on the newest iPhones it is inside «…») and then «Add to Home Screen».': 'En Safari, pulsa Compartir (en los iPhone más nuevos está dentro de «…») y luego «Añadir a pantalla de inicio».',
   'It can come in': 'Puede entrar',

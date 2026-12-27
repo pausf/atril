@@ -207,7 +207,7 @@ function Install() {
           : t('In Safari, press Share (on the newest iPhones it is inside «…») and then «Add to Home Screen».')}
       </p>
       <button type="button" className="ph-b" onClick={() => put('no')}>
-        {t('Not now')}
+        {t('Got it')}
       </button>
     </section>
   )
