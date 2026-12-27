@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
@@ -15,10 +16,10 @@ const phonePage = (): Plugin => ({
     const text = (end: string): string => output.map((f) => (!f.fileName.endsWith(end) ? '' : f.type === 'chunk' ? f.code : String(f.source))).join('')
     const page = text('.html')
       .replace(/<script[^>]*><\/script>|<link rel="stylesheet"[^>]*>/g, '')
-      .replace('</head>', () => `<style>${text('.css')}</style></head>`)
+      .replace('</head>', () => `<link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><style>${text('.css')}</style></head>`)
       // A `</script` inside the code would end it there.
       .replace('</body>', () => `<script type="module">${text('.js').replaceAll('</script', '<\\/script')}</script></body>`)
-    return `export default ${JSON.stringify(page)}`
+    return `export default ${JSON.stringify(page)}\nexport const icon = '${await readFile(join(PHONE, 'icon.png'), 'base64')}'`
   }
 })
 

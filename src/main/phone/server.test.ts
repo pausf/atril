@@ -41,6 +41,7 @@ async function door(over: Partial<PhoneDeps> = {}) {
     store: { saveSecret: async (s, f) => ((kept[s] = f), { ok: true }), readSecret: async (s) => kept[s] ?? null },
     network: async () => at.now,
     page: PAGE,
+    icon: Buffer.from('an icon'),
     ...over,
     port
   }
@@ -368,6 +369,17 @@ it('one that comes in while another is removed does not bring it back', async ()
   expect((await d.p.state()).phones.map((p) => p.id)).toEqual([ok.id])
 })
 
+it('the icon is served beside the page', async () => {
+  const d = await door()
+  await d.p.turn(true)
+  const r = await fetch(`${d.url}/icon.png`)
+  expect([r.status, r.headers.get('content-type'), await r.text()]).toEqual([200, 'image/png', 'an icon'])
+  expect((await fetch(`${d.url}/icon.png`, { method: 'POST' })).status).toBe(404)
+  expect((await fetch(`${d.url}/other.png`)).status).toBe(404)
+  // The page names it.
+  expect(await readFile('electron.vite.config.ts', 'utf8')).toContain('<link rel="apple-touch-icon" href="/icon.png">')
+})
+
 it('the page only runs its own code', async () => {
   const d = await door()
   await d.p.turn(true)
@@ -378,7 +390,7 @@ it('the page only runs its own code', async () => {
   expect(r.headers.get('referrer-policy')).toBe('no-referrer')
   expect(r.headers.get('x-content-type-options')).toBe('nosniff')
   expect(r.headers.get('content-security-policy')).toBe(
-    "default-src 'none'; script-src 'sha256-5KYv+PUboo5h+0+YAtGRPbwv5d/QxzHslP4YGnUaxRw='; style-src 'sha256-7yqHVAesot11p6HczDsgKRipvI5UPgs97z80zNXlans='; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "default-src 'none'; script-src 'sha256-5KYv+PUboo5h+0+YAtGRPbwv5d/QxzHslP4YGnUaxRw='; style-src 'sha256-7yqHVAesot11p6HczDsgKRipvI5UPgs97z80zNXlans='; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   )
   expect(policyOf('<style>a</style><style>b</style>')).toMatch(/style-src 'sha256-[^' ]+' 'sha256-[^' ]+';/)
   expect(policyOf('<p>')).toContain("script-src 'none'; style-src 'none'")

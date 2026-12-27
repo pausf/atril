@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { resolveLang } from '../../preload/i18n'
 import type { UiState } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
@@ -10,7 +10,7 @@ import { Answer, Changed } from './Answer'
 import { ask, keyIn, type Key } from './ask'
 import { clocks, MacContext, type Mac } from './mac'
 import { NewTask } from './NewTask'
-import { useScreen, useStill } from './screen'
+import { useDraft, useScreen, useStill } from './screen'
 import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
@@ -162,14 +162,18 @@ function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefi
         {link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
         {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {groups.map(
-          ([name, those]) =>
-            those.length > 0 && (
-              <Group key={name} name={name}>
-                {those.map((w) => (
-                  <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} />
-                ))}
-              </Group>
-            )
+          ([name, those], i) => (
+            <Fragment key={name}>
+              {those.length > 0 && (
+                <Group name={name}>
+                  {those.map((w) => (
+                    <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} />
+                  ))}
+                </Group>
+              )}
+              {i === 0 && works && <Install />}
+            </Fragment>
+          )
         )}
       </main>
       {works && (
@@ -188,6 +192,26 @@ const Group = ({ name, children }: { name: string; children: ReactNode }) => (
     {children}
   </section>
 )
+
+/** PH35, PH36: how this phone keeps the page as an app, until it does or the person puts it away. */
+function Install() {
+  const t = useT()
+  const [away, put] = useDraft('install')
+  if (away || (navigator as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches) return null
+  return (
+    <section className="ph-work ph-install" aria-label={t('Have Atril as an app')}>
+      <h3>{t('Have Atril as an app')}</h3>
+      <p>
+        {navigator.userAgent.includes('Android')
+          ? t('In the menu of Chrome (⋮), press «Add to Home screen».')
+          : t('In Safari, press Share (on the newest iPhones it is inside «…») and then «Add to Home Screen».')}
+      </p>
+      <button type="button" className="ph-b" onClick={() => put('no')}>
+        {t('Not now')}
+      </button>
+    </section>
+  )
+}
 
 function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
   const t = useT()
