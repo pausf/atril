@@ -2693,3 +2693,10 @@ Class: nit · rare · self-heals
 A test said that a text does not hold «W9», and the text carries a temporary folder whose random name did. What must be absent is looked for by words that nothing random can write.
 
 Check: src/main/qa-report.test.ts «the qa prompt asks for a report per criterion»
+
+## 2026-12-27 · saved-asks · 6→7
+Class: should-fix · rare · sticks
+
+A test compared the focused field with `toEqual`, which takes two empty fields for the same one: it stayed green with the focus in the wrong field. An element is compared with `toBe`.
+
+Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
