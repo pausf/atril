@@ -27,7 +27,7 @@ export function Work({ work, side, onSide }: { work: PhoneWork; side: Side | und
     look()
   }
   const tab = (to: Side | undefined, name: string, n = 0) => (
-    <button type="button" aria-current={side === to ? 'true' : undefined} onClick={() => side !== to && onSide(to)}>
+    <button type="button" aria-current={side === to ? 'true' : undefined} onClick={() => onSide(to)}>
       {name}
       {n > 0 && ` ${n}`}
     </button>
