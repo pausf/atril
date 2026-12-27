@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`bot-drawn` (BT19–BT22): drawn
+`phone-mrs` (PH5, PH23–PH33): phone MRs
 
 ## Next
 
