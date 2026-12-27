@@ -48,7 +48,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
   const locale = useLocale()
   const { kept, keep } = useContext(Keeping)
   const [words, setWords] = useState(by)
-  const [got, setGot] = useState<{ of: string; finds: ChatFinds } | null>(null)
+  const [got, setGot] = useState<{ of: string; finds: ChatFinds | null } | null>(null)
   const [refused, setRefused] = useState(false)
   const box = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
@@ -64,7 +64,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
       void window.atril.chat
         .find(id, sought)
         .catch((e: unknown): ChatFinds => ({ unreadable: String(e) }))
-        .then((finds) => live && finds && setGot({ of: sought, finds }))
+        .then((finds) => live && setGot({ of: sought, finds }))
     }, PAUSE_MS)
     return () => {
       live = false
@@ -78,7 +78,7 @@ export function Find({ id, asked, by = '', goal, onGo, onClose }: { id: string; 
   const told = (): string => {
     if (goal?.state === 'looking') return t('Looking for it…')
     // Of a row that is here, or of the words it was found by: with others it is no longer what was asked.
-    if (goal?.state === 'gone' && (goal.words === sought || list.some((m) => m.id === goal.id))) return t('That message is no longer in the conversation')
+    if (goal?.state === 'gone' && ((searching && goal.words === sought) || list.some((m) => m.id === goal.id))) return t('That message is no longer in the conversation')
     if (refused) return t('It was not kept')
     if (!searching) return kept.length === 0 ? t('What you keep will be here') : ''
     if (!finds) return t('Searching…')

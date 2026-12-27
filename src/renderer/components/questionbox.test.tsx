@@ -160,7 +160,7 @@ describe('question box', () => {
     expect([laid().className, laid().style.getPropertyValue('--w')]).toEqual(['ask-cmp', '13'])
     // What it shows and what is said of it are read out with its name.
     const said = (name: string): (string | null)[] | undefined => option(name).getAttribute('aria-describedby')?.split(' ').map((x) => document.getElementById(x)!.textContent)
-    expect(['Uno', 'Dos', 'Tres', 'Cuatro'].map(said)).toEqual([['el corto', '<b>Ira'], [''], ['sin nada'], undefined])
+    expect(['Uno', 'Dos', 'Tres', 'Cuatro'].map(said)).toEqual([['el corto', '<b>Ira'], ['Recomendada', ''], ['sin nada'], undefined])
 
     // A drawing too wide, or something that is no drawing: the plain list, each with its own below.
     const wide = (n: number): string => `┌${'─'.repeat(n - 2)}┐\n└${'─'.repeat(n - 2)}┘`
@@ -185,6 +185,8 @@ describe('question box', () => {
       expect(card().querySelector('.ask-cmp, .ask-look')).toBeNull()
       expect(card().querySelector('.ask-opts')).not.toBeNull()
     }
+    // Where several can be chosen, the recommended one is marked as well.
+    expect([...card().querySelectorAll('.ask-multi li')].map((li) => [li.querySelector('.ask-label')!.textContent, li.querySelector('.ask-rec')?.textContent])[1]).toEqual(['Dos', 'Recomendada'])
   })
 
   it('a card that goes leaves the message box as it was', async () => {

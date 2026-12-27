@@ -133,12 +133,12 @@ it('a row has one mark with its words', async () => {
     ['aaaaaaa4', 'working', landed, 'unseen', 'Por revisar'],
     ['aaaaaaa5', 'stopped', landed, 'off', 'parado'],
     ['aaaaaaa6', 'paused', building, 'off', 'en pausa'],
-    ['aaaaaaa7', 'done', building, 'none', 'terminado']
+    ['aaaaaaa7', 'done', building, 'done', 'terminado']
   ]
   mockApi({
     repos: [repo('web')],
-    workspaces: [...cases.map(([id]) => workspace(id, id)), workspace('aaaaaaa8', 'accepted')],
-    states: { ...Object.fromEntries(cases.map(([id, s]) => [id, s])), aaaaaaa8: 'done' },
+    workspaces: [...cases.map(([id]) => workspace(id, id)), workspace('aaaaaaa8', 'accepted'), workspace('aaaaaaa9', 'new')],
+    states: { ...Object.fromEntries(cases.map(([id, s]) => [id, s])), aaaaaaa8: 'done', aaaaaaa9: 'idle' },
     flows: { ...Object.fromEntries(cases.flatMap(([id, , f]) => (f ? [[id, f]] : []))), aaaaaaa8: landed },
     ui: { reviewed: { aaaaaaa8: 'abc' } }
   })
@@ -150,7 +150,8 @@ it('a row has one mark with its words', async () => {
     expect(row(id).querySelector('.mark')!.textContent).toBe(words)
     expect(row(id).querySelectorAll('.mark svg.spin')).toHaveLength(cls === 'run' ? 1 : 0)
   }
-  expect(mark(row('aaaaaaa8'))![0]).toBe('none')
+  expect(mark(row('aaaaaaa8'))![0]).toBe('done')
+  expect(mark(row('aaaaaaa9'))![0]).toBe('none')
 })
 
 it('a row says one fact, the most useful first', async () => {
@@ -165,7 +166,7 @@ it('a row says one fact, the most useful first', async () => {
     flows: { aaaaaaa1: building, aaaaaaa2: building, aaaaaaa3: building, aaaaaaa4: landed, aaaaaaa5: landed, aaaaaaa6: { ...building, checklist: { file: 'proposal.md', closed: 2, total: 4 } }, aaaaaaa8: building }
   })
   render(createElement(App))
-  await waitFor(() => expect(fact('aaaaaaa6')).toBe('Construir · 2 de 4 partes'))
+  await waitFor(() => expect(fact('aaaaaaa6')).toBe('trabajando · Construir · 2 de 4 partes'))
   await waitFor(() => expect(fact('aaaaaaa1')).toBe('parado'))
   await waitFor(() => expect(fact('aaaaaaa2')).toBe('Te pide permiso'))
   await waitFor(() => expect(fact('aaaaaaa3')).toBe('Atascado en pnpm test'))
@@ -231,18 +232,37 @@ it('a long list can be filtered', async () => {
   expect(screen.queryByRole('searchbox', { name: 'Filtrar tareas' })).toBeNull()
 })
 
-it('the close button never moves a row', () => {
+it('a work is one card', () => {
   const css = readFileSync(join(__dirname, 'styles.css'), 'utf8')
   const block = (selector: string): string => {
     const at = css.indexOf(`\n${selector} {`)
     return at < 0 ? '' : css.slice(at, css.indexOf('}', at))
   }
-  for (const cut of ['.ws-branch', '.ws-fact']) for (const decl of ['overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(block(cut)).toContain(decl)
-  expect(block('.ws-item.live:not(.over):not(:hover):not(:focus-within):not(:has(> .ws-card > .ws-row[aria-pressed=\'true\'])) .ws-close')).toContain('visibility: hidden')
+  // One box, and the open one only has a darker edge: no bar, no box inside.
+  expect(block('.ws-item.live > .ws-card')).toMatch(/border: 1px solid var\(--line\);[^}]*background: var\(--card\)/)
+  expect(block('.ws-item.live > .ws-card:has(> .ws-row[aria-pressed=\'true\'])').trim().split('\n').slice(1)).toEqual(['  border-color: var(--sub);'])
+  expect(block('.proj-works')).not.toContain('border')
+  expect(css).not.toContain('.ws-item.asks')
+  // The recommended answer is seen at a glance.
+  expect(block('.ask-opt.rec')).toContain('border-color: var(--sub)')
+  // The chat's live screen was styled by `.live`, that a row also is: a second box around it.
+  expect(css).not.toMatch(/^\.live[\s.:{,]/m)
+  // A question is read over up to three lines; the name and the state take one each.
+  expect(block('.ws-ask')).toMatch(/-webkit-line-clamp: 3;[^}]*overflow: hidden/)
+  for (const cut of ['.ws-branch', '.ws-fact,\n.ws-says,\n.ws-ask.only']) for (const decl of ['overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(block(cut)).toContain(decl)
+  // The state is still there for a screen reader, and what is over keeps its own look.
+  expect(block('.ws-row > .mark.none,\n.ws-card:has(> .stuck-line) .mark')).toContain('clip-path')
+  expect(css).not.toMatch(/\.mark[^{]*\{[^}]*display: none/)
+  expect(block('.ws-row')).toContain('padding: 5px 0 6px 8px')
+  // The name leaves its place to the close button whether it shows or not.
+  expect(block('.ws-item.live:not(:has(.ws-wait)) .ws-branch')).toContain('margin-right: 18px')
+  // It takes the place of the time, so nothing moves under the pointer.
+  expect(block('.ws-item.live .ws-close')).toContain('position: absolute')
+  expect(block('.ws-item.live:not(.over):not(:hover):not(:has(:focus-visible)) .ws-close')).toContain('visibility: hidden')
+  expect(block('.ws-item.live:is(:hover, :has(:focus-visible)) .ws-wait')).toContain('visibility: hidden')
   expect(css).not.toMatch(/\.ws-close[^{]*\{[^}]*display: none/)
   // The row takes the line, so «Compact» goes under it instead of squeezing it.
-  expect(block('.ws-item.live .ws-row')).toContain('flex-basis: calc(100% - 40px)')
-  expect(block('.ws-item.live > .ws-card:has(> .ws-row[aria-pressed=\'true\'])')).toMatch(/background: var\(--card\);\s+box-shadow: inset 2px 0 0 var\(--ring\)/)
+  expect(block('.ws-item.live .ws-row')).toContain('flex-basis: 100%')
 })
 
 it('a close asked from outside opens on its own work', async () => {

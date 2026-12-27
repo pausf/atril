@@ -16,7 +16,7 @@
     "mutate": "node scripts/mutate.mjs",
     "dist": "node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac",
     "rebuild": "install-electron && electron-rebuild -f -w node-pty",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks && (chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper 2>/dev/null || true)"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",

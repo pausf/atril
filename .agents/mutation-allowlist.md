@@ -314,3 +314,24 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Post.tsx | ArithmeticOperator | n - 1 — the number is only told apart from the one before, to draw again; an equivalent mutant
 - src/renderer/chat/Post.tsx | ConditionalExpression | true — with nothing on its way it awaits nothing and draws once more the same; an equivalent mutant
 - src/renderer/chat/Post.tsx | ArrayDeclaration | ["Stryker was here"] — a constant dependency list, as good as an empty one; an equivalent mutant
+- src/renderer/chat/Chat.tsx | UpdateOperator | --asked.current — a number that only has to be another one; an equivalent mutant
+- src/renderer/chat/Find.tsx | StringLiteral | "" — what the context answers with nobody around to keep: the conversation always gives its own
+- src/renderer/chat/Find.tsx | StringLiteral | "Stryker was here!" — words to light that no message has, as good as none; an equivalent mutant
+- src/main/kept.ts | StringLiteral | "" — without an encoding it is a Buffer, and JSON.parse reads it the same; an equivalent mutant
+- src/main/kept.ts | BlockStatement | {} — only a disk that fills up between the two steps leaves the file to take away, and no test fills one
+- src/renderer/chat/Chat.tsx | EqualityOperator | s.at >= Date.parse(messages.at(-1)?.at ?? '') — only another answer when a person's press and an agent's message fall in the same millisecond, and either order is as true
+- src/main/notices.ts | ArrowFunction | () => undefined — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, renamed.test.ts «the notices of before are still there» goes red
+- src/main/notices.ts | ArrayDeclaration | [] — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, notices.test.ts «opening a work reads its agent notices» goes red
+- src/main/notify.ts | StringLiteral | "" — the address of an example, whose click opens nothing
+- src/renderer/palette/items.ts | StringLiteral | "" — an item's id only has to differ from the others, and one empty does
+- src/main/flow/stage.ts | StringLiteral | "Stryker was here!" — what a change with no proposal reads as; any text without the two headings gives the same stage; an equivalent mutant
+- src/main/flow/stage.ts | ArrowFunction | () => undefined — the same: the pattern reads it as the word `undefined`, which has no heading either; an equivalent mutant
+- src/main/flow/stage.ts | StringLiteral | "" — without an encoding it is a Buffer, which the pattern turns into the same text; an equivalent mutant
+- src/renderer/App.tsx | ConditionalExpression | false — `skills-usage`, a view asked by an environment variable in development, only for photos
+- src/renderer/App.tsx | StringLiteral | "" — the same view for photos, in development only
+- src/renderer/board/Board.tsx | ArrayDeclaration | ["Stryker was here"] — the deps of the history's effect: any constant array asks and subscribes once, the same as `[]`; an equivalent mutant
+- src/renderer/board/Board.tsx | OptionalChaining | flow.checklist — reached only with a `stage`, which is found through `flow.stage`, so `flow` is always there; an equivalent mutant
+- src/renderer/board/useTests.ts | ArrayDeclaration | ["Stryker was here"] — the deps of `read`: any constant array makes it once, the same as `[]`; an equivalent mutant
+- src/renderer/asks/SavedAsks.tsx | StringLiteral | `` — the key of the one row that asks before deleting: it only has to differ from every name, and no name is empty; an equivalent mutant
+- src/main/line.ts | StringLiteral | "" — `utf8` when reading: `JSON.parse` takes the bytes and gives the same; and `error` when reading the usage: an answer with an error has neither the week nor the 5 hours, which is the same `null`; equivalent mutants
+- src/renderer/automations/Line.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's constant deps: it loads and subscribes once, the same as `[]`; an equivalent mutant

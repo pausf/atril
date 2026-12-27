@@ -1,5 +1,6 @@
 import type { MrSuggestResult, MrThread, MrThreads } from '../../preload/api'
 import { getLang, t } from '../lang'
+import { oneShot } from '../oneshot'
 import type { Runner } from '../run'
 import type { Queue } from './scores'
 
@@ -75,7 +76,7 @@ export function createSuggest({ run, queue, title, threads }: Deps) {
       th = r.threads.find((x) => x.id === id)
       if (!th) return { error: t('That thread is not in this MR') }
     }
-    const args = ['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(!!th)]
+    const args = oneShot('sonnet', SCHEMA, instruction(!!th))
     const r = await run('claude', args, { input: input(name, th, hint), timeoutMs: CLAUDE_MS, secret: true })
     // M16's details: a code or a fixed word, never Claude's own output.
     const fail = (detail: string | number): MrSuggestResult => ({ error: t('Claude could not write it: {detail}', { detail }) })
