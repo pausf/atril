@@ -228,7 +228,7 @@ Selectors: `getByRole('combobox', { name: 'Buscar en Atril' })`, `getByRole('lis
 | Revisar y aprobar (`ApprovalModal`) | Agent card asking for approval | «Seguir», «Cambiar el documento», «Parar» |
 | Document modal (`DocModal`) | Spec / Plan step in the panel, or agent card | tabs «Archivos», «Guardar ⌘S», «Volver a cargar», «Copiar mi texto» |
 | QA: Cómo lo probó, Marcar como bug, Qué irá a la MR, captura grande | «Ver cómo», «Marcar como bug», «Publicar en la MR», thumbnail | «Pasar al agente del trabajo», «Crear en Jira», «Enviar {n} imágenes», «Cerrar» |
-| Skills: Nueva skill, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Cambiar», «Descartar», «Seguir editando» |
+| Skills: Nueva skill, Quitar plugin, Cambiar ajustes de Claude Code, Cambios sin guardar | «Nueva skill personal» or «Nueva skill de proyecto», plugin remove, writes, leaving the editor | `.skw` dialogs: «Crear», «Cambiar», «Descartar», «Seguir editando» |
 | ¿Enviar los fallos a GitHub? (`Crashes`) | Ajustes «Fallos» switch (snapshot `settings-crashes`) | «Activar», «Cancelar» |
 | Herramientas que faltan (popover) | Red top-bar chip (`[data-tour="doctor"]`, snapshot `doctor`) | «Copiar», «Instalar», «Volver a comprobar» |
 
