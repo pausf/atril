@@ -3103,3 +3103,9 @@ Class: should-fix · always · sticks
 
 The licences were counted from `package.json`, and a compiled command brings its own dependencies inside.
 Check: none — nothing in the repo knows what is inside a binary built elsewhere; when Libretto's version moves, make `resources/libretto-modules.LICENSE` again
+
+## 2026-12-27 · delivery · 8
+Class: blocks · sometimes · sticks
+
+A test ended while work it had started was still going, and what that work did next failed the whole run on a slower Mac. A test waits for what it starts.
+Check: none — Vitest already fails the run on an unhandled rejection; which test left it is read in its trace
