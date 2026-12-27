@@ -115,6 +115,12 @@ None.
 
 ## Checklist
 
-- [ ] the checks on every pull request · Closes: D1, D2
-- [ ] the release · Closes: D3
-- [ ] the public documents · Closes: D4, D5
+- [x] the checks on every pull request · Closes: D1, D2
+  Evidence: pnpm check green; run 52175267312 on GitHub: types and lint, and the slow tests but seven, each with its cause above
+  Mutation: not run — it touches no logic of the app
+- [x] the release · Closes: D3
+  Evidence: the order of the steps red without `ref`, then green; the workflow itself runs the first time a version is made
+  Mutation: not run — it touches no logic of the app
+- [x] the public documents · Closes: D4, D5
+  Evidence: every link and licence checked by its test
+  Mutation: not run — it touches no logic of the app
