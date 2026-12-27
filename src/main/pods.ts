@@ -42,7 +42,7 @@ const failed = (e: Ended | undefined): e is Ended => e !== undefined && (e.exitC
 export function podOf({ metadata, status = {} }: Item, now: number): Pod {
   const lately = (c: Container): Ended | undefined => {
     const last = c.lastState?.terminated
-    return failed(last) && now - Date.parse(last.finishedAt ?? '') < RECENT_MS ? last : undefined
+    return failed(last) && now - Date.parse(last.finishedAt!) < RECENT_MS ? last : undefined
   }
   const stuck = (c: Container): string | undefined => {
     const why = c.state?.waiting?.reason
@@ -109,8 +109,8 @@ export async function clusters(run: Runner): Promise<Clusters> {
 /** P2: a name kubectl does not list is not asked about. */
 async function known(cluster: unknown, run: Runner): Promise<string> {
   const c = await clusters(run)
-  if (typeof cluster !== 'string' || 'trouble' in c || !c.names.includes(cluster)) throw new Error('unknown cluster') // i18n-ignore
-  return cluster
+  if ('trouble' in c || !c.names.includes(cluster as string)) throw new Error('unknown cluster') // i18n-ignore
+  return cluster as string
 }
 
 const ask = (run: Runner, cluster: string, args: string[]): Promise<RunResult> =>

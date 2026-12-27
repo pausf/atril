@@ -193,7 +193,7 @@ Time and nonces, although the body is encrypted: without them whoever records a 
 
 ## Checklist
 
-- [ ] a phone is paired, removed, and sees the works · Closes: PH1, PH2, PH3, PH4, PH5, PH6, PH7, PH8, PH10, PH11, PH12, PH13, PH14, PH15, PH21, PH22 (of PH5, `now`; each box adds its own to the list)
+- [ ] a phone is paired, removed, and sees the works · Closes: PH1, PH2, PH3, PH4, PH5, PH6, PH7, PH8, PH10, PH11, PH12, PH13, PH14, PH15, PH21, PH22, S51, S53 (of PH5, `now`; each box adds its own to the list)
 - [ ] what waits is answered · waits on box 1 · Closes: PH9, PH16, PH17
 - [ ] a conversation is read and written in · waits on box 2 · Closes: PH18, PH19
 - [ ] a task is started · waits on box 3 · Closes: PH20
