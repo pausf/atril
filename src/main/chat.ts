@@ -391,7 +391,7 @@ export function serveChat(ipc: Pick<IpcMain, 'handle' | 'on'>, openExternal: (ur
   serveMedia(ipc)
   serveGiven(ipc)
   serveNames(ipc)
-  serveFind(ipc, chatPage, async () => (await readRecords()).map((w) => w.id))
+  serveFind(ipc, chatPage, readRecords)
   serveKept(ipc)
   ipc.handle('atril:chat:open', async (_e, url: unknown) => {
     const web = webAddress(url)
