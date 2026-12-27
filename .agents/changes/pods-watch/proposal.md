@@ -124,8 +124,8 @@ New: `src/main/podwatch.ts`, its test, `src/renderer/pods/Looker.tsx` (the bot).
 
 ### The approach
 
-- `appOf(item)`: pure, from `ownerReferences` and the label.
-- `createPodWatch({ run, notices, now })`: `list`, `set`, `tick`; its file holds, of each thing, `{ cluster, ns, of, down? }`, `down` absent until its first round, and the clusters whose silence was already told. How many rounds in a row it failed lives in memory: rounds and not minutes, or a Mac that wakes without network would be told at once; after opening again, ten more before the first telling, and none if it was told.
+- `ownerOf(metadata)`: pure, from `ownerReferences` and the label.
+- `createPodWatch({ run, tell, over, changed, now })`: `list`, `set`, `tick`; its file holds, of each thing, `{ cluster, ns, of, down? }`, `down` absent until its first round, and the clusters whose silence was already told. How many rounds in a row it failed lives in memory: rounds and not minutes, or a Mac that wakes without network would be told at once; after opening again, ten more before the first telling, and none if it was told.
 - A round groups by cluster and namespace, one after another: a sign-in program that hangs holds one place, not ten.
 - A notice opens by `{ cluster, ns, of }`: the screen looks for the pod that is down among those of that thing.
 
@@ -143,7 +143,7 @@ New: `src/main/podwatch.ts`, its test, `src/renderer/pods/Looker.tsx` (the bot).
 | Risk | What catches it |
 |---|---|
 | a pod that falls over and over fills the notices | one until it is well (P19), and one that just ended badly is down for 10 minutes (P4) |
-| the Mac sleeps and wakes without network | 5 minutes before telling (P21), and a round that fails changes nothing of what was known |
+| the Mac sleeps and wakes without network | ten rounds before telling (P21), and a round that fails changes nothing of what was known |
 | two rounds cross | the next waits for the one before (P18) |
 
 ### Validation and rollback
