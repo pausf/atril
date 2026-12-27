@@ -119,7 +119,8 @@ None.
 
 ## Checklist
 
-- [ ] a line of tasks, filled from the dialog, started by a press and stopped where it must · Closes: AU11, AU12, AU13, AU14, AU15, AU16
+- [x] a line of tasks, filled from the dialog, started by a press and stopped where it must · Closes: AU11, AU12, AU13, AU14, AU15, AU16
+  Evidence: unit and slow tests green, seen red first; the line driven in the real app with a stand-in for Claude · Mutation: automations-start.ts 100.0% (57/57), line.ts 99.5% (371/373), notices.ts 100.0% (11/11), workspaces.ts 100.0% (20/20), App.tsx 100.0% (2/2), Automations.tsx 100.0% (69/69), OwnTaskDialog.tsx 100.0% (39/39), Line.tsx 99.1% (116/117); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
