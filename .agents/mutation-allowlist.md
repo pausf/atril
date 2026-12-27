@@ -335,3 +335,7 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/asks/SavedAsks.tsx | StringLiteral | `` — the key of the one row that asks before deleting: it only has to differ from every name, and no name is empty; an equivalent mutant
 - src/main/line.ts | StringLiteral | "" — `utf8` when reading: `JSON.parse` takes the bytes and gives the same; and `error` when reading the usage: an answer with an error has neither the week nor the 5 hours, which is the same `null`; equivalent mutants
 - src/renderer/automations/Line.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's constant deps: it loads and subscribes once, the same as `[]`; an equivalent mutant
+- src/main/trust.ts | BlockStatement | {} — the catch of `isTrusted`: without its `return false` it answers undefined, read the same; an equivalent mutant
+- src/renderer/App.tsx | OptionalChaining | document.getElementById(composerId(r.workspace.id)).focus — a message box not drawn yet, with the whole-screen code still closing: without the guard a press that opened would be told as failed
+- src/main/agent.ts | StringLiteral | "" — `TALK_NOTE` is read once as the file loads, before any mutant is on; `talk.test.ts` holds its words and that they reach the agent
+- src/renderer/chat/Chat.tsx | BooleanLiteral | false — the default of `takes`: the app always gives it, only tests leave it out
