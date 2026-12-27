@@ -12,6 +12,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   cleanup()
@@ -97,8 +98,11 @@ it('the tests are read only while they are looked at', async () => {
 })
 
 it('what was closed stays in sight', async () => {
+  vi.spyOn(console, 'error')
   await open({ workspaces: [work('gone', 'Product page', { merged: true })], history: [closed(0, { mode: 'review', branch: 'theirs' }), ...Array.from({ length: 12 }, (_, i) => closed(i + 1))] })
   await waitFor(() => expect(titles('Completado')).toEqual(['Product page', ...Array.from({ length: 10 }, (_, i) => `old-${i + 1}`)]))
+  // React complains of two cards with one key.
+  expect(vi.mocked(console.error)).not.toHaveBeenCalled()
   const old = card('old-1')
   expect([within(old).queryAllByRole('button'), old.querySelector('.bd-top')!.textContent, old.querySelector('.bd-line')!.textContent]).toEqual([[], 'shop', 'Cerrado hace 2 min'])
 })
@@ -112,10 +116,12 @@ it('the tasks column is what is left to start', async () => {
 })
 
 it('without Jira the board says how to connect it', async () => {
-  const { user } = await open({ noJira: true })
+  const { user } = await open({ noJira: true, jira: { saved: false } })
   expect(within(column('Tareas')).getByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
   await user.click(await within(column('Tareas')).findByRole('button', { name: 'Conecta Jira' }))
   expect(await screen.findByRole('heading', { name: 'Ajustes', level: 1 })).toBeTruthy()
+  // On its token form, not only on the section.
+  await waitFor(() => expect(document.querySelector('input[type="password"]')).toBeTruthy())
 })
 
 it('a card says where it is', async () => {
@@ -407,4 +413,268 @@ it('a card that moves while it is held is let go', async () => {
   expect(COLUMNS.filter((c) => column(c).classList.contains('can'))).toEqual([])
   fireEvent.drop(column('Test'))
   expect(window.atril.qa.launch).not.toHaveBeenCalled()
+})
+
+const alerts = (): (string | null)[] => screen.queryAllByRole('alert').map((e) => e.querySelector('b')!.textContent)
+/** The buttons of a card's steps, the main one marked. */
+const steps = (title: string): string[] => [...card(title).querySelectorAll('.bd-acts > button')].map((b) => `${b.textContent}${b.className === 'btn p' ? ' *' : b.className === 'btn' ? '' : ` (${b.className})`}`)
+const forge = (mrs: MrItem[]): void => {
+  window.atril.mr.list = vi.fn(async () => ({ connected: ['github'], mine: mrs, review: [], following: [], more: { mine: [], review: [], following: [] }, errors: [] })) as never
+}
+
+it('the main step of a card is the one that follows', async () => {
+  await open({
+    workspaces: [work('doing', 'Doing'), work('bad', 'Bad'), work('fine', 'Fine'), work('built', 'Built'), work('gone', 'Gone', { merged: true })],
+    states: { gone: 'needs-you' },
+    flows: { built: stage('done') },
+    qaReports: { bad: report([entry('W2', 'fail')]), fine: report([entry('W1', 'pass')]) },
+    issues: [issue('PF-1', 'todo')]
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Bad', 'Fine', 'Built']))
+  expect(['Resumen de PF-1', 'Doing', 'Bad', 'Fine', 'Built', 'Gone'].map(steps)).toEqual([['Empezar *'], ['Probar *'], ['Devolver al agente *', 'Probar', 'Fusionar…'], ['Probar', 'Fusionar… *'], ['Probar', 'Fusionar… *'], []])
+  // What is over asks nothing, takes no step and is not dragged.
+  const gone = card('Gone')
+  expect([gone.className, gone.draggable, gone.querySelector('.bd-acts'), within(gone).getAllByRole('button').length]).toEqual(['bd-card', false, null, 1])
+  expect([card('Doing').draggable, card('Doing').querySelectorAll('.bd-top span').length, card('Resumen de PF-1').querySelectorAll('.bd-top span').length]).toEqual([true, 1, 2])
+  expect(COLUMNS.map((c) => [column(c).className, within(column(c)).getByRole('heading').title, within(column(c)).queryByRole('button', { name: 'Nueva tarea' }) !== null])).toEqual([
+    ['bd-col', 'De Jira, sin empezar', true],
+    ['bd-col', 'Con su agente', false],
+    ['bd-col', 'Construido o probándose', false],
+    ['bd-col', 'Fusionado o cerrado', false]
+  ])
+  expect(screen.getByRole('heading', { name: 'Tablero', level: 1 }).closest('header')!.textContent).toContain('Las tarjetas se mueven solas')
+  expect(screen.getByRole('status', { name: 'Tablero' }).textContent).toBe('')
+})
+
+it('what has not been read yet is not made up', async () => {
+  const never = (): Promise<never> => new Promise(() => undefined)
+  const { user } = await open({ workspaces: [work('a', 'Alone')] }, () => {
+    window.atril.qa.status = vi.fn(never)
+    window.atril.history.list = vi.fn(never)
+  })
+  expect([titles('En progreso'), titles('Completado'), card('Alone').querySelector('.bd-line')!.textContent!.trim()]).toEqual([['Alone'], [], 'parado'])
+  // One project alone: nothing to filter.
+  expect(screen.queryByRole('group', { name: 'Filtrar por proyecto' })).toBeNull()
+  await user.click(press('Alone', 'Probar'))
+  await waitFor(() => expect(alerts()).toEqual(['No sé con qué probar este trabajo.']))
+  expect(screen.queryByText('Ver detalle')).toBeNull()
+})
+
+it('a work never tested is asked what to test it with', async () => {
+  const { user } = await open({ workspaces: [work('a', 'Alone')], qa: { a: status(false) } })
+  await waitFor(() => expect(window.atril.qa.report).toHaveBeenCalledWith('a'))
+  await act(async () => undefined)
+  await user.click(press('Alone', 'Probar'))
+  await waitFor(() => expect(alerts()).toEqual(['No sé con qué probar este trabajo.']))
+})
+
+it('when Jira does not answer the board says so and asks again', async () => {
+  let down = true
+  const { user } = await open({ issues: [issue('PF-1', 'todo')] }, () => {
+    const inbox = window.atril.jira.inbox
+    window.atril.jira.inbox = async () => (down ? { error: 'failed', message: 'Jira is away.', detail: '503', fix: 'retry' } : inbox())
+  })
+  const todo = within(column('Tareas'))
+  expect(await todo.findByText('Jira is away.')).toBeTruthy()
+  expect(todo.queryByRole('button', { name: 'Conecta Jira' })).toBeNull()
+  down = false
+  await user.click(todo.getByRole('button', { name: 'Volver a intentar' }))
+  await waitFor(() => expect(titles('Tareas')).toEqual(['Resumen de PF-1']))
+})
+
+it('a step that went well leaves no notice, and one that failed only its own', async () => {
+  const { user } = await open({
+    workspaces: [work('bad', 'Bad')],
+    qaReports: { bad: report([entry('W9', 'fail')], { criteria: [] }) },
+    qaBug: { ok: true },
+    issues: [{ ...issue('PF-1', 'todo'), repoId: undefined }, { ...issue('PF-2', 'todo'), repoId: undefined }, issue('PF-3', 'todo')],
+    proposal: { command: 'claude', repoId: 'shop', branch: 'PF-3' }
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Bad']))
+  await user.click(press('Bad', 'Devolver al agente'))
+  await user.click(press('Resumen de PF-3', 'Empezar'))
+  await waitFor(() => expect(window.atril.jira.start).toHaveBeenCalled())
+  await waitFor(() => expect((press('Bad', 'Probar') as HTMLButtonElement).disabled).toBe(false))
+  expect(alerts()).toEqual([])
+  // A criterion the contract no longer has goes with its number alone.
+  expect(vi.mocked(window.atril.qa.bug).mock.calls[0]![1].body).toBe('W9: \n\n1. Open the cart\n2. Press pay')
+  await user.click(press('Resumen de PF-1', 'Empezar'))
+  await waitFor(() => expect(alerts()).toEqual(['Esta tarea aún no tiene proyecto.']))
+  expect(within(card('Resumen de PF-1')).getByRole('alert')).toBeTruthy()
+  // A task with no project is no choice of the filter.
+  expect(within(screen.getByRole('group', { name: 'Filtrar por proyecto' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'shop', 'web'])
+})
+
+it('each notice opens what it names', async () => {
+  const { user } = await open({
+    workspaces: [work('mute', 'Mute'), work('alone', 'Alone'), work('held', 'Held')],
+    qaReports: { mute: report([entry('W2', 'fail')]), alone: report([entry('W1', 'pass')]), held: report([entry('W1', 'pass')]) },
+    qaBug: { error: 'The agent is not there.' },
+    qaMrs: { held: { url: 'https://forge/1' } },
+    issues: [{ ...issue('PF-1', 'todo'), repoId: undefined }]
+  }, () => forge([mine({ mergeable: undefined })]))
+  await waitFor(() => expect(titles('Test')).toEqual(['Mute', 'Alone', 'Held']))
+  const follow = async (title: string, step: string, fix: string): Promise<void> => {
+    await user.click(await waitFor(() => press(title, step)))
+    await user.click(await within(card(title)).findByRole('button', { name: fix }))
+  }
+  const back = async (): Promise<void> => {
+    await user.click(screen.getByRole('button', { name: 'Tablero' }))
+    await waitFor(() => expect(titles('Test')).toEqual(['Mute', 'Alone', 'Held']))
+  }
+  await follow('Mute', 'Devolver al agente', 'Abrir el trabajo')
+  expect(await screen.findByRole('heading', { name: 'Mute', level: 1 })).toBeTruthy()
+  await back()
+  await follow('Alone', 'Fusionar…', 'Abrir el trabajo')
+  expect(await screen.findByRole('heading', { name: 'Alone', level: 1 })).toBeTruthy()
+  await back()
+  await follow('Held', 'Fusionar…', 'Abrir la petición')
+  expect(await screen.findByRole('heading', { name: 'Prices', level: 2 })).toBeTruthy()
+  await back()
+  await follow('Resumen de PF-1', 'Empezar', 'Elegir proyecto')
+  await waitFor(() => expect(document.activeElement?.closest<HTMLElement>('.task')?.dataset.task).toBe('PF-1'))
+  // Asked for once: Tareas opened by hand later goes to no task.
+  await back()
+  await user.click(screen.getByRole('button', { name: /^Tareas/ }))
+  await waitFor(() => expect(document.querySelector('.task')).toBeTruthy())
+  expect(document.activeElement?.closest('.task')).toBeNull()
+})
+
+it('a merge the forge refuses opens its request', async () => {
+  const { user } = await open({ workspaces: [work('a', 'Alone')], qaReports: { a: report([entry('W1', 'pass')]) }, qaMrs: { a: { url: 'https://forge/1' } } }, () => {
+    forge([mine()])
+    window.atril.mr.merge = vi.fn(async () => ({ error: 'A check is missing.', detail: '405', fix: 'retry' as const }))
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Alone']))
+  expect(card('Alone').className).toBe('bd-card')
+  await user.click(press('Alone', 'Fusionar…'))
+  const ask = await within(card('Alone')).findByRole('group')
+  expect([card('Alone').className, ask.querySelector('p')!.textContent]).toEqual(['bd-card you', '¿Fusionar «Prices»?'])
+  await user.click(within(ask).getByRole('button', { name: 'Fusionar' }))
+  await user.click(await within(card('Alone')).findByRole('button', { name: 'Abrir la petición' }))
+  expect(await screen.findByRole('heading', { name: 'Prices', level: 2 })).toBeTruthy()
+})
+
+it('only the card that asks is marked, and the merged list is read again', async () => {
+  const { user } = await open({ workspaces: [work('a', 'Alone'), work('b', 'Other')], states: { b: 'needs-you' }, qaReports: { a: report([entry('W1', 'pass')]) }, qaMrs: { a: { url: 'https://forge/1' } } }, () => {
+    forge([mine()])
+    window.atril.mr.merge = vi.fn(async () => ({ merged: true as const }))
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Alone']))
+  expect(['Alone', 'Other'].map((x) => card(x).className)).toEqual(['bd-card', 'bd-card you'])
+  await user.click(press('Alone', 'Fusionar…'))
+  expect(['Alone', 'Other'].map((x) => card(x).className)).toEqual(['bd-card you', 'bd-card you'])
+  const before = vi.mocked(window.atril.mr.list).mock.calls.length
+  await user.click(await within(card('Alone')).findByRole('button', { name: 'Fusionar' }))
+  await waitFor(() => expect(titles('Completado')).toEqual(['Alone']))
+  expect(vi.mocked(window.atril.mr.list).mock.calls.length).toBe(before + 1)
+})
+
+it('what a drag says ends with the next one', async () => {
+  let done: (r: { ok: true }) => void = () => undefined
+  await open({ workspaces: [work('bad', 'Bad')], qaReports: { bad: report([entry('W2', 'fail')]) } }, () => {
+    window.atril.qa.bug = vi.fn(() => new Promise<{ ok: true }>((r) => (done = r)))
+  })
+  await waitFor(() => expect(titles('Test')).toEqual(['Bad']))
+  const said = (): string | null => screen.getByRole('status', { name: 'Tablero' }).textContent
+  drag('Bad', 'Test')
+  expect(said()).toContain('no puede ir a Test')
+  const setData = vi.fn()
+  fireEvent.dragStart(card('Bad'), { dataTransfer: { setData } })
+  expect([said(), setData.mock.calls]).toEqual(['', [['text/plain', 'Bad']]])
+  // The drop lets it go by itself: a card that leaves the page never tells its drag ended.
+  fireEvent.drop(column('En progreso'))
+  expect(COLUMNS.filter((c) => column(c).classList.contains('can'))).toEqual([])
+  expect((press('Bad', 'Probar') as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => done({ ok: true }))
+  expect((press('Bad', 'Probar') as HTMLButtonElement).disabled).toBe(false)
+})
+
+it('a project whose last card went away is no longer chosen', async () => {
+  const { user, api } = await open({ workspaces: [work('a', 'Alone')], history: [closed(1, { repoId: 'api' })] })
+  await waitFor(() => expect(titles('Completado')).toEqual(['old-1']))
+  await user.click(within(screen.getByRole('group', { name: 'Filtrar por proyecto' })).getByRole('button', { name: 'api' }))
+  expect(titles('En progreso')).toEqual([])
+  await act(async () => api.pushHistory([]))
+  expect([titles('En progreso'), titles('Completado')]).toEqual([['Alone'], []])
+})
+
+it('what happened to a task that is a work by now is told above the columns', async () => {
+  let list = [issue('PF-1', 'todo')]
+  const { user } = await open({ issues: list, proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
+    const inbox = window.atril.jira.inbox
+    window.atril.jira.inbox = async () => (list.length ? inbox() : { issues: [], groups: [] })
+    window.atril.jira.start = vi.fn(async () => {
+      list = []
+      return { workspace: work('n', 'New'), transitionError: 'Jira did not move it.' }
+    })
+  })
+  await waitFor(() => expect(titles('Tareas')).toEqual(['Resumen de PF-1']))
+  await user.click(press('Resumen de PF-1', 'Empezar'))
+  await waitFor(() => expect(titles('Tareas')).toEqual([]))
+  await waitFor(() => expect(alerts()).toEqual(['El trabajo está en marcha, pero jira did not move it.']))
+  // Words alone: nothing to press but its close.
+  expect(within(screen.getByRole('alert')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cerrar aviso'])
+})
+
+it('a start main refuses is told in its card, once', async () => {
+  const { user } = await open({ issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
+    window.atril.jira.start = vi.fn(async () => ({ error: 'That folder is gone.' }))
+  })
+  await waitFor(() => expect(titles('Tareas')).toHaveLength(1))
+  await user.click(press('Resumen de PF-1', 'Empezar'))
+  await waitFor(() => expect(alerts()).toEqual(['That folder is gone.']))
+  expect(within(card('Resumen de PF-1')).getByRole('alert')).toBeTruthy()
+})
+
+it('with no test live nothing is asked again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  await open({ workspaces: [work('a', 'Alone')] })
+  await act(() => vi.advanceTimersByTimeAsync(20_000))
+  expect(vi.mocked(window.atril.qa.status).mock.calls).toEqual([['a']])
+})
+
+it('the works keep the order of the projects', async () => {
+  await open({ workspaces: [work('b', 'Rates', { repoId: 'api' }), work('a', 'Alone')] })
+  await waitFor(() => expect(titles('En progreso')).toEqual(['Alone', 'Rates']))
+})
+
+it('Tareas starts a task once and opens its work', async () => {
+  let done: (r: { error: string }) => void = () => undefined
+  const { user } = await open({ issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
+    window.atril.jira.start = vi.fn(() => new Promise<{ error: string }>((r) => (done = r)))
+  })
+  await user.click(screen.getByRole('button', { name: /^Tareas/ }))
+  const go = await waitFor(() => within(document.querySelector<HTMLElement>('[data-task="PF-1"]')!).getByRole('button', { name: 'Empezar PF-1' }))
+  expect(document.querySelector('[data-task="PF-1"]')!.getAttribute('tabindex')).toBe('-1')
+  fireEvent.click(go)
+  fireEvent.click(go)
+  await waitFor(() => expect(window.atril.jira.start).toHaveBeenCalledTimes(1))
+  await act(async () => done({ error: 'That folder is gone.' }))
+  expect(await screen.findByText('That folder is gone.')).toBeTruthy()
+  // Asked again, what went wrong before is no longer said.
+  fireEvent.click(go)
+  await waitFor(() => expect(window.atril.jira.start).toHaveBeenCalledTimes(2))
+  expect(screen.queryByText('That folder is gone.')).toBeNull()
+})
+
+it('a start that asks first opens its work from Tareas', async () => {
+  const { user } = await open({ workspaces: [work('started1', 'Started')], issues: [issue('PF-1', 'todo')], proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1', note: 'That branch exists.' } })
+  await user.click(screen.getByRole('button', { name: /^Tareas/ }))
+  await user.click(await waitFor(() => within(document.querySelector<HTMLElement>('[data-task="PF-1"]')!).getByRole('button', { name: 'Empezar PF-1' })))
+  await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: /^Empezar/ }))
+  expect(await screen.findByRole('heading', { name: 'Started', level: 1 })).toBeTruthy()
+})
+
+it('the board opens from the palette, and a task it names is brought to the middle', async () => {
+  const into = vi.spyOn(Element.prototype, 'scrollIntoView')
+  const { user, api } = await open({ issues: [issue('PF-1', 'todo')] })
+  await user.click(screen.getByRole('button', { name: 'Automatizaciones' }))
+  act(() => api.menu({ kind: 'palette' }))
+  await user.type(await screen.findByRole('combobox'), 'tablero{Enter}')
+  await waitFor(() => expect(titles('Tareas')).toEqual(['Resumen de PF-1']))
+  into.mockClear()
+  await user.click(press('Resumen de PF-1', 'Resumen de PF-1'))
+  await waitFor(() => expect(document.activeElement?.closest('.task')).toBeTruthy())
+  expect(into.mock.calls).toContainEqual([{ block: 'center' }])
 })
