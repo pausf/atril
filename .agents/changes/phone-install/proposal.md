@@ -95,8 +95,10 @@ None.
 
 ## Checklist
 
-- [ ] The icon, served and named by the page · Closes: PH4, PH34
-- [ ] How it is installed, told by the page · Closes: PH35, PH36
+- [x] The icon, served and named by the page · Closes: PH4, PH34
+  Evidence: the phone's tests, and the page added to the home screen and opened from its icon in the iPhone simulator · Mutation: server.ts 100.0% (14/14), Phone.tsx 93.8% (30/32), Phone.tsx 100.0% (1/1); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] How it is installed, told by the page · Closes: PH35, PH36
+  Evidence: the phone's tests, and the page added to the home screen and opened from its icon in the iPhone simulator · Mutation: server.ts 100.0% (14/14), Phone.tsx 93.8% (30/32), Phone.tsx 100.0% (1/1); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
