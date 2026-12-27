@@ -50,8 +50,8 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
     look()
     return ok
   }
-  const question = wait.kind === 'question' ? wait.questions[wait.next] : undefined
-  if (sent || (wait.kind === 'question' && !question && wait.questions.length > 0)) return <p className="ph-asks">{t('Sent')}</p>
+  const question = wait.questions[wait.next]
+  if (sent || (!question && wait.questions.length > 0)) return <p className="ph-asks">{t('Sent')}</p>
   return (
     <div role="group" aria-label={t('What the agent is waiting for')} aria-busy={busy}>
       {question ? <Question draft={`answer ${id} ${question.question}`} question={question} at={wait.next} busy={busy} onGive={give} /> : wait.kind === 'permission' ? <Permission wait={wait} busy={busy} onGive={give} /> : <TurnEnd wait={wait} busy={busy} onGive={give} />}

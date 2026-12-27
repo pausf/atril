@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { resolveLang } from '../../preload/i18n'
+import type { UiState } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { Icon } from '../components/Icon'
 import { stateWords } from '../components/StateLabel'
@@ -86,7 +87,6 @@ export function Phone() {
   const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, 60_000), [key])
   const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged }), [send, look, changed])
   useEffect(() => {
-    if (!changed) return
     const timer = setTimeout(() => setChanged(''), TOLD)
     return () => clearTimeout(timer)
   }, [changed])
@@ -96,7 +96,7 @@ export function Phone() {
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
   useEffect(() => void (document.documentElement.lang = lang), [lang])
   return (
-    <UiContext.Provider value={{ ...none, ui: { tutorialSeen: true, theme: 'auto', folded: {}, lang } }}>
+    <UiContext.Provider value={{ ...none, ui: { lang } as UiState }}>
       <MacContext.Provider value={mac}>
         {link === 'out' ? (
           <Out />
@@ -159,7 +159,7 @@ function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefi
       </header>
       <main ref={box} onClickCapture={still}>
         <Lost link={link} at={at} />
-        {!works && link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
+        {link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
         {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {groups.map(
           ([name, those]) =>

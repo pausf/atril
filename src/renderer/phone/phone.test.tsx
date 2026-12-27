@@ -63,11 +63,26 @@ it("the code becomes this phone's key", async () => {
   // Nobody answers yet: hello again with the same code.
   mac['hello'] = { silent: true }
   await boot(CODE)
+  expect(calls('hello')).toHaveLength(2)
+  expect(screen.queryByText('Leyendo…')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('Tu Mac no responde. ¿Está encendido, con Atril abierto y en esta misma Wi-Fi?')
   mac['hello'] = { ok: { id: HEX('a', 32), key: HEX('b', 64) } }
   await later(3000)
-  expect(screen.getByText('Work a')).toBeTruthy()
+  expect(calls('hello')).toHaveLength(3)
+  // What the person asks for goes with its own key.
+  mac['page'] = pageOf([])
+  await press('Work a')
+  expect(vi.mocked(ask).mock.calls.find((c) => c[1] === 'page')![0]).toMatchObject({ id: HEX('a', 32), code: false })
   cleanup()
+
+  // Closed before the Mac answers: the code is left as it was.
+  let hello: (s: Said<unknown>) => void = () => undefined
+  mac['hello'] = () => new Promise((done) => (hello = done))
+  await boot(CODE)
+  expect(screen.getByText('Leyendo…')).toBeTruthy()
+  cleanup()
+  await act(async () => hello({ ok: { id: HEX('a', 32), key: HEX('b', 64) } }))
+  expect(location.hash).toBe(CODE)
 
   // Said while the clocks are apart, and in as soon as they are put right.
   mac['hello'] = { late: 0 }
@@ -102,20 +117,27 @@ it('what waits goes first', async () => {
   mac['now'] = now(
     work('done', { state: 'done', at: ago(50) }),
     work('run', { line: 'Edits cart.ts', at: ago(9) }),
-    work('new', { state: 'needs-you', wait: wait({ kind: 'question', since: ago(2), questions: [q], next: 0 }), at: ago(90) }),
-    work('old', { state: 'needs-you', wait: wait({ kind: 'permission', since: ago(5), permission: { tool: 'Bash', summary: 'npm i' } }), at: ago(1) }),
+    work('new', { state: 'needs-you', wait: wait({ kind: 'question', since: ago(2), questions: [q], next: 0 }), at: ago(1) }),
+    work('old', { state: 'needs-you', wait: wait({ kind: 'permission', since: ago(5), permission: { tool: 'Bash', summary: 'npm i' } }), at: ago(90) }),
     work('gone', { state: 'stopped', alive: false, at: ago(3) }),
-    work('fast', { at: ago(0) })
+    work('fast', { at: ago(0) }),
+    { id: 'idle', project: 'mail', title: 'Work idle', alive: true, at: ago(60) }
   )
   await boot()
+  expect(screen.queryByText('Todavía no hay trabajos.')).toBeNull()
+  expect(screen.queryByText('Leyendo…')).toBeNull()
+  const looks = (which: string): string[] => [...document.querySelectorAll(which)].map((e) => e.className)
+  expect(looks('.ph-dot')).toEqual(['ph-dot needs-you', 'ph-dot needs-you', 'ph-dot working', 'ph-dot working', 'ph-dot stopped', 'ph-dot done', 'ph-dot '])
+  expect(looks('article')).toEqual(['ph-work you', 'ph-work you', 'ph-work', 'ph-work', 'ph-work', 'ph-work', 'ph-work'])
+  expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web', 'shop-web', 'shop-web', 'shop-web', 'shop-web · parado', expect.stringMatching(/^shop-web · ./), 'mail'])
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Te esperan', 'En marcha', 'El resto'])
   expect(titles('Te esperan')).toEqual(['Work oldhace 5 min', 'Work newhace 2 min'])
   expect(titles('En marcha')).toEqual(['Work fastahora', 'Work runhace 9 min'])
-  expect(titles('El resto')).toEqual(['Work gonehace 3 min', 'Work donehace 50 min'])
+  expect(titles('El resto')).toEqual(['Work gonehace 3 min', 'Work donehace 50 min', 'Work idlehace 1 h'])
   expect(screen.getByText('Tell by mail too?')).toBeTruthy()
   expect(screen.getByText('Quiere usar Bash')).toBeTruthy()
   expect(screen.getByText('npm i').tagName).toBe('PRE')
-  expect(screen.getByText('Edits cart.ts')).toBeTruthy()
+  expect(screen.getByText('Edits cart.ts').tagName).toBe('P')
   expect(screen.getByText('shop-web · parado')).toBeTruthy()
   expect(document.documentElement.lang).toBe('es')
 
@@ -145,9 +167,34 @@ it('what waits goes first', async () => {
   expect(screen.getByText('Todavía no hay trabajos.')).toBeTruthy()
   await later(3000)
   expect(calls('now')).toHaveLength(n + 3)
+  // Looked at in between, the round starts from there.
+  await later(1000)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await later(2999)
+  expect(calls('now')).toHaveLength(n + 4)
+  mac['now'] = () => new Promise((done) => (answer = done))
+  await later(1)
+  expect(calls('now')).toHaveLength(n + 5)
   cleanup()
+  await act(async () => answer(now()))
   await later(10_000)
-  expect(calls('now')).toHaveLength(n + 3)
+  expect(calls('now')).toHaveLength(n + 5)
+
+  // Nothing read yet, in the phone's language; then in Atril's.
+  await boot()
+  expect(screen.getByText('Leyendo…')).toBeTruthy()
+  expect(screen.queryAllByRole('region')).toEqual([])
+  await act(async () => answer({ ok: { works: [], lang: 'en' } }))
+  expect([screen.getByRole('heading', { level: 1 }).textContent, document.documentElement.lang]).toEqual(['Works', 'en'])
+  expect(screen.queryByText('Reading…')).toBeNull()
+  mac['projects'] = { ok: [] }
+  await press('New task')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New task')
+  // Closed with the next one due.
+  cleanup()
+  const last = calls('now').length
+  await later(10_000)
+  expect(calls('now')).toHaveLength(last)
 })
 
 it('without the Mac it says how old this is', async () => {
@@ -157,7 +204,7 @@ it('without the Mac it says how old this is', async () => {
   expect(line()).toBe('')
   mac['now'] = { silent: true }
   await later(3000)
-  expect(line()).toMatch(/^Tu Mac no responde\. Esto es de las 10:00/)
+  expect(line()).toMatch(/^Tu Mac no responde\. Esto es de las 10:00(?!:)/)
   expect(screen.getByText('Work a')).toBeTruthy()
   mac['now'] = () => ({ late: Date.now() - 60_001 })
   await later(3000)
@@ -188,7 +235,11 @@ it('a question is answered from the list', async () => {
   mac['answer'] = { ok: { ok: true } }
   await boot()
   expect(radios()).toEqual([['No', false], ['YesRecomendadaIn the cart too', true], ['Otra…', false]])
-  await press('Contestar')
+  expect(screen.getByText('In the cart too').tagName).toBe('SMALL')
+  await settled()
+  // The page does not go anywhere by itself.
+  expect(fireEvent.submit(screen.getByRole('button', { name: 'Contestar' }))).toBe(false)
+  await later(0)
   expect(calls('answer')).toEqual([['a', q, { question: 0, option: 1 }]])
   expect(screen.getByText('Enviado')).toBeTruthy()
   cleanup()
@@ -331,7 +382,7 @@ it('an answer that does not land is said', async () => {
   mac['answer'] = { ok: { changed: true } }
   await boot()
   await tap(screen.getAllByRole('radio')[0]!)
-  mac['now'] = now(work('a', { line: 'Goes on' }), work('b'))
+  mac['now'] = now(work('a', { line: 'Goes on' }), work('b', { state: 'needs-you', wait: q }))
   await press('Contestar')
   const none = 'Ha cambiado mientras mirabas: ya no espera nada.'
   expect(screen.getAllByText(none)).toHaveLength(1)
@@ -339,6 +390,18 @@ it('an answer that does not land is said', async () => {
   await press('Work a')
   expect(screen.getByText(none)).toBeTruthy()
   await later(10_000)
+  expect(screen.queryByText(none)).toBeNull()
+  // Of two so close, each is said for its own while.
+  await goBack(() => history.back())
+  for (const next of [now(work('a', { state: 'needs-you', wait: q }), work('b')), now(work('a'), work('b'))]) {
+    await tap(screen.getAllByRole('radio')[0]!)
+    mac['now'] = next
+    await press('Contestar')
+    expect(screen.getAllByText(none)).toHaveLength(1)
+    await later(6000)
+  }
+  expect(screen.getAllByText(none)).toHaveLength(1)
+  await later(4000)
   expect(screen.queryByText(none)).toBeNull()
   cleanup()
 
@@ -361,8 +424,8 @@ it('a press just after something moved counts for nothing', async () => {
   // The first is answered on the Mac: the second takes its place under the finger.
   mac['now'] = now(work('a'), may('b'))
   await later(2600)
-  const allow = (): void => void fireEvent.click(screen.getByRole('button', { name: 'Permitir' }))
-  allow()
+  const allow = (): boolean => fireEvent.click(screen.getByRole('button', { name: 'Permitir' }))
+  expect(allow()).toBe(false)
   await later(399)
   allow()
   expect(calls('answer')).toEqual([])
@@ -382,6 +445,20 @@ it('a press just after something moved counts for nothing', async () => {
   fireEvent.click(screen.getAllByRole('radio')[1]!)
   await later(0)
   expect(radios().map((r) => r[1])).toEqual([false, true, false])
+
+  // What comes after it is not of that press.
+  await settled()
+  mac['now'] = now(work('a', { line: 'One' }))
+  await later(2600)
+  fireEvent.click(screen.getByRole('button', { name: 'Work a' }))
+  await settled()
+  // A word that changes in its place is something that moved.
+  mac['now'] = now(work('a', { line: 'Two' }))
+  await later(2700)
+  expect(screen.getByText('Two')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Work a' }))
+  await later(0)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
 
   // In a conversation too.
   await press('Work a')
@@ -411,12 +488,27 @@ it('a conversation is read and written in', async () => {
   await press('Work a')
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Work a')
   expect(screen.getByText('shop-web · trabajando')).toBeTruthy()
+  for (const none of ['Leyendo…', 'Esta conversación no se puede leer.', 'Aún no se ha dicho nada']) expect(screen.queryByText(none), none).toBeNull()
+  expect(screen.getByRole('alert').textContent).toBe('')
+  expect(screen.getByRole('article', { name: 'Tú' }).querySelectorAll('small')).toHaveLength(2)
+  expect(screen.getByPlaceholderText('Escribe al agente')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Pausar' }).innerHTML).toContain('M9 6v12')
   expect(calls('page')).toEqual([['a', '']])
   expect(shown()).toEqual(['Do itplan.md1 imagen', '2 cambios · 1 comando', 'Done well, see https://a.test/x'])
   const opened = vi.spyOn(window, 'open').mockReturnValue(null)
   await tap(screen.getByRole('link'))
   expect(opened.mock.calls).toEqual([['https://a.test/x', '_blank', 'noopener']])
 
+  // It does not come: said, and to be pressed again.
+  let read: (s: Said<unknown>) => void = () => undefined
+  const before = mac['page']
+  mac['page'] = (_id, cursor) => (cursor ? new Promise((done) => (read = done)) : pageOf(first, true, 'c1'))
+  await press('Mensajes anteriores')
+  const older = (): HTMLButtonElement => screen.getByRole('button', { name: 'Mensajes anteriores' })
+  expect(older().disabled).toBe(true)
+  await act(async () => read({ silent: true }))
+  expect([older().disabled, screen.getByRole('alert').textContent]).toEqual([false, 'Tu Mac no ha respondido. Vuelve a intentarlo.'])
+  mac['page'] = before!
   await press('Mensajes anteriores')
   expect(calls('page').at(-1)).toEqual(['a', 'c1'])
   expect(shown().slice(0, 3)).toEqual(['Text 0', 'Aquí se resumió la conversación', 'Do itplan.md1 imagen'])
@@ -432,7 +524,11 @@ it('a conversation is read and written in', async () => {
   type('  ')
   expect(send().disabled).toBe(true)
   type(' In the cart too ')
-  await press('Enviar')
+  await settled()
+  const looked = calls('now').length
+  expect(fireEvent.submit(send())).toBe(false)
+  await later(0)
+  expect(calls('now')).toHaveLength(looked + 1)
   expect(calls('write')).toEqual([['a', null, 'In the cart too']])
   expect(shown().at(-1)).toBe('In the cart too')
   mac['page'] = pageOf([said('4'), said('5', { kind: 'person', text: 'In the  cart too' })])
@@ -449,6 +545,7 @@ it('a conversation is read and written in', async () => {
   mac['now'] = now(work('a', { state: 'paused' }), work('b'))
   mac['resume'] = { ok: { error: 'That agent is not paused.' } }
   await later(3000)
+  expect(screen.getByRole('button', { name: 'Reanudar' }).innerHTML).toContain('M8 5l11')
   await press('Reanudar')
   expect(screen.getByRole('alert').textContent).toBe('That agent is not paused.')
 
@@ -513,7 +610,7 @@ it('what was being written is still there', async () => {
     mac['write'] = answer
     await press('Enviar')
     expect(screen.getByRole('alert').textContent).toMatch(why)
-    expect(box()).toBe('Half a')
+    expect([box(), shown()]).toEqual(['Half a', []])
   }
   mac['write'] = { ok: { ok: true } }
   await press('Enviar')
@@ -547,6 +644,15 @@ it('what was being written is still there', async () => {
   await later(0)
   type('Go')
   expect(box()).toBe('Go')
+  // It keeps again: what is written now is what is seen.
+  vi.restoreAllMocks()
+  type('Go on')
+  expect(box()).toBe('Go on')
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('refused')
+  })
+  type('Again')
+  expect(box()).toBe('')
 })
 
 it('a task is started from the phone', async () => {
@@ -560,6 +666,7 @@ it('a task is started from the phone', async () => {
   const project = (): HTMLSelectElement => screen.getByRole('combobox', { name: 'Proyecto' })
   const why = (): string => screen.getByRole('alert').textContent!
   expect(why()).toBe('Tu Mac no ha respondido. Vuelve a intentarlo.Volver a intentar')
+  expect([screen.getByRole('heading', { level: 1 }).textContent, project().disabled, project().options[0]!.textContent]).toEqual(['Nueva tarea', true, 'Leyendo…'])
   mac['projects'] = { ok: { error: 'Damaged' } }
   await press('Volver a intentar')
   expect(why()).toMatch(/^Damaged/)
@@ -568,7 +675,7 @@ it('a task is started from the phone', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
   // That of the work that moved last, till another is used.
   expect([project().value, [...project().options].map((o) => o.value)]).toEqual(['shop', ['mail', 'shop']])
-  expect(start().disabled).toBe(true)
+  expect([start().disabled, project().disabled]).toEqual([true, false])
   fireEvent.change(what(), { target: { value: ' ' } })
   expect(start().disabled).toBe(true)
   fireEvent.change(what(), { target: { value: ' Say it in the cart ' } })
@@ -578,6 +685,16 @@ it('a task is started from the phone', async () => {
   await press('Empezar')
   expect(calls('start')).toEqual([[false, 'mail', 'Say it in the cart']])
   expect(why()).toBe('Your copy has changes.En su propia carpeta')
+  mac['start'] = { ok: { error: 'Gone', own: false } }
+  await settled()
+  expect(fireEvent.submit(start())).toBe(false)
+  await later(0)
+  expect(why()).toBe('Gone')
+  let started: (s: Said<unknown>) => void = () => undefined
+  mac['start'] = () => new Promise((done) => (started = done))
+  await press('Empezar')
+  expect(screen.queryByRole('alert')).toBeNull()
+  await act(async () => started({ silent: true }))
   // Closed and opened again: nothing of it is lost.
   cleanup()
   render(<Phone />)
@@ -610,6 +727,17 @@ it('a task is started from the phone', async () => {
     expect([project().value, project().options[0]!.textContent, !!screen.queryByText(/^No hay proyectos/)]).toEqual([value, first, !ids.length])
     cleanup()
   }
+  // The only one there was, once used, is the one next time.
+  mac['projects'] = { ok: [{ id: 'one', ok: true }] }
+  mac['start'] = { ok: { work: 'n' } }
+  render(<Phone />)
+  await later(0)
+  fireEvent.change(what(), { target: { value: 'x' } })
+  await press('Empezar')
+  await goBack(() => history.back())
+  mac['projects'] = { ok: ['one', 'two'].map((id) => ({ id, ok: true })) }
+  await press('Nueva tarea')
+  expect(project().value).toBe('one')
 })
 
 it('who leaves while it is on its way finds it so', async () => {
@@ -630,6 +758,7 @@ it('who leaves while it is on its way finds it so', async () => {
   await back()
   await press('Nueva tarea')
   // Still starting: not again, nor other words over it.
+  expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true)
   expect([(screen.getByRole('button', { name: 'Empezando…' }) as HTMLButtonElement).disabled, what().readOnly]).toEqual([true, true])
   await back()
   await press('Work b')
@@ -640,6 +769,10 @@ it('who leaves while it is on its way finds it so', async () => {
   type('Hi')
   await press('Enviar')
   await back()
+  // Of that conversation, not of the others.
+  await press('Work a')
+  expect(what().readOnly).toBe(false)
+  await back()
   await press('Work b')
   expect([(screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled, what().value, what().readOnly]).toEqual([true, 'Hi', true])
   await act(async () => done({ ok: { ok: true } }))
@@ -649,7 +782,19 @@ it('who leaves while it is on its way finds it so', async () => {
   await press('Pausar')
   await press('Pausar')
   expect(calls('pause')).toHaveLength(1)
+  // Of that work, not of the others.
+  await back()
+  await press('Work a')
+  const pause = (): boolean => (screen.getByRole('button', { name: 'Pausar' }) as HTMLButtonElement).disabled
+  expect(pause()).toBe(false)
+  await back()
+  await press('Work b')
+  expect(pause()).toBe(true)
+  await settled()
+  mac['now'] = () => new Promise(() => undefined)
   await act(async () => done({ ok: { ok: true } }))
+  expect(pause()).toBe(false)
+  mac['now'] = now(work('a'), work('b'))
   await back()
   await press('Nueva tarea')
   expect([what().value, calls('start').length]).toEqual(['', 1])
@@ -667,4 +812,85 @@ it('a conversation slow to read is not thrown away', async () => {
   expect(shown()).toEqual(['Text 1'])
   await later(3000)
   expect(calls('page')).toHaveLength(2)
+})
+
+it('what is seen of a conversation is what it says', async () => {
+  const [tall, high] = [vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000), vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)]
+  mac['now'] = now({ id: 'a', project: 'shop-web', title: 'Work a', alive: true, at: ago(1) })
+  let read: (s: Said<unknown>) => void = () => undefined
+  mac['page'] = () => new Promise((done) => (read = done))
+  await boot()
+  await press('Work a')
+  expect(screen.getByText('shop-web')).toBeTruthy()
+  expect([screen.getByText('Leyendo…').tagName, shown()]).toEqual(['P', []])
+  await act(async () => read(pageOf([said('1', { kind: 'person', text: 'Look', asked: 'Which one?', shots: ['x', 'y'] }), said('2')], true, 'c1')))
+  expect(shown()).toEqual(['Which one?Look2 imágenes', 'Text 2'])
+  const list = screen.getByRole('main')
+  expect(list.scrollTop).toBe(600)
+
+  // Near the end it is followed; further, it is left where the person was.
+  const more = async (height: number, ...ids: string[]): Promise<number> => {
+    tall.mockReturnValue(height)
+    mac['page'] = pageOf(ids.map((id) => said(id)), true, 'c1')
+    await later(3000)
+    return list.scrollTop
+  }
+  const scroll = (to: number): void => ((list.scrollTop = to), void fireEvent.scroll(list))
+  scroll(521)
+  expect(await more(1100, '2', '3')).toBe(700)
+  expect(shown()).toEqual(['Which one?Look2 imágenes', 'Text 2', 'Text 3'])
+  scroll(620)
+  expect(await more(1200, '3', '4')).toBe(720)
+  scroll(100)
+  expect(await more(1300, '4', '5')).toBe(200)
+  high.mockRestore()
+  tall.mockRestore()
+
+  // One that does not come leaves what there was; one that starts the same takes its place whole.
+  mac['page'] = { silent: true }
+  await later(3000)
+  expect(shown()).toHaveLength(5)
+  mac['page'] = pageOf([said('1'), said('9')])
+  await later(3000)
+  expect(shown()).toEqual(['Text 1', 'Text 9'])
+  expect(screen.queryByRole('button', { name: 'Mensajes anteriores' })).toBeNull()
+  mac['page'] = pageOf([said('20')], true, 'c9')
+  await later(3000)
+  expect(shown()).toEqual(['Text 20'])
+
+  // It cannot be read by the time what was before comes; and it can again.
+  mac['page'] = (_id, cursor) => (cursor ? new Promise((done) => (read = done)) : { ok: { unreadable: '' } })
+  await press('Mensajes anteriores')
+  await later(3000)
+  await act(async () => read(pageOf([said('0')])))
+  expect(screen.getByText('Esta conversación no se puede leer.')).toBeTruthy()
+  mac['page'] = pageOf([])
+  await later(3000)
+  expect(screen.getByText('Aún no se ha dicho nada')).toBeTruthy()
+
+  // What was sent is gone from there once the person says it, whoever else does.
+  mac['write'] = { ok: { ok: true } }
+  type('a b')
+  await press('Enviar')
+  expect(shown()).toEqual(['a b'])
+  expect(screen.queryByText('Aún no se ha dicho nada')).toBeNull()
+  mac['page'] = pageOf([said('1', { text: 'a b' }), said('2', { kind: 'person', text: 'ab' })])
+  await later(3000)
+  expect(shown()).toEqual(['a b', 'ab', 'a b'])
+  mac['page'] = pageOf([said('1', { text: 'a b' }), said('2', { kind: 'person', text: 'ab' }), said('3', { kind: 'person', text: ' a\n b ' })])
+  await later(3000)
+  expect(shown()).toHaveLength(3)
+})
+
+it('two that wait do not share what is done with them', async () => {
+  const q = asking([option('No'), option('Yes')])
+  mac['now'] = now(work('a', { state: 'needs-you', wait: { ...q, since: ago(5) } }), work('b', { state: 'needs-you', wait: { ...q, questions: [{ ...q.questions[0]!, question: 'And by SMS?' }] } }))
+  mac['answer'] = () => new Promise(() => undefined)
+  await boot()
+  await tap(screen.getAllByRole('radio')[2]!)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Later' } })
+  await tap(screen.getAllByRole('radio')[5]!)
+  expect((screen.getAllByRole('textbox') as HTMLTextAreaElement[]).map((b) => b.value)).toEqual(['Later', ''])
+  await tap(screen.getAllByRole('button', { name: 'Contestar' })[0]!)
+  expect(screen.getAllByRole('group', { name: 'Lo que espera el agente' }).map((g) => g.getAttribute('aria-busy'))).toEqual(['true', 'false'])
 })

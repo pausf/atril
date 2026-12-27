@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
 import { gcm } from '@noble/ciphers/aes.js'
 import { managedNonce } from '@noble/ciphers/utils.js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -86,10 +88,16 @@ it('it opens where the person said and nowhere else', async () => {
 
   // Shut, and as it was left when Atril starts.
   const again = d.make()
+  const file = join(process.env['ATRIL_HOME']!, 'phone.json')
+  const on = await readFile(file)
   expect(await d.p.turn(false)).toEqual({ on: false, phones: [] })
   await expect(fetch(d.url)).rejects.toThrow()
   await again.start()
   await expect(fetch(d.url)).rejects.toThrow()
+  await writeFile(file, on)
+  expect(await again.start()).toEqual({ on: true, phones: [] })
+  expect((await fetch(d.url)).status).toBe(200)
+  await again.turn(false)
   await d.p.turn(true)
   await d.p.turn(true)
   expect((await fetch(d.url)).status).toBe(200)
@@ -105,6 +113,9 @@ it('the network is the first of the Mac, with its router', async () => {
     expect((await network(run as never, { en0: [v4(address)] }))?.address, address).toBe(is ? address : undefined)
   expect(await network((async () => ({ code: 1, stdout: '', stderr: 'not in table' })) as never, all)).toBeNull()
   expect(await network(run as never, { en5: undefined })).toBeNull()
+  // The router has not been seen yet.
+  run.mockImplementation(async (cmd) => ({ code: 0, stderr: '', stdout: cmd === 'route' ? 'gateway: 10.0.0.2\n' : '' }))
+  expect(await network(run as never, all)).toBeNull()
 })
 
 it('why it does not open is told', async () => {
@@ -112,6 +123,7 @@ it('why it does not open is told', async () => {
   const other = createServer().listen(d.port, '127.0.0.1')
   await new Promise((done) => other.once('listening', done))
   expect(await d.p.turn(true)).toEqual({ on: true, phones: [], trouble: { why: 'taken', detail: expect.stringContaining('EADDRINUSE') } })
+  expect(await d.p.code()).not.toHaveProperty('code')
   // By itself it is not tried again, as what holds it does not go with the network.
   await new Promise((done) => other.close(done))
   expect((await d.p.look()).trouble?.why).toBe('taken')
@@ -133,10 +145,15 @@ it('in another network it closes, and opens when back', async () => {
   await d.p.turn(true)
   const phone = await pair(d)
   await d.p.look()
+  // In the same one nothing moves: it is the same door.
+  const same = sealed(phone, 'now')
+  expect(await read(phone, same, await post(d.url, same))).toHaveProperty('ok')
   // The same address of another router is another network.
   d.at.now = { ...HOME, router: 'cc:dd' }
   expect((await d.p.look()).trouble).toEqual({ why: 'moved', detail: '127.0.0.1' })
   await expect(fetch(d.url)).rejects.toThrow()
+  d.at.now = HOME
+  expect((await d.p.look()).trouble).toBeUndefined()
   d.at.now = null
   expect((await d.p.look()).trouble).toEqual({ why: 'no-network', detail: '' })
   d.at.now = HOME
@@ -179,8 +196,9 @@ it('a code pairs one phone, once', async () => {
   }
 
   // Ten minutes, and it is gone.
-  const late = codeOf((await d.p.code()).code?.url)
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 })
+  const { code: last } = await d.p.code()
+  const late = codeOf(last!.url)
+  vi.useFakeTimers({ toFake: ['Date'], now: last!.until })
   expect((await post(d.url, sealed(late, 'hello'))).status).toBe(401)
   expect((await d.p.state()).code).toBeUndefined()
 })
@@ -212,6 +230,7 @@ it('what is forged, old, repeated or too big runs nothing', async () => {
   expect(await status(sealed(me, 'now').subarray(0, 40))).toBe(401)
   expect(await status(Buffer.concat([Buffer.from(`${me.id}\n`), seal(me.key, me.id, null)]))).toBe(401)
   expect(await status(sealed(me, 'now', 'args'))).toBe(401)
+  expect(await status(sealed(me, 'now', [], 'soon' as never))).toBe(401)
   expect(await status('')).toBe(401)
   expect(ran).not.toHaveBeenCalled()
 
@@ -225,11 +244,38 @@ it('what is forged, old, repeated or too big runs nothing', async () => {
     expect(await read(me, sent, await post(d.url, sent))).toEqual({ late: expect.any(Number) })
   }
   expect(ran).toHaveBeenCalledTimes(1)
-  expect(await status(Buffer.alloc(256 * 1024 + 1))).toBe(413)
+  expect(await status(Buffer.alloc(256 * 1024))).toBe(401)
+  const big = await post(d.url, Buffer.alloc(256 * 1024 + 1))
+  expect([big.status, big.headers.get('connection')]).toEqual([413, 'close'])
   expect((await fetch(`${d.url}/other`)).status).toBe(404)
   expect((await fetch(`${d.url}/ask`)).status).toBe(404)
   expect((await fetch(d.url, { method: 'POST' })).status).toBe(404)
   expect(ran).toHaveBeenCalledTimes(1)
+})
+
+it('what was used is remembered for as long as it could be of use', async () => {
+  const d = await door()
+  await d.p.turn(true)
+  const me = await pair(d)
+  const T = Date.now()
+  vi.useFakeTimers({ toFake: ['Date'], now: T })
+  // By a clock a minute ahead, it is good for two.
+  const first = sealed(me, 'now', [], T + 60_000)
+  const say = async (sent: Buffer): Promise<unknown> => {
+    const r = await post(d.url, sent)
+    if (r.status !== 200) return r.status
+    expect([r.headers.get('content-type'), r.headers.get('cache-control')]).toEqual(['application/octet-stream', 'no-store'])
+    return read(me, sent, r)
+  }
+  expect(await say(first)).toHaveProperty('ok')
+  for (const at of [T, T + 120_000]) {
+    vi.setSystemTime(at)
+    expect(await say(sealed(me, 'now'))).toHaveProperty('ok')
+    expect(await say(first)).toBe(401)
+  }
+  vi.setSystemTime(T + 120_001)
+  expect(await say(sealed(me, 'now'))).toHaveProperty('ok')
+  expect(await say(first)).toHaveProperty('late')
 })
 
 it('what was recorded before it opened again runs nothing', async () => {
@@ -270,6 +316,8 @@ it('a key is never told twice', async () => {
   expect(JSON.stringify(await d.p.state())).not.toContain(me.key.toString('hex'))
   expect(JSON.stringify(await ask(d.url, me, 'now'))).not.toContain(me.key.toString('hex'))
   expect(Object.keys(d.kept)).toEqual(['phones'])
+  // Turned on again, when each was last here is still known.
+  expect((await d.p.turn(true)).phones[0]?.last).toBeGreaterThan(0)
   // Those that were there come in after a restart, without having to pair again.
   await d.p.turn(false)
   const next = d.make()
@@ -332,6 +380,7 @@ it('the page only runs its own code', async () => {
   expect(r.headers.get('content-security-policy')).toBe(
     "default-src 'none'; script-src 'sha256-5KYv+PUboo5h+0+YAtGRPbwv5d/QxzHslP4YGnUaxRw='; style-src 'sha256-7yqHVAesot11p6HczDsgKRipvI5UPgs97z80zNXlans='; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   )
+  expect(policyOf('<style>a</style><style>b</style>')).toMatch(/style-src 'sha256-[^' ]+' 'sha256-[^' ]+';/)
   expect(policyOf('<p>')).toContain("script-src 'none'; style-src 'none'")
 })
 
@@ -347,6 +396,7 @@ it('the window asks for it by its own channels', async () => {
   const d = await door()
   const said = new Map<string, (e: unknown, ...a: unknown[]) => Promise<unknown>>()
   const wake: (() => void)[] = []
+  vi.useFakeTimers({ toFake: ['setInterval'] })
   servePhones({ handle: (c, f) => void said.set(c, f as never) }, d.deps, (cb) => void wake.push(cb))
   const say = (c: string, ...a: unknown[]): Promise<{ on: boolean; phones: { id: string }[]; code?: { url: string } }> => said.get(`atril:phone:${c}`)!({}, ...a) as never
   shut.push(() => say('turn', false))
@@ -358,4 +408,8 @@ it('the window asks for it by its own channels', async () => {
   d.at.now = null
   wake[0]!()
   await vi.waitFor(() => expect(fetch(d.url)).rejects.toThrow())
+  // And by itself every so often.
+  d.at.now = HOME
+  vi.advanceTimersByTime(60_000)
+  await vi.waitFor(async () => expect((await fetch(d.url)).status).toBe(200))
 })
