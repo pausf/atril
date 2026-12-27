@@ -91,19 +91,19 @@ it('nobody starts an agent in auto mode from outside', () => {
 })
 
 it('what is behind each name is shown', () => {
-  const work = [{ id: 'w', title: 'Cart', branch: 'b', path: '/p', baseCommit: 'c' }, { id: 'v' }]
-  const theWork = { title: 'Cart', branch: 'b', path: '/p' }
-  const autos = { items: [{ id: 'a', name: 'Health', kind: 'ask', text: 'look', on: true, since: 1 }] }
-  const routines = [{ id: 'r', name: 'Nightly', instruction: 'look', active: true }]
+  const work = [{ id: 'w', title: 'Cart', branch: 'b', jiraKey: 'SHOP-1', path: '/p', auto: true, baseCommit: 'c' }, { id: 'v' }]
+  const theWork = { title: 'Cart', branch: 'b', jiraKey: 'SHOP-1', path: '/p', auto: true }
+  const autos = { items: [{ id: 'a', name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false, since: 1 }] }
+  const routines = [{ id: 'r', name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }]
   const drafts = { stale: false, drafts: [{ id: 'd', file: 'a.ts', line: 3, text: 'hm', state: 'open' }] }
-  const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'q', kind: 'allow', what: 'install' }] }] }
-  const ideas = { queued: [{ name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
+  const bots = { state: 'ok', bots: [{ id: 'b', name: 'Ada', waits: [{ id: 'first', kind: 'allow', what: 'delete' }, { id: 'q', kind: 'allow', what: 'install' }] }] }
+  const ideas = { queued: [{ name: 'other', ask: 'no' }, { name: 'n', date: 'd', ask: 'do it', reading: 'this', started: false }] }
   const threads = { threads: [{ id: 'other', comments: [] }, { id: 't', file: 'a.ts', line: 3, comments: [{ id: 'c1', author: 'eva', body: 'why?', at: 'x' }, { id: 'c2', author: 'jon', body: 'so', at: 'y' }] }] }
   const args = { thread: 't', comment: 'c2', work: 'w', automation: 'a', routine: 'r', draft: 'd', bot: 'b', request: 'q', name: 'n', project: 'p' }
   const cases: [string, string, unknown, unknown, unknown][] = [
     ...['write_to_agent', 'answer_question', 'close_work', 'forget_work', 'clean_up_work', 'go_back', 'work_to_jira', 'tell_task', 'create_mr', 'update_branch', 'add_target', 'report_failure'].map((n): [string, string, unknown, unknown, unknown] => [n, 'ws:list', work, theWork, []]),
-    ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', text: 'look', on: true }, { items: [] }]),
-    ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
+    ...['run_automation', 'turn_automation', 'delete_automation'].map((n): [string, string, unknown, unknown, unknown] => [n, 'auto:get', autos, { name: 'Health', kind: 'ask', when: 'daily', text: 'look', bot: 'b', repoId: 'web', on: true, auto: false }, { items: [] }]),
+    ...['run_routine', 'turn_routine'].flatMap((n): [string, string, unknown, unknown, unknown][] => [[n, 'bots:routines', routines, { name: 'Nightly', instruction: 'look', schedule: '0 3 * * *', active: true }, { error: 'x' }], [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]]),
     ...['tell_bot', 'instruct_bot', 'add_routine'].map((n): [string, string, unknown, unknown, unknown] => [n, 'bots:get', bots, { bot: 'Ada' }, { state: 'off' }]),
     ...['reply_thread', 'resolve_thread'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'eva', body: 'why?' }, { error: 'x' }]),
     ...['react', 'apply_change'].map((n): [string, string, unknown, unknown, unknown] => [n, 'mr:threads', threads, { file: 'a.ts', line: 3, author: 'jon', body: 'so' }, { threads: [] }]),
@@ -124,7 +124,11 @@ it('what is behind each name is shown', () => {
     expect(one.pick(nothing, given), name).toBeUndefined()
   }
   const { sees } = tool('turn_line')
-  expect(sees![0]!.pick({ on: true, why: 'x', tasks: [{ id: 't', text: 'do', repoId: 'p', branch: 'b', auto: true, at: 1 }] }, {})).toEqual({ on: true, tasks: [{ text: 'do', repoId: 'p', branch: 'b', auto: true }] })
+  expect(sees![0]!.pick({ on: true, why: 'x', tasks: [{ id: 't', text: 'do', repoId: 'p', branch: 'b', model: 'opus', auto: true, at: 1 }] }, {})).toEqual({ on: true, tasks: [{ text: 'do', repoId: 'p', branch: 'b', model: 'opus', auto: true }] })
+  // What it does not have is not said; a comment that is not there is nothing.
+  const pick = (name: string) => tool(name).sees![0]!.pick
+  expect(Object.keys(pick('close_work')([{ id: 'w', title: 'Cart' }], args)!)).toEqual(['title'])
+  expect(pick('react')(threads, { change: { thread: 't', comment: 'c9' } })).toBeUndefined()
   expect(ACTS.flatMap((t) => (t.sees ?? []).map(() => t.name)).sort()).toEqual([...cases.map(([n]) => n), 'turn_line'].sort())
   // Each looks through what the other AI could look at itself.
   expect(ACTS.flatMap((t) => (t.sees?.some((s) => !LOOKS.some((l) => l.channel === s.channel && l.args.length >= s.args.length)) ? [t.name] : []))).toEqual([])

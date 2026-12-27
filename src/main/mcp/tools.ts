@@ -136,7 +136,7 @@ const act = tool
 /** What goes out, deletes, installs or lets something run alone: the title is what the band says. */
 const ask = (leave: string, ...args: Parameters<typeof tool>): Tool => ({ ...tool(...args), leave })
 type Row = Record<string, unknown>
-const obj = (v: unknown): Row => (typeof v === 'object' && v !== null ? (v as Row) : {})
+const obj = (v: unknown): Row => (v ?? {}) as Row
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(obj) : [])
 const some = (row: Row | undefined, ...fields: string[]): Row | undefined => row && Object.fromEntries(fields.flatMap((f) => (row[f] === undefined ? [] : [[f, row[f]]])))
 const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool['sees']>[number]['pick'], when?: Tool['when']): Tool => ({ ...t, sees: [...(t.sees ?? []), { channel: `atril:${channel}`, args, pick }], ...(when && { when }) })
@@ -160,7 +160,7 @@ const theBot = (t: Tool): Tool => seeing(t, 'bots:get', [], (b, args) => {
 })
 const theMr = (t: Tool): Tool => seeing(t, 'mr:page', ['mr'], (p) => (obj(p)['head'] === undefined ? undefined : some(obj(p), 'head', 'about')))
 /** Where it is and what it says; what is answered to it meanwhile does not change it. */
-const said = (thread: Row | undefined, comment: Row | undefined): Row | undefined => thread && comment && { ...some(thread, 'file', 'line'), ...some(comment, 'author', 'body') }
+const said = (thread: Row | undefined, comment: Row | undefined): Row | undefined => comment && { ...some(thread, 'file', 'line'), ...some(comment, 'author', 'body') }
 const theThread = (t: Tool): Tool => seeing(t, 'mr:threads', ['mr'], (m, args) => {
   const change = obj(args['change'])
   const thread = rows(obj(m)['threads']).find((x) => x['id'] === (args['thread'] ?? change['thread']))
