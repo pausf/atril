@@ -3062,3 +3062,9 @@ Class: should-fix · always · sticks
 A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
 
 Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»
+
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»

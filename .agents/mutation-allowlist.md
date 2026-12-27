@@ -396,3 +396,11 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/chat/Live.tsx | StringLiteral | "Stryker was here!" — no work has that name; an equivalent mutant
 - src/main/bots-draw.ts | StringLiteral | "" — the words of the instruction to Claude: that it is sent is tested, how it draws with them only a real Claude tells
 - src/renderer/bots/DrawFace.tsx | StringLiteral | "Stryker was here!" — with no drawing yet its phrase is shown nowhere; an equivalent mutant
+- src/renderer/phone/Mr.tsx | BooleanLiteral | true — whether it is reading, or was pressed, before the first drawing: the reading starts in it, and with nothing pressed the test of the focus says so; an equivalent mutant
+- src/renderer/phone/Mr.tsx | ArrayDeclaration | ["Stryker was here"] — a text among threads, files or what was sent: it is of no thread and of no path; an equivalent mutant
+- src/renderer/phone/Mr.tsx | ArrayDeclaration | [] — the deps of the reading: each MR is drawn anew, with its address; an equivalent mutant
+- src/renderer/phone/Mr.tsx | StringLiteral | "Stryker was here!" — no commit has that name, so it is as if nothing was asked; an equivalent mutant
+- src/renderer/phone/Phone.tsx | BooleanLiteral | false — the MR is drawn before the list, whatever that says; an equivalent mutant
+- src/renderer/phone/Mrs.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
+- src/renderer/phone/Mrs.tsx | ArrayDeclaration | [] — the deps of the reading: the key does not change while the page is open; an equivalent mutant
+- src/renderer/phone/screen.ts | ObjectLiteral | {} — written over in the same drawing, before anybody reads it; an equivalent mutant
