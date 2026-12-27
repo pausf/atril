@@ -50,8 +50,9 @@ function tried<R>(what: () => R): R | undefined {
   try {
     return what()
   } catch {
-    return undefined
+    // It refuses to be read, as in private browsing.
   }
+  return undefined
 }
 
 const going = new Set<string>()

@@ -15,7 +15,7 @@ export function NewTask({ latest, onStarted }: { latest: string; onStarted: (wor
   const [failed, setFailed] = useState<{ why: string; own: boolean } | null>(null)
   const [busy, going] = useGoing('new task')
   /** Who left while it was starting is not brought to it. */
-  const here = useRef(true)
+  const here = useRef<boolean>(undefined)
   useEffect(() => {
     here.current = true
     return () => void (here.current = false)

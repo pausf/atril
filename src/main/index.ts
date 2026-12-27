@@ -19,7 +19,7 @@ import { servePods } from './pods'
 import { heard, serveDoor } from './mcp/door'
 import { network } from './phone/network'
 import { servePhones } from './phone/server'
-import phonePage from 'virtual:phone-page'
+import phonePage, { icon } from 'virtual:phone-page'
 import { launchQa } from './qa'
 import { serveQa } from './qa-ipc'
 import { smallPicture } from './small-picture'
@@ -496,7 +496,7 @@ app.whenReady().then(async () => {
   if (!SNAPSHOT) mrPoll.start()
   const fakeFeed = SNAPSHOT && process.env['ATRIL_SNAPSHOT_VIEW'] === 'notices'
   const closable = (a: Notice): Promise<string | undefined> => workOfNotice(run, a)
-  servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage }, (cb) => powerMonitor.on('resume', cb))
+  servePhones(ipcMain, { handlers, store: secretStore, network: () => network(run), page: phonePage, icon: Buffer.from(icon, 'base64') }, (cb) => powerMonitor.on('resume', cb))
   const wakeWaiting = serveDoor(ipcMain, { handlers, store: secretStore, notices: () => notices.list(), copy: (text) => clipboard.writeText(text), version: app.getVersion(), tell: (a) => tell(notices.onLeave(a)), changed: (shown) => (void notices.left(shown), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:leave:changed', shown))) })
   const notices = createNotices((items) => (wakeWaiting(), BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('atril:notices:changed', items))), { outcome: createOutcome(secretStore), events: { merged: () => autos.waitsFor('merged'), found: (items) => autos.found(items) } })
   // W177, W186–W194: what reaches the Mac, and what a click or an action on it does.
