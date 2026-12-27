@@ -324,3 +324,8 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/main/notices.ts | ArrayDeclaration | [] — set once at load (Stryker marks it static), so no test run can switch it on; broken by hand, notices.test.ts «opening a work reads its agent notices» goes red
 - src/main/notify.ts | StringLiteral | "" — the address of an example, whose click opens nothing
 - src/renderer/palette/items.ts | StringLiteral | "" — an item's id only has to differ from the others, and one empty does
+- src/main/flow/stage.ts | StringLiteral | "Stryker was here!" — what a change with no proposal reads as; any text without the two headings gives the same stage; an equivalent mutant
+- src/main/flow/stage.ts | ArrowFunction | () => undefined — the same: the pattern reads it as the word `undefined`, which has no heading either; an equivalent mutant
+- src/main/flow/stage.ts | StringLiteral | "" — without an encoding it is a Buffer, which the pattern turns into the same text; an equivalent mutant
+- src/renderer/App.tsx | ConditionalExpression | false — `skills-usage`, a view asked by an environment variable in development, only for photos
+- src/renderer/App.tsx | StringLiteral | "" — the same view for photos, in development only
