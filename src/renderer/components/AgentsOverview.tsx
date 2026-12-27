@@ -54,7 +54,7 @@ export function AgentsOverview({ workspaces, switcher, onOpen }: Props) {
     <section className="col center overview" aria-label={t('All agents')}>
       <div className="whead">
         <div>
-          <div className="m">{t('{n} workspaces', { n: workspaces.length })}</div>
+          <div className="m">{workspaces.length === 1 ? t('1 workspace') : t('{n} workspaces', { n: workspaces.length })}</div>
           <h1>{t('All agents')}</h1>
         </div>
         <span className="sp" />
