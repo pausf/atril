@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatMessage, ChatSaid, FlowBoxes, FlowStage } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme, workspace } from '../mockApi'
+import { saidItems, type ItemKind, type PaletteItem } from './items'
+import { Palette } from './Palette'
 
 vi.mock('../components/Terminal', () => ({ Terminal: () => <p>terminal</p> }))
 const lit = new Map<string, Range>()
@@ -88,6 +90,18 @@ it('what was said in any work is found from the palette', async () => {
   type('otra')
   await later(400)
   expect([rows(), screen.getByText('Nada coincide con «otra»') !== null]).toEqual([[], true])
+})
+
+it('each result says what kind of thing it is, and a short start is said whole', async () => {
+  mockApi({}).chat.findAll = async () => [found('w', 'a', { before: 'y'.repeat(30) })]
+  const kinds: ItemKind[] = ['screen', 'action', 'workspace', 'mr', 'task']
+  const items = kinds.map((kind): PaletteItem => ({ id: kind === 'workspace' ? 'ws:w' : kind, kind, label: 'sesión', run: () => undefined }))
+  expect(saidItems(items, [found('w', 'a'), found('w', 'b')], () => undefined).map((i) => i.id)).toEqual(['said:w:a', 'said:w:b'])
+  render(<Palette items={items} onClose={() => undefined} onSaid={() => undefined} initialQuery="" />)
+  expect([...document.querySelectorAll('.pl-kind')].map((k) => k.textContent)).toEqual(['Pantalla', 'Acción', 'Trabajo', 'MR', 'Tarea'])
+  expect(box().placeholder).toBe('Pantallas, trabajos, mensajes, MR, tareas o acciones')
+  type('sesion')
+  await waitFor(() => expect(rows().at(-1)).toBe(`Claude: ${'y'.repeat(30)}sesión viejasesiónMensaje`))
 })
 
 it('nothing is said to be missing while it is still looked for', async () => {
