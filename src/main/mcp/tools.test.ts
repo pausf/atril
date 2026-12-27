@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 import { ACTS_NEXT, LEFT_OUT, LOOKS } from './tools'
 
 it('nothing of Atril is forgotten', () => {
-  const invoked = [...new Set([...readFileSync('src/preload/index.ts', 'utf8').matchAll(/invoke\('(atril:[\w:-]+)'/g)].map((m) => m[1]!))]
+  // Under `pnpm mutate` the file on disk is Stryker's instrumented copy.
+  const invoked = [...new Set([...readFileSync('src/preload/index.ts', 'utf8').matchAll(/invoke\((?:stryMutAct_[^']*)?'(atril:[\w:-]+)'/g)].map((m) => m[1]!))]
   expect(invoked.length).toBeGreaterThan(200)
   const placed = [...LOOKS.map((t) => t.channel), ...ACTS_NEXT, ...Object.keys(LEFT_OUT)]
   expect(placed.filter((c, i) => placed.indexOf(c) !== i), 'in two places').toEqual([])
