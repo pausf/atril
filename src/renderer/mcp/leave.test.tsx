@@ -48,13 +48,18 @@ it('what another AI wants is seen whole and answered', async () => {
   await later(700)
   press('No')
   expect(answer.mock.lastCall).toEqual([2, false])
+  // What it calls things is said in the person's words.
+  const names = { work: 1, project: 1, bot: 1, text: 1, body: 1, title: 1, name: 1, file: 1, line: 1, path: 1, branch: 1, command: 1, since: 1, mr: 1, thread: 1, author: 1 }
+  act(() => api.pushLeave([asked(8, { args: names })]))
+  expect([...band()!.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Trabajo', 'Proyecto', 'Bot', 'Texto', 'Texto', 'Título', 'Nombre', 'Archivo', 'Línea', 'Carpeta', 'Rama', 'Comando', 'Lo pidió a las', 'MR', 'Hilo', 'Autor'])
+  expect([within(band()!).getByRole('group', { name: 'Lo que haría' }).className, within(band()!).queryByText('De qué se trata'), band()!.querySelector('.leave-why')]).toEqual(['leave-what', null, null])
   // An empty list is said too, and what Atril does not know of a permission.
   const unknown = 'Atril no sabe más de esto: mira su conversación antes de contestar.'
   act(() => api.pushLeave([asked(5, { args: { project: 'web', files: [] }, seen: { since: '9:30:00', permission: { tool: 'Bash', summary: 'ls' } } })]))
   expect([...band()!.querySelectorAll('dl > div')].map((d) => d.textContent)).toEqual(['Proyectoweb', 'files—', 'Lo pidió a las9:30:00', 'permission · toolBash', 'permission · summaryls'])
   expect(within(band()!).queryByText(unknown)).toBeNull()
   act(() => api.pushLeave([asked(6, { args: {}, seen: { permission: { tool: 'WebFetch' } } })]))
-  expect(within(band()!).getByText(unknown)).toBeTruthy()
+  expect([within(band()!).getByText(unknown).className, within(band()!).getByRole('heading', { level: 3 }).textContent]).toEqual(['leave-why', 'De qué se trata'])
   expect([...band()!.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['WebFetch'])
   act(() => api.pushLeave([asked(2)]))
   // With nothing to show, no empty box.
@@ -66,9 +71,12 @@ it('what another AI wants is seen whole and answered', async () => {
   expect(within(band()!).getByText('No se ha podido hacer').textContent).toBe('No se ha podido hacer')
   expect(within(band()!).getByText('not in the list')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Dejar que lo haga' })).toBeNull()
+  answer.mockClear()
+  press('Entendido')
+  expect(answer).not.toHaveBeenCalled()
   await later(700)
   press('Entendido')
-  expect(answer.mock.lastCall).toEqual([2, false])
+  expect(answer.mock.calls).toEqual([[2, false]])
   act(() => api.pushLeave([asked(2, { failed: 'changed' })]))
   expect(within(band()!).getByText('Ha cambiado después de que lo vieras: no se ha hecho nada.')).toBeTruthy()
   act(() => api.pushLeave([]))
