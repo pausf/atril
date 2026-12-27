@@ -341,6 +341,7 @@ it('nothing is done until acting is turned on', async () => {
   expect(await names()).toEqual([...LOOKS.map((t) => t.name), 'wait_for_notices', ...ACTS.map((t) => t.name), 'wait_for_leave'])
   const { tools } = await c.listTools()
   const said_ = (n: string) => tools.find((t) => t.name === n)!
+  expect(said_('wait_for_leave').annotations).toEqual({ readOnlyHint: true })
   expect([said_('pause_work').annotations?.readOnlyHint, said_('merge_mr').description, said_('write_to_agent').description]).toEqual([false, expect.stringMatching(/It waits for the person's yes\.$/), expect.stringMatching(/It may wait for/)])
   expect(said_('merge_mr').inputSchema).toEqual({ type: 'object', properties: { mr: { type: 'string', description: expect.any(String) } }, required: ['mr'], additionalProperties: false })
   expect((await pause()).isError).toBeFalsy()
@@ -423,6 +424,9 @@ it('who comes back gets how it stands, and the answer with acting off too', asyn
   const again = async (asked: number) => said(await c.callTool({ name: 'wait_for_leave', arguments: { asked } }))
   const first = JSON.parse(said(await c.callTool({ name: 'disconnect_jira', arguments: {} }))) as { asked: number; now: string }
   expect(first.now).toContain("waiting for the person's yes")
+  // Turned on again, nobody is put out.
+  await d.acts(true)
+  expect(kept.list()).toHaveLength(1)
   kept.answer(first.asked, true)
   expect(await again(first.asked)).toContain('being done')
   await d.acts(false)
