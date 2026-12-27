@@ -98,6 +98,7 @@
   ["src/main/status.test.ts", "status", "re-entering needs-you notifies again"],
   ["src/main/status.test.ts", "status", "hook writes the state of its own session when several exist"],
   ["src/main/status.test.ts", "status", "a damaged list does not break the poll"],
+  ["src/main/status.test.ts", "status", "a wait that takes the place of another is told"],
   ["src/main/status.test.ts", "status", "one tmux call per tick whatever the number of works"],
   ["src/main/status.test.ts", "status", "a burst of hook writes refreshes once"],
   ["src/main/status.test.ts", "status notices", "a question after an end of turn notifies again"],
