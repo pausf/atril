@@ -78,7 +78,9 @@ async function asker(send: Send): Promise<(expression: string) => Promise<unknow
 }
 
 /** What the picture shows: the page and its scrollbar, which `Page.getLayoutMetrics` leaves out. */
-const seenSize = async (ask: (expression: string) => Promise<unknown>): Promise<{ w: number; h: number }> => (await ask('({ w: innerWidth, h: innerHeight })')) as { w: number; h: number }
+async function seenSize(ask: (expression: string) => Promise<unknown>): Promise<{ w: number; h: number }> {
+  return (await ask('({ w: innerWidth, h: innerHeight })')) as { w: number; h: number }
+}
 
 async function touchPage(send: Send, act: QaTouch): Promise<void> {
   if ('write' in act) return void (await send('Input.insertText', { text: act.write }))
@@ -289,12 +291,12 @@ export function createQaLive({ run, shrink, limitMs = LIMIT_MS }: Deps) {
     },
     /** W1656, W1658: it only looks, so whoever has the screen keeps it. */
     async point(id: string, platform: unknown, at: unknown): Promise<QaPointed> {
-      const act = touchOf({ press: at })
+      const act = touchOf({ press: at }) as { press: [number, number] } | null
       const on = await running(id)
       if (!on) return gone()
       const cannot = { error: t('That could not be pointed at') }
       const r = on.all.find((x) => x.platform === platform)
-      if (!act || !('press' in act) || !r) return cannot
+      if (!act || !r) return cannot
       try {
         const { picture: seen, place } = r.platform === 'chrome' ? await onPage(id, limitMs, (send) => pointOn(send, act.press)) : { picture: await soon(id, r), place: undefined }
         const kept = await saveGiven(id, seen, run)
