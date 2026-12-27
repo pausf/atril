@@ -408,3 +408,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/phone/Changes.tsx | ObjectLiteral | {} — what was read before the first drawing: nothing and no refusal read the same; an equivalent mutant
 - src/renderer/phone/Changes.tsx | BooleanLiteral | true — whether it is reading before the first drawing: the reading starts in it; an equivalent mutant
 - src/renderer/phone/Changes.tsx | ArrayDeclaration | [] — the deps of the reading: `ask`, the operation and the work do not change while the page is open; an equivalent mutant
+- src/renderer/phone/Search.tsx | StringLiteral | "" — the name something is kept under, which only has to be its own; an equivalent mutant
+- src/renderer/phone/Search.tsx | ArrayDeclaration | ["Stryker was here"] — a text among projects is of no usable one, and constant deps; an equivalent mutant

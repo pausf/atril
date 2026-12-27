@@ -80,7 +80,7 @@ export function Phone({ onState }: { onState: (door: 'open' | 'shut' | 'stuck') 
         <span id="phone-sw">{t('Let your phone in')}</span>
         <button type="button" role="switch" className="sw" aria-checked={door?.on === true} aria-labelledby="phone-sw" disabled={busy || !door} onClick={() => turn(!door!.on)} />
       </div>
-      <p className="hint2">{t('Only turn it on in a network you trust: someone in that same network could get in between and write to your agents.')}</p>
+      <p className="hint2">{t('Only turn it on in a network you trust: someone in that same network could get in between, write to your agents and read your files.')}</p>
       {trouble && (
         <Problem
           what={

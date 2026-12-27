@@ -14,14 +14,15 @@ import { clocks, MacContext, type Mac } from './mac'
 import { Mr } from './Mr'
 import { Mrs, useMrs } from './Mrs'
 import { NewTask } from './NewTask'
-import { useDraft, useScreen, useStill } from './screen'
+import { useDraft, useScreen, useStill, useTold } from './screen'
 import { partsWords, stageWords } from './Step'
+import { Search } from './Search'
 import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
 /** PH31: Claude may take three minutes to write, after what is before it. */
-const waitFor = (op: string): number => (op === 'suggest' ? 240_000 : 60_000)
+const waitFor = (op: string): number => (op === 'suggest' ? 240_000 : op === 'open' ? 300_000 : 60_000)
 /** PH17: how long it is said that a wait had changed. */
 const TOLD = 10_000
 
@@ -99,6 +100,7 @@ export function Phone() {
   }, [changed])
   const [screen, go] = useScreen()
   const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
+  const [, setText] = useTold('search')
   const waiting = seen?.now.works.filter(waits).length ?? 0
   const lost = (at: number): ReactNode => <Lost link={link} at={at} />
   const bar = <Bar mrs={!!screen.mrs} waiting={waiting} onMrs={() => go({ mrs: true })} onNew={() => go({ fresh: true })} />
@@ -115,6 +117,8 @@ export function Phone() {
           <Changes key={open.id} work={open} lost={lost(seen!.at)} />
         ) : open ? (
           <Talk key={open.id} work={open} at={seen!.at} lost={lost(seen!.at)} onChanges={() => go({ work: open.id, changes: true })} />
+        ) : screen.search ? (
+          <Search path={screen.path} onFile={(path) => go({ search: true, path })} onProject={() => go({ fresh: true })} />
         ) : screen.fresh ? (
           <NewTask latest={byLatest(seen?.now.works ?? [])[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
         ) : screen.mr ? (
@@ -122,7 +126,7 @@ export function Phone() {
         ) : screen.mrs ? (
           <Mrs mrs={mrs} lost={lost(mrs.at)} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
-          <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onOpen={(work, changes) => go({ work, ...(changes && { changes }) })} />
+          <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onSearch={() => (setText(''), go({ search: true }))} onOpen={(work, changes) => go({ work, ...(changes && { changes }) })} />
         )}
       </MacContext.Provider>
     </UiContext.Provider>
@@ -161,7 +165,7 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
   )
 }
 
-function Works({ bar, works, link, at, onOpen }: { bar: ReactNode; works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string, changes?: true) => void }) {
+function Works({ bar, works, link, at, onSearch, onOpen }: { bar: ReactNode; works: PhoneWork[] | undefined; link: Link; at: number | undefined; onSearch: () => void; onOpen: (id: string, changes?: true) => void }) {
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
@@ -179,14 +183,19 @@ function Works({ bar, works, link, at, onOpen }: { bar: ReactNode; works: PhoneW
   return (
     <>
       <header className="ph-top">
-        <h1>{latest.length > 0 && !you.length ? t('All up to date') : t('Works')}</h1>
-        {latest.length > 0 && (
-          <p>
-            {you.length > 0 && <b>{you.length === 1 ? t('1 waits for you') : t('{n} wait for you', { n: you.length })}</b>}
-            {you.length > 0 && says && ' · '}
-            {says || (!you.length && t('Nothing is going on now'))}
-          </p>
-        )}
+        <div>
+          <h1>{latest.length > 0 && !you.length ? t('All up to date') : t('Works')}</h1>
+          {latest.length > 0 && (
+            <p>
+              {you.length > 0 && <b>{you.length === 1 ? t('1 waits for you') : t('{n} wait for you', { n: you.length })}</b>}
+              {you.length > 0 && says && ' · '}
+              {says || (!you.length && t('Nothing is going on now'))}
+            </p>
+          )}
+        </div>
+        <button type="button" className="ph-round" aria-label={t('Search')} onClick={onSearch}>
+          <Icon name="find" size={20} />
+        </button>
       </header>
       <main ref={box} onClickCapture={still}>
         <Lost link={link} at={at} />

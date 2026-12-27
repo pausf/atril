@@ -118,6 +118,16 @@ export interface ForgeRepo {
   /** ISO 8601; empty when nothing was ever pushed. */
   at: string
 }
+/** PH45: `path` and `folder` start at the home, `~`. */
+export interface FileFound {
+  path: string
+  name: string
+  folder: string
+  /** Epoch seconds of its last change. */
+  at: number
+}
+/** PH46: `picture`, as an address the page can show. */
+export type FileRead = { text: string } | { picture: string } | { not: 'kind' | 'large' | 'gone' | 'denied' }
 export type ForgeRepos = { repos: ForgeRepo[] } | { unconnected: true } | { error: string; detail: string; fix: NetFix }
 /** W1546: the project's id; W1547: git's words in `detail`, and what to type to do it by hand. */
 export type CloneAnswer = { id: string } | { error: string; detail?: string; command?: string }

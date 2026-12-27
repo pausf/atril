@@ -9,6 +9,7 @@ import { gitEnv, registerClone, validRepoName } from './forge/create'
 import { t } from './lang'
 import { netProblem } from './net-problem'
 import { userHome } from './paths'
+import { serveFiles } from './phone/files'
 import { gitBroken, readRepos } from './repos'
 import type { Runner } from './run'
 import { serveTalk } from './talk'
@@ -157,6 +158,7 @@ async function clone(a: Address, folder: string, run: Runner): Promise<CloneAnsw
 
 export function serveOpenProject(ipc: Pick<IpcMain, 'handle'>, { run, store, picked }: { run: Runner; store: SecretStore; picked: (folder: string) => boolean }): void {
   serveTalk(ipc, run)
+  serveFiles(ipc, run)
   // ponytail: never emptied, a few lines per clone until Atril closes; what has ended is not waited for.
   const going: { a: Address; dest: string; answer: Promise<CloneAnswer> }[] = []
   const offered = new Set<string>()

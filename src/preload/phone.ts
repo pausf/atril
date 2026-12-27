@@ -37,6 +37,8 @@ export interface PhoneProject {
 export type PhoneStarted = { work: string } | { error: string; own: boolean }
 /** PH39: only what changed and what is around it. */
 export type PhoneFile = { lines: MrPageLine[]; binary?: true; cut?: true } | { gone: true }
+/** PH44. */
+export type PhoneRepos = { repos: { name: string; url: string; at: string }[] } | { unconnected: true } | { error: string }
 /** PH25: `scores` by address, only those that are done. */
 export interface PhoneMrs {
   lists: MrLists
