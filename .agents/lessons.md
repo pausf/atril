@@ -3229,7 +3229,7 @@ Class: should-fix · sometimes · self-heals
 
 A test waited for something to be gone that had never come yet, so it went on at once and then saw the late call. It waits for the call first.
 Check: src/renderer/activity.test.ts «what is not asked is seen and taken back»
-Check: scripts/land.py
+
 ## 2026-12-27 · phone-find · 6→7
 Class: should-fix · rare · sticks
 
