@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, CloneAnswer, CodeChange, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn } from '../../preload/words'
-import type { PhoneAnswer, PhoneFile, PhoneMr, PhoneMrs, PhoneNow, PhoneProject, PhoneRepos, PhoneStarted, PhoneStep } from '../../preload/phone'
+import { standing } from '../../preload/standing'
+import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
 export type Go = <T>(channel: string, ...args: unknown[]) => Promise<T>
@@ -28,13 +29,51 @@ async function stepOf(go: Go, id: string, of: string): Promise<PhoneStep | undef
   return step
 }
 
+const SUBS = 4
+/** PH53. */
+async function subsOf(go: Go, id: string): Promise<PhoneSubs | undefined> {
+  const all = await go<SubagentEntry[]>('subagents:get', id).catch(() => [])
+  const running = all.filter((s) => !s.endedAt)
+  if (!running.length) return undefined
+  const first = Math.min(...running.map((s) => s.startedAt))
+  const round = all.filter((s) => s.startedAt >= first)
+  const kept = new Set([...round.filter((s) => s.endedAt).slice(-SUBS), ...running.slice(-SUBS)].slice(-SUBS))
+  return {
+    running: running.length,
+    list: round.filter((s) => kept.has(s)).map(({ id, type, description, endedAt }) => ({ id, type, ...(description && { ask: description }), ...(endedAt && { done: true as const }) })),
+    more: round.length - kept.size
+  }
+}
+
+const WORDS = 300
+// ponytail: a face with a picture (100 KB at most) goes in every look; by its own op if a phone is ever far from the Mac
+async function botsOf(go: Go): Promise<PhoneBot[]> {
+  const all = await go<Bots>('bots:get').catch(() => null)
+  if (all?.state !== 'ok') return []
+  return all.bots.map(({ id, name, face, waits, turns }) => {
+    const last = turns.at(-1)
+    const said = last && (last.state === 'queued' || last.state === 'running' ? last.text : (standing(t, last) ?? last.answer!))
+    return { id, name, ...(face && { face }), waits, ...(last && { last: { state: last.state, words: said!.slice(0, WORDS), at: last.at } }) }
+  })
+}
+/** PH52: only what the phone could see. */
+async function allow(go: Go, bot: string, request: string, yes: boolean): Promise<BotResult> {
+  if (yes) {
+    const wait = (await botsOf(go)).find((b) => b.id === bot)?.waits.find((w) => w.id === request)
+    if (wait?.kind !== 'allow') return { error: t('That no longer waits for an answer.') }
+    if (!canAllow(wait)) return { error: t('Atril only knows the name of the tool: look at it on your Mac before you allow it.') }
+  }
+  return go<BotResult>('bots:allow', bot, request, yes)
+}
+
 /** PH8. */
 async function now(go: Go): Promise<PhoneNow | { error: string }> {
-  const [works, states, lines, ui] = await Promise.all([
+  const [works, states, lines, ui, bots] = await Promise.all([
     go<Listed<WorkspaceView>>('ws:list'),
     go<Record<string, AgentState>>('status:list'),
     go<Record<string, ActivityLine>>('activity:latest'),
-    go<UiState>('ui:get')
+    go<UiState>('ui:get'),
+    botsOf(go)
   ])
   if (!Array.isArray(works)) return { error: works.problem.error }
   const shown = await Promise.all(
@@ -45,10 +84,11 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
       const state = states[id] === 'needs-you' && !wait ? 'working' : states[id]
       const line = lines[id]
       const step = await stepOf(go, id, `${state} ${line?.at} ${line?.text}`)
-      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), at: line?.at ?? createdAt ?? 0 }
+      const subs = state === 'working' && (await subsOf(go, id))
+      return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), at: line?.at ?? createdAt ?? 0 }
     })
   )
-  return { works: shown, lang: ui.lang ?? 'en' }
+  return { works: shown, bots, lang: ui.lang ?? 'en' }
 }
 
 /** What is the same wait: as it goes to the phone, and whether it was reminded of it or not. */
@@ -150,6 +190,8 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['open', { takes: words(1), run: open }],
   ['find', { takes: words(1), run: (go, name: string) => go<FileFound[]>('files:find', name) }],
   ['read', { takes: words(1), run: (go, path: string) => go<FileRead>('files:read', path) }],
+  ['bot-answer', { takes: ([answers, ...rest]) => thing(answers) && Object.values(answers as object).every((a) => Array.isArray(a) && words(a.length)(a)) && words(2)(rest), run: (go, answers: Record<string, string[]>, bot: string, request: string) => go<BotResult>('bots:answer', bot, request, answers) }],
+  ['bot-allow', { takes: ([yes, ...rest]) => typeof yes === 'boolean' && words(2)(rest), run: (go, yes: boolean, bot: string, request: string) => allow(go, bot, request, yes) }],
   ['mrs', { takes: words(0), run: mrs }],
   ['mr', { takes: words(1), run: mr }],
   ['reply', { takes: words(3), run: (go, url: string, thread: string, text: string) => go<MrReply>('mr:reply', url, thread, text) }],

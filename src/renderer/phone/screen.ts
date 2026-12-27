@@ -6,6 +6,8 @@ export interface Screen {
   work?: string
   /** PH40: what that work has changed, over its conversation or the works. */
   changes?: true
+  /** PH50: all that waits. */
+  all?: true
   /** PH42: the search, and the file that is open over it. */
   search?: true
   path?: string

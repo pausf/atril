@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-27T10:00:00').getTime() })
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
-  mac = { now: { ok: { works: [ended], lang: 'es' } }, page: { ok: { messages: [], more: false, cursor: '' } } }
+  mac = { now: { ok: { works: [ended], bots: [], lang: 'es' } }, page: { ok: { messages: [], more: false, cursor: '' } } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never

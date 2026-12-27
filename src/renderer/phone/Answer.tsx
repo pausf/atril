@@ -1,11 +1,13 @@
-import { useContext, useId, useState } from 'react'
-import type { AgentWait, QuickChoice, WaitQuestion } from '../../preload/api'
-import type { PhoneAnswer } from '../../preload/phone'
+import { useContext, useId, useState, type ReactNode } from 'react'
+import type { AgentWait, BotQuestion, BotResult, BotWait, QuickChoice, WaitQuestion } from '../../preload/api'
+import { canAllow, type PhoneAnswer, type PhoneBot } from '../../preload/phone'
 import { isRecommended, unmarked } from '../../preload/recommended'
+import { permissionKind } from '../../preload/standing'
 import { takesText } from '../../preload/takes-text'
 import { bare } from '../components/wireframe'
 import { turnWords } from '../components/turnWords'
 import { useT } from '../ui'
+import type { Said } from './ask'
 import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing } from './screen'
 
@@ -32,29 +34,29 @@ export function Changed({ id, waits }: { id: string; waits?: boolean }) {
 /** One of the choices, or words for a question that gives none. */
 type Given = QuickChoice | { words: string }
 
-function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
+/** PH17: gives something to the Mac, and says it when it does not land. `changed`, when it no longer waited for it. */
+function Giving<C>({ name, send, changed, children }: { name: string; send: (choice: C) => Promise<Said<PhoneAnswer | BotResult>>; changed?: () => void; children: (busy: boolean, give: (choice: C) => Promise<boolean>) => ReactNode }) {
   const t = useT()
-  const { ask, look, setChanged } = useContext(MacContext)
-  const [busy, going] = useGoing(`answer ${id}`)
+  const { look, setChanged } = useContext(MacContext)
+  const [busy, going] = useGoing(name)
   const [sent, setSent] = useState(false)
-  const [failed, setFailed] = useState<{ why: string; choice: Given } | null>(null)
-  const give = async (choice: Given): Promise<boolean> => {
+  const [failed, setFailed] = useState<{ why: string; choice: C } | null>(null)
+  const give = async (choice: C): Promise<boolean> => {
     setFailed(null)
     setChanged('')
-    const r = await going(() => ('words' in choice ? ask<PhoneAnswer>('write', id, wait, choice.words) : ask<PhoneAnswer>('answer', id, wait, choice)))
+    const r = await going(() => send(choice))
     const said = 'ok' in r ? r.ok : r
     const ok = 'ok' in said
     if (ok) setSent(true)
-    else if ('changed' in said) setChanged(id)
+    else if ('changed' in said) changed!()
     else setFailed({ why: whyNot(t, said, t('Your Mac did not answer: I do not know whether it arrived.')), choice })
     look()
     return ok
   }
-  const question = wait.questions[wait.next]
-  if (sent || (!question && wait.questions.length > 0)) return <p className="ph-asks">{t('Sent')}</p>
+  if (sent) return <p className="ph-asks">{t('Sent')}</p>
   return (
     <div role="group" aria-label={t('What the agent is waiting for')} aria-busy={busy}>
-      {question ? <Question draft={`answer ${id} ${question.question}`} question={question} at={wait.next} busy={busy} onGive={give} /> : wait.kind === 'permission' ? <Permission wait={wait} busy={busy} onGive={give} /> : <TurnEnd wait={wait} busy={busy} onGive={give} />}
+      {children(busy, give)}
       {failed && (
         <div role="alert" className="ph-failed">
           <p>{failed.why}</p>
@@ -67,12 +69,87 @@ function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
   )
 }
 
+function Waiting({ id, wait }: { id: string; wait: AgentWait }) {
+  const t = useT()
+  const { ask, setChanged } = useContext(MacContext)
+  const question = wait.questions[wait.next]
+  if (!question && wait.questions.length > 0) return <p className="ph-asks">{t('Sent')}</p>
+  return (
+    <Giving<Given> name={`answer ${id}`} send={(choice) => ('words' in choice ? ask<PhoneAnswer>('write', id, wait, choice.words) : ask<PhoneAnswer>('answer', id, wait, choice))} changed={() => setChanged(id)}>
+      {(busy, give) =>
+        question ? (
+          <Question draft={`answer ${id} ${question.question}`} question={question} at={wait.next} other={takesText(question)} busy={busy} onGive={give} />
+        ) : wait.kind === 'permission' ? (
+          <Permission head={wait.permission?.tool ? t('Wants to use {tool}', { tool: wait.permission.tool }) : t('Wants permission to go on')} summary={wait.permission?.summary} sure={!!wait.permission?.summary} busy={busy} onGive={give} />
+        ) : (
+          <TurnEnd wait={wait} busy={busy} onGive={give} />
+        )
+      }
+    </Giving>
+  )
+}
+
+/** PH51, PH52: what a bot waits for. */
+export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
+  const t = useT()
+  const { ask } = useContext(MacContext)
+  const name = `answer ${bot.id} ${wait.id}`
+  if (wait.kind === 'there') return <p className="ph-asks">{t('This one is only answered in OpenBot: it can be a password or something in its browser.')}</p>
+  if (wait.kind === 'ask') return <Giving<Record<string, string[]>> name={name} send={(answers) => ask<BotResult>('bot-answer', answers, bot.id, wait.id)}>{(busy, give) => <Asked name={name} questions={wait.questions} busy={busy} onGive={give} />}</Giving>
+  const more = [
+    [t('Folder'), wait.cwd],
+    [t('Writes in'), wait.writes],
+    [t('Why@@permission'), wait.reason],
+    [t('Permissions'), wait.permissions]
+  ].flatMap(([k, v]) => (v ? [`${k}: ${v}`] : []))
+  return (
+    <Giving<Given> name={name} send={(choice) => ask<BotResult>('bot-allow', 'allow' in choice, bot.id, wait.id)}>
+      {(busy, give) => <Permission head={t('{name} asks for your permission', { name: bot.name })} summary={[wait.command ?? permissionKind(t, wait.what), ...more].join('\n')} sure={canAllow(wait)} busy={busy} onGive={give} />}
+    </Giving>
+  )
+}
+
+/** One question at a time; the last one gives them all. */
+function Asked({ name, questions, busy, onGive }: { name: string; questions: BotQuestion[]; busy: boolean; onGive: (answers: Record<string, string[]>) => Promise<boolean> }) {
+  const t = useT()
+  const [given, setGiven] = useState<Record<string, string[]>>({})
+  const [at, setAt] = useState(0)
+  const { id, question, detail, options } = questions[at]!
+  if (questions.some((q) => q.several))
+    return (
+      <>
+        <p className="ph-asks">{question}</p>
+        <p>{t('This one is answered on your Mac.')}</p>
+      </>
+    )
+  const give = async (choice: Given): Promise<boolean> => {
+    const said = 'words' in choice ? choice.words : options[(choice as { option: number }).option]!.label
+    const all = { ...given, [id]: [said] }
+    if (at === questions.length - 1) return onGive(all)
+    setGiven(all)
+    setAt(at + 1)
+    return true
+  }
+  return (
+    <Question
+      key={id}
+      draft={`${name} ${id}`}
+      question={{ question: detail ? `${question}\n${detail}` : question, header: '', multiSelect: false, options: options.map((o) => ({ label: o.label, description: o.description ?? '' })) }}
+      at={at}
+      other={false}
+      busy={busy}
+      onGive={give}
+    />
+  )
+}
+
 interface Piece {
   busy: boolean
   onGive: (choice: Given) => Promise<boolean>
 }
 
-function Question({ draft, question, at, busy, onGive }: Piece & { draft: string; question: WaitQuestion; at: number }) {
+/** `other`: it also takes words of the person's own. */
+function Question({ draft, question, at, other, busy, onGive }: Piece & { draft: string; question: WaitQuestion; at: number; other: boolean }) {
   const t = useT()
   const name = useId()
   const { options, multiSelect } = question
@@ -83,7 +160,7 @@ function Question({ draft, question, at, busy, onGive }: Piece & { draft: string
   /** With sketches to compare, a press is how each one is seen: it is picked, and given with «Answer». */
   const sketches = options.some((o) => o.preview)
   const [picked, setPicked] = useState(best)
-  const [writing, setWriting] = useState(prose || (takesText(question) && !!words))
+  const [writing, setWriting] = useState(prose || (other && !!words))
   const give = (choice: Given): void => void onGive(choice).then((ok) => ok && setWords(''))
   if (multiSelect)
     return (
@@ -122,7 +199,7 @@ function Question({ draft, question, at, busy, onGive }: Piece & { draft: string
             </button>
           )
         })}
-        {!writing && takesText(question) && (
+        {!writing && other && (
           <button type="button" className="ph-opt" onClick={() => setWriting(true)}>
             {t('Other…')}
           </button>
@@ -138,18 +215,19 @@ function Question({ draft, question, at, busy, onGive }: Piece & { draft: string
   )
 }
 
-function Permission({ wait, busy, onGive }: Piece & { wait: AgentWait }) {
+/** `sure`: enough is known of it to allow it. */
+function Permission({ head, summary, sure, busy, onGive }: Piece & { head: string; summary: string | undefined; sure: boolean }) {
   const t = useT()
-  const { tool, summary } = wait.permission ?? {}
   return (
     <>
-      <p className="ph-asks">{tool ? t('Wants to use {tool}', { tool }) : t('Wants permission to go on')}</p>
-      {summary ? <pre>{summary}</pre> : <p>{t('Atril knows no more of it: look at it on your Mac to allow it.')}</p>}
+      <p className="ph-asks">{head}</p>
+      {summary && <pre>{summary}</pre>}
+      {!sure && <p>{t('Atril knows no more of it: look at it on your Mac to allow it.')}</p>}
       <div className="ph-two">
         <button type="button" className="ph-b" disabled={busy} onClick={() => void onGive({ deny: true })}>
           {t('Deny')}
         </button>
-        {summary && (
+        {sure && (
           <button type="button" className="ph-b main" disabled={busy} onClick={() => void onGive({ allow: true })}>
             {t('Allow')}
           </button>

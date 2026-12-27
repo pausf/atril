@@ -4,7 +4,7 @@ import { OPS } from './ops'
 
 const work = (id: string, over = {}) => ({ id, repoId: 'shop-web', branch: `fix/${id}`, path: '/Users/me/shop', session: 's', paneId: '%1', baseCommit: 'abc', mode: 'worktree', agent: 'claude', jiraComments: { a: '1' }, alive: true, ...over })
 const goes = (answers: Record<string, unknown>) => async (channel: string, ...args: unknown[]) => {
-  const a = answers[channel]
+  const a = channel === 'subagents:get' && !(channel in answers) ? [] : answers[channel]
   return (typeof a === 'function' ? (a as (...x: unknown[]) => unknown)(...args) : a) as never
 }
 
@@ -20,6 +20,7 @@ it('what the phone sees of each work', async () => {
   })
   expect(await OPS.get('now')!.run(go)).toEqual({
     lang: 'es',
+    bots: [],
     works: [
       { id: 'a', project: 'shop-web', title: 'The holidays', alive: true, state: 'needs-you', wait, line: 'Edits cart.ts', at: 100 },
       { id: 'b', project: 'shop-web', title: 'fix/b', alive: false, at: 0 },
@@ -29,7 +30,7 @@ it('what the phone sees of each work', async () => {
     ]
   })
   const none = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'ui:get': {} }
-  expect(await OPS.get('now')!.run(goes(none))).toEqual({ lang: 'en', works: [] })
+  expect(await OPS.get('now')!.run(goes(none))).toEqual({ lang: 'en', works: [], bots: [] })
   expect(await OPS.get('now')!.run(goes({ ...none, 'ws:list': { problem: { error: 'The list is damaged' } } }))).toEqual({ error: 'The list is damaged' })
 })
 
@@ -249,4 +250,54 @@ it('only what was on screen goes to the forge', async () => {
   for (const no of [[], [1], ['u', 'x']]) expect(OPS.get('mr')!.takes(no)).toBe(false)
   expect(OPS.get('mrs')!.takes([])).toBe(true)
   expect(OPS.get('mrs')!.takes(['x'])).toBe(false)
+})
+
+const quiet = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'status:wait': null, 'flow:get': null, 'ui:get': {} }
+
+it('now has the bots, and the works come without them', async () => {
+  const turn = (over: object) => ({ id: 't', at: 5, by: 'me', text: 'Look at it', state: 'completed', ...over })
+  const wait = { id: 'r', kind: 'there', inOpenBot: true }
+  const face = { character: 'ghost', colour: 'violet' }
+  const long = 'x'.repeat(301)
+  const turns = [turn({ state: 'running' }), turn({ state: 'queued' }), turn({ answer: long }), turn({ state: 'failed', answer: 'half', error: 'no key' }), turn({})]
+  const bots = [{ id: 'a', name: 'Vigia', face, waits: [wait], turns: [turn({ text: 'before' }), turns[0]] }, ...turns.slice(1).map((x, i) => ({ id: `b${i}`, name: 'B', waits: [], turns: [x] })), { id: 'z', name: 'Z', waits: [], turns: [] }]
+  const got = (await OPS.get('now')!.run(goes({ ...quiet, 'bots:get': { state: 'ok', bots } }))) as { bots: { last?: { words: string } }[] }
+  expect(got.bots[0]).toEqual({ id: 'a', name: 'Vigia', face, waits: [wait], last: { state: 'running', words: 'Look at it', at: 5 } })
+  expect(got.bots.slice(1).map((b) => b.last?.words)).toEqual(['Look at it', 'x'.repeat(300), 'Ha fallado: no key', 'Ha terminado sin decir nada.', undefined])
+  expect(got.bots.at(-1)).toEqual({ id: 'z', name: 'Z', waits: [] })
+  for (const none of [{ state: 'missing' }, () => Promise.reject(new Error('disk'))]) expect(await OPS.get('now')!.run(goes({ ...quiet, 'ws:list': [work('a')], 'bots:get': none }))).toMatchObject({ bots: [], works: [{ id: 'a' }] })
+})
+
+it('the subagents of a work are those of its latest round', async () => {
+  const sub = (id: string, startedAt: number, endedAt?: number, description?: string) => ({ id, type: 'Explore', startedAt, ...(endedAt && { endedAt }), ...(description && { description }) })
+  const of = async (all: unknown, state = 'working') => ((await OPS.get('now')!.run(goes({ ...quiet, 'ws:list': [work('a')], 'status:list': { a: state }, 'subagents:get': all }))) as { works: { subs?: unknown }[] }).works[0]!.subs
+  // One that ended before the round began is of another.
+  expect(await of([sub('old', 1, 2), sub('x', 5, 6, 'Reads'), sub('y', 5), sub('z', 7, 8)])).toEqual({ running: 1, more: 0, list: [{ id: 'x', type: 'Explore', ask: 'Reads', done: true }, { id: 'y', type: 'Explore' }, { id: 'z', type: 'Explore', done: true }] })
+  const ids = async (all: unknown) => ((r) => [r.list.map((s) => s.id).join(''), r.more, r.running])((await of(all)) as { list: { id: string }[]; more: number; running: number })
+  // The ones that run, before the finished; the newest, before the older; as they began.
+  expect(await ids([sub('a', 1), sub('b', 2, 3), sub('c', 3, 4), sub('d', 4), sub('e', 5, 6), sub('f', 6, 7)])).toEqual(['adef', 2, 2])
+  expect(await ids(['a', 'b', 'c', 'd', 'e'].map((id, i) => sub(id, i + 1)))).toEqual(['bcde', 1, 5])
+  expect(await of([sub('a', 1, 2)])).toBeUndefined()
+  expect(await of(() => Promise.reject(new Error('gone')))).toBeUndefined()
+  expect(await of([sub('a', 1)], 'idle')).toBeUndefined()
+})
+
+it('a bot is answered by its request', async () => {
+  const waits = [{ id: 'cmd', kind: 'allow', what: 'command', command: 'ls' }, { id: 'dir', kind: 'allow', what: 'file-change', writes: '/tmp' }, { id: 'net', kind: 'allow', what: 'x', permissions: 'net' }, { id: 'blind', kind: 'allow', what: 'x', reason: 'why' }, { id: 'q', kind: 'ask', questions: [] }]
+  const given: unknown[] = []
+  const go = goes({ 'bots:get': { state: 'ok', bots: [{ id: 'other', name: 'O', waits: [], turns: [] }, { id: 'b', name: 'B', waits, turns: [] }] }, 'bots:allow': (...a: unknown[]) => (given.push(a), { ok: true }), 'bots:answer': (...a: unknown[]) => (given.push(a), { ok: true }) })
+  const allow = (...args: unknown[]) => OPS.get('bot-allow')!.run(go, ...(args as never[]))
+  for (const id of ['cmd', 'dir', 'net']) expect(await allow(true, 'b', id)).toEqual({ ok: true })
+  // No is always no.
+  expect(await allow(false, 'b', 'blind')).toEqual({ ok: true })
+  expect(given.splice(0)).toEqual([['b', 'cmd', true], ['b', 'dir', true], ['b', 'net', true], ['b', 'blind', false]])
+  expect(await allow(true, 'b', 'blind')).toEqual({ error: expect.stringMatching(/Mac/) })
+  for (const [bot, id] of [['b', 'gone'], ['b', 'q'], ['nobody', 'cmd']]) expect(await allow(true, bot, id)).toEqual({ error: 'Eso ya no espera respuesta.' })
+  expect(given).toEqual([])
+  expect(await OPS.get('bot-answer')!.run(go, ...([{ q1: ['Yes'] }, 'b', 'q'] as never[]))).toEqual({ ok: true })
+  expect(given).toEqual([['b', 'q', { q1: ['Yes'] }]])
+
+  const takes = (op: string, ...args: unknown[]) => OPS.get(op)!.takes(args)
+  expect([takes('bot-answer', { a: ['x', 'y'], b: [] }, 'b', 'q'), takes('bot-answer', {}, 'b', 'q'), takes('bot-allow', true, 'b', 'q'), takes('bot-allow', false, 'b', 'q')]).toEqual([true, true, true, true])
+  expect([takes('bot-answer', null, 'b', 'q'), takes('bot-answer', { a: 'x' }, 'b', 'q'), takes('bot-answer', { a: [1] }, 'b', 'q'), takes('bot-answer', { a: ['x'], b: [1] }, 'b', 'q'), takes('bot-answer', { a: ['x'] }, 'b'), takes('bot-allow', 'yes', 'b', 'q'), takes('bot-allow', true, 'b')]).toEqual(Array.from({ length: 7 }, () => false))
 })

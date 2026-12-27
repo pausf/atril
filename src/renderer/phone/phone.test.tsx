@@ -25,7 +25,7 @@ beforeEach(() => {
   kept(true)
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  mac = { now: { ok: { works: [], lang: 'es' } } }
+  mac = { now: { ok: { works: [], bots: [], lang: 'es' } } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
     const a = mac[op]!
     return (typeof a === 'function' ? a(...args) : a) as never
@@ -41,7 +41,7 @@ afterEach(() => {
 const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const work = (id: string, over: Partial<PhoneWork> = {}): PhoneWork => ({ id, project: 'shop-web', title: `Work ${id}`, alive: true, state: 'working', at: ago(1), ...over })
 const wait = (over: Partial<AgentWait> = {}): AgentWait => ({ questions: [], next: 0, idle: false, ...over })
-const now = (...works: PhoneWork[]): { ok: PhoneNow } => ({ ok: { works, lang: 'es' } })
+const now = (...works: PhoneWork[]): { ok: PhoneNow } => ({ ok: { works, bots: [], lang: 'es' } })
 async function boot(hash = OWN) {
   history.replaceState(null, '', `/${hash}`)
   const r = render(<Phone />)
@@ -130,15 +130,10 @@ it('what waits goes first', async () => {
   expect(screen.queryByText('Todavía no hay trabajos.')).toBeNull()
   expect(screen.queryByText('Leyendo…')).toBeNull()
   const looks = (which: string): string[] => [...document.querySelectorAll(which)].map((e) => e.className)
-  expect(looks('h3 > i')).toEqual(['ph-dot needs-you', 'ph-dot needs-you', 'ph-tick', 'ph-dot working', 'ph-dot working', 'ph-dot stopped', 'ph-dot '])
-  expect(looks('article')).toEqual(['ph-work you', 'ph-work you', ...Array<string>(5).fill('ph-work marked')])
-  expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web', 'shop-web', 'shop-web · terminado', 'shop-web', 'shop-web', 'shop-web · parado', 'mail'])
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Te esperan', 'Listos', 'En marcha', 'El resto'])
-  expect(titles('Listos')).toEqual(['Work donehace 50 min'])
-  expect(titles('Te esperan')).toEqual(['Work oldhace 5 min', 'Work newhace 2 min'])
-  expect(titles('En marcha')).toEqual(['Work fastahora', 'Work runhace 9 min'])
-  expect(titles('El resto')).toEqual(['Work gonehace 3 min', 'Work idlehace 1 h'])
-  expect(screen.getByText('Tell by mail too?')).toBeTruthy()
+  expect(looks('h3 > i')).toEqual(['ph-tick', 'ph-dot working', 'ph-dot working', 'ph-dot stopped', 'ph-dot '])
+  expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web · terminado · listo', 'shop-web', 'shop-web', 'shop-web · parado', 'mail'])
+  expect(titles('Work old')).toEqual(['Work old1 de 2'])
+  expect(titles('Trabajos')).toEqual(['Work donehace 50 min', 'Work fastahora', 'Work runhace 9 min', 'Work gonehace 3 min', 'Work idlehace 1 h'])
   expect(screen.getByText('Quiere usar Bash')).toBeTruthy()
   expect(screen.getByText('npm i').tagName).toBe('PRE')
   expect(screen.getByText('Edits cart.ts').tagName).toBe('P')
@@ -157,7 +152,7 @@ it('what waits goes first', async () => {
   document.dispatchEvent(new Event('visibilitychange'))
   expect(calls('now')).toHaveLength(n + 1)
   await act(async () => answer(now(work('run'))))
-  expect(screen.queryByRole('region', { name: 'Te esperan' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Te esperan' })).toBeNull()
 
   // Nobody looks: not asked. Back in sight: at once, and the round goes on.
   mac['now'] = now()
@@ -188,7 +183,7 @@ it('what waits goes first', async () => {
   await boot()
   expect(screen.getByText('Leyendo…')).toBeTruthy()
   expect(screen.queryAllByRole('region')).toEqual([])
-  await act(async () => answer({ ok: { works: [], lang: 'en' } }))
+  await act(async () => answer({ ok: { works: [], bots: [], lang: 'en' } }))
   expect([screen.getByRole('heading', { level: 1 }).textContent, document.documentElement.lang]).toEqual(['Works', 'en'])
   expect(screen.queryByText('Reading…')).toBeNull()
   mac['projects'] = { ok: [] }
@@ -202,23 +197,13 @@ it('what waits goes first', async () => {
 })
 
 it('the first line says how everything is', async () => {
-  const says = (): (string | undefined)[] => [screen.getByRole('heading', { level: 1 }).textContent!, document.querySelector('.ph-top p')?.textContent ?? undefined]
   const landed = { stage: 'landed' as const }
-  const said = async (...works: PhoneWork[]): Promise<(string | undefined)[]> => {
-    cleanup()
+  const said = async (...works: PhoneWork[]): Promise<void> => {
     mac['now'] = now(...works)
     await boot()
-    return says()
   }
-  const you = wait({ kind: 'turn-end' })
-  expect(await said(work('a', { state: 'needs-you', wait: you }), work('b', { state: 'needs-you', wait: you }), work('c'), work('d', { state: 'done' }), work('e', { state: 'done' }))).toEqual(['Trabajos', '2 te esperan · 1 en marcha · 2 listos'])
-  expect(document.querySelector('.ph-top b')!.textContent).toBe('2 te esperan')
-  expect(await said(work('a', { state: 'needs-you', wait: you }))).toEqual(['Trabajos', '1 te espera'])
-  expect(await said(work('a'), work('b', { state: 'done' }))).toEqual(['Todo al día', '1 en marcha · 1 listo'])
-  expect(await said(work('a', { state: 'idle' }))).toEqual(['Todo al día', 'Ahora no hay nada en marcha'])
-  expect(await said()).toEqual(['Trabajos', undefined])
 
-  // Ready: landed and not accepted, even while it works; or finished with nothing to land. Each in one group.
+  // Ready: landed and not accepted, even while it works; or finished with nothing to land. Each once.
   await said(
     work('waits', { state: 'needs-you', step: landed }),
     work('lands', { step: landed }),
@@ -232,8 +217,8 @@ it('the first line says how everything is', async () => {
     work('gone', { state: 'done', step: landed, merged: true }),
     work('late', { merged: true })
   )
-  const inside = (name: string): string[] => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 }).map((h) => within(h).getByRole('button').textContent!.slice(5)).sort()
-  expect([inside('Te esperan'), inside('Listos'), inside('En marcha'), inside('El resto')]).toEqual([['waits'], ['ends', 'lands', 'rests'], ['builds', 'goes'], ['gone', 'held', 'late', 'off', 'seen']])
+  const listed = within(screen.getByRole('region', { name: 'Trabajos' })).getAllByRole('heading', { level: 3 }).map((h) => within(h).getByRole('button').textContent!.slice(5))
+  expect([listed.slice(0, 3).sort(), listed.slice(3, 5).sort(), listed.slice(5).sort()]).toEqual([['ends', 'lands', 'rests'], ['builds', 'goes'], ['gone', 'held', 'late', 'off', 'seen']])
   expect(screen.getAllByRole('button', { name: 'Ver cambios' })).toHaveLength(3)
   expect(screen.getByRole('button', { name: 'Work late' }).closest('article')!.querySelector('.ph-of')!.textContent).toBe('shop-web · trabajando')
 
@@ -248,7 +233,7 @@ it('the first line says how everything is', async () => {
 
 it('each work says how far it is', async () => {
   const step = { stage: 'build' as const, parts: { closed: 1, total: 4 } }
-  mac['now'] = now(work('a', { step }), work('b', { state: 'needs-you', step }), work('c', { step: { stage: 'plan' } }), work('d', { state: 'idle', step, alive: false }), work('e', { state: 'done', step }))
+  mac['now'] = now(work('a', { step }), work('c', { step: { stage: 'plan' } }), work('d', { state: 'idle', step, alive: false }), work('e', { state: 'done', step }))
   await boot()
   const card = (id: string): HTMLElement => screen.getByRole('button', { name: `Work ${id}` }).closest('article')!
   const mark = (id: string): (string | null)[] => {
@@ -259,7 +244,6 @@ it('each work says how far it is', async () => {
   expect(mark('a')).toEqual(['ph-ring working', '1/4', '25%', 'true'])
   expect(foot('a')).toBe('shop-web · Construir · 1 de 4 partes')
   expect(card('a').querySelector('.ph-only')!.textContent).toBe(' · 1 de 4 partes')
-  expect([mark('b'), foot('b')]).toEqual([['ph-dot needs-you', '', '', 'true'], 'shop-web · Construir'])
   expect([mark('c'), foot('c')]).toEqual([['ph-dot working', '', '', 'true'], 'shop-web · Plan'])
   expect(mark('d').slice(0, 2)).toEqual(['ph-ring stopped', '1/4'])
   expect(mark('e').slice(0, 2)).toEqual(['ph-tick', ''])
@@ -310,7 +294,7 @@ const tap = async (on: HTMLElement): Promise<void> => {
   await later(0)
 }
 const press = (name: string | RegExp): Promise<void> => tap(screen.getByRole('button', { name }))
-const buttons = (): (string | null)[] => within(screen.getByRole('main')).queryAllByRole('button').map((b) => b.textContent).filter((b) => b !== 'Work a')
+const buttons = (): (string | null)[] => within(screen.getByRole('main')).queryAllByRole('button').filter((b) => !b.matches('.ph-face, .ph-open, .ph-more')).map((b) => b.textContent)
 const radios = (): [string | null, boolean][] => (screen.queryAllByRole('radio') as HTMLInputElement[]).map((r) => [r.closest('label')!.textContent, r.checked])
 
 it('a question is answered from the list', async () => {
@@ -467,7 +451,7 @@ it('an answer that does not land is said', async () => {
   // It lands: the work leaves those that wait as soon as the Mac says so.
   mac['now'] = now(work('a', { line: 'Goes on' }))
   await act(async () => done({ ok: { ok: true } }))
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['En marcha'])
+  expect([titles('Trabajos'), screen.queryByRole('group', { name: 'Te esperan' })]).toEqual([['Work ahace 1 min'], null])
   cleanup()
 
   // Answered on the Mac meanwhile: it waits for nothing, and that is said for a while.
@@ -657,7 +641,7 @@ it('a conversation is read and written in', async () => {
   expect(calls('write').at(-1)).toEqual(['a', several, 'None'])
 
   await goBack(() => fireEvent.click(screen.getByRole('button', { name: 'Volver' })))
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('1 te espera')
   expect(location.hash).toBe(OWN)
   const n = calls('page').length
   await later(6000)
@@ -981,6 +965,8 @@ it('two that wait do not share what is done with them', async () => {
   mac['now'] = now(work('a', { state: 'needs-you', wait: { ...q, since: ago(5) } }), work('b', { state: 'needs-you', wait: { ...q, questions: [{ ...q.questions[0]!, question: 'And by SMS?' }] } }))
   mac['answer'] = () => new Promise(() => undefined)
   await boot()
+  await press('Ver los 2 que te esperan')
+  await settled()
   await tap(screen.getAllByRole('button', { name: 'Otra…' })[0]!)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Later' } })
   await tap(screen.getByRole('button', { name: 'Otra…' }))
@@ -1001,10 +987,10 @@ it('it says how to have it as an app', async () => {
   expect(card()).toBeNull()
   cleanup()
 
-  // Below what waits, above the rest.
+  // Above all the rest.
   mac['now'] = now(work('a'), work('b', { state: 'needs-you', wait: wait({ kind: 'turn-end' }) }))
   await boot()
-  expect(names()).toEqual(['Te esperan', 'Ten Atril como una app', 'En marcha'])
+  expect(names()).toEqual(['Ten Atril como una app', 'Work b', 'Trabajos'])
   expect(card()!.textContent).toContain('En Safari, pulsa Compartir')
   cleanup()
   agent.mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome')
