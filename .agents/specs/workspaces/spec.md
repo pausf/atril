@@ -876,6 +876,10 @@ From a message of the agent the person takes it elsewhere without copying and pa
 
 - When a turn ends, up to three answers to it are over the message box; a press writes one there, to be sent or changed.
 
+### one card per work (row-cards, 27 dic 2026)
+
+At a glance each work is one box that says who it is, how it is in words, and what it wants from the person without opening it. Nothing moves when the pointer goes over it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1856,6 +1860,11 @@ In: messages of the conversation. Out: asking any forge, Jira or Figma for a lin
 - In: the conversation on screen.
 - Out: suggestions by Claude; the person's own phrases; dictating; the terminal's view.
 
+### one card per work (row-cards, 27 dic 2026)
+
+- In: the rows of works that are not merged.
+- Out: answering from the row; the rows of «Finished»; the headings of the projects.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2632,6 +2641,11 @@ its ceiling of lines.
 ### What is usually answered (chat-next, 26 dic 2026)
 
 - No Claude call, and nothing new read from main.
+
+### one card per work (row-cards, 27 dic 2026)
+
+- Colours only from the tokens of the themes.
+- The name of the row for a screen reader keeps the state.
 
 ## Prior decisions
 
@@ -6504,6 +6518,27 @@ Zero questions asked: the repo's autonomy rule says take the recommended option 
 
 A cold reader found, before any code, that an end of turn with a question is `needs-you` and never `done` (W219), as is any end in Entrada, Spec or Plan (W1161): the first draft's «Sí, adelante» would never have been seen. Settled here: both states. Also settled: a message just sent hides the group, a turn that ends in tools offers nothing, only `Bash` is a command, any edited file counts, and «Mensajes nuevos» goes first.
 
+### one card per work (row-cards, 27 dic 2026)
+
+- The open work is told by its edge, with no bar of colour and no box inside another (Pau, 26 dic 2026).
+- A class of one plain word that a row uses as a state (`live`) is nobody's own style: the chat's live card, called the same, put its box around every row.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the other four proposals | the person chose this one |
+| a close button that keeps its own place | it takes 24 px of every name for something used once per work |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: which of the five? → A: La 2
+- Q: how much of a long question? → A: three lines, and whole in its title: a list of works has to stay a list (assumed)
+- Q: the close button, that the picture does not show? → A: over the time when the pointer or the keyboard is on the card, and always on a stopped one (assumed)
+- Q: a work that is building? → A: its state and then its step, «Trabajando · Construir · 1 de 3 partes» (assumed)
+- Q: the time of a work that did not ask? → A: since it ended; while it works or is stopped, none: Atril does not know since when it works (assumed)
+
+- Q: is the recommended one chosen by itself? → A: only in Automático, as today (W205); otherwise it is marked and the person presses it (assumed)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7811,12 +7846,13 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/main/doctor.test.ts rg is not a doctor row
 ### Compact needs-you row (compact-needs-you, 9 dic 2026)
 
-- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button, as its fact, the next question's text for a `question`, «Asks for permission» for a `permission`, «Finished its turn» for any other kind, or «Sent» once every question of the call is answered, whole in its `title`; the row shall show no option, «Otra…», text field or answer button. Ceiling: one test holds a case per clause.
+- **W800** While a workspace in the sidebar is needs-you and not merged and its wait is known, its row shall show inside the row's button the next question's text for a `question`, and as its fact «Asks you»; for a question whose text is not known «Asks you something», for a `permission` «Asks for permission», for any other kind «Finished its turn», and «Sent» once every question of the call is answered, each as its fact; the text whole in its `title`; the row shall show no option, «Otra…», text field or answer button. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
 - **W801** When the person clicks a needs-you row (its line included), the window shall select that work, from «Todos» too (into «Uno»), send no answer, and show the full card (W76) over its message box, where a digit key with the card focused answers it. Ceiling: one test holds a case per clause.
   Proof: src/renderer/components/agentcard.test.tsx a needs-you row is one line that opens the work
-- **W802** `styles.css` shall give `.ws-ask` `white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis` and `color: var(--you-text)`. Ceiling: jsdom has no layout; the rules are read from the file and the single line is seen in the real window.
-  Proof: src/renderer/components/agentcard.test.tsx the needs-you row stays one line
+- **W802** `styles.css` shall show a row's question over up to three lines, and what a row that needs the person says as its fact in one line, in `--you-text`. Ceiling: jsdom has no layout; the rules are read from the file and the lines are seen in the real window.
+  Proof: src/renderer/components/agentcard.test.tsx what needs you is amber and one line
+  Proof: src/renderer/projects.test.ts a work is one card
 ### One screen header (one-screen-header, 9 dic 2026)
 
 - **W780** The shared header (`ScreenHeader`) shall render one `header.screen-head` holding, in this order: an `h1` with the screen's title and, when a count is given, the count in a `span.n`; when actions are given, one `div.screen-actions` with all of them; when a description is given, one `p.lead` with it. The `h1` shall hold no button, and with no actions there shall be no `.screen-actions`. Ceiling: one test holds a case per clause.
@@ -8251,8 +8287,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Rows readable at a glance (scan-rows, 22 dic 2026)
 
-- **W1422** A row that needs the person shall carry no border or background of its own: its mark and its fact say it.
-  Proof: src/renderer/rows.test.ts the selected row keeps its look while it needs you
+- **W1422** A row that needs the person shall carry no edge or background of its own: its mark and its words say it.
+  Proof: src/renderer/projects.test.ts a work is one card
 - **W1423** The row of a work that is stopped or merged shall carry the class `over`, and no other.
   Proof: src/renderer/rows.test.ts close shows on the selected row and on works that are over
 - **W1424** While a work's flow is unknown or `no-libretto`, its row shall show no step and no bar.
@@ -8327,10 +8363,11 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/projects.test.ts works hang from their project in one order
 - **W1453** A group's heading shall be a button with `aria-expanded` that holds the repo's id and its first two letters, followed by its number of works when there is any; pressing it shall fold the group, remembered as W28 does; while folded it shall show one mark, that of its first work in the order needs-you, to review, working, or none. Ceiling: one test holds a case per clause.
   Proof: src/renderer/projects.test.ts a folded project shows its most urgent work
-- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `landed` and it has no accepted commit, a spinner while `working`, and an empty slot otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
+- **W1454** The row of a work that is not merged shall hold one mark for its state, the first that applies of: a grey dot while it is stopped or paused, an amber dot while `needs-you`, a green ring while its flow is `landed` and it has no accepted commit, a spinner while `working`, a green dot while `done`, and none otherwise; with the state's words («To review» for the ring) as its `title` and as text for a screen reader. Ceiling: one test holds a case per mark and one per pair that can hold at once; any accepted commit clears the ring, so later commits do not bring it back.
   Proof: src/renderer/projects.test.ts a row has one mark with its words
-- **W1455** Under the name, the row of a work that is not merged shall show one fact, the first that applies of: the state's words while it is stopped or paused; W800's line; W933's line; W914's text; «To review» while its mark is the green ring; the step's name with «{closed} of {total} parts» when it has a checklist; the state's words. While it is `working` with a checklist it shall also show a bar whose width is closed over total. It shall show no repo, model, automatic mode, subagents, clashes or last action. Ceiling: one test holds a case per fact and one per neighbouring pair.
+- **W1455** Beside its mark, the row of a work that is not merged shall say one fact, the first that applies of: the state's words while it is stopped or paused; W800's; W933's line; W914's text; «To review» while its mark is the green ring; the step's name with «{closed} of {total} parts» when it has a checklist, after the state's words while it is `working`; the state's words. While it is `working` with a checklist it shall also show a bar whose width is closed over total. It shall show no repo, model, automatic mode, subagents, clashes or last action. Ceiling: one test holds a case per fact and one per neighbouring pair.
   Proof: src/renderer/projects.test.ts a row says one fact, the most useful first
+  Proof: src/renderer/rows.test.ts a row says its step and how far it is
 - **W1456** While a work's hits share files or ids, its header shall show W168's and W311's lines, with their titles; the sidebar shall show neither.
   Proof: src/renderer/radar.test.ts clashes are told in the work header
 - **W1457** When the «+» of a group, named «New task in {repo}», is pressed, the new-task dialog shall open with that repo chosen; a group whose folder is missing, that is not a git repo or whose repo is not in `repos.json` shall show no «+» and, beside its name, «Folder not found», «Not a git repo» or «Not in your repos». Ceiling: one test holds a case per clause.
@@ -8343,9 +8380,8 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
   Proof: src/renderer/panel.test.ts the Libretto panel hides at any width and stays hidden
 - **W1500** When closing a work is asked from outside its row (a Mac notice or Avisos), the sidebar shall show that row's confirmation in sight: its project or, for a merged work, «Finished» unfolded, and the filter cleared; a hidden sidebar shall come back for it (W1574).
   Proof: src/renderer/projects.test.ts a close asked from outside opens on its own work
-- **W1461** `styles.css` shall give a row's name and its fact one line each, cut with an ellipsis, and `.ws-close` a place that is always kept, `visibility: hidden` unless its row is hovered, holds the focus or is the selected one, or it carries `over`; the selected row a raised background with a 2 px `--ring` edge that a row that needs the person keeps. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
-  Proof: src/renderer/projects.test.ts the close button never moves a row
-
+- **W1461** `styles.css` shall make the row of a work that is not merged one box with a 1 px `--line` edge over `--card`, whose only change when it is the selected one is a `--sub` edge; give its name and its fact one line each, cut with an ellipsis; and put `.ws-close` over the place of its time, `visibility: hidden` unless its row is hovered, holds the keyboard's focus or carries `over`, when the time is hidden instead. No rule of another part shall style `.live`. Ceiling: jsdom loads no stylesheet; the test reads the rules and the drive measures the rows.
+  Proof: src/renderer/projects.test.ts a work is one card
 ### The conversation in a chat (agent-chat, 24 dic 2026)
 
 - **W1462** When the window asks for a work's conversation, main shall answer its last messages in order, read from the end of the most recently written transcript among those its hook named, at most 60 messages plus the rest of the `did` the page starts in; it shall go back at most 4 MB of file beside the lines that carry a picture, and 32 MB with them, and keep reading back until it has one message or reaches the start, so `more` is true only while something older may be left and a page with `more` true is never empty; an unknown work or one with no transcript named shall get an empty list with `more` false.
@@ -8826,3 +8862,13 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1652** When one of them is pressed, its words shall be in the message box with the focus at their end, nothing shall be sent, and the group shall be gone until the box is empty again.
   Ceiling: one test holds a case per clause.
   Proof: src/renderer/chat/next.test.tsx a suggestion is written and not sent
+
+### one card per work (row-cards, 27 dic 2026)
+
+- **W1673** While a work that is not merged is `done` and its last activity is known, its row shall say how long ago that was, as W1425 does for one that waits.
+  Proof: src/renderer/rows.test.ts a row that ended says since when
+- **W1681** Atril shall take as the recommended option one whose label ends in «Recommended», «Recomendado» or «Recomendada» between round or square brackets, in any case, and shall show it without them.
+  Proof: src/preload/recommended.test.ts the recommended option is known however it is marked
+- **W1682** The recommended option of a question shall have a darker edge and the word «Recommended», which a screen reader says after its name; where several can be chosen, the word alone.
+  Proof: src/renderer/components/agentcard.test.tsx a question card answers with its options
+  Proof: src/renderer/components/questionbox.test.tsx options with something to see are compared

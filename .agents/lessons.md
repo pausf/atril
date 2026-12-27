@@ -1479,7 +1479,7 @@ Check: none — a race; seen once as a flake of review.test.ts
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
 A button added after a flexible row squeezed it instead of wrapping under it.
-Check: src/renderer/projects.test.ts «the close button never moves a row»
+Check: src/renderer/projects.test.ts «a work is one card»
 
 ## 2026-12-24 · project-sidebar · 6→7
 Class: should-fix · sometimes · sticks
@@ -2563,6 +2563,24 @@ Class: should-fix · sometimes · sticks
 The exceptions of the guard came from the English texts, so a Spanish placeholder inside one of them (`{rama}`) excused itself. A place in a text is a name and is checked as one.
 
 Check: src/main/rules.test.ts «names are in english»
+
+## 2026-12-26 · row-cards · 6→7
+Class: blocks · sometimes · sticks
+
+Words only for a screen reader went away with the drawing they were in: `display: none` takes both. What is not to be seen but has to be heard is clipped.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · always · sticks
+
+A class was shared by rows that were out of the change, and all of them changed. The photo of a change includes what it says it leaves alone.
+Check: src/renderer/projects.test.ts «a work is one card»
+
+## 2026-12-26 · row-cards · 6→7
+Class: should-fix · sometimes · sticks
+
+A box around each row came from another part's style: both used one plain word as a class. A state (`live`, `over`) is never styled alone.
+Check: src/renderer/projects.test.ts «a work is one card»
 ## 2026-12-27 · terminal-helper · 6→7
 Class: blocks · always · sticks
 
