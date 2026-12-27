@@ -1,7 +1,8 @@
 import type { AgentWait, ApprovalStop, FlowStage, WorkspaceView } from '../preload/api'
 import { stageOf } from './flow/stage'
 import type { Runner } from './run'
-import { RECOMMENDED, waitOf } from './status'
+import { unmarked, isRecommended } from '../preload/recommended'
+import { waitOf } from './status'
 
 // The skill's «stop here» option, in the words Claude tends to use for it (review-spec, «The stop»).
 const STOP_WORD = /^(stop|halt|parar|para|detener|detente)(?![\p{L}])/iu
@@ -12,9 +13,9 @@ export function stopOf(wait: AgentWait, flow: FlowStage | null): ApprovalStop | 
   if (flow.checklist.total < 1 || flow.checklist.closed !== 0) return undefined
   const q = wait.questions[wait.next]
   if (!q || q.multiSelect) return undefined
-  const halt = q.options.findIndex((o) => STOP_WORD.test(o.label.replace(RECOMMENDED, '').trim()))
+  const halt = q.options.findIndex((o) => STOP_WORD.test(unmarked(o.label).trim()))
   if (halt < 0) return undefined
-  const marked = q.options.findIndex((o) => RECOMMENDED.test(o.label))
+  const marked = q.options.findIndex((o) => isRecommended(o.label))
   const approve = marked < 0 ? 0 : marked
   return approve === halt ? undefined : { question: wait.next, approve, halt }
 }

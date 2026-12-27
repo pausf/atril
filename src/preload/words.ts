@@ -9,7 +9,7 @@ export function fold(text: string): string {
   // Only accents: a Korean syllable or a Japanese letter also comes apart, into others.
   const bare = (c: string): string => {
     const letter = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    return (letter.length === 1 ? letter : c).toLowerCase()
+    return letter.length === 1 ? letter : c
   }
   return text.replace(/[^\0-\x7f]/g, bare).toLowerCase()
 }

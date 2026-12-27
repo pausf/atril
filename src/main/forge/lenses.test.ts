@@ -171,7 +171,7 @@ describe('mr lens drafts', () => {
     expect(claude.calls).toHaveLength(1)
     const { cmd, args, opts } = claude.calls[0]!
     expect(cmd).toBe('claude')
-    expect(args.slice(0, -2)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema'])
+    expect(args.slice(0, -2)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema'])
     const schema = JSON.parse(args.at(-2)!)
     expect(schema).toMatchObject({ type: 'object', additionalProperties: false, required: ['findings'] })
     expect(schema.properties.findings).toMatchObject({ type: 'array', maxItems: 12 })

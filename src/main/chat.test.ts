@@ -406,6 +406,13 @@ describe('chat', () => {
     return { call: (c: string, ...a: unknown[]) => on.get(`atril:chat:${c}`)!(...a), opened }
   }
 
+  it('a conversation can be searched and kept', async () => {
+    const { call } = served()
+    write(text('one'))
+    expect(await call('find', { sender: { id: 7 } }, 'w1', 'one')).toMatchObject({ found: [{ match: 'one' }] })
+    expect(await call('kept', null, 'w1')).toEqual([])
+  })
+
   it('a window follows one work at a time', async () => {
     write(text('one'))
     const sent: unknown[] = []
