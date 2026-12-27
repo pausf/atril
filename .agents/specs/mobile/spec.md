@@ -22,6 +22,10 @@ At the bottom of the phone there are two places, «Works» and «MRs». In «MRs
 
 Opening the page, the person reads in one line how many wait for them, how many work and how many are ready. Each work shows how far it is and what it is doing. A question takes one press. From a finished work, or from its conversation, «See changes» lists its files and opens each one with its lines coloured.
 
+### Finding from the phone (phone-find, 27 dic 2026)
+
+From the works, a magnifying glass opens the search. Typing «cart» shows the projects, repos and files with that in their name. Pressing a repo downloads it on the Mac and opens a new task with it chosen; pressing a file shows it.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -47,6 +51,12 @@ Out: merging, asking for changes, resolving, reactions, comments on a line, appl
 In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
 
 Out: searching projects and files, notices, the plan (next changes); commenting on a line, editing a file, tests and proofs; the window of the Mac.
+
+### Finding from the phone (phone-find, 27 dic 2026)
+
+In: `src/main/phone/files.ts` (new), its channels, `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the MCP's list, the words of the «Phone» card, the user map.
+
+Out: searching inside files, changing, sending or giving a file to an agent; PDF and video; choosing where a repo goes; the Mac's own window.
 
 ## Constraints
 
@@ -77,6 +87,13 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
 - The list of what a phone can ask for stays closed; each new thing runs the window's own handler.
 - Buttons at least 44 px tall; code no smaller than 13 px, and it never makes the page scroll sideways.
 - What a colour says is also said in words.
+
+### Finding from the phone (phone-find, 27 dic 2026)
+
+- What the phone can ask for stays a closed list, and each thing runs a handler of the window.
+- What is typed never becomes part of a command: it goes as one argument, with what Spotlight's own language would read escaped.
+- The only paths a phone sees that Atril adds are those of the files it searched for and of a refused download, always from the home, `~`.
+- A folder the Mac asks permission for is read only if the person gave it: the refusal is said, never got round.
 
 ## Prior decisions
 
@@ -170,6 +187,29 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
 - Q: Merged works? → A: in «The rest»: the Mac takes them to «Finished» (cold review; assumed).
 - Q: Notices, plan and searching? → A: the next changes: each needs its own reading of the Mac (assumed).
 
+### Finding from the phone (phone-find, 27 dic 2026)
+
+- (2026-12-27, phone-find) A phone reads only the files that a search showed it since Atril opened, by their real path, and never one whose name or folder says it holds secrets.
+- (2026-12-27, phone-find) Files are found by name with Spotlight: nothing of Atril's own reads the disk to index it.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| Walking the disk | minutes, and every folder asks for permission |
+| Reading any path the phone sends | a lost phone would read whatever one can name |
+| GitHub's own search | other people's repos, one call for each key, and GitLab's is another one |
+
+#### Decision log, answers as given (2026-12-27)
+- Q: One search or one for each thing? → A: one box, the results in groups (assumed: on a phone, fewer places).
+- Q: Which files? → A: by name, those of the person's home that Spotlight knows, never hidden ones, the Library, `node_modules`, nor those whose name says they hold keys or passwords (assumed; if more are wanted, the list is one function).
+- Q: Can the phone read any path? → A: no, only what a search of this same Atril has shown (assumed: a lost phone should not be a way to ask for a path one knows).
+- Q: What of a file can be read? → A: text up to 200 KB and pictures up to 3 MB; of the rest, that it is to be opened on the Mac (assumed).
+- Q: Searching all of GitHub, or the person's repos? → A: the person's 100 latest, as on the Mac, and any other by its address (assumed).
+- Q: Do the searches of others (the MCP) let a phone read? → A: no: only a phone searches here; the MCP has no such tool (cold review; assumed).
+- Q: And a link? → A: it is shown only if where it leads could be shown, and read only while it leads to the same place (cold review; assumed).
+- Q: Where is a repo downloaded? → A: where the Mac offers by default, beside the other projects (W1543); choosing a folder is for the Mac (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -187,9 +227,10 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes` or `file`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find` or `read`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts only what is on the list is run
   Proof: src/main/phone/ops.test.ts nothing says where things are on the Mac
+  Proof: src/main/phone/ops.test.ts a repo is found and downloaded
   Proof: src/main/phone/ops.test.ts only what was on screen goes to the forge
 - **PH6** The keys of the phones shall be kept only through the Keychain, and shall appear in no answer but the hello's; the state for the window shall carry of each phone its id, name, when it was paired and when it was last there.
   Proof: src/main/phone/server.test.ts a key is never told twice
@@ -207,7 +248,7 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
   Proof: src/main/mcp/tools.test.ts nothing of Atril is forgotten
 
 ### Settings
-- **PH12** The «Phone» card shall have the switch, off by default; on, the phones paired, each with when it was last there and «Remove», and «Add a phone», which shows the code as a picture with a text for who cannot see it, that it lasts 10 minutes and serves for one phone, and goes away by itself when a phone comes in, saying which one and with «Remove» beside it, or when the time passes. It shall say that it is for a network one trusts, as somebody in the same one could get in between and write to the agents.
+- **PH12** The «Phone» card shall have the switch, off by default; on, the phones paired, each with when it was last there and «Remove», and «Add a phone», which shows the code as a picture with a text for who cannot see it, that it lasts 10 minutes and serves for one phone, and goes away by itself when a phone comes in, saying which one and with «Remove» beside it, or when the time passes. It shall say that it is for a network one trusts, as somebody in the same one could get in between, write to the agents and read files.
   Proof: src/renderer/settings/phone.test.tsx a phone is added and removed
 - **PH13** If the door is in trouble, then the card shall say which of the four with one button that fixes it: «Try again», «Open Keychain Access», or, when the Mac has moved, «Open it here» and that the phones have to scan again.
   Proof: src/renderer/settings/phone.test.tsx what is wrong with the door is said with one button
@@ -233,10 +274,11 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
   Proof: src/renderer/phone/phone.test.tsx without the Mac it says how old this is
 - **PH22** If an answer cannot be opened with this phone's key as the answer to that very request, then the page shall show nothing of it and treat it as the Mac not answering; a 401 shall read as this phone not being connected; a `late` shall say that the two clocks do not agree.
   Proof: src/renderer/phone/ask.test.ts only the answer to this question is believed
-- **PH23** If something moves in the works, in the MRs, in one of them, in the changes of a work or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
+- **PH23** If something moves in the works, in the MRs, in one of them, in the changes of a work, in the search or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
   Proof: src/renderer/phone/mrs.test.tsx a list that moves takes no press
   Proof: src/renderer/phone/changes.test.tsx what a work has changed is read on the phone
+  Proof: src/renderer/phone/search.test.tsx files are asked for when one stops typing
 ### The phone's page is an app (phone-install, 27 dic 2026)
 
 - **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
@@ -254,8 +296,9 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
   Proof: src/main/phone/ops.test.ts the merge requests, with the scores there are
 - **PH26** The MRs shall come in the groups of the window (M69), only those that have any and in its order, each with its title, project and when it moved, and, but in «Following» (M70), its criticality or that it has none, whether its checks fail, it clashes, and how many threads wait for the person. If a forge failed, then the page shall say it in the Mac's words above those of the other; without any forge connected it shall say to connect it on the Mac.
   Proof: src/renderer/phone/mrs.test.tsx what waits for you goes first
-- **PH27** The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile, also when reading it again fails. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing.
+- **PH27** The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile, also when reading it again fails. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing. An MR that was open shall be there when the page is read again, its score as soon as the list is.
   Proof: src/renderer/phone/mrs.test.tsx the forge is not asked on a clock
+  Proof: src/renderer/phone/mrs.test.tsx an MR is still there after the page is read again
 - **PH28** When a phone asks for `mr` with an address, the system shall answer that MR's page and threads together, each with its own trouble when it could not be read.
   Proof: src/main/phone/ops.test.ts an MR with what is said in it
 - **PH29** When an MR is opened, the page shall show what it is about, why Claude scored it so if it did, its threads, those whose turn is the person's first and the resolved ones last and folded whoever's turn it is, none moving from its place while the MR is open, each with the line it is about and the two before when they are in the diff, and its files folded, with their lines coloured and signed. The comments on no line shall each go apart, under «Conversation». A file, or a whole diff, too large to be sent shall say so. Threads that could not be read shall not hide the files, nor the other way round.
@@ -288,3 +331,21 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
   Proof: src/renderer/phone/changes.test.tsx a file that cannot be read says why
 - **PH41** While the conversation of a work with a step of Libretto is open, its header shall say the step and, when it has parts, how many are closed. What the phone says of the step may be 30 seconds old while the agent does nothing new.
   Proof: src/renderer/phone/phone.test.tsx each work says how far it is
+
+### Finding from the phone (phone-find, 27 dic 2026)
+
+- **PH42** When «Search» is pressed over the works, the page shall open a screen with one box, ready to type in, and below it the projects that are open; as the person types it shall show those projects, the repos of each connected forge (by their whole name, `acme/shop`) and the files whose name has what is typed, whatever the capitals, each in its group, a group only when it has any; and, once all have answered, that nothing was found when no group has. A project that cannot be used shall not be listed. There shall be no bar at the bottom. What is typed shall still be there on coming back from a result.
+  Proof: src/renderer/phone/search.test.tsx projects and repos are found as one types
+- **PH43** When a project is pressed, the page shall open a new task with it chosen. When a repo is pressed, it shall ask the Mac to download it, say so meanwhile, and then open a new task with it chosen; a refusal shall be said in the Mac's words, and without an answer, that it may still be downloading and that pressing it again goes on with it. While one is on its way no other shall be asked for, and who left the search shall not be taken to the new task. When what is typed begins as an address does (`https://`, `ssh://`, `git@`) and has no spaces, it shall offer to download that one, and look for no files.
+  Proof: src/renderer/phone/search.test.tsx a repo is downloaded and a task starts in it
+- **PH44** If a forge does not give its list, then its group shall say why with «Try again»; one that is not connected shall not be named, and when none is, the screen shall say that they are connected on the Mac.
+  Proof: src/renderer/phone/search.test.tsx a forge that does not answer says why
+- **PH45** When files are asked for by two characters or more, the system shall give the 50 last changed, of the first 5,000 that Spotlight gives, of the person's home whose name has them, each with its name, its folder from the home and when it changed; never one that is hidden or inside something hidden, in the home's `Library`, in a `node_modules`, a folder, or private: when its name or that of a folder it is in has `secret`, `credential`, `password`, `passwd` or `contraseña`, begins with `clave` or `claves` not followed by a small letter, is `token` or `tokens` (alone, `.txt` or `.json`), begins as an SSH key (`id_rsa`, `id_ed25519`…), has `.env` not followed by a letter, or ends in `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.keychain`, `.keychain-db`, `.kdbx`, `.ppk`, `.gpg`, `.asc`, `.ovpn`, `.tfstate` or `.tfvars`; nor a link that leads to one of those or out of the home. If Spotlight does not answer, then it shall say so. The phone shall ask 300 ms after the last key, and an answer to something typed before shall not be shown.
+  Proof: src/main/phone/files.test.ts files are found by name, never the private ones
+  Proof: src/main/phone/files.test.ts what is typed is never read as anything but a name
+  Proof: src/renderer/phone/search.test.tsx files are asked for when one stops typing
+- **PH46** When a file is asked for that a phone's search has shown since Atril opened, the system shall give its text (no zero byte in it) up to 200 KB, or its picture (PNG, JPEG, GIF or WebP) up to 3 MB; otherwise that it is of another kind, too large, gone, or that the Mac does not let Atril read it. If it was not shown by a search, or it is a link that leads elsewhere since, then the system shall refuse it and read nothing.
+  Proof: src/main/phone/files.test.ts only what a search showed is read
+  Proof: src/main/phone/files.test.ts what a file is decides what is given of it
+- **PH47** When a file is pressed, the page shall open it with its name and folder: text as it is, wrapped; a picture as wide as the screen; or why it cannot be shown, with «Try again» only when the Mac did not answer or refused it. Going back shall return to the results.
+  Proof: src/renderer/phone/search.test.tsx a file is read on the phone
