@@ -11587,6 +11587,10 @@ p.ch-ev :is(span, code) {
 .pod-why p {
   margin: 0;
 }
+.pod-why .m {
+  color: var(--sub);
+  font-size: 12.5px;
+}
 .pod-why p + p,
 .pod-why .btn + p {
   margin-top: 8px;
@@ -11596,6 +11600,7 @@ p.ch-ev :is(span, code) {
   align-items: center;
   gap: 8px;
   color: var(--sub);
+  font-size: 13px;
 }
 .pod-detail pre,
 .pod-events {
