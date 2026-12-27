@@ -23,6 +23,7 @@ Each task gets its own agent, in its own git worktree, following the [Libretto](
 - **Pods.** What is down in a Kubernetes cluster and what it last said. Atril only reads: it changes nothing in the cluster.
 - **Automations and bots.** Routines that run at their time, and your [OpenBot](https://openbot.run) bots if you have it installed.
 - **Skills.** Read, turn on and off, edit and install the Claude Code skills, commands and plugins on your Mac.
+- **Dictation.** Say a message instead of typing it. The voice is turned into text on your Mac, with a model that you choose and download once.
 - **Phone.** Scan a code and follow the works, answer questions and allow or refuse what an agent asks, over your own network.
 - **Other AIs.** An MCP server, off until you turn it on, lets another assistant see and use what Atril has.
 
@@ -65,6 +66,7 @@ pnpm dev
 
 - Tokens stay on your Mac and are used only by Atril's main process, never by its windows.
 - Agents run with your own Claude Code account and spend its plan.
+- What you dictate never leaves your Mac, and its audio is not kept.
 - The phone door and the MCP server are off until you turn them on.
 - Crash reports are off. If you turn on «Send failures to GitHub as a PR» in Settings, Atril scrubs paths, tokens, emails, server addresses and Jira keys on your Mac and opens a **public** issue here with your GitHub account, which a workflow turns into a pull request. The scrubbing is best effort, not a guarantee. The same failure is sent once, and at most 5 a day.
 
