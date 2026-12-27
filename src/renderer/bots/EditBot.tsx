@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import type { Bot, BotResult } from '../../preload/api'
 import { CHARACTERS, FACE_COLOURS, faceOf, type BotFace, type Character, type FaceColour } from '../../preload/bot-faces'
 import { Problem, rejection } from '../components/Problem'
@@ -6,6 +6,7 @@ import { useModalKeys } from '../flow/modalKeys'
 import { useT, type T } from '../ui'
 import { Drawn } from './BotFace'
 import { crop } from './crop'
+import { DrawFace } from './DrawFace'
 
 const characterName = (t: T): Record<Character, string> => ({
   circle: t('Circle'),
@@ -31,6 +32,8 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const keys = useModalKeys(dialog, onClose)
   const worn = bot.face ?? faceOf(bot.id)
   const [face, setFace] = useState<BotFace>(worn)
+  /** BT19: where the face comes from. */
+  const [way, setWay] = useState<'characters' | 'picture' | 'drawing'>(worn.image ? 'picture' : 'characters')
   const [unread, setUnread] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(bot.name)
@@ -52,12 +55,20 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
     const one = <X,>(all: readonly X[]): X => all[Math.floor(Math.random() * all.length)]!
     wear({ character: one(CHARACTERS), colour: one(FACE_COLOURS) })
   }
-  const picture = async (input: HTMLInputElement): Promise<void> => {
-    const [picked] = input.files ?? []
-    if (!picked) return
-    await crop(picked).then((image) => wear({ image }), () => setUnread(true))
+  const picture = (from: Blob): Promise<void> => crop(from).then((image) => wear({ image }), () => setUnread(true))
+  const picked = async (input: HTMLInputElement): Promise<void> => {
+    const [one] = input.files ?? []
+    if (!one) return
+    await picture(one)
     // The same file can be picked again.
     input.value = ''
+  }
+  const dropped = (e: DragEvent): void => {
+    e.preventDefault()
+    const [one] = e.dataTransfer.files
+    if (!one) return
+    setWay('picture')
+    void picture(one)
   }
 
   const load = (): Promise<void> =>
@@ -100,42 +111,57 @@ export function EditBot({ bot, onClose }: { bot: Bot; onClose: () => void }) {
 
   return (
     <div className="modal" onKeyDown={keys}>
-      <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="bot-title" tabIndex={-1} ref={dialog}>
+      <div className="dlg open auto-dlg" role="dialog" aria-modal="true" aria-labelledby="bot-title" tabIndex={-1} ref={dialog} onDragOver={(e) => e.preventDefault()} onDrop={dropped}>
         <h3 id="bot-title">{t('Edit {name}', { name: bot.name })}</h3>
         <form onSubmit={(e) => void save(e)}>
           <div className="bot-look">
             <Drawn face={face} state="awake" size={84} />
             <div>
-              <button type="button" className="btn" onClick={random}>
-                {t('Give it one at random')}
-              </button>
-              <button type="button" className="btn" onClick={() => file.current!.click()}>
-                {t('Use a picture…')}
-              </button>
+              <div className="seg" role="group" aria-label={t('Where its face comes from')}>
+                {([['characters', t('Characters')], ['picture', t('Your picture')], ['drawing', t('Draw it')]] as const).map(([k, words]) => (
+                  <button key={k} type="button" aria-pressed={way === k} onClick={() => setWay(k)}>
+                    {words}
+                  </button>
+                ))}
+              </div>
               {face.image && (
                 <button type="button" className="linklike" onClick={() => wear({})}>
                   {t('Remove the picture')}
                 </button>
               )}
-              <input ref={file} type="file" accept="image/*" hidden aria-label={t('Picture')} onChange={(e) => void picture(e.target)} />
             </div>
           </div>
           {unread && <p role="alert">{t('Atril cannot read that file as a picture.')}</p>}
-          <div className="bot-pick" role="radiogroup" aria-label={t('Character')}>
-            {CHARACTERS.map((c) => (
-              <label key={c} title={characterName(t)[c]}>
-                <input type="radio" name="character" aria-label={characterName(t)[c]} checked={face.character === c} onChange={() => wear({ character: c })} />
-                <Drawn face={{ character: c, colour: face.colour }} state="awake" size={34} />
-              </label>
-            ))}
+          <div hidden={way !== 'characters'}>
+            <div className="bot-pick" role="radiogroup" aria-label={t('Character')}>
+              {CHARACTERS.map((c) => (
+                <label key={c} title={characterName(t)[c]}>
+                  <input type="radio" name="character" aria-label={characterName(t)[c]} checked={face.character === c} onChange={() => wear({ character: c })} />
+                  <Drawn face={{ character: c, colour: face.colour }} state="awake" size={34} />
+                </label>
+              ))}
+            </div>
+            <div className="bot-pick" role="radiogroup" aria-label={t('Colour')}>
+              {FACE_COLOURS.map((c) => (
+                <label key={c} title={colourName(t)[c]}>
+                  <input type="radio" name="colour" aria-label={colourName(t)[c]} checked={face.colour === c} onChange={() => wear({ colour: c })} />
+                  <span className={`bot-dot face-${c}`} />
+                </label>
+              ))}
+            </div>
+            <button type="button" className="btn" onClick={random}>
+              {t('Give it one at random')}
+            </button>
           </div>
-          <div className="bot-pick" role="radiogroup" aria-label={t('Colour')}>
-            {FACE_COLOURS.map((c) => (
-              <label key={c} title={colourName(t)[c]}>
-                <input type="radio" name="colour" aria-label={colourName(t)[c]} checked={face.colour === c} onChange={() => wear({ colour: c })} />
-                <span className={`bot-dot face-${c}`} />
-              </label>
-            ))}
+          <div className="bot-drop" hidden={way !== 'picture'}>
+            <p>{t('Drop a picture here')}</p>
+            <button type="button" className="btn" onClick={() => file.current!.click()}>
+              {t('Use a picture…')}
+            </button>
+            <input ref={file} type="file" accept="image/*" hidden aria-label={t('Picture')} onChange={(e) => void picked(e.target)} />
+          </div>
+          <div hidden={way !== 'drawing'}>
+            <DrawFace image={face.image} onWear={(image) => wear({ image })} />
           </div>
           <label>
             {t('Name')}

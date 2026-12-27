@@ -1,5 +1,5 @@
 import type { Palette } from './themes'
-import type { BotFace } from './bot-faces'
+import type { BotFace, DrawnFaces } from './bot-faces'
 import type { Lang, LangChoice } from './i18n'
 import type { Change } from './suggestion'
 export interface ToolReport {
@@ -306,6 +306,8 @@ export interface BotsApi {
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
   setFace(botId: string, face: BotFace): Promise<BotResult>
+  /** BT20: asks Claude, so it spends the person's plan. */
+  draw(phrase: string): Promise<DrawnFaces>
   /** BT13: what is empty stays as OpenBot has it. */
   profile(botId: string, to: BotProfile): Promise<BotResult>
   instructions(botId: string): Promise<{ text: string } | Exclude<BotResult, { ok: true }>>

@@ -22,6 +22,12 @@ Durable decisions: the ones in Prior decisions below
 - Q: where is a picture dropped? → A: anywhere on the dialog (assumed)
 - Q: can another AI ask for drawings through MCP? → A: no: what comes back is for the window to paint, and `dress_bot` already takes any picture (assumed)
 
+After the cold reading, all (assumed):
+- Q: which canvas? → A: 100 by 100, `0,0` at the top left; an ellipse by its centre; each shape over the ones before
+- Q: a shape with both a path and numbers? → A: the path counts and the numbers are left behind
+- Q: «Volver a intentar» with the phrase changed since? → A: asks for what the box says now
+- Q: and closing the dialog meanwhile? → A: the question goes on and its answer is lost; one at a time for all of Atril, so another one asked before it ends is told that it is already drawing
+
 ## Outcomes
 
 The person opens «Editar», chooses «Dibújalo», writes «un búho con gafas», and in a while sees four; presses one and the bot wears it; or asks for another four. Or drops a picture on the dialog. Or takes a character, as today.
@@ -42,6 +48,9 @@ Out: realistic pictures; touching up a drawing; keeping the ones not chosen afte
 
 - Claude draws with shapes and never with a document (SVG, HTML): there is nothing to clean, since nothing that could run can be said (27 Dec 2026).
 
+- «Drawing one's own character», out of scope in bot-faces, comes in as what Claude draws; there is still no editor (27 Dec 2026).
+- With bots, looking spends nothing: only a message sent and a drawing asked for do (27 Dec 2026).
+
 ## Task breakdown
 
 - The three ways, and dropping a picture.
@@ -59,12 +68,12 @@ Out: realistic pictures; touching up a drawing; keeping the ones not chosen afte
   Proof: src/main/bots.test.ts the face of a bot is kept
 - **BT19** Under the large face, the dialog shall have three ways, one at a time: «Personajes», «Tu imagen» and «Dibújalo». It shall open on «Tu imagen» when the bot wears a picture, else on «Personajes»; going from one to another shall change neither the face nor what was written or drawn in them. Ceiling: one test holds a case per clause.
   Proof: src/renderer/bots/edit.test.tsx three ways to a face
-- **BT20** When the person presses «Dibujar» with a phrase written, or Enter in its box, main shall ask Claude once (Sonnet, W1691), the phrase on its standard input and never among its arguments, for four faces, each a list of shapes: an ellipse (`x`, `y`, `rx`, `ry`) or a path (`d`), with a `fill`. Main shall refuse a phrase that is empty, passes 200 characters or carries a NUL, and a second question while one is under way. Ceiling: one test holds a case per clause.
+- **BT20** With nothing but spaces in the box of the phrase, «Dibujar» shall be off and Enter shall do nothing, nor save the dialog. When the person presses it with a phrase written, or Enter in its box, main shall ask Claude once (Sonnet, W1691), the phrase on its standard input and never among its arguments, for four faces, each a list of shapes on a canvas of 100 by 100 with `0,0` at the top left: an ellipse (`x`, `y` of its centre, `rx`, `ry`) or a path (`d`), with a `fill`. Main shall refuse a phrase that is empty once trimmed, passes 200 characters or carries a NUL, and a second question while one is under way, from any bot, also when its dialog was closed. Ceiling: one test holds a case per clause.
   Proof: src/main/bots-draw.test.ts Claude is asked for four faces
-- **BT21** Main shall let through only the faces whose every shape has a colour `#rrggbb` and either four finite numbers between −100 and 200, the two radii over 0, or a path of 2,000 characters at most made of path letters and numbers; with 1 to 60 shapes; and nothing else of what came, four at most. If none is left, or Claude fails, does not answer in 120 s or is not on this Mac, then the answer shall be an error in words with «Volver a intentar». Ceiling: one test holds a case per clause.
+- **BT21** Main shall let through only the faces whose every shape has a colour `#rrggbb` and either four finite numbers between −100 and 200, the two radii over 0, or a path of 2,000 characters at most made of path letters and numbers, that counts alone when both come; with 1 to 60 shapes; and nothing else of what came, four at most. If none is left, or Claude fails, does not answer in 120 s or is not on this Mac, then the answer shall be an error in words; with it, and with a refusal of BT20, «Volver a intentar» shall ask for the phrase that is in the box. Ceiling: one test holds a case per clause.
   Proof: src/main/bots-draw.test.ts only shapes come through
   Proof: src/main/bots-draw.test.ts a drawing that fails says why
-- **BT22** While Claude draws, «Dibújalo» shall say so and its button shall be off; then it shall show the faces painted by the window as pictures of 128 × 128, in a radio group, and choosing one shall make it the bot's face (BT15), the button saying «Otras cuatro» until the phrase changes. New ones shall take the place of those before, and the face chosen shall stay. If it fails, it shall say why, keeping what was drawn. Nothing shall be asked by opening the dialog, by changing the way or by writing. Ceiling: one test holds a case per clause; that the faces are good to look at is not checked.
+- **BT22** While Claude draws, «Dibújalo» shall say so and its button shall be off; then it shall show the faces painted by the window, each shape over the ones before, as pictures of 128 × 128, in a radio group, and choosing one shall make it the bot's face (BT15), the button saying «Otras cuatro» until the phrase changes. New ones shall take the place of those before, and the face chosen shall stay. If it fails, it shall say why, keeping what was drawn. Nothing shall be asked by opening the dialog, by changing the way or by writing. Ceiling: one test holds a case per clause; that the faces are good to look at is not checked.
   Proof: src/renderer/bots/edit.test.tsx Claude draws a face
   Proof: src/renderer/bots/crop.test.ts shapes are painted in order
 
@@ -78,5 +87,4 @@ Risks: the faces may be ugly: only a real Claude tells, and it is declared as no
 
 ## Checklist
 
-- [ ] the three ways and dropping a picture · Closes: BT12, BT15, BT19
-- [ ] Claude draws four and one is worn · waits on box 1 · Closes: BT20, BT21, BT22
+- [ ] the three ways, dropping a picture, and Claude drawing four of which one is worn · Closes: BT12, BT15, BT19, BT20, BT21, BT22

@@ -11722,6 +11722,45 @@ button.skct[aria-pressed='true'] {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+.bot-look .seg {
+  flex: none;
+}
+.bot-look ~ div:not([class]) > .btn {
+  margin-top: 10px;
+}
+.bot-look ~ [hidden] {
+  display: none;
+}
+.bot-drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--faint);
+  border-radius: 14px;
+}
+.bot-drop p {
+  margin: 0;
+}
+.bot-phrase {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bot-phrase input {
+  flex: 1;
+  min-width: 0;
+}
+.bot-drawn {
+  grid-template-columns: repeat(4, max-content);
+}
+.bot-drawn img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 28%;
+}
 .bot-dot {
   width: 24px;
   height: 24px;

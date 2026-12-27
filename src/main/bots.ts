@@ -3,6 +3,7 @@ import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { Bot, BotQuestion, BotResult, BotRoutine, BotRoutineDraft, Bots, BotSchedule, BotTurn, BotTurnState, BotWait } from '../preload/api'
+import { createDrawer } from './bots-draw'
 import { t } from './lang'
 import { permissionKind, standing } from '../preload/standing'
 import { toFace } from '../preload/bot-faces'
@@ -428,6 +429,8 @@ export function serveBots(ipc: Pick<IpcMain, 'handle' | 'on'>, b: BotsMain, open
 export function startBots(ipc: Pick<IpcMain, 'handle' | 'on'>, { run, browse, tell, push, still }: { run: Runner; browse: (url: string) => Promise<void>; tell: Deps['tell']; push: () => void; still: boolean }): BotsMain {
   const bots = createBots({ tell, changed: push })
   serveBots(ipc, bots, (download) => openOpenBot(run, browse, download))
+  const draw = createDrawer({ run })
+  ipc.handle('atril:bots:draw', (_e, phrase: unknown) => draw(phrase))
   if (!still) bots.start()
   return bots
 }
