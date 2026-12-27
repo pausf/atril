@@ -515,8 +515,10 @@ export function Chat({ id, talk, folder, qa, doing, state, stopped = false, take
                 </button>
               )}
               {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{talk ? t('Ask about the project. Claude can only read here: when something has to change, turn it into a task.') : t('Nothing said yet')}</p>}
-              <BoxTakes value={takes}>{rows}</BoxTakes>
-              {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
+              <BoxTakes value={takes}>
+                {rows}
+                {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
+              </BoxTakes>
               {ended && (
                 <p className="ch-end">
                   <Icon name="done" size={20} />

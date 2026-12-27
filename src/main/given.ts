@@ -5,13 +5,14 @@ import type { IpcMain } from 'electron'
 import type { Given } from '../preload/api'
 import { typeOf } from './media'
 import { givenDir } from './paths'
+import type { Runner } from './run'
 import { flowWorkspace } from './workspaces'
 
 const MOST = 25 * 1024 * 1024
 
 /** W1606: a picture with no file of its own the agent could open; its kind is what its bytes say. */
-export async function saveGiven(id: string, bytes: unknown): Promise<Given> {
-  if (!(await flowWorkspace(id))) return { refused: 'gone' }
+export async function saveGiven(id: string, bytes: unknown, run?: Runner): Promise<Given> {
+  if (!(await flowWorkspace(id, run))) return { refused: 'gone' }
   if (!(bytes instanceof Uint8Array)) return { refused: 'kind' }
   const type = typeOf(Buffer.from(bytes.subarray(0, 64)))
   if (!type?.startsWith('image/')) return { refused: 'kind' }

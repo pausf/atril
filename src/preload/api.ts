@@ -1434,6 +1434,18 @@ export interface QaScreen {
 /** W1624: `press` in parts of the picture, from 0 to 1. */
 export type QaTouch = { press: [number, number] } | { write: string } | { enter: true } | { scroll: 'up' | 'down' }
 
+/** W1656: an element of the page under test. All of it is said by the page. */
+export interface QaPlace {
+  path: string
+  selector: string
+  tag: string
+  words: string
+  w: number
+  h: number
+}
+/** W1656, W1658: the picture kept, and where in the page; a phone has no page. */
+export type QaPointed = { picture: string; place?: QaPlace } | Exclude<QaResult, { ok: true }>
+
 /** W1638: the same screen, by the run before and by this one; two data URLs. */
 export interface QaPair {
   before: string
@@ -1446,6 +1458,8 @@ export interface QaApi {
   take(workspaceId: string): Promise<QaResult>
   give(workspaceId: string): Promise<QaResult>
   touch(workspaceId: string, platform: QaPlatform, act: QaTouch): Promise<QaResult>
+  /** W1656: what is at a point of the picture, in parts from 0 to 1; it touches nothing. */
+  point(workspaceId: string, platform: QaPlatform, at: [number, number]): Promise<QaPointed>
   /** Brings the Simulator to the front, for an iPhone. */
   simulator(workspaceId: string): Promise<QaResult>
   /** null: no such workspace. */

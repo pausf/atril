@@ -9816,6 +9816,13 @@ button.skct[aria-pressed='true'] {
 .on-air header .btn {
   margin-left: auto;
 }
+.on-air header .btn + .btn {
+  margin-left: 0;
+}
+.on-air header .btn[aria-pressed='true'] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
 .live-dot {
   width: 8px;
   height: 8px;
@@ -9856,6 +9863,9 @@ button.skct[aria-pressed='true'] {
 }
 .on-air img.hand {
   cursor: pointer;
+}
+.on-air.aim img {
+  cursor: crosshair;
 }
 .live-wait {
   margin: 0;

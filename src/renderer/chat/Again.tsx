@@ -4,7 +4,7 @@ import { composerId } from '../components/AgentCard'
 import { Icon } from '../components/Icon'
 import { filesIn } from '../../preload/words'
 import { addWords } from '../given'
-import { useT } from '../ui'
+import { useT, type T } from '../ui'
 import { Keeping } from './Find'
 import { isPending, mayClose, Places, Post } from './Post'
 
@@ -48,6 +48,14 @@ async function pictureOf(text: Element): Promise<{ whole: boolean } | null> {
   }
 }
 
+/** After what the box holds, with the caret at its end. */
+export function toBox(work: string, words: string, paths: string[], t: T): void {
+  flushSync(() => addWords(work, words, paths, t))
+  const box = document.getElementById(composerId(work)) as HTMLTextAreaElement
+  box.focus()
+  box.scrollTop = box.scrollHeight
+}
+
 /** W1616–W1618: what can be done with a message already said. `answer`: the person's to a question. */
 export function Again({ work, id, at, who, text }: { work: string; id: string; /** When it was said; none, it is still on its way. */ at?: string; who: 'agent' | 'person' | 'answer'; text: string }) {
   const t = useT()
@@ -85,12 +93,6 @@ export function Again({ work, id, at, who, text }: { work: string; id: string; /
     if (no) setSaid({ text: no === 'full' ? t('No more fit: take one away') : t('It was not kept') })
   }
   const long = text.length > MOST_SHARED
-  const toBox = (more: string): void => {
-    flushSync(() => addWords(work, more, paths, t))
-    const box = document.getElementById(composerId(work)) as HTMLTextAreaElement
-    box.focus()
-    box.scrollTop = box.scrollHeight
-  }
   return (
     <>
     {/* A press would take away what is selected before it is quoted. */}
@@ -99,7 +101,7 @@ export function Again({ work, id, at, who, text }: { work: string; id: string; /
         <Icon name="copy" size={15} />
       </button>
       {who === 'agent' && (
-        <button type="button" aria-label={t('Quote')} title={t('Quote')} disabled={!takes} onClick={() => toBox(quoted(selectedBefore(row.current!) || text))}>
+        <button type="button" aria-label={t('Quote')} title={t('Quote')} disabled={!takes} onClick={() => toBox(work, quoted(selectedBefore(row.current!) || text), paths, t)}>
           <Icon name="quote" size={15} />
         </button>
       )}
@@ -119,7 +121,7 @@ export function Again({ work, id, at, who, text }: { work: string; id: string; /
         </>
       )}
       {who === 'person' && (
-        <button type="button" aria-label={t('Write it again')} title={t('Write it again')} disabled={!takes} onClick={() => toBox(words)}>
+        <button type="button" aria-label={t('Write it again')} title={t('Write it again')} disabled={!takes} onClick={() => toBox(work, words, paths, t)}>
           <Icon name="again" size={15} />
         </button>
       )}
