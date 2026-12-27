@@ -921,6 +921,10 @@ A person who asks for four things at once sees under the work's row which four f
 
 The person presses a picture and it opens as wide as the chat, with a tab; presses a file's name and the code does; goes from one to another and back to the conversation, which is where it was. When Claude asks something meanwhile, a line above says so. With one button, the chat and what is open are seen side by side.
 
+### The team of a work on the phone (phone-team, 28 dic 2026)
+
+The name of the file a subagent reads or edits is seen, however deep the folder of its work is.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1955,6 +1959,10 @@ In: a picture or video of a message, the work's code, the device under test.
 
 Out: a browser with an address bar; QA's own screens and its comparisons, that keep their dialog; moving tabs by dragging; the phone; the enlarged code of a box; the panel on the right, that keeps its own «Code» tab (⌘E).
 
+### The team of a work on the phone (phone-team, 28 dic 2026)
+
+- Out: the steps of the conversation itself, that the window already takes the folder from.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2781,6 +2789,10 @@ its ceiling of lines.
 - The conversation stays mounted while another tab is in front: its place, its draft and its search are not lost.
 - A picture may be 25 MB: only the one in front is held.
 - Every colour from the theme; at 900 px wide the pill fits, scrolling inside itself.
+
+### The team of a work on the phone (phone-team, 28 dic 2026)
+
+- 80 characters, as W69.
 
 ## Prior decisions
 
@@ -6853,6 +6865,10 @@ After the cold reading, all (assumed):
 - Q: the file cards at the end of a turn? → A: open where a name does: beside the conversation
 - Q: what does «+» know of the device? → A: it asks when pressed, and is always there
 
+### The team of a work on the phone (phone-team, 28 dic 2026)
+
+- The folder is taken out where the transcript is read, not in each window: the phone and the MCP get it as well (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -8857,8 +8873,9 @@ W726–W728, I3 and I29 (work-inbox), W729 (avisos) and F39 (flow-status) live i
 
 ### Who works for the agent (see-subagents, 25 dic 2026)
 
-- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; and `model`, the last one named; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens` and a null `model`. One test holds a case per field.
+- **W1522** When the window asks for a work's team, main shall answer one entry per listed subagent, in the list's order, each with `id`; `ask`, the first user text of its transcript cut at 2000 characters; `steps`, its last 200 tool uses as name, argument (W69's, with a file of the work named from its folder, and cut after that) and whether it failed; `said`, its last text; `tokens`, the sum of its messages' usage counting each message id once; and `model`, the last one named; a subagent with no stored path or no readable transcript shall come with an empty `ask`, `steps` and `said`, 0 `tokens` and a null `model`. One test holds a case per field.
   Proof: src/main/team.test.ts a subagent tells what it was asked, did, said and used
+  Proof: src/main/team.test.ts a step names its file from the folder of the work, however long that is
 - **W1523** While the selected work has listed subagents and its conversation is shown, the conversation shall show one card after the last message whose time is not later than the second the first of them started, by W1513's rule (before all of them when there is none, and not at all while that message is in an earlier page not yet asked for); its title shall be «{n} subagentes a la vez» («1 subagente trabajando») while any runs, «Los subagentes han terminado» («El subagente ha terminado») when none does, and «Subagentes cortados» while the work is stopped and any had not ended, with the total of tokens beside it when it is above 0. One test holds a case per title and place.
   Proof: src/renderer/chat/team.test.ts the card sits where they started and says how many work
 - **W1524** Each row of the card shall show its description (or its type), its type when the description is shown, its time as F27 writes it («cortado» instead when it was cut), its tokens when above 0, and one line: while it runs, its last step's name and argument, or «Pensando…» before the first; once it ended, the first non-empty line of what it said without the marks of a heading, a list, a quote, bold or code, or «Ha terminado» when it said nothing; and «cortado» when the work is stopped and it had not ended. One test holds a case per line.
