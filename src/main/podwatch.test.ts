@@ -257,7 +257,11 @@ it('down well or as it was', async () => {
   await s.watch({ ...API, of: 'CronJob/nightly' })
   const at = (day: number, how: How) => one('CronJob/nightly', how, `2026-12-${day}T10:00:00Z`)
   expect(await after(at(24, 'finished'), at(25, 'down'), at(26, 'finished'))).toBe(false)
-  expect(await after(at(26, 'down'), at(25, 'finished'))).toBe(true)
+  // And why is of that one, not of an older one that failed too.
+  const old = at(25, 'down')
+  old.status.containerStatuses[0]!.state = { waiting: { reason: 'ImagePullBackOff' } }
+  expect(await after(old, at(26, 'down'))).toBe(true)
+  expect(s.told.at(-1)).toMatchObject({ of: 'CronJob/nightly', reason: 'CrashLoopBackOff' })
 })
 
 it('a cluster that cannot be read is told once', async () => {
