@@ -60,7 +60,7 @@ describe('packaging', () => {
 
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     expect(pkg.devDependencies['electron-builder']).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(pkg.scripts.dist).toBe('node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac')
+    expect(pkg.scripts.dist).toBe('node scripts/build-libretto-bin.mjs && electron-vite build && electron-builder --mac --config electron-builder.config.cjs')
   })
 
   it('the packaged app may listen', () => {
