@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Pod, PodDetail, PodList, PodThing, UiState } from '../../preload/api'
+import type { Pod, PodDetail, PodList, PodsProblem, PodThing, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -326,10 +326,23 @@ it('what is watched is always in sight', async () => {
   expect([names('pay'), names('buy')]).toEqual([['d', 'b', '1 bien · 1 terminado'], ['1 bien']])
   await user.click(screen.getByRole('button', { name: '1 bien · 1 terminado' }))
   expect(names('pay')).toEqual(['d', 'b', '1 bien · 1 terminado', 'a', 'c'])
+  // One marked with the keyboard changes place, and the keyboard goes with it.
+  vi.mocked(window.atril.pods.watch).mockImplementation(async (x, on) => (on ? [thing('b'), x] : [thing('b')]))
+  const bot = within(screen.getByRole('region', { name: 'pay' })).getByRole('button', { name: 'Vigilar a' })
+  act(() => bot.focus())
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(names('pay')).toEqual(['d', 'a', 'b', '1 terminado', 'c']))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Vigilar a', pressed: true }))
+  // Unmarked, it stays there for the rest of the visit.
+  await user.click(screen.getByRole('button', { name: '1 terminado' }))
+  act(() => screen.getByRole('button', { name: 'Vigilar a' }).focus())
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Vigilar a', pressed: false })))
+  expect(names('pay')).toEqual(['d', 'a', 'b', '1 terminado'])
 })
 
 it('what is watched and has no pods can be unmarked', async () => {
-  const start = async (list: PodList | Error, watched: PodThing[]) => {
+  const start = async (list: PodList | PodsProblem | Error, watched: PodThing[]) => {
     cleanup()
     mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
     const { pods } = window.atril
@@ -348,13 +361,19 @@ it('what is watched and has no pods can be unmarked', async () => {
   expect(screen.getByRole('region', { name: 'Clústeres que ya no están' }).textContent).toContain('oldpay · gone')
   await userEvent.click(screen.getByRole('button', { name: 'Vigilar old' }))
   expect(window.atril.pods.watch).toHaveBeenLastCalledWith(gone, false)
-  await waitFor(() => expect(screen.queryByRole('region', { name: 'idle' })).toBeNull())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Vigilar old' }).getAttribute('aria-pressed')).toBe('false'))
 
   // Seen only in part, what is elsewhere is not said to be empty.
   await start({ pods: [pod('a')], only: true }, [thing('zero', 'idle'), thing('zero')])
   await screen.findByRole('region', { name: 'idle' })
   expect(screen.getByText('No se ve desde aquí')).toBeTruthy()
   expect(screen.getByRole('region', { name: 'pay' }).textContent).toContain('zeroSin pods')
+
+  // One that does not answer: what is watched in it can still be unmarked.
+  await start({ trouble: 'silent', detail: '' }, [thing('zero')])
+  await screen.findByText('shop no responde.')
+  expect(screen.getByRole('region', { name: 'pay' }).textContent).toBe('pay zeroNo se ve desde aquí')
+  expect(bots()).toEqual(['Vigilar zero true'])
 
   await start(new Error(), [gone])
   await screen.findByRole('button', { name: 'Vigilar old' })

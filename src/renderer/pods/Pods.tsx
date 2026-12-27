@@ -89,6 +89,8 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [detail, setDetail] = useState<{ of: string; got: PodDetail } | null>(null)
   const [watched, setWatched] = useState<PodThing[]>([])
+  /** What was unmarked in this visit: it does not go from under the pointer. */
+  const [stay, setStay] = useState<PodThing[]>([])
   const [refused, setRefused] = useState('')
   const [about, setAbout] = useState(asked)
   useEffect(() => {
@@ -175,22 +177,29 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
   const thing = ({ ns, of }: Pod): PodThing => ({ cluster, ns, of })
   const turn = (x: PodThing): void => {
     setRefused('')
-    void window.atril.pods.watch(x, !isOn(x)).then(setWatched, (e: unknown) => setRefused(rejection(e)))
+    void window.atril.pods.watch(x, !isOn(x)).then(
+      (now) => {
+        setWatched(now)
+        setStay((s) => [...s.filter((o) => !same(o, x)), x])
+      },
+      (e: unknown) => setRefused(rejection(e))
+    )
   }
+  const inSight = [...watched, ...stay.filter((x) => !isOn(x))]
   // P24: what has no pods, and what is of a cluster that kubectl no longer has.
-  const bare = mine ? watched.filter((x) => x.cluster === cluster && !pods.some((p) => same(thing(p), x))) : []
-  const gone = all && ('names' in all || all.trouble === 'no-cluster') ? watched.filter((x) => !names.includes(x.cluster)) : []
+  const bare = mine || trouble ? inSight.filter((x) => x.cluster === cluster && !pods.some((p) => same(thing(p), x))) : []
+  const gone = all && ('names' in all || all.trouble === 'no-cluster') ? inSight.filter((x) => !names.includes(x.cluster)) : []
   const spaces = [...new Set([...pods, ...bare].map((p) => p.ns))]
     .map((ns) => ({ ns, bare: bare.filter((x) => x.ns === ns), pods: sorted(pods.filter((p) => p.ns === ns)), down: pods.filter((p) => p.ns === ns && p.state === 'down').length }))
     .sort((a, b) => Number(b.down > 0) - Number(a.down > 0) || a.ns.localeCompare(b.ns))
   const empty = (x: PodThing, says: string) => (
-    <li key={x.of} className="pod-row">
+    <li key={`${x.cluster} ${x.ns} ${x.of}`} className="pod-row">
       <span className="pod">
         <i aria-hidden="true" />
         <b>{nameOf(x.of)}</b>
         <span>{says}</span>
       </span>
-      <Looker name={nameOf(x.of)} on onTurn={() => turn(x)} />
+      <Looker name={nameOf(x.of)} on={isOn(x)} onTurn={() => turn(x)} />
     </li>
   )
   const row = (p: Pod) => (
@@ -227,32 +236,36 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
         <div className="pods-in">
           <div>
             {spaces.map(({ ns, pods: here, down, bare }) => {
-              const shown = here.filter((p) => SHOWN.includes(p.state) || (p.state === 'well' && isOn(thing(p))))
+              const shown = here.filter((p) => SHOWN.includes(p.state) || (p.state === 'well' && inSight.some((x) => same(x, thing(p)))))
               const rest = here.filter((p) => !shown.includes(p))
               const well = rest.filter((p) => p.state === 'well').length
               const finished = rest.length - well
               const unfolded = open.has(ns)
+              const unseen = !mine || (mine.only && here.length === 0)
               return (
                 <section key={ns} aria-label={ns}>
                   <h2>
-                    {ns} <small>{down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
+                    {ns} <small>{unseen ? '' : down === 1 ? t('1 down of {n}', { n: here.length }) : down > 0 ? t('{down} down of {n}', { down, n: here.length }) : here.length === 1 ? t('1 pod') : t('{n} pods', { n: here.length })}</small>
                   </h2>
                   <ul>
-                    {shown.map(row)}
-                    {bare.map((x) => empty(x, mine?.only && here.length === 0 ? t('It cannot be seen from here') : t('No pods')))}
-                    {rest.length > 0 && (
-                      <li>
-                        <button
-                          type="button"
-                          className="pods-rest"
-                          aria-expanded={unfolded}
-                          onClick={() => setOpen((o) => new Set(unfolded ? [...o].filter((x) => x !== ns) : [...o, ns]))}
-                        >
-                          {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
-                        </button>
-                      </li>
-                    )}
-                    {unfolded && rest.map(row)}
+                    {/* One list: a row that changes place keeps the focus. */}
+                    {[
+                      ...shown.map(row),
+                      ...bare.map((x) => empty(x, unseen ? t('It cannot be seen from here') : t('No pods'))),
+                      rest.length > 0 && (
+                        <li key=" rest">
+                          <button
+                            type="button"
+                            className="pods-rest"
+                            aria-expanded={unfolded}
+                            onClick={() => setOpen((o) => new Set(unfolded ? [...o].filter((x) => x !== ns) : [...o, ns]))}
+                          >
+                            {[well > 0 && t('{n} well', { n: well }), finished === 1 ? t('1 finished') : finished > 1 && t('{n} finished', { n: finished })].filter(Boolean).join(' · ')}
+                          </button>
+                        </li>
+                      ),
+                      ...(unfolded ? rest.map(row) : [])
+                    ]}
                   </ul>
                 </section>
               )

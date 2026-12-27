@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PodThing } from '../preload/api'
@@ -125,6 +125,37 @@ it('what could not be written is not taken as watched', async () => {
   process.env['ATRIL_HOME'] = home
   expect(await s.list()).toEqual([API])
   expect(s.changed).toHaveBeenCalledTimes(1)
+})
+
+it('two that cannot be written are both refused', async () => {
+  const s = set()
+  await s.watch(API)
+  process.env['ATRIL_HOME'] = join(home, 'pods-watch.json')
+  const both = [s.watch(WEB), s.watch({ ...API, ns: 'buy' }), s.watch(API, false)]
+  expect((await Promise.allSettled(both)).map((r) => r.status)).toEqual(Array(3).fill('rejected'))
+  process.env['ATRIL_HOME'] = home
+  expect(await s.list()).toEqual([API])
+})
+
+it('a damaged file is put aside and one that cannot be read is not written over', async () => {
+  const at = join(home, 'pods-watch.json')
+  for (const bad of ['cut in ha', 'null', '{}', '{"things":[{"ns":"pay"}],"deaf":[]}', '{"things":[]}', '{"things":[null],"deaf":[]}']) {
+    writeFileSync(at, bad)
+    const s = set()
+    expect(await s.list(), bad).toEqual([])
+    const aside = readdirSync(home).filter((f) => f.startsWith('pods-watch.damaged-'))
+    expect(aside.map((f) => readFileSync(join(home, f), 'utf8'))).toEqual([bad])
+    rmSync(join(home, aside[0]!))
+    expect(await s.watch(API)).toEqual([API])
+    s.stop()
+  }
+  rmSync(at)
+  mkdirSync(at)
+  const s = set()
+  await expect(s.list()).rejects.toThrow('EISDIR')
+  await expect(s.watch(API)).rejects.toThrow('EISDIR')
+  rmSync(at, { recursive: true })
+  expect(await s.list()).toEqual([])
 })
 
 it('what is of a cluster that is gone can be unmarked', async () => {
@@ -255,4 +286,41 @@ it('a cluster that cannot be read is told once', async () => {
   expect(s.told).toHaveLength(1)
   await s.rounds()
   expect(s.told).toHaveLength(2)
+})
+
+it('a cluster with nothing marked any more is not told', async () => {
+  const s = set({ 'shop/pay': 'Unauthorized', 'other/pay': 'Unauthorized' })
+  await s.watch(API)
+  await s.rounds(9)
+  // Unmarked while its tenth round is asking.
+  const go = s.hold()
+  await vi.advanceTimersByTimeAsync(30_000)
+  await s.watch(API, false)
+  go()
+  await s.rounds()
+  expect([s.told, kept()]).toEqual([[], { things: [], deaf: [] }])
+  // Marked again, it counts from the start.
+  await s.watch(API)
+  await s.rounds(9)
+  expect(s.told).toEqual([])
+  await s.rounds()
+  expect(s.told).toEqual([{ cluster: 'shop', trouble: 'signed-out' }])
+  // And told once more if it is unmarked and marked while it is still silent.
+  await s.watch(API, false)
+  await s.watch(API)
+  await s.rounds(10)
+  expect(s.told).toHaveLength(2)
+})
+
+it('what was unmarked while another cluster was asked is left alone', async () => {
+  const s = set({ 'shop/pay': [], 'other/pay': 'Unauthorized' })
+  await s.watch(API)
+  await s.watch({ ...API, cluster: 'other' })
+  const go = s.hold()
+  await vi.advanceTimersByTimeAsync(30_000)
+  await s.watch({ ...API, cluster: 'other' }, false)
+  go()
+  await s.rounds(12)
+  expect(s.told).toEqual([])
+  expect(s.asked.every((x) => x.includes('--context=shop'))).toBe(true)
 })

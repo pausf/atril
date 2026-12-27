@@ -48,7 +48,7 @@ The second of four. A button beside each pod, the face of a bot that looks when 
 
 In: marking and unmarking; looking with another screen in view; the notice of a fall and that of not being able to look; its row in Settings; MCP.
 
-Out: Claude or a bot looking into why, latency and charts (next changes); watching with Atril closed, which closing its window does; telling that something has no pods, for somebody may have put it to 0 on purpose; how notices are grouped; a whole namespace at one press.
+Out: Claude or a bot looking into why, latency and charts (next changes); watching with Atril closed, which closing its window does; telling that one namespace of a cluster cannot be read while another can, for the screen says it on opening it; telling that something has no pods, for somebody may have put it to 0 on purpose; how notices are grouped; a whole namespace at one press.
 
 ## Constraints
 
@@ -99,12 +99,13 @@ Out: Claude or a bot looking into why, latency and charts (next changes); watchi
   Proof: src/main/notify.test.ts a click on a fallen pod's notice takes the window to it
 - **P30** Settings shall have a row for these notices, «Se cae un pod que vigilas», on the Mac by default, and the filter of Notices shall call them «Pod caído».
   Proof: src/main/notices.test.ts a fallen pod goes to the Mac by default
+  Proof: src/renderer/pods/podnotice.test.tsx a fallen pod's notice opens it
   Proof: src/renderer/settings/notifyTypes.test.ts the notice of a fallen pod has its row and its example
 - **P23** Each pod of the «Pods» screen shall have beside it a button of its own, a bot that looks when what it belongs to is watched and sleeps when not, named «Vigilar {name}» and pressed or not for a screen reader; all the pods of the same thing change at once; if it could not be kept, then the screen shall say why and the button stay as it was.
   Proof: src/renderer/pods/pods.test.tsx a press on the bot watches what the pod belongs to
-- **P9** (amended 2026-12-27) The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
+- **P9** (amended 2026-12-27) The screen shall list the namespaces, those with something down first and then by name, and in each its pods that are down, starting or leaving, in that order, and then those that are well of what is watched or was until this visit, with their state in words, their restarts and since when; the rest, finished ones of what is watched included, shall be one line that says how many are well and, apart, how many finished, and opens on a press to show them all.
   Proof: src/renderer/pods/pods.test.tsx what is watched is always in sight
-- **P24** Where something watched of the cluster has no pods, the screen shall give it a row in its namespace that says «Sin pods», with its bot.
+- **P24** Where something watched of the cluster has no pods, the screen shall give it a row in its namespace that says «Sin pods», with its bot; where the cluster cannot be read, one that says it is not seen from here; and what is of a cluster that kubectl no longer lists shall have its own section.
   Proof: src/renderer/pods/pods.test.tsx what is watched and has no pods can be unmarked
 - **P25** Through MCP, `list_watched_pods` shall answer what is watched, as the tools that look.
   Proof: src/main/mcp/tools.test.ts another AI sees what is watched
@@ -161,3 +162,7 @@ What is known of each thing is kept on disk, not in memory: without it, each ope
 ## Contract review
 
 A cold reader found ten forks; all settled above. The worst: the outcome promised to watch with the window closed, and closing it quits Atril.
+
+## Review findings
+
+A cold reviewer ran every proof and found seven, all fixed: the keyboard lost its place on marking; what is watched was not shown when its cluster did not answer; a cluster unmarked in its tenth round was told; its count outlived it; a damaged or unreadable file; two failed writes at once; P30 did not cite the test of its label. One namespace closed for good while another of its cluster is read is left out, said in Scope.

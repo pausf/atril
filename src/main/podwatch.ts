@@ -31,7 +31,26 @@ interface Stored {
 const file = (): string => join(atrilHome(), 'pods-watch.json')
 const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
 const bare = ({ cluster, ns, of }: PodThing): PodThing => ({ cluster, ns, of })
+const watches = (s: Stored, cluster: unknown): boolean => s.things.some((x) => x.cluster === cluster)
 const only = (list: string[]): string[] => [...new Set(list)]
+
+const isThing = (v: unknown): v is Kept => ['cluster', 'ns', 'of'].every((k) => typeof (v as Record<string, unknown> | null)?.[k] === 'string')
+
+/** Rejects when it cannot be read, so it is not written over; damaged, it is put aside. */
+async function read(): Promise<Stored> {
+  const raw = await readFile(file(), 'utf8').catch((e: NodeJS.ErrnoException) => {
+    if (e.code === 'ENOENT') return '{"things":[],"deaf":[]}'
+    throw e
+  })
+  try {
+    const s = JSON.parse(raw) as Partial<Stored> | null
+    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf }
+  } catch {
+    // Put aside below.
+  }
+  await rename(file(), join(atrilHome(), `pods-watch.damaged-${Date.now()}.json`))
+  return { things: [], deaf: [] }
+}
 
 /** P28: undefined when it cannot be said yet, and it stays as it was. */
 export function downOf(of: string, pods: Pod[]): boolean | undefined {
@@ -45,9 +64,10 @@ export function downOf(of: string, pods: Pod[]): boolean | undefined {
 export function createPodWatch({ run, tell, over, changed, now = Date.now }: Deps) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
-    (store ??= readFile(file(), 'utf8')
-      .then((text) => JSON.parse(text) as Stored)
-      .catch(() => ({ things: [], deaf: [] })))
+    (store ??= read().catch((e: unknown) => {
+      store = undefined
+      throw e
+    }))
   let saving: Promise<unknown> = Promise.resolve()
   /** Written as it is when its turn comes, never as it was when asked. */
   const save = (s: Stored): Promise<void> => {
@@ -72,14 +92,17 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
       if (more.length || !/^[A-Za-z]+$/.test(kind!) || ![ns, name].every((x) => typeof x === 'string' && NAME.test(x))) throw new Error('not a pod') // i18n-ignore
       await known(cluster, run)
     }
-    const before = s.things
-    const others = before.filter((x) => !same(x, asked))
-    s.things = on !== true ? others : others.length < before.length ? before : [...before, asked]
-    s.deaf = s.deaf.filter((c) => s.things.some((x) => x.cluster === c))
+    const was = s.things.find((x) => same(x, asked))
+    const without = (): Kept[] => s.things.filter((x) => !same(x, asked))
+    s.things = on !== true ? without() : was ? s.things : [...s.things, asked]
+    if (!watches(s, cluster)) {
+      failed.delete(asked.cluster)
+      s.deaf = s.deaf.filter((c) => c !== cluster)
+    }
     try {
       await save(s)
     } catch (e) {
-      s.things = before
+      s.things = was ? [...without(), was] : without()
       throw e
     }
     const all = s.things.map(bare)
@@ -115,7 +138,9 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
         // Read again: something may have been unmarked meanwhile.
         for (const x of s.things.filter((x) => x.cluster === cluster && x.ns === ns)) await judge(s, x, r)
       }
-      if (heard) {
+      // All of it unmarked meanwhile.
+      if (!watches(s, cluster) || !(heard || trouble)) continue
+      if (!trouble || heard) {
         failed.delete(cluster)
         if (!s.deaf.includes(cluster)) continue
         s.deaf = s.deaf.filter((c) => c !== cluster)
@@ -124,8 +149,8 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
         const times = (failed.get(cluster) ?? 0) + 1
         failed.set(cluster, times)
         if (times < DEAF || s.deaf.includes(cluster)) continue
+        await tell({ cluster, trouble })
         s.deaf = [...s.deaf, cluster]
-        await tell({ cluster, trouble: trouble! })
       }
       await save(s)
     }
