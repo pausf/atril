@@ -115,6 +115,9 @@ section h2 {
 .ph-top b {
   color: var(--you-text);
 }
+.ph-work.you > h3 {
+  margin-bottom: 6px;
+}
 /* As the Mac's: closed as far as its parts are. */
 .ph-ring {
   --c: var(--sub);
