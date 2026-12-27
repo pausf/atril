@@ -248,7 +248,7 @@ describe('the prompt and the requests', () => {
       for (const part of [report, '"criteria"', '"id"', '"status"', 'pass', 'fail', 'untested', '"note"', '"steps"', '"text"', '"ms"', '"shot"', 'W1', 'Atril shall do one thing.', 'W2', 'W3', 'reescríbelo entero']) {
         expect(prompt).toContain(part)
       }
-      expect(prompt).not.toContain('W9')
+      expect(prompt).not.toContain('not a criterion')
     }
   })
 
