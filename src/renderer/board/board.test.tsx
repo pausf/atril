@@ -118,7 +118,8 @@ it('the tasks column is what is left to start', async () => {
 it('without Jira the board says how to connect it', async () => {
   const { user } = await open({ noJira: true, jira: { saved: false } })
   expect(within(column('Tareas')).getByRole('button', { name: 'Nueva tarea' })).toBeTruthy()
-  await user.click(await within(column('Tareas')).findByRole('button', { name: 'Conecta Jira' }))
+  expect(await within(column('Tareas')).findByText('Conecta Jira para ver aquí tus tareas abiertas.')).toBeTruthy()
+  await user.click(within(column('Tareas')).getByRole('button', { name: 'Conecta Jira' }))
   expect(await screen.findByRole('heading', { name: 'Ajustes', level: 1 })).toBeTruthy()
   // On its token form, not only on the section.
   await waitFor(() => expect(document.querySelector('input[type="password"]')).toBeTruthy())
@@ -448,11 +449,13 @@ it('the main step of a card is the one that follows', async () => {
 
 it('what has not been read yet is not made up', async () => {
   const never = (): Promise<never> => new Promise(() => undefined)
-  const { user } = await open({ workspaces: [work('a', 'Alone')] }, () => {
+  const { user } = await open({ workspaces: [work('a', 'Alone'), work('built', 'Built')], flows: { built: stage('done') } }, () => {
     window.atril.qa.status = vi.fn(never)
     window.atril.history.list = vi.fn(never)
   })
   expect([titles('En progreso'), titles('Completado'), card('Alone').querySelector('.bd-line')!.textContent!.trim()]).toEqual([['Alone'], [], 'parado'])
+  await waitFor(() => expect(titles('Test')).toEqual(['Built']))
+  expect(steps('Built')).toEqual(['Probar', 'Fusionar… *'])
   // One project alone: nothing to filter.
   expect(screen.queryByRole('group', { name: 'Filtrar por proyecto' })).toBeNull()
   await user.click(press('Alone', 'Probar'))
@@ -556,7 +559,7 @@ it('a merge the forge refuses opens its request', async () => {
 })
 
 it('only the card that asks is marked, and the merged list is read again', async () => {
-  const { user } = await open({ workspaces: [work('a', 'Alone'), work('b', 'Other')], states: { b: 'needs-you' }, qaReports: { a: report([entry('W1', 'pass')]) }, qaMrs: { a: { url: 'https://forge/1' } } }, () => {
+  const { user, api } = await open({ workspaces: [work('a', 'Alone'), work('b', 'Other')], states: { b: 'needs-you' }, qaReports: { a: report([entry('W1', 'pass')]) }, qaMrs: { a: { url: 'https://forge/1' } } }, () => {
     forge([mine()])
     window.atril.mr.merge = vi.fn(async () => ({ merged: true as const }))
   })
@@ -568,6 +571,9 @@ it('only the card that asks is marked, and the merged list is read again', async
   await user.click(await within(card('Alone')).findByRole('button', { name: 'Fusionar' }))
   await waitFor(() => expect(titles('Completado')).toEqual(['Alone']))
   expect(vi.mocked(window.atril.mr.list).mock.calls.length).toBe(before + 1)
+  // Its agent may still ask something: what is merged no longer asks here.
+  await act(async () => api.pushState('a', 'needs-you'))
+  expect(card('Alone').className).toBe('bd-card')
 })
 
 it('what a drag says ends with the next one', async () => {
@@ -601,7 +607,7 @@ it('a project whose last card went away is no longer chosen', async () => {
 
 it('what happened to a task that is a work by now is told above the columns', async () => {
   let list = [issue('PF-1', 'todo')]
-  const { user } = await open({ issues: list, proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
+  const { user } = await open({ workspaces: [work('other', 'Other')], issues: list, proposal: { command: 'claude', repoId: 'shop', branch: 'PF-1' } }, () => {
     const inbox = window.atril.jira.inbox
     window.atril.jira.inbox = async () => (list.length ? inbox() : { issues: [], groups: [] })
     window.atril.jira.start = vi.fn(async () => {
