@@ -3164,3 +3164,8 @@ Class: should-fix · sometimes · sticks
 
 A thing with no end was taken as going on, and one that was cut off has no end either: its time went on for ever.
 Check: src/renderer/phone/team.test.tsx «each subagent says what it is at, and pressed, all it did»
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»

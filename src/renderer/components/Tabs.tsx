@@ -22,8 +22,12 @@ export interface WorkTabs {
 }
 export const NO_TABS: WorkTabs = { tabs: [], seen: [] }
 
-export const keyOf = (o: Opened): string => (o.kind === 'picture' ? `${o.from} ${o.of}` : o.kind === 'video' ? `video ${o.at}` : o.kind)
-export const bring = (w: WorkTabs, key: string): WorkTabs => ({ ...w, seen: [...w.seen.filter((k) => k !== key), key] })
+export function keyOf(o: Opened): string {
+  return o.kind === 'picture' ? `${o.from} ${o.of}` : o.kind === 'video' ? `video ${o.at}` : o.kind
+}
+export function bring(w: WorkTabs, key: string): WorkTabs {
+  return { ...w, seen: [...w.seen.filter((k) => k !== key), key] }
+}
 /** The code with no file chosen is the one there, as it was left. */
 export function add(w: WorkTabs, o: Opened): WorkTabs {
   const key = keyOf(o)
@@ -60,7 +64,7 @@ function Plus({ id, files, onOpen }: { id: string; files: CodeChange[] | null; o
       here = false
     }
   }, [open, id])
-  const code = (files ?? []).length > 0
+  const code = Boolean(files?.length)
   const items = [...(code ? [{ kind: 'code', pick: null } as const] : []), ...(live ? [{ kind: 'live' } as const] : [])]
   const button = (): HTMLElement => root.current!.querySelector('button')!
   const onKey = (e: KeyboardEvent): void => {
