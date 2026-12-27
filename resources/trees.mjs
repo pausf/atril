@@ -1,8 +1,16 @@
 // W1692: the worktrees an agent asks git for, by name. Never anything else of the command: it may hold a key.
-const ADD = /(?:^|\n|&&|\|\||[;|(])[ \t]*git(?:[ \t]+-C[ \t]+(?:"[^"]*"|'[^']*'|\S+))?[ \t]+worktree[ \t]+add(?=[ \t])/g
+const GIT = `(?:^|\\n|&&|\\|\\||[;|(])[ \\t]*git(?:[ \\t]+-C[ \\t]+(?:"[^"]*"|'[^']*'|\\S+))?[ \\t]+`
+const ADD = new RegExp(`${GIT}worktree[ \\t]+add(?=[ \\t])`, 'g')
+const MAKE = new RegExp(`${GIT}(worktree[ \\t]+add|checkout|switch)(?=[ \\t])`, 'g')
 /** A word as the shell takes it, with its quotes; none where the command ends, or at a quote left open. */
 const WORD = /[ \t]*((?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;|&()])+)/y
 const good = (name) => /^[\p{L}\p{M}\p{N}_./-]+$/u.test(name) && !/^\.*$/.test(name)
+
+/** Each time it is asked for: what was asked, and its words. */
+function* asked(command, what) {
+  const all = command.replace(/\\\n/g, ' ')
+  for (const start of all.matchAll(what)) yield [start[1], wordsFrom(all, start.index + start[0].length)]
+}
 
 function wordsFrom(command, at) {
   const words = []
@@ -14,9 +22,7 @@ function wordsFrom(command, at) {
 /** The last part of each path, and the branch of `-b` or `-B`. */
 export function treeNames(command) {
   const names = []
-  const all = command.replace(/\\\n/g, ' ')
-  for (const start of all.matchAll(ADD)) {
-    const words = wordsFrom(all, start.index + start[0].length)
+  for (const [, words] of asked(command, ADD)) {
     let path
     for (let i = 0; i < words.length; i++) {
       if (words[i] === '-b' || words[i] === '-B') names.push(words[++i] ?? '')
@@ -24,6 +30,18 @@ export function treeNames(command) {
       else if (!/^(-|\d*[<>])/.test(words[i])) path ??= words[i].replace(/\/+$/, '').split('/').at(-1)
     }
     names.push(path ?? '')
+  }
+  return names.filter(good)
+}
+
+const NEW = ['-b', '-B']
+const NEW_OF_SWITCH = ['-c', '-C', '--create', '--force-create']
+/** W1707: the branches it makes, in their order. */
+export function branchesMade(command) {
+  const names = []
+  for (const [verb, words] of asked(command, MAKE)) {
+    const at = words.findIndex((w) => (verb === 'switch' ? NEW_OF_SWITCH : NEW).includes(w))
+    if (at >= 0) names.push(words[at + 1] ?? '')
   }
   return names.filter(good)
 }

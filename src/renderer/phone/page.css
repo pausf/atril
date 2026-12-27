@@ -977,6 +977,37 @@ select {
 .ph-dot.stopped {
   background: var(--bad);
 }
+.ph-sign {
+  flex: none;
+  align-self: center;
+  display: grid;
+  color: var(--sub);
+}
+.ph-sign.working {
+  color: var(--run);
+}
+.ph-sign.done {
+  color: var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ph-sign.working {
+    animation: ph-turn 1.6s linear infinite;
+  }
+}
+@keyframes ph-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.ph-branch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--run);
+}
+.ph-branch > svg {
+  flex: none;
+}
 .ph-all {
   margin-top: 10px;
   padding-top: 10px;

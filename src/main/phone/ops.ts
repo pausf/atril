@@ -54,7 +54,7 @@ async function team(go: Go, work: string): Promise<PhoneMember[]> {
   const all = entries.map(({ id, type, startedAt, endedAt, description }): PhoneMember => {
     const m = members.find((x) => x.id === id)
     const steps = (m?.steps ?? []).map((s) => ({ ...s, arg: near(s.arg) }))
-    return { id, type, startedAt, ...(endedAt && { endedAt }), ask: near(description ?? ''), prompt: near(m?.ask ?? ''), steps: steps.slice(-STEPS), count: steps.length, said: near(m?.said ?? '') }
+    return { id, type, startedAt, ...(endedAt && { endedAt }), ask: near(description ?? ''), prompt: near(m?.ask ?? ''), steps: steps.slice(-STEPS), count: steps.length, said: near(m?.said ?? ''), ...(m?.branch && { branch: m.branch }) }
   })
   return all.sort((a, b) => Number(!!a.endedAt) - Number(!!b.endedAt) || b.startedAt - a.startedAt)
 }

@@ -10139,7 +10139,7 @@ button.skct[aria-pressed='true'] {
 }
 .tm-row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) fit-content(34%);
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -10155,30 +10155,16 @@ button.skct[aria-pressed='true'] {
 .tm-row:hover {
   background: var(--hover);
 }
-.tm-face {
+.tm-sign {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--run) 18%, var(--card));
-  color: var(--run-text);
-}
-.tm-face.f1 {
-  background: color-mix(in srgb, var(--run) 30%, var(--card));
-}
-.tm-face.f2 {
-  background: color-mix(in srgb, var(--run) 10%, var(--card));
-}
-.tm-face.ok {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-}
-.tm-face.cut {
-  background: var(--chip);
   color: var(--sub);
+}
+.tm-sign.working {
+  color: var(--run);
+}
+.tm-sign.done {
+  color: var(--ok);
 }
 .tm-body {
   display: grid;
@@ -10211,10 +10197,22 @@ button.skct[aria-pressed='true'] {
   color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
-.tm-run {
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(var(--run) 0 0) 0 / 30% 100% no-repeat var(--line);
+.tm-num > b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tm-branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--run-text);
+}
+.tm-branch > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tm-tab h3 {
   margin: 16px 0 6px;
@@ -10312,9 +10310,6 @@ button.skct[aria-pressed='true'] {
 }
 /* Every effect of the conversation lives here: «reduce motion» leaves none. */
 @media (prefers-reduced-motion: no-preference) {
-  .tm-run {
-    animation: tm-run 1.6s linear infinite;
-  }
   .tm-now {
     animation: ch-step 0.3s ease-out;
   }
@@ -10340,14 +10335,6 @@ button.skct[aria-pressed='true'] {
   .ch-end svg * {
     stroke-dasharray: 64;
     animation: ch-draw 0.6s 0.1s ease-out both;
-  }
-}
-@keyframes tm-run {
-  from {
-    background-position: -45% 0, 0 0;
-  }
-  to {
-    background-position: 145% 0, 0 0;
   }
 }
 @keyframes ch-beat {

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { PhoneMember, PhoneWork } from '../../preload/phone'
 import { Markdown } from '../chat/Markdown'
 import { plain } from '../chat/Team'
+import { Icon } from '../components/Icon'
 import { duration } from '../flow/Subagents'
 import { useT } from '../ui'
 import { Failed } from './Changes'
@@ -31,7 +32,7 @@ export function Team({ work: { id, alive } }: { work: PhoneWork }) {
   )
 }
 
-function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said }, cut }: { m: PhoneMember; cut: boolean }) {
+function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said, branch }, cut }: { m: PhoneMember; cut: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const last = steps.at(-1)
@@ -41,7 +42,9 @@ function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said
   return (
     <article className="ph-work">
       <h3>
-        <i className={`ph-dot ${how}`} aria-hidden="true" />
+        <i className={`ph-sign ${how}`} aria-hidden="true">
+          <Icon name={how} size={18} />
+        </i>
         <button type="button" className="ph-open" aria-expanded={open} onClick={() => setOpen(!open)}>
           {type}
         </button>
@@ -50,6 +53,13 @@ function Member({ m: { type, startedAt, endedAt, ask, prompt, steps, count, said
       <p>{asked}</p>
       {at && <p className="ph-of ph-line">{at}</p>}
       <p className="ph-of">{[how === 'done' ? t('has finished') : how === 'stopped' ? t('cut off') : t('working'), count > 0 && (count === 1 ? t('1 step') : t('{n} steps', { n: count }))].filter(Boolean).join(' · ')}</p>
+      {branch && (
+        <p className="ph-branch">
+          <Icon name="worktree" size={14} />
+          <span className="ph-only">{t('Branch')} </span>
+          <span className="ph-line">{branch}</span>
+        </p>
+      )}
       {open && (
         <div className="ph-all">
           {prompt && prompt !== asked && <p className="ph-prompt">{prompt}</p>}

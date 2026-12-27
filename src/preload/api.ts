@@ -1223,6 +1223,8 @@ export interface TeamMember {
   said: string
   tokens: number
   model: string | null
+  /** W1707: its own: the last one it made, or that of the folder made for it. */
+  branch?: string
 }
 
 export interface SubagentsApi {

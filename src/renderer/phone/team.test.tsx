@@ -110,7 +110,7 @@ it('each subagent says what it is at, and pressed, all it did', async () => {
   expect(seen[0]).toEqual(['Explore', expect.stringMatching(/^1 min/), 'Ask Explore', 'Bash pnpm test', 'trabajando · 45 pasos'])
   expect(seen[1]!.slice(2)).toEqual(['Ask Bare', 'trabajando'])
   expect(seen[2]).toEqual(['Plan', expect.stringMatching(/^1 min/), 'Plan it', expect.stringContaining('Ready'), 'ha terminado · 1 paso'])
-  expect([...document.querySelectorAll('article .ph-dot')].map((d) => d.className)).toEqual(['ph-dot working', 'ph-dot working', 'ph-dot done'])
+  expect([...document.querySelectorAll('article .ph-sign')].map((d) => d.className)).toEqual(['ph-sign working', 'ph-sign working', 'ph-sign done'])
 
   await press('Plan')
   const open = document.querySelector('.ph-all')!
@@ -128,7 +128,15 @@ it('each subagent says what it is at, and pressed, all it did', async () => {
   // Of these there is no knowing for how long they ran.
   expect(cards()[1]).toEqual(['Bare', '', 'Ask Bare', 'cortado'])
   expect(cards()[2]![1]).toMatch(/^1 min/)
-  expect(document.querySelector('article .ph-dot')!.className).toBe('ph-dot stopped')
+  expect(document.querySelector('article .ph-sign')!.className).toBe('ph-sign stopped')
+})
+
+it('each subagent says the branch it made', async () => {
+  await boot()
+  mac['team'] = { ok: [member('Explore', { branch: 'feat/photo' }), member('Plan')] }
+  await press(/^Equipo/)
+  expect(cards().map((c) => c.at(-1))).toEqual(['Rama feat/photo', 'trabajando'])
+  expect([...document.querySelectorAll('.ph-branch svg')]).toHaveLength(1)
 })
 
 it('the team is asked for only while it is on screen', async () => {

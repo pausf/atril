@@ -348,3 +348,12 @@ it("a bot's conversation is read and written in", async () => {
   expect(await does('bot-say', go, 'a', 'Hola')).toEqual({ ok: true })
   expect(send.mock.calls).toEqual([['a', 'Hola']])
 })
+
+it('a team goes with the branch each one made', async () => {
+  const entries = ['a', 'b'].map((id, n) => ({ id, type: 'Plan', startedAt: 9 - n }))
+  const got = await does('team', goes({ 'ws:list': [work('w')], 'subagents:get': entries, 'subagents:team': [{ id: 'a', ask: '', steps: [], said: '', branch: 'feat/a' }, { id: 'b', ask: '', steps: [], said: '' }] }), 'w')
+  expect(got).toStrictEqual([
+    { id: 'a', type: 'Plan', startedAt: 9, ask: '', prompt: '', steps: [], count: 0, said: '', branch: 'feat/a' },
+    { id: 'b', type: 'Plan', startedAt: 8, ask: '', prompt: '', steps: [], count: 0, said: '' }
+  ])
+})
