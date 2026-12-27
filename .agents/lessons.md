@@ -3176,3 +3176,8 @@ Class: should-fix · sometimes · sticks
 
 A pattern taken from another criterion brought its ceiling along: there a wrong name was dropped by asking git, here nothing asked.
 Check: src/main/team.test.ts «a subagent tells the branch it made»
+## 2026-12-27 · phone-mrs · 6
+Class: should-fix · sometimes · sticks
+
+A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
+Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»

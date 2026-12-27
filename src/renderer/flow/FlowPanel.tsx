@@ -121,8 +121,7 @@ export function FlowPanel({ steps, workspaceId, jiraKey, stopped, flow, boxes, o
     setTab(id)
     if (id !== 'code') setPicked(null)
   }
-  const picks = useRef(0)
-  const pick = (file: string): void => setPicked({ of: workspaceId, n: ++picks.current, file })
+  const pick = (file: string): void => setPicked({ of: workspaceId, n: 0, file })
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({})
   const report = useAsked<ReportAnswer>(workspaceId, (id) => window.atril.flow.report(id), (detail) => ({ error: t('I could not copy the report.'), detail }))
   const toJira = useAsked<ToJiraResult>(workspaceId, (id) => window.atril.flow.toJira(id), (detail) => ({ error: t('I could not publish the contract.'), detail, fix: 'retry' }))
