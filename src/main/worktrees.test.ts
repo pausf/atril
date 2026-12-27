@@ -101,12 +101,34 @@ it('each worktree goes with who made it', async () => {
   named('old', '99 nobody')
   expect(await paths()).toEqual({ a: [held, mail, accents].toSorted(), c: [deep], b: [both, branch].toSorted(), t: [sub] })
 
+  // One git lists with no commit at all is nobody's.
+  const odd: typeof execRun = async (cmd, args, ...rest) => {
+    const out = await execRun(cmd, args, ...rest)
+    return args.includes('list') ? { ...out, stdout: `${out.stdout}worktree /x/nob\nbare\n\n` } : out
+  }
+  expect(Object.keys(await treesOf(odd)).toSorted()).toEqual(['a', 'b', 'c', 't'])
+  // Left with its files and without its `.git`, it is no worktree any more.
+  git('worktree', 'lock', mail)
+  rmSync(join(mail, '.git'))
+  expect((await paths())['a']).toEqual([held, accents].toSorted())
+
+  // A work goes with the worktrees of its own project only.
+  const second = join(home, 'second')
+  execFileSync('git', ['clone', '-q', repo, second])
+  execFileSync('git', ['-C', second, 'worktree', 'add', '-q', at('nob'), '-b', 'y1'])
+  const known = JSON.parse(readFileSync(join(home, 'repos.json'), 'utf8')) as { repos: object[] }
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ ...known, repos: [...known.repos, { ...known.repos[0], id: 'second', path: second }] }))
+  save(work('t', repo), work('z', second, { repoId: 'second' }))
+  expect(await paths()).toEqual({ t: [sub] })
+
   // Nobody named any, and nothing to ask git for dates of.
   rmSync(join(home, 'worktrees'), { recursive: true })
   save(work('b', b))
-  expect(await paths()).toEqual({})
-  save()
   const run = vi.fn(execRun)
+  expect(await treesOf(run)).toEqual({})
+  expect(run.mock.calls.map(([, args]) => args[2])).toEqual(['worktree'])
+  run.mockClear()
+  save()
   expect(await treesOf(run)).toEqual({})
   expect(run).not.toHaveBeenCalled()
 })
@@ -118,8 +140,10 @@ it('how far each one is', async () => {
   const bare = add(at('bare'), '--detach')
   const states = add(at('agent-states-of-it'), '-b', 'x2')
   const sub = add(at('agent-abcdef01'), '-b', 'x1')
+  const mine = add(at('my-agent-abcdef01'), '-b', 'x3')
+  const notes = add(at('agent-abcdef01-notes'), '-b', 'x4')
   save(work('a', a))
-  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789')
+  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789', '10 x3', '10 x4')
   const one = async (path: string) => (await treesOf(execRun))['a']!.find((w) => w.path === path)!
   const seen = async (path: string): Promise<[string, number | undefined, number | undefined, boolean]> => {
     const { name, closed, total, finished } = await one(path)
@@ -127,6 +151,10 @@ it('how far each one is', async () => {
   }
   expect(await seen(tree)).toEqual(['feat/mail', undefined, undefined, false])
   expect(await seen(bare)).toEqual(['bare', undefined, undefined, false])
+  // With no change in any, git is asked for the list and the dates and nothing else.
+  const run = vi.fn(execRun)
+  await treesOf(run)
+  expect(run.mock.calls.map(([, args]) => args[2])).toEqual(['worktree', 'log'])
 
   // What came with the cut is of the work, however far that one goes on with it, until the worktree touches it.
   const inA = (...args: string[]) => execFileSync('git', ['-C', a, ...args])
@@ -134,7 +162,7 @@ it('how far each one is', async () => {
   inA('add', '-A')
   inA('commit', '-qm', 'one')
   const cut = add(at('cut'), '-b', 'feat/cut', 'b/a')
-  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789', '10 cut')
+  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789', '10 x3', '10 x4', '10 cut')
   change(a, 'holidays', '- [x] one\n- [x] two\n- [ ] three\n')
   expect(await seen(cut)).toEqual(['feat/cut', undefined, undefined, false])
   change(cut, 'holidays', '- [x] one\n- [x] two\n- [x] three\n')
@@ -148,6 +176,18 @@ it('how far each one is', async () => {
   expect(await seen(tree)).toEqual(['texts', 0, 1, false])
   change(tree, 'texts', '- [x] one\n')
   expect(await seen(tree)).toEqual(['texts', 1, 1, true])
+  // Only what its checklist lists counts, and one in a file of its own counts whole.
+  writeFileSync(join(tree, '.agents', 'changes', 'texts', 'proposal.md'), '# texts\n\n- [ ] an idea\n\n## Checklist\n\n- [x] one\n')
+  expect(await seen(tree)).toEqual(['texts', 1, 1, true])
+  rmSync(join(tree, '.agents', 'changes', 'texts', 'proposal.md'))
+  writeFileSync(join(tree, '.agents', 'changes', 'texts', 'tasks.md'), '- [x] one\n- [ ] two\n')
+  expect(await seen(tree)).toEqual(['texts', 1, 2, false])
+  // Without its log, what it has touched since its last commit still says it.
+  execFileSync('git', ['-C', tree, 'add', '-A'])
+  execFileSync('git', ['-C', tree, 'commit', '-qm', 'texts'])
+  writeFileSync(join(tree, '.agents', 'changes', 'texts', 'tasks.md'), '- [x] one\n- [ ] three\n')
+  rmSync(join(repo, '.git', 'worktrees', 'mail', 'logs', 'HEAD'))
+  expect(await seen(tree)).toEqual(['texts', 1, 2, false])
   mkdirSync(join(bare, '.agents', 'changes', 'idea'), { recursive: true })
   writeFileSync(join(bare, '.agents', 'changes', 'idea', 'notes.md'), 'later')
   expect(await seen(bare)).toEqual(['idea', undefined, undefined, false])
@@ -164,6 +204,9 @@ it('how far each one is', async () => {
   expect(await seen(sub)).toEqual(['x1', undefined, undefined, false])
   team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1, endedAt: 2 }, { id: 'ffff', type: 'Explore', startedAt: 1 })
   expect(await seen(sub)).toEqual(['x1', undefined, undefined, true])
+  expect([await seen(mine), await seen(notes)].map((s) => s[3])).toEqual([false, false])
+  team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1 }, { id: 'ffff', type: 'Explore', startedAt: 1, endedAt: 2 })
+  expect(await seen(sub)).toEqual(['x1', undefined, undefined, false])
 
   // The later of its latest commit and its making.
   const now = Math.floor(Date.now() / 1000)

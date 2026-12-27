@@ -8,7 +8,7 @@ const EVERY = 10_000
 /** W1695: the worktrees of each work, asked for while the window is in sight; `works` tells when to ask again at once. */
 export function useTrees(works: string): [Record<string, WorkTree[]>, () => void] {
   const [trees, setTrees] = useState<Record<string, WorkTree[]>>({})
-  const [round, setRound] = useState(0)
+  const [round, setRound] = useState({})
   useEffect(() => {
     let live = true
     const look = (): void => {
@@ -23,7 +23,7 @@ export function useTrees(works: string): [Record<string, WorkTree[]>, () => void
       document.removeEventListener('visibilitychange', look)
     }
   }, [works, round])
-  return [trees, () => setRound((n) => n + 1)]
+  return [trees, () => setRound({})]
 }
 
 const MOST = 20
@@ -57,7 +57,7 @@ export function Trees({ work, name, trees, state, onGone }: { work: string; name
         <ul>
           {latest.slice(0, MOST).map((w) => (
             <li key={w.path}>
-              <button type="button" className="tree" title={w.path} onClick={() => void window.atril.workspaces.revealTree(work, w.path).catch(() => false).then((there) => there || onGone())}>
+              <button type="button" className="tree" title={w.path} onClick={() => void window.atril.workspaces.revealTree(work, w.path).then((there) => there || onGone(), onGone)}>
                 <Ring tree={w} on={on} />
                 <b>{w.name}</b>
                 <span className="sr-only">{wordsOf(t, w, state)}</span>

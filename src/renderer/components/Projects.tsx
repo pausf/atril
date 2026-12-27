@@ -42,7 +42,7 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
   const states = useAgentStates()
   const live = workspaces.filter((w) => !w.merged)
   const flows = useFlows(live.map((w) => w.id))
-  const [trees, look] = useTrees(live.map((w) => w.id).join(','))
+  const [trees, look] = useTrees(String(live.map((w) => w.id)))
   const [filter, setFilter] = useState('')
   useEffect(() => {
     const clear = (): void => setFilter('')
