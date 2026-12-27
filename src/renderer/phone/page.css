@@ -12,6 +12,7 @@
   --bad: #c62f2f;
   --fill: #ececf1;
   --main: #2558b8;
+  --scrim: rgba(20, 20, 25, 0.45);
   --on-main: #ffffff;
   --con-bg: #16161a;
   --con-text: #d1d1d6;
@@ -1276,4 +1277,229 @@ select {
 }
 .ph-note .ph-b {
   justify-self: end;
+}
+.ph-face.new i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border: 1.5px dashed var(--sub);
+  border-radius: 50%;
+  color: var(--sub);
+}
+/* PH63: a new bot, from below, over the works. The pieces are the Mac's, with the size of a finger. */
+.ph-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: var(--scrim);
+}
+.ph-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  padding: 20px 18px calc(env(safe-area-inset-bottom) + 18px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+  outline: none;
+}
+.ph-sheet h2 {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.ph-sheet .btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--fill);
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-sheet .btn.p {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-sheet .btn:disabled {
+  opacity: 0.5;
+}
+.ph-sheet .acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ph-sheet .ph-why {
+  margin: 0;
+  padding-inline: 0;
+}
+.ph-sheet input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  /* Smaller, an iPhone zooms the page to write in it. */
+  font-size: 16px;
+}
+.bot-new,
+.bot-label {
+  display: grid;
+  gap: 10px;
+}
+.bot-new {
+  gap: 16px;
+}
+.bot-new > label,
+.bot-label-name label {
+  font-weight: 600;
+}
+.bot-new textarea {
+  font-weight: 400;
+}
+.bot-new-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bot-new-who button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  touch-action: manipulation;
+}
+.bot-new-who small {
+  font-size: 13px;
+}
+.bot-label-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bot-label-name small {
+  color: var(--run);
+  font-size: 14px;
+}
+.bot-label-name button {
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.bot-label-box {
+  display: flex;
+  gap: 8px;
+}
+.bot-label-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--face);
+  touch-action: manipulation;
+}
+.bot-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bot-labels.all {
+  max-height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bot-labels button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: none;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+.bot-labels button.more {
+  border-color: transparent;
+  color: var(--run);
+}
+.bot-labels button[aria-pressed='true'],
+.bot-icons button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+.bot-icons {
+  display: grid;
+  gap: 8px;
+}
+.bot-icons > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+.bot-icons > div > p {
+  grid-column: 1 / -1;
+}
+.bot-icons button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  touch-action: manipulation;
+}
+.bot-left {
+  margin: 0;
+  padding-left: 22px;
+}
+.bot-left li {
+  margin-bottom: 14px;
+}
+.bot-left :is(code, q) {
+  overflow-wrap: anywhere;
+}
+.bot-cares {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.bot-cares .bot-icon {
+  flex: none;
+  color: var(--face);
+}
+.bot-cares span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

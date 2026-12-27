@@ -1,5 +1,6 @@
 import type { Palette } from './themes'
 import type { BotFace, DrawnFaces } from './bot-faces'
+import type { BotLabel, OwnLabel } from './bot-labels'
 import type { Lang, LangChoice } from './i18n'
 import type { Change } from './suggestion'
 export interface ToolReport {
@@ -283,11 +284,33 @@ export interface Bot {
   name: string
   /** BT12: the one chosen in Atril; without it, `faceOf` its id. */
   face?: BotFace
+  /** BT23: what it takes care of, both or neither; `icon` is one of `ICONS`. */
+  label?: string
+  icon?: string
   waits: BotWait[]
   turns: BotTurn[]
 }
+/** BT25: a bot that is wanted; of its label, only what the person chose, and what Claude said. */
+export interface BotDraft extends OwnLabel {
+  name: string
+  text: string
+  face?: BotFace
+  guess?: BotLabel
+}
+/** BT25, BT26: the one that waits to be made in OpenBot. `is`: a bot never met before, with another name. */
+export interface NextBot extends BotLabel {
+  name: string
+  text: string
+  face: BotFace
+  is?: { id: string; name: string }
+}
 /** BT1, BT9: the bots, or why there are none. */
-export type Bots = { state: 'ok'; bots: Bot[] } | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true } | { state: 'off' } | { state: 'error'; detail: string }
+export type Bots = { next?: NextBot } & (
+  | { state: 'ok'; bots: Bot[] }
+  | { state: 'missing'; /** BT9: the app is on this Mac and was never opened. */ installed?: true }
+  | { state: 'off' }
+  | { state: 'error'; detail: string }
+)
 export type BotSchedule = { kind: 'hourly'; minute: number } | { kind: 'daily' | 'weekdays'; time: string } | { kind: 'weekly'; weekday: number; time: string }
 export interface BotRoutine {
   id: string
@@ -316,6 +339,15 @@ export interface BotsApi {
   turnRoutine(botId: string, routineId: string, on: boolean): Promise<BotResult>
   runRoutine(botId: string, routineId: string, name: string): Promise<BotResult>
   setFace(botId: string, face: BotFace): Promise<BotResult>
+  /** BT23: an empty label keeps that it has neither. */
+  label(botId: string, to: BotLabel): Promise<BotResult>
+  /** BT24: asks Claude, so it spends the person's plan; null when it gives none of use. */
+  guess(text: string): Promise<BotLabel | null>
+  /** BT25: keeps it as the one that waits, copies what it has to do and opens OpenBot. */
+  create(draft: BotDraft): Promise<BotResult>
+  forgetNew(): Promise<BotResult>
+  /** BT26: whether that bot is the one that waits. */
+  isNew(botId: string, yes: boolean): Promise<BotResult>
   /** BT20: asks Claude, so it spends the person's plan. */
   draw(phrase: string): Promise<DrawnFaces>
   /** BT13: what is empty stays as OpenBot has it. */

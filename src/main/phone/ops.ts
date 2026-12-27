@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from 'node:util'
 import { t } from '../lang'
 import { userHome } from '../paths'
-import type { AgentState, AgentWait, ActivityLine, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
+import type { AgentState, AgentWait, ActivityLine, Bot, BotDraft, BotResult, Bots, ChatMessage, ChatPage, ChatStep, CloneAnswer, CodeChange, ContextReading, FileChange, FileFound, FileRead, FlowStage, ForgeRepos, Listed, MrActResult, MrLists, MrPage, MrReply, MrScoreState, MrSuggestResult, MrThreads, QuickAnswer, QuickChoice, RepoView, SubagentEntry, TeamMember, UiState, WorkFile, WorkspaceResult, WorkspaceView } from '../../preload/api'
 import { slugBranch } from '../../preload/branch'
 import { filesIn, nearer } from '../../preload/words'
 import { further, tailOf } from '../chat'
 import { standing } from '../../preload/standing'
+import { canMake, type BotLabel } from '../../preload/bot-labels'
 import { canAllow, type PhoneAnswer, type PhoneBot, type PhoneFile, type PhoneMember, type PhoneMr, type PhoneMrs, type PhoneNow, type PhoneProject, type PhoneRepos, type PhoneStarted, type PhoneStep, type PhoneSubs, type PhoneTalk } from '../../preload/phone'
 
 /** Runs a handler of the window, by its channel without the prefix. */
@@ -65,31 +66,35 @@ async function team(go: Go, work: string): Promise<PhoneMember[]> {
   return all.sort((a, b) => Number(!!a.endedAt) - Number(!!b.endedAt) || b.startedAt - a.startedAt)
 }
 
+/** What a phone knows a bot by. */
+const known = ({ id, name, face, label, icon }: Bot): Pick<PhoneBot, 'id' | 'name' | 'face' | 'label' | 'icon'> => ({ id, name, ...(face && { face }), ...(label && { label }), ...(icon && { icon }) })
+
 const TURNS = 30
 /** PH59. */
 async function bot(go: Go, id: string): Promise<PhoneTalk> {
   const all = await go<Bots>('bots:get')
   if (all.state !== 'ok') return { error: t('OpenBot is closed, or no bot lets Atril in.') }
   const one = all.bots.find((b) => b.id === id)
-  return one ? { id, name: one.name, ...(one.face && { face: one.face }), waits: one.waits, turns: one.turns.slice(-TURNS) } : { gone: true }
+  return one ? { ...known(one), waits: one.waits, turns: one.turns.slice(-TURNS) } : { gone: true }
 }
 
 const WORDS = 300
+const allBots = (go: Go): Promise<Bots | null> => go<Bots>('bots:get').catch(() => null)
 // ponytail: a face with a picture (100 KB at most) goes in every look; by its own op if a phone is ever far from the Mac
-async function botsOf(go: Go): Promise<PhoneBot[]> {
-  const all = await go<Bots>('bots:get').catch(() => null)
+function botsOf(all: Bots | null): PhoneBot[] {
   if (all?.state !== 'ok') return []
-  return all.bots.map(({ id, name, face, waits, turns }) => {
+  return all.bots.map((b) => {
+    const { waits, turns } = b
     const busy = turns.findLast((x) => x.state === 'queued' || x.state === 'running')
     const last = busy ?? turns.at(-1)
     const said = last && (busy ? last.text : (standing(t, last) ?? last.answer!))
-    return { id, name, ...(face && { face }), waits, ...(last && { last: { state: last.state, words: said!.slice(0, WORDS), at: last.at } }) }
+    return { ...known(b), waits, ...(last && { last: { state: last.state, words: said!.slice(0, WORDS), at: last.at } }) }
   })
 }
 /** PH52: only what the phone could see. */
 async function allow(go: Go, bot: string, request: string, yes: boolean): Promise<BotResult> {
   if (yes) {
-    const wait = (await botsOf(go)).find((b) => b.id === bot)?.waits.find((w) => w.id === request)
+    const wait = botsOf(await allBots(go)).find((b) => b.id === bot)?.waits.find((w) => w.id === request)
     if (wait?.kind !== 'allow') return { error: t('That no longer waits for an answer.') }
     if (!canAllow(wait)) return { error: t('Atril only knows the name of the tool: look at it on your Mac before you allow it.') }
   }
@@ -98,12 +103,12 @@ async function allow(go: Go, bot: string, request: string, yes: boolean): Promis
 
 /** PH8. */
 async function now(go: Go): Promise<PhoneNow | { error: string }> {
-  const [works, states, lines, ui, bots] = await Promise.all([
+  const [works, states, lines, ui, all] = await Promise.all([
     go<Listed<WorkspaceView>>('ws:list'),
     go<Record<string, AgentState>>('status:list'),
     go<Record<string, ActivityLine>>('activity:latest'),
     go<UiState>('ui:get'),
-    botsOf(go)
+    allBots(go)
   ])
   if (!Array.isArray(works)) return { error: works.problem.error }
   const shown = await Promise.all(
@@ -118,7 +123,7 @@ async function now(go: Go): Promise<PhoneNow | { error: string }> {
       return { id, project: repoId, title: title ?? branch, alive, ...(state && { state }), ...(wait && { wait }), ...(line && { line: line.text }), ...(step && { step }), ...(ui.reviewed?.[id] && { accepted: true as const }), ...(merged && { merged }), ...(subs && { subs }), ...(mode !== 'review' && { runs: { model, effort, permanent } }), at: line?.at ?? createdAt ?? 0 }
     })
   )
-  return { works: shown, bots, lang: ui.lang ?? 'en' }
+  return { works: shown, bots: botsOf(all), ...(all && canMake(all) && { asks: true as const }), ...(all?.next && { next: all.next }), lang: ui.lang ?? 'en' }
 }
 
 /** What is the same wait: as it goes to the phone, and whether it was reminded of it or not. */
@@ -244,6 +249,10 @@ export const OPS: ReadonlyMap<unknown, Op> = new Map<unknown, Op>([
   ['bot-allow', { takes: ([yes, ...rest]) => typeof yes === 'boolean' && words(2)(rest), run: (go, yes: boolean, bot: string, request: string) => allow(go, bot, request, yes) }],
   ['bot', { takes: words(1), run: bot }],
   ['bot-say', { takes: words(2), run: (go, bot: string, text: string) => go<BotResult>('bots:send', bot, text) }],
+  // PH63: on the Mac it is copied and OpenBot opens, as when it is asked for there.
+  ['bot-new', { takes: ([draft, ...rest]) => thing(draft) && !rest.length, run: (go, draft: BotDraft) => go<BotResult>('bots:new', draft) }],
+  ['bot-forget', { takes: words(0), run: (go) => go<BotResult>('bots:forget-new') }],
+  ['bot-guess', { takes: words(1), run: (go, text: string) => go<BotLabel | null>('bots:guess', text) }],
   ['team', { takes: words(1), run: team }],
   ['mrs', { takes: words(0), run: mrs }],
   ['mr', { takes: words(1), run: mr }],

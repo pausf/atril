@@ -9,6 +9,8 @@ export interface Screen {
   side?: Side
   /** PH58: a bot's conversation. */
   bot?: string
+  /** PH63: the sheet of a new one, over the works. */
+  newBot?: true
   /** PH50: all that waits. */
   all?: true
   /** PH42: the search, and the file that is open over it. */

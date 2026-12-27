@@ -3,6 +3,7 @@ import type { BotResult, BotTurn } from '../../preload/api'
 import type { PhoneTalk } from '../../preload/phone'
 import { standing } from '../../preload/standing'
 import { BotFace } from '../bots/BotFace'
+import { Cares } from '../bots/Label'
 import { Markdown, OpenWeb } from '../chat/Markdown'
 import { useT } from '../ui'
 import { BotAnswer } from './Answer'
@@ -50,6 +51,7 @@ export function BotTalk({ id }: { id: string }) {
         {bot && <BotFace bot={bot} size={34} />}
         <div>
           <h1>{bot?.name}</h1>
+          {bot && <Cares bot={bot} />}
         </div>
       </header>
       {lost()}

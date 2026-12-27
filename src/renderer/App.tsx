@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
+import type { AwaySummary, Bots as BotsData, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import type { GoTo } from './chat/Find'
@@ -32,6 +32,7 @@ import { Back, useAbsence } from './notices/Back'
 import { Automations } from './automations/Automations'
 import { BotRows } from './bots/BotRows'
 import { Bots } from './bots/Bots'
+import { NewBot } from './bots/NewBot'
 import { Pods } from './pods/Pods'
 import { Notices, useNotices, type NoticeTarget } from './notices/Notices'
 import { useMrs } from './mr/useMrs'
@@ -141,11 +142,14 @@ function Shell() {
   /** V27: the bot a notice is about. */
   const [botShown, setBotShown] = useState<{ id?: string }>({})
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
-  const [bots, setBots] = useState<Bot[]>([])
+  const [openbot, setOpenbot] = useState<BotsData>({ state: 'missing' })
+  /** BT25: the new one's dialog. */
+  const [newBot, setNewBot] = useState(false)
+  const closeNewBot = useCallback(() => setNewBot(false), [])
   const [podsDown, setPodsDown] = useState(0)
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {
-    const load = (): void => void window.atril.bots.get().then((b) => setBots(b.state === 'ok' ? b.bots : []), () => undefined)
+    const load = (): void => void window.atril.bots.get().then(setOpenbot, () => undefined)
     load()
     return window.atril.bots.onChange(load)
   }, [])
@@ -686,7 +690,7 @@ function Shell() {
           onClose={closeAbsence}
         />
         <div className="shell">
-          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={bots.filter((b) => b.waits.length > 0).length} down={podsDown} />
+          <Rail screen={screen} onChange={go} reviews={mrs.result?.review.length ?? 0} unread={notices.unread} bots={openbot.state === 'ok' ? openbot.bots.filter((b) => b.waits.length > 0).length : 0} down={podsDown} />
           {/* Hidden, not unmounted: the terminals must survive a visit to Settings. */}
           <div className={beside ? 'work beside' : 'work'} hidden={screen !== 'work' && !beside}>
             <div className={`${focused ? 'body focus' : all ? 'body all' : 'body'}${focused || sideHidden ? ' no-side' : ''}${panelOpen ? ' panel-open' : ''}${panelFolded ? ' no-panel' : ''}`}>
@@ -704,7 +708,7 @@ function Shell() {
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
-                  bots={<BotRows bots={bots} current={screen === 'bots' ? botOn : null} onPick={showBot} />}
+                  bots={<BotRows data={openbot} current={screen === 'bots' ? botOn : null} onPick={showBot} onNew={() => setNewBot(true)} onNext={() => (setScreen('bots'), setNewBot(true))} />}
                 />
               )}
               {all && !beside && <AgentsOverview workspaces={inOrder(repos ?? [], workspaces)} onOpen={pick} switcher={<ViewSwitch all={all} onChange={showAll} />} />}
@@ -837,6 +841,7 @@ function Shell() {
               shown={botShown}
               listed={beside}
               onShown={setBotOn}
+              onNew={() => setNewBot(true)}
               onTask={(text) => {
                 setOwnSeed({ text })
                 setDialog('task')
@@ -848,6 +853,7 @@ function Shell() {
             <Settings reveal={reveal} jiraOpen={jiraOpen} onRepos={setRepos} />
           )}
         </div>
+      {newBot && <NewBot next={openbot.next} onClose={closeNewBot} />}
       {starting && (
         <StartDialog
           issue={starting}

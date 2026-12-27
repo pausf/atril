@@ -1,5 +1,5 @@
 import type { BotFace } from './bot-faces'
-import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState, WorkspaceView } from './api'
+import type { AgentState, AgentWait, BotTurn, BotTurnState, BotWait, MrLists, MrPage, MrPageLine, MrScore, MrThreads, NextBot, QuickAnswer, StageName, SubagentEntry, TeamMember, UiState, WorkspaceView } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -31,6 +31,9 @@ export interface PhoneBot {
   id: string
   name: string
   face?: BotFace
+  /** BT23. */
+  label?: string
+  icon?: string
   waits: BotWait[]
   /** Its latest message: what it was asked, or how it ended. `at` in milliseconds. */
   last?: { state: BotTurnState; words: string; at: number }
@@ -42,7 +45,7 @@ export interface PhoneMember extends Pick<SubagentEntry, 'id' | 'type' | 'starte
   count: number
 }
 /** PH59. */
-export type PhoneTalk = (Pick<PhoneBot, 'id' | 'name' | 'face' | 'waits'> & { turns: BotTurn[] }) | { gone: true } | { error: string }
+export type PhoneTalk = (Pick<PhoneBot, 'id' | 'name' | 'face' | 'label' | 'icon' | 'waits'> & { turns: BotTurn[] }) | { gone: true } | { error: string }
 /** PH52: without any of them, nobody knows what is being allowed. */
 export const canAllow = (w: Extract<BotWait, { kind: 'allow' }>): boolean => !!(w.command ?? w.writes ?? w.permissions)
 /** PH38: where it is in Libretto; the parts, only with a checklist that has any. */
@@ -53,6 +56,9 @@ export interface PhoneStep {
 export interface PhoneNow {
   works: PhoneWork[]
   bots: PhoneBot[]
+  /** PH63: a new bot can be asked for; `next`, the one that waits to be made. */
+  asks?: true
+  next?: NextBot
   lang: NonNullable<UiState['lang']>
 }
 /** PH9: `changed`: it waits for something else than what the phone had on screen, and nothing was given to it. */

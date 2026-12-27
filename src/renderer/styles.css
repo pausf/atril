@@ -11973,8 +11973,15 @@ button.skct[aria-pressed='true'] {
   gap: 10px;
   margin-bottom: 10px;
 }
+.bot-talk > header .bot-cares {
+  flex: 0 1 auto;
+}
+.bot-talk > header > .btn {
+  flex: none;
+  margin-left: auto;
+}
 .bot-talk > header h2 {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   font-size: 15px;
@@ -11990,8 +11997,14 @@ button.skct[aria-pressed='true'] {
   padding: 8px 10px;
   border-top: 1px solid var(--line);
 }
+.side-bots header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
 .side-bots h2 {
-  margin: 0 0 4px 6px;
+  margin: 0 0 0 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--sub);
@@ -12011,16 +12024,48 @@ button.skct[aria-pressed='true'] {
   text-align: left;
   cursor: pointer;
 }
+.side-bots header button {
+  width: auto;
+  padding: 4px 6px;
+  color: var(--sub);
+}
 .side-bots button:hover {
   background: var(--hover);
 }
 .side-bots button[aria-current] {
   background: var(--chip);
 }
-.side-bots b {
+.side-bots button > span {
   flex: 1;
   min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+.side-bots button > span > * {
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-bots button > span > small {
+  font-weight: 400;
+}
+/* BT23: the icon wears the colour of the bot's face; the words are cut, never the row. */
+.bot-cares {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+.bot-cares .bot-icon {
+  flex: none;
+  color: var(--face);
+}
+.bot-cares span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -12149,7 +12194,7 @@ button.skct[aria-pressed='true'] {
 .bots-in > nav button[aria-current] {
   background: var(--chip);
 }
-.bots-in > nav :is(b, small) {
+.bots-in > nav :is(b, small:not(.bot-cares)) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12465,6 +12510,179 @@ button.skct[aria-pressed='true'] {
   margin: 0 0 6px;
   font-size: 15px;
   color: var(--text);
+}
+
+/* BT23–BT26: what a bot takes care of, and a new one until it is there. */
+.bot-new,
+.bot-label {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.bot-new {
+  gap: 14px;
+}
+.bot-new > label,
+.bot-new > .bot-label {
+  margin: 0;
+}
+.bot-new-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bot-new-who button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  cursor: pointer;
+}
+.bot-new-who small {
+  font-size: 12px;
+}
+.bot-label-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auto-dlg .bot-label-name label {
+  margin: 0;
+}
+.bot-label-name small,
+.bot-label-name button {
+  color: var(--run);
+  font: inherit;
+  font-size: 12px;
+}
+.bot-label-name button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bot-label-box {
+  display: flex;
+  gap: 8px;
+}
+.bot-label-box input {
+  min-width: 0;
+}
+.bot-label-box button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: none;
+  color: var(--face);
+  cursor: pointer;
+}
+.bot-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.bot-labels.all {
+  max-height: 176px;
+  overflow-y: auto;
+}
+.bot-labels button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid var(--faint);
+  border-radius: 16px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.bot-labels button.more {
+  border-color: transparent;
+  color: var(--run);
+}
+.bot-labels button:hover,
+.bot-icons button:hover {
+  background: var(--hover);
+}
+.bot-labels button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+.bot-icons {
+  display: grid;
+  gap: 8px;
+}
+.bot-icons > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 4px;
+  height: 172px;
+  overflow-y: auto;
+  align-content: start;
+}
+.bot-icons > div > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.bot-icons button {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+.bot-icons button[aria-pressed='true'] {
+  border-color: var(--main);
+  color: var(--text);
+}
+.bot-left {
+  margin: 14px 0 0;
+  padding-left: 20px;
+}
+.bot-left li {
+  margin-bottom: 12px;
+}
+.bot-left b {
+  font-weight: 600;
+}
+.auto-dlg .bot-left p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.bot-left :is(code, q) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-left .btn {
+  flex: none;
+}
+.bot-is {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bot-is b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* What another AI wants to do: over any screen, never over what is being written. */
