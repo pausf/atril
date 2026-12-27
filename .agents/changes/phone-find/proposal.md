@@ -77,6 +77,9 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
   Proof: src/renderer/phone/search.test.tsx files are asked for when one stops typing
 - **PH12** (amended) The «Phone» card shall have the switch, off by default; on, the phones paired, each with when it was last there and «Remove», and «Add a phone», which shows the code as a picture with a text for who cannot see it, that it lasts 10 minutes and serves for one phone, and goes away by itself when a phone comes in, saying which one and with «Remove» beside it, or when the time passes. It shall say that it is for a network one trusts, as somebody in the same one could get in between, write to the agents and read files.
   Proof: src/renderer/settings/phone.test.tsx a phone is added and removed
+- **PH27** (amended) The page shall read the list when its screen is opened or is seen again, if a minute has passed since the last reading, and when «Check again» is pressed; an MR each time it is opened, when it is seen again after a minute, and when «Check again» is pressed; neither on a clock. What was read shall be on screen meanwhile, also when reading it again fails. If the Mac does not answer, then it shall say so and keep it. If an MR cannot be read, then «Check again» shall read the list before it, as the Mac only knows those of its last listing. An MR that was open shall be there when the page is read again, its score as soon as the list is.
+  Proof: src/renderer/phone/mrs.test.tsx the forge is not asked on a clock
+  Proof: src/renderer/phone/mrs.test.tsx an MR is still there after the page is read again
 - **PH5** (amended) When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find` or `read`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
   Proof: src/main/phone/server.test.ts only what is on the list is run
   Proof: src/main/phone/ops.test.ts nothing says where things are on the Mac
@@ -129,6 +132,7 @@ The memory of what was shown: without it, `read` is a door to the whole home.
 ## Review findings
 
 Cold review of the work, 27 Dec: 73 proofs, all passed. Fixed: reading the page again with a file open broke it for good (blocks · sometimes · sticks); the guard of PH23 was lost after reading a file (should-fix); `claves_banco.txt` and `prod.env-backup` were shown (should-fix); a refused download was not said to who had left (should-fix); reading a file did not count as leaving the search (should-fix); «nothing» was said before the projects came (nit); a folder that Atril may not enter read as gone (nit). Also, names with a line break are found whole.
+- found by a later branch · rare · sticks: with an MR open, reading the page again left it blank: its score was looked for in a list that is not read then. PH27 says it now.
 
 ## Checklist
 

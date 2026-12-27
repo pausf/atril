@@ -3103,3 +3103,9 @@ Class: should-fix · sometimes · sticks
 
 A thread about a whole file has no line, and two lines without a number are equal: it was shown beside the first removed line. What may be missing on both sides is asked for before it is compared.
 Check: src/renderer/phone/mrs.test.tsx «each thread shows its own line»
+
+## 2026-12-27 · phone-find · 6→7
+Class: should-fix · rare · sticks
+
+A screen that is kept to come back to was only tried by going to it: opened first, without the list that is read on the way, it broke whole. Each screen that is kept is tried also as the first one.
+Check: src/renderer/phone/mrs.test.tsx «an MR is still there after the page is read again»
