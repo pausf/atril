@@ -3211,3 +3211,21 @@ Class: nit · rare · sticks
 
 A command made shorter to be read was also the one copied, and it no longer ran. What is copied is checked by running it, not by reading it.
 Check: src/preload/words.test.ts «a command reads from the folder of its work»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: blocks · sometimes · sticks
+
+A state that waits for one thing was erased by events of other things that run beside it. What waits is kept by what it is, and only its own end takes it away.
+Check: src/main/agent-hook-waits.test.ts «a permission names the one that is asked for, not the last tool»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: should-fix · rare · sticks
+
+A pattern that takes quoted text out of a command began in the middle of another quote. Text with quotes is read from its first character, and what is not understood is left in. The same test holds the options that bring others (`@file`), a writing subcommand and capitals.
+Check: src/main/permission.test.ts «each command is judged by what it says»
+
+## 2026-12-28 · permission-facts · 6→7
+Class: should-fix · sometimes · self-heals
+
+A test waited for something to be gone that had never come yet, so it went on at once and then saw the late call. It waits for the call first.
+Check: src/renderer/activity.test.ts «what is not asked is seen and taken back»

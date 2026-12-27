@@ -210,12 +210,12 @@ function toolOf(payload) {
   return summary ? { tool, summary } : { tool }
 }
 
-/** W1715: a command that looks safe, of a kind the person always allows in this work; judged as it came, not trimmed. */
+/** W1715: a command that looks safe, of a kind the person always allows in this work; judged as the card shows it. */
 function isAllowed(home, session, payload) {
   const input = payload?.tool_input
   if (payload?.tool_name !== 'Bash' || typeof input?.command !== 'string' || input.dangerouslyDisableSandbox) return false
   try {
-    const { verdict, kind } = judge(input.command)
+    const { verdict, kind } = judge(lines(input.command))
     return verdict === 'safe' && readFileSync(join(home, 'allowed', session), 'utf8').split('\n').includes(kind)
   } catch {
     return false
@@ -223,17 +223,26 @@ function isAllowed(home, session, payload) {
 }
 const ALLOW = { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } }
 
-/** W1712: what a request leaves written; null when what is written stands. */
-function requested(prev, payload) {
-  const waits = prev.state === 'needs-you'
-  // The question is what is on screen: its keys would answer it.
-  if (waits && prev.kind === 'question') return null
-  const permission = toolOf(payload)
-  const one = { kind: 'permission', requested: true }
-  if (!waits || prev.kind !== 'permission') return { ...one, ...(permission && { permission }) }
-  if (prev.several || JSON.stringify(prev.permission) === JSON.stringify(permission)) return null
-  return { ...one, several: true }
+/** W1712: the wait of the permissions asked for and not over yet. */
+const waitOf = (asked) => ({ kind: 'permission', asked, ...(asked.length > 1 ? { several: true } : asked[0].tool && { permission: asked[0] }) })
+const askedIn = (prev) => (prev.state === 'needs-you' && prev.kind === 'permission' && Array.isArray(prev.asked) ? prev.asked : [])
+const alike = (a, b) => a.tool === b?.tool && a.summary === b?.summary
+
+/** W1712: what is still asked for after this event; null when a request changes nothing. */
+function askedAfter(event, prev, payload) {
+  const before = askedIn(prev)
+  const tool = toolOf(payload)
+  if (event === 'PermissionRequest') {
+    // The question is what is on screen: its keys would answer it.
+    if (prev.state === 'needs-you' && prev.kind === 'question') return null
+    return before.some((a) => alike(a, tool ?? {})) ? null : [...before, tool ?? {}]
+  }
+  // What another tool does beside it says nothing of it; only its own end does.
+  if (event === 'PreToolUse' || event === 'Notification') return payload?.tool_name === 'AskUserQuestion' ? [] : before
+  return ['PostToolUse', 'PostToolUseFailure'].includes(event) ? before.filter((a) => !alike(a, tool)) : []
 }
+/** A request reads as the Notification that follows it. */
+const askLine = (tool) => summarise('Notification', { message: `Claude needs your permission${tool ? ` to use ${tool}` : ''}` }, readTail)
 
 const isPermission = (payload) => payload?.notification_type === 'permission_prompt' || /^Claude needs your permission/i.test(text(payload?.message))
 
@@ -343,23 +352,22 @@ try {
   if (!blocked && event === 'PreToolUse' && payload?.tool_name === 'Bash' && typeof command === 'string' && UPLOAD.test(commandText(command)) && existsSync(join(home, 'auto', name))) {
     process.stdout.write(JSON.stringify(ASK))
   }
-  // A request reads as the Notification that follows it.
-  let line = blocked ?? (asks ? summarise('Notification', { message: `Claude needs your permission${toolOf(payload) ? ` to use ${toolOf(payload).tool}` : ''}` }, readTail) : summarise(event, payload, readTail))
+  let line = blocked ?? (asks ? askLine(toolOf(payload)?.tool) : summarise(event, payload, readTail))
 
   const dir = join(home, 'state')
   mkdirSync(dir, { recursive: true })
   const stateFile = join(dir, `${name}.json`)
   const prev = readState(stateFile)
-  const request = asks ? requested(prev, payload) : undefined
+  const waiting = askedAfter(event, prev, payload)
   // W1712: the same wait, told again.
-  if (request === null || (event === 'Notification' && isPermission(payload) && prev.state === 'needs-you' && prev.requested)) process.exit(0)
+  if (waiting === null || (event === 'Notification' && isPermission(payload) && askedIn(prev).length > 0)) process.exit(0)
 
   // W217, W218, W225: a stop with open boxes is answered here and the agent keeps going.
   let blocks = event === 'UserPromptSubmit' ? 0 : Number.isInteger(prev.blocks) ? prev.blocks : 0
   // W221: the turn a state belongs to, so main can tell one turn end notified twice.
   const turn = event === 'UserPromptSubmit' ? at : Number.isInteger(prev.turn) ? prev.turn : undefined
   // W44: Claude's question tool is a stop (Libretto's before code is one): it waits for the person.
-  let state = event === 'PreToolUse' && payload?.tool_name === 'AskUserQuestion' ? 'needs-you' : STATES[event]
+  let state = event === 'PreToolUse' && payload?.tool_name === 'AskUserQuestion' || waiting.length > 0 ? 'needs-you' : STATES[event]
   // W219: a question to the person in prose is a wait, whatever is left to do.
   // W228: a stop while a question or permission still waits stays that wait's turn end, as before.
   const pending = prev.state === 'needs-you' && (prev.kind === 'question' || prev.kind === 'permission')
@@ -438,9 +446,12 @@ try {
     // W1163: an agent at its prompt with nothing given is not waiting for an answer.
   } else if (idle && (prev.state === 'needs-you' || prev.state === 'done')) replace(stateFile, JSON.stringify({ ...prev, idle: true }) + '\n')
   else {
-    const body = asked ? { text: `Te pregunta: ${asked}` } : (state === 'needs-you' || state === 'done') && line ? { text: line.text } : {}
-    const kind = asked ? { kind: 'question', questions: [{ question: asked, header: '', options: [], multiSelect: false }] } : (request ?? details(event, state, payload, prev, lastTool))
-    replace(stateFile, JSON.stringify({ state, at, ...body, ...kind, ...(idle && { idle: true }), ...(shell && { waiting: 'shell' }), ...memory, blocks, ...(turn !== undefined && { turn }) }) + '\n')
+    // The same wait keeps its time, by which an answer already given is known; another one never shares it.
+    const stands = !asks && waiting.length > 0 && waiting.length === askedIn(prev).length
+    const since = stands ? prev.at : waiting.length > 0 && prev.at >= at ? prev.at + 1 : at
+    const body = waiting.length > 0 ? { text: askLine(waiting[0].tool).text } : asked ? { text: `Te pregunta: ${asked}` } : (state === 'needs-you' || state === 'done') && line ? { text: line.text } : {}
+    const kind = asked ? { kind: 'question', questions: [{ question: asked, header: '', options: [], multiSelect: false }] } : waiting.length > 0 ? waitOf(waiting) : details(event, state, payload, prev, lastTool)
+    replace(stateFile, JSON.stringify({ state, at: since, ...body, ...kind, ...((idle || (stands && prev.idle)) && { idle: true }), ...(shell && { waiting: 'shell' }), ...memory, blocks, ...(turn !== undefined && { turn }) }) + '\n')
   }
 
   try {

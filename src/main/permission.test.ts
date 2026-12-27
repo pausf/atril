@@ -41,7 +41,7 @@ it('each command is judged by what it says', () => {
     'CI=1 pnpm test', 'env pnpm test', 'time pnpm test', 'sh -c pnpm test', './pnpm test', '/usr/bin/pnpm test', 'PNPM test', 'pnpm testx', 'pnpm run', 'pnpm', 'pnpm run run test', 'pnpm run build', 'pnpm -r test', 'pnpm exec', 'pnpm exec foo', 'npm exec vitest', 'npx vitest',
     'pnpm test --config=a', 'pnpm test -u', 'pnpm test --updateSnapshot', 'eslint --fix', 'eslint src --fix', 'vitest --config a.ts', 'jest --globalSetup', 'pytest -p a', 'git diff --output=a', 'git diff --ext-diff', 'git log -p', 'pnpm test --watch=true', 'pnpm test --coverage=a', 'pnpm test -xv',
     'pnpm test /etc/a', 'pnpm test ../a', 'git diff a..b', 'git show HEAD:.env', 'git show HEAD:.env.local', 'git diff id.KEY', 'git show my-Secret', 'git log token.ts', 'git show credentials.json',
-    'tsc', 'tsc src/a.ts', 'pnpm exec tsc', 'tsc --noEmit false', 'tsc --noEmit @args', 'go build', 'go', 'go test -exec a', 'cargo run', 'git', 'git commit', 'git stash', 'git -C a status', 'git fetch', 'ls', 'cat a', 'node a.js'
+    'tsc', 'tsc src/a.ts', 'pnpm exec tsc', 'tsc --noEmit false', 'tsc --noEmit @args', 'pytest @opts.txt', 'jest a @b', 'vitest init browser', 'pnpm exec vitest init', 'go build', 'go', 'go test -exec a', 'cargo run', 'git', 'git commit', 'git stash', 'git -C a status', 'git fetch', 'ls', 'cat a', 'node a.js'
   ]) {
     expect(judge(command).verdict, JSON.stringify(command)).toBe('unknown')
     expect(judge(command), JSON.stringify(command)).not.toHaveProperty('kind')
@@ -59,6 +59,17 @@ it('each command is judged by what it says', () => {
   const MR = 'Creates or merges an MR'
   for (const [command, ...facts] of [
     ['git push', UP],
+    // A quote or a comment before it does not make text of it.
+    [`echo " -m '" ; rm -rf x ; echo "'"`, GONE],
+    [`echo "a -m '" && git push && echo "'"`, UP],
+    ['echo "x --body="; rm x; echo "y"', GONE],
+    ["echo a # -m '\nrm -rf x\necho '", GONE],
+    ["echo -m \\'; rm x; echo \\'", GONE],
+    ["echo $'a\\' -m '; rm x; echo '", GONE],
+    ["git commit -m \"$(cat <<'A'\nx\nA\nrm -rf x\nA\n)\"", GONE],
+    ['RM -rf x', GONE],
+    ['/bin/RM x', GONE],
+    ['SUDO ls', ROOT],
     ['git -C "my dir" push origin main', UP],
     ['git \\\n push', UP],
     ['pnpm test && git push', UP],

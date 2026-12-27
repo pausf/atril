@@ -50,6 +50,7 @@ describe('activity', () => {
     expect(await screen.findByText('git log')).toBeTruthy()
     expect(screen.queryByText('pnpm lint')).toBeNull()
     rerender(createElement(ActivityFeed, { workspaceId: 'w3' }))
+    await waitFor(() => expect(allowed).toHaveBeenLastCalledWith('w3'))
     await waitFor(() => expect(screen.queryByText('No pregunta por')).toBeNull())
     allowed.mockClear()
     rerender(createElement(ActivityFeed, { workspaceId: null }))

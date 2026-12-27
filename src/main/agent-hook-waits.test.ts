@@ -127,9 +127,32 @@ describe('subagents hook', () => {
       expect(s).toMatchObject({ state: 'needs-you', kind: 'permission', several: true })
       expect(s).not.toHaveProperty('permission')
     }
-    const after = await of(wants('ls'), wants('git push'), ['PostToolUse', { tool_name: 'Bash' }], wants('git push'))
-    expect(after).toMatchObject({ permission: { tool: 'Bash', summary: 'git push' } })
-    expect(after).not.toHaveProperty('several')
+    // What runs beside it, before and after, does not take its place; nor does its reminder.
+    const ends = (command: string, event = 'PostToolUse'): [string, object] => [event, { tool_name: 'Bash', tool_input: { command } }]
+    const waiting = { state: 'needs-you', at: 5, kind: 'permission', asked: [{ tool: 'Bash', summary: 'rm -rf a' }], permission: { tool: 'Bash', summary: 'rm -rf a' }, text: 'Te pregunta: ¿Puede usar Bash?' }
+    const beside = async (state: object, ...events: [string, object][]) => stateOf((await fireIn(events, { state })).session)
+    for (const events of [[bash('git status')], [ends('git status')], [ends('git status', 'PostToolUseFailure')], [bash('git status'), ends('git status'), permit()], [['PostToolUse', { tool_name: 'Edit', tool_input: { file_path: 'rm -rf a' } }]], [['Notification', { message: 'Other' }]]] as [string, object][][])
+      expect(await beside(waiting, ...events)).toMatchObject(waiting)
+    expect(await beside({ ...waiting, idle: true }, bash('ls'))).toMatchObject({ ...waiting, idle: true })
+    expect(await beside(waiting, bash('ls'))).not.toHaveProperty('idle')
+    // Asked for with something run between both: still two.
+    const two = await beside(waiting, bash('pnpm test'), wants('pnpm test'))
+    expect(two).toMatchObject({ several: true, text: 'Te pregunta: ¿Puede usar Bash?' })
+    expect(two).not.toHaveProperty('permission')
+    expect(two['at']).toBeGreaterThan(5)
+    // It ends, well or badly, or the person goes on: it waits no more.
+    for (const event of ['PostToolUse', 'PostToolUseFailure']) expect(await beside(waiting, ends('rm -rf a', event))).toMatchObject({ state: 'working' })
+    expect(await beside(waiting, ['UserPromptSubmit', {}])).toMatchObject({ state: 'working' })
+    expect(await beside(waiting, ask([{ question: '¿Sigo?', header: '', options: [{ label: 'Sí' }] }]))).toMatchObject({ kind: 'question' })
+    // Of two, one ends: the other is what waits, and is another wait though it is the same second.
+    const later = Math.floor(Date.now() / 1000) + 1000
+    const left = await beside({ ...waiting, at: later, asked: [{ tool: 'Bash', summary: 'ls' }, { tool: 'WebFetch' }], several: true }, ends('ls'))
+    expect(left).toMatchObject({ state: 'needs-you', at: later + 1, kind: 'permission', permission: { tool: 'WebFetch' }, text: 'Te pregunta: ¿Puede usar WebFetch?' })
+    expect(left).not.toHaveProperty('several')
+    // One of which nothing is known names nothing.
+    const none = await of(['PermissionRequest', {}])
+    expect(none).toMatchObject({ kind: 'permission' })
+    expect(none).not.toHaveProperty('permission')
     // Claude's own two questions are told by their own events; a question on screen goes before.
     for (const tool of ['AskUserQuestion', 'ExitPlanMode']) expect(await of(bash('ls'), request(tool))).toMatchObject({ state: 'working' })
     const question = { question: '¿Sigo?', header: '', options: [{ label: 'Sí' }] }
@@ -143,8 +166,9 @@ describe('subagents hook', () => {
     const YES = { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } }
     const allowed = 'git diff\npnpm test\n'
     // Allowed, and the state left as it was.
-    const { session, outs } = await fireIn([bash('pnpm test'), wants('pnpm test --run src/a.test.ts'), wants('pnpm run test'), wants('git diff --stat')], { allowed })
-    expect(outs.slice(1).map((o) => JSON.parse(o) as unknown)).toEqual([YES, YES, YES])
+    const { session, outs } = await fireIn([bash('pnpm test'), wants('pnpm test --run src/a.test.ts'), wants('pnpm run test'), wants('git diff --stat'), wants(' pnpm test\n')], { allowed })
+    // The last one, with the blanks a shell skips, as the card reads it.
+    expect(outs.slice(1).map((o) => JSON.parse(o) as unknown)).toEqual([YES, YES, YES, YES])
     expect(stateOf(session)).toMatchObject({ state: 'working' })
     expect(readFileSync(join(home, 'activity', `${session}.jsonl`), 'utf8')).not.toContain('Puede usar')
     const waiting = { state: 'needs-you', at: 5, kind: 'permission', permission: { tool: 'Bash', summary: 'ls' } }
@@ -152,7 +176,7 @@ describe('subagents hook', () => {
 
     // What runs anything else, another kind, or what is not a command: it is asked.
     const nots: [string, object][] = [
-      ...['pnpm test; rm -rf .', 'pnpm test && ls', 'pnpm test\nls', 'pnpm test\n', ' pnpm test', '\u00a0pnpm test', 'pnpm test > a', 'pnpm test $(ls)', 'CI=1 pnpm test', 'env pnpm test', 'pnpm test --config=a', 'pnpm lint', 'npm test', 'pnpm exec vitest', 'git push', 'pnpm', ''].map((c) => wants(c)),
+      ...['pnpm test; rm -rf .', 'pnpm test && ls', 'pnpm test\nls', '\u00a0pnpm test', 'pnpm test > a', 'pnpm test $(ls)', 'CI=1 pnpm test', 'env pnpm test', 'pnpm test --config=a', 'pnpm lint', 'npm test', 'pnpm exec vitest', 'git push', 'pnpm', ''].map((c) => wants(c)),
       wants(['pnpm test']),
       wants(undefined),
       wants('pnpm test', { dangerouslyDisableSandbox: true }),

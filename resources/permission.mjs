@@ -3,7 +3,8 @@
 // it is only text (a search, a file's name) says «careful», which costs one question.
 
 const has = (list, ...some) => some.some((w) => list.includes(w))
-const base = (word) => word.split('/').at(-1)
+/** In lower case: the Mac's disk finds `rm` by `RM`. */
+const base = (word) => word.split('/').at(-1).toLowerCase()
 
 /** The kind of a command that only tests or looks; nothing for any that has something not in these lists. */
 function kindOf(command) {
@@ -26,18 +27,26 @@ function kindOf(command) {
 
   const rest = words.slice(taken ?? names.length)
   const known = ['--', '--run', '--coverage', '--silent', '--verbose', '--ci', '--bail', '--watch=false', '--noEmit', '--stat', '--oneline', '--cached', '--staged', '--name-only', '-v', '-x', '-q']
-  const good = (w) => (w.startsWith('-') ? known.includes(w) : w !== '' && !w.startsWith('/') && !w.includes('..') && !/\.env|key|secret|token|credential/i.test(w))
+  // `@file` brings options of its own, and `init` writes.
+  const good = (w) => (w.startsWith('-') ? known.includes(w) : w !== '' && w !== 'init' && !w.startsWith('@') && !w.startsWith('/') && !w.includes('..') && !/\.env|key|secret|token|credential/i.test(w))
   if (!rest.every(good)) return undefined
-  // `--noEmit false` writes, and `@file` brings options of its own.
-  if (tsc && (!rest.includes('--noEmit') || rest.some((w) => w === 'false' || w.startsWith('@')))) return undefined
+  // `--noEmit false` writes.
+  if (tsc && (!rest.includes('--noEmit') || rest.includes('false'))) return undefined
   return names.join(' ')
 }
 
-/** The message of a commit or an MR is text while nothing in it runs. */
-const withoutMessages = (command) =>
-  command
-    .replace(/(\s(?:-a?m|--message|--body|--title)[ =])"\$\(cat <<(['"])(\w+)\2\n[\s\S]*?\n\3\n?\)"/g, '$1_')
-    .replace(/(\s(?:-a?m|--message|--body|--title)[ =])(?:"[^"`$\\]*"|'[^']*')/g, '$1_')
+/** The message of a commit or an MR is text while nothing in it runs. Read from the start: a quote opens nothing inside another, nor in a comment. */
+function withoutMessages(command) {
+  const pieces = /\\[\s\S]|(?<=^|[\s;|&()])#[^\n]*|"\$\(cat <<(['"])(\w+)\1\n([\s\S]*?)\n\2\n?\)"|"(?:\\[\s\S]|[^"\\])*"|'[^']*'/g
+  const out = command.replace(pieces, (piece, _quote, end, body, at) => {
+    if (!/\s(?:-a?m|--message|--body|--title)[ =]$/.test(command.slice(Math.max(0, at - 12), at))) return piece
+    // The shell ends the text at the first line that is only its word.
+    const plain = end ? !body.split('\n').includes(end) : piece[0] === "'" || (piece[0] === '"' && !/[`$\\]/.test(piece))
+    return plain ? '_' : piece
+  })
+  // What nests quotes of its own is not read well enough to take anything out.
+  return /`|<<|\$[({'"]/.test(out) ? command : out
+}
 
 /** Each command of a longer one, whatever the quotes, as plain words; and what stands between each two. */
 function commandsOf(text) {
