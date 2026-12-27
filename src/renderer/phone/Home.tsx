@@ -14,7 +14,10 @@ import { partsWords, stageWords } from './Step'
 export const byLatest = (works: PhoneWork[]): PhoneWork[] => works.toSorted((a, b) => b.at - a.at)
 const waits = (w: PhoneWork): boolean => w.state === 'needs-you'
 /** PH15: landed and not accepted, as the Mac's «To review» (W1454), or finished with nothing to land. */
-const ready = ({ state, step, accepted, merged }: PhoneWork): boolean => !merged && (step?.stage === 'landed' ? !accepted && state !== 'needs-you' && state !== 'stopped' && state !== 'paused' : state === 'done')
+function ready({ state, step, accepted, merged }: PhoneWork): boolean {
+  if (merged) return false
+  return step?.stage === 'landed' ? !accepted && state !== 'needs-you' && state !== 'stopped' && state !== 'paused' : state === 'done'
+}
 const since = (w: PhoneWork): number => w.wait?.since ?? w.at
 
 /** PH49: something that waits for the person. */
