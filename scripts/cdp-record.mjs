@@ -111,10 +111,13 @@ export async function launch({ root, seed, spawn = nodeSpawn, attach = (port, to
   // A recording is published: Atril reads an empty Claude folder, never that of whoever records.
   const claude = join(home, 'claude')
   mkdirSync(claude)
+  // Atril writes there each folder it opens a work in: the person's is never touched.
+  const claudeJson = join(home, 'claude.json')
+  writeFileSync(claudeJson, '{}')
   await seed?.(home, socket)
   const log = join(home, 'dev.log')
   const fd = openSync(log, 'a')
-  const env = { ...process.env, ATRIL_CLAUDE_DIR: process.env.ATRIL_CLAUDE_DIR ?? claude, ATRIL_HOME: home, ATRIL_TMUX_SOCKET: socket, ATRIL_CDP_PORT: String(port), ATRIL_LAUNCH_TOKEN: token, SHELL: shell }
+  const env = { ...process.env, ATRIL_CLAUDE_DIR: process.env.ATRIL_CLAUDE_DIR ?? claude, ATRIL_CLAUDE_JSON: claudeJson, ATRIL_HOME: home, ATRIL_TMUX_SOCKET: socket, ATRIL_CDP_PORT: String(port), ATRIL_LAUNCH_TOKEN: token, SHELL: shell }
   const child = spawn('pnpm', ['-s', 'dev'], { cwd: root, env, detached: true, stdio: ['ignore', fd, fd] })
   let exited = null
   child.on('exit', (code) => (exited = code ?? 'a signal'))

@@ -371,7 +371,11 @@ it('a run leads to its task', async () => {
   // An arrow moves the tab and not the page.
   let scrolls = true
   act(() => void (scrolls = fireEvent.keyDown(tab('Automatizaciones'), { key: 'ArrowLeft' })))
-  expect([scrolls, ...panel()]).toEqual([false, ...ran])
+  expect([scrolls, ...panel()]).toEqual([false, 'false', 'false', 'auto-tab-line'])
+  await user.keyboard('{ArrowRight}')
+  expect(panel()).toEqual(list)
+  await user.keyboard('{ArrowLeft}{ArrowLeft}')
+  expect(panel()).toEqual(ran)
 
   const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.auto-list.runs > li')]
   expect(rows().map((r) => [r.querySelector('.auto-mark')!.textContent, ...[...r.querySelectorAll('.auto-meta > span, .auto-what li, button')].map((e) => e.textContent)])).toEqual([

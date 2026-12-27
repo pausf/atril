@@ -184,6 +184,34 @@ export interface Automations {
 }
 export type AutomationResult = { ok: true } | { error: string; field?: 'name' | 'repoId' | 'when' | 'text' | 'bot' }
 
+/** AU11: a task left in line, as «Nueva tarea» would start it. */
+export interface LineDraft {
+  text: string
+  repoId: string
+  branch: string
+  model?: Model
+  effort?: Effort
+  auto?: true
+}
+export interface LineTask extends LineDraft {
+  id: string
+  /** When it was its turn; without it, it waits. */
+  at?: number
+  workspaceId?: string
+  /** Why it could not be opened. */
+  error?: string
+}
+export interface Line {
+  /** Those that wait, in order, and then those opened, newest first. */
+  tasks: LineTask[]
+  on: boolean
+  /** Why it stopped, or what it waits for. */
+  why?: string
+  /** The file was damaged and set aside with this name. */
+  aside?: string
+}
+export type LineResult = Exclude<AutomationResult, { field?: string }> | Pick<Extract<AutomationResult, { field?: string }>, 'error'>
+
 export interface AutomationsApi {
   get(): Promise<Automations>
   /** `andRun`: once kept, it runs there and then, as with `run`. */
@@ -193,6 +221,13 @@ export interface AutomationsApi {
   /** Now, whatever its time. */
   run(id: string): Promise<AutomationResult>
   limit(percent: number): Promise<AutomationResult>
+  line: {
+    get(): Promise<Line>
+    add(task: LineDraft): Promise<LineResult>
+    move(id: string, by: -1 | 1): Promise<LineResult>
+    remove(id: string): Promise<LineResult>
+    turn(on: boolean): Promise<boolean>
+  }
   onChange(cb: () => void): () => void
 }
 

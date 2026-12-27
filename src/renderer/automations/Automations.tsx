@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { Automation, AutomationDraft, AutomationResult, AutomationRun, Automations as Data, RepoView } from '../../preload/api'
+import type { AgentState, Automation, AutomationDraft, AutomationResult, AutomationRun, Automations as Data, RepoView } from '../../preload/api'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useLocale, useT, type T } from '../ui'
 import { AutomationDialog } from './AutomationDialog'
+import { Line } from './Line'
 import { templates, whenText } from './when'
 
 const LIMITS = [25, 50, 75, 90]
@@ -21,12 +22,17 @@ function outcome(t: T, r: AutomationRun): string {
 const wrong = (r: AutomationRun): boolean => r.state === 'found' || r.state === 'failed'
 const lasted = (t: T, ms: number): string => (ms < 60_000 ? t('{n} s', { n: Math.max(1, Math.round(ms / 1000)) }) : t('{n} min', { n: Math.round(ms / 60_000) }))
 
+const TABS = ['list', 'runs', 'line'] as const
+type Tab = (typeof TABS)[number]
+/** AU15: the notice of the line is about no run. */
+const tabOf = (id: string): Tab => (id === 'line' ? 'line' : 'runs')
+
 interface Props {
   repos: RepoView[]
   /** V26: the run a notice is about; a new object each time. */
   shown: { id: string } | undefined
   /** The works there are, to know whether a run's is still open. */
-  works: string[]
+  works: ReadonlyMap<string, AgentState>
   onOpenWorkspace: (id: string) => void
   onTask: (repoId: string | undefined, text: string) => void
   onBot: (id: string) => void
@@ -37,7 +43,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
   const locale = useLocale()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState<{ error: string; detail: string; retry?: () => void } | null>(null)
-  const [tab, setTab] = useState<'list' | 'runs'>('list')
+  const [tab, setTab] = useState<Tab>('list')
   const [lit, setLit] = useState<string>()
   const [only, setOnly] = useState('')
   const [form, setForm] = useState<AutomationDraft | Automation | null>(null)
@@ -54,7 +60,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
     return window.atril.automations.onChange(load)
   }, [])
   const show = (id: string): void => {
-    setTab('runs')
+    setTab(tabOf(id))
     setOnly('')
     setLit(id)
   }
@@ -68,14 +74,14 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
       (r) => setFailed('error' in r ? { error: r.error, detail: '' } : null),
       (e: unknown) => setFailed({ error: t('I could not save the automation.'), detail: rejection(e) })
     )
-  const go = (to: 'list' | 'runs'): void => {
+  const go = (to: Tab): void => {
     setTab(to)
     document.getElementById(`auto-tab-${to}`)!.focus()
   }
   const onTabKey = (e: KeyboardEvent): void => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    go(tab === 'list' ? 'runs' : 'list')
+    go(TABS[(TABS.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!)
   }
 
   const items = data?.items ?? []
@@ -84,6 +90,22 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
   const filters = [...new Set(runs.flatMap((r) => r.repoId ?? []))]
   const listed = runs.filter((r) => only === '' || (only === '!' ? wrong(r) : r.repoId === only.slice(1)))
   const cost = ({ kind, bot }: AutomationDraft) => (bot ? <span className="tag">{t("Uses your bot's plan")}</span> : kind === 'ask' ? <span className="tag">{t('Uses your plan')}</span> : <span className="tag">{t('Free')}</span>)
+
+  const limit = data && (
+      <p className="auto-limit">
+        <label>
+          {t('Those that use your plan stop when your week is at')}{' '}
+          <select value={data.limit} onChange={(e) => ask(window.atril.automations.limit(Number(e.target.value)))}>
+            {LIMITS.map((n) => (
+              <option key={n} value={n}>
+                {t('{n} %', { n })}
+              </option>
+            ))}
+          </select>
+        </label>{' '}
+        {data.week === null ? t('I cannot read how much you have spent, so for now they wait.') : t('Now it is at {n} %.', { n: data.week })}
+      </p>
+  )
 
   return (
     <section className="tasks-screen autos">
@@ -95,9 +117,9 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
       </ScreenHeader>
       <div>
         <div className="seg" role="tablist" aria-label={t('Automations')}>
-          {(['list', 'runs'] as const).map((v) => (
+          {TABS.map((v) => (
             <button key={v} id={`auto-tab-${v}`} type="button" role="tab" aria-selected={tab === v} aria-controls="auto-panel" tabIndex={tab === v ? 0 : -1} onKeyDown={onTabKey} onClick={() => setTab(v)}>
-              {v === 'list' ? t('Automations') : t('Runs@@list')}
+              {v === 'list' ? t('Automations') : v === 'runs' ? t('Runs@@list') : t('In line')}
             </button>
           ))}
         </div>
@@ -105,7 +127,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
       {failed && <Problem what={failed.error} detail={failed.detail} {...(failed.retry ? { fix: t('Try again'), onFix: failed.retry } : { onClose: () => setFailed(null) })} />}
       {data?.aside && <p className="notice">{t('The file of your automations was damaged: I kept it as {file} and began a new one.', { file: data.aside })}</p>}
       <div id="auto-panel" role="tabpanel" aria-labelledby={`auto-tab-${tab}`}>
-        {data && (tab === 'list' ? (
+        {data && tab === 'list' && (
           <>
             {items.length > 0 && (
               <ul className="auto-list" aria-label={t('Automations')}>
@@ -143,21 +165,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
                 })}
               </ul>
             )}
-            {items.some((a) => a.kind === 'ask') && (
-              <p className="auto-limit">
-                <label>
-                  {t('Those that use your plan stop when your week is at')}{' '}
-                  <select value={data.limit} onChange={(e) => ask(window.atril.automations.limit(Number(e.target.value)))}>
-                    {LIMITS.map((n) => (
-                      <option key={n} value={n}>
-                        {t('{n} %', { n })}
-                      </option>
-                    ))}
-                  </select>
-                </label>{' '}
-                {data.week === null ? t('I cannot read how much you have spent, so for now they wait.') : t('Now it is at {n} %.', { n: data.week })}
-              </p>
-            )}
+            {items.some((a) => a.kind === 'ask') && limit}
             <h2 className="auto-h">{t('Start from a template')}</h2>
             {templates(t).map(({ title, items: some }) => (
               <section key={title} aria-label={title}>
@@ -174,7 +182,14 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
               </section>
             ))}
           </>
-        ) : (
+        )}
+        {tab === 'line' && (
+          <>
+            <Line works={works} onOpenWorkspace={onOpenWorkspace} onFail={setFailed} />
+            {limit}
+          </>
+        )}
+        {data && tab === 'runs' && (
           <>
             {runs.length > 0 && (
               <div className="seg" role="group" aria-label={t('Filter the runs')}>
@@ -219,7 +234,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
                         {t('See the bot')}
                       </button>
                     )}
-                    {r.workspaceId && works.includes(r.workspaceId) && (
+                    {r.workspaceId && works.has(r.workspaceId) && (
                       <button type="button" className="btn" onClick={() => onOpenWorkspace(r.workspaceId!)}>
                         {t('Open')}
                       </button>
@@ -229,7 +244,7 @@ export function Automations({ repos, shown, works, onOpenWorkspace, onTask, onBo
               ))}
             </ul>
           </>
-        ))}
+        )}
       </div>
       {form && <AutomationDialog from={form} repos={repos} onClose={() => setForm(null)} onSaved={() => (setForm(null), load())} />}
     </section>

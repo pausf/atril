@@ -1889,6 +1889,36 @@ Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind�
 Class: nit · rare · sticks
 A tool that does not run was read as its answer being no. Ask first whether it ran.
 Check: src/main/open-project.test.ts «a clone that fails leaves nothing behind»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · sometimes · sticks
+The plan's use comes with a mark when it is kept from an earlier reading, and the line did not look at it: with the session expired it would have gone on all night with old numbers. Who spends with nobody looking asks how old a number is.
+Check: src/main/line.test.ts «the line stops at the limit»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · sometimes · sticks
+A branch name that git refuses was taken when it was written and failed at its turn, hours later. What is left for later is checked with everything that can be checked now.
+Check: src/main/line.test.ts «a task in line is kept only when it is whole»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · always · sticks
+The proof of «always in a worktree» only saw that something failed. The piece that joins two tested halves needs its own case, with what it passes on.
+Check: src/main/automations-start.test.ts «each automation reaches its check or its work»
+
+## 2026-12-24 · night-queue · 6→7
+Class: should-fix · rare · sticks
+The task to open was chosen before two waits and opened after them, though the person had taken it out. Choose after the last wait.
+Check: src/main/line.test.ts «the next begins when the one before stops working»
+
+## 2026-12-24 · night-queue · 6→7
+Class: nit · rare · sticks
+The same waits let a line that the person had just stopped say that it had stopped by itself.
+Check: src/main/line.test.ts «the end of the line is told once»
+
+## 2026-12-24 · night-queue · 6→7
+Class: nit · always · sticks
+A test matched the row's name and its button and skipped what was between them, the state. A pattern with `.*` names what it jumps over.
+Check: src/renderer/automations/line.test.tsx «a task is left in line and the line started»
 ## 2026-12-25 · steady-tests · 6→7
 Class: should-fix · always · sticks
 A clock moved before the real event arrived passed for a folder gone quiet, so the limit of a second was no longer proved. With real events and a held clock, each step waits for its own event before the clock moves, and the limit is seen red at three times its value.
@@ -2617,6 +2647,11 @@ The exceptions of the guard came from the English texts, so a Spanish placeholde
 
 Check: src/main/rules.test.ts «names are in english»
 
+## 2026-12-26 · night-queue · 6→7
+Class: blocks · rare · sticks
+
+A recording that opened works wrote their folders into the person's real `~/.claude.json`: the launcher set Atril's home and Claude's folder, but not that file, which lives beside it. Whatever a drive can write to has to be pointed away from the person's.
+Check: scripts/cdp-record.test.ts «launch starts a dev atril only inside the safe setup»
 ## 2026-12-26 · row-cards · 6→7
 Class: blocks · sometimes · sticks
 
@@ -2665,3 +2700,10 @@ Class: should-fix · rare · sticks
 A test compared the focused field with `toEqual`, which takes two empty fields for the same one: it stayed green with the focus in the wrong field. An element is compared with `toBe`.
 
 Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+
+## 2026-12-27 · night-queue · 6→7
+Class: should-fix · always · self-heals
+
+«Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
+
+Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»

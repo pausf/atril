@@ -333,3 +333,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/board/Board.tsx | OptionalChaining | flow.checklist — reached only with a `stage`, which is found through `flow.stage`, so `flow` is always there; an equivalent mutant
 - src/renderer/board/useTests.ts | ArrayDeclaration | ["Stryker was here"] — the deps of `read`: any constant array makes it once, the same as `[]`; an equivalent mutant
 - src/renderer/asks/SavedAsks.tsx | StringLiteral | `` — the key of the one row that asks before deleting: it only has to differ from every name, and no name is empty; an equivalent mutant
+- src/main/line.ts | StringLiteral | "" — `utf8` when reading: `JSON.parse` takes the bytes and gives the same; and `error` when reading the usage: an answer with an error has neither the week nor the 5 hours, which is the same `null`; equivalent mutants
+- src/renderer/automations/Line.tsx | ArrayDeclaration | ["Stryker was here"] — the effect's constant deps: it loads and subscribes once, the same as `[]`; an equivalent mutant

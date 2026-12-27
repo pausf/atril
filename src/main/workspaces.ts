@@ -257,6 +257,15 @@ function inTurn<T>(repo: string, job: () => Promise<T>): Promise<T> {
   return mine
 }
 
+/** W6: what is wrong with a branch name; only git's own words blame the name. */
+export async function branchProblem(branch: string, run: Runner = defaultRun): Promise<WorkRefusal | undefined> {
+  const name = await run('git', ['check-ref-format', '--branch', branch])
+  if (name.code === 0) return undefined
+  if (gitBroken(name)) return noGit(name.stderr)
+  if (name.stderr.includes('is not a valid branch name')) return { error: t('“{branch}” is not a valid branch name', { branch }) }
+  return failed(t('git could not check the name {branch}.', { branch }), name.stderr)
+}
+
 /**
  * `prepare` runs in the new folder after the branch exists and before the agent starts (W102); an error it returns
  * undoes the folder and the branch it just made.
@@ -269,13 +278,9 @@ export async function openWorktree(
   const { repoId, branch, agent } = input
   const prompt = input.task === undefined ? input.prompt : taskPrompt(input.task, input.auto)
   if (prompt === null) return { error: t('The task text is not valid (max. 2000 characters).') }
-  // W6: nothing else runs before the branch name is validated; only git's own words blame the name.
-  const name = await run('git', ['check-ref-format', '--branch', branch])
-  if (name.code !== 0) {
-    if (gitBroken(name)) return noGit(name.stderr)
-    if (name.stderr.includes('is not a valid branch name')) return { error: t('“{branch}” is not a valid branch name', { branch }) }
-    return failed(t('git could not check the name {branch}.', { branch }), name.stderr)
-  }
+  // W6: nothing else runs before the branch name is validated.
+  const badName = await branchProblem(branch, run)
+  if (badName) return badName
 
   const blocked = await stateBlock()
   if (blocked) return blocked
