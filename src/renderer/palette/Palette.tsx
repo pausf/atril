@@ -15,11 +15,11 @@ interface Props {
   onClose: () => void
   /** W1668: a message was chosen, by these words. */
   onSaid: (m: ChatSaid, words: string) => void
-  /** Dev snapshot only: a query already typed. */
-  initialQuery?: string
+  /** Empty but in a dev snapshot, which has a query already typed. */
+  initialQuery: string
 }
 
-export function Palette({ items, onClose, onSaid, initialQuery = '' }: Props) {
+export function Palette({ items, onClose, onSaid, initialQuery }: Props) {
   const t = useT()
   const kinds: Record<ItemKind, string> = { screen: t('Screen'), action: t('Action'), workspace: t('Work'), mr: t('MR'), task: t('Task'), message: t('Message') }
   const dialog = useRef<HTMLDivElement>(null)
@@ -36,7 +36,7 @@ export function Palette({ items, onClose, onSaid, initialQuery = '' }: Props) {
     const timer = setTimeout(() => {
       void window.atril.chat
         .findAll(words)
-        .catch(() => null)
+        .catch(() => undefined)
         .then((said) => live && setGot({ of: words, said: said ?? [] }))
     }, PAUSE_MS)
     return () => {
