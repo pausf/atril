@@ -608,7 +608,7 @@ export const ES: Record<string, string> = {
   'Your Jira tasks': 'Tus tareas de Jira',
   'Your Claude quota': 'Tu cuota de Claude',
   'At the bottom is your Claude quota for the last 5 hours and 7 days. Right now I cannot read it: the line says why and its button fixes it.': 'Abajo va tu cuota de Claude de las últimas 5 horas y 7 días. Ahora no puedo leerla: la línea dice por qué y su botón lo arregla.',
-  'The skills and plugins of your Claude Code, from your Mac and from each repo: search them, turn them on or off and see when you last used each one. «New skill» writes one with its editor. Reading them spends no quota.': 'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. «Nueva skill» escribe una con su editor. Leerlas no gasta cuota.',
+  'The skills and plugins of your Claude Code, from your Mac and from each repo: search them, turn them on or off and see when you last used each one. A new one is written with its editor. Reading them spends no quota.': 'Las skills y los plugins de tu Claude Code, los de tu Mac y los de cada repo: búscalas, enciéndelas o apágalas y mira cuándo usaste cada una por última vez. Las nuevas se escriben con su editor. Leerlas no gasta cuota.',
   'Your session': 'Tu sesión',
   'Step {n} of {total}': 'Paso {n} de {total}',
   'Skip': 'Saltar',
