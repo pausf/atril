@@ -381,3 +381,6 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/settings/Phone.tsx | BooleanLiteral | true — it asks as it opens, and asking is what makes it busy; an equivalent mutant
 - src/renderer/settings/Phone.tsx | UpdateOperator | presses.current-- — the count of presses only has to be another number; an equivalent mutant
 - src/renderer/settings/Phone.tsx | ArrayDeclaration | ["Stryker was here"] — constant deps; an equivalent mutant
+- src/main/worktrees.ts | StringLiteral | "Stryker was here!" — with no names kept, a text that names no worktree is the same as none; an equivalent mutant
+- src/main/worktrees.ts | ConditionalExpression | false — with no change touched, the join without a name throws and is taken for none; an equivalent mutant
+- src/main/worktrees.ts | ArrowFunction | () => undefined — a work whose folder is gone holds no worktree that is there; an equivalent mutant

@@ -34,7 +34,7 @@ async function listed(repo: string, run: Runner): Promise<Listed[]> {
 async function namedBy(session: string): Promise<Named[]> {
   const raw = await readFile(join(atrilHome(), 'worktrees', session), 'utf8').catch(() => '')
   return raw.split('\n').flatMap((l) => {
-    const [, at, name] = /^(\d+) (.+)$/.exec(l) ?? []
+    const [at, name] = l.split(' ')
     return name ? [{ name: name.normalize(), at: Number(at) }] : []
   })
 }
@@ -45,19 +45,19 @@ const madeFor = (folder: string, id: string): boolean => ofAgent(folder) && `age
 const isNamed = (tree: Listed, name: string): boolean => [basename(tree.path), tree.branch].some((n) => n?.normalize() === name) || madeFor(basename(tree.path), name.replace('agent-', ''))
 
 /** W1694: the change it works on by itself: the latest of those that are not as they were when it was cut. */
-async function changeOf(tree: string, run: Runner): Promise<{ name: string; closed: number; total: number } | undefined> {
+async function changeOf(tree: string, run: Runner): Promise<{ name: string; closed?: number; total?: number } | undefined> {
   const root = join('.agents', 'changes')
   const names = await changeFolders(join(tree, root))
   if (!names.length) return
-  const gitDir = /^gitdir: (.+)$/m.exec(await readFile(join(tree, '.git'), 'utf8'))?.[1] ?? ''
+  const gitDir = (await readFile(join(tree, '.git'), 'utf8')).slice('gitdir: '.length).trim()
   // The first line of its own log is where it was cut.
-  const cut = /^\S+ (\S+)/.exec(await readFile(resolve(tree, gitDir, 'logs', 'HEAD'), 'utf8').catch(() => ''))?.[1] ?? 'HEAD'
+  const cut = (await readFile(resolve(tree, gitDir, 'logs', 'HEAD'), 'utf8').catch(() => '')).split(' ')[1] ?? 'HEAD'
   const git = async (...args: string[]): Promise<string[]> => (await run('git', ['-C', tree, ...args, '--', root])).stdout.split('\0')
   const touched = [...(await git('diff', '--name-only', '-z', cut)), ...(await git('ls-files', '--others', '-z'))]
   const name = names.find((n) => touched.some((f) => f.startsWith(join(root, n) + sep)))
   if (name === undefined) return
   const source = await checklistSource(join(tree, root, name))
-  return { name, ...(source ? parseBoxes(source.text, source.file === 'proposal.md') : { closed: 0, total: 0 }) }
+  return { name, ...(source && parseBoxes(source.text, source.file === 'proposal.md')) }
 }
 
 /** W1693: whose each one is. */
@@ -88,11 +88,11 @@ export async function treesOf(run: Runner): Promise<Record<string, WorkTree[]>> 
       if (!mine.length) return
       const theirs = await shared(mine, repo.path, run)
       if (!theirs.length) return
-      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head).filter((h) => !/^0+$/.test(h)))])
+      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head).filter((h) => h !== '0'.repeat(h.length)))])
       const dates = new Map(stdout.split('\n').map((l) => l.split(' ') as [string, string]))
       for (const [work, tree] of theirs) {
         const folder = basename(tree.path)
-        const [change, made, team] = await Promise.all([changeOf(tree.path, run).catch(() => undefined), stat(join(tree.path, '.git')).catch(() => null), readSubagents(work.session)])
+        const [change, made, team] = await Promise.all([changeOf(tree.path, run).catch(() => undefined), stat(join(tree.path, '.git')).catch(() => undefined), readSubagents(work.session)])
         // Taken away without git knowing, or while it was read.
         if (!made) continue
         // Whoever ended is forgotten in time, and who runs never is.
