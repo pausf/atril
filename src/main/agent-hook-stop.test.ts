@@ -20,6 +20,14 @@ describe('subagents hook', () => {
     expect(state).not.toHaveProperty('kind')
   }, 30000)
 
+  it('who reviews or talks is not sent to build', async () => {
+    const cwd = repoWithBoxes(2)
+    for (const [mode, block] of [['review', false], ['in-place', true]] as const) {
+      const { outs, session } = await fireIn([stopIn(cwd, false)], { mode })
+      expect([mode, outs[0]!.includes('"block"'), stateOf(session)['state']]).toEqual([mode, block, block ? 'working' : 'done'])
+    }
+  }, 60000)
+
   it('only open boxes under the checklist of the repo count', async () => {
     const { openBoxes } = await import('../../resources/keepgoing.mjs')
     const root = tmp()

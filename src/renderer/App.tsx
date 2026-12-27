@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkspaceView } from '../preload/api'
+import type { Bot, AwaySummary, DoctorReport, JiraIssue, MenuAction, NextItem, RemoveResult, RepoView, StateProblem, WorkRefusal, WorkspaceView } from '../preload/api'
 import { type Failed, rejection } from './components/Problem'
 import { FlowPanel, type CodeAsk, type SubAsk } from './flow/FlowPanel'
 import { MrLinks } from './chat/Links'
 import { CodeLinks, useCode } from './code/useCode'
+import { composerId } from './components/AgentCard'
 import { Steps } from './flow/Steps'
 import { BigCode } from './flow/BigCode'
 import { useBoxes, useFlow } from './flow/useFlow'
@@ -14,7 +15,7 @@ import { Sidebar } from './components/Sidebar'
 import { SideButton } from './components/SideButton'
 import { TopBar } from './components/TopBar'
 import { useTuned } from './components/Effort'
-import { Workspace } from './components/Workspace'
+import { startKey, Workspace } from './components/Workspace'
 import { AwayCard } from './components/AwayCard'
 import { ReviewCard } from './components/ReviewCard'
 import { Setup } from './components/Setup'
@@ -66,6 +67,9 @@ export function App() {
 function Shell() {
   const { ui, setFolded, markTutorialSeen, dismissSetup, setLibrettoRepo, setTheme, setPalette: setUiPalette, setLanguage } = useUi()
   const states = useAgentStates()
+  const [fresh, setFresh] = useState<string | null>(null)
+  // The poll knows the new start: from here a «stopped» is a new one.
+  if (fresh && ![undefined, 'stopped'].includes(states[fresh.split(':')[0]!])) setFresh(null)
   const [reveal, setReveal] = useState<Reveal>()
   const t = useT()
   const [tourOpen, setTourOpen] = useState(false)
@@ -408,6 +412,16 @@ function Shell() {
     setAll(false)
     setScreen('work')
   }
+  /** W1559: the project's conversation, ready to write in. */
+  const talk = async (repoId: string): Promise<WorkRefusal | undefined> => {
+    const r = await window.atril.open.talk(repoId)
+    if ('error' in r) return r
+    if (stateOf(states, r.workspace) === 'stopped') setFresh(startKey(r.workspace))
+    await listWorkspaces()
+    flushSync(() => openWorkspace(r.workspace.id))
+    document.getElementById(composerId(r.workspace.id))?.focus()
+    return undefined
+  }
   /** Choosing a workspace shows it: from «Todos» that means «Uno». */
   const pick = (id: string): void => {
     setSelected(id)
@@ -682,6 +696,7 @@ function Shell() {
                   onForget={(id) => remove(id, true)}
                   repos={repos}
                   onNewTask={newWork}
+                  onTalk={talk}
                   onOpenProject={() => setOpeningProject({})}
                   inbox={inbox}
                   onOpenTasks={() => setScreen('tasks')}
@@ -706,7 +721,15 @@ function Shell() {
                     ws={workspaces.find((w) => w.id === selected)}
                     qa={{ pending: qaPending, setPending: setQaPending, onAll: () => showQa(null), onWork: showQa, shown: screen === 'work' && !all && !bigBox }}
                     onSub={showSub}
-                    onReopened={async () => void (await listWorkspaces())}
+                    onTask={(repoId, text) => {
+                      setOwnSeed(text ? { text } : undefined)
+                      newWork(repoId)
+                    }}
+                    fresh={fresh}
+                    onReopened={async (started) => {
+                      if (started) setFresh(startKey(started))
+                      await listWorkspaces()
+                    }}
                     onForget={(id) => remove(id, true)}
                     away={
                       away && selectedWs && away.id === selectedWs.id ? <AwayCard ws={selectedWs} summary={away.summary} onDone={() => setAway(null)} /> : null

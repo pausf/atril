@@ -1,5 +1,6 @@
 [
   ["src/main/agent-hook-stop.test.ts", "subagents hook", "a stop with open boxes keeps the agent going"],
+  ["src/main/agent-hook-stop.test.ts", "subagents hook", "who reviews or talks is not sent to build"],
   ["src/main/agent-hook-stop.test.ts", "subagents hook", "only open boxes under the checklist of the repo count"],
   ["src/main/agent-hook-stop.test.ts", "subagents hook", "a fresh stop or a prompt restarts the count"],
   ["src/main/agent-hook-stop.test.ts", "subagents hook", "keeping going stops after five blocks in a row"],

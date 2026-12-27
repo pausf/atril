@@ -159,9 +159,19 @@ const run = (cmd, args, { env, timeoutMs }) =>
     execFile(cmd, args, { env: { ...env, PATH: `${env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin` }, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (e, stdout, stderr) => done({ code: e ? 1 : 0, stdout, stderr }))
   )
 
+const workOf = (home, session) => JSON.parse(readFileSync(join(home, 'workspaces.json'), 'utf8')).workspaces?.find((w) => w.session === session)
+/** W217: a review or a talk is in the person's repo, whose open boxes are not its own. */
+const builds = (home, session) => {
+  try {
+    return workOf(home, session)?.mode !== 'review'
+  } catch {
+    return true
+  }
+}
+
 /** W1537: only where the folder is the work's own; the person's is never copied nor moved. */
 async function keepFiles(home, session, now) {
-  const ws = JSON.parse(readFileSync(join(home, 'workspaces.json'), 'utf8')).workspaces?.find((w) => w.session === session)
+  const ws = workOf(home, session)
   if (ws?.mode === 'worktree' && typeof ws.path === 'string') await checkpoint(ws.path, run, now)
 }
 
@@ -317,7 +327,7 @@ try {
   // W291: the cap's fallback says which box the agent is on.
   let cap
   if (event === 'Stop' && !asked && !pending && !shell) {
-    const open = openBoxes(payload?.cwd)
+    const open = builds(home, name) ? openBoxes(payload?.cwd) : []
     const stop = decideStop({ open, active: payload?.stop_hook_active, blocks, paused: existsSync(join(home, 'paused', name)), permanent: existsSync(join(home, 'permanent', name)), dry, same })
     blocks = stop.blocks
     if (stop.why) cap = { why: stop.why, ...(boxOf(open) && { box: boxOf(open) }) }

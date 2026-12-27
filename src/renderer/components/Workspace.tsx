@@ -19,7 +19,8 @@ import { tellChat } from '../code/asks'
 import { StuckLine } from './StuckLine'
 
 const NONE: Sent[] = []
-const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt ?? ''}`
+/** W141: one start of the agent; a reopen gives another. */
+export const startKey = (ws: WorkspaceView): string => `${ws.id}:${ws.paneId}:${ws.openedAt}`
 
 /** W143: why the work stopped and the way back; the refusal reuses W135's fixes. */
 function Stopped({ ws, onReopened, onForget }: { ws: WorkspaceView; onReopened: (ws: WorkspaceView) => Promise<void>; onForget: (id: string) => Promise<RemoveResult> }) {
@@ -97,6 +98,8 @@ export function Workspace({
   review,
   switcher,
   qa, onSub,
+  onTask,
+  fresh = null,
   onReopened = async () => undefined,
   onForget = (id) => window.atril.workspaces.forget(id)
 }: {
@@ -111,8 +114,12 @@ export function Workspace({
   qa?: ChatQa
   /** W1527: a subagent's row was pressed in the conversation. */
   onSub?: (id: string) => void
+  /** W1560: a new task in that repo, with that text. */
+  onTask?: (repoId: string, text: string | undefined) => void
+  /** The start (`startKey`) the status poll does not know yet: it says «stopped» for up to 2 s after a reopen. */
+  fresh?: string | null
   /** W143: re-lists the works after a reopen, so `alive` flips and the terminal attaches. */
-  onReopened?: () => Promise<void>
+  onReopened?: (started?: WorkspaceView) => Promise<void>
   onForget?: (id: string) => Promise<RemoveResult>
 }) {
   const t = useT()
@@ -153,8 +160,6 @@ export function Workspace({
     tellChat.set(id, onSending)
     return () => void tellChat.delete(id)
   })
-  // The status poll says «stopped» for up to 2 s after a reopen: the pane just started is not stopped.
-  const [fresh, setFresh] = useState<string | null>(null)
   const stopped = ws !== undefined && (!ws.alive || (stateOf(states, ws) === 'stopped' && startKey(ws) !== fresh))
   // W1605: files held over the column, while there is a box to take them.
   const [over, setOver] = useState(false)
@@ -175,7 +180,7 @@ export function Workspace({
       <div className="whead">
         <div className="wname">
         <h1 title={ws && fullName(ws)}>{ws ? nameOf(ws) : t('Pick a workspace')}</h1>
-        <span className="m">{ws ? [ws.repoId, ws.mode === 'review' && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</span>
+        <span className="m">{ws ? [ws.repoId, ws.mode === 'review' && !ws.talk && t('Review@@noun'), ws.model && ws.model !== 'default' && ws.model, ws.auto === true && t('Auto@@short')].filter(Boolean).join(' · ') : t('No work open')}</span>
         </div>
         {ws && <StateLabel state={stateOf(states, ws)} merged={ws.merged} />}
         <span className="sp" />
@@ -217,16 +222,13 @@ export function Workspace({
             <Stopped
               key={ws.id}
               ws={ws}
-              onReopened={async (reopened) => {
-                setFresh(startKey(reopened))
-                await onReopened()
-              }}
+              onReopened={onReopened}
               onForget={onForget}
             />
           )}
           {ws && chat ? (
             // Its own key: with the bar's, a stopped work got two bars.
-            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} onFound={endFind} />
+            <Chat key={`chat ${ws.id}`} takes={takesFiles(stopped, asks)} id={ws.id} talk={ws.talk} folder={ws.path} qa={qa} doing={stateOf(states, ws) === 'working' ? (latest[ws.id]?.text ?? t('Working…')) : null} state={states[ws.id]} stopped={stopped} onSub={onSub} sent={sent.of === ws.id ? sent.items : NONE} onLanded={onLanded} onTerminal={toggleChat} find={find.of === ws.id ? find.n : 0} onFound={endFind} />
           ) : ws?.alive ? (
             // A new tmux server can reuse the pane id: the reopen's stamp still gives a new key, so a new client.
             <Terminal key={startKey(ws)} id={ws.id} />
@@ -246,6 +248,11 @@ export function Workspace({
       )}
       {ws && !big && <Composer key={ws.id} workspaceId={ws.id} folder={ws.path} over={over} stopped={stopped} asks={asks} onSending={onSending} tools={
         <>
+          {ws.talk && (
+            <button type="button" className="btn" onClick={() => void window.atril.open.request(ws.id).catch(() => undefined).then((text) => onTask!(ws.repoId, text))}>
+              {t('Turn into a task')}
+            </button>
+          )}
           {ws.mode !== 'review' && <EffortButton ws={ws} onChanged={() => void onReopened()} />}
           {!stopped && <ContextLine key={ws.id} ws={ws} state={stateOf(states, ws)} />}
         </>

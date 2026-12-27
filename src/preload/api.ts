@@ -131,6 +131,12 @@ export interface OpenApi {
   repos(forge: ForgeId): Promise<ForgeRepos>
   /** Answers when it is cloned and registered, however long it takes. */
   clone(address: string, folder: string | null): Promise<CloneAnswer>
+  /** W1556: the project's conversation, opened if there was none. */
+  talk(repoId: string): Promise<WorkspaceResult>
+  /** W1557: Claude Code in Terminal, in that repo's folder. */
+  claude(repoId: string): Promise<{ ok: true } | WorkRefusal>
+  /** W1558: what was said in a talk, as the text of a task. */
+  request(workspaceId: string): Promise<string>
 }
 
 /** AU2, AU3: local time; `day` as Date's, 0 is Sunday. */
@@ -340,6 +346,8 @@ export interface WorkspaceRecord {
   title?: string
   /** `review`: a review session in the repo's own folder, no branch or worktree of Atril's (W90). */
   mode: Mode | 'review'
+  /** W1556: a conversation with the project, that can only read; its `mode` is `review`. */
+  talk?: true
   path: string
   baseCommit: string
   /** W300: origin's default branch the work started from (`origin/main`); a size is measured from where HEAD left it (W303). */
@@ -389,7 +397,7 @@ export interface WorkspaceView extends WorkspaceRecord {
  * `'settings'` opens Settings (W155); `'git'` installs Xcode's tools (W156).
  * `detail` is git's or tmux's own output.
  */
-export type WorkFix = 'worktree' | 'terminal' | 'forget' | 'reveal' | 'settings' | 'git'
+export type WorkFix = 'trust' | 'worktree' | 'terminal' | 'forget' | 'reveal' | 'settings' | 'git'
 /** W150: what fixes a failed request to Jira, GitHub or GitLab. */
 /** `forge`: «Abrir en {forge} ↗», the MR's own page (M50). */
 export type NetFix = 'settings' | 'retry' | 'forge'
@@ -1783,7 +1791,7 @@ export interface ChatStep {
 }
 /** W1463: what was said and done in a work, read from its transcript. `at` is ISO, or '' when the line had none. */
 export type ChatMessage = { id: string; at: string } & (
-  | { kind: 'person'; text: string; asked?: string; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
+  | { kind: 'person'; text: string; asked?: string; /** A slash command, as W1464 gives it back. */ command?: true; /** W1504: what `shot` gives each picture for. */ shots?: string[] }
   | { kind: 'agent'; text: string }
   | { kind: 'did'; steps: ChatStep[]; shots?: string[] }
   | { kind: 'cut' }

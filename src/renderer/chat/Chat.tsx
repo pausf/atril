@@ -155,7 +155,7 @@ export interface ChatQa extends Pending {
 }
 const NO_QA: Pending = { pending: {}, setPending: () => undefined }
 
-export function Chat({ id, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, onFound }: { /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
+export function Chat({ id, talk, folder, qa, doing, state, stopped = false, takes = true, sent, onSub, onLanded, onTerminal, find = 0, onFound }: { /** W1647: changes each time the search is asked for; 0, it is closed. */ find?: number; onFound?: () => void; id: string; /** W1556: it is a project's, not a work's. */ talk?: boolean | undefined; /** The work's, left out of what each step says. */ folder?: string; /** W1513: what a run in the conversation can do; none, no run. */ qa?: ChatQa | undefined; doing: string | null; /** As the hooks tell it; undefined until they do. */ state?: AgentState; /** Its subagents that had not ended were cut (F27). */ stopped?: boolean; /** W1619: the message box takes a message. */ takes?: boolean; sent: Sent[]; /** W1527: a subagent's row was pressed. */ onSub?: ((id: string) => void) | undefined; onLanded: (key: number) => void; onTerminal: () => void }) {
   const way = useContext(MrLinks)
   const [places, setPlaces] = useState<OutPlaces>(NOWHERE)
   useEffect(() => {
@@ -514,7 +514,7 @@ export function Chat({ id, folder, qa, doing, state, stopped = false, takes = tr
                   {t('Show earlier messages')}
                 </button>
               )}
-              {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{t('Nothing said yet')}</p>}
+              {messages?.length === 0 && sent.length === 0 && <p className="ch-none">{talk ? t('Ask about the project. Claude can only read here: when something has to change, turn it into a task.') : t('Nothing said yet')}</p>}
               <BoxTakes value={takes}>{rows}</BoxTakes>
               {live.live && <LiveCard key={id} id={id} {...live} live={live.live} />}
               {ended && (

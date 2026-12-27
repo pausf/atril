@@ -28,7 +28,9 @@ export const fixLabel = (t: T, fix: WorkFix | NetFix | undefined, forge?: string
               ? t('Check again')
               : fix === 'git'
                 ? t('Install Xcode tools')
-                : undefined
+                : fix === 'trust'
+                  ? t('Open Claude in Terminal')
+                  : undefined
 
 /** W159: the two fixes every workspace problem does the same way; false leaves the fix to the caller. */
 export function sharedFix(fix: WorkFix | undefined, openRepos: () => void): boolean {

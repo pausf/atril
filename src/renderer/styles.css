@@ -1797,6 +1797,13 @@ kbd {
   color: var(--sub);
   cursor: pointer;
 }
+.proj-new[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.proj > .problem {
+  margin: 4px 0 8px;
+}
 .proj-works {
   margin: 2px 0 0 4px;
 }
@@ -2578,6 +2585,9 @@ svg.ask-look {
   gap: 8px;
   margin-top: 4px;
 }
+.composer-tools .btn {
+  white-space: nowrap;
+}
 .composer-tools > .ctx-line {
   flex: 1;
   /* Its button never goes under the send one: the effort's words give way first. */
@@ -2593,6 +2603,13 @@ svg.ask-look {
     flex-basis: 100%;
     min-width: 0;
   }
+}
+/* W1560: «Turn into a task» takes the room of the bar; the number stays. */
+.composer-tools > .btn ~ .ctx-line {
+  min-width: 176px;
+}
+.composer-tools > .btn ~ .ctx-line .ctx-bar {
+  display: none;
 }
 .send {
   flex: none;

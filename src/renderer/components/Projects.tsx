@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
-import type { RemoveResult, RepoView, WorkspaceView } from '../../preload/api'
+import { useContext, useEffect, useState } from 'react'
+import type { RemoveResult, RepoView, WorkRefusal, WorkspaceView } from '../../preload/api'
 import { stateOf, useAgentStates, useFlows } from '../agents'
+import { NavigationContext } from '../settings/navigation'
 import { nameOf, projectsOf, type Project } from '../projects'
 import { useFolded, useT, useUi, type T } from '../ui'
 import { Icon } from './Icon'
 import { Mark, markOf, type WorkMark } from './Mark'
+import { fixLabel, Problem, rejection, sharedFix } from './Problem'
 import { stateWords } from './StateLabel'
 import { closeAsks, WorkspaceList } from './WorkspaceList'
 
@@ -25,13 +27,15 @@ interface Props {
   onRemove: (id: string) => Promise<RemoveResult>
   onForget: (id: string) => Promise<RemoveResult>
   onNewTask: (repoId: string) => void
+  /** W1559: opens and selects the project's conversation, or says why not. */
+  onTalk: (repoId: string) => Promise<WorkRefusal | undefined>
 }
 
 const wrong = (t: T, repo: RepoView | undefined): string | null =>
   !repo ? t('Not in your repos') : repo.health === 'missing' ? t('Folder not found') : repo.health === 'not-git' ? t('Not a git repo') : null
 
 /** W1452–W1459: each project with its tasks inside. */
-export function Projects({ repos, workspaces, damaged, selected, onSelect, onRemove, onForget, onNewTask }: Props) {
+export function Projects({ repos, workspaces, damaged, selected, onSelect, onRemove, onForget, onNewTask, onTalk }: Props) {
   const t = useT()
   const { ui } = useUi()
   const states = useAgentStates()
@@ -62,7 +66,7 @@ export function Projects({ repos, workspaces, damaged, selected, onSelect, onRem
       {all.length === 0 && !damaged && repos && <div className="empty">{t('Open a project and its tasks will hang from it here.')}</div>}
       {wanted && projects.length === 0 && <div className="empty">{t('Nothing with that name')}</div>}
       {projects.map((p) => (
-        <Group key={p.id} project={p} count={all.find((a) => a.id === p.id)!.works.length} open={wanted !== ''} urgent={urgent(p)} problem={repos && wrong(t, p.repo)} onNewTask={() => onNewTask(p.id)}>
+        <Group key={p.id} project={p} count={all.find((a) => a.id === p.id)!.works.length} open={wanted !== ''} urgent={urgent(p)} problem={repos && wrong(t, p.repo)} onNewTask={() => onNewTask(p.id)} onTalk={() => onTalk(p.id)}>
           {(unfold) =>
             p.works.length > 0 ? (
               <WorkspaceList workspaces={p.works} flows={flows} selected={selected} onSelect={onSelect} onRemove={onRemove} onForget={onForget} onAsked={unfold} />
@@ -85,13 +89,24 @@ interface GroupProps {
   urgent: WorkMark | undefined
   problem: string | null
   onNewTask: () => void
+  onTalk: () => Promise<WorkRefusal | undefined>
   children: (unfold: () => void) => React.ReactNode
 }
 
-function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask, children }: GroupProps) {
+function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask, onTalk, children }: GroupProps) {
   const t = useT()
   const [stored, toggle] = useFolded(`project:${id}`, false)
   const folded = stored && !open
+  const { openSettings } = useContext(NavigationContext)
+  const [opening, setOpening] = useState(false)
+  const [refusal, setRefusal] = useState<WorkRefusal | null>(null)
+  const attempt = async (ask: () => Promise<WorkRefusal | object | undefined>): Promise<void> => {
+    setOpening(true)
+    setRefusal(null)
+    const r = await ask().catch((e: unknown) => ({ error: t("I couldn't open the conversation of {repo}.", { repo: id }), detail: rejection(e) }))
+    setOpening(false)
+    if (r && 'error' in r) setRefusal(r)
+  }
   return (
     <section className="proj" data-project={id}>
       <div className="proj-h">
@@ -110,12 +125,26 @@ function Group({ project: { id, repo }, count, open, urgent, problem, onNewTask,
           <span className="bad">{problem}</span>
         ) : (
           repo && (
-            <button type="button" className="proj-new" aria-label={t('New task in {repo}', { repo: id })} title={t('New task in {repo}', { repo: id })} onClick={onNewTask}>
-              <Icon name="plus" size={16} />
-            </button>
+            <>
+              <button type="button" className="proj-new" aria-label={t('Talk with {repo}', { repo: id })} title={t('Talk with {repo}', { repo: id })} aria-disabled={opening} onClick={() => opening || void attempt(onTalk)}>
+                <Icon name="chat" size={16} />
+              </button>
+              <button type="button" className="proj-new" aria-label={t('New task in {repo}', { repo: id })} title={t('New task in {repo}', { repo: id })} onClick={onNewTask}>
+                <Icon name="plus" size={16} />
+              </button>
+            </>
           )
         )}
       </div>
+      {refusal && (
+        <Problem
+          what={refusal.error}
+          fix={fixLabel(t, refusal.fix)}
+          onFix={() => sharedFix(refusal.fix, openSettings) || void attempt(() => window.atril.open.claude(id))}
+          detail={refusal.detail ?? ''}
+          onClose={() => setRefusal(null)}
+        />
+      )}
       <div id={`${headingId(id)}-works`} className="proj-works" role="group" aria-labelledby={headingId(id)} hidden={folded}>
         {children(() => stored && toggle())}
       </div>

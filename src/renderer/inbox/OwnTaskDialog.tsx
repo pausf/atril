@@ -171,7 +171,7 @@ export function OwnTaskDialog({ seed, textOptional = false, repo = '', onClose, 
           <SavedAsks text={text} onText={setText} box={() => dialog.current!.querySelector('textarea')!} />
         </div>
 
-        {!blank && <Refine startOpen={seed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
+        {!blank && <Refine startOpen={seed?.fixed !== undefined} text={text} fixed={fixed} onFixed={setFixed} asked={asked} onAsked={setAsked} count={pairs.length} />}
 
         <div className="f">
           <label htmlFor="own-repo">{t('Repo')}</label>
