@@ -49,6 +49,11 @@ it('another AI asks what a pod uses', () => {
   expect([usage.channel, usage.args.map(([name]) => name)]).toEqual(['atril:pods:usage', ['cluster', 'ns', 'pod']])
 })
 
+it('another AI follows a deployment', () => {
+  const t = LOOKS.find((x) => x.name === 'list_rollouts')!
+  expect([t.channel, t.args.map(([name]) => name)]).toEqual(['atril:pods:rollouts', ['cluster']])
+})
+
 it('another AI asks why a pod is down', () => {
   const t = tool('why_pod')
   expect([t.channel, t.leave, t.when, t.args.map(([name]) => name)]).toEqual(['atril:pods:why', 'Send the last lines of a pod to Claude', undefined, ['cluster', 'ns', 'pod']])

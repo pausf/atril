@@ -2648,5 +2648,11 @@ export const ES: Record<string, string> = {
   'Create a repository': 'Crear un repositorio',
   'Change which notices reach the Mac': 'Cambiar qué avisos llegan al Mac',
   'Disconnect GitHub or GitLab': 'Desconectar GitHub o GitLab',
-  'Disconnect Jira': 'Desconectar Jira'
+  'Disconnect Jira': 'Desconectar Jira',
+  'Deployments': 'Despliegues',
+  'Deployed': 'Desplegado',
+  'Paused@@deployment': 'En pausa',
+  '{n} of {total} with the new version': '{n} de {total} con la versión nueva',
+  '1 does not answer yet': '1 no responde todavía',
+  '{n} do not answer yet': '{n} no responden todavía'
 }
