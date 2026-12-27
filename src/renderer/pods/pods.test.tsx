@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Pod, PodDetail, PodList, UiState } from '../../preload/api'
+import type { Clusters, Pod, PodDetail, PodList, UiState } from '../../preload/api'
 import { App } from '../App'
 import { mockApi, mockSystemTheme } from '../mockApi'
 
@@ -72,8 +72,11 @@ it('what is down goes first and what is well folds', async () => {
   await user.click(fold)
   expect([fold.getAttribute('aria-expanded'), rows('buy')]).toEqual(['true', ['1 bien · 2 terminados', 'cart-1Bienhace 1 h', 'web-2Ha terminadohace 1 h', 'web-3Ha terminadohace 1 h']])
   expect(rows('zoo')).toHaveLength(1)
+  // Each opens and folds by itself.
+  await user.click(within(screen.getByRole('region', { name: 'zoo' })).getByRole('button'))
+  expect([rows('buy').length, rows('zoo').length]).toEqual([4, 2])
   await user.click(fold)
-  expect(rows('buy')).toHaveLength(1)
+  expect([rows('buy').length, rows('zoo').length]).toEqual([1, 2])
 })
 
 it('a reason is said in words', async () => {
@@ -81,6 +84,8 @@ it('a reason is said in words', async () => {
   await boot(listOf(...Object.keys(said).map((reason, i) => down(`p${i}`, { reason }))))
   await screen.findByRole('region', { name: 'pay' })
   expect([...document.querySelectorAll('.pod span')].map((s) => s.textContent)).toEqual(Object.values(said))
+  // With none that is well, nothing to unfold.
+  expect(rows('pay')).toHaveLength(Object.keys(said).length)
 })
 
 it('what is down is already open', async () => {
@@ -91,7 +96,12 @@ it('what is down is already open', async () => {
   expect(panel.querySelector('pre')!.textContent).toBe('starting\nDB_POOL_MAX is required')
   expect(panel.textContent).toContain('pay · Se reinicia sin parar · hace 4 min')
   expect(within(panel).getAllByRole('listitem').map((l) => [l.textContent, l.className])).toEqual([['hace 2 minBackOff: restarting (6 veces)', 'bad'], ['Pulled', '']])
+  expect(document.querySelectorAll('.pods-in [aria-current]')).toHaveLength(1)
   expect(screen.getByRole('button', { name: /^b/, current: true })).toBeTruthy()
+  expect([...panel.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Sus últimas líneas', 'Qué ha pasado'])
+  expect(screen.getByRole('heading', { name: 'Pods' })).toBeTruthy()
+  expect(screen.getByText('Atril solo mira: no cambia nada en tu clúster.')).toBeTruthy()
+  expect([screen.queryByRole('status'), screen.queryByText('Aquí no hay pods.')]).toEqual([null, null])
 
   // Another that falls does not take its place; when it recovers, the first that is down does.
   const look = async (list: PodList): Promise<void> => {
@@ -108,7 +118,7 @@ it('what is down is already open', async () => {
   expect(open()).toBe('a')
   // The one the person chose stays, well or not, while it is there.
   await user.click(screen.getByRole('button', { name: /^c/ }))
-  expect(open()).toBe('c')
+  expect([open(), details.mock.lastCall![1].name]).toEqual(['c', 'c'])
   await look(listOf(down('a'), pod('c')))
   expect(open()).toBe('c')
   await look(listOf(down('a')))
@@ -149,6 +159,19 @@ it('it is asked again only while it is looked at', async () => {
   expect(asked()).toEqual([1, 1])
   await later(1)
   expect(asked()).toEqual([2, 2])
+  // Looked at again halfway, the ten seconds begin again.
+  await later(5000)
+  hide(false)
+  await later(0)
+  expect(asked()).toEqual([3, 3])
+  await later(9999)
+  expect(asked()).toEqual([3, 3])
+  lists.mockClear()
+  details.mockClear()
+  await later(1)
+  expect(asked()).toEqual([1, 1])
+  await later(10_000)
+  expect(asked()).toEqual([2, 2])
   hide(true)
   await later(60_000)
   expect(asked()).toEqual([2, 2])
@@ -187,6 +210,67 @@ it('it is asked again only while it is looked at', async () => {
   await later(60_000)
   expect(asked()[0]).toBe(9)
   expect(screen.getByRole('button', { name: 'Pods: 1 caído' })).toBeTruthy()
+  // Gone from the screen between two rounds, there is no other.
+  lists.mockResolvedValue(listOf(down('b')))
+  act(() => screen.getByRole('button', { name: /^Pods/ }).click())
+  await later(0)
+  expect(asked()[0]).toBe(10)
+  act(() => screen.getByRole('button', { name: /^Avisos/ }).click())
+  await later(60_000)
+  expect(asked()[0]).toBe(10)
+})
+
+it('what comes late is of nobody', async () => {
+  const { user, lists, details, clusters } = await boot(listOf(down('b'), down('c')), { names: ['shop', 'test'] })
+  await screen.findByText(/DB_POOL_MAX is required/)
+  const waits: Record<string, (d: PodDetail) => void> = {}
+  details.mockImplementation((_c, p) => new Promise((yes) => (waits[p.name] = yes)))
+  hide(false)
+  await waitFor(() => expect(waits['b']).toBeTruthy())
+  await user.click(screen.getByRole('button', { name: /^c/ }))
+  expect(screen.getByRole('complementary', { name: 'c' }).textContent).toContain('Leyendo…')
+  await act(async () => waits['c']!({ lines: ['of c'], events: [] }))
+  await act(async () => waits['b']!({ lines: ['of b'], events: [] }))
+  expect(screen.getByText('of c')).toBeTruthy()
+
+  // kubectl goes to another cluster by itself: what was of the one before goes with it, its failure too.
+  lists.mockResolvedValue({ trouble: 'silent', detail: 'x' })
+  hide(false)
+  await screen.findByText('shop no responde.')
+  expect(screen.queryByRole('status')).toBeNull()
+  lists.mockImplementation(() => new Promise(() => undefined))
+  clusters.mockResolvedValue({ names: ['shop', 'test'], current: 'test' })
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  await waitFor(() => expect(screen.queryByText('shop no responde.')).toBeNull())
+  expect([document.querySelector('.pods-in'), screen.getByRole('status').textContent, screen.queryByText('Aquí no hay pods.')]).toEqual([null, 'Leyendo…', null])
+
+  // A failure is not said of a cluster that was left and is asked again.
+  lists.mockResolvedValue({ trouble: 'silent', detail: 'x' })
+  const choice = screen.getByRole('combobox', { name: 'Clúster' })
+  await user.selectOptions(choice, 'shop')
+  await screen.findByText('shop no responde.')
+  lists.mockImplementation(() => new Promise(() => undefined))
+  await user.selectOptions(choice, 'test')
+  await user.selectOptions(choice, 'shop')
+  expect(screen.queryByText('shop no responde.')).toBeNull()
+
+  // The last time the clusters were asked for is the one that counts.
+  cleanup()
+  const again = await boot()
+  cleanup()
+  again.clusters.mockResolvedValue({ trouble: 'no-cluster', detail: '' })
+  render(<App />)
+  await again.user.click(await screen.findByRole('button', { name: /^Pods/ }))
+  await screen.findByText('kubectl todavía no tiene ningún clúster.')
+  const said: ((c: Clusters) => void)[] = []
+  again.clusters.mockImplementation(() => new Promise((yes) => void said.push(yes)))
+  for (const n of [1, 2]) {
+    await again.user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+    await waitFor(() => expect(said).toHaveLength(n))
+  }
+  await act(async () => said[1]!({ names: ['shop'], current: 'shop' }))
+  await act(async () => said[0]!({ trouble: 'no-kubectl', detail: '' }))
+  expect(screen.queryByText('Este Mac no tiene kubectl.')).toBeNull()
 })
 
 it('a failed look keeps what was seen', async () => {
@@ -195,7 +279,7 @@ it('a failed look keeps what was seen', async () => {
   lists.mockResolvedValue({ trouble: 'silent', detail: 'i/o timeout' })
   hide(false)
   await screen.findByText('shop no responde.')
-  expect([open(), screen.getByText(/^Estos son de las \d?\d:\d\d/).className]).toEqual(['b', 'm'])
+  expect([open(), screen.getByText(/^Estos son de las \d?\d:\d\d( [ap]\.?\s?m\.?)?\.$/i).className]).toEqual(['b', 'm'])
   lists.mockResolvedValue(listOf(pod('b')))
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await waitFor(() => expect(screen.queryByText('shop no responde.')).toBeNull())
@@ -206,6 +290,7 @@ it('why there are no pods is said with one button', async () => {
   const { user, clusters } = await boot(new Error("Error invoking remote method 'x': Error: odd"))
   await screen.findByText('No he podido leer shop.')
   expect(screen.getByText('odd')).toBeTruthy()
+  expect(screen.getByText('No he podido leer shop.').closest('.problem')!.textContent).toBe('No he podido leer shop.Volver a comprobarVer detalleodd')
   const n = clusters.mock.calls.length
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await waitFor(() => expect(clusters.mock.calls.length).toBe(n + 1))
@@ -229,9 +314,11 @@ it('why there are no pods is said with one button', async () => {
   render(<App />)
   await none.user.click(await screen.findByRole('button', { name: /^Pods/ }))
   await screen.findByText('kubectl todavía no tiene ningún clúster.')
+  expect(screen.getByText('Añade uno como lo haga tu equipo y saldrá aquí.', { exact: false })).toBeTruthy()
   none.clusters.mockResolvedValue({ trouble: 'no-kubectl', detail: 'ENOENT' })
   await none.user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await screen.findByText('Este Mac no tiene kubectl.')
+  expect(screen.getByText('Atril lee los pods con él. Instálalo y vuelve.', { exact: false })).toBeTruthy()
   await none.user.click(screen.getByRole('button', { name: 'Cómo instalarlo' }))
   expect([vi.mocked(window.atril.pods.install).mock.calls.length, none.lists.mock.calls.length]).toEqual([1, 0])
   none.clusters.mockRejectedValue(new Error('broken'))
@@ -284,4 +371,15 @@ it('the pods are one press away', async () => {
   await boot({ pods: [], only: true })
   await screen.findByText('Aquí no hay pods.')
   expect([screen.getByText('Tu usuario solo ve su propio espacio.').className, screen.getByRole('button', { name: 'Pods' }).textContent]).toEqual(['m', 'Pods'])
+})
+
+it('the palette takes there', async () => {
+  const { api, user, lists } = await boot(listOf(down('a')))
+  await user.click(screen.getByRole('button', { name: 'Ajustes' }))
+  expect(open()).toBeNull()
+  lists.mockClear()
+  act(() => api.menu({ kind: 'palette' }))
+  await user.type(screen.getByRole('combobox', { name: /Buscar/ }), 'pods{Enter}')
+  await waitFor(() => expect(open()).toBe('a'))
+  expect(lists).toHaveBeenCalled()
 })
