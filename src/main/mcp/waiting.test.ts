@@ -55,11 +55,12 @@ it('a notice is told as it comes', async () => {
   // The one who goes away is not waited for.
   const left = new AbortController()
   const gone = vi.fn()
+  const forgotten = vi.spyOn(left.signal, 'removeEventListener')
   void f.wait(1_000_000, 50, left.signal).then(gone)
   await later(10)
   left.abort()
   await later(0)
-  expect([gone.mock.calls.length, vi.getTimerCount()]).toEqual([1, 0])
+  expect([gone.mock.calls.length, vi.getTimerCount(), forgotten.mock.calls.map((c) => c[0])]).toEqual([1, 0, ['abort', 'abort']])
 })
 
 it('none is lost between two calls', async () => {
@@ -71,6 +72,7 @@ it('none is lost between two calls', async () => {
   // Two in the same millisecond, one told before the other came.
   await quota(80)
   const first = await w.wait(0)
+  expect(first.next).toBe(1_000_000)
   await quota(95)
   const second = await w.wait(first.next, 0)
   expect([first.notices.length, second.notices.map((n) => n.body)]).toEqual([1, [expect.stringContaining('95')]])

@@ -11,7 +11,7 @@ import { cleanTmp, tmp } from './test-helpers'
 import { sessionName } from './tmux'
 
 const { find } = vi.hoisted(() => ({ find: vi.fn() }))
-vi.mock('./workspaces', () => ({ flowWorkspace: find }))
+vi.mock('./workspaces', () => ({ flowWorkspace: find, readRecords: vi.fn() }))
 
 type Line = Record<string, unknown>
 let serial = 0

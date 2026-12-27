@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`project-talk` (W1556–W1560): talk
+`mcp-door` (MC1–MC12): mcp
 
 ## Next
 

@@ -76,16 +76,16 @@ const FILE = /^data:(\w+\/[\w.+-]+)[^,]*;base64,(.+)$/s
 /** MC5, MC7: as JSON text, with each picture apart. */
 function answerOf(value: unknown): CallToolResult {
   const pictures: CallToolResult['content'] = []
-  const text =
-    JSON.stringify(value ?? null, (_k, v: unknown) => {
-      const [, mimeType, data] = (typeof v === 'string' && FILE.exec(v)) || []
-      if (!mimeType || !data) return v
-      return mimeType.startsWith('image/') ? `[picture ${pictures.push({ type: 'image', mimeType, data })}]` : `[${mimeType}, ${Math.floor((data.length * 3) / 4)} bytes, not sent]`
-    }) ?? 'null'
+  const text = JSON.stringify(value ?? null, (_k, v: unknown) => {
+    const file = typeof v === 'string' && FILE.exec(v)
+    if (!file) return v
+    const [mimeType, data] = [file[1]!, file[2]!]
+    return mimeType.startsWith('image/') ? `[picture ${pictures.push({ type: 'image', mimeType, data })}]` : `[${mimeType}, ${Math.floor((data.length * 3) / 4)} bytes, not sent]`
+  })
   const cut = text.length > MOST ? `${text.slice(0, MOST)}\n[cut here: it was ${text.length} characters long]` : text
   return { content: [{ type: 'text', text: cut }, ...pictures], ...(errorOf(value) && { isError: true }) }
 }
-const errorOf = (value: unknown): boolean => typeof value === 'object' && value !== null && 'error' in value
+const errorOf = (value: unknown): boolean => (value as { error?: unknown } | null | undefined)?.error !== undefined
 const refused = (why: string): CallToolResult => ({ content: [{ type: 'text', text: why }], isError: true })
 
 export interface DoorDeps {
@@ -151,7 +151,7 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
     const tool = looks ?? ACTS.find((t) => t.name === name)
     if (!tool && !own) return refused(`There is no tool called ${name}`)
     const checked = await fromJsonSchema(tool ? schemaOf(tool) : own!.inputSchema)['~standard'].validate(args)
-    if (checked.issues) return refused(checked.issues.map((i) => i.message).join('; '))
+    if (checked.issues) return refused(checked.issues[0]!.message)
     if (own === LEAVE) return standing(await leave.wait(args['asked'] as number, undefined, signal))
     if (!tool) return answerOf(await wait(args['after'] as number | undefined, args['seconds'] as number | undefined, signal))
     // MC10: nobody else has this number, so nobody's search is stopped by this one.
@@ -179,9 +179,9 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
   const hash = (text: string): Buffer => createHash('sha256').update(text).digest()
   /** MC2: why a request does not come in, or 0. */
   const refusal = (req: IncomingMessage): number => {
-    if (req.headers.origin !== undefined || !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? '')) return 403
+    if (req.headers.origin !== undefined || !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(String(req.headers.host))) return 403
     if (req.url !== '/mcp') return 404
-    return key && timingSafeEqual(hash(req.headers.authorization ?? ''), hash(`Bearer ${key.toString('hex')}`)) ? 0 : 401
+    return key && timingSafeEqual(hash(String(req.headers.authorization)), hash(`Bearer ${key.toString('hex')}`)) ? 0 : 401
   }
   const answer = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const no = refusal(req)
@@ -190,13 +190,13 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
     let size = 0
     for await (const part of req as AsyncIterable<Buffer>) {
       size += part.length
-      if (size > MOST_IN) return void res.writeHead(413, { connection: 'close' }).end()
+      if (size > MOST_IN) return void res.writeHead(413).end()
       parts.push(part)
     }
     last = Date.now()
     const gone = new AbortController()
     res.on('close', () => gone.abort())
-    const headers = Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : []))
+    const headers = Object.entries(req.headers) as [string, string][]
     const r = await mcp.fetch(new Request(`http://127.0.0.1:${port}/mcp`, { method: req.method!, headers, signal: gone.signal, ...(size > 0 && { body: Buffer.concat(parts) }) }))
     res.writeHead(r.status, Object.fromEntries(r.headers))
     if (r.body) for await (const chunk of r.body as unknown as AsyncIterable<Uint8Array>) res.write(chunk)
@@ -211,7 +211,7 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
   const open = async (): Promise<void> => {
     await shut()
     trouble = undefined
-    const saved = await store.readSecret('mcp').catch(() => null)
+    const saved = await store.readSecret('mcp').catch(() => undefined)
     if (saved?.['key']) key = Buffer.from(saved['key'], 'hex')
     else {
       const detail = await make()
@@ -222,7 +222,7 @@ export function createDoor({ handlers, store, wait, copy, leave, version, port =
       server.once('error', (e: NodeJS.ErrnoException) => done({ why: e.code === 'EADDRINUSE' ? 'taken' : 'other', detail: e.message }))
       server.listen(port, '127.0.0.1', () => done(undefined))
     })
-    if (!trouble) http = server
+    http = server
   }
   /** A new key, or why it could not be kept: then the one before is still the one. */
   const make = async (): Promise<string | undefined> => {
@@ -293,6 +293,6 @@ export function serveDoor(ipc: Pick<IpcMain, 'handle'>, { notices, changed, tell
   ipc.handle('atril:leave:list', () => leave.list())
   ipc.handle('atril:leave:answer', (_e, id: unknown, yes: unknown) => void leave.answer(Number(id), yes === true))
   ipc.handle('atril:mcp:renew', () => door.renew())
-  ipc.handle('atril:mcp:copy', (_e, what: unknown) => door.copy(what === 'claude' ? 'claude' : 'other'))
+  ipc.handle('atril:mcp:copy', (_e, what: unknown) => door.copy(what as DoorCopy))
   return waiting.changed
 }
