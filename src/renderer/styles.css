@@ -11487,6 +11487,20 @@ p.ch-ev :is(span, code) {
   .looker-eyes {
     animation: looker-look 7s infinite;
   }
+  .looker-eyes rect {
+    animation: looker-blink 5s infinite;
+    transform-origin: 12px 12px;
+  }
+}
+@keyframes looker-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96.5% {
+    transform: scaleY(0.1);
+  }
 }
 @keyframes looker-look {
   0%,
