@@ -1,9 +1,9 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AgentState, ChatMessage, ChatPage, ChatStep, KeptMessage, OutPlaces } from '../../preload/api'
+import type { AgentState, ChatMessage, ChatPage, KeptMessage, OutPlaces } from '../../preload/api'
 import { filesIn } from '../../preload/words'
-import { Icon, type IconName } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
-import { useT, type T } from '../ui'
+import { useT } from '../ui'
 import { CodeLinks } from '../code/useCode'
 import { Links, MrLinks } from './Links'
 import { Find, Keeping, light, type Goal, type GoTo } from './Find'
@@ -16,6 +16,7 @@ import { useReports, type Pending } from '../qa/useReports'
 import { backTo, GoBack, Moved, useBack } from './GoBack'
 import { GivenFiles, Named, Shots } from './Shots'
 import { Again, BoxTakes } from './Again'
+import { countOf, didLabel } from './did'
 import { TeamCard } from './Team'
 import { Day, figures, Files, Who } from './Seen'
 import { daysOf, turnsOf } from './turns'
@@ -35,27 +36,6 @@ const NOWHERE: OutPlaces = {}
 /** The Mac's «reduce motion» is the switch for every effect here. */
 const isCalm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
-
-const KINDS: { icon: IconName; of: RegExp; say: (t: T, n: number) => string }[] = [
-  { icon: 'a-read', of: /^(Read|NotebookRead)$/, say: (t, n) => (n === 1 ? t('read 1 file') : t('read {n} files', { n })) },
-  { icon: 'a-edit', of: /^(Edit|Write|MultiEdit|NotebookEdit)$/, say: (t, n) => (n === 1 ? t('1 edit') : t('{n} edits', { n })) },
-  { icon: 'a-run', of: /^(Bash|BashOutput|KillShell)$/, say: (t, n) => (n === 1 ? t('1 command') : t('{n} commands', { n })) },
-  { icon: 'a-search', of: /^(Grep|Glob|LS|ToolSearch)$/, say: (t, n) => (n === 1 ? t('1 search') : t('{n} searches', { n })) },
-  { icon: 'link', of: /^(WebFetch|WebSearch)$/, say: (t, n) => (n === 1 ? t('1 web lookup') : t('{n} web lookups', { n })) },
-  { icon: 'a-agent', of: /^(Task|Agent)$/, say: (t, n) => (n === 1 ? t('1 subagent') : t('{n} subagents', { n })) },
-  { icon: 'a-tool', of: /./, say: (t, n) => (n === 1 ? t('1 more step') : t('{n} more steps', { n })) }
-]
-
-/** What a stretch of tools did, counted by kind in the order of KINDS. */
-function countOf(t: T, steps: ChatStep[]): { icon: IconName; n: number; words: string }[] {
-  const counts = KINDS.map(() => 0)
-  for (const s of steps) counts[KINDS.findIndex((k) => k.of.test(s.name))]! += 1
-  return KINDS.flatMap((k, i) => (counts[i] === 0 ? [] : [{ icon: k.icon, n: counts[i]!, words: k.say(t, counts[i]!) }]))
-}
-export function didLabel(t: T, steps: ChatStep[]): string {
-  const said = countOf(t, steps).map((c) => c.words).join(' · ')
-  return said.charAt(0).toUpperCase() + said.slice(1)
-}
 
 const sizeOf = (el: HTMLElement): string => `${el.clientWidth} ${el.clientHeight}`
 

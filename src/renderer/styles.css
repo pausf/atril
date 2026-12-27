@@ -1,6 +1,8 @@
 /* Every colour lives here; theme.test.ts reads these blocks and checks the text pairs. */
 [data-theme='light'],
 :root {
+  --qr-paper: #fff;
+  --qr-ink: #000;
   /* the document editor is dark in both themes */
   --chg-add: #30d158;
   --chg-mod: #ff9f0a;
@@ -98,6 +100,8 @@
   --shadow-lg: rgba(0, 0, 0, 0.3);
 }
 [data-theme='dark'] {
+  --qr-paper: #fff;
+  --qr-ink: #000;
   --face-blue: #3b82e0;
   --face-orange: #d9741a;
   --face-green: #1f9d63;
@@ -3104,6 +3108,39 @@ svg.ask-look {
 .diag-ok { margin-left: 10px; }
 .oai .problem {
   margin-top: 12px;
+}
+.phone-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.phone-list:empty {
+  display: none;
+}
+.phone-list small {
+  color: var(--sub);
+}
+.phone-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.phone-list ~ .btn + .hint2 {
+  margin-top: 10px;
+}
+.phone-code p {
+  flex: 1 1 180px;
+  margin: 0;
+}
+/* Black on white in every theme: a camera reads it so. */
+.phone-qr {
+  flex: none;
+  width: 220px;
+  border-radius: 12px;
+  background: var(--qr-paper);
+  fill: var(--qr-ink);
 }
 .oai-at {
   display: flex;

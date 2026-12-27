@@ -1,0 +1,219 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { resolveLang } from '../../preload/i18n'
+import type { UiState } from '../../preload/api'
+import type { PhoneNow, PhoneWork } from '../../preload/phone'
+import { Icon } from '../components/Icon'
+import { stateWords } from '../components/StateLabel'
+import { ago } from '../flow/ActivityFeed'
+import { useT, useUi, UiContext } from '../ui'
+import { Answer, Changed } from './Answer'
+import { ask, keyIn, type Key } from './ask'
+import { clocks, MacContext, type Mac } from './mac'
+import { NewTask } from './NewTask'
+import { useScreen, useStill } from './screen'
+import { Talk } from './Talk'
+
+/** PH15: how often the works are asked for while the page is looked at. */
+const EVERY = 3000
+/** PH17: how long it is said that a wait had changed. */
+const TOLD = 10_000
+
+type Link = 'coming' | 'on' | 'lost' | 'late' | 'out'
+
+/** PH14: this phone's key, said hello with if what came was a code. */
+function useKey(): [Key | null, Link, (link: Link) => void] {
+  const [key, setKey] = useState(() => keyIn(location.hash))
+  const [link, setLink] = useState<Link>(key ? 'coming' : 'out')
+  useEffect(() => {
+    if (!key?.code) return
+    let live = true
+    void ask<{ id: string; key: string }>(key, 'hello').then((r) => {
+      if (!live) return
+      if ('silent' in r || 'late' in r) {
+        setLink('late' in r ? 'late' : 'lost')
+        // The same code in another object: said hello with again.
+        return void setTimeout(() => live && setKey({ ...key }), EVERY)
+      }
+      if (!('ok' in r)) return setLink('out')
+      const own = `#${r.ok.id}.${r.ok.key}`
+      // In the place of the code, that is of no use any more: what is kept on the home screen is this.
+      history.replaceState(null, '', own)
+      setKey(keyIn(own))
+    })
+    return () => {
+      live = false
+    }
+  }, [key])
+  return [key?.code ? null : key, link, setLink]
+}
+
+/** PH15, PH21: the works, asked for only while somebody looks. */
+function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNow; at: number } | null, () => void] {
+  const [seen, setSeen] = useState<{ now: PhoneNow; at: number } | null>(null)
+  const again = useRef(() => {})
+  useEffect(() => {
+    if (!key) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let busy = false
+    let live = true
+    const look = async (): Promise<void> => {
+      if (busy || document.hidden) return
+      clearTimeout(timer)
+      busy = true
+      const r = await ask<PhoneNow>(key, 'now')
+      busy = false
+      if (!live) return
+      if ('ok' in r) setSeen({ now: r.ok, at: Date.now() })
+      setLink('ok' in r ? 'on' : 'out' in r ? 'out' : 'late' in r ? 'late' : 'lost')
+      if (!('out' in r)) timer = setTimeout(() => void look(), EVERY)
+    }
+    const back = (): void => void look()
+    again.current = back
+    void look()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      live = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [key])
+  return [seen, useCallback(() => again.current(), [])]
+}
+
+export function Phone() {
+  const [key, link, setLink] = useKey()
+  const [seen, look] = useNow(key, setLink)
+  const [changed, setChanged] = useState('')
+  const send: Mac['ask'] = useCallback((op, ...args) => ask(key!, op, args, 60_000), [key])
+  const mac: Mac = useMemo(() => ({ ask: send, look, changed, setChanged }), [send, look, changed])
+  useEffect(() => {
+    const timer = setTimeout(() => setChanged(''), TOLD)
+    return () => clearTimeout(timer)
+  }, [changed])
+  const [screen, go] = useScreen()
+  const open = seen?.now.works.find((w) => w.id === screen.work)
+  const none = useUi()
+  const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
+  useEffect(() => void (document.documentElement.lang = lang), [lang])
+  return (
+    <UiContext.Provider value={{ ...none, ui: { lang } as UiState }}>
+      <MacContext.Provider value={mac}>
+        {link === 'out' ? (
+          <Out />
+        ) : open ? (
+          <Talk key={open.id} work={open} at={seen!.at} lost={<Lost link={link} at={seen!.at} />} />
+        ) : screen.fresh && seen ? (
+          <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
+        ) : (
+          <Works works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
+        )}
+      </MacContext.Provider>
+    </UiContext.Provider>
+  )
+}
+
+function Out() {
+  const t = useT()
+  return (
+    <main className="ph-out">
+      <h1>{t('This phone is not connected')}</h1>
+      <p>{t('In Atril, on your Mac, go to Settings, Phone, press «Add a phone» and scan the code with this phone.')}</p>
+    </main>
+  )
+}
+
+const byLatest = (works: PhoneWork[]): PhoneWork[] => works.toSorted((a, b) => b.at - a.at)
+const waits = (w: PhoneWork): boolean => w.state === 'needs-you'
+const since = (w: PhoneWork): number => w.wait?.since ?? w.at
+
+/** PH21, PH22: that what is seen may be old, and why. */
+function Lost({ link, at }: { link: Link; at?: number | undefined }) {
+  const t = useT()
+  return (
+    <p className="ph-lost" role="status">
+      {link === 'late'
+        ? clocks(t)
+        : link === 'lost'
+          ? at
+            ? t('Your Mac does not answer. This is from {when}.', { when: new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+            : t('Your Mac does not answer. Is it awake, with Atril open and on this same Wi-Fi?')
+          : ''}
+    </p>
+  )
+}
+
+function Works({ works, link, at, onOpen, onNew }: { works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
+  const t = useT()
+  const box = useRef<HTMLElement>(null)
+  const still = useStill(box)
+  const latest = byLatest(works ?? [])
+  const groups: [string, PhoneWork[]][] = [
+    [t('Waiting for you@@works'), latest.filter(waits).sort((a, b) => since(a) - since(b))],
+    [t('Working@@works'), latest.filter((w) => w.state === 'working')],
+    [t('The rest'), latest.filter((w) => !waits(w) && w.state !== 'working')]
+  ]
+  return (
+    <>
+      <header className="ph-top">
+        <h1>{t('Works')}</h1>
+      </header>
+      <main ref={box} onClickCapture={still}>
+        <Lost link={link} at={at} />
+        {link === 'coming' && <p className="ph-none">{t('Reading…')}</p>}
+        {works?.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
+        {groups.map(
+          ([name, those]) =>
+            those.length > 0 && (
+              <Group key={name} name={name}>
+                {those.map((w) => (
+                  <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} />
+                ))}
+              </Group>
+            )
+        )}
+      </main>
+      {works && (
+        <button type="button" className="ph-b main ph-new" onClick={onNew}>
+          <Icon name="plus" size={20} />
+          {t('New task')}
+        </button>
+      )}
+    </>
+  )
+}
+
+const Group = ({ name, children }: { name: string; children: ReactNode }) => (
+  <section aria-label={name}>
+    <h2>{name}</h2>
+    {children}
+  </section>
+)
+
+function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
+  const t = useT()
+  const { title, project, state, alive, line } = work
+  const you = waits(work)
+  return (
+    <article className={you ? 'ph-work you' : 'ph-work'}>
+      <h3>
+        <i className={`ph-dot ${alive ? (state ?? '') : 'stopped'}`} aria-hidden="true" />
+        <button type="button" className="ph-open" onClick={onOpen}>
+          {title}
+        </button>
+        <small>{ago(t, you ? since(work) : work.at, Date.now())}</small>
+      </h3>
+      {you && work.wait ? (
+        <Answer id={work.id} wait={work.wait} />
+      ) : (
+        <>
+          <Changed id={work.id} />
+          {line && <p>{line}</p>}
+        </>
+      )}
+      <p className="ph-of">
+        {project}
+        {state && !you && state !== 'working' && ` · ${stateWords(t, state)}`}
+      </p>
+    </article>
+  )
+}
