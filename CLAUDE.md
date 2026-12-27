@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`phone` (PH1–PH23, S51, S53): phone
+`phone-install` (PH4, PH34–PH36): phone-install
 
 ## Next
 
