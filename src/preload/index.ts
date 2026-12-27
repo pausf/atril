@@ -297,6 +297,12 @@ const api: AtrilApi = {
     detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
     install: () => ipcRenderer.invoke('atril:pods:install')
   },
+  mcp: {
+    get: () => ipcRenderer.invoke('atril:mcp:get'),
+    turn: (on) => ipcRenderer.invoke('atril:mcp:turn', on),
+    renew: () => ipcRenderer.invoke('atril:mcp:renew'),
+    copy: (what) => ipcRenderer.invoke('atril:mcp:copy', what)
+  },
   harness: {
     get: (repoId) => ipcRenderer.invoke('atril:harness:get', repoId),
     doc: (id) => ipcRenderer.invoke('atril:harness:doc', id)

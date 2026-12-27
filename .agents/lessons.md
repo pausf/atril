@@ -2767,6 +2767,42 @@ Class: nit · rare · sticks
 
 The events were cut to the last 20 and the contract did not say it.
 Check: none — a limit left out of a contract is seen only by reading
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · rare · sticks
+
+One field, `trouble`, meant «it is shut» for the card and «the last thing failed» for the server: a failed change of key said that nobody could come in while the old key worked. What failed goes to who asked; a state says only how it is.
+Check: src/main/mcp/door.test.ts «a key that cannot be changed is still the one, and a changed one lets nobody finish»
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · sometimes · sticks
+
+A rule about the times of the notices was kept between additions and not inside one, which brings several. Where a function takes a list, its test brings two.
+Check: src/main/notices.test.ts «no two notices have the same time»
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · sometimes · self-heals
+
+A changed key was looked at when a request comes in, and a request lasted 50 s. What takes a right away also ends what is under way with it.
+Check: src/main/mcp/door.test.ts «a key that cannot be changed is still the one, and a changed one lets nobody finish»
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · rare · sticks
+
+A store that answers `{ error }` can also throw, and the card said «Copied» whatever `copy` answered. An answer that says whether it could is read.
+Check: src/renderer/settings/otherai.test.tsx «why the door did not open is said»
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · sometimes · self-heals
+
+A card that says when somebody last came in read it once, on opening: just when it is looked at to see whether it worked, it was old.
+Check: src/renderer/settings/otherai.test.tsx «who comes in is seen without leaving the card»
+
+## 2026-12-26 · mcp-door · 6→7
+Class: should-fix · always · sticks
+
+A command for another program was written from its documentation's example: it worked in one folder and only once. A line the person will paste is run with the real program, in a throwaway home, twice.
+Check: src/main/mcp/door.test.ts «the key is kept, changed and never shown»
 ## 2026-12-26 · search-everything · 6→7
 Class: should-fix · sometimes · sticks
 

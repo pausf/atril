@@ -3101,6 +3101,33 @@ svg.ask-look {
   margin: 0 0 12px;
 }
 .diag-ok { margin-left: 10px; }
+.oai .problem {
+  margin-top: 12px;
+}
+.oai-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 14px 0 12px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.oai-at code {
+  color: var(--text);
+  user-select: text;
+}
+.oai-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.oai .hint2:empty {
+  margin: 0;
+}
+.oai .hint2:last-child {
+  margin-bottom: 0;
+}
 .srow {
   display: grid;
   grid-template-columns: 120px 1fr;
