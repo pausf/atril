@@ -1,0 +1,50 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { expect, it } from 'vitest'
+
+const read = (path: string): string => readFileSync(path, 'utf8')
+const flows = readdirSync('.github/workflows').map((f) => `.github/workflows/${f}`)
+
+it('GitHub runs the same gates as the Mac', () => {
+  const ci = read('.github/workflows/ci.yml')
+  expect(ci).toMatch(/^ {2}pull_request:$/m)
+  expect(ci).toMatch(/^ {4}branches: \[main\]$/m)
+  for (const step of ['pnpm typecheck', 'pnpm lint', 'pnpm exec vitest run --project ${{ matrix.project }}']) expect(ci).toContain(`- run: ${step}\n`)
+  const projects = [...read('vitest.config.ts').matchAll(/test: \{ name: '(\w+)'/g)].map((m) => m[1])
+  expect(projects).toHaveLength(2)
+  expect(ci).toContain(`project: [${projects.join(', ')}]`)
+})
+
+it('a workflow trusts no moving name and starts reading only', () => {
+  for (const file of [...flows, '.github/actions/setup/action.yml']) {
+    for (const [, used] of read(file).matchAll(/uses: (\S+)/g)) expect(used, file).toMatch(/^(\.\/|[\w.-]+\/[\w./-]+@[0-9a-f]{40}$)/)
+  }
+  for (const file of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) expect(read(file), file).toMatch(/^permissions:\n {2}contents: read\n\n/m)
+  expect(read('.github/workflows/ci.yml')).not.toContain('write')
+})
+
+it('a release is not seen before its files', () => {
+  const release = read('.github/workflows/release.yml')
+  const order = ['release_created', "if: needs.version.outputs.created == 'true'", 'pnpm dist --publish never', 'shasum -a 256 *.dmg *.zip', 'gh release upload', 'Open Anyway', '--draft=false'].map((s) => release.indexOf(s))
+  expect(order).not.toContain(-1)
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  const config = JSON.parse(read('release-please-config.json'))
+  // A draft has no tag of its own, and without one the next version would not find this one.
+  expect([config['release-type'], config.draft, config['force-tag-creation']]).toEqual(['node', true, true])
+  expect(JSON.parse(read('.release-please-manifest.json'))).toEqual({ '.': JSON.parse(read('package.json')).version })
+})
+
+it('every dependency is named with its licence', () => {
+  const rows = read('THIRD-PARTY.md').split('\n').filter((l) => l.startsWith('| '))
+  for (const name of ['electron', ...Object.keys(JSON.parse(read('package.json')).dependencies)]) {
+    const { license } = JSON.parse(read(`node_modules/${name}/package.json`))
+    const row = rows.find((r) => r.includes(`\`${name}\``) || r.includes(`[${name}]`) || r.includes(`[${name.replace(/^@(\w+)\//, '$1-')}]`))
+    expect(row, name).toMatch(new RegExp(`\\| ${license}[ ,]`))
+  }
+})
+
+it('the public documents lead somewhere', () => {
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'THIRD-PARTY.md']) {
+    for (const [, link, src] of read(file).matchAll(/\]\(([^)\s]+)\)|src(?:set)?="([^"]+)"/g)) if (!(link ?? src)!.startsWith('https://')) expect(existsSync((link ?? src)!), `${file}: ${link ?? src}`).toBe(true)
+  }
+  expect(read('README.md')).toContain(`[${JSON.parse(read('package.json')).license} License](LICENSE)`)
+})

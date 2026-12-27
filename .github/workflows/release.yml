@@ -54,4 +54,6 @@ jobs:
           cd dist
           shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
           gh release upload "$TAG" *.dmg *.zip SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
-          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          printf '\n### First time you open it\n\nAtril is not signed with an Apple account yet, so macOS stops it once: open it, then go to System Settings → Privacy & Security and press «Open Anyway». For Macs with Apple silicon.\n' >> notes.md
+          gh release edit "$TAG" --notes-file notes.md --draft=false --latest --repo "$GITHUB_REPOSITORY"
