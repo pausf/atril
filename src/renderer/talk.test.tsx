@@ -27,7 +27,7 @@ it('a project is talked with and a task comes out', async () => {
   const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Hablar con shop' })
   expect(button.nextElementSibling!.getAttribute('aria-label')).toBe('Nueva tarea en shop')
   expect(screen.queryByRole('button', { name: 'Hablar con gone' })).toBeNull()
-  expect(button.title).toBe('Hablar con shop')
+  expect([button.title, button.getAttribute('aria-label')]).toEqual(['Hablar con shop', 'Hablar con shop'])
   const box = (): HTMLElement => document.querySelector<HTMLElement>('[data-project="shop"]')!
 
   // Not yet: Claude has to be told once that the folder is trusted.
