@@ -1,4 +1,4 @@
-import type { AgentState, AgentWait, QuickAnswer, UiState } from './api'
+import type { AgentState, AgentWait, MrLists, MrPage, MrScore, MrThreads, QuickAnswer, UiState } from './api'
 
 /** PH8: what a phone sees of a work; nothing of where it is on the Mac. */
 export interface PhoneWork {
@@ -26,3 +26,13 @@ export interface PhoneProject {
 }
 /** PH20: `own`: a folder of its own gets past why it did not start. */
 export type PhoneStarted = { work: string } | { error: string; own: boolean }
+/** PH25: `scores` by address, only those that are done. */
+export interface PhoneMrs {
+  lists: MrLists
+  scores: Record<string, MrScore>
+}
+/** PH28. */
+export interface PhoneMr {
+  page: MrPage
+  said: MrThreads
+}

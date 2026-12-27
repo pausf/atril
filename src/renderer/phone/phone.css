@@ -54,6 +54,12 @@ p {
 .ph-top {
   padding: calc(env(safe-area-inset-top) + 14px) 18px 4px;
 }
+.ph-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 10px;
+}
 .ph-top h1 {
   font-size: 27px;
   letter-spacing: -0.02em;
@@ -422,7 +428,7 @@ button {
 .ph-new {
   position: fixed;
   right: calc(env(safe-area-inset-right) + 16px);
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -430,9 +436,100 @@ button {
   padding: 0 20px 0 16px;
   border-radius: 25px;
 }
-/* The last work can be brought out from under it. */
+/* The last one can be brought out from under them. */
+main:has(~ .ph-bar) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
+}
 main:has(+ .ph-new) {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 90px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 150px);
+}
+.ph-bar {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.ph-bar button {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  max-width: 280px;
+  min-height: 60px;
+  padding: 8px 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-size: 13px;
+  touch-action: manipulation;
+}
+.ph-bar button[aria-current] {
+  color: var(--run);
+  font-weight: 600;
+}
+.ph-bar b {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--you);
+  color: #1b1b1e;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ph-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ph-about {
+  margin: 14px 0;
+}
+.ph-code {
+  max-height: none;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.ph-code > span {
+  display: block;
+  padding: 0 12px;
+}
+.ph-code .added {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+.ph-code .removed {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.ph-code .gap {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--sub);
+}
+pre.ph-code:not(:has(span)) {
+  padding: 8px 12px;
+}
+.ph-said {
+  margin-top: 12px;
+}
+.ph-said .md {
+  margin: 4px 0 0;
+}
+.ph-foot {
+  padding: 4px 14px calc(env(safe-area-inset-bottom) + 10px);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.ph-foot p {
+  margin-top: 8px;
+  text-align: center;
 }
 .ph-f {
   display: block;

@@ -130,3 +130,40 @@ it('what was just answered waits no more', async () => {
   const r = (await OPS.get('now')!.run(goes({ 'ws:list': works, 'status:list': { w1: 'needs-you' }, 'status:wait': null, 'activity:latest': {}, 'ui:get': {} }))) as { works: object[] }
   expect(r.works).toEqual([{ id: 'w1', project: 'shop', title: 'a', alive: true, state: 'working', at: 1 }])
 })
+
+it('the merge requests, with the scores there are', async () => {
+  const lists = { connected: ['github'], mine: [{ url: 'a' }, { url: 'b' }], review: [{ url: 'c' }], following: [{ url: 'd' }], more: {}, errors: [] }
+  const scoreOf = vi.fn(() => ({ a: { state: 'done', score: { ai: { risk: 4 } } }, b: { state: 'running' }, c: { state: 'none' } }))
+  const score = vi.fn()
+  expect(await OPS.get('mrs')!.run(goes({ 'mr:list': lists, 'mr:scoreOf': scoreOf, 'mr:score': score }))).toEqual({ lists, scores: { a: { ai: { risk: 4 } } } })
+  expect(scoreOf.mock.calls).toEqual([[['a', 'b', 'c']]])
+  expect(score).not.toHaveBeenCalled()
+})
+
+it('an MR with what is said in it', async () => {
+  const mr = (page: unknown, said: unknown) => OPS.get('mr')!.run(goes({ 'mr:page': (u: string) => u === 'u' && page, 'mr:threads': (u: string) => u === 'u' && said }), ...(['u'] as never[]))
+  const said = { threads: [], more: false }
+  expect(JSON.parse(JSON.stringify(await mr({ files: [], reviewers: [], head: 'h', contract: 'Long' }, said)))).toEqual({ page: { files: [], reviewers: [], head: 'h' }, said })
+  expect(await mr({ error: 'No' }, said)).toMatchObject({ page: { error: 'No' }, said })
+  expect(await mr({ files: [], reviewers: [] }, { error: 'Nor this' })).toMatchObject({ page: { files: [] }, said: { error: 'Nor this' } })
+})
+
+it('only what was on screen goes to the forge', async () => {
+  const asked = vi.fn(async () => ({ done: true }))
+  const run = (op: string, ...args: unknown[]) => OPS.get(op)!.run(asked as never, ...(args as never[]))
+  for (const [op, ...args] of [['reply', 'u', 'th', 'Yes'], ['suggest', 'u', 'th', ''], ['approve', 'u', 'h']] as [string, ...string[]][]) {
+    expect(await run(op, ...args)).toEqual({ done: true })
+    const { takes } = OPS.get(op)!
+    expect(takes(args), op).toBe(true)
+    for (const no of [[], args.slice(1), [...args, 'x'], [...args, true], args.map((a, i) => (i ? a : 7))]) expect(takes(no), `${op} ${JSON.stringify(no)}`).toBe(false)
+  }
+  expect(asked.mock.calls).toEqual([
+    ['mr:reply', 'u', 'th', 'Yes'],
+    ['mr:suggest', 'u', 'th', ''],
+    ['mr:approve', 'u', 'h', true]
+  ])
+  expect(OPS.get('mr')!.takes(['u'])).toBe(true)
+  for (const no of [[], [1], ['u', 'x']]) expect(OPS.get('mr')!.takes(no)).toBe(false)
+  expect(OPS.get('mrs')!.takes([])).toBe(true)
+  expect(OPS.get('mrs')!.takes(['x'])).toBe(false)
+})
