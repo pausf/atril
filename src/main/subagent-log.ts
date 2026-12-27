@@ -9,11 +9,11 @@ type Block = { type?: unknown; text?: unknown; name?: unknown; input?: unknown; 
 
 const blocks = (content: unknown): Block[] => (Array.isArray(content) ? content.filter((b): b is Block => !!b && typeof b === 'object') : [])
 
-/** What a tool was used on, in one line. */
-export function toolArg(raw: unknown, max: number): string | undefined {
+/** What a tool was used on, in one line; without its work's `folder`, taken out before the cut. */
+export function toolArg(raw: unknown, max: number, folder?: string): string | undefined {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const arg = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'description', 'skill', 'prompt'].map((k) => input[k]).concat(Object.values(input)).find((v): v is string => typeof v === 'string')
-  return arg?.replace(/\s+/g, ' ').trim().slice(0, max)
+  return (folder ? arg?.replaceAll(`${folder}/`, '') : arg)?.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
 function tool(b: Block): string {

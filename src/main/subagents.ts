@@ -114,9 +114,10 @@ export function createSubagents({ emit }: SubagentsOptions) {
     // ponytail: rereads each transcript every time; read only what was added once one weighs several MB.
     team: async (id: string): Promise<TeamMember[]> => {
       const ws = (await readRecordsOrNone()).find((w) => w.id === id)
-      const entries = (ws && (await readSubagents(ws.session))) ?? []
+      if (!ws) return []
+      const entries = (await readSubagents(ws.session)) ?? []
       // No path rejects too, as a file that is gone does.
-      return Promise.all(entries.map(async (e) => memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''))))
+      return Promise.all(entries.map(async (e) => memberOf(e.id, await readFile(e.transcript!, 'utf8').catch(() => ''), ws.path)))
     },
     async start(): Promise<void> {
       await mkdir(subagentsDir(), { recursive: true })
