@@ -53,8 +53,14 @@ it('memory that will not last', async () => {
   // Exactly two hours is not less; already there is as soon as can be said.
   expect(left(line(60, (ago) => 760 - 2 * ago))).toBe(false)
   expect(left(line(60, (ago) => 1000 - 2 * ago))).toBe(1)
-  // A third with no measures says nothing goes up.
-  expect(left([...line(60, (ago) => 800 - 2 * ago).slice(0, 5), ...line(4, (ago) => 800 - 2 * ago)])).toBe(false)
+  // With a third of it unseen, the Mac asleep, it is not known.
+  expect(left([...line(60, (ago) => 800 - 2 * ago).slice(0, 5), ...line(4, (ago) => 800 - 2 * ago)])).toBeUndefined()
+  expect(left([...line(60, (ago) => 800 - 2 * ago).slice(0, 14), ...line(0, () => 800)])).toBeUndefined()
+  // It warmed up and is level now, or only jumped: the slower of its two paces counts.
+  expect(left(line(60, (ago) => (ago > 40 ? 1200 - 10 * ago - 100 : 702 - ago / 20)))).toBe(false)
+  expect(left(line(60, (ago) => 800 - 2 * ago - (ago > 30 ? 5 * (ago - 30) : 0)))).toBe(100)
+  // The averages go up and the line goes down.
+  expect(left(line(60, (ago) => [720, 720, 710][Math.min(2, Math.floor(ago / 20))]! + 10 * (ago % 20)))).toBe(false)
 
   const { s, look } = boot()
   const holds = (memory?: string) => ({ spec: { containers: [{ name: 'app', resources: { limits: { ...(memory && { memory }) } } }] } })
@@ -79,8 +85,12 @@ it('memory that will not last', async () => {
   flat()
   expect(await mine(pod('a', holds('1k')))).toEqual([])
   s.now += 1
-  expect(await mine(pod('new', holds('1k')))).toEqual([])
   expect(await mine(pod('a', holds('1k')))).toEqual([{ of: 'Deployment/api', id: 'memory' }])
+  // What was not seen in between is not calm.
+  expect(await mine(pod('new', holds('1k')))).toEqual([])
+  s.now += 5 * HOUR
+  flat()
+  expect(await mine(pod('a', holds('1k')))).toEqual([])
 })
 
 it('a task that did not run', async () => {
@@ -155,6 +165,14 @@ it('a certificate that ends', async () => {
   expect(s.hosts).toEqual(['a.example.com', 'dead.example.com', 'w.example.com'])
   s.ends['a.example.com'] = NOW
   expect((await certs(thing('Deployment/api', [api])))[0]!.news).toEqual({ ahead: 'cert a.example.com', days: -1 })
+  // One that did not answer is asked again in an hour, not in six.
+  s.ends['a.example.com'] = undefined
+  await certs(thing('Deployment/api', [api]))
+  s.ends['a.example.com'] = NOW
+  s.now += HOUR - 1
+  expect(await look(thing('Deployment/api', [api]))).toEqual([])
+  s.now += 1
+  expect(await look(thing('Deployment/api', [api]))).toHaveLength(1)
   // With no pods it is not known where an Ingress leads.
   expect(await certs(thing('Deployment/api', [], ['cert a.example.com']))).toEqual([])
   // Every 6 hours; one newly watched is not kept waiting.

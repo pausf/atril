@@ -12,6 +12,8 @@ const DAY = 24 * HOUR
 const PARTS = 3
 /** What could not be read is asked again after this. */
 const AGAIN = 10 * MIN
+/** What was read, and when it is asked again. */
+type Got = { signs: Sign[]; every: number } | undefined
 
 /** What is told of something ahead; `ahead` is its id in its thing. */
 export type AheadNews = { ahead: 'memory'; minutes: number } | { ahead: 'late'; due: string } | { ahead: `cert ${string}`; days: number } | { ahead: `disk ${string}`; full: number }
@@ -32,10 +34,15 @@ export function memoryLeft(measures: PodMeasure[], limit: number, now: number): 
   const mean = (of: number[]): number => of.reduce((a, b) => a + b, 0) / of.length
   const part = (last[0] - first[0]) / PARTS
   const [a, b, c] = Array.from({ length: PARTS }, (_, n) => mean(all.filter(([at]) => Math.min(PARTS - 1, Math.floor((at - first[0]) / part)) === n).map(([, m]) => m))) as [number, number, number]
-  // A part with no measures has no average, and is below nothing.
-  if (!(a < b && b < c) || last[1] < 0.6 * limit) return false
-  const [mid, level] = [mean(all.map(([at]) => at)), mean(all.map(([, m]) => m))]
-  const pace = all.reduce((n, [at, m]) => n + (at - mid) * (m - level), 0) / all.reduce((n, [at]) => n + (at - mid) ** 2, 0)
+  const slope = (of: typeof all): number => {
+    const [mid, level] = [mean(of.map(([at]) => at)), mean(of.map(([, m]) => m))]
+    return of.reduce((n, [at, m]) => n + (at - mid) * (m - level), 0) / of.reduce((n, [at]) => n + (at - mid) ** 2, 0)
+  }
+  // The slower of the two: what it took to start is not its pace.
+  const pace = Math.min(slope(all), slope(all.filter(([at]) => at >= last[0] - 30 * MIN)))
+  // A part with no measures, the Mac asleep, has no average.
+  if ([a, b, c, pace].some(Number.isNaN)) return undefined
+  if (a >= b || b >= c || pace <= 0 || last[1] < 0.6 * limit) return false
   const left = (limit - last[1]) / pace
   return left < 2 * HOUR ? Math.max(1, Math.round(left / MIN)) : false
 }
@@ -102,13 +109,13 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
     const got = await get<{ items: T[] }>(cluster, kind, `--namespace=${ns}`, '-o', 'json')
     return 'is' in got ? got.is.items : undefined
   }
-  /** Asks no more often than that, and sooner when it could not be read. */
-  async function paced(key: string, every: number, question: () => Promise<Sign[] | undefined>): Promise<Sign[]> {
+  /** Asks no more often than it says, and sooner when it could not be read. */
+  async function paced(key: string, question: () => Promise<Got>): Promise<Sign[]> {
     if (now() < (next.get(key) ?? 0)) return []
     next.set(key, now() + AGAIN)
     const got = await question()
-    if (got) next.set(key, now() + every)
-    return got ?? []
+    if (got) next.set(key, now() + got.every)
+    return got?.signs ?? []
   }
 
   /** P90. */
@@ -126,15 +133,15 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
       calm.delete(key)
       return [sign(of, { ahead: 'memory', minutes: Math.min(...soon) }, 'memory')]
     }
-    if (left.length === 0) return []
+    if (left.length === 0) return calm.delete(key), []
     if (!calm.has(key)) calm.set(key, now())
     return now() - calm.get(key)! >= 15 * MIN ? [{ of, id: 'memory' }] : []
   }
 
   /** P91. */
-  async function late(cluster: string, ns: string, things: Watched[]): Promise<Sign[] | undefined> {
+  async function late(cluster: string, ns: string, things: Watched[]): Promise<Got> {
     const all = await list<CronJob>(cluster, ns, 'cronjobs')
-    return all?.flatMap(({ metadata, spec, status }) => {
+    const signs = all?.flatMap(({ metadata, spec, status }) => {
       const of = `CronJob/${metadata.name}`
       if (!things.some((x) => x.of === of)) return []
       const key = `${cluster} ${ns} ${of}`
@@ -145,10 +152,11 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
       const busy = spec.concurrencyPolicy === 'Forbid' && (status?.active ?? []).length > 0
       return [sign(of, due === null || busy ? undefined : { ahead: 'late', due: new Date(due).toISOString() }, 'late')]
     })
+    return signs && { signs, every: 5 * MIN }
   }
 
   /** P92. */
-  async function certs(cluster: string, ns: string, things: Watched[]): Promise<Sign[] | undefined> {
+  async function certs(cluster: string, ns: string, things: Watched[]): Promise<Got> {
     const ingresses = await list<Ingress>(cluster, ns, 'ingresses')
     if (!ingresses) return undefined
     const secure = ingresses.filter((i) => i.spec?.tls)
@@ -164,7 +172,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
     const hosts = things.map((x) => new Set(secure.filter((i) => leads(i, x.pods)).flatMap((i) => i.spec!.tls!.flatMap((s) => s.hosts ?? [])).filter((h) => !h.includes('*'))))
     const chosen = [...new Set(hosts.flatMap((h) => [...h]))].sort().slice(0, 20)
     const until = new Map(await Promise.all(chosen.map(async (h) => [h, await ends(h)] as const)))
-    return things.flatMap((x, n) => [
+    const signs = things.flatMap((x, n) => [
       ...[...hosts[n]!].flatMap((h) => {
         const at = until.get(h)
         if (!at) return []
@@ -173,10 +181,11 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
       }),
       ...gone(x, 'cert ', [...hosts[n]!])
     ])
+    return { signs, every: [...until.values()].includes(undefined) ? HOUR : 6 * HOUR }
   }
 
   /** P93. */
-  async function disks(cluster: string, ns: string, things: Watched[]): Promise<Sign[]> {
+  async function disks(cluster: string, ns: string, things: Watched[]): Promise<Got> {
     const nodes = new Set(things.flatMap((x) => x.pods).flatMap((p) => (claimsOf(p).length > 0 && NAME.test(p.spec?.nodeName ?? '') ? [p.spec!.nodeName!] : [])))
     const full = new Map<string, number>()
     for (const node of nodes) {
@@ -191,7 +200,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
         for (const { name, availableBytes, capacityBytes } of volume) if (capacityBytes && availableBytes !== undefined) full.set(`${podRef.name} ${name}`, ((capacityBytes - availableBytes) / capacityBytes) * 100)
       }
     }
-    return things.flatMap((x) => {
+    const signs = things.flatMap((x) => {
       const claims = new Map<string, number | undefined>()
       for (const p of x.pods) for (const [volume, claim] of claimsOf(p)) claims.set(claim, full.get(`${p.metadata.name} ${volume}`) ?? claims.get(claim))
       return [
@@ -202,6 +211,7 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
         ...gone(x, 'disk ', [...claims.keys()])
       ]
     })
+    return { signs, every: 10 * MIN }
   }
 
   /** What is ahead now of what is watched in a namespace, and what is over. */
@@ -210,9 +220,9 @@ export function createPodAhead({ run, seen, now = Date.now, ends = certEnds }: {
     const all = `${cluster} ${ns} ${things.map((x) => x.of).join()}`
     return [
       ...things.flatMap((x) => memory(cluster, ns, x)),
-      ...(things.some((x) => x.of.startsWith('CronJob/')) ? await paced(`late ${all}`, 5 * MIN, () => late(cluster, ns, things)) : []),
-      ...(await paced(`cert ${all}`, 6 * HOUR, () => certs(cluster, ns, things))),
-      ...(await paced(`disk ${all}`, 10 * MIN, () => disks(cluster, ns, things)))
+      ...(things.some((x) => x.of.startsWith('CronJob/')) ? await paced(`late ${all}`, () => late(cluster, ns, things)) : []),
+      ...(await paced(`cert ${all}`, () => certs(cluster, ns, things))),
+      ...(await paced(`disk ${all}`, () => disks(cluster, ns, things)))
     ]
   }
 

@@ -3091,3 +3091,27 @@ Class: should-fix · rare · sticks
 
 A panel hung from a list, and went when the list was empty. What the person opened is not inside the condition of something else.
 Check: src/renderer/pods/logs.test.tsx «only a choice closes the search»
+
+## 2026-12-27 · pods-ahead · 6→7
+Class: should-fix · sometimes · sticks
+
+A sum over nothing is NaN, and every comparison with it is false: «I cannot tell» came out as «all is well». What has not been measured is asked about by itself, before comparing.
+Check: src/main/podahead.test.ts «memory that will not last»
+
+## 2026-12-27 · pods-ahead · 6→7
+Class: should-fix · sometimes · sticks
+
+A clock of «so long in a row» went on while nobody was looking. What cannot be seen breaks the row.
+Check: src/main/podahead.test.ts «memory that will not last»
+
+## 2026-12-27 · pods-ahead · 6→7
+Class: should-fix · sometimes · self-heals
+
+A trend was tried only with straight lines. Before a rule warns somebody, try it with the shapes that are well: starting up, level, saw teeth, one jump.
+Check: src/main/podahead.test.ts «memory that will not last»
+
+## 2026-12-27 · pods-ahead · 6→7
+Class: nit · sometimes · self-heals
+
+An answer half empty was taken as an answer, and its next turn was hours away. How long until it is asked again depends on what came.
+Check: src/main/podahead.test.ts «a certificate that ends»
