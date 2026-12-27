@@ -149,8 +149,7 @@ The leave is kept in main, not in the window: closing the window must not lose w
 
 ## Checklist
 
-- [x] another AI does what Atril does, behind its own switch, and what goes out waits for the person · Closes: MC8, MC13, MC14, MC15, MC16, MC17, MC18, MC19, MC20, MC21, MC22, MC23
-  Evidence: the tests of `src/main/mcp`, `src/renderer/mcp`, settings and notices, green (166); typecheck and lint clean · Mutation: pending
+- [ ] another AI does what Atril does, behind its own switch, and what goes out waits for the person · Closes: MC8, MC13, MC14, MC15, MC16, MC17, MC18, MC19, MC20, MC21, MC22, MC23
 
 ## Review findings
 

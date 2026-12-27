@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Asked } from '../../preload/api'
 import { createLeave, type Ask } from './leave'
@@ -23,6 +24,7 @@ it('it is done after the yes and only once', async () => {
   // The same again is the same request; another thing is another.
   expect(ask({ run: async () => 'twice' })).toBe(id)
   const other = ask({ args: { mr: 'v' } })
+  expect([id, other]).toEqual([1, 2])
   expect(other).not.toBe(id)
   expect(ask({ title: 'Approve an MR' })).not.toBe(id)
   expect(ask({ seen: { head: 'b' } })).not.toBe(id)
@@ -90,6 +92,8 @@ it('the one who asked can come back for the answer', async () => {
   const third = leave.wait(id, 50_000, gone.signal)
   gone.abort()
   expect(await third).toEqual({ asked: id, state: 'doing' })
+  // Nothing is left of a wait that ended.
+  expect([vi.getTimerCount(), getEventListeners(gone.signal, 'abort')]).toEqual([0, []])
   finish('there')
   await vi.advanceTimersByTimeAsync(0)
   expect(await leave.wait(id)).toEqual({ done: 'there' })
@@ -100,6 +104,7 @@ it('the one who asked can come back for the answer', async () => {
   expect(await leave.wait(999)).toBeUndefined()
   // What needs no leave can also take long.
   const free = leave.begin(async () => 'free')
+  expect(free).toBe(2)
   expect(leave.list()).toEqual([])
   expect(await leave.wait(free)).toEqual({ done: 'free' })
   await expect(leave.wait(leave.begin(() => Promise.reject(new Error('no'))))).rejects.toThrow('no')

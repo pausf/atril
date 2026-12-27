@@ -133,7 +133,7 @@ const act = tool
 /** What goes out, deletes, installs or lets something run alone: the title is what the band says. */
 const ask = (leave: string, ...args: Parameters<typeof tool>): Tool => ({ ...tool(...args), leave })
 type Row = Record<string, unknown>
-const obj = (v: unknown): Row => (typeof v === 'object' && v !== null ? (v as Row) : {})
+const obj = (v: unknown): Row => (v ?? {}) as Row
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(obj) : [])
 const some = (row: Row | undefined, ...fields: string[]): Row | undefined => row && Object.fromEntries(fields.flatMap((f) => (row[f] === undefined ? [] : [[f, row[f]]])))
 const seeing = (t: Tool, channel: string, args: string[], pick: NonNullable<Tool['sees']>[number]['pick'], when?: Tool['when']): Tool => ({ ...t, sees: [...(t.sees ?? []), { channel: `atril:${channel}`, args, pick }], ...(when && { when }) })
