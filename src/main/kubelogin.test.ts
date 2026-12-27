@@ -112,6 +112,14 @@ it('one that may open the browser is not asked twice', async () => {
   m.is.pods = ok('{"items":[]}')
   expect(await list(true)).toEqual({ pods: [], only: false })
   expect(await list()).toEqual({ pods: [], only: false })
+  // Two at once are one question: the second waits, and is given the same.
+  const two = mac(LOUD)
+  two.is.pods = no('Unauthorized')
+  const both = await Promise.all([pods('shop', two.run), podDetail('shop', { ns: 'pay', name: 'api', container: 'app' }, two.run), podsIn('shop', 'pay', two.run, 0)])
+  expect([both[0], both[2], two.questions()]).toEqual([{ trouble: 'signed-out', detail: 'Unauthorized', way: 'press' }, both[0], 1])
+  // One that breaks does not hold the next.
+  await expect(asked('shop', two.run, true, () => Promise.reject(new Error('odd')))).rejects.toThrow('odd')
+  expect(await asked('shop', two.run, true, async () => ({ fine: true }))).toEqual({ fine: true })
   // Not being allowed is no failure, and one that is quiet is always asked.
   m.is.pods = no('pods is forbidden')
   await list()

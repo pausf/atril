@@ -11580,11 +11580,13 @@ p.ch-ev :is(span, code) {
 }
 .kube li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 10px;
   padding: 11px 0;
   border-top: 1px solid var(--line);
+}
+.kube li > * {
+  flex: none;
 }
 .kube li i {
   width: 8px;
@@ -11598,12 +11600,15 @@ p.ch-ev :is(span, code) {
 .kube li.bad i {
   background: var(--bad);
 }
-.kube li b {
+.kube li p {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
   overflow-wrap: anywhere;
 }
-.kube li > span[role] {
-  flex: 1;
-  min-width: 160px;
+.kube li p span {
   color: var(--sub);
   font-size: 13px;
 }

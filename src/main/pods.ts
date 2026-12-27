@@ -1,7 +1,7 @@
 import type { IpcMain } from 'electron'
 import { stripVTControlCharacters } from 'node:util'
 import type { Clusters, Pod, PodAsk, PodDetail, PodEvent, PodList, PodsProblem, PodState, PodsTrouble } from '../preload/api'
-import { asked, check, held, signIn } from './kubelogin'
+import { asked, check, signIn } from './kubelogin'
 import type { Runner, RunResult } from './run'
 
 /** P1: every question Atril asks a cluster is in this file, and none of them writes. */
@@ -169,12 +169,17 @@ export async function podDetail(cluster: unknown, pod: unknown, run: Runner): Pr
   const { ns, name, container, before } = (pod ?? {}) as Partial<PodAsk>
   if (![ns, name, container || 'none'].every((x) => typeof x === 'string' && NAME.test(x))) throw new Error('not a pod') // i18n-ignore
   const of = await known(cluster, run)
-  const no = held(of, run)
-  if (no) return { lines: { why: no.detail }, events: { why: no.detail } }
-  const [log, events] = await Promise.all([
-    container ? ask(run, of, ['logs', name!, `--namespace=${ns}`, `--container=${container}`, `--tail=${LINES}`, ...(before === true ? ['--previous'] : [])]) : null,
-    ask(run, of, ['get', 'events', `--namespace=${ns}`, `--field-selector=involvedObject.kind=Pod,involvedObject.name=${name}`, '-o', 'json'])
-  ])
+  const got = await asked(of, run, false, async () => {
+    // One first: the other would only fail the same, and open a second browser.
+    const events = await ask(run, of, ['get', 'events', `--namespace=${ns}`, `--field-selector=involvedObject.kind=Pod,involvedObject.name=${name}`, '-o', 'json'])
+    if (events.code !== 0 && ['signed-out', 'silent'].includes(troubleOf(events))) return wrong(events)
+    const log = container
+      ? await ask(run, of, ['logs', name!, `--namespace=${ns}`, `--container=${container}`, `--tail=${LINES}`, ...(before === true ? ['--previous'] : [])])
+      : null
+    return { log, events }
+  })
+  if ('trouble' in got) return { lines: { why: got.detail }, events: { why: got.detail } }
+  const { log, events } = got
   type Event = { type?: string; reason?: string; message?: string; count?: number; lastTimestamp?: string | null; eventTime?: string | null; firstTimestamp?: string | null }
   const eventOf = (e: Event): PodEvent => ({
     at: e.lastTimestamp ?? e.eventTime ?? e.firstTimestamp ?? '',

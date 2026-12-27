@@ -11,6 +11,10 @@ export function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: st
   const [refused, setRefused] = useState('')
   const { trouble, way } = of
   const there = opened === cluster
+  const again = (): void => {
+    setOpened('')
+    onAgain()
+  }
   const cant = {
     'no-kubectl': t('Atril reads the pods with it. Install it and come back.'),
     'no-cluster': t('Add one the way your team does it, and it will show here.'),
@@ -31,7 +35,7 @@ export function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: st
   const first = install ? { fix: t('How to install it'), onFix: () => void window.atril.pods.install() } : way ? { fix: t('Sign in'), onFix: signIn } : undefined
   return (
     <>
-      <Problem what={podsTrouble(t, trouble, cluster)} cant={signing ?? cant} {...(first ? { ...first, alt: t('Check again'), onAlt: onAgain } : { fix: t('Check again'), onFix: onAgain })} detail={of.detail} />
+      <Problem what={podsTrouble(t, trouble, cluster)} cant={signing ?? cant} {...(first ? { ...first, alt: t('Check again'), onAlt: again } : { fix: t('Check again'), onFix: again })} detail={of.detail} />
       {refused && <Problem what={t('The sign-in could not be opened.')} detail={refused} />}
     </>
   )

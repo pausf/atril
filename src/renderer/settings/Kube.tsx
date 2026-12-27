@@ -15,13 +15,14 @@ export function Kube({ shown, onCount }: { /** It is the section on screen. */ s
   const [all, setAll] = useState<Clusters | null>(null)
   const [states, setStates] = useState<Record<string, KubeState | 'asking'>>({})
   const [refused, setRefused] = useState('')
-  /** Signing in to, since when. */
+  /** Signing in to, since when; 0, one that is not asked by itself. */
   const [waiting, setWaiting] = useState<Record<string, number>>({})
 
+  const stop = (name: string): void => setWaiting((w) => Object.fromEntries(Object.entries(w).filter(([n]) => n !== name)))
   const check = useCallback(async (name: string, pressed: boolean): Promise<void> => {
     const got = await window.atril.pods.check(name, pressed).catch((e: unknown): KubeState => ({ trouble: 'other', detail: rejection(e) }))
     setStates((s) => ({ ...s, [name]: got }))
-    if (got === 'in') setWaiting((w) => Object.fromEntries(Object.entries(w).filter(([n]) => n !== name)))
+    if (got === 'in') stop(name)
   }, [])
   const read = useCallback(async (): Promise<void> => {
     const c = await window.atril.pods.clusters().catch((e: unknown): Clusters => ({ trouble: 'other', detail: rejection(e) }))
@@ -43,12 +44,16 @@ export function Kube({ shown, onCount }: { /** It is the section on screen. */ s
   useEffect(() => {
     const timer = shown && Object.keys(waiting).length > 0 && setInterval(() => {
       if (document.hidden) return
-      for (const [name, at] of Object.entries(waiting)) if (Date.now() - at < MOST_MS) void check(name, false)
+      for (const [name, at] of Object.entries(waiting)) {
+        if (at && Date.now() - at < MOST_MS) void check(name, false)
+        else if (at) stop(name)
+      }
     }, AGAIN_MS)
     return () => void (timer && clearInterval(timer))
   }, [shown, waiting, check])
 
   const press = (name: string): void => {
+    if (waiting[name] === 0) stop(name)
     setStates((s) => ({ ...s, [name]: 'asking' }))
     void check(name, true)
   }
@@ -81,14 +86,14 @@ export function Kube({ shown, onCount }: { /** It is the section on screen. */ s
                     ? wrong!.way === 'back'
                       ? t('Finish in the Terminal: it comes back by itself.')
                       : t('Finish in the Terminal, and then check again.')
-                    : podsTrouble(t, wrong!.trouble, name)
+                    : [podsTrouble(t, wrong!.trouble, name), wrong!.trouble === 'signed-out' && !wrong!.way && t('Whoever runs the cluster gives you a new way in.')].filter(Boolean).join(' ')
           return (
             <li key={name} className={typeof state === 'object' ? 'bad' : state}>
               <i aria-hidden="true" />
-              <b>{name}</b>
-              <span role="status" title={wrong?.detail || undefined}>
-                {says}
-              </span>
+              <p title={wrong?.detail || undefined}>
+                <strong>{name}</strong>
+                <span role="status">{says}</span>
+              </p>
               {names.length > 1 &&
                 (name === chosen ? (
                   <span className="tag">{t('In Pods')}</span>

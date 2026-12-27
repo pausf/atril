@@ -55,6 +55,8 @@ it('one that may open the browser is checked with a press', async () => {
   expect(buttons()).toEqual(['Iniciar sesión', 'Volver a comprobar'])
   await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
   await screen.findByText('Termina en la Terminal y luego vuelve a comprobar.')
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  await screen.findByText('Entras desde la Terminal: Atril no ve tu contraseña.')
   vi.mocked(pods.list).mockClear().mockResolvedValue(HERE)
   await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
   await screen.findByRole('region', { name: 'pay' })

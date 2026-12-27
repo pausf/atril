@@ -27,11 +27,6 @@ const kube = (answers: Record<string, RunResult | ((args: string[]) => RunResult
     if (key === 'config current-context') return ok('shop\n')
     return ok('{"items":[]}')
   })
-/** The same, with the session ended from here on. */
-const kubeOut = (run: ReturnType<typeof kube>) => {
-  const was = run.getMockImplementation()!
-  return run.mockImplementation(async (cmd, args, opts) => (args[1] === 'pods' ? no('Unauthorized') : was(cmd, args, opts)))
-}
 const ASK = { ns: 'pay', name: 'api-1', container: 'app', before: false }
 
 it('kubectl is only ever asked', async () => {
@@ -40,17 +35,16 @@ it('kubectl is only ever asked', async () => {
   await pods('-odd', run)
   await podDetail('shop', { ...ASK, before: true, verb: '--delete' }, run)
   await podDetail('shop', { ...ASK, container: '' }, run)
-  await pods('shop', kubeOut(run))
   expect(run.mock.calls.every(([cmd, , opts]) => cmd === 'kubectl' && opts?.timeoutMs === 20_000)).toBe(true)
   const asked = run.mock.calls.map(([, args]) => args.join(' '))
   expect([...new Set(asked)]).toEqual([
     'config get-contexts -o name',
     'config current-context',
+    'config view --minify --context=-odd -o json',
     'get pods --all-namespaces -o json --context=-odd --request-timeout=15s',
-    'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s',
+    'config view --minify --context=shop -o json',
     'get events --namespace=pay --field-selector=involvedObject.kind=Pod,involvedObject.name=api-1 -o json --context=shop --request-timeout=15s',
-    'get pods --all-namespaces -o json --context=shop --request-timeout=15s',
-    'config view --minify --context=shop -o json'
+    'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s'
   ])
 })
 
@@ -191,6 +185,10 @@ it("one pod's last words and what happened to it", async () => {
   // One that fails does not take the other.
   expect(await podDetail('shop', ASK, kube({ logs: no('no such container\n') }))).toEqual({ lines: { why: 'no such container' }, events: [] })
   expect(await podDetail('shop', ASK, kube({ logs: ok(''), 'get events': no('forbidden\n') }))).toEqual({ lines: [], events: { why: 'forbidden' } })
+  // A session that has ended is said of both, and asked once.
+  const ended = kube({ 'get events': no('Unauthorized\n') })
+  expect(await podDetail('shop', ASK, ended)).toEqual({ lines: { why: 'Unauthorized' }, events: { why: 'Unauthorized' } })
+  expect(ended.mock.calls.some(([, args]) => args[0] === 'logs')).toBe(false)
   expect(await podDetail('shop', { ...ASK, container: '' }, kube())).toEqual({ lines: [], events: [] })
   expect(await podDetail('shop', ASK, kube({ logs: no('container "app" in pod "api-1" is waiting to start: trying and failing to pull image') }))).toEqual({ lines: [], events: [] })
 })

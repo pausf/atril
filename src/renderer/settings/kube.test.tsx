@@ -30,7 +30,7 @@ function boot(all: Clusters, states: Record<string, KubeState> = {}) {
   return { pods, check, states, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), ...render(section(false)) }
 }
 const rows = (): string[][] =>
-  screen.getAllByRole('listitem').map((li) => [li.querySelector('b')!.textContent!, within(li).getByRole('status').textContent!, ...[...li.querySelectorAll('.tag, button')].map((b) => b.textContent!)])
+  screen.getAllByRole('listitem').map((li) => [li.querySelector('strong')!.textContent!, within(li).getByRole('status').textContent!, ...[...li.querySelectorAll('.tag, button')].map((b) => b.textContent!)])
 const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
 
 it('the clusters and how each one is', async () => {
@@ -43,7 +43,7 @@ it('the clusters and how each one is', async () => {
     expect(rows()).toEqual([
       ['shop', 'Conectado', 'En Pods'],
       ['test', 'Tu sesión en test ha caducado.', 'Ver en Pods', 'Iniciar sesión', 'Comprobar'],
-      ['old', 'Tu sesión en old ha caducado.', 'Ver en Pods', 'Comprobar'],
+      ['old', 'Tu sesión en old ha caducado. Quien lleva el clúster te da un acceso nuevo.', 'Ver en Pods', 'Comprobar'],
       ['far', 'Sin comprobar', 'Ver en Pods', 'Comprobar']
     ])
   )
@@ -79,6 +79,10 @@ it('one that may open the browser waits for a press', async () => {
   const n = check.mock.calls.length
   await later(20_000)
   expect(check).toHaveBeenCalledTimes(n)
+  // Checked and still out: it says what is wrong now.
+  states['far'] = { trouble: 'silent', detail: '', way: 'press' }
+  await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
+  await screen.findByText('far no responde.')
   states['far'] = 'in'
   await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
   await screen.findByText('Conectado')
@@ -120,6 +124,8 @@ it('it notices the sign-in by itself', async () => {
   const most = check.mock.calls.length
   await later(20_000)
   expect([most > 5, check.mock.calls.length]).toEqual([true, most])
+  // Nor does it promise to come back by itself any more.
+  await screen.findByText('Tu sesión en shop ha caducado.')
   await signIn()
   states['shop'] = 'in'
   await later(5000)

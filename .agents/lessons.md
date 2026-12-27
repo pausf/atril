@@ -2934,3 +2934,17 @@ Class: should-fix · sometimes · sticks
 
 «Not read» and «read, and empty» were made the same empty text, and the person was told that the pod was silent.
 Check: src/main/podwhy.test.ts «with nothing to read Claude is not asked»
+
+## 2026-12-27 · kube-connect · 6→7
+Class: should-fix · sometimes · self-heals
+
+«Not again after a failure» was read before the question and written after it, so two at once both went. A rule about what was already asked has to hold while it is being asked: the next one waits for the last.
+
+Check: src/main/kubelogin.test.ts «one that may open the browser is not asked twice»
+
+## 2026-12-27 · kube-connect · 6→7
+Class: should-fix · sometimes · sticks
+
+A row that says «it comes back by itself» kept on saying so after what was going to bring it back had stopped. A promise on screen ends where the code behind it does.
+
+Check: src/renderer/settings/kube.test.tsx «it notices the sign-in by itself»

@@ -53,38 +53,45 @@ export async function wayIn(cluster: string, run: Runner): Promise<WayIn> {
   return { command: flag && `kubectl get pods ${flag}`, quiet: false }
 }
 
-type Known = { loud: boolean; state: 'in' | PodsProblem }
-/** What is known of each cluster, by who runs kubectl: one of the app's. */
-const seen = new WeakMap<Runner, Map<string, Known>>()
-const knownOf = (run: Runner): Map<string, Known> => seen.get(run) ?? seen.set(run, new Map()).get(run)!
-
-/** P51: what is said again of one that is not to be asked. */
-export function held(cluster: string, run: Runner): PodsProblem | undefined {
-  const was = knownOf(run).get(cluster)
-  return was?.loud && was.state !== 'in' ? was.state : undefined
+/** Of one that may open the browser: its last question, for the next to wait for, and what came of it. */
+interface Loud {
+  last: Promise<unknown>
+  state: KubeState
 }
+const louds = new WeakMap<Runner, Map<string, Loud>>()
+function loudOf(run: Runner, cluster: string): Loud {
+  const mine = louds.get(run) ?? new Map<string, Loud>()
+  const loud = mine.get(cluster) ?? { last: Promise.resolve(), state: 'unasked' }
+  louds.set(run, mine.set(cluster, loud))
+  return loud
+}
+const stateOf = (got: object | PodsProblem): KubeState => ('trouble' in got && got.trouble !== 'not-allowed' ? got : 'in')
 
-/** P51: every question to a cluster goes through here, so that one whose program opens the browser does not open it again and again. */
+/** P51: every question to a cluster goes through here; one that may open the browser is asked one thing at a time, and not again after a failure. */
 export async function asked<T extends object>(cluster: string, run: Runner, pressed: boolean, question: () => Promise<T | PodsProblem>): Promise<T | PodsProblem> {
-  const known = knownOf(run)
-  const again = pressed ? undefined : held(cluster, run)
-  if (again) return again
-  const got = await question()
-  if (!('trouble' in got) || got.trouble === 'not-allowed') {
-    known.set(cluster, { loud: false, state: 'in' })
-    return got
-  }
   const { command, quiet } = await wayIn(cluster, run)
-  const problem: PodsProblem = { ...got, ...(command && (got.trouble === 'signed-out' || !quiet) && { way: quiet ? 'back' : 'press' }) }
-  known.set(cluster, { loud: !quiet, state: problem })
-  return problem
+  const ask = async (): Promise<T | PodsProblem> => {
+    const got = await question()
+    const state = stateOf(got)
+    if (typeof state === 'string' || !command || (quiet && state.trouble !== 'signed-out')) return got
+    return { ...state, way: quiet ? 'back' : 'press' }
+  }
+  if (quiet) return ask()
+  const loud = loudOf(run, cluster)
+  const turn = loud.last.then(async () => {
+    if (!pressed && typeof loud.state === 'object') return loud.state
+    const got = await ask()
+    loud.state = stateOf(got)
+    return got
+  })
+  loud.last = turn.catch(() => undefined)
+  return turn
 }
 
 /** P45. */
 export async function check(cluster: string, run: Runner, pressed: boolean, question: () => Promise<object | PodsProblem>): Promise<KubeState> {
-  if (!pressed && !(await wayIn(cluster, run)).quiet) return knownOf(run).get(cluster)?.state ?? 'unasked'
-  const got = await asked(cluster, run, pressed, question)
-  return 'trouble' in got && got.trouble !== 'not-allowed' ? got : 'in'
+  if (!pressed && !(await wayIn(cluster, run)).quiet) return loudOf(run, cluster).state
+  return stateOf(await asked(cluster, run, pressed, question))
 }
 
 /** P44: what is typed is Atril's, but for the one name. */

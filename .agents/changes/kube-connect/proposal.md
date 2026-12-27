@@ -64,7 +64,7 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
   Proof: src/main/kubelogin.test.ts the Terminal opens with a name that can do nothing else
 - **P45** When Settings checks a cluster, main shall ask it for the names of the pods of its own namespace and answer «in» if they came or were not allowed, and otherwise the trouble of P7; without a press, of one that is not quiet, it shall ask nothing and answer what is known of it, or that it was not asked.
   Proof: src/main/kubelogin.test.ts a cluster that knows who asks is in
-- **P51** Once a cluster that is not quiet could not be read, main shall give that same answer to the pods, their detail, what is watched and Settings, running nothing, until a press asks again; one that was not allowed is not a failure.
+- **P51** Main shall ask a cluster that is not quiet one question at a time; and once it could not be read, it shall give that same answer to the pods, their detail, what is watched and Settings, the questions that were waiting among them, running nothing, until a press asks again; one that was not allowed is not a failure.
   Proof: src/main/kubelogin.test.ts one that may open the browser is not asked twice
 - **P46** While the chosen cluster cannot be read and has a way in (its session has ended; or, of one that is not quiet, any trouble but P7's «not allowed»), «Pods» shall have the button «Iniciar sesión» before «Volver a comprobar»; pressed, it shall say to finish in the Terminal, and that the pods come back by themselves or, of one that is not quiet, that it has to be checked again; if it was refused, why. With the session ended and no way in, it shall say that whoever runs the cluster gives a new one.
   Proof: src/renderer/pods/login.test.tsx one press signs in and the pods come back
@@ -74,7 +74,7 @@ Out: adding or editing a cluster; installing the program of a provider (its own 
   Proof: src/renderer/settings/kube.test.tsx the clusters and how each one is
 - **P48** If there is no kubectl or no cluster, then the section shall say so as «Pods» does (P12).
   Proof: src/renderer/settings/kube.test.tsx with nothing to list it says what to do
-- **P49** After a sign-in is opened of a cluster that is quiet, the section shall check it again every 5 s, while it is the one shown and the window in sight, until it is connected or two minutes go by.
+- **P49** After a sign-in is opened of a cluster that is quiet, the section shall check it again every 5 s, while it is the one shown and the window in sight, until it is connected or two minutes go by; then it shall say its trouble again.
   Proof: src/renderer/settings/kube.test.tsx it notices the sign-in by itself
 - **P50** Through MCP, `sign_in_cluster` shall do as P44, asking for permission; what the section reads shall be left out, for `list_pods` says it.
   Proof: src/main/mcp/tools.test.ts another AI asks to sign in to a cluster
@@ -92,7 +92,7 @@ New: `src/main/kubelogin.ts`, `src/renderer/settings/Kube.tsx`, their tests. Tou
 ### The approach
 
 - `wayIn(cluster, run)` → `{ command, quiet }`. The window never sees the command: a `PodsProblem` carries `way: 'back' | 'press'` when there is one, by whether the pods come back by themselves.
-- `asked(cluster, run, pressed, question)` in the same module holds P51 for everybody: `pods`, `podsIn`, `podDetail` and the check go through it. What it knows is in memory.
+- `asked(cluster, run, pressed, question)` in the same module holds P51 for everybody: `pods`, `podsIn`, `podDetail` and the check go through it. It reads the program each time, a local question, so a kubeconfig that changes counts at once; what it knows of a cluster is in memory.
 - Channels: `pods:sign-in`, `pods:check`; `pods:list` gains whether it was a press.
 - `inTerminal` of `doctor.ts` opens the Terminal; a name with a single quote is refused, so there is nothing to escape.
 - The section gets whether it is the one shown as a prop, and the choice goes by `setPodsCluster`, as in «Pods»; the count of the rail goes to 0 on it (P14).
@@ -128,3 +128,12 @@ None.
 ## Contract review
 
 A cold reader found ten forks, all settled above. The worst: nothing stopped «Pods» and what is watched from opening the browser every few seconds with the session ended.
+
+## Review findings
+
+A cold reviewer ran every proof, green, and found four, all fixed:
+
+- `should-fix · sometimes · self-heals`: two questions at once to a cluster that opens the browser opened it twice. They go one at a time now.
+- `should-fix · sometimes · self-heals`: the detail of a pod asked by itself, two at once, and left no trace of its failure. It goes through the same door, one question first.
+- `should-fix · sometimes · sticks`: Settings kept on saying to finish in the Terminal after the two minutes, or after a check that failed.
+- `nit · sometimes · sticks`: Settings did not say who gives a new way in when there is none.
