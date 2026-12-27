@@ -899,6 +899,11 @@ At a glance each work is one box that says who it is, how it is in words, and wh
 - Pressing the button of a project shows its conversation, ready to write in, with the person's branch and files as they were.
 - What was said there becomes a task without writing it again.
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+QA runs in Chrome and I see a button that is too small. I press «Señalar», press the button on the picture, and my message box
+has its picture and a line with its selector, `#pay`, its size and its words. I write «más grande» and send it.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1906,6 +1911,11 @@ Out: editing in place (use it, change it, save it with the same name), folders, 
 **In:** the button, the session, reopening it, the text of the task.
 **Out:** a conversation across projects; choosing its model; Claude writing the request; running commands in it; a conversation without a project.
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+In: Chrome, with the element; Android and iPhone, with the point. Out: Safari, which is not shown live; several at once in one
+press (pressing again adds another); drawing; reading an app's views on a phone; a page opened outside the QA.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2704,6 +2714,11 @@ its ceiling of lines.
 
 - The person's own folder: no git that writes, and its trust in `~/.claude.json` is never written (W31).
 - `src/main/index.ts` may not grow past its line cap: the handlers live in their own module.
+
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- Only a recorded work's own browser is reached, as W1622 does.
+- The page is untrusted: nothing it says is run, nor written as anything but words.
 
 ## Prior decisions
 
@@ -6669,6 +6684,31 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 - Q: (cold review) where is «Turn into a task»? → A: beside the message box, where the effort is in other works; it opens the dialog that lets the text be left out (assumed)
 - Q: what goes to the task? → A: what the person wrote and Claude's last answer, cut to what a task holds and editable before it starts; nothing is asked of Claude (assumed)
 
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- **Pointing only looks** (2026-12-26, assumed): it never takes the screen nor presses on it, so it is offered at any moment there is a picture.
+- **What the page says goes to the person first** (2026-12-26, assumed): to the box, never straight to the agent.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| the page's own world | its code can replace `elementFromPoint` or any getter it is asked through |
+| `Overlay.setInspectMode` | it needs a pointer over the real window, that is not in sight |
+| the picture alone | the agent has to guess which element it was |
+
+#### Decision log, answers as given (2026-12-27)
+
+- Q: where? → A: in the card «En directo», with a button «Señalar», on any device it shows (assumed)
+- Q: does it need the control of the screen? → A: no: it only looks, and Claude goes on with its test (assumed)
+- Q: what is sent? → A: nothing by itself: the words and the picture go to the message box, with the caret after them, and the person says what to change and sends (assumed)
+- Q: and on a phone, where there is no page to ask? → A: the whole picture and the point, in parts of a hundred (assumed)
+- Q: the page's own words are not trusted → A: they go cut, in one line, between quotes and said to be the page's; the person reads them in the box before they go (assumed)
+- Q: which approach (the fork)? → A: main asks the page, from a world of its own, what is at that point, and takes the picture of that piece. Lost: letting the page answer from its own world, where its code could change what is asked; drawing on the picture, which gives the agent no element to look for (assumed)
+
+- Q: what is said of a field? → A: its label or its placeholder, never what is written in it (assumed; from the cold reader)
+- Q: and while the box is for the answer to a question? → A: «Señalar» is not offered, as files are not taken then (assumed; same)
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -9037,3 +9077,19 @@ And in `spec-flow-status.md`: F28 (amended).
 - **W1560** While a talk is selected, «Turn into a task» shall stand in its message box, in place of the effort, and open the dialog of the sidebar's «New task» with that repo and W1558's text. An MR's review on the branch the talk is on shall open its own session, never the talk. Ceiling: one test holds a case per clause and the MR's is main's.
   Proof: src/renderer/talk.test.tsx a project is talked with and a task comes out
   Proof: src/main/talk.test.ts an MR's review is never the talk
+
+### Point at something on the screen and ask for it (point-and-ask, 27 dic 2026)
+
+- **W1656** When `atril:qa:point` (work, platform, point in parts of the picture from 0 to 1) is asked for a Chrome of the work's live QA, main shall ask the page, in an isolated world, which element is at that point, going into open shadow roots and taking a piece of an SVG for the SVG, and answer the page's path without query or hash, a selector, its tag, its words and its size in whole CSS pixels; and shall keep, as W1606 does, a PNG of that element with 24 px around it, cut to what is seen. The selector goes from the nearest of the element and its ancestors whose id no other has in the same root, else from the root's top, each step a tag and, when it has siblings of that tag, its position among them; a shadow root's follows its host's after « >>> ». The words are its `aria-label`, else, in a field or in what holds one, its `placeholder` if it has it, else what is seen written in it; what is written in a field shall never be told. It shall press nothing, and shall not need the hold (W1623).
+  Proof: src/main/qa-live.test.ts what is at a point of the page is told and pictured
+  Proof: src/renderer/qa-page.test.ts the element at a point says where it is
+- **W1657** Whatever the page answers, each text shall reach the window in one line, without control characters, backquotes nor «», cut at its end to 120 characters, the selector at its start to 300, and a tag that is not letters, digits and hyphens, or a size that is not two numbers, shall be an error.
+  Proof: src/main/qa-live.test.ts what the page says is only words
+- **W1658** For an Android or an iPhone, main shall keep the whole picture and answer it alone.
+  Proof: src/main/qa-live.test.ts a phone gives its picture
+- **W1659** If the point is not two numbers from 0 to 1, that platform is not in the QA, nothing answers in W1622's time, the page has nothing at that point or the picture cannot be kept, then main shall answer an error that says that it could not be pointed at; with no QA running, W1623's. Ceiling: one test holds a case per clause.
+  Proof: src/main/qa-live.test.ts what cannot be pointed at is said
+- **W1660** (amends W1626, W1636) While a screen of the card «En directo» has a picture and the message box takes files (W1605), the card shall offer «Señalar», a pressed-state button. While it is on, the card shall say «Pulsa en la imagen lo que quieras cambiar», and a press on a picture, an iPhone's too, shall be asked of main and never sent to the device, also while the person has the screen; it shall not change where the box of the card writes. One press at a time: another before the answer shall do nothing. Escape in the card, the box taking no files any more, or leaving the work shall turn it off, and an answer that comes after shall be dropped. An error shall be said in the card, with «Señalar» still on. (ceiling: a point needs a pointer; the picture pressed can be a second old, and what was taken is seen in the box)
+  Proof: src/renderer/chat/point.test.tsx a point of the screen is pressed to be told and not used
+- **W1661** When main answers, «Señalar» shall go off, and the message box shall get, after what it holds, the picture among its files and one line: for a page, that it is in Chrome, its path and selector between backquotes, its tag, its size, and its words after «la página dice» between «»; for a phone, its device's name and the point in parts of a hundred from the left and from the top. The focus shall be in the box with the caret at its end.
+  Proof: src/renderer/chat/point.test.tsx what is pointed at goes to the message box
