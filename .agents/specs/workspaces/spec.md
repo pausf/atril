@@ -909,6 +909,10 @@ has its picture and a line with its selector, `#pay`, its size and its words. I 
 - With ⌘K open, a person who types words said in any open work sees, under the usual results, who said them, in which work and with which words around.
 - Choosing one opens that work with its conversation at that message, with the words marked.
 
+### Another AI does what Atril does (mcp-acts, 27 dic 2026)
+
+Whoever asks for it, the window or another AI, words typed into an agent never say yes to what it asks permission for; and a command is read as it will run.
+
 ## Scope boundaries
 
 **In:** the three columns and footer of `bocetos/fase1-nucleo.html` (boceto 8), the
@@ -1927,6 +1931,10 @@ In: the messages of the works in Atril's list, the talks about a project include
 
 Out: closed works; contracts, code and tools' output; keeping an index on disk; a filter by work or date; messages from other apps.
 
+### Another AI does what Atril does (mcp-acts, 27 dic 2026)
+
+- Out: seeing the prompt of the tests' agent any other way than on its screen.
+
 ## Constraints
 
 - Electron (current stable) + TypeScript in strict mode, pnpm, Node 24 (installed:
@@ -2737,6 +2745,10 @@ its ceiling of lines.
 - The palette answers its own items at once, as today: the conversations never make them wait.
 - The words are searched as W1646 does, by its same code.
 - Only the last words asked for matter: an older search stops at its next page.
+
+### Another AI does what Atril does (mcp-acts, 27 dic 2026)
+
+- The hook writes to disk no more of a tool than now: its name, a command or a path.
 
 ## Prior decisions
 
@@ -6752,6 +6764,10 @@ A cold reader found, before any code, that an end of turn with a question is `ne
 
 - The tutorial names the screens and no longer counts them: the number was wrong as soon as one was added.
 
+### Another AI does what Atril does (mcp-acts, 27 dic 2026)
+
+- What Atril itself types is a message like the person's: it takes the place of a permission and never lands over the options of a question (assumed).
+
 ## Task breakdown
 
 - App shell: Electron main, preload bridge, renderer with sidebar / centre / right panel /
@@ -7563,7 +7579,7 @@ A cold reader found, before any code, that an end of turn with a question is `ne
   Proof: src/renderer/components/terminal.test.tsx typing in the terminal sends nothing
 - **W197** When the hook writes `needs-you`, it shall also write `kind`: `question` for a `PreToolUse` of `AskUserQuestion` or a `Stop` under W219, `permission` for a `Notification` with `notification_type` `permission_prompt` or a message starting «Claude needs your permission», and `turn-end` for a `Stop` under W218's fallback; a `Stop` otherwise follows W217 or W220; an idle reminder (`idle_prompt` or «waiting for your input») while the file says `needs-you` or `done` shall leave `kind` as it was and set `idle: true` (W195). Ceiling: one test walks every event kind, as before this change; the new `Stop` branches have their own proofs below.
   Proof: src/main/agent-hook-waits.test.ts the hook says what kind of wait it is
-- **W198** On every PreToolUse the hook shall remember, per session, the tool name and a one-line summary of its input (the command for `Bash`, the path for `Edit`/`Write`/`MultiEdit`, else nothing); when it writes a `permission` wait it shall store that pair as `{ tool, summary }`.
+- **W198** On every PreToolUse the hook shall remember, per session, the tool name and what it works on (the command for `Bash`, whole and with its line breaks; the path for `Edit`/`Write`/`MultiEdit`, else nothing); when it writes a `permission` wait it shall store that pair as `{ tool, summary }`, and the question shall show it with its line breaks.
   Proof: src/main/agent-hook-waits.test.ts a permission names the tool it waits for
 - **W199** While a session is in `needs-you` with `kind` `turn-end`, or in `done`, and its subagents file holds an entry without `endedAt`, Atril shall show it as `working` with the activity «Esperando a un subagente» and add no notice; on the first poll after the last entry ends, the state counts as entering `needs-you` or `done` (W15). Background shells: W229, W290.
   Proof: src/main/status-answers.test.ts a turn end with a subagent still running is working
@@ -9157,3 +9173,10 @@ And in `spec-flow-status.md`: F28 (amended).
   Proof: src/renderer/palette/said.test.tsx a work is in the palette by the name it has everywhere
 - **W1669** When a message is chosen in the palette, or the search of the conversation is asked for (W1647), with the enlarged code open, Atril shall close it: it covers the conversation.
   Proof: src/renderer/palette/said.test.tsx the enlarged code makes room for the conversation
+
+### Another AI does what Atril does (mcp-acts, 27 dic 2026)
+
+- **W1671** While an agent waits for a permission or for one of some options, `{ continue: true }` (W75) shall type nothing and answer «Esa opción ya no existe.»; what Atril writes to an agent in its own words shall not be written over the options of a question, and over a permission it shall go as W1572 says of a composed text.
+  Proof: src/main/status-free-text.test.ts nothing Atril types chooses for the person
+- **W1672** If the tests' agent shows a numbered prompt when a test is asked again (W116), then nothing shall be typed and the answer shall be «El agente espera tu respuesta: contéstale antes.».
+  Proof: src/main/qa-live.test.ts nothing else talks to the agent while the person has the screen
