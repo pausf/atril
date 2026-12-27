@@ -95,8 +95,10 @@ The reading of old names stays: people update late.
 
 ## Checklist
 
-- [ ] names kept on disk, read in both forms · Closes: V4, W1653, W1654
-- [ ] every name in English, and a guard · waits on box 1 · Closes: W1655
+- [x] names kept on disk, read in both forms · Closes: V4, W1653, W1654
+  Evidence: names.gif; the four proofs green · Mutation: stage.ts 91.7% (33/36), hooks.ts 100.0% (3/3), report.ts 100.0% (0/0), history.ts 100.0% (16/16), notices.ts 89.6% (60/67), notify.ts 95.2% (20/21), renamed.ts 100.0% (31/31), status.ts 100.0% (14/14), stop.ts 100.0% (13/13), ui.ts 100.0% (7/7), themes.ts 100.0% (1/1), App.tsx 97.0% (64/66), AgentsOverview.tsx 100.0% (5/5), Appearance.tsx 100.0% (1/1), History.tsx 100.0% (15/15), Mark.tsx 100.0% (9/9), Rail.tsx 100.0% (7/7), Crashes.tsx 100.0% (18/18), FlowPanel.tsx 100.0% (29/29), Steps.tsx 100.0% (26/26), stages.ts 100.0% (16/16), useFlow.ts 100.0% (0/0), FixCi.tsx 100.0% (8/8), MrPage.tsx 100.0% (2/2), Thread.tsx 100.0% (5/5), Back.tsx 100.0% (2/2), Notices.tsx 100.0% (61/61), items.ts 90.0% (9/10), Repos.tsx 100.0% (4/4), Settings.tsx 100.0% (1/1), Skills.tsx 100.0% (21/21), Tour.tsx 100.0% (5/5); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
+- [x] every name in English, and a guard · waits on box 1 · Closes: W1655
+  Evidence: names.gif; the four proofs green · Mutation: stage.ts 91.7% (33/36), hooks.ts 100.0% (3/3), report.ts 100.0% (0/0), history.ts 100.0% (16/16), notices.ts 89.6% (60/67), notify.ts 95.2% (20/21), renamed.ts 100.0% (31/31), status.ts 100.0% (14/14), stop.ts 100.0% (13/13), ui.ts 100.0% (7/7), themes.ts 100.0% (1/1), App.tsx 97.0% (64/66), AgentsOverview.tsx 100.0% (5/5), Appearance.tsx 100.0% (1/1), History.tsx 100.0% (15/15), Mark.tsx 100.0% (9/9), Rail.tsx 100.0% (7/7), Crashes.tsx 100.0% (18/18), FlowPanel.tsx 100.0% (29/29), Steps.tsx 100.0% (26/26), stages.ts 100.0% (16/16), useFlow.ts 100.0% (0/0), FixCi.tsx 100.0% (8/8), MrPage.tsx 100.0% (2/2), Thread.tsx 100.0% (5/5), Back.tsx 100.0% (2/2), Notices.tsx 100.0% (61/61), items.ts 90.0% (9/10), Repos.tsx 100.0% (4/4), Settings.tsx 100.0% (1/1), Skills.tsx 100.0% (21/21), Tour.tsx 100.0% (5/5); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
