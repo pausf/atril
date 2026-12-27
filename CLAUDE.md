@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`night-queue` (AU11–AU16): line
+`project-talk` (W1556–W1560): talk
 
 ## Next
 
