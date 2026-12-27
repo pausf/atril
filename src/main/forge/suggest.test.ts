@@ -50,8 +50,8 @@ describe('the ai writes a comment (M60)', () => {
     expect(await s.suggest(URL_, 'new', 'gracias a todos')).toEqual({ text: 'Tienes razón, lo miro.' })
     expect(s.read).not.toHaveBeenCalled()
     expect(s.run.mock.calls[2]![2]!.input).toMatch(/you\.\nEnvío con IVA\n\nAtril: what the person wants to say, in their own words\ngracias a todos$/)
-    expect(s.run.mock.calls[2]![1][10]).toContain('Write the comment the person would post')
-    expect(s.run.mock.calls[2]![1][10]).toContain('or in English when there are none')
+    expect(s.run.mock.calls[2]![1].at(-1)).toContain('Write the comment the person would post')
+    expect(s.run.mock.calls[2]![1].at(-1)).toContain('or in English when there are none')
   })
 
   it('a long discussion is cut and what the person typed is not', async () => {
