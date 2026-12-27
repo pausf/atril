@@ -64,6 +64,8 @@ it('what a work has changed is read on the phone', async () => {
   await act(async () => answer({ ok: [change('src/date.ts'), change('new.ts', { status: 'A', added: 3, removed: 0 }), change('src/old/gone.ts', { status: 'D', added: 0 })] }))
   expect(screen.queryByText('Leyendo…')).toBeNull()
   expect(files()).toEqual(['date.tssrc/+1 −2', 'new.tsnuevo · +3 −0', 'gone.tssrc/old/borrado · +0 −2'])
+  expect(screen.queryByText('Todavía no hay cambios')).toBeNull()
+  expect([...document.querySelectorAll('.ph-file h3 button')].map((b) => b.querySelectorAll('small').length)).toEqual([1, 0, 1])
 
   // Pressed, its lines; pressed again, folded.
   await press(/^date/)
