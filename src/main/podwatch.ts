@@ -1,9 +1,10 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import type { IpcMain } from 'electron'
 import { join } from 'node:path'
-import type { Pod, PodsTrouble, PodThing } from '../preload/api'
+import type { Pod, PodsTrouble, PodThing, PodWatch } from '../preload/api'
 import { atrilHome } from './paths'
 import { known, NAME, podsIn } from './pods'
+import { createPodWhy } from './podwhy'
 import type { Runner } from './run'
 
 const EVERY_MS = 30_000
@@ -14,10 +15,13 @@ const DEAF = 10
 export type PodNews = (PodThing & { reason: string }) | { cluster: string; trouble: PodsTrouble }
 interface Deps {
   run: Runner
-  tell: (news: PodNews) => Promise<unknown>
+  /** What it filed: nothing when the kind is muted. */
+  tell: (news: PodNews) => Promise<unknown[]>
+  /** P39: why it fell goes on its notice. */
+  explain: (thing: PodThing, pod: string, why: { looks: string; first: string }) => Promise<unknown>
   /** What was told is over: its notice has been seen. */
   over: (about: PodThing | { cluster: string }) => Promise<unknown>
-  changed: (things: PodThing[]) => void
+  changed: (now: PodWatch) => void
   now?: () => number
 }
 /** `down` is missing until its first round. */
@@ -26,6 +30,8 @@ interface Stored {
   things: Kept[]
   /** The clusters whose silence was told. */
   deaf: string[]
+  /** P38: missing until it is turned on. */
+  why?: boolean
 }
 
 const file = (): string => join(atrilHome(), 'pods-watch.json')
@@ -44,7 +50,7 @@ async function read(): Promise<Stored> {
   })
   try {
     const s = JSON.parse(raw) as Partial<Stored> | null
-    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf }
+    if (Array.isArray(s?.things) && s.things.every(isThing) && Array.isArray(s.deaf)) return { things: s.things, deaf: s.deaf, ...(s.why === true && { why: true }) }
   } catch {
     // Put aside below.
   }
@@ -60,7 +66,9 @@ export function fallOf(of: string, pods: Pod[]): Pod | false | undefined {
   return said.find((p) => p.state === 'down') ?? (said.some((p) => p.state === 'well' || p.state === 'finished') ? false : undefined)
 }
 
-export function createPodWatch({ run, tell, over, changed, now = Date.now }: Deps) {
+const shown = (s: Stored): PodWatch => ({ things: s.things.map(bare), why: s.why === true })
+
+export function createPodWatch({ run, tell, explain, over, changed, now = Date.now }: Deps, why = createPodWhy({ run })) {
   let store: Promise<Stored> | undefined
   const load = (): Promise<Stored> =>
     (store ??= read().catch((e: unknown) => {
@@ -82,7 +90,7 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
   let timer: NodeJS.Timeout | undefined
   let round: Promise<void> | undefined
 
-  async function set(thing: unknown, on: unknown): Promise<PodThing[]> {
+  async function set(thing: unknown, on: unknown): Promise<PodWatch> {
     const { cluster, ns, of } = (thing ?? {}) as Partial<PodThing>
     const asked = { cluster, ns, of } as PodThing
     const s = await load()
@@ -104,9 +112,28 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
       s.things = was ? [...without(), was] : without()
       throw e
     }
-    const all = s.things.map(bare)
-    changed(all)
-    return all
+    changed(shown(s))
+    return shown(s)
+  }
+
+  async function turnWhy(on: unknown): Promise<PodWatch> {
+    const s = await load()
+    const was = s.why
+    s.why = on === true
+    try {
+      await save(s)
+    } catch (e) {
+      s.why = was === true
+      throw e
+    }
+    changed(shown(s))
+    return shown(s)
+  }
+
+  /** P39: not waited for, the round goes on. */
+  async function lookInto(s: Stored, thing: PodThing, pod: string): Promise<void> {
+    const got = await why.ask(thing.cluster, thing.ns, pod, () => s.why === true)
+    if ('looks' in got) await explain(thing, pod, got)
   }
 
   /** P19, P20. */
@@ -116,8 +143,10 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
     const was = x.down
     if (was === undefined) x.down = down === true
     else if (down !== undefined && down !== was) {
-      if (fall) await tell({ ...bare(x), reason: fall.reason })
-      else await over(bare(x))
+      if (fall) {
+        const filed = await tell({ ...bare(x), reason: fall.reason })
+        if (s.why && filed.length) void lookInto(s, bare(x), fall.name).catch(() => undefined)
+      } else await over(bare(x))
       x.down = down
     } else return
     await save(s)
@@ -164,8 +193,9 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
   }
 
   return {
-    list: async (): Promise<PodThing[]> => (await load()).things.map(bare),
+    list: async (): Promise<PodWatch> => shown(await load()),
     set,
+    turnWhy,
     /** The round in hand has ended. */
     idle: async (): Promise<void> => round,
     start: (): void => {
@@ -176,9 +206,12 @@ export function createPodWatch({ run, tell, over, changed, now = Date.now }: Dep
 }
 
 export function startPodWatch(ipc: Pick<IpcMain, 'handle'>, deps: Deps): ReturnType<typeof createPodWatch> {
-  const watch = createPodWatch(deps)
+  const why = createPodWhy(deps)
+  const watch = createPodWatch(deps, why)
   ipc.handle('atril:pods:watched', () => watch.list())
   ipc.handle('atril:pods:watch', (_e, thing: unknown, on: unknown) => watch.set(thing, on))
+  ipc.handle('atril:pods:turn-why', (_e, on: unknown) => watch.turnWhy(on))
+  ipc.handle('atril:pods:why', (_e, cluster: unknown, ns: unknown, name: unknown) => why.ask(cluster, ns, name))
   watch.start()
   return watch
 }

@@ -11573,6 +11573,30 @@ p.ch-ev :is(span, code) {
   margin: 18px 0 8px;
   font-size: 13px;
 }
+.pod-why {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.pod-why h3 {
+  margin: 0 0 6px;
+}
+.pod-why p {
+  margin: 0;
+}
+.pod-why p + p,
+.pod-why .btn + p {
+  margin-top: 8px;
+}
+.pods-why {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+}
 .pod-detail pre,
 .pod-events {
   margin: 0;

@@ -297,6 +297,8 @@ const api: AtrilApi = {
     detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
     watched: () => ipcRenderer.invoke('atril:pods:watched'),
     watch: ({ cluster, ns, of }, on) => ipcRenderer.invoke('atril:pods:watch', { cluster, ns, of }, on),
+    turnWhy: (on) => ipcRenderer.invoke('atril:pods:turn-why', on),
+    why: (cluster, ns, name) => ipcRenderer.invoke('atril:pods:why', cluster, ns, name),
     onWatched: (cb) => {
       const heard = (_e: unknown, things: Parameters<typeof cb>[0]): void => cb(things)
       ipcRenderer.on('atril:pods:changed', heard)

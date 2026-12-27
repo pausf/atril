@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Clusters, Pod, PodDetail, PodsAsked, PodsProblem, PodState, PodThing } from '../../preload/api'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Clusters, Notice, Pod, PodDetail, PodsAsked, PodsProblem, PodState, PodThing, PodWatch, PodWhy } from '../../preload/api'
 import { nameOf, podState, podsTrouble } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Looker } from './Looker'
+import { Why } from './Why'
 
 const AGAIN_MS = 10_000
 const idOf = (p: Pod): string => `${p.ns}/${p.name}`
@@ -38,7 +39,7 @@ function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; o
   )
 }
 
-function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
+function Detail({ pod, got, why }: { pod: Pod; got: PodDetail | null; why: ReactNode }) {
   const t = useT()
   const now = Date.now()
   const at = (iso: string): string => (iso ? ago(t, Date.parse(iso) / 1000, now) : '')
@@ -48,6 +49,7 @@ function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
       <p className="m">
         {[pod.ns, podState(t, pod), at(pod.since)].join(' · ')}
       </p>
+      {why}
       <h3>{t('Its last lines')}</h3>
       {!got ? (
         <p className="m">{t('Reading…')}</p>
@@ -78,7 +80,7 @@ function Detail({ pod, got }: { pod: Pod; got: PodDetail | null }) {
 }
 
 /** The pods of a cluster, only read (P1): what is down on top and already open, what is well folded. */
-export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | undefined; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
+export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: PodsAsked | undefined; /** P40: where why something fell comes. */ notices: Notice[]; /** P13. */ kept?: string | undefined; onCluster: (name: string) => void; /** P14: how many are down, as last seen. */ onDown: (n: number) => void }) {
   const t = useT()
   const [all, setAll] = useState<Clusters | null>(null)
   const [round, setRound] = useState(0)
@@ -88,7 +90,9 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
   const [first, setFirst] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [detail, setDetail] = useState<{ of: string; got: PodDetail } | null>(null)
-  const [watched, setWatched] = useState<PodThing[]>([])
+  const [{ things: watched, why: looksInto }, setWatched] = useState<PodWatch>({ things: [], why: false })
+  /** P37: by cluster, namespace and pod, while the screen is open. */
+  const [answers, setAnswers] = useState<Record<string, PodWhy | 'asking'>>({})
   /** What was unmarked in this visit: it does not go from under the pointer. */
   const [stay, setStay] = useState<PodThing[]>([])
   const [refused, setRefused] = useState('')
@@ -155,8 +159,8 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
 
   const mine = seen?.of === cluster ? seen : null
   const pods = mine?.pods ?? []
-  const told = about?.cluster === cluster ? pods.filter((p) => p.ns === about.ns && p.of === about.of) : []
-  const pod = pods.find((p) => idOf(p) === picked) ?? told.find((p) => p.state === 'down') ?? told[0] ?? pods.find((p) => idOf(p) === first)
+  const askedFor = about?.cluster === cluster ? pods.filter((p) => p.ns === about.ns && p.of === about.of) : []
+  const pod = pods.find((p) => idOf(p) === picked) ?? askedFor.find((p) => p.state === 'down') ?? askedFor[0] ?? pods.find((p) => idOf(p) === first)
   const key = pod && `${cluster} ${idOf(pod)}`
   useEffect(() => {
     if (!pod || !key || document.hidden || asking.current === key) return
@@ -171,6 +175,18 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
       })
   }, [key, mine?.at])
 
+  const whyKey = (p: Pod): string => `${cluster} ${p.ns} ${p.name}`
+  /** P40: what was asked here, or what came with the notice of its fall. */
+  const whyOf = (p: Pod): PodWhy | 'asking' | undefined => {
+    const v = notices.find((n) => n.kind === 'pod' && n.vars?.['cluster'] === cluster && n.vars['ns'] === p.ns && n.vars['pod'] === p.name)?.vars
+    return answers[whyKey(p)] ?? (v && { looks: String(v['looks']), first: String(v['first']) })
+  }
+  const askWhy = (p: Pod): void => {
+    const put = (got: PodWhy | 'asking'): void => setAnswers((all) => ({ ...all, [whyKey(p)]: got }))
+    put('asking')
+    void window.atril.pods.why(cluster, p.ns, p.name).then(put, (e: unknown) => put({ error: t('Claude failed.'), detail: rejection(e) }))
+  }
+  const why = pod && whyOf(pod)
   const trouble = all && 'trouble' in all ? all : wrong?.of === cluster ? wrong : null
   const now = Date.now()
   const isOn = (x: PodThing): boolean => watched.some((w) => same(w, x))
@@ -184,6 +200,10 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
       },
       (e: unknown) => setRefused(rejection(e))
     )
+  }
+  const turnWhy = (on: boolean): void => {
+    setRefused('')
+    void window.atril.pods.turnWhy(on).then(setWatched, (e: unknown) => setRefused(rejection(e)))
   }
   const inSight = [...watched, ...stay.filter((x) => !isOn(x))]
   // P24: what has no pods, and what is of a cluster that kubectl no longer has.
@@ -217,6 +237,15 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
   return (
     <section className="tasks-screen pods">
       <ScreenHeader title={t('Pods')} lead={t('Atril only looks: it changes nothing in your cluster.')}>
+        {watched.length > 0 && (
+          <label className="pods-why" title={t('What a watched pod says when it goes down is sent to Claude, without what looks like a key.')}>
+            <button type="button" role="switch" className="sw" aria-checked={looksInto} aria-labelledby="pods-why" aria-describedby="pods-why-says" onClick={() => turnWhy(!looksInto)} />
+            <span id="pods-why">{t('Claude looks into why')}</span>
+            <span id="pods-why-says" className="sr-only">
+              {t('What a watched pod says when it goes down is sent to Claude, without what looks like a key.')}
+            </span>
+          </label>
+        )}
         {names.length > 1 && (
           <select aria-label={t('Cluster')} value={cluster} onChange={(e) => choose(e.target.value)}>
             {!cluster && <option value="">{t('Choose a cluster')}</option>}
@@ -277,7 +306,7 @@ export function Pods({ asked, kept, onCluster, onDown }: { asked?: PodsAsked | u
               </section>
             )}
           </div>
-          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} />}
+          {pod && <Detail pod={pod} got={detail?.of === key ? detail!.got : null} why={(why || pod.state === 'down') && <Why got={why} onAsk={() => askWhy(pod)} />} />}
         </div>
       )}
     </section>

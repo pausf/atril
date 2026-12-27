@@ -1957,14 +1957,25 @@ export interface PodsAsked {
   ns?: string
   of?: string
 }
+/** P38: what is watched, and whether Claude looks into why it falls. */
+export interface PodWatch {
+  things: PodThing[]
+  why: boolean
+}
+/** P32: what it looks like and what to look at first; or why there is no answer. */
+export type PodWhy = { looks: string; first: string } | { error: string; detail: string }
 /** The person's Kubernetes clusters, read with their own kubectl: it only asks (P1). */
 export interface PodsApi {
   clusters(): Promise<Clusters>
   list(cluster: string): Promise<PodList>
   detail(cluster: string, pod: PodAsk): Promise<PodDetail>
-  watched(): Promise<PodThing[]>
-  watch(thing: PodThing, on: boolean): Promise<PodThing[]>
-  onWatched(cb: (things: PodThing[]) => void): () => void
+  watched(): Promise<PodWatch>
+  watch(thing: PodThing, on: boolean): Promise<PodWatch>
+  onWatched(cb: (now: PodWatch) => void): () => void
+  /** P38. */
+  turnWhy(on: boolean): Promise<PodWatch>
+  /** P32: sends what the pod said to Claude. */
+  why(cluster: string, ns: string, name: string): Promise<PodWhy>
   /** The page that says how to install kubectl. */
   install(): Promise<void>
 }

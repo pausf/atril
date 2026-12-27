@@ -67,7 +67,7 @@ Out: any change to a cluster, also proposed as a button; asking Claude about a p
 
 - **P32** When asked why a pod is down, main shall read that pod again by its namespace and name, then its detail (P6), and ask Haiku, with no tool and no session kept, with its state, its reason, its restarts, its events and its last lines, and answer `{ looks, first }`: what it looks like and what to look at first, in the person's language, each made one line and cut to 300 characters.
   Proof: src/main/podwhy.test.ts Claude is asked with what the pod said and no tool
-- **P33** Before it goes, main shall blank in the lines, the events and the answer: the shapes of token that a crash report blanks, the value of whatever is named as a key, token, password, secret or authorization, the password of an address, the emails and the person's folder; and shall leave the other addresses, paths and quotes, which say why. Of the lines it shall send the last 8,000 characters and of the events the last 4,000.
+- **P33** Before it goes, main shall blank in the lines, the events and the answer: the tokens known by their first letters or by the word before them, as a crash report does, the value of whatever is named as a key, token, password, secret or authorization, the password of an address, the emails and the person's folder; and shall leave the other addresses, paths and quotes, which say why. Of the lines it shall send the last 8,000 characters and of the events the last 4,000.
   Proof: src/main/podwhy.test.ts what looks like a secret does not leave
 - **P34** If the pod is gone or no longer down, or has neither lines nor events, then main shall not ask Claude and shall say which.
   Proof: src/main/podwhy.test.ts with nothing to read Claude is not asked

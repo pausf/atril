@@ -847,7 +847,7 @@ function Shell() {
               }}
             />
           )}
-          {screen === 'pods' && <Pods asked={podAsked} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
+          {screen === 'pods' && <Pods asked={podAsked} notices={notices.items} kept={ui?.podsCluster} onCluster={setPodsCluster} onDown={setPodsDown} />}
           {screen === 'bots' && (
             <Bots
               shown={botShown}

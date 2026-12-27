@@ -224,6 +224,13 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     onLeave: ({ id, title }: Pick<Asked, 'id' | 'title'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'leave', title, vars: { asked: id } }])),
     /** P19, P21. */
     onPod: (news: PodNews): Promise<Notice[]> => change((s) => add(s, [{ kind: 'pod', title: 'of' in news ? nameOf(news.of) : news.cluster, vars: { ...news } }])),
+    /** P39: why it fell, on the last notice of its fall. */
+    podWhy: (about: PodThing, pod: string, { looks, first }: { looks: string; first: string }): Promise<Notice[]> =>
+      change((s) => {
+        const at = s.items.findIndex((n) => n.kind === 'pod' && n.vars?.['cluster'] === about.cluster && n.vars['ns'] === about.ns && n.vars['of'] === about.of)
+        s.items = s.items.map((n, i) => (i === at ? { ...n, vars: { ...n.vars, pod, looks, first } } : n))
+        return s.items
+      }),
     /** P20, P21: it is well again, or read again. */
     podWell: (about: PodThing | { cluster: string }): Promise<Notice[]> =>
       change((s) => {
