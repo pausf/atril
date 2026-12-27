@@ -86,7 +86,7 @@ it('a task is left in line and the line started', async () => {
   const rows = (name: string): string[] => within(area.getByRole('list', { name })).getAllByRole('listitem').map((r) => r.textContent!)
   expect(rows('Esperan')).toEqual([expect.stringMatching(/^1Haz ashopfeat\/aAutomático/), expect.stringMatching(/^2Haz bshopfeat\/bManual/)])
   expect(rows('Ya les ha tocado')).toEqual([expect.stringMatching(/^·Haz c.*te necesita.*Abrir$/), expect.stringMatching(/^!Haz d.*La rama está en uso/), expect.stringMatching(/^·Haz e.*Su trabajo está cerrado$/)])
-  expect([area.getByRole('heading', { name: 'Ya les ha tocado' }).tagName, area.getByText('La rama está en uso').className, area.getByRole('button', { name: 'Quitar «Haz b» de la fila' }).textContent]).toEqual(['H2', 'auto-last wrong', 'Quitar'])
+  expect([area.getByRole('heading', { name: 'Ya les ha tocado' }).tagName, area.getByText('La rama está en uso').className, area.getByRole('button', { name: 'Quitar «Haz b» de la fila' }).textContent, area.getByRole('button', { name: 'Volver a poner «Haz d» en la fila' }).textContent]).toEqual(['H2', 'auto-last wrong', 'Quitar', 'Volver a la fila'])
   const press = (name: string): Promise<void> => user.click(area.getByRole('button', { name }))
   expect(['Subir «Haz a»', 'Bajar «Haz a»', 'Subir «Haz b»', 'Bajar «Haz b»'].map((name) => (area.getByRole('button', { name }) as HTMLButtonElement).disabled)).toEqual([true, false, false, true])
   await press('Bajar «Haz a»')
