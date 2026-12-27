@@ -804,6 +804,8 @@ select {
   font-size: 14px;
 }
 .ph-balloon h3 .ph-open {
+  margin: -13px 0;
+  padding: 13px 0;
   overflow: hidden;
   color: inherit;
   text-overflow: ellipsis;
@@ -924,6 +926,9 @@ select {
 }
 .ph-subs b {
   font-weight: 600;
+}
+.ph-subs i {
+  font-style: normal;
 }
 .ph-subs span {
   color: var(--sub);

@@ -51,8 +51,9 @@ async function botsOf(go: Go): Promise<PhoneBot[]> {
   const all = await go<Bots>('bots:get').catch(() => null)
   if (all?.state !== 'ok') return []
   return all.bots.map(({ id, name, face, waits, turns }) => {
-    const last = turns.at(-1)
-    const said = last && (last.state === 'queued' || last.state === 'running' ? last.text : (standing(t, last) ?? last.answer!))
+    const busy = turns.findLast((x) => x.state === 'queued' || x.state === 'running')
+    const last = busy ?? turns.at(-1)
+    const said = last && (busy ? last.text : (standing(t, last) ?? last.answer!))
     return { id, name, ...(face && { face }), waits, ...(last && { last: { state: last.state, words: said!.slice(0, WORDS), at: last.at } }) }
   })
 }

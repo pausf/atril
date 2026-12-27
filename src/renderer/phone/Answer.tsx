@@ -112,8 +112,9 @@ export function BotAnswer({ bot, wait }: { bot: PhoneBot; wait: BotWait }) {
 /** One question at a time; the last one gives them all. */
 function Asked({ name, questions, busy, onGive }: { name: string; questions: BotQuestion[]; busy: boolean; onGive: (answers: Record<string, string[]>) => Promise<boolean> }) {
   const t = useT()
-  const [given, setGiven] = useState<Record<string, string[]>>({})
-  const [at, setAt] = useState(0)
+  const [kept, keep] = useDraft(`given ${name}`, '{}')
+  const given = JSON.parse(kept) as Record<string, string[]>
+  const at = questions.findIndex((q) => !given[q.id])
   const { id, question, detail, options } = questions[at]!
   if (questions.some((q) => q.several))
     return (
@@ -125,9 +126,14 @@ function Asked({ name, questions, busy, onGive }: { name: string; questions: Bot
   const give = async (choice: Given): Promise<boolean> => {
     const said = 'words' in choice ? choice.words : options[(choice as { option: number }).option]!.label
     const all = { ...given, [id]: [said] }
-    if (at === questions.length - 1) return onGive(all)
-    setGiven(all)
-    setAt(at + 1)
+    if (at === questions.length - 1) {
+      const ok = await onGive(all)
+      if (ok) keep('')
+      return ok
+    }
+    // Out of the press that gave it: for `useStill`, the next question is something that moved under the finger.
+    await new Promise((next) => setTimeout(next))
+    keep(JSON.stringify(all))
     return true
   }
   return (

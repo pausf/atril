@@ -129,6 +129,10 @@ React 19, Electron 45, Vitest (unit, jsdom). The page has one stylesheet, `page.
 
 None.
 
+## Review findings
+
+Cold review of the work, 27 Dec: 77 tests, all passed. Fixed: the title in the balloon was under 44 px (blocks); a finished subagent lost what it was asked, and its proof said so too (should-fix); a bot pressed at rest kept the balloon after its question was answered (should-fix); a second tap answered a bot's next question (should-fix); the balloon remembered who was in it with nothing waiting (nit); a bot's first answers were lost by looking at another face (nit); a bot at work with a later message ended was said to rest (nit); «+n» had a name that was not its words (nit).
+
 ## Checklist
 
 - [ ] The subagents of each work in its card · Closes: PH53

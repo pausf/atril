@@ -153,7 +153,7 @@ it('what the person pressed stays while it waits', async () => {
 it('all that waits, in one list over the home', async () => {
   const all = [needs('old', 9), needs('late', 1)]
   await boot(all, [bot('b', { waits: [leave()] }), bot('c')])
-  await press('Ver los 3 que te esperan')
+  await press(/^.+Más/)
   expect([title(), screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)]).toEqual(['3 te esperan', ['Work oldhace 9 min', 'Work latehace 1 min', 'Bot b']])
   expect([document.querySelector('.ph-faces'), screen.queryByRole('navigation')]).toEqual([null, null])
   mac['answer'] = { ok: { ok: true } }
@@ -173,7 +173,7 @@ it('all that waits, in one list over the home', async () => {
   expect(screen.getByRole('navigation')).toBeTruthy()
 
   await then(all)
-  await press('Ver los 2 que te esperan')
+  await press(/^.+Más/)
   await press('Volver')
   expect(document.querySelector('.ph-faces')).toBeTruthy()
 })
@@ -252,7 +252,7 @@ it('what a bot asks leave for is seen whole, or is not allowed', async () => {
 it('a work lists its subagents', async () => {
   await boot([work('a', { line: 'Edits', subs: { running: 1, more: 2, list: [{ id: '1', type: 'Explore', ask: 'Busca el login', done: true }, { id: '2', type: 'Plan', ask: 'Piensa' }, { id: '3', type: 'Lens' }] } }), work('b', { line: 'Edits too' })])
   const list = screen.getByRole('list', { name: 'Subagentes' })
-  expect(within(list).getAllByRole('listitem').map((l) => [l.textContent, l.className])).toEqual([['Explore ha terminado', 'done'], ['Plan Piensa', ''], ['Lens trabajando', ''], ['y 2 más', 'rest']])
+  expect(within(list).getAllByRole('listitem').map((l) => [l.textContent, l.className])).toEqual([['Explore ha terminado · Busca el login', 'done'], ['Plan trabajando · Piensa', ''], ['Lens trabajando', ''], ['y 2 más', 'rest']])
   expect([screen.queryByText('Edits'), !!screen.getByText('Edits too')]).toEqual([null, true])
   await then([work('a', { subs: { running: 1, more: 0, list: [{ id: '2', type: 'Plan' }] } })])
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
@@ -306,4 +306,42 @@ it('a press just after the balloon changed counts for nothing', async () => {
   fireEvent.click(within(balloon()).getByRole('button', { name: 'Sí' }))
   await later(500)
   expect(calls('answer')).toEqual([])
+})
+
+it('a bot that waited while it was in sight gives its place once answered', async () => {
+  await boot([needs('w', 1)], [bot('a')])
+  await press(/Bot a/, screen.getByRole('group', { name: 'Tus bots' }))
+  await then([needs('w', 1)], [bot('a', { waits: [leave()] })])
+  expect(head()).toEqual(['Bot a', '2 de 2'])
+  await then([needs('w', 1)], [bot('a')])
+  expect(head()[0]).toBe('Work w')
+  // Nothing waits, and then two: the one that waits longest, whoever was there before.
+  await then([work('w')], [bot('a')])
+  expect(balloon()).toBeNull()
+  await then([needs('w', 1), needs('old', 9)], [bot('a')])
+  expect(head()[0]).toBe('Work old')
+})
+
+it('a second tap does not answer the next question, and the first answers are kept', async () => {
+  const q = (id: string) => ({ id, question: `¿${id}?`, several: false, options: [{ label: 'Sí' }] })
+  const b = bot('b', { waits: [{ id: 'r', kind: 'ask', questions: [q('one'), q('two')] }] })
+  await boot([needs('w', 1)], [b])
+  await press(/Bot b/, screen.getByRole('group', { name: 'Tus bots' }))
+  const yes = (): void => void fireEvent.click(within(balloon()).getByRole('button', { name: 'Sí' }))
+  const asked = (): string => balloon().querySelector('legend')!.textContent!
+  yes()
+  await later(80)
+  expect(asked()).toBe('¿two?')
+  yes()
+  await later(500)
+  expect(calls('bot-answer')).toEqual([])
+  // Elsewhere and back: where it was left.
+  await press(/Work w/, screen.getByRole('group', { name: 'Te esperan' }))
+  await press(/Bot b/, screen.getByRole('group', { name: 'Tus bots' }))
+  expect(asked()).toBe('¿two?')
+  mac['bot-answer'] = { ok: { ok: true } }
+  yes()
+  await later(500)
+  expect(calls('bot-answer')).toEqual([[{ one: ['Sí'], two: ['Sí'] }, 'b', 'r']])
+  expect(localStorage.getItem('draft given answer b r')).toBeNull()
 })

@@ -47,10 +47,11 @@ export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }:
   const { works = [], bots = [] } = now ?? {}
   const calm = held?.calm ? bots.find((b) => botKey(b) === held.key) : undefined
   const shown: Waiter | undefined = queue.find((w) => w.key === held?.key) ?? (calm ? { key: botKey(calm), bot: calm } : queue[0])
+  const resting = !!shown && !queue.includes(shown)
   // What is in sight stays there, whatever begins to wait meanwhile.
   useEffect(() => {
-    if (shown && shown.key !== held?.key) hold({ key: shown.key, calm: false })
-  }, [shown, held])
+    if (shown?.key !== held?.key || (held && held.calm !== resting)) hold(shown ? { key: shown.key, calm: resting } : null)
+  }, [shown, held, resting])
   const running = works.filter((w) => w.state === 'working' && !w.merged).reduce((n, w) => n + (w.subs?.running ?? 0), 0)
   const place = (w: PhoneWork): number => (ready(w) ? 0 : w.state === 'working' && !w.merged ? 1 : 2)
   const rest = byLatest(works.filter((w) => !waits(w))).sort((a, b) => place(a) - place(b))
@@ -108,7 +109,7 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
             <small>{asks}</small>
           </button>
           {works.length > 1 && (
-            <button type="button" className="ph-face you" aria-label={t('See the {n} that wait for you', { n: queue.length })} onClick={onAll}>
+            <button type="button" className="ph-face you" onClick={onAll}>
               <i className="ph-ring" style={{ '--p': '100%' } as CSSProperties}>
                 +{works.length - 1}
               </i>
@@ -269,7 +270,7 @@ function Subs({ subs: { list, more } }: { subs: PhoneSubs }) {
     <ul className="ph-subs" aria-label={t('Subagents')}>
       {list.map((s) => (
         <li key={s.id} className={s.done && 'done'}>
-          <b>{s.type}</b> <span>{s.done ? t('has finished') : (s.ask ?? t('working'))}</span>
+          <b>{s.type}</b> <span>{s.done ? t('has finished') : <i className={s.ask && 'ph-only'}>{t('working')}</i>}{s.ask && ` · ${s.ask}`}</span>
         </li>
       ))}
       {more > 0 && <li className="rest">{t('and {n} more', { n: more })}</li>}

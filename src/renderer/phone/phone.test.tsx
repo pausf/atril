@@ -965,7 +965,7 @@ it('two that wait do not share what is done with them', async () => {
   mac['now'] = now(work('a', { state: 'needs-you', wait: { ...q, since: ago(5) } }), work('b', { state: 'needs-you', wait: { ...q, questions: [{ ...q.questions[0]!, question: 'And by SMS?' }] } }))
   mac['answer'] = () => new Promise(() => undefined)
   await boot()
-  await press('Ver los 2 que te esperan')
+  await press(/^.+Más/)
   await settled()
   await tap(screen.getAllByRole('button', { name: 'Otra…' })[0]!)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Later' } })

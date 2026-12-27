@@ -260,10 +260,10 @@ it('now has the bots, and the works come without them', async () => {
   const face = { character: 'ghost', colour: 'violet' }
   const long = 'x'.repeat(301)
   const turns = [turn({ state: 'running' }), turn({ state: 'queued' }), turn({ answer: long }), turn({ state: 'failed', answer: 'half', error: 'no key' }), turn({})]
-  const bots = [{ id: 'a', name: 'Vigia', face, waits: [wait], turns: [turn({ text: 'before' }), turns[0]] }, ...turns.slice(1).map((x, i) => ({ id: `b${i}`, name: 'B', waits: [], turns: [x] })), { id: 'z', name: 'Z', waits: [], turns: [] }]
+  const bots = [{ id: 'a', name: 'Vigia', face, waits: [wait], turns: [turn({ text: 'before' }), turns[0]] }, ...turns.slice(1).map((x, i) => ({ id: `b${i}`, name: 'B', waits: [], turns: [x] })), { id: 'late', name: 'L', waits: [], turns: [turn({ state: 'queued', text: 'mine' }), turn({ answer: 'routine' })] }, { id: 'z', name: 'Z', waits: [], turns: [] }]
   const got = (await OPS.get('now')!.run(goes({ ...quiet, 'bots:get': { state: 'ok', bots } }))) as { bots: { last?: { words: string } }[] }
   expect(got.bots[0]).toEqual({ id: 'a', name: 'Vigia', face, waits: [wait], last: { state: 'running', words: 'Look at it', at: 5 } })
-  expect(got.bots.slice(1).map((b) => b.last?.words)).toEqual(['Look at it', 'x'.repeat(300), 'Ha fallado: no key', 'Ha terminado sin decir nada.', undefined])
+  expect(got.bots.slice(1).map((b) => b.last?.words)).toEqual(['Look at it', 'x'.repeat(300), 'Ha fallado: no key', 'Ha terminado sin decir nada.', 'mine', undefined])
   expect(got.bots.at(-1)).toEqual({ id: 'z', name: 'Z', waits: [] })
   for (const none of [{ state: 'missing' }, () => Promise.reject(new Error('disk'))]) expect(await OPS.get('now')!.run(goes({ ...quiet, 'ws:list': [work('a')], 'bots:get': none }))).toMatchObject({ bots: [], works: [{ id: 'a' }] })
 })

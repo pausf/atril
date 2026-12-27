@@ -3098,3 +3098,51 @@ Class: should-fix · sometimes · sticks
 
 Again, what came of something long was kept in the screen that asked for it, and lost with it.
 Check: src/renderer/phone/search.test.tsx «a repo is downloaded and a task starts in it»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · always · sticks
+
+The reach of a small button came from a pseudo-element around it, and `overflow: hidden` for its ellipsis cut it: 14 px to press. What clips its text grows with padding. The check that measured buttons left out that class by name.
+Check: none — jsdom lays nothing out; the drive of the real app now measures the balloon's title too
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · always · sticks
+
+A finished subagent lost what it was asked, and the test had been written from the code: it held the defect in place. The expected text is written from the criterion.
+Check: src/renderer/phone/faces.test.tsx «a work lists its subagents»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · sometimes · sticks
+
+What the person had pressed kept a mark of how it was then, and nobody took it back when that changed. What is derived from the data is derived again, not kept with the press.
+Check: src/renderer/phone/faces.test.tsx «a bot that waited while it was in sight gives its place once answered»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: should-fix · rare · sticks
+
+The guard against a press on what has just moved lets the person's own through; a second tap answered the next question, unread. What one press brings under the finger is a surprise too.
+Check: src/renderer/phone/faces.test.tsx «a second tap does not answer the next question, and the first answers are kept»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · rare · sticks
+
+What was in sight was remembered with nothing waiting, and came back before the one that waited longest.
+Check: src/renderer/phone/faces.test.tsx «a bot that waited while it was in sight gives its place once answered»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · sometimes · sticks
+
+Again, what the person had done was kept in the piece of screen where they did it, and lost with it: the first answers to a bot.
+Check: src/renderer/phone/faces.test.tsx «a second tap does not answer the next question, and the first answers are kept»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · rare · self-heals
+
+Whether a bot works was read from its latest message alone, and the Mac reads it from any that goes on.
+Check: src/main/phone/ops.test.ts «now has the bots, and the works come without them»
+
+## 2026-12-27 · phone-faces · 6→7
+Class: nit · sometimes · sticks
+
+A name for screen readers took the place of the words on the button, so who speaks to the phone could not press it by what it says.
+Check: src/renderer/phone/faces.test.tsx «all that waits, in one list over the home»

@@ -1519,7 +1519,6 @@ export const ES: Record<string, string> = {
   'works@@bot': 'trabaja',
   'has finished': 'ha terminado',
   'ready': 'listo',
-  'See the {n} that wait for you': 'Ver los {n} que te esperan',
   'It is at this: {what}': 'Está con esto: {what}',
   'Nobody has asked it anything from Atril yet.': 'Aún no se le ha pedido nada desde Atril.',
   'and {n} more': 'y {n} más',
