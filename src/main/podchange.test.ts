@@ -175,6 +175,28 @@ it('the changes between two versions', async () => {
   expect(found(await boot([version(1, 'store:1.0'), version(2, '', { spec: beside })]).change())).toMatchObject({ project: 'store' })
 })
 
+it('what is only in one of two versions', async () => {
+  const { path } = project('store', 'https://github.com/acme/store.git', ['base'])
+  const commit = (m: string) => git(path, 'commit', '-q', '--allow-empty', '-m', m)
+  git(path, 'checkout', '-q', '-b', 'live')
+  commit('fix: in a hurry (#9)')
+  git(path, 'tag', '1.0')
+  git(path, 'checkout', '-q', 'main')
+  commit('one (#1)')
+  commit('two')
+  git(path, 'tag', '1.1')
+  const { left } = createPodChange({ run: boot([]).run, gitlab: async () => undefined })
+  const ahead = { commits: [{ title: 'two' }, { title: 'one (#1)', url: 'https://github.com/acme/store/pull/1' }], more: false }
+  const behind = { commits: [{ title: 'fix: in a hurry (#9)', url: 'https://github.com/acme/store/pull/9' }], more: false }
+  expect(await left('r.io/store:1.1', 'other.io/store:1.0')).toEqual({ project: 'store', ahead, behind })
+  expect(await left('store:1.0', 'store:1.1')).toEqual({ project: 'store', ahead: behind, behind: ahead })
+  expect(await left('store:1.0', 'store:v1.0')).toEqual({ project: 'store', ahead: { commits: [], more: false }, behind: { commits: [], more: false } })
+  for (let i = 0; i < 21; i++) commit(`n${i}`)
+  git(path, 'tag', '1.2')
+  expect(await left('store:1.2', 'store:1.1')).toMatchObject({ ahead: { commits: { length: 20 }, more: true } })
+  for (const [from, to] of [['store:1.1', 'store:9'], ['store:-x', 'store:1.1'], [7, 'store:1.1'], ['store:1.1', undefined]]) expect(await left(from, to)).toBe('nowhere')
+})
+
 it('each change with its MR', async () => {
   const messages = ['base', 'Merge pull request #7 from acme/x\n\nThe days off', 'feat: totals (#8)', "Merge branch 'x' into 'main'\n\nThe price\n\nSee merge request acme/api!9", 'by hand, see #3', 'Merge branch y']
   const read = async (origin: string, site?: string) => {
@@ -268,5 +290,6 @@ it('the window asks both', async () => {
   const { run } = boot([version(1, 'api:1')])
   servePodChange({ handle: (c: string, f: never) => void on.set(c, f) } as never, run, async () => undefined)
   expect(await on.get('atril:pods:change')!({}, 'shop', 'pay', 'Deployment/api')).toEqual({ alone: true })
+  expect(await on.get('atril:pods:left')!({}, 'api:1', 'api:2')).toBe('nowhere')
   expect(await on.get('atril:pods:brief')!({}, 'shop', 'pay', 'api-h2-x', 'why')).toEqual({ text: `api-h2-x: Se reinicia sin parar\nshop · pay · ${at(2)}\nwhy` })
 })

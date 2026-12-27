@@ -1,5 +1,5 @@
 import type { IpcMain } from 'electron'
-import type { PodBrief, PodChange, PodCommits } from '../preload/api'
+import type { PodBrief, PodChange, PodCommits, PodLeft } from '../preload/api'
 import { podState } from '../preload/pods-i18n'
 import { hosted } from './forge/branches'
 import { gitEnv } from './forge/create'
@@ -40,7 +40,7 @@ interface Pair {
 }
 type Compared = { at: string; back: boolean; other: boolean; pairs: Pair[]; images: { name: string; from: string; to: string }[] }
 
-const imageOf = (image: string): Image => {
+export const imageOf = (image: string): Image => {
   const [, path = '', tag = '', digest = ''] = /^([^@]*?)(?::([^:/@]+))?(?:@(?:\w+:)?(\w+))?$/.exec(image) ?? []
   return { name: path.slice(path.lastIndexOf('/') + 1), tag, digest: digest.slice(0, 12) }
 }
@@ -121,27 +121,43 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     }
   }
 
-  /** P55, P57. */
-  async function between({ from, to }: Pair): Promise<PodCommits | 'nowhere'> {
+  /** P55: the one project that has both, and what there is from one commit to another in it (P57). */
+  async function placeOf({ from, to }: Pair) {
     // What the image says never reaches git as anything but the end of a ref.
-    if (![from, to].every((i) => /^\w[\w.-]{0,127}$/.test(i.tag))) return 'nowhere'
+    if (![from, to].every((i) => /^\w[\w.-]{0,127}$/.test(i.tag))) return undefined
     const look = async ({ id, path }: Repo) => {
       const place = await origin(path)
       const named = [id, place.slice(place.lastIndexOf('/') + 1)].includes(to.name)
       return { id, path, place, was: await commitOf(path, named, from), now: await commitOf(path, named, to) }
     }
     const [one, ...others] = (await Promise.all((await readRepos()).map(look))).filter((p) => p.was && p.now)
-    if (!one || others.length > 0) return 'nowhere'
-    const log = await git(one.path, 'log', '--first-parent', '--no-show-signature', `--max-count=${MOST + 1}`, '--format=%B%x00', `${one.was}..${one.now}`)
-    if (log.code !== 0) return 'nowhere'
+    if (!one || others.length > 0) return undefined
     const address = await mrOf(one.place)
-    const all = log.stdout.split('\0').map((m) => m.trim()).filter(Boolean)
-    const commits = all.slice(0, MOST).map((m) => {
-      const [first, ...body] = m.split('\n')
-      const url = address(m)
-      return { title: (/^Merge (pull request|branch) /.test(first!) && body.find((l) => l.trim())) || first!, ...(url && { url }) }
-    })
-    return { project: one.id, commits, more: all.length > MOST }
+    const since = async (was: string, now: string): Promise<Omit<PodCommits, 'project'> | undefined> => {
+      const log = await git(one.path, 'log', '--first-parent', '--no-show-signature', `--max-count=${MOST + 1}`, '--format=%B%x00', `${was}..${now}`)
+      if (log.code !== 0) return undefined
+      const all = log.stdout.split('\0').map((m) => m.trim()).filter(Boolean)
+      const commits = all.slice(0, MOST).map((m) => {
+        const [first, ...body] = m.split('\n')
+        const url = address(m)
+        return { title: (/^Merge (pull request|branch) /.test(first!) && body.find((l) => l.trim())) || first!, ...(url && { url }) }
+      })
+      return { commits, more: all.length > MOST }
+    }
+    return { project: one.id, was: one.was, now: one.now, since }
+  }
+
+  async function between(pair: Pair): Promise<PodCommits | 'nowhere'> {
+    const place = await placeOf(pair)
+    const got = await place?.since(place.was, place.now)
+    return got ? { project: place!.project, ...got } : 'nowhere'
+  }
+
+  /** P98: what only the first has, and what only the second. */
+  async function left(from: unknown, to: unknown): Promise<PodLeft | 'nowhere'> {
+    const place = await placeOf({ from: imageOf(String(from)), to: imageOf(String(to)) })
+    const [ahead, behind] = place ? await Promise.all([place.since(place.now, place.was), place.since(place.was, place.now)]) : []
+    return ahead && behind ? { project: place!.project, ahead, behind } : 'nowhere'
   }
 
   async function change(cluster: unknown, ns: unknown, of: unknown, pressed: unknown): Promise<PodChange> {
@@ -193,11 +209,12 @@ export function createPodChange({ run, gitlab }: { run: Runner; /** The address 
     if (!('why' in lines)) text += part(t('Its last lines'), clean(lines), TEXT - text.length)
     return { text, ...(what?.found && what.found !== 'nowhere' && { project: what.found.project }) }
   }
-  return { change, brief }
+  return { change, brief, left }
 }
 
 export function servePodChange(ipc: Pick<IpcMain, 'handle'>, run: Runner, gitlab: () => Promise<string | undefined>): void {
-  const { change, brief } = createPodChange({ run, gitlab })
+  const { change, brief, left } = createPodChange({ run, gitlab })
+  ipc.handle('atril:pods:left', (_e, from: unknown, to: unknown) => left(from, to))
   ipc.handle('atril:pods:change', (_e, cluster: unknown, ns: unknown, of: unknown, pressed: unknown) => change(cluster, ns, of, pressed))
   ipc.handle('atril:pods:brief', (_e, cluster: unknown, ns: unknown, name: unknown, said: unknown) => brief(cluster, ns, name, said))
 }

@@ -7,6 +7,7 @@ import { createPodAhead, type AheadNews } from './podahead'
 import { itemsIn, known, NAME, podOf, type Item } from './pods'
 import { podLogs } from './podlogs'
 import { rollouts, rolloutsIn } from './podrollout'
+import { compareSides } from './podcompare'
 import { createPodUsage } from './podusage'
 import { createPodWhy } from './podwhy'
 import type { Runner } from './run'
@@ -274,6 +275,7 @@ export function startPodWatch(ipc: Pick<IpcMain, 'handle'>, deps: Deps): ReturnT
   const watch = createPodWatch(deps, why, usage)
   ipc.handle('atril:pods:usage', (_e, cluster: unknown, ns: unknown, name: unknown) => usage.ask(cluster, ns, name))
   ipc.handle('atril:pods:rollouts', (_e, cluster: unknown) => rollouts(cluster, deps.run))
+  ipc.handle('atril:pods:compare', (_e, from: unknown, to: unknown, pressed: unknown) => compareSides(from, to, pressed === true, deps.run))
   ipc.handle('atril:pods:logs', (_e, cluster: unknown, ns: unknown, of: unknown, minutes: unknown, find: unknown, pressed: unknown) => podLogs(cluster, ns, of, minutes, find, pressed, deps.run))
   ipc.handle('atril:pods:watched', () => watch.list())
   ipc.handle('atril:pods:watch', (_e, thing: unknown, on: unknown) => watch.set(thing, on))

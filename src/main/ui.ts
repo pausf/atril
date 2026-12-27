@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
+import type { PodSide, CrashLast, Effort, Model, Palette, Theme, UiState } from '../preload/api'
 import { MAX_ASK } from '../preload/asks'
 import { LANG_CHOICES, type LangChoice } from '../preload/i18n'
 import { PALETTES } from '../preload/themes'
@@ -41,6 +41,17 @@ function seenOf(v: unknown): UiState['seen'] {
   return orNone(Object.fromEntries(mrs.filter(([, files]) => orNone(files)).slice(-SEEN_MRS)))
 }
 
+/** P103: two sides, or nothing. */
+function comparedOf(v: unknown): UiState['podsCompare'] {
+  const side = (x: unknown): PodSide | undefined => {
+    const { cluster, ns } = (x ?? {}) as Record<string, unknown>
+    return typeof cluster === 'string' ? { cluster, ...(typeof ns === 'string' && { ns }) } : undefined
+  }
+  const { from, to } = (v ?? {}) as Record<string, unknown>
+  const [a, b] = [side(from), side(to)]
+  return a && b && { from: a, to: b }
+}
+
 function clean(raw: unknown): UiState {
   const r = (raw ?? {}) as Record<string, unknown>
   const folded = entries(r['folded'], (v): v is boolean => typeof v === 'boolean')
@@ -51,6 +62,7 @@ function clean(raw: unknown): UiState {
   const seen = seenOf(r['seen'])
   const last = crashLast(r['crashLast'])
   const start = startWith(r['startWith'])
+  const compared = comparedOf(r['podsCompare'])
   return {
     tutorialSeen: r['tutorialSeen'] === true,
     theme: THEMES.includes(r['theme'] as Theme) ? (r['theme'] as Theme) : DEFAULT_UI.theme,
@@ -69,7 +81,8 @@ function clean(raw: unknown): UiState {
     ...(last ? { crashLast: last } : {}),
     ...(start && { startWith: start }),
     ...(asks && { asks }),
-    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] })
+    ...(typeof r['podsCluster'] === 'string' && { podsCluster: r['podsCluster'] }),
+    ...(compared && { podsCompare: compared })
   }
 }
 
