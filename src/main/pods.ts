@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron'
 import { stripVTControlCharacters } from 'node:util'
 import type { Clusters, Pod, PodAsk, PodDetail, PodEvent, PodList, PodsProblem, PodState, PodsTrouble } from '../preload/api'
+import { asked, check, held, signIn } from './kubelogin'
 import type { Runner, RunResult } from './run'
 
 /** P1: every question Atril asks a cluster is in this file, and none of them writes. */
@@ -140,16 +141,22 @@ const read = (r: RunResult, now: number): Pod[] => (JSON.parse(r.stdout) as { it
 
 /** P18: those of one namespace, of a cluster already known. */
 export async function podsIn(cluster: string, ns: string, run: Runner, now: number): Promise<Pod[] | PodsProblem> {
-  const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
-  return r.code === 0 ? read(r, now) : wrong(r)
+  return asked(cluster, run, false, async () => {
+    const r = await ask(run, cluster, ['get', 'pods', `--namespace=${ns}`, '-o', 'json'])
+    return r.code === 0 ? read(r, now) : wrong(r)
+  })
 }
 
-export async function pods(cluster: unknown, run: Runner, now = Date.now()): Promise<PodList> {
+export async function pods(cluster: unknown, run: Runner, now = Date.now(), pressed = false): Promise<PodList> {
   const of = await known(cluster, run)
-  const every = await ask(run, of, ['get', 'pods', '--all-namespaces', '-o', 'json'])
+  return asked(of, run, pressed, () => every(of, run, now))
+}
+
+async function every(of: string, run: Runner, now: number): Promise<PodList> {
+  const all = await ask(run, of, ['get', 'pods', '--all-namespaces', '-o', 'json'])
   // P5: whoever may not see them all sees those of their own namespace.
-  const only = every.code !== 0 && troubleOf(every) === 'not-allowed'
-  const r = only ? await ask(run, of, ['get', 'pods', '-o', 'json']) : every
+  const only = all.code !== 0 && troubleOf(all) === 'not-allowed'
+  const r = only ? await ask(run, of, ['get', 'pods', '-o', 'json']) : all
   if (r.code !== 0) return wrong(r)
   return { pods: read(r, now), only }
 }
@@ -162,6 +169,8 @@ export async function podDetail(cluster: unknown, pod: unknown, run: Runner): Pr
   const { ns, name, container, before } = (pod ?? {}) as Partial<PodAsk>
   if (![ns, name, container || 'none'].every((x) => typeof x === 'string' && NAME.test(x))) throw new Error('not a pod') // i18n-ignore
   const of = await known(cluster, run)
+  const no = held(of, run)
+  if (no) return { lines: { why: no.detail }, events: { why: no.detail } }
   const [log, events] = await Promise.all([
     container ? ask(run, of, ['logs', name!, `--namespace=${ns}`, `--container=${container}`, `--tail=${LINES}`, ...(before === true ? ['--previous'] : [])]) : null,
     ask(run, of, ['get', 'events', `--namespace=${ns}`, `--field-selector=involvedObject.kind=Pod,involvedObject.name=${name}`, '-o', 'json'])
@@ -185,7 +194,15 @@ export async function podDetail(cluster: unknown, pod: unknown, run: Runner): Pr
 
 export function servePods(ipc: Pick<IpcMain, 'handle'>, run: Runner, browse: (url: string) => Promise<void>): void {
   ipc.handle('atril:pods:clusters', () => clusters(run))
-  ipc.handle('atril:pods:list', (_e, cluster: unknown) => pods(cluster, run))
+  ipc.handle('atril:pods:list', (_e, cluster: unknown, pressed: unknown) => pods(cluster, run, Date.now(), pressed === true))
   ipc.handle('atril:pods:detail', (_e, cluster: unknown, pod: unknown) => podDetail(cluster, pod, run))
+  ipc.handle('atril:pods:check', async (_e, cluster: unknown, pressed: unknown) => {
+    const of = await known(cluster, run)
+    return check(of, run, pressed === true, async () => {
+      const r = await ask(run, of, ['get', 'pods', '-o', 'name'])
+      return r.code === 0 ? {} : wrong(r)
+    })
+  })
+  ipc.handle('atril:pods:sign-in', async (_e, cluster: unknown) => signIn(await known(cluster, run), run))
   ipc.handle('atril:pods:install', () => browse('https://kubernetes.io/docs/tasks/tools/'))
 }

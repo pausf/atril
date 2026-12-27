@@ -11,8 +11,8 @@ import { UiProvider } from '../ui'
 import { Settings } from './Settings'
 import { ForgeCard } from './Forges'
 
-const NAMES = ['Conexiones', 'Repos', 'Avisos del Mac', 'Apariencia e idioma', 'Otras IA', 'Ayuda']
-const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Conectar otra IA'], ['Fallos', 'Diagnóstico']]
+const NAMES = ['Conexiones', 'Repos', 'Kubernetes', 'Avisos del Mac', 'Apariencia e idioma', 'Otras IA', 'Ayuda']
+const HEADINGS = [['Conexiones', 'Jira', 'GitHub', 'GitLab'], ['Repos'], ['Kubernetes'], ['Notificaciones', 'Cuándo'], ['Apariencia', 'Idioma'], ['Conectar otra IA'], ['Fallos', 'Diagnóstico']]
 
 const index = (): HTMLElement => screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
 const entry = (name: string): HTMLElement => within(index()).getByText(name).closest('button')!
@@ -34,7 +34,7 @@ it('one section at a time', async () => {
   mockApi()
   const user = userEvent.setup()
   render(alone())
-  await waitFor(() => expect(states()[2]).not.toBeNull())
+  await waitFor(() => expect(states()[3]).not.toBeNull())
   expect(within(index()).getAllByRole('button').map((b) => [b.querySelector('.set-name')?.textContent, b.querySelectorAll('svg').length])).toEqual(NAMES.map((n) => [n, 1]))
   expect(within(screen.getByRole('region', { name: 'Conexiones' })).getByText(/Tus agentes nunca los reciben/).textContent).toBe('Tus tokens se guardan cifrados en el Llavero de tu Mac. Una vez guardados no se pueden volver a ver: solo reemplazar o borrar. Tus agentes nunca los reciben.')
 
@@ -49,7 +49,7 @@ it('one section at a time', async () => {
     expect([chosen(), headings()]).toEqual([[name], HEADINGS[i]])
   }
   expect(top.mock.calls).toEqual(NAMES.map(() => [{ top: 0 }]))
-  expect(document.querySelectorAll('.set-section')).toHaveLength(6)
+  expect(document.querySelectorAll('.set-section')).toHaveLength(7)
   await user.click(entry('Conexiones'))
   expect((screen.getByLabelText('Token') as HTMLInputElement).value).toBe('ghp_half')
 })
@@ -76,17 +76,19 @@ it('the index says how each stands', async () => {
   const kinds = Object.keys(types).length
   vi.mocked(window.atril.notify.get).mockResolvedValue({ ...(await window.atril.notify.get()), types: Object.fromEntries(Object.keys(types).map((k, i) => [k, i < 2 ? 'mac' : 'list'])) } as NotifySettings)
   vi.mocked(window.atril.mcp.get).mockResolvedValue({ on: true, acts: false, address: 'x' })
+  vi.mocked(window.atril.pods.clusters).mockResolvedValue({ names: ['shop', 'test'], current: 'shop' })
   render(alone())
-  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Pueden entrar', 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual(['2 de 3 conectadas', '2 repos', '2 clústeres', `2 de ${kinds} llegan al Mac`, 'Oscuro · Español', 'Pueden entrar', 'Fallos y diagnóstico']))
   cleanup()
 
   // One repo is one; what could not be read says nothing.
   mockApi({ repos: [repo('shop-web')] })
+  vi.mocked(window.atril.pods.clusters).mockResolvedValue({ names: ['shop'], current: 'shop' })
   window.atril.settings.jira.status = () => Promise.reject(new Error('read died'))
   window.atril.notify.get = () => Promise.reject(new Error('read died'))
   window.atril.mcp.get = () => Promise.reject(new Error('read died'))
   render(alone())
-  await waitFor(() => expect(states()).toEqual([null, '1 repo', null, 'Automático · Sistema', null, 'Fallos y diagnóstico']))
+  await waitFor(() => expect(states()).toEqual([null, '1 repo', '1 clúster', null, 'Automático · Sistema', null, 'Fallos y diagnóstico']))
   cleanup()
 
   // Nor what is still being read.
@@ -94,7 +96,7 @@ it('the index says how each stands', async () => {
   window.atril.repos.list = () => new Promise(() => undefined)
   render(alone())
   const english = (): (string | null)[] => within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('button').map((b) => b.querySelector('.set-state')?.textContent ?? null)
-  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Off', 'Failures and diagnostics']))
+  await waitFor(() => expect(english()).toEqual(['1 of 3 connected', null, null, expect.stringMatching(/ of \d+ reach the Mac$/), 'Light · English', 'Off', 'Failures and diagnostics']))
 })
 
 it('what is asked for from outside opens its section', async () => {

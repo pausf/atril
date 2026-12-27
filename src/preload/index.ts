@@ -293,7 +293,9 @@ const api: AtrilApi = {
   },
   pods: {
     clusters: () => ipcRenderer.invoke('atril:pods:clusters'),
-    list: (cluster) => ipcRenderer.invoke('atril:pods:list', cluster),
+    list: (cluster, pressed) => ipcRenderer.invoke('atril:pods:list', cluster, pressed),
+    check: (cluster, pressed) => ipcRenderer.invoke('atril:pods:check', cluster, pressed),
+    signIn: (cluster) => ipcRenderer.invoke('atril:pods:sign-in', cluster),
     detail: (cluster, { ns, name, container, before }) => ipcRenderer.invoke('atril:pods:detail', cluster, { ns, name, container, before }),
     watched: () => ipcRenderer.invoke('atril:pods:watched'),
     watch: ({ cluster, ns, of }, on) => ipcRenderer.invoke('atril:pods:watch', { cluster, ns, of }, on),

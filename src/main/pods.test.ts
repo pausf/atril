@@ -27,6 +27,11 @@ const kube = (answers: Record<string, RunResult | ((args: string[]) => RunResult
     if (key === 'config current-context') return ok('shop\n')
     return ok('{"items":[]}')
   })
+/** The same, with the session ended from here on. */
+const kubeOut = (run: ReturnType<typeof kube>) => {
+  const was = run.getMockImplementation()!
+  return run.mockImplementation(async (cmd, args, opts) => (args[1] === 'pods' ? no('Unauthorized') : was(cmd, args, opts)))
+}
 const ASK = { ns: 'pay', name: 'api-1', container: 'app', before: false }
 
 it('kubectl is only ever asked', async () => {
@@ -35,6 +40,7 @@ it('kubectl is only ever asked', async () => {
   await pods('-odd', run)
   await podDetail('shop', { ...ASK, before: true, verb: '--delete' }, run)
   await podDetail('shop', { ...ASK, container: '' }, run)
+  await pods('shop', kubeOut(run))
   expect(run.mock.calls.every(([cmd, , opts]) => cmd === 'kubectl' && opts?.timeoutMs === 20_000)).toBe(true)
   const asked = run.mock.calls.map(([, args]) => args.join(' '))
   expect([...new Set(asked)]).toEqual([
@@ -42,7 +48,9 @@ it('kubectl is only ever asked', async () => {
     'config current-context',
     'get pods --all-namespaces -o json --context=-odd --request-timeout=15s',
     'logs api-1 --namespace=pay --container=app --tail=40 --previous --context=shop --request-timeout=15s',
-    'get events --namespace=pay --field-selector=involvedObject.kind=Pod,involvedObject.name=api-1 -o json --context=shop --request-timeout=15s'
+    'get events --namespace=pay --field-selector=involvedObject.kind=Pod,involvedObject.name=api-1 -o json --context=shop --request-timeout=15s',
+    'get pods --all-namespaces -o json --context=shop --request-timeout=15s',
+    'config view --minify --context=shop -o json'
   ])
 })
 

@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Clusters, KubeState } from '../../preload/api'
+import { mockApi, mockSystemTheme } from '../mockApi'
+import { UiProvider } from '../ui'
+import { Kube } from './Kube'
+
+beforeEach(() => mockSystemTheme(false))
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const ended = (way?: 'back' | 'press'): KubeState => ({ trouble: 'signed-out', detail: 'Unauthorized', ...(way && { way }) })
+const count = vi.fn()
+const section = (shown: boolean) => (
+  <UiProvider>
+    <Kube shown={shown} onCount={count} />
+  </UiProvider>
+)
+function boot(all: Clusters, states: Record<string, KubeState> = {}) {
+  mockApi({}, { tutorialSeen: true, theme: 'light', folded: {} })
+  const { pods } = window.atril
+  vi.mocked(pods.clusters).mockResolvedValue(all)
+  const check = vi.mocked(pods.check).mockImplementation(async (name) => states[name] ?? 'in')
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  return { pods, check, states, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), ...render(section(false)) }
+}
+const rows = (): string[][] =>
+  screen.getAllByRole('listitem').map((li) => [li.querySelector('b')!.textContent!, within(li).getByRole('status').textContent!, ...[...li.querySelectorAll('.tag, button')].map((b) => b.textContent!)])
+const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+it('the clusters and how each one is', async () => {
+  const names = ['shop', 'test', 'old', 'far']
+  const { check, user, rerender, pods } = boot({ names, current: 'shop' }, { test: ended('back'), old: ended(), far: 'unasked' })
+  await screen.findByText('shop')
+  expect([count.mock.lastCall, check.mock.calls]).toEqual([[4], []])
+  rerender(section(true))
+  await waitFor(() =>
+    expect(rows()).toEqual([
+      ['shop', 'Conectado', 'En Pods'],
+      ['test', 'Tu sesión en test ha caducado.', 'Ver en Pods', 'Iniciar sesión', 'Comprobar'],
+      ['old', 'Tu sesión en old ha caducado.', 'Ver en Pods', 'Comprobar'],
+      ['far', 'Sin comprobar', 'Ver en Pods', 'Comprobar']
+    ])
+  )
+  expect(check.mock.calls).toEqual(names.map((n) => [n, false]))
+  // Coming back to it asks nothing again.
+  rerender(section(false))
+  rerender(section(true))
+  await user.click(screen.getByRole('button', { name: 'Ver test en Pods' }))
+  await waitFor(() => expect(rows().map((r) => r[2])).toEqual(['Ver en Pods', 'En Pods', 'Ver en Pods', 'Ver en Pods']))
+  expect(vi.mocked(window.atril.ui.set).mock.lastCall).toEqual([{ podsCluster: 'test' }])
+  expect(check).toHaveBeenCalledTimes(4)
+  vi.mocked(pods.signIn).mockRejectedValue(new Error("Error invoking remote method 'x': Error: no Terminal"))
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión en test' }))
+  await screen.findByText('no Terminal')
+  check.mockRejectedValue(new Error('odd'))
+  await user.click(screen.getByRole('button', { name: 'Comprobar old' }))
+  await screen.findByText('No he podido leer old.')
+})
+
+it('one that may open the browser waits for a press', async () => {
+  const { check, states, user, rerender, pods } = boot({ names: ['far'], current: null }, { far: 'unasked' })
+  rerender(section(true))
+  await screen.findByText('Sin comprobar')
+  // The only one there is has nothing to choose.
+  expect(rows()).toEqual([['far', 'Sin comprobar', 'Comprobar']])
+  states['far'] = ended('press')
+  await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
+  await screen.findByText('Tu sesión en far ha caducado.')
+  expect(check.mock.lastCall).toEqual(['far', true])
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión en far' }))
+  await screen.findByText('Termina en la Terminal y luego vuelve a comprobar.')
+  expect(vi.mocked(pods.signIn).mock.calls).toEqual([['far']])
+  const n = check.mock.calls.length
+  await later(20_000)
+  expect(check).toHaveBeenCalledTimes(n)
+  states['far'] = 'in'
+  await user.click(screen.getByRole('button', { name: 'Comprobar far' }))
+  await screen.findByText('Conectado')
+})
+
+it('with nothing to list it says what to do', async () => {
+  const { pods, user } = boot({ trouble: 'no-cluster', detail: '' })
+  await screen.findByText('kubectl todavía no tiene ningún clúster.')
+  expect(count.mock.lastCall).toEqual([0])
+  vi.mocked(pods.clusters).mockResolvedValue({ trouble: 'no-kubectl', detail: 'ENOENT' })
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  await user.click(await screen.findByRole('button', { name: 'Cómo instalarlo' }))
+  expect(pods.install).toHaveBeenCalledTimes(1)
+  vi.mocked(pods.clusters).mockRejectedValue(new Error('broken'))
+  await user.click(screen.getByRole('button', { name: 'Volver a comprobar' }))
+  await screen.findByText('broken')
+})
+
+it('it notices the sign-in by itself', async () => {
+  const { check, states, user, rerender } = boot({ names: ['shop'], current: 'shop' }, { shop: ended('back') })
+  rerender(section(true))
+  const signIn = async (): Promise<void> => {
+    await user.click(await screen.findByRole('button', { name: 'Iniciar sesión en shop' }))
+    await screen.findByText('Termina en la Terminal: vuelve solo.')
+    check.mockClear()
+  }
+  await signIn()
+  await later(5000)
+  expect(check.mock.calls).toEqual([['shop', false]])
+  // Out of sight it asks nothing.
+  rerender(section(false))
+  await later(10_000)
+  rerender(section(true))
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  await later(10_000)
+  expect(check).toHaveBeenCalledTimes(1)
+  hidden.mockReturnValue(false)
+  await later(125_000)
+  const most = check.mock.calls.length
+  await later(20_000)
+  expect([most > 5, check.mock.calls.length]).toEqual([true, most])
+  await signIn()
+  states['shop'] = 'in'
+  await later(5000)
+  await screen.findByText('Conectado')
+  await later(20_000)
+  expect(check).toHaveBeenCalledTimes(1)
+})

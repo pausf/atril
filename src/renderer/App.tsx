@@ -143,6 +143,8 @@ function Shell() {
   /** BT4, BT11: the bots, for the rail's count and the sidebar. */
   const [bots, setBots] = useState<Bot[]>([])
   const [podsDown, setPodsDown] = useState(0)
+  // P14: the count is of the cluster that was shown.
+  useEffect(() => setPodsDown(0), [ui?.podsCluster])
   const [podAsked, setPodAsked] = useState<PodsAsked>()
   const [botOn, setBotOn] = useState<string | null>(null)
   useEffect(() => {

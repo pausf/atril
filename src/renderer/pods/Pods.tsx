@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Clusters, Notice, Pod, PodDetail, PodsAsked, PodsProblem, PodState, PodThing, PodWatch, PodWhy } from '../../preload/api'
-import { nameOf, podState, podsTrouble } from '../../preload/pods-i18n'
+import { nameOf, podState } from '../../preload/pods-i18n'
 import { Problem, rejection } from '../components/Problem'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ago } from '../flow/ActivityFeed'
 import { useT } from '../ui'
 import { Looker } from './Looker'
+import { Trouble } from './Trouble'
 import { Why } from './Why'
 
 const AGAIN_MS = 10_000
@@ -13,31 +14,6 @@ const idOf = (p: Pod): string => `${p.ns}/${p.name}`
 const same = (a: PodThing, b: PodThing): boolean => a.cluster === b.cluster && a.ns === b.ns && a.of === b.of
 /** P9: in this order; the ones that are well or finished fold into a line. */
 const SHOWN: PodState[] = ['down', 'starting', 'leaving']
-
-/** P7, P12: what happens, what it stops and the one button. */
-function Trouble({ of, cluster, onAgain }: { of: PodsProblem; cluster: string; onAgain: () => void }) {
-  const t = useT()
-  const what = podsTrouble(t, of.trouble, cluster)
-  const cant = {
-    'no-kubectl': t('Atril reads the pods with it. Install it and come back.'),
-    'no-cluster': t('Add one the way your team does it, and it will show here.'),
-    'signed-out': t('Sign in again in your terminal, as you always do, and it will come back.'),
-    silent: t('It may be off, or need the VPN.'),
-    'not-allowed': t('Ask whoever runs it for leave to see them.'),
-    other: ''
-  }[of.trouble]
-  const install = of.trouble === 'no-kubectl'
-  return (
-    <Problem
-      what={what}
-      cant={cant}
-      fix={install ? t('How to install it') : t('Check again')}
-      onFix={install ? () => void window.atril.pods.install() : onAgain}
-      {...(install && { alt: t('Check again'), onAlt: onAgain })}
-      detail={of.detail}
-    />
-  )
-}
 
 function Detail({ pod, got, why }: { pod: Pod; got: PodDetail | null; why: ReactNode }) {
   const t = useT()
@@ -115,7 +91,12 @@ export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: Pods
     onDown(0)
     onCluster(name)
   }
-  const again = (): void => setRound((n) => n + 1)
+  /** P51: the next question is a press. */
+  const pressed = useRef(false)
+  const again = (): void => {
+    pressed.current = true
+    setRound((n) => n + 1)
+  }
 
   useEffect(() => {
     let live = true
@@ -135,7 +116,9 @@ export function Pods({ asked, notices, kept, onCluster, onDown }: { asked?: Pods
       if (busy || document.hidden) return
       busy = true
       clearTimeout(timer)
-      const r = await window.atril.pods.list(cluster).catch(failed)
+      const press = pressed.current
+      pressed.current = false
+      const r = await window.atril.pods.list(cluster, press).catch(failed)
       busy = false
       if (!live) return
       timer = setTimeout(() => void look(), AGAIN_MS)
