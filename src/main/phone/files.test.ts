@@ -94,11 +94,12 @@ it('only what a search showed is read', async () => {
   symlinkSync(join(home, 'work/secrets'), join(home, 'two'))
   symlinkSync(join(outside, 'a.md'), join(home, 'three.md'))
   symlinkSync(join(home, 'notes.md'), join(home, 'four.md'))
+  symlinkSync(join(home, 'notes.md'), join(home, 'my passwords.md'))
   const { find, read } = served()
   const no = { error: expect.stringMatching(/./) }
   for (const p of ['~/notes.md', join(home, 'notes.md'), '~/.ssh/id_rsa', '/etc/passwd', 3, undefined]) expect(await read(p)).toEqual(no)
-  show('notes.md', 'one.md', 'two/a.md', 'three.md', 'four.md')
-  // A link to what is private, or out of the home, is not even shown.
+  show('notes.md', 'one.md', 'two/a.md', 'three.md', 'four.md', 'my passwords.md')
+  // A link to what is private or out of the home, or with such a name, is not even shown.
   expect((await find('md')).map((f) => f.name).sort()).toEqual(['four.md', 'notes.md'])
   expect(await read('~/notes.md')).toEqual({ text: 'mine' })
   expect(await read('~/four.md')).toEqual({ text: 'mine' })
