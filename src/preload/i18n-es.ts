@@ -1816,6 +1816,7 @@ export const ES: Record<string, string> = {
   'limit {n}': 'límite {n}',
   'highest {n}': 'máximo {n}',
   '{n} cores': '{n} núcleos',
+  '1 core': '1 núcleo',
   'It is about to run out of memory.': 'Está a punto de quedarse sin memoria.',
   'Measured since {when}.': 'Medido desde las {when}.',
   'There are no measures yet.': 'Todavía no hay medidas.',

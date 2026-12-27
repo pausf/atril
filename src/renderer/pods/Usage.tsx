@@ -33,7 +33,7 @@ const up = (n: number, top: number): string => (HIGH - (n / top) * HIGH).toFixed
 export const strokes = (points: Point[], top: number): string =>
   points.map(({ at, n }, i) => `${i > 0 && at - points[i - 1]!.at <= GAP_MS ? 'L' : 'M'}${across(points, at)} ${up(n, top)}h0`).join('')
 
-function Chart({ name, points, limit, write, near }: { name: string; points: Point[]; limit?: number | undefined; write: (n: number) => string; near?: boolean }) {
+function Chart({ name, points, limit, write, near, sure }: { name: string; points: Point[]; limit?: number | undefined; write: (n: number) => string; near?: boolean; /** Whether it has a limit could be read. */ sure: boolean }) {
   const t = useT()
   const locale = useLocale()
   /** P70: the measure looked at; none is the present one. */
@@ -53,10 +53,17 @@ function Chart({ name, points, limit, write, near }: { name: string; points: Poi
     <div className={alarm ? 'pod-chart near' : 'pod-chart'}>
       <p>
         <b>{name}</b> <span>{write(shown.n)}</span>{' '}
-        <small>{[limit ? t('of {limit} · {n} %', { limit: write(limit), n: Math.round((shown.n / limit) * 100) }) : t('no limit'), at ? clock(locale, at.at) : old && ago(t, last.at / 1000, Date.now())].filter(Boolean).join(' · ')}</small>
+        <small>{[limit ? t('of {limit} · {n} %', { limit: write(limit), n: Math.round((shown.n / limit) * 100) }) : sure && t('no limit'), at ? clock(locale, at.at) : old && ago(t, last.at / 1000, Date.now())].filter(Boolean).join(' · ')}</small>
       </p>
       {alarm && <p className="alarm">{t('It is about to run out of memory.')}</p>}
-      <div className="pod-plot">
+      <div
+        className="pod-plot"
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect()
+          under((e.clientX - box.left) / box.width)
+        }}
+        onPointerLeave={() => setLooked(null)}
+      >
         <svg viewBox={`0 0 ${WIDE} ${HIGH}`} preserveAspectRatio="none" aria-hidden="true">
           {limit !== undefined && <path className="limit" d={`M0 ${up(limit, top)}H${WIDE}`} />}
           <path d={strokes(points, top)} />
@@ -67,14 +74,9 @@ function Chart({ name, points, limit, write, near }: { name: string; points: Poi
           min={0}
           max={points.length - 1}
           value={points.indexOf(shown)}
-          aria-label={[name, t('highest {n}', { n: write(most) }), limit ? t('limit {n}', { n: write(limit) }) : t('no limit')].join(', ')}
+          aria-label={[name, t('highest {n}', { n: write(most) }), limit ? t('limit {n}', { n: write(limit) }) : sure && t('no limit')].filter(Boolean).join(', ')}
           aria-valuetext={`${clock(locale, shown.at)}, ${write(shown.n)}`}
           onChange={(e) => setLooked(points[Number(e.target.value)]!.at)}
-          onPointerMove={(e) => {
-            const box = e.currentTarget.getBoundingClientRect()
-            under((e.clientX - box.left) / box.width)
-          }}
-          onPointerLeave={() => setLooked(null)}
           onBlur={() => setLooked(null)}
         />
       </div>
@@ -109,7 +111,10 @@ export function Usage({ cluster, ns, name, state, tick }: { cluster: string; ns:
     const [unit, by] = n >= 2 ** 30 ? ['Gi', 2 ** 30] : ['Mi', 2 ** 20]
     return `${(n / Number(by)).toLocaleString(locale, { maximumFractionDigits: n >= 2 ** 30 ? 1 : 0 })} ${unit}`
   }
-  const cpu = (n: number): string => (n >= 1000 ? t('{n} cores', { n: (n / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) }) : `${n} m`)
+  const cpu = (n: number): string => {
+    const whole = (n / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })
+    return n < 1000 ? `${n} m` : whole === '1' ? t('1 core') : t('{n} cores', { n: whole })
+  }
   return (
     <div role="group" className="pod-usage" aria-label={t('What it uses')}>
       <h3>
@@ -128,8 +133,8 @@ export function Usage({ cluster, ns, name, state, tick }: { cluster: string; ns:
       {!c && !wrong && <p className="m">{t('There are no measures yet.')}</p>}
       {c && (
         <>
-          <Chart name={t('Memory')} points={c.measures.map(([at, , n]) => ({ at, n }))} limit={c.memory} write={memory} near={c.memory !== undefined && lastOf(c)[2] >= c.memory * NEAR} />
-          <Chart name="CPU" points={c.measures.map(([at, n]) => ({ at, n }))} limit={c.cpu} write={cpu} />
+          <Chart name={t('Memory')} points={c.measures.map(([at, , n]) => ({ at, n }))} limit={c.memory} sure={wrong?.why !== 'other'} write={memory} near={c.memory !== undefined && lastOf(c)[2] >= c.memory * NEAR} />
+          <Chart name="CPU" points={c.measures.map(([at, n]) => ({ at, n }))} limit={c.cpu} sure={wrong?.why !== 'other'} write={cpu} />
           <p className="m">{t('Measured since {when}.', { when: clock(locale, c.measures[0]![0]) })}</p>
         </>
       )}

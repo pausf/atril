@@ -11693,6 +11693,7 @@ p.ch-ev :is(span, code) {
   position: relative;
   height: 64px;
   border-bottom: 1px solid var(--line);
+  cursor: crosshair;
 }
 .pod-plot:focus-within {
   outline: 2px solid var(--ring);
@@ -11730,7 +11731,8 @@ p.ch-ev :is(span, code) {
   height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: crosshair;
+  /* The pointer goes by time, the arrows by measure. */
+  pointer-events: none;
 }
 .pod-detail > .btn {
   margin-top: 10px;

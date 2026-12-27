@@ -1,6 +1,6 @@
 import type { PodMeasure, PodUsage } from '../preload/api'
 import { asked } from './kubelogin'
-import { ask as askKube, known, NAME, troubleOf } from './pods'
+import { ask as askKube, known, NAME, troubleOf, wrong } from './pods'
 import type { Runner, RunResult } from './run'
 
 const KEPT_MS = 3 * 3_600_000
@@ -43,6 +43,8 @@ function wrongOf(r: RunResult): Wrong {
 export function createPodUsage({ run, now = Date.now }: { run: Runner; now?: () => number }) {
   /** By cluster, namespace and pod, then by container. */
   const seen = new Map<string, Map<string, PodMeasure[]>>()
+  /** The last limits read of each of those pods. */
+  const limits = new Map<string, Map<string, Quantities>>()
   /** When each cluster said that it has no Metrics API. */
   const mute = new Map<string, number>()
   const key = (cluster: string, ns: string, pod: string): string => `${cluster} ${ns} ${pod}`
@@ -55,7 +57,9 @@ export function createPodUsage({ run, now = Date.now }: { run: Runner; now?: () 
         if (left.length > 0) containers.set(name, left)
         else containers.delete(name)
       }
-      if (containers.size === 0) seen.delete(pod)
+      if (containers.size > 0) continue
+      seen.delete(pod)
+      limits.delete(pod)
     }
   }
 
@@ -74,6 +78,7 @@ export function createPodUsage({ run, now = Date.now }: { run: Runner; now?: () 
 
   /** P65: keeps the measures of those pods; why not, when it cannot. */
   async function measure(cluster: string, ns: string, pods: ReadonlySet<string>): Promise<Wrong | undefined> {
+    forget()
     if (now() - (mute.get(cluster) ?? -Infinity) < MUTE_MS) return { why: 'none', detail: '' }
     const got = await asked<{ items: Measured[] } | { wrong: Wrong }>(cluster, run, false, async () => {
       const r = await askKube(run, cluster, ['get', 'pods.metrics.k8s.io', `--namespace=${ns}`, '-o', 'json'])
@@ -88,29 +93,32 @@ export function createPodUsage({ run, now = Date.now }: { run: Runner; now?: () 
       return got.wrong
     }
     for (const m of got.items) if (pods.has(m.metadata.name)) keep(cluster, ns, m)
-    forget()
     return undefined
   }
 
-  /** The limits that the pod has now, sidecars among them. */
-  async function limitsOf(cluster: string, ns: string, pod: string): Promise<Map<string, Quantities>> {
+  /** Reads the limits that the pod has now, sidecars among them; why not, when it cannot. */
+  async function readLimits(cluster: string, ns: string, pod: string): Promise<Wrong | undefined> {
     const got = await asked(cluster, run, false, async () => {
       const r = await askKube(run, cluster, ['get', 'pods', `--namespace=${ns}`, `--field-selector=metadata.name=${pod}`, '-o', 'json'])
-      return { items: r.code === 0 ? (JSON.parse(r.stdout) as { items: { spec?: { containers?: Limited[]; initContainers?: Limited[] } }[] }).items : [] }
+      return r.code === 0 ? { items: (JSON.parse(r.stdout) as { items: { spec?: { containers?: Limited[]; initContainers?: Limited[] } }[] }).items } : wrong(r)
     })
-    const spec = 'items' in got ? got.items[0]?.spec : undefined
-    return new Map([...(spec?.initContainers ?? []), ...(spec?.containers ?? [])].map((c) => [c.name, c.resources?.limits]))
+    if ('trouble' in got) return { why: 'other', detail: got.detail }
+    // Gone, it keeps the ones it had.
+    for (const { spec } of got.items) limits.set(key(cluster, ns, pod), new Map([...(spec?.initContainers ?? []), ...(spec?.containers ?? [])].map((c) => [c.name, c.resources?.limits])))
+    return undefined
   }
 
   /** P66. */
   async function ask(cluster: unknown, ns: unknown, pod: unknown): Promise<PodUsage> {
     if (![ns, pod].every((x) => typeof x === 'string' && NAME.test(x))) throw new Error('not a pod') // i18n-ignore
     const of = await known(cluster, run)
-    const wrong = await measure(of, String(ns), new Set([String(pod)]))
-    const mine = seen.get(key(of, String(ns), String(pod)))
-    const limits = mine && (await limitsOf(of, String(ns), String(pod)))
-    const containers = [...(mine ?? [])].map(([name, measures]) => {
-      const [cpu, memory] = [cores(limits!.get(name)?.cpu), bytes(limits!.get(name)?.memory)]
+    const unmeasured = await measure(of, String(ns), new Set([String(pod)]))
+    const id = key(of, String(ns), String(pod))
+    const unread = seen.has(id) ? await readLimits(of, String(ns), String(pod)) : undefined
+    const wrong = unmeasured ?? unread
+    const containers = [...(seen.get(id) ?? [])].map(([name, measures]) => {
+      const limit = limits.get(id)?.get(name)
+      const [cpu, memory] = [cores(limit?.cpu), bytes(limit?.memory)]
       return { name, ...(cpu && { cpu }), ...(memory && { memory }), measures }
     })
     return { containers, ...(wrong && { wrong }) }
