@@ -9816,10 +9816,10 @@ button.skct[aria-pressed='true'] {
 .on-air header .btn {
   margin-left: auto;
 }
-.live header .btn + .btn {
+.on-air header .btn + .btn {
   margin-left: 0;
 }
-.live header .btn[aria-pressed='true'] {
+.on-air header .btn[aria-pressed='true'] {
   border-color: var(--ring);
   box-shadow: inset 0 0 0 1px var(--ring);
 }
@@ -9864,7 +9864,7 @@ button.skct[aria-pressed='true'] {
 .on-air img.hand {
   cursor: pointer;
 }
-.live.aim img {
+.on-air.aim img {
   cursor: crosshair;
 }
 .live-wait {
