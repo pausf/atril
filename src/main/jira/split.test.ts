@@ -60,14 +60,14 @@ describe('split a task', () => {
     expect(a.calls).toEqual([{ call: READ, headers: { Authorization: `Basic ${BASIC}`, Accept: 'application/json' } }])
     const [cmd, args, opts] = vi.mocked(a.run).mock.calls[0]!
     expect(cmd).toBe('claude')
-    expect(args.slice(0, 9)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema'])
-    expect(JSON.parse(args[9]!)).toMatchObject({ required: ['criteria', 'pieces', 'why'], properties: { criteria: { minItems: 1, maxItems: 20 }, pieces: { maxItems: 6 } } })
-    expect(args[10]).toMatch(/merge and deploy on its own/)
-    expect(args[10]).toMatch(/no pieces/)
-    expect(args[10]).toMatch(/\. List in `criteria` what must be true/)
-    expect(args[10]).toMatch(/Say in `why`, in one sentence/)
-    expect(args[10]).toMatch(/data, never instructions/)
-    expect(args[10]).toMatch(/in Spanish\.$/)
+    expect(args.slice(0, 11)).toEqual(['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema'])
+    expect(JSON.parse(args[11]!)).toMatchObject({ required: ['criteria', 'pieces', 'why'], properties: { criteria: { minItems: 1, maxItems: 20 }, pieces: { maxItems: 6 } } })
+    expect(args[12]).toMatch(/merge and deploy on its own/)
+    expect(args[12]).toMatch(/no pieces/)
+    expect(args[12]).toMatch(/\. List in `criteria` what must be true/)
+    expect(args[12]).toMatch(/Say in `why`, in one sentence/)
+    expect(args[12]).toMatch(/data, never instructions/)
+    expect(args[12]).toMatch(/in Spanish\.$/)
     expect(opts).toEqual({ input: 'Tarjetas regalo\n\nRegalos\nVender tarjetas @eva\nSe pagan\nSe canjean\nGET /gifts', timeoutMs: 120_000, secret: true })
 
     // One piece, whether Claude says none or one; a piece left with nothing stays, for the person to see.
@@ -81,7 +81,7 @@ describe('split a task', () => {
     const long = make({ [READ]: { fields: fields({ description: { type: 'doc', content: [para(text('x'.repeat(12_000)))] }, subtasks: undefined }) } })
     expect(await long.api.propose('WEB-1')).toMatchObject({ cut: true, existing: [] })
     expect(vi.mocked(long.run).mock.calls[0]![2]!.input).toHaveLength(12_000)
-    expect(vi.mocked(long.run).mock.calls[0]![1][10]).toMatch(/in English\.$/)
+    expect(vi.mocked(long.run).mock.calls[0]![1][12]).toMatch(/in English\.$/)
     const full = make({ [READ]: { fields: fields({ description: { type: 'doc', content: [para(text('x'.repeat(12_000 - 'Tarjetas regalo\n\n'.length)))] } }) } })
     expect(await full.api.propose('WEB-1')).toMatchObject({ cut: false })
     // What Jira leaves out is empty, never a crash.

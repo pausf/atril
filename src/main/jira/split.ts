@@ -5,6 +5,7 @@ import type { JiraCreds } from '../credentials/check'
 import { bullets, text } from '../flow/tojira'
 import { getLang, t } from '../lang'
 import { netProblem } from '../net-problem'
+import { oneShot } from '../oneshot'
 import { claudeFailure } from '../refine'
 import type { Runner } from '../run'
 import { BAD_KEY, KEY_RE } from './place'
@@ -133,7 +134,7 @@ export function createSplitter(o: { run: Runner; creds: () => Promise<JiraCreds 
     if (fields.issuetype?.subtask) return { error: t('{key} is already a sub-task: Jira does not split it further.', { key }) }
     const title = fields.summary ?? ''
     const task = [title, lines(fields.description ?? {}).join('\n')].filter(Boolean).join('\n\n')
-    const args = ['-p', '--model', 'sonnet', '--output-format', 'json', '--tools', '', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())]
+    const args = oneShot('sonnet', SCHEMA, instruction(getLang()))
     const r = await run('claude', args, { input: task.slice(0, MAX_TEXT), timeoutMs: CLAUDE_MS, secret: true })
     const failure = claudeFailure(r.code)
     if (failure) return failure

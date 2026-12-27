@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import type { FlowStage, KeptWhy, RemoveResult, WorkspaceView } from '../../preload/api'
 import { isStopped, stateOf, useAgentStates, useLatestActivity } from '../agents'
 import { stagesOf } from '../flow/stages'
-import { AgentCard, useAsking } from './AgentCard'
+import { AgentCard, useAsking, Waited } from './AgentCard'
 import { StuckLine } from './StuckLine'
 import { fixLabel, Problem, sharedFix } from './Problem'
 import { CompactButton, CompactRefusal, useCompact } from './Compact'
@@ -121,8 +121,9 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
             (mark === 'unseen'
               ? t('To review@@work')
               : stage
-                ? `${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
+                ? `${state === 'working' ? `${stateWords(t, state)} · ` : ''}${stage.label}${checklist ? ` · ${t('{closed} of {total} parts', { closed: checklist.closed, total: checklist.total })}` : ''}`
                 : stateWords(t, state)))
+        const ended = state === 'done' ? latest[w.id]?.at : undefined
         const compactProblem = compacts.refusal(w.id)
         return (
           <div className={`ws-item${w.merged ? '' : ' live'}${stopped || w.merged ? ' over' : ''}`} key={w.id} data-work={w.id}>
@@ -132,7 +133,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                   {w.merged ? w.branch : nameOf(w)}
                 </span>
                 {/* After the name: a screen reader hears which work before how it is; the grid draws it first. */}
-                {!w.merged && <Mark mark={mark} words={mark === 'unseen' ? t('To review@@work') : stateWords(t, state)} />}
+                {!w.merged && <Mark mark={mark === 'none' && state === 'done' ? 'done' : mark} words={mark === 'unseen' ? t('To review@@work') : stateWords(t, state)} />}
                 {w.merged && (
                   <>
                     <span className="ws-meta">
@@ -150,6 +151,7 @@ export function WorkspaceList({ workspaces, flows = {}, selected, onSelect, onRe
                   </>
                 )}
                 {state === 'needs-you' && <AgentCard workspaceId={w.id} activityAt={latest[w.id]?.at} onShown={(shown) => markAsking(w.id, shown)} compact />}
+                {!w.merged && ended !== undefined && <Waited since={ended} />}
                 {!w.merged && !asks && !stuck && (
                   <span className={fact === full ? 'ws-fact full' : mark === 'unseen' ? 'ws-fact unseen' : 'ws-fact'} title={fact}>
                     {fact}

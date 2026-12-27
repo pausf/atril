@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`chat-links` (W1641–W1642): chat
+`board` (W1576–W1588): board
 
 ## Next
 

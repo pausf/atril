@@ -911,6 +911,20 @@ describe('skills room', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: /Por instalar/ }).getAttribute('aria-selected')).toBe('true'))
   })
 
+  it('the dev photos of one skill open the one they ask for', async () => {
+    const uses = (n: number) => ({ days: Array<number>(7).fill(0).with(0, n), last: null })
+    const items = [item('repo', 'project'), item('fija', 'personal', { lockedBy: '/etc/managed.json' }), item('uno', 'personal'), item('dos', 'personal')]
+    // The state one takes the first of one's own that can change; the usage one, the most used.
+    for (const [view, name] of [['skills-state', 'uno'], ['skills-usage', 'dos'], ['skills-editor', 'fija']] as const) {
+      mockApi({ repos, skills: { 'shop-web': listOf(items) } }, undefined, { skills: { usage: vi.fn(async () => ({ usage: { uno: uses(1), dos: uses(5) } })) } })
+      window.atril.snapshotView = vi.fn(async () => view)
+      render(createElement(App))
+      // It brings its screen by itself.
+      await waitFor(() => expect(screen.getByRole('complementary', { name: `/${name}` })).toBeTruthy())
+      cleanup()
+    }
+  })
+
   it('in English, one unused is said in the singular', async () => {
     mockApi({ repos, skills: { 'shop-web': listOf([item('uno', 'personal')]) }, ui: { language: 'en' } }, undefined, { skills: { usage: vi.fn(async () => ({ usage: {} })) } })
     const user = userEvent.setup()
