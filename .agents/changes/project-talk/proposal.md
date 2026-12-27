@@ -121,7 +121,8 @@ None.
 
 ## Checklist
 
-- [ ] a project is talked with, reading only, and a task comes out of it · Closes: W1556, W1557, W1558, W1559, W1560, W141, W217, W112, W1473
+- [x] a project is talked with, reading only, and a task comes out of it · Closes: W1556, W1557, W1558, W1559, W1560, W141, W217, W112, W1473
+  Evidence: talk.test.ts and talk.test.tsx red, then green; driven in the real app at 1240 and 900, light and dark · Mutation: agent.ts 97.4% (37/38), chat.ts 100.0% (25/25), openmr.ts 100.0% (20/20), open-project.ts 100.0% (1/1), talk.ts 100.0% (138/138), trust.ts 93.8% (15/16), workspaces.ts 100.0% (22/22), App.tsx 96.2% (25/26), Chat.tsx 92.9% (13/14), Problem.tsx 100.0% (5/5), Projects.tsx 100.0% (50/50), Sidebar.tsx 100.0% (3/3), Workspace.tsx 98.0% (49/50), OwnTaskDialog.tsx 100.0% (8/8); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
 
 ## Review findings
 
