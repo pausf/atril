@@ -339,3 +339,5 @@ Matched on all three fields. A justified survivor still counts against the file'
 - src/renderer/App.tsx | OptionalChaining | document.getElementById(composerId(r.workspace.id)).focus — a message box not drawn yet, with the whole-screen code still closing: without the guard a press that opened would be told as failed
 - src/main/agent.ts | StringLiteral | "" — `TALK_NOTE` is read once as the file loads, before any mutant is on; `talk.test.ts` holds its words and that they reach the agent
 - src/renderer/chat/Chat.tsx | BooleanLiteral | false — the default of `takes`: the app always gives it, only tests leave it out
+- src/main/qa-live.ts | ArrowFunction | () => undefined — `finally(() => clearTimeout(timer))`: without it a timer nobody waits for ends by itself; nothing to see from a test
+- src/renderer/chat/Live.tsx | ArrayDeclaration | ["Stryker was here"] — the dependencies of an effect that only runs as the card goes; an equivalent mutant
