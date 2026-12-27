@@ -9,6 +9,9 @@
   --you: #ee9000;
   --ok: #2a9f4a;
   --bad: #c62f2f;
+  --fill: #ececf1;
+  --main: #2558b8;
+  --on-main: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -21,6 +24,7 @@
     --run: #58a6ff;
     --ok: #35d05d;
     --bad: #ff7b72;
+    --fill: #2c2c30;
   }
 }
 * {
@@ -136,4 +140,114 @@ section h2 {
 }
 .ph-out h1 {
   font-size: 24px;
+}
+.ph-changed:not(:empty) {
+  color: var(--sub);
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+.ph-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.ph-opt:has(:checked) {
+  box-shadow: 0 0 0 2px var(--run);
+}
+.ph-opt input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--run);
+}
+.ph-opt span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ph-opt em {
+  margin-left: 8px;
+  color: var(--run);
+  font-size: 13px;
+  font-style: normal;
+}
+.ph-work .ph-opt small {
+  display: block;
+  font-size: 14px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+pre {
+  max-height: 50dvh;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fill);
+  font: 14px/1.5 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ph-opt pre {
+  background: var(--card);
+  white-space: pre;
+}
+.ph-b {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.ph-b.main {
+  background: var(--main);
+  color: var(--on-main);
+}
+.ph-b:disabled {
+  opacity: 0.5;
+}
+.ph-two {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.ph-failed {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--bad);
+}
+:focus-visible {
+  outline: 2px solid var(--run);
+  outline-offset: 2px;
 }

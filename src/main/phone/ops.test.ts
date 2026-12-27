@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { OPS } from './ops'
 
 const work = (id: string, over = {}) => ({ id, repoId: 'shop-web', branch: `fix/${id}`, path: '/Users/me/shop', session: 's', paneId: '%1', baseCommit: 'abc', mode: 'worktree', agent: 'claude', jiraComments: { a: '1' }, alive: true, ...over })
@@ -27,4 +27,27 @@ it('what the phone sees of each work', async () => {
   const none = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'ui:get': {} }
   expect(await OPS.get('now')!.run(goes(none))).toEqual({ lang: 'en', works: [] })
   expect(await OPS.get('now')!.run(goes({ ...none, 'ws:list': { problem: { error: 'The list is damaged' } } }))).toEqual({ error: 'The list is damaged' })
+})
+
+it('an answer to something else is not given', async () => {
+  const waits = { kind: 'permission', questions: [], next: 0, idle: false, since: 5, permission: { tool: 'Bash', summary: 'npm i' }, text: undefined }
+  const seen = JSON.parse(JSON.stringify(waits)) as object
+  const given = vi.fn().mockResolvedValue({ ok: true })
+  const answer = (wait: unknown, on: unknown, choice: unknown = { allow: true }) => OPS.get('answer')!.run(goes({ 'status:wait': (id: string) => (id === 'w1' ? wait : null), 'status:answer': given }), ...(['w1', on, choice] as never[]))
+  expect(await answer(waits, seen)).toEqual({ ok: true })
+  expect(given.mock.calls).toEqual([['w1', { allow: true }]])
+  // Reminded of it, it still waits for the same.
+  expect(await answer({ ...waits, idle: true }, seen)).toEqual({ ok: true })
+  given.mockClear()
+  for (const other of [null, { ...waits, since: 6 }, { ...waits, permission: { tool: 'Bash', summary: 'npm i -g' } }, { ...waits, next: 1 }]) expect(await answer(other, seen)).toEqual({ changed: true })
+  // Only the name of a tool is not enough to allow it, but it is to refuse.
+  const named = { ...waits, permission: { tool: 'WebFetch' } }
+  expect(await answer(named, named)).toEqual({ error: expect.stringContaining('nombre de la herramienta') })
+  expect(await answer({ kind: 'question', questions: [], next: 0, idle: false }, { kind: 'question', questions: [], next: 0, idle: true })).toEqual({ error: expect.stringContaining('nombre de la herramienta') })
+  expect(given).not.toHaveBeenCalled()
+  expect(await answer(named, named, { deny: true })).toEqual({ ok: true })
+
+  const { takes } = OPS.get('answer')!
+  expect(takes(['w1', {}, {}])).toBe(true)
+  for (const no of [[], ['w1'], [1, {}, {}], ['w1', null, {}], ['w1', {}, null], ['w1', 'x', {}], ['w1', {}, 'x'], ['w1', {}, {}, 1]]) expect(takes(no), JSON.stringify(no)).toBe(false)
 })

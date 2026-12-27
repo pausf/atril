@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { resolveLang } from '../../preload/i18n'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
 import { stateWords } from '../components/StateLabel'
 import { ago } from '../flow/ActivityFeed'
-import { useT, useUi, UiContext, type T } from '../ui'
+import { useT, useUi, UiContext } from '../ui'
+import { Answer } from './Answer'
 import { ask, keyIn, type Key } from './ask'
+import { MacContext, type Mac } from './mac'
 
 /** PH15: how often the works are asked for while the page is looked at. */
 const EVERY = 3000
@@ -41,8 +43,9 @@ function useKey(): [Key | null, Link, (link: Link) => void] {
 }
 
 /** PH15, PH21: the works, asked for only while somebody looks. */
-function useNow(key: Key | null, setLink: (link: Link) => void): { now: PhoneNow; at: number } | null {
+function useNow(key: Key | null, setLink: (link: Link) => void): [{ now: PhoneNow; at: number } | null, () => void] {
   const [seen, setSeen] = useState<{ now: PhoneNow; at: number } | null>(null)
+  const again = useRef(() => {})
   useEffect(() => {
     if (!key) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -61,6 +64,7 @@ function useNow(key: Key | null, setLink: (link: Link) => void): { now: PhoneNow
       if (!('out' in r)) timer = setTimeout(() => void look(), EVERY)
     }
     const back = (): void => void look()
+    again.current = back
     void look()
     document.addEventListener('visibilitychange', back)
     return () => {
@@ -69,18 +73,19 @@ function useNow(key: Key | null, setLink: (link: Link) => void): { now: PhoneNow
       document.removeEventListener('visibilitychange', back)
     }
   }, [key])
-  return seen
+  return [seen, useCallback(() => again.current(), [])]
 }
 
 export function Phone() {
   const [key, link, setLink] = useKey()
-  const seen = useNow(key, setLink)
+  const [seen, look] = useNow(key, setLink)
+  const mac: Mac = { ask: (op, ...args) => ask(key!, op, args, 60_000), look }
   const none = useUi()
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
   useEffect(() => void (document.documentElement.lang = lang), [lang])
   return (
     <UiContext.Provider value={{ ...none, ui: { tutorialSeen: true, theme: 'auto', folded: {}, lang } }}>
-      {link === 'out' ? <Out /> : <Works works={seen?.now.works} link={link} at={seen?.at} />}
+      <MacContext.Provider value={mac}>{link === 'out' ? <Out /> : <Works works={seen?.now.works} link={link} at={seen?.at} />}</MacContext.Provider>
     </UiContext.Provider>
   )
 }
@@ -145,14 +150,6 @@ const Group = ({ name, children }: { name: string; children: ReactNode }) => (
   </section>
 )
 
-/** What it waits for, in one line. */
-const asks = (t: T, { wait }: PhoneWork): string | undefined => {
-  const q = wait?.questions[wait.next]
-  if (q) return q.question
-  if (wait?.permission) return t('It wants to use {tool}', { tool: wait.permission.tool })
-  return wait?.said ?? wait?.text
-}
-
 function Work({ work }: { work: PhoneWork }) {
   const t = useT()
   const { title, project, state, alive, line } = work
@@ -164,7 +161,7 @@ function Work({ work }: { work: PhoneWork }) {
         <span>{title}</span>
         <small>{ago(t, you ? since(work) : work.at, Date.now())}</small>
       </h3>
-      {you ? <p className="ph-asks">{asks(t, work)}</p> : line && <p>{line}</p>}
+      {you ? <Answer work={work} /> : line && <p>{line}</p>}
       <p className="ph-of">
         {project}
         {state && !you && state !== 'working' && ` · ${stateWords(t, state)}`}

@@ -13,7 +13,7 @@ export function keyIn(hash: string): Key | null {
 }
 
 /** `out`: this phone is not connected. `silent`: nobody answered, or nobody that has the key. `late`: the Mac's time. */
-export type Said<R> = { ok: R } | { error: string } | { changed: true } | { late: number } | { out: true } | { silent: true }
+export type Said<R> = { ok: R } | { error: string } | { late: number } | { out: true } | { silent: true }
 
 const text = new TextEncoder()
 const NONCE = 12
