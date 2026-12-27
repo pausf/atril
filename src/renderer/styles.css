@@ -1727,7 +1727,7 @@ kbd {
   height: 15px;
   border-radius: 50%;
   background: conic-gradient(var(--c) var(--p), var(--line) 0);
-  mask: radial-gradient(circle, #0000 4.6px, #000 5.1px);
+  mask: radial-gradient(circle, transparent 4.6px, var(--text) 5.1px);
 }
 .ring.on {
   --c: var(--run);
