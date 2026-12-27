@@ -2,6 +2,7 @@ import type { Pod, PodWhy } from '../preload/api'
 import { TOKENS } from './crash/report'
 import { getLang, t } from './lang'
 import { userHome } from './paths'
+import { oneShot } from './oneshot'
 import { known, NAME, podDetail, podsIn } from './pods'
 import { claudeFailure } from './refine'
 import type { Runner } from './run'
@@ -58,7 +59,7 @@ export function createPodWhy({ run }: { run: Runner }) {
     const text = await tell(pod, of)
     if (text === null) return fail(t('What the pod says could not be read.'), 'unread')
     if (!text) return fail(t('The pod has said nothing: there is nothing to look at.'), 'empty')
-    const r = await run('claude', ['-p', '--model', 'haiku', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--no-chrome', '--no-session-persistence', '--json-schema', JSON.stringify(SCHEMA), instruction(getLang())], { input: text, timeoutMs: CLAUDE_MS, secret: true })
+    const r = await run('claude', oneShot('haiku', SCHEMA, instruction(getLang())), { input: text, timeoutMs: CLAUDE_MS, secret: true })
     const failure = claudeFailure(r.code)
     if (failure) return fail(failure.error, failure.detail)
     let answer: { is_error?: unknown; structured_output?: { looks?: unknown; first?: unknown } | null } | null = null
