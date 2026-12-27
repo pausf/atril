@@ -1,5 +1,5 @@
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { basename, join, sep } from 'node:path'
+import { basename, join, resolve, sep } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { WorkspaceRecord, WorkTree } from '../preload/api'
 import type { Runner } from './run'
@@ -20,13 +20,13 @@ interface Named {
   at: number
 }
 
-/** The worktrees git has, but those whose folder is gone. */
+/** The worktrees git has. */
 async function listed(repo: string, run: Runner): Promise<Listed[]> {
   const { stdout } = await run('git', ['-C', repo, 'worktree', 'list', '--porcelain'])
   return stdout.split('\n\n').flatMap((block) => {
     const of = (word: string): string | undefined => new RegExp(`^${word} (.+)$`, 'm').exec(block)?.[1]
     const [path, head, branch] = [of('worktree'), of('HEAD'), of('branch')?.replace('refs/heads/', '')]
-    return path && head && !/^prunable\b/m.test(block) ? [{ path, head, ...(branch && { branch }) }] : []
+    return path && head ? [{ path, head, ...(branch && { branch }) }] : []
   })
 }
 
@@ -35,26 +35,29 @@ async function namedBy(session: string): Promise<Named[]> {
   const raw = await readFile(join(atrilHome(), 'worktrees', session), 'utf8').catch(() => '')
   return raw.split('\n').flatMap((l) => {
     const [, at, name] = /^(\d+) (.+)$/.exec(l) ?? []
-    return name ? [{ name, at: Number(at) }] : []
+    return name ? [{ name: name.normalize(), at: Number(at) }] : []
   })
 }
 
 /** Whether a folder is the one made for that subagent: it may carry only the start of its id. */
-const madeFor = (folder: string, id: string): boolean => folder.length > 12 && folder.startsWith('agent-') && `agent-${id}`.startsWith(folder)
-const isNamed = (tree: Listed, name: string): boolean => [basename(tree.path), tree.branch].includes(name) || madeFor(basename(tree.path), name.replace('agent-', ''))
+const ofAgent = (folder: string): boolean => /^agent-[0-9a-f]{7,}$/.test(folder)
+const madeFor = (folder: string, id: string): boolean => ofAgent(folder) && `agent-${id}`.startsWith(folder)
+const isNamed = (tree: Listed, name: string): boolean => [basename(tree.path), tree.branch].some((n) => n?.normalize() === name) || madeFor(basename(tree.path), name.replace('agent-', ''))
 
-/** W1694: the change it works on by itself: what the work has too, and is no further here, came with the cut. */
-async function changeOf(tree: string, work: string): Promise<{ name: string; closed: number; total: number } | undefined> {
-  const at = (root: string, ...more: string[]): string => join(root, '.agents', 'changes', ...more)
-  const boxes = async (dir: string): Promise<{ closed: number; total: number }> => {
-    const source = await checklistSource(dir)
-    return source ? parseBoxes(source.text, source.file === 'proposal.md') : { closed: 0, total: 0 }
-  }
-  const there = new Set(await changeFolders(at(work)))
-  for (const name of await changeFolders(at(tree))) {
-    const { closed, total } = await boxes(at(tree, name))
-    if (!there.has(name) || closed > (await boxes(at(work, name))).closed) return { name, closed, total }
-  }
+/** W1694: the change it works on by itself: the latest of those that are not as they were when it was cut. */
+async function changeOf(tree: string, run: Runner): Promise<{ name: string; closed: number; total: number } | undefined> {
+  const root = join('.agents', 'changes')
+  const names = await changeFolders(join(tree, root))
+  if (!names.length) return
+  const gitDir = /^gitdir: (.+)$/m.exec(await readFile(join(tree, '.git'), 'utf8'))?.[1] ?? ''
+  // The first line of its own log is where it was cut.
+  const cut = /^\S+ (\S+)/.exec(await readFile(resolve(tree, gitDir, 'logs', 'HEAD'), 'utf8').catch(() => ''))?.[1] ?? 'HEAD'
+  const git = async (...args: string[]): Promise<string[]> => (await run('git', ['-C', tree, ...args, '--', root])).stdout.split('\0')
+  const touched = [...(await git('diff', '--name-only', '-z', cut)), ...(await git('ls-files', '--others', '-z'))]
+  const name = names.find((n) => touched.some((f) => f.startsWith(join(root, n) + sep)))
+  if (name === undefined) return
+  const source = await checklistSource(join(tree, root, name))
+  return { name, ...(source ? parseBoxes(source.text, source.file === 'proposal.md') : { closed: 0, total: 0 }) }
 }
 
 /** W1693: whose each one is. */
@@ -68,7 +71,7 @@ async function shared(works: WorkspaceRecord[], repo: string, run: Runner): Prom
     .flatMap((tree) => {
       const last = (names: Named[]): number => Math.max(0, ...names.filter((n) => isNamed(tree, n.name)).map((n) => n.at))
       const by = all.map((w) => ({ work: w.work, at: last(w.names) })).toSorted((a, b) => b.at - a.at)[0]!
-      const holds = all.find((w) => w.path !== own && tree.path.startsWith(w.path + sep))
+      const holds = all.filter((w) => w.path !== own && tree.path.startsWith(w.path + sep)).toSorted((a, b) => b.path.length - a.path.length)[0]
       const work = by.at ? by.work : holds?.work
       return work ? [[work, tree] as [WorkspaceRecord, Listed]] : []
     })
@@ -85,20 +88,22 @@ export async function treesOf(run: Runner): Promise<Record<string, WorkTree[]>> 
       if (!mine.length) return
       const theirs = await shared(mine, repo.path, run)
       if (!theirs.length) return
-      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head))])
+      const { stdout } = await run('git', ['-C', repo.path, 'log', '--no-walk', '--format=%H %ct', ...new Set(theirs.map(([, t]) => t.head).filter((h) => !/^0+$/.test(h)))])
       const dates = new Map(stdout.split('\n').map((l) => l.split(' ') as [string, string]))
       for (const [work, tree] of theirs) {
         const folder = basename(tree.path)
-        const [change, made, team] = await Promise.all([changeOf(tree.path, work.path), stat(join(tree.path, '.git')).catch(() => null), readSubagents(work.session)])
+        const [change, made, team] = await Promise.all([changeOf(tree.path, run).catch(() => undefined), stat(join(tree.path, '.git')).catch(() => null), readSubagents(work.session)])
+        // Taken away without git knowing, or while it was read.
+        if (!made) continue
         // Whoever ended is forgotten in time, and who runs never is.
-        const ended = folder.startsWith('agent-') && !team?.some((s) => madeFor(folder, s.id) && s.endedAt === undefined)
+        const ended = ofAgent(folder) && team !== null && !team.some((s) => madeFor(folder, s.id) && s.endedAt === undefined)
         const { closed = 0, total = 0 } = change ?? {}
         ;(out[work.id] ??= []).push({
           path: tree.path,
           name: change?.name ?? tree.branch ?? folder,
           ...(total && { closed, total }),
           finished: ended || (total > 0 && closed === total),
-          at: Math.max(Number(dates.get(tree.head) ?? 0), Math.floor((made?.birthtimeMs ?? 0) / 1000))
+          at: Math.max(Number(dates.get(tree.head) ?? 0), Math.floor(made.birthtimeMs / 1000))
         })
       }
     })

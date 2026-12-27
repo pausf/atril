@@ -19,9 +19,17 @@ it('the hook keeps only the names', async () => {
     ['cd /x && git worktree add --lock --reason why ../a feat/other; git worktree add "$TMP/b" --detach', ['a', 'b']],
     ['(git worktree add ../a) || git worktree add ../b | tee log\n  git worktree add \\\n  ../c', ['a', 'b', 'c']],
     ['git worktree add $WHERE', []],
+    ['git worktree add $(pick me)', []],
     ['git worktree add ..', []],
     ['git worktree add', []],
     ['git worktree list', []],
+    ["git worktree add --lock --reason 'for sk-live-123 | prod' ../a", ['a']],
+    ['git worktree add --reason "deploy key; AKIA9 \\" (rotates) & more" ../a && ls', ['a']],
+    ["git worktree add --reason 'left open ../a", []],
+    ['git worktree add 2>/dev/null ../a > log 2>&1', ['a']],
+    ['git worktree add > log ../a', ['a']],
+    ['git worktree add ../árbol -b feat/año', ['feat/año', 'árbol']],
+    ['git worktree adds ../a', []],
     ['echo git worktree add ../a', []],
     ['ls ../a', []]
   ]
@@ -78,13 +86,20 @@ it('each worktree goes with who made it', async () => {
   const sub = add(join(repo, '.claude', 'worktrees', 'agent-abcdef01'), '-b', 'x6')
   const gone = add(at('gone'), '-b', 'x7')
   rmSync(gone, { recursive: true })
+  // Locked, git goes on listing it as if it were there.
+  const locked = add(at('locked'), '-b', 'x8')
+  git('worktree', 'lock', locked)
+  rmSync(locked, { recursive: true })
+  const accents = add(at('árbol'), '-b', 'x9')
+  const inner = add(join(a, '.trees', 'c'), '-b', 'b/c')
+  const deep = add(join(inner, 'deep'), '-b', 'x10')
   // `t` talks with the project: its folder is the repo's own, and holds everything.
-  save(work('a', a), work('b', b), work('t', repo), work('old', at('nowhere'), { merged: true }))
-  named('a', '10 mail', '10 both', '10 gone', '10 b', '10 a')
+  save(work('a', a), work('b', b), work('c', inner), work('t', repo), work('old', at('nowhere'), { merged: true }))
+  named('a', '10 mail', '10 both', '10 gone', '10 locked', '10 árbol', '10 b', '10 a')
   named('b', '10 feat/branch', '20 both', '5 mail')
   named('t', '10 agent-abcdef0123456789', '10 nob')
   named('old', '99 nobody')
-  expect(await paths()).toEqual({ a: [held, mail].toSorted(), b: [both, branch].toSorted(), t: [sub] })
+  expect(await paths()).toEqual({ a: [held, mail, accents].toSorted(), c: [deep], b: [both, branch].toSorted(), t: [sub] })
 
   // Nobody named any, and nothing to ask git for dates of.
   rmSync(join(home, 'worktrees'), { recursive: true })
@@ -101,9 +116,10 @@ it('how far each one is', async () => {
   const a = add(at('a'), '-b', 'b/a')
   const tree = add(at('mail'), '-b', 'feat/mail')
   const bare = add(at('bare'), '--detach')
+  const states = add(at('agent-states-of-it'), '-b', 'x2')
   const sub = add(at('agent-abcdef01'), '-b', 'x1')
   save(work('a', a))
-  named('a', '10 mail', '10 bare', '10 agent-abcdef0123456789')
+  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789')
   const one = async (path: string) => (await treesOf(execRun))['a']!.find((w) => w.path === path)!
   const seen = async (path: string): Promise<[string, number | undefined, number | undefined, boolean]> => {
     const { name, closed, total, finished } = await one(path)
@@ -112,18 +128,28 @@ it('how far each one is', async () => {
   expect(await seen(tree)).toEqual(['feat/mail', undefined, undefined, false])
   expect(await seen(bare)).toEqual(['bare', undefined, undefined, false])
 
-  // The work's own change came with the cut: it is that of the worktree only once it is further there.
+  // What came with the cut is of the work, however far that one goes on with it, until the worktree touches it.
+  const inA = (...args: string[]) => execFileSync('git', ['-C', a, ...args])
   change(a, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
-  change(tree, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
-  expect(await seen(tree)).toEqual(['feat/mail', undefined, undefined, false])
-  change(tree, 'holidays', '- [x] one\n- [x] two\n- [ ] three\n')
-  expect(await seen(tree)).toEqual(['holidays', 2, 3, false])
-  change(tree, 'holidays', '- [x] one\n- [ ] two\n- [ ] three\n')
+  inA('add', '-A')
+  inA('commit', '-qm', 'one')
+  const cut = add(at('cut'), '-b', 'feat/cut', 'b/a')
+  named('a', '10 mail', '10 bare', '10 agent-states-of-it', '10 agent-abcdef0123456789', '10 cut')
+  change(a, 'holidays', '- [x] one\n- [x] two\n- [ ] three\n')
+  expect(await seen(cut)).toEqual(['feat/cut', undefined, undefined, false])
+  change(cut, 'holidays', '- [x] one\n- [x] two\n- [x] three\n')
+  expect(await seen(cut)).toEqual(['holidays', 3, 3, true])
+  // Merged back, both have the same: it is still finished.
+  execFileSync('git', ['-C', cut, 'commit', '-qam', 'all'])
+  inA('checkout', '-q', '.')
+  inA('merge', '-q', 'feat/cut')
+  expect(await seen(cut)).toEqual(['holidays', 3, 3, true])
   change(tree, 'texts', '- [ ] one\n')
   expect(await seen(tree)).toEqual(['texts', 0, 1, false])
   change(tree, 'texts', '- [x] one\n')
   expect(await seen(tree)).toEqual(['texts', 1, 1, true])
   mkdirSync(join(bare, '.agents', 'changes', 'idea'), { recursive: true })
+  writeFileSync(join(bare, '.agents', 'changes', 'idea', 'notes.md'), 'later')
   expect(await seen(bare)).toEqual(['idea', undefined, undefined, false])
 
   // One made for a subagent is finished when that one is.
@@ -133,6 +159,9 @@ it('how far each one is', async () => {
   }
   team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1 })
   expect(await seen(sub)).toEqual(['x1', undefined, undefined, false])
+  expect(await seen(states)).toEqual(['x2', undefined, undefined, false])
+  writeFileSync(join(home, 'subagents', 's-a.json'), '{half')
+  expect(await seen(sub)).toEqual(['x1', undefined, undefined, false])
   team({ id: 'abcdef0123456789', type: 'Explore', startedAt: 1, endedAt: 2 }, { id: 'ffff', type: 'Explore', startedAt: 1 })
   expect(await seen(sub)).toEqual(['x1', undefined, undefined, true])
 
@@ -141,6 +170,11 @@ it('how far each one is', async () => {
   expect(Math.abs((await one(bare)).at - now)).toBeLessThan(60)
   execFileSync('git', ['-C', bare, 'commit', '-q', '--allow-empty', '-m', 'later'], { env: { ...process.env, GIT_COMMITTER_DATE: `${now + 5000} +0000` } })
   expect((await one(bare)).at).toBe(now + 5000)
+  // One with nothing in it yet does not take the dates from the rest.
+  git('worktree', 'add', '-q', '--orphan', '-b', 'x11', at('empty'))
+  named('a', '10 bare', '10 empty')
+  expect((await one(bare)).at).toBe(now + 5000)
+  expect(await seen(realpathSync(at('empty')))).toEqual(['x11', undefined, undefined, false])
 })
 
 it('only what is listed is shown in Finder', async () => {

@@ -56,17 +56,30 @@ Out: creating, removing or merging worktrees; a conversation for each; works tha
   Proof: src/main/worktrees.test.ts "the hook keeps only the names"
 - **W1693** For each work that is not merged, the system shall list the worktrees of its repo that git lists, but the repo's own folder, those that are a work's folder and those whose folder is gone, whose folder's last part or branch is among its session's names; one that several named is of the one that named it last, and one that nobody named, of the work whose folder holds it, if that folder is not the repo's own. Any other shall not be listed. Ceiling: one test holds a case per clause.
   Proof: src/main/worktrees.test.ts "each worktree goes with who made it"
-- **W1694** Of each one the system shall say its name (that of its own change, else its branch, else its folder), how many parts of that change's checklist are closed and in total when it has any, whether it is finished (all of them closed, or made for a subagent that ended) and the later of its latest commit and its making. Its own change is the latest in flight in it that the work's folder does not have, or has with fewer parts closed: the rest came with the cut. Ceiling: one test holds a case per clause; a change that came with the cut and has landed since in the work's folder reads as its own.
+- **W1694** Of each one the system shall say its name (that of its own change, else its branch, else its folder), how many parts of that change's checklist are closed and in total when it has any, whether it is finished (all of them closed, or made for a subagent that ended) and the later of its latest commit and its making. Its own change is the latest in flight in it with a file that is not as it was when the worktree was cut: the rest came with the cut. Ceiling: one test holds a case per clause; one it brought from another branch since reads as its own.
   Proof: src/main/worktrees.test.ts "how far each one is"
 - **W1695** The row of a work with worktrees shall have after its row a button with `aria-expanded` named «{n} worktrees of {work}» («1 worktree of {work}») that folds them, remembered as W28 does, unfolded at first; under the row, one per worktree, the latest first, 20 at most and the text «{n} more» after them. They show and go with their work's row, also under the filter (W1459). They shall be read again every 10 seconds while the window is in sight, and at once when it comes back or the works change. Ceiling: one test holds a case per clause.
   Proof: src/renderer/worktrees.test.tsx "the worktrees hang from their work"
 - **W1696** Each row shall have a ring filled as far as its closed parts, whole when it has no checklist, `--run` while the work's agent is working and `--sub` while it is not, and a tick in `--ok` when it is finished; its name in one line; and its time. Its words («{closed} of {total} parts», «Finished», or the state's) shall be its text for a screen reader. Ceiling: one test holds a case per clause.
   Proof: src/renderer/worktrees.test.tsx "each ring says how far it is"
-- **W1697** Folded, the button shall show the rings, 6 at most.
+- **W1697** Folded, the button shall show the rings, 6 at most, and its name shall end with «: {n} finished» when any is.
   Proof: src/renderer/worktrees.test.tsx "folded, the rings are still seen"
 - **W1698** When a row is pressed, its folder shall be shown in Finder, if it is still among those of that work; if not, nothing shall be opened and they shall be read again.
   Proof: src/renderer/worktrees.test.tsx "pressing one shows its folder"
   Proof: src/main/worktrees.test.ts "only what is listed is shown in Finder"
+
+## Review findings
+
+Cold reading of 27 Dec 2026, all fixed:
+
+- A `;` or `|` inside quotes cut the command, and words of `--reason` were kept: it is read word by word as the shell does.
+- Any folder called `agent-…` read as finished: only those with an agent's id, and not when who runs cannot be read.
+- Once merged back, a finished one stopped being so: its own change is what it did since it was cut, not what the work lacks.
+- A locked one whose folder is gone was still listed: the folder is looked at, not git's word.
+- Names with accents were dropped; a redirection was taken for the path.
+- One without commits took the dates from all the rest; a failed reading went to the crash report.
+- Folded, a screen reader did not hear which were finished; the filter and what is remembered had no test.
+- Asked by the reviewer: of two works one inside the other, the inner one holds it.
 
 ## Approach
 

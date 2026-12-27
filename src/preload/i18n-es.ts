@@ -540,6 +540,7 @@ export const ES: Record<string, string> = {
   'Well@@pod': 'Bien',
   'Finished@@pod': 'Ha terminado',
   'Finished@@worktree': 'Terminado',
+  '{what}: {n} finished': '{what}: terminados: {n}',
   '1 worktree': '1 worktree',
   '{n} worktrees': '{n} worktrees',
   '1 worktree of {work}': '1 worktree de {work}',

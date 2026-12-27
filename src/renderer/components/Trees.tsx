@@ -12,7 +12,7 @@ export function useTrees(works: string): [Record<string, WorkTree[]>, () => void
   useEffect(() => {
     let live = true
     const look = (): void => {
-      if (!document.hidden) void window.atril.workspaces.trees().then((now) => live && setTrees(now))
+      if (!document.hidden) void window.atril.workspaces.trees().then((now) => live && setTrees(now), () => undefined)
     }
     look()
     const timer = setInterval(look, EVERY)
@@ -43,10 +43,11 @@ export function Trees({ work, name, trees, state, onGone }: { work: string; name
   const [folded, toggle] = useFolded(`trees:${work}`, false)
   const latest = trees.toSorted((a, b) => b.at - a.at)
   const on = state === 'working'
+  const done = trees.filter((w) => w.finished).length
   const label = trees.length === 1 ? t('1 worktree of {work}', { work: name }) : t('{n} worktrees of {work}', { n: trees.length, work: name })
   return (
     <div className="trees">
-      <button type="button" className="trees-h" aria-expanded={!folded} aria-label={label} onClick={toggle}>
+      <button type="button" className="trees-h" aria-expanded={!folded} aria-label={folded && done ? t('{what}: {n} finished', { what: label, n: done }) : label} onClick={toggle}>
         <span className="chev" aria-hidden>
           ▾
         </span>
@@ -56,7 +57,7 @@ export function Trees({ work, name, trees, state, onGone }: { work: string; name
         <ul>
           {latest.slice(0, MOST).map((w) => (
             <li key={w.path}>
-              <button type="button" className="tree" title={w.path} onClick={() => void window.atril.workspaces.revealTree(work, w.path).then((there) => there || onGone())}>
+              <button type="button" className="tree" title={w.path} onClick={() => void window.atril.workspaces.revealTree(work, w.path).catch(() => false).then((there) => there || onGone())}>
                 <Ring tree={w} on={on} />
                 <b>{w.name}</b>
                 <span className="sr-only">{wordsOf(t, w, state)}</span>

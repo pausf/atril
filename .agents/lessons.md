@@ -2905,3 +2905,15 @@ Class: should-fix · always · self-heals
 «Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
 
 Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»
+
+## 2026-12-27 · worktree-rows · 6→7
+Class: should-fix · rare · sticks
+
+A command was cut at `;` and `|` before its quotes were read, so what was inside a quoted value came out as words of its own and was written to disk. Whatever keeps a part of a command reads it word by word first.
+Check: src/main/worktrees.test.ts «the hook keeps only the names»
+
+## 2026-12-27 · worktree-rows · 6→7
+Class: should-fix · sometimes · sticks
+
+«Its own» was told by comparing with a folder that also moves, so the answer changed when the other caught up. Compare with the point it left from, that does not move.
+Check: src/main/worktrees.test.ts «how far each one is»

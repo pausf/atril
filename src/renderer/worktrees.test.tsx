@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { WorkTree } from '../preload/api'
+import type { UiState, WorkTree } from '../preload/api'
 import { App } from './App'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
@@ -24,8 +24,9 @@ const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const A = 'aaaaaaa1'
 const B = 'aaaaaaa2'
 const tree = (name: string, min: number, over: Partial<WorkTree> = {}): WorkTree => ({ path: `/t/${name}`, name, finished: false, at: T0 / 1000 - min * 60, ...over })
-async function open(trees: Record<string, WorkTree[]>, more: Parameters<typeof mockApi>[0] = {}) {
-  const api = mockApi({ workspaces: [workspace(A, 'feat/cart'), workspace(B, 'feat/mail')], states: { [A]: 'working', [B]: 'done' }, ...more })
+async function open(trees: Record<string, WorkTree[]>, more: Parameters<typeof mockApi>[0] = {}, folded: Record<string, boolean> = {}) {
+  const stored: UiState = { tutorialSeen: true, theme: 'auto', folded }
+  const api = mockApi({ workspaces: [workspace(A, 'feat/cart'), workspace(B, 'feat/mail')], states: { [A]: 'working', [B]: 'done' }, ...more }, stored)
   vi.mocked(window.atril.workspaces.trees).mockResolvedValue(trees)
   render(<App />)
   await later(0)
@@ -103,6 +104,33 @@ it('folded, the rings are still seen', async () => {
   await later(0)
   expect(rings(group(A)).map((r) => r[1])).toEqual(['70%', '60%', '50%', '40%', '30%', '20%'])
   expect(within(group(A)).getByRole('button').textContent).toBe('▾')
+  cleanup()
+
+  // Which are finished is heard too; and it is as it was left.
+  await open({ [A]: [tree('a', 1, { finished: true }), tree('b', 2)] }, {}, { [`trees:${A}`]: true })
+  expect(rings(group(A)).map((r) => r[0])).toEqual(['ring done', 'ring on'])
+  fireEvent.click(within(group(A)).getByRole('button', { name: '2 worktrees de feat/cart: terminados: 1' }))
+  await later(0)
+  expect(within(group(A)).getByRole('button', { name: '2 worktrees de feat/cart' })).toBeTruthy()
+})
+
+it('they show and go with their work under the filter', async () => {
+  const works = Array.from({ length: 8 }, (_, n) => workspace(`bbbbbbb${n}`, `feat/n${n}`))
+  await open({ bbbbbbb1: [tree('one', 1)], bbbbbbb2: [tree('two', 1)] }, { workspaces: works })
+  expect(document.querySelectorAll('.trees')).toHaveLength(2)
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Filtrar tareas' }), { target: { value: 'n2' } })
+  await later(0)
+  expect([document.querySelectorAll('.trees').length, rows('bbbbbbb2').length]).toEqual([1, 1])
+})
+
+it('a reading that fails leaves what was there', async () => {
+  await open({ [A]: [tree('mail', 1)] })
+  vi.mocked(window.atril.workspaces.trees).mockRejectedValue(new Error('gone'))
+  vi.mocked(window.atril.workspaces.revealTree).mockRejectedValue(new Error('gone'))
+  await later(10_000)
+  fireEvent.click(within(group(A)).getByRole('button', { name: /^mail/ }))
+  await later(0)
+  expect(rows(A)).toHaveLength(1)
 })
 
 it('pressing one shows its folder', async () => {

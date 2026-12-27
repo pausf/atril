@@ -1,18 +1,27 @@
 // W1692: the worktrees an agent asks git for, by name. Never anything else of the command: it may hold a key.
-const ADD = /(?:^|\n|&&|\|\||[;|(])[ \t]*git(?:[ \t]+-C[ \t]+(?:"[^"]*"|'[^']*'|\S+))?[ \t]+worktree[ \t]+add[ \t]+([^\n;&|)]*)/g
-const plain = (word) => word.replace(/["']/g, '')
-const good = (name) => /^[\w./-]+$/.test(name) && !/^\.*$/.test(name)
+const ADD = /(?:^|\n|&&|\|\||[;|(])[ \t]*git(?:[ \t]+-C[ \t]+(?:"[^"]*"|'[^']*'|\S+))?[ \t]+worktree[ \t]+add(?=[ \t])/g
+/** A word as the shell takes it, with its quotes; none where the command ends, or at a quote left open. */
+const WORD = /[ \t]*((?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;|&()])+)/y
+const good = (name) => /^[\p{L}\p{M}\p{N}_./-]+$/u.test(name) && !/^\.*$/.test(name)
+
+function wordsFrom(command, at) {
+  const words = []
+  WORD.lastIndex = at
+  for (let m; (m = WORD.exec(command)); ) words.push(m[1].replace(/["']/g, ''))
+  return words
+}
 
 /** The last part of each path, and the branch of `-b` or `-B`. */
 export function treeNames(command) {
   const names = []
-  for (const [, rest] of command.replace(/\\\n/g, ' ').matchAll(ADD)) {
-    const words = rest.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []
+  const all = command.replace(/\\\n/g, ' ')
+  for (const start of all.matchAll(ADD)) {
+    const words = wordsFrom(all, start.index + start[0].length)
     let path
     for (let i = 0; i < words.length; i++) {
-      if (words[i] === '-b' || words[i] === '-B') names.push(plain(words[++i] ?? ''))
-      else if (words[i] === '--reason') i++
-      else if (!words[i].startsWith('-')) path ??= plain(words[i]).replace(/\/+$/, '').split('/').at(-1)
+      if (words[i] === '-b' || words[i] === '-B') names.push(words[++i] ?? '')
+      else if (words[i] === '--reason' || /^\d*[<>]+$/.test(words[i])) i++
+      else if (!/^(-|\d*[<>])/.test(words[i])) path ??= words[i].replace(/\/+$/, '').split('/').at(-1)
     }
     names.push(path ?? '')
   }
