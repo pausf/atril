@@ -1,6 +1,5 @@
 # Board
 
-Queued: 2026-12-25
 Targets: workspaces
 Durable decisions: the ones in Prior decisions below
 
@@ -138,9 +137,12 @@ None.
 
 ## Checklist
 
-- [ ] the board with its columns, its cards and its filter · Closes: W1576, W1577, W1578, W1579, W1584, W1585, W1586, W1587, W1588
-- [ ] the steps by button, and the question answered there · waits on box 1 · Closes: W1580, W1581, W1582
-- [ ] the same steps by dragging · waits on box 2 · Closes: W1583
+- [x] the board with its columns, its cards and its filter · Closes: W1576, W1577, W1578, W1579, W1584, W1585, W1586, W1587, W1588
+  Evidence: driven in the app with seven works of two projects, light and dark; the proofs red, then green · Mutation: App.tsx 96.6% (56/58), Board.tsx 99.4% (508/511), columns.ts 100.0% (35/35), useTests.ts 96.8% (30/31), Rail.tsx 100.0% (4/4), Inbox.tsx 100.0% (17/17), StartDialog.tsx 100.0% (3/3), TaskRow.tsx 100.0% (1/1), items.ts 100.0% (4/4); survivors justified in the allowlist
+- [x] the steps by button, and the question answered there · waits on box 1 · Closes: W1580, W1581, W1582
+  Evidence: driven in the app with seven works of two projects, light and dark; the proofs red, then green · Mutation: App.tsx 96.6% (56/58), Board.tsx 99.4% (508/511), columns.ts 100.0% (35/35), useTests.ts 96.8% (30/31), Rail.tsx 100.0% (4/4), Inbox.tsx 100.0% (17/17), StartDialog.tsx 100.0% (3/3), TaskRow.tsx 100.0% (1/1), items.ts 100.0% (4/4); survivors justified in the allowlist
+- [x] the same steps by dragging · waits on box 2 · Closes: W1583
+  Evidence: driven in the app with seven works of two projects, light and dark; the proofs red, then green · Mutation: App.tsx 96.6% (56/58), Board.tsx 99.4% (508/511), columns.ts 100.0% (35/35), useTests.ts 96.8% (30/31), Rail.tsx 100.0% (4/4), Inbox.tsx 100.0% (17/17), StartDialog.tsx 100.0% (3/3), TaskRow.tsx 100.0% (1/1), items.ts 100.0% (4/4); survivors justified in the allowlist
 
 ## Review findings
 
