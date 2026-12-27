@@ -18,20 +18,19 @@ export function BotTalk({ id }: { id: string }) {
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
   const [bot, setBot] = useState<Extract<PhoneTalk, { id: string }> | null>(null)
-  const [no, setNo] = useState('')
+  /** The last answer: why there is nothing new, when it is not a bot. */
+  const [not, setNot] = useState<object>({})
   const [failed, setFailed] = useWhy(`bot ${id}`)
   const read = useFollowed<PhoneTalk>(
     'bot',
     [id],
-    useCallback(
-      (r) => {
-        const got = 'ok' in r ? r.ok : r
-        if ('id' in got) setBot(got)
-        setNo('id' in got ? '' : 'gone' in got ? t('That bot no longer lets Atril in.') : whyNot(t, got, ''))
-      },
-      [t]
-    )
+    useCallback((r) => {
+      const got = 'ok' in r ? r.ok : r
+      if ('id' in got) setBot(got)
+      setNot(got)
+    }, [])
   )
+  const no = 'gone' in not ? t('That bot no longer lets Atril in.') : whyNot(t, not, '')
   const wait = bot?.waits[0]
   const last = bot?.turns.at(-1)
   useLayoutEffect(() => {

@@ -26,6 +26,10 @@ Opening the page, the person reads in one line how many wait for them, how many 
 
 From the works, a magnifying glass opens the search. Typing «cart» shows the projects, repos and files with that in their name. Pressing a repo downloads it on the Mac and opens a new task with it chosen; pressing a file shows it.
 
+### The phone's faces (phone-faces, 28 dic 2026)
+
+Opening Atril on the phone shows how many wait, their faces, the bots, and the first question with its answers in one row of buttons. Answering brings the next. The works below say which subagents they have running and at what.
+
 ## Scope boundaries
 
 ### Atril from your phone (phone, 27 dic 2026)
@@ -57,6 +61,12 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
 In: `src/main/phone/files.ts` (new), its channels, `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the MCP's list, the words of the «Phone» card, the user map.
 
 Out: searching inside files, changing, sending or giving a file to an agent; PDF and video; choosing where a repo goes; the Mac's own window.
+
+### The phone's faces (phone-faces, 28 dic 2026)
+
+In: `src/main/phone/ops.ts`, `src/preload/phone.ts`, `src/renderer/phone/`, the user map.
+
+Out: a bot's conversation, «Team» in a work, «More», the new task as a sheet; an «Install» button on Android (it needs HTTPS); the Mac's own window; pods.
 
 ## Constraints
 
@@ -94,6 +104,14 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 - What is typed never becomes part of a command: it goes as one argument, with what Spotlight's own language would read escaped.
 - The only paths a phone sees that Atril adds are those of the files it searched for and of a refused download, always from the home, `~`.
 - A folder the Mac asks permission for is read only if the person gave it: the refusal is said, never got round.
+
+### The phone's faces (phone-faces, 28 dic 2026)
+
+- Nothing of a bot goes to the phone but its id, name, face, what it waits for and its latest message.
+- Buttons at least 44 px tall, also in the balloon and in the row.
+- What waits is never told by colour alone.
+- How to install the page goes before what waits, until it is installed or put away: the person asked for it to be the first thing; this replaces what phone-install said ("What waits for the person stays first").
+- With motion reduced, nothing turns nor slides.
 
 ## Prior decisions
 
@@ -210,6 +228,27 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 - Q: And a link? → A: it is shown only if where it leads could be shown, and read only while it leads to the same place (cold review; assumed).
 - Q: Where is a repo downloaded? → A: where the Mac offers by default, beside the other projects (W1543); choosing a folder is for the Mac (assumed).
 
+### The phone's faces (phone-faces, 28 dic 2026)
+
+- (2026-12-27, phone-faces) The phone has one home: what waits, the bots and the works with their subagents, with no page of their own for the bots.
+- (2026-12-27, phone-faces) One question at a time in a balloon; the others behind it, in the order they began to wait, the works before the bots, of which nobody says since when they wait.
+
+#### Alternatives that lost
+
+| Considered | Why it lost |
+|---|---|
+| A strip over the bottom bar | It hides the works under it, and the person chose the faces |
+| A page for the bots | «no tengo que ir a muchas páginas» |
+| The steps of each subagent in the home | It reads whole transcripts every 3 seconds |
+
+#### Decision log, answers as given (2026-12-28)
+- Q: Which design for the questions? → A: «La primera»: faces with a balloon, the bots always in sight.
+- Q: And with two or three questions? → A: «me ha gustado»: one in sight, the others piled behind, «+2» opens them all, and answering one brings the next.
+- Q: What does a bot's ring say? → A: that it works or that it waits; OpenBot gives no progress, so none is drawn (assumed; if it ever gives one, the ring closes as a work's).
+- Q: What is said of a subagent? → A: its kind and what it was asked, not each step: reading every transcript each 3 seconds is too much (assumed; the steps go in the work's own «Team», in the next change).
+- Q: Talking to a bot, «Team» and «More»? → A: the next change (assumed).
+- Q: How soon does a bot's request show? → A: as on the Mac, that looks at OpenBot each minute while nobody is in «Bots» (assumed).
+
 ## Task breakdown
 
 ## Verification criteria
@@ -227,7 +266,8 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
   Proof: src/main/phone/server.test.ts what is forged, old, repeated or too big runs nothing
   Proof: src/main/phone/server.test.ts what was recorded before it opened again runs nothing
   Proof: src/renderer/phone/ask.test.ts when the Mac opened again it is asked once more
-- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find` or `read`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+- **PH5** When a paired phone asks for one of `now`, `page`, `answer`, `write`, `pause`, `resume`, `projects`, `start`, `mrs`, `mr`, `reply`, `suggest`, `approve`, `changes`, `file`, `repos`, `open`, `find`, `read`, `bot-answer` or `bot-allow`, the system shall run the window's handler for it and answer encrypted under that phone's key: of `projects` only each one's id and whether it can be used, of `start` only the work's id, or the refusal's words and whether a folder of its own gets past it, of `page` the messages with the names of their files and tools and not where they are, of `open` the project's id or the refusal's words with the home as `~`, of `find` where each file is only from the person's home, of the rest what the handler gives or what its own criterion keeps of it; anything else, or arguments of another kind, shall be answered with an error and run nothing. A handler that throws shall be answered with its words.
+  Proof: src/main/phone/ops.test.ts a bot is answered by its request
   Proof: src/main/phone/server.test.ts only what is on the list is run
   Proof: src/main/phone/ops.test.ts nothing says where things are on the Mac
   Proof: src/main/phone/ops.test.ts a repo is found and downloaded
@@ -237,9 +277,8 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 - **PH7** When the person removes a phone, the system shall refuse its next request, also after Atril starts again and when another phone came in meanwhile.
   Proof: src/main/phone/server.test.ts a removed phone is out at once
   Proof: src/main/phone/server.test.ts one that comes in while another is removed does not bring it back
-- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when, the step of Libretto it is at, its closed and total parts, whether the person accepted it and whether it is merged), what each one waits for, whatever its state, and the person's language, and none of the works' folders, sessions or comments ids.
-  Proof: src/main/phone/ops.test.ts what the phone sees of each work
-  Proof: src/main/phone/ops.test.ts the step of each work, without git at every look
+- **PH8** When a phone asks for `now`, the system shall answer the works (id, project, title or branch, state, whether the agent is there, its latest line and when, the step of Libretto it is at, its closed and total parts, whether the person accepted it, whether it is merged and, while it works, the subagents of PH53: kind, what it was asked and whether it ended), what each one waits for, whatever its state, the bots (id, name, face, what each waits for, and, of its latest message, its state, when it was sent and 300 characters at most of what was asked, or once it ended of the answer or of why there is none), and the person's language, and none of the works' folders, sessions or comments ids. Without bots, or if they cannot be read, the works shall come all the same.
+  Proof: src/main/phone/ops.test.ts now has the bots, and the works come without them
 - **PH9** When a phone answers or writes, the system shall read again what that work waits for and pass it on only if it is what the phone had on screen, also when that was nothing; if not, it shall answer `changed` and give nothing to the agent. It shall refuse to allow a tool of which only the name is known.
   Proof: src/main/phone/ops.test.ts an answer to something else is not given
 - **PH10** The page shall be one document with its code and styles inside, sent with a policy that lets it run only its own code and talk only to where it came from, and never be kept by a cache nor framed by another page.
@@ -256,9 +295,8 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 ### The page
 - **PH14** When the page opens with a code, it shall say hello, change its address for one with the key it was given, and show the works; opened with a key, it shall show the works at once; without either, or when it is refused, it shall say that this phone is not connected and how to do it from Settings.
   Proof: src/renderer/phone/phone.test.tsx the code becomes this phone's key
-- **PH15** The works shall come in four groups, only those that have any: «Waiting for you», the longest wait first, «Ready», «Working» and «The rest», each group's works by their latest line, the newest first. A work is in the first group it belongs to. Ready is what the Mac says is to be reviewed (W1454: its step is `landed`, it is not accepted, and its agent is neither stopped nor paused), even while its agent works, and one of another step whose agent's state is `done`; a merged work is never ready nor working. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
-  Proof: src/renderer/phone/phone.test.tsx what waits goes first
-  Proof: src/renderer/phone/phone.test.tsx without the Mac it says how old this is
+- **PH15** The works that do not wait for the person shall come in one list, first those that are ready, then those working, then the rest, each part by their latest line, the newest first; those that wait shall be in the row and the balloon, and not in the list. Ready is what the Mac says is to be reviewed (W1454: its step is `landed`, it is not accepted, and its agent is neither stopped nor paused), even while its agent works, and one of another step whose agent's state is `done`; a merged work is never ready nor working. While the page is looked at it shall ask every 3 seconds, one request at a time; hidden, never; back in sight, at once.
+  Proof: src/renderer/phone/faces.test.tsx the list has the works that do not wait, the ready ones first
 - **PH16** A work that asks a question shall show it with its options as buttons, the recommended one first in colour and saying so in words, without moving any from its place, and pressing one shall give it as the answer; when some option carries a sketch, each shall be picked first, the recommended one beforehand, and given with «Answer». One that asks permission shall show the tool and the whole command or file, with «Allow» and «Deny» and nothing picked, and without «Allow», saying to look at it on the Mac, when only the tool's name is known; one that ended its turn, «Go on». Questions with more than one question shall go one at a time, and those that take several options shall say to answer them on the Mac. A question shall also take the person's own words, behind «Other…», with «Answer», and one asked in prose only them; not one whose options carry sketches, as on the Mac (W1568).
   Proof: src/renderer/phone/phone.test.tsx a question is answered from the list
 - **PH17** When an answer, a message, a pause or a new task is on its way the system shall not take another, also for who left that screen and came back; when it lands the work shall leave «Waiting for you»; if it comes back `changed`, the page shall show what waits now, or that nothing does, and say that it changed; if it fails, it shall say so with «Try again» and keep what was picked.
@@ -283,15 +321,15 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 
 - **PH34** When a phone asks for `/icon.png`, the system shall answer Atril's icon as a PNG, and the page shall name it as its icon, be let load it, and give its own background as the colour of the phone's bar in light and in dark; any other address shall still answer 404.
   Proof: src/main/phone/server.test.ts the icon is served beside the page
-- **PH35** While the page is open in the browser with its works read, the system shall say, below what waits for the person, how it is kept on the home screen in that phone: Share in Safari, the menu of Chrome on Android.
-  Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
+- **PH35** While the page is open in the browser with its works read, the system shall say, before anything else of the home, how it is kept on the home screen in that phone: Share in Safari, the menu of Chrome on Android.
+  Proof: src/renderer/phone/faces.test.tsx how to install it goes first
 - **PH36** When the person presses «Got it», the system shall not say it again on that phone; while it is open from the home screen of an iPhone or as an installed app, it shall not say it.
   Proof: src/renderer/phone/phone.test.tsx it says how to have it as an app
 
 ### Merge requests on the phone (phone-mrs, 27 dic 2026)
 
-- **PH24** While the works or the MRs are listed, the page shall have at the bottom «Works», with how many wait for the person, «New task» and «MRs», the place shown marked as current; from «MRs», «Works» and the phone's back gesture shall both go to the works. In a conversation, an MR, the changes of a work or a new task there shall be none.
-  Proof: src/renderer/phone/mrs.test.tsx two places, and the way back
+- **PH24** While the home or the MRs are shown, the page shall have at the bottom «Home», with how many wait for the person, works and bots, «New task» and «MRs», the place shown marked as current; from «MRs», «Home» and the phone's back gesture shall both go to the home. In a conversation, an MR, the changes of a work, the list of PH50 or a new task there shall be none.
+  Proof: src/renderer/phone/faces.test.tsx the bar counts the bots too
 - **PH25** When a phone asks for `mrs`, the system shall answer what the window's listing gives with the scores that are done of those in it, and score none; for one that is being scored again the page shall keep the score it already had.
   Proof: src/main/phone/ops.test.ts the merge requests, with the scores there are
 - **PH26** The MRs shall come in the groups of the window (M69), only those that have any and in its order, each with its title, project and when it moved, and, but in «Following» (M70), its criticality or that it has none, whether its checks fail, it clashes, and how many threads wait for the person. If a forge failed, then the page shall say it in the Mac's words above those of the other; without any forge connected it shall say to connect it on the Mac.
@@ -320,9 +358,9 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
 
 ### The phone's home (phone-home, 27 dic 2026)
 
-- **PH37** When the works are listed, the page shall say under its title how many wait for the person, how many work and how many are ready, only those that are not zero; with works and none of the three, that nothing is going on. While something waits its title shall be «Works», and when nothing does, «All up to date»; without works, «Works» and no line.
-  Proof: src/renderer/phone/phone.test.tsx the first line says how everything is
-- **PH38** Where a work has a checklist of Libretto with parts, its card shall have a ring as closed as its parts are, with `closed/total` inside, and say it in words to who cannot see it; without one, the dot of its state; a ready one, a tick instead of either. The card of a work that waits shall keep its dot.
+- **PH37** The home's title shall say how many wait for the person, works and bots, or «All up to date» with none, or «Works» without works or bots; and under it how many works there are, how many subagents run in those that work, and how many bots, only those that are not zero.
+  Proof: src/renderer/phone/faces.test.tsx the title says how many wait, and the line under it what there is
+- **PH38** Where a work has a checklist of Libretto with parts, its card shall have a ring as closed as its parts are, with `closed/total` inside, and say it in words to who cannot see it; without one, the dot of its state; a ready one, a tick instead of either, and say so to who cannot see it.
   Proof: src/renderer/phone/phone.test.tsx each work says how far it is
 - **PH39** When a phone asks for `changes` with a work, the system shall answer what the window's list of changed files gives, without when each was written; when it asks for `file` with a work and a path, that file's changed lines with the three before and after each, or that it is binary, too large, or not there.
   Proof: src/main/phone/ops.test.ts what a work has changed
@@ -349,3 +387,22 @@ Out: searching inside files, changing, sending or giving a file to an agent; PDF
   Proof: src/main/phone/files.test.ts what a file is decides what is given of it
 - **PH47** When a file is pressed, the page shall open it with its name and folder: text as it is, wrapped; a picture as wide as the screen; or why it cannot be shown, with «Try again» only when the Mac did not answer or refused it. Going back shall return to the results.
   Proof: src/renderer/phone/search.test.tsx a file is read on the phone
+
+### The phone's faces (phone-faces, 28 dic 2026)
+
+- **PH48** While some work waits, the home shall have under its title the face of one of them, the one in the balloon or, if that is a bot, the one that waits longest: a ring as closed as its parts are (whole without parts) with `closed/total` inside, or the first letter of its title without them, its title cut to one line and «question», «permission» or «its turn»; and, when more works wait, a round button «+n» with how many more. After them, every bot with its face, its name and whether it needs the person, works or is at rest, always in sight whatever waits, and scrolling sideways within their own part when they do not fit.
+  Proof: src/renderer/phone/faces.test.tsx the row has who waits, how many more, and every bot
+- **PH49** While something waits, the balloon under the row shall show one thing that waits: the one it was showing or the person pressed in the row, while that still waits, whatever else begins to wait; otherwise the first (works by the longest wait, then bots). It shall have the title of the work, that opens its conversation, or the bot's name, its place among all that wait («1 of 3»), a bot counting once however much it asks, and what it asks as PH16 says, its options in a row that wraps, without the descriptions that they carry, which «See more» shows. When it no longer waits, the first of those left shall take its place. Behind it an edge shall be drawn for each other one, two at most.
+  Proof: src/renderer/phone/faces.test.tsx the balloon has the one that waits longest, and answering brings the next
+  Proof: src/renderer/phone/faces.test.tsx what the person pressed stays while it waits
+- **PH50** When «+n» is pressed, the page shall show over the home everything that waits, works and bots, each answered there; the phone's back gesture and «Back» shall return to the home, and so shall it do by itself when nothing waits any more.
+  Proof: src/renderer/phone/faces.test.tsx all that waits, in one list over the home
+- **PH51** When a bot is pressed, the balloon shall be its own: the first thing it waits for, with its answers, or, when it waits for nothing, what it was last asked while it is at it, its answer once it ended or why it has none, and when it was asked; pressing it again shall put it away, and the balloon be as if nothing had been pressed. Of a request only answered in OpenBot it shall say so and offer nothing.
+  Proof: src/renderer/phone/faces.test.tsx a bot tells what it is at, and pressing it again puts it away
+- **PH52** When a phone asks for `bot-answer` or `bot-allow` with a bot, a request and the answer, the system shall give it to that request through the window's handler, and answer what it gives; it shall not allow one that no longer waits, or that has neither a command, nor a place to write, nor permissions. A bot's request with several questions shall be asked one at a time and given whole at the end; one with any question that takes several options shall say from the start to answer it on the Mac. A permission shall show its command, or its kind, and its folder, reason, where it writes and permissions, those it has; one that the system would not allow shall have no «Allow», and say to look at it on the Mac.
+  Proof: src/main/phone/ops.test.ts a bot is answered by its request
+  Proof: src/renderer/phone/faces.test.tsx what a bot asks leave for is seen whole, or is not allowed
+  Proof: src/renderer/phone/faces.test.tsx a bot's questions go one at a time and are given whole
+- **PH53** Where a work that works has subagents running, its card shall list them, and those that ended and began no earlier than the first of the ones running: each one's kind, what it was asked, cut to one line, and whether it works or has finished; four at most, the ones running before the finished and the newest before the older, in the order they began, and how many more.
+  Proof: src/main/phone/ops.test.ts the subagents of a work are those of its latest round
+  Proof: src/renderer/phone/faces.test.tsx a work lists its subagents
