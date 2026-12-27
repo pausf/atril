@@ -24,6 +24,7 @@ const spent = (week: number | null, hours: number | null): UsageResult =>
 function set() {
   const s = { now: 1_000_000, usage: spent(10, 10), limit: 50, states: {} as Record<string, AgentState | 'silent' | 'shell' | null>, fails: [] as string[], looking: async (): Promise<unknown> => undefined }
   const opened: LineTask[] = []
+  const asked: string[] = []
   const told: { name: string; lines: string[] }[] = []
   const changed = vi.fn()
   const line = createLine({
@@ -36,7 +37,7 @@ function set() {
       s.states[`ws-${x.branch}`] ??= 'working'
       return { id: `ws-${x.branch}` }
     },
-    stateOf: async (id) => (await s.looking(), s.states[id] ?? null),
+    stateOf: async (id) => (asked.push(id), await s.looking(), s.states[id] ?? null),
     usage: () => s.usage,
     limit: async () => s.limit,
     tell: (r) => void told.push(r),
@@ -51,7 +52,7 @@ function set() {
     line.turn(true)
     await line.tick()
   }
-  return { s, line, opened, told, changed, add, branches, press }
+  return { s, line, opened, asked, told, changed, add, branches, press }
 }
 
 it('a task in line is kept only when it is whole', async () => {
@@ -74,6 +75,8 @@ it('a task in line is kept only when it is whole', async () => {
   ])
   expect(await line.add(draft('b'))).toEqual({ error: 'Otra tarea de la fila ya tiene la rama b.' })
   expect(await line.add(draft('b', { repoId: 'api' }))).toEqual({ ok: true })
+  await line.remove((await line.get()).tasks[2]!.id)
+  expect(await line.add(draft('x'.repeat(200)))).toEqual({ ok: true })
   await line.remove((await line.get()).tasks[2]!.id)
 
   await add('c')
@@ -300,7 +303,70 @@ it('each call reaches the line', async () => {
   await call('add', draft('b'))
   const [a, b] = ((await call('get')) as { tasks: LineTask[] }).tasks
   await call('move', a!.id, 1)
+  expect(((await call('get')) as { tasks: LineTask[] }).tasks).toEqual([b, a])
   await call('remove', b!.id)
   expect(((await call('get')) as { tasks: LineTask[] }).tasks).toEqual([a])
   expect([call('turn', true), call('turn', false)]).toEqual([true, false])
+})
+
+it('moving a task leaves those that had their turn as they were', async () => {
+  const { s, line, add, press, branches } = set()
+  await add('a', 'b', 'c', 'd')
+  await press()
+  s.states = {}
+  await line.tick()
+  const last = (await line.get()).tasks.find((x) => x.branch === 'd')!.id
+  await line.move(last, -1)
+  expect([await branches(), (await branches(false)).sort()]).toEqual([['d', 'c'], ['a', 'b']])
+  // The first that waits goes no higher than the ones that wait.
+  await line.move(last, -1)
+  expect([await branches(), (await branches(false)).sort()]).toEqual([['d', 'c'], ['a', 'b']])
+})
+
+it('the line asks only about the works it opened, and only while it goes', async () => {
+  const { s, line, add, press, asked, opened } = set()
+  await add('a', 'b', 'c')
+  // One that stops at once still leaves the next for the next look.
+  s.states['ws-a'] = 'needs-you'
+  await press()
+  expect([opened.map((x) => x.branch), asked]).toEqual([['a'], []])
+  s.states['ws-b'] = 'working'
+  await line.tick()
+  await line.tick()
+  expect([opened.length, new Set(asked)]).toEqual([2, new Set(['ws-a', 'ws-b'])])
+  line.turn(false)
+  await line.tick()
+  const before = asked.length
+  await line.tick()
+  expect(asked.length).toBe(before)
+})
+
+it('the screen is told of each change, and of nothing else', async () => {
+  const { s, line, add, press, changed } = set()
+  const news = async (what: () => unknown): Promise<number> => {
+    changed.mockClear()
+    await what()
+    return changed.mock.calls.length
+  }
+  expect(await news(() => add('a'))).toBe(1)
+  s.usage = spent(null, null)
+  // The press, and then that it waits; looking again says nothing new.
+  expect(await news(press)).toBe(2)
+  expect(await news(line.tick)).toBe(0)
+  s.usage = spent(1, 1)
+  // It no longer waits, and what it opened.
+  expect(await news(line.tick)).toBe(2)
+  s.states = {}
+  expect(await news(line.tick)).toBe(1)
+  expect(await news(async () => (line.turn(false), await line.tick()))).toBe(1)
+})
+
+it('a second press does not begin the count again', async () => {
+  const { s, line, told, add, press } = set()
+  await add('a')
+  await press()
+  await press()
+  s.states = {}
+  await line.tick()
+  expect(told.map((x) => x.lines)).toEqual([['Ha abierto 1 tarea.']])
 })

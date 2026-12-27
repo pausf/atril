@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -23,6 +23,11 @@ afterEach(() => {
 })
 
 describe('packaging', () => {
+  it("the terminal's helper can run", () => {
+    // node-pty ships it without the permission, and its own install step is not run here (pnpm-workspace.yaml).
+    for (const arch of ['darwin-arm64', 'darwin-x64']) expect(statSync(`node_modules/node-pty/prebuilds/${arch}/spawn-helper`).mode & 0o111, arch).toBe(0o111)
+  })
+
   it('the packaging config asks for a signed arm64 app', () => {
     const config = loadConfig(undefined)
     expect(config.appId).toBeTruthy()

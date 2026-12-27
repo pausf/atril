@@ -31,7 +31,9 @@ const entries = <V>(v: unknown, ok: (x: unknown, key: string) => x is V): Record
 const orNone = <V>(map: Record<string, V>): Record<string, V> | undefined => (Object.keys(map).length > 0 ? map : undefined)
 const COMMIT = /^[0-9a-f]{40,64}$/
 
-const isAsk = (v: unknown, k: string): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_ASK && k.trim() === k && k !== '' && k.length <= 60
+function isAsk(v: unknown, k: string): v is string {
+  return typeof v === 'string' && v.trim() !== '' && v.length <= MAX_ASK && k.trim() === k && k !== '' && k.length <= 60
+}
 const SEEN_MRS = 200
 /** M80: an MR with no file left is gone; the ones touched last are at the end. */
 function seenOf(v: unknown): UiState['seen'] {
