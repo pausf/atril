@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`english-names` (V4, W1653–W1655): English
+`row-cards` (W1673, W1681, W1682): cards
 
 ## Next
 
