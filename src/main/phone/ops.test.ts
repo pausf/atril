@@ -10,10 +10,10 @@ const goes = (answers: Record<string, unknown>) => async (channel: string, ...ar
 it('what the phone sees of each work', async () => {
   const wait = { kind: 'question', questions: [], next: 0, idle: false }
   const go = goes({
-    'ws:list': [work('a', { title: 'The holidays', createdAt: 7 }), work('b', { alive: false }), work('c', { createdAt: 9 })],
-    'status:list': { a: 'needs-you', c: 'working' },
+    'ws:list': [work('a', { title: 'The holidays', createdAt: 7 }), work('b', { alive: false }), work('c', { createdAt: 9 }), work('d')],
+    'status:list': { a: 'needs-you', c: 'working', d: 'paused' },
     'activity:latest': { a: { at: 100, kind: 'edit', text: 'Edits cart.ts' } },
-    'status:wait': (id: string) => (id === 'a' ? wait : 'asked for nothing'),
+    'status:wait': (id: string) => (id === 'a' || id === 'd' ? wait : null),
     'ui:get': { lang: 'es' }
   })
   expect(await OPS.get('now')!.run(go)).toEqual({
@@ -21,7 +21,9 @@ it('what the phone sees of each work', async () => {
     works: [
       { id: 'a', project: 'shop-web', title: 'The holidays', alive: true, state: 'needs-you', wait, line: 'Edits cart.ts', at: 100 },
       { id: 'b', project: 'shop-web', title: 'fix/b', alive: false, at: 0 },
-      { id: 'c', project: 'shop-web', title: 'fix/c', alive: true, state: 'working', at: 9 }
+      { id: 'c', project: 'shop-web', title: 'fix/c', alive: true, state: 'working', at: 9 },
+      // Paused, it waits all the same: what is written to it has to be for that.
+      { id: 'd', project: 'shop-web', title: 'fix/d', alive: true, state: 'paused', wait, at: 0 }
     ]
   })
   const none = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'ui:get': {} }
@@ -53,11 +55,11 @@ it('an answer to something else is not given', async () => {
 })
 
 it('the conversation goes through the same handlers', async () => {
-  const asked = vi.fn(async (channel: string) => ({ channel }))
+  const asked = vi.fn(async (channel: string) => ({ channel, messages: [] }))
   const run = (op: string, ...args: unknown[]) => OPS.get(op)!.run(asked as never, ...(args as never[]))
-  expect(await run('page', 'w1', 'c')).toEqual({ channel: 'chat:page' })
-  expect(await run('pause', 'w1')).toEqual({ channel: 'status:pause' })
-  expect(await run('resume', 'w1')).toEqual({ channel: 'status:resume' })
+  expect(await run('page', 'w1', 'c')).toEqual({ channel: 'chat:page', messages: [] })
+  expect(await run('pause', 'w1')).toEqual({ channel: 'status:pause', messages: [] })
+  expect(await run('resume', 'w1')).toEqual({ channel: 'status:resume', messages: [] })
   expect(asked.mock.calls).toEqual([['chat:page', 'w1', 'c'], ['status:pause', 'w1'], ['status:resume', 'w1']])
 
   // PH9: over a question nobody saw, what is written would choose an answer of it.
@@ -73,6 +75,34 @@ it('the conversation goes through the same handlers', async () => {
   for (const [op, args] of good) expect(OPS.get(op)!.takes(args), op).toBe(true)
   const bad: [string, unknown[]][] = [['page', ['w']], ['page', ['w', 1]], ['page', ['w', '', '']], ['pause', []], ['pause', [1]], ['resume', ['w', 'x']], ['write', [1, null, 'x']], ['write', ['w', 'q', 'x']], ['write', ['w', null, 1]], ['write', ['w', null, 'x', 1]]]
   for (const [op, args] of bad) expect(OPS.get(op)!.takes(args), `${op} ${JSON.stringify(args)}`).toBe(false)
+})
+
+it('nothing says where things are on the Mac', async () => {
+  const page = (p: unknown) => OPS.get('page')!.run(goes({ 'chat:page': p }), ...(['w1', ''] as never[]))
+  const home = '/Users/me/.atril'
+  const sent = await page({
+    messages: [
+      { id: '1', at: '', kind: 'person', text: `Look\n\n- ${home}/given/a/plan.md\n- ./docs/b.md`, shots: [`${home}/1.png`] },
+      { id: '2', at: '', kind: 'person', text: 'Only words' },
+      { id: '3', at: '', kind: 'did', steps: [{ name: 'Read', arg: `${home}/wt/a.ts`, failed: true }], shots: [`${home}/2.png`] },
+      { id: '4', at: '', kind: 'agent', text: 'Done' },
+      { id: '5', at: '', kind: 'cut' }
+    ],
+    more: true,
+    cursor: 'c'
+  })
+  expect(sent).toEqual({
+    messages: [
+      { id: '1', at: '', kind: 'person', text: 'Look\n\n- ./plan.md\n- ./b.md', shots: [''] },
+      { id: '2', at: '', kind: 'person', text: 'Only words' },
+      { id: '3', at: '', kind: 'did', steps: [{ name: 'Read', arg: '', failed: true }], shots: [''] },
+      { id: '4', at: '', kind: 'agent', text: 'Done' },
+      { id: '5', at: '', kind: 'cut' }
+    ],
+    more: true,
+    cursor: 'c'
+  })
+  expect(await page({ unreadable: `${home}/x.jsonl` })).toEqual({ unreadable: '' })
 })
 
 it('a task is started as New task does', async () => {

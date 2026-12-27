@@ -7,10 +7,10 @@ import { Markdown, OpenWeb } from '../chat/Markdown'
 import { Icon } from '../components/Icon'
 import { stateWords } from '../components/StateLabel'
 import { useT } from '../ui'
-import { Answer } from './Answer'
+import { Answer, Changed } from './Answer'
 import { Back } from './Back'
-import { MacContext } from './mac'
-import { useDraft } from './screen'
+import { MacContext, whyNot } from './mac'
+import { useDraft, useGoing, useStill } from './screen'
 
 /** So near the end that what comes next is followed. */
 const NEAR = 80
@@ -31,12 +31,16 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
   /** How far from its end it is to be left: 0 follows it. */
   const fromEnd = useRef(0)
 
+  const still = useStill(box)
+  /** One at a time and none thrown away: a long conversation may take more than there is between two looks. */
+  const asked = useRef(false)
   useEffect(() => {
-    let live = true
-    void ask<ChatPage>('page', id, '').then((r) => live && 'ok' in r && setPage((was) => joined(was, r.ok)))
-    return () => {
-      live = false
-    }
+    if (asked.current) return
+    asked.current = true
+    void ask<ChatPage>('page', id, '').then((r) => {
+      asked.current = false
+      if ('ok' in r) setPage((was) => joined(was, r.ok))
+    })
   }, [ask, id, at])
 
   const messages = page && 'messages' in page ? page.messages : []
@@ -64,7 +68,7 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
   const said = useCallback(
     (r: Awaited<ReturnType<typeof ask<PhoneAnswer>>>): boolean => {
       const got = 'ok' in r ? r.ok : r
-      setFailed('ok' in got ? '' : 'changed' in got ? t('It changed while you were writing: look at what it asks now.') : 'error' in got ? got.error : t('Your Mac did not answer: I do not know whether it arrived.'))
+      setFailed('ok' in got ? '' : 'changed' in got ? t('It changed while you were writing: look at what it asks now.') : whyNot(t, got, t('Your Mac did not answer: I do not know whether it arrived.')))
       look()
       return 'ok' in got
     },
@@ -79,6 +83,7 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
     return ok
   }
   const turn = state === 'working' ? 'pause' : state === 'paused' ? 'resume' : null
+  const [turning, turned] = useGoing(`turn ${id}`)
   const question = wait?.kind === 'question' ? wait.questions[wait.next] : undefined
 
   return (
@@ -90,12 +95,12 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
           <p>{[project, state && stateWords(t, state)].filter(Boolean).join(' · ')}</p>
         </div>
         {turn && (
-          <button type="button" className="ph-round" aria-label={turn === 'pause' ? t('Pause') : t('Resume')} onClick={() => void ask<PhoneAnswer>(turn, id).then(said)}>
+          <button type="button" className="ph-round" aria-label={turn === 'pause' ? t('Pause') : t('Resume')} disabled={turning} onClick={() => void turned(() => ask<PhoneAnswer>(turn, id)).then(said)}>
             <Icon name={turn === 'pause' ? 'pause' : 'play'} size={20} />
           </button>
         )}
       </header>
-      <main ref={box} onScroll={moved}>
+      <main ref={box} onScroll={moved} onClickCapture={still}>
         {lost}
         {!page && <p className="ph-none">{t('Reading…')}</p>}
         {page && 'unreadable' in page && <p className="ph-none">{t('This conversation cannot be read.')}</p>}
@@ -119,17 +124,19 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
             {s.text}
           </p>
         ))}
-        {wait && (
+        {wait ? (
           <article className="ph-work you">
-            <Answer work={work} />
+            <Answer id={id} wait={wait} />
           </article>
+        ) : (
+          <Changed id={id} />
         )}
       </main>
       <p role="alert" className="ph-why">
         {failed}
       </p>
       {/* A question is answered in its card, that has a place for other words. */}
-      {!(question && !question.multiSelect && question.options.length) && <Box id={id} onSend={send} />}
+      {!(question && !question.multiSelect) && <Box id={id} onSend={send} />}
     </div>
   )
 }
@@ -167,17 +174,13 @@ const Message = memo(
 function Box({ id, onSend }: { id: string; onSend: (text: string) => Promise<boolean> }) {
   const t = useT()
   const [text, setText] = useDraft(id)
-  const [busy, setBusy] = useState(false)
+  const [busy, going] = useGoing(`write ${id}`)
   return (
     <form
       className="ph-box"
       onSubmit={(e) => {
         e.preventDefault()
-        setBusy(true)
-        void onSend(text.trim()).then((ok) => {
-          setBusy(false)
-          if (ok) setText('')
-        })
+        void going(() => onSend(text.trim())).then((ok) => ok && setText(''))
       }}
     >
       <textarea aria-label={t('Write to the agent')} placeholder={t('Write to the agent')} rows={1} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />

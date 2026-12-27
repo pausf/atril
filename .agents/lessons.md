@@ -2917,3 +2917,26 @@ Class: should-fix · sometimes · sticks
 
 «Its own» was told by comparing with a folder that also moves, so the answer changed when the other caught up. Compare with the point it left from, that does not move.
 Check: src/main/worktrees.test.ts «how far each one is»
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«Recorded before it opened» was decided by comparing the phone's clock with the Mac's. Two clocks never say which came first: what each opening gives and the other has to repeat does.
+Check: src/main/phone/server.test.ts «what was recorded before it opened again runs nothing»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · sometimes · sticks
+
+What the phone saw and what the Mac compared it with were taken under different conditions, so a paused agent always looked changed. Both sides of a comparison come from the same reading.
+Check: src/main/phone/ops.test.ts «what the phone sees of each work»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+«On its way» lived in the component, and a screen that can be left loses it: the same thing could be sent twice. What is in flight belongs to the page, by name, not to who draws it.
+Check: src/renderer/phone/phone.test.tsx «who leaves while it is on its way finds it so»
+
+## 2026-12-27 · phone · 6→7
+Class: should-fix · rare · sticks
+
+A list that is read every few seconds moves under the finger, and the press lands on another card with all its checks right.
+Check: src/renderer/phone/phone.test.tsx «a press just after something moved counts for nothing»
