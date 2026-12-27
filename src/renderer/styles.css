@@ -664,6 +664,7 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--ring);
@@ -2583,7 +2584,7 @@ svg.ask-look {
   min-width: 236px;
 }
 /* W1604: in a narrow column the context takes a row of its own. */
-@container (max-width: 380px) {
+@container (max-width: 520px) {
   .composer-tools {
     flex-wrap: wrap;
   }

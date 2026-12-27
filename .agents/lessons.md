@@ -2700,3 +2700,10 @@ Class: should-fix · rare · sticks
 A test compared the focused field with `toEqual`, which takes two empty fields for the same one: it stayed green with the focus in the wrong field. An element is compared with `toBe`.
 
 Check: src/renderer/asks/asks.test.tsx «a saved request asks for its blanks»
+
+## 2026-12-27 · night-queue · 6→7
+Class: should-fix · always · self-heals
+
+«Saved» was added to the foot of the message box and the width at which its context takes a row of its own stayed at 380 px: at 1240 px the send button sat on the border. Whoever adds a piece to a row that folds by width adds its width to the fold, and looks at 1240.
+
+Check: src/renderer/chat/seen.test.tsx «a narrower window keeps the end in sight»

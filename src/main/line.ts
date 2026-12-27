@@ -67,14 +67,14 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
       throw err
     }
     try {
-      const s = JSON.parse(raw) as { tasks?: LineTask[] }
-      if (!Array.isArray(s.tasks)) throw new Error('not a list')
-      return s.tasks
+      const { tasks } = JSON.parse(raw) as { tasks?: LineTask[] }
+      if (Array.isArray(tasks)) return tasks
     } catch {
-      aside = `line.damaged-${now()}.json`
-      await rename(file(), join(atrilHome(), aside))
-      return []
+      // No JSON: set aside as well.
     }
+    aside = `line.damaged-${now()}.json`
+    await rename(file(), join(atrilHome(), aside))
+    return []
   }
   const read = (): Promise<LineTask[]> =>
     (tasks ??= load().catch((err: unknown) => {
@@ -187,11 +187,11 @@ export function createLine({ repos, badBranch, open, stateOf, usage, limit, tell
       }),
     remove: (id: unknown): Promise<LineResult> => change((all) => all.filter((x) => x.id !== id)),
     turn: (to: unknown): Line['on'] => {
-      if (to === true && !on) opened = missed = 0
+      if (!on) opened = missed = 0
       on = to === true
       why = undefined
       changed()
-      if (on) void tick().catch(() => undefined)
+      void tick().catch(() => undefined)
       return on
     },
     start: (): void => {
