@@ -148,7 +148,7 @@ export function Workspace({
   const center = useRef<HTMLElement>(null)
   const list = useRef<HTMLDivElement>(null)
   /** Who opened each one, to give the focus back. */
-  const openers = useRef(new Map<string, Element | null>())
+  const openers = useRef(new Map<string, WeakRef<Element>>())
   /** Where the focus goes once what changes is drawn. */
   const focusAt = useRef<(() => HTMLElement | null | undefined) | null>(null)
   useLayoutEffect(() => {
@@ -158,16 +158,19 @@ export function Workspace({
   const tabInFront = (): HTMLElement | null | undefined => list.current?.querySelector<HTMLElement>('[aria-selected="true"]')
   const openTab = useCallback(
     (o: Tab): void => {
-      openers.current.set(`${id} ${keyOf(o)}`, document.activeElement)
+      openers.current.set(`${id} ${keyOf(o)}`, new WeakRef(document.activeElement!))
       focusAt.current = () => center.current!.querySelector<HTMLElement>('.tab-in')
       setTabs((w) => add(w, o))
     },
     [id, setTabs]
   )
   const closeTab = (key: string): void => {
-    const opener = openers.current.get(`${id} ${key}`)
+    const opener = openers.current.get(`${id} ${key}`)?.deref()
+    openers.current.delete(`${id} ${key}`)
     const after = drop(tabs, key)
-    focusAt.current = () => (!frontOf(after) && opener instanceof HTMLElement && opener.isConnected ? opener : tabInFront())
+    if (front && keyOf(front) === key) focusAt.current = () => (!frontOf(after) && opener instanceof HTMLElement && opener.isConnected ? opener : tabInFront())
+    // Another one: only a focus that was on its tab has to go somewhere.
+    else if (list.current!.contains(document.activeElement)) focusAt.current = tabInFront
     setTabs(() => after)
   }
   const picks = useRef(0)
@@ -180,10 +183,11 @@ export function Workspace({
     return () => ro.disconnect()
   }, [])
   const [apart, toggleBeside] = useFolded('beside', true)
-  const alone = front !== undefined && (apart || !fits)
-  /** W1700: the conversation is needed in sight. */
+  const covered = frontOf(tabs) !== undefined && (apart || !fits)
+  const alone = covered && !big
+  /** W1700: the conversation is needed in sight, also once the code of a box goes. */
   const showTalk = (): void => {
-    if (alone) setTabs((w) => bring(w, ''))
+    if (covered) setTabs((w) => bring(w, ''))
   }
   const wasBig = useRef(false)
   const states = useAgentStates()
@@ -284,6 +288,13 @@ export function Workspace({
           list={list}
         />
       )}
+      {ws && (
+        <div className="wnotes">
+          {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
+          <RadarLine hits={radar[ws.id]} />
+          {ws.carried && <CarriedLines carried={ws.carried} />}
+        </div>
+      )}
       {ws && alone && stateOf(states, ws) === 'needs-you' && (
         <div className="tab-asks" role="status">
           <span>{t('Claude is waiting for you')}</span>
@@ -300,14 +311,7 @@ export function Workspace({
         </div>
       )}
       <div className="room">
-      <div className="talk-side" hidden={alone}>
-      {ws && (
-        <div className="wnotes">
-          {stateOf(states, ws) === 'working' && <StuckLine key={ws.id} workspaceId={ws.id} line={latest[ws.id]} />}
-          <RadarLine hits={radar[ws.id]} />
-          {ws.carried && <CarriedLines carried={ws.carried} />}
-        </div>
-      )}
+      <div className="talk-side" id="tab-talk" hidden={alone} {...(ws && !big && { role: 'tabpanel', 'aria-label': chat ? t('Chat') : t('Terminal@@view') })}>
       {away}
       {!big && review}
       {big}
@@ -371,6 +375,7 @@ export function Workspace({
           files={files}
           working={stateOf(states, ws) === 'working'}
           takes={takesFiles(stopped, asks)}
+          shown={qa?.shown !== false}
           onChange={(o) => setTabs((w) => add(w, o))}
           onClose={() => closeTab(keyOf(front))}
           onPointed={() => flushSync(showTalk)}

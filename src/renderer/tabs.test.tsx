@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatMessage, CodeChange, QaLive, UiState, WorkMedia } from '../preload/api'
 import { App } from './App'
+import { Opened } from './components/Opened'
+import { Workspace } from './components/Workspace'
 import { mockApi, mockSystemTheme, workspace } from './mockApi'
 
 vi.mock('./components/Terminal', () => ({ Terminal: ({ id }: { id: string }) => <div data-testid="term">{id}</div> }))
@@ -113,6 +115,54 @@ it('tabs open, go and close', async () => {
   expect(names()).toHaveLength(2)
 })
 
+it('closing another one leaves the focus where it was', async () => {
+  const { user } = await open()
+  const box = screen.getByRole('textbox', { name: 'Escribe al agente' })
+  await user.click(shot('a.png'))
+  await user.click(tab('Chat'))
+  await user.click(box)
+  await user.click(screen.getByRole('button', { name: 'Cerrar a.png' }))
+  expect([names(), front(), document.activeElement]).toEqual([['Chat', 'Terminal'], 'Chat', box])
+  // From its own tab, the focus has somewhere to go.
+  await user.click(shot('a.png'))
+  await user.click(tab('Chat'))
+  act(() => tab('a.png').focus())
+  await user.keyboard('{Delete}')
+  expect([names(), document.activeElement]).toEqual([['Chat', 'Terminal'], tab('Chat')])
+  // Who opened it is in another drawing of the conversation: the tab, then.
+  await user.click(shot('a.png'))
+  await user.click(tab('Terminal'))
+  await user.click(tab('a.png'))
+  await user.click(screen.getByRole('button', { name: 'Cerrar a.png' }))
+  expect([front(), document.activeElement]).toEqual(['Terminal', tab('Terminal')])
+})
+
+it('a tab is told to who does not see it', async () => {
+  const { user } = await open()
+  const held = (): (string | null | undefined)[] => within(list()).getAllByRole('tab').map((x) => x.getAttribute('aria-controls') && document.getElementById(x.getAttribute('aria-controls')!)?.getAttribute('aria-label'))
+  expect([held(), talk().getAttribute('role')]).toEqual([['Chat', null], 'tabpanel'])
+  await user.click(shot('a.png'))
+  expect([held(), within(list()).getAllByRole('tab').map((x) => x.getAttribute('aria-keyshortcuts'))]).toEqual([[null, null, 'a.png'], [null, null, 'Delete']])
+  await user.click(tab('Terminal'))
+  expect(held()).toEqual([null, 'Terminal', null])
+})
+
+it('two messages that name the same picture have a tab each', async () => {
+  const chat = { aaaaaaa1: { messages: [say('1', 'Mira `a.png`'), say('2', 'Otra vez `a.png` y `b.png`')], more: false, cursor: '' } }
+  const user = userEvent.setup()
+  mockApi({ workspaces: [workspace('aaaaaaa1', 'PF-1')], chat, media })
+  render(<Workspace ws={workspace('aaaaaaa1', 'PF-1')} />)
+  const same = await waitFor(() => {
+    const all = within(talk()).getAllByRole('button', { name: 'a.png' })
+    expect(all).toHaveLength(2)
+    return all
+  })
+  await user.click(same[0]!)
+  await user.click(tab('Chat'))
+  await user.click(same[1]!)
+  expect([names(), opened()!.textContent]).toEqual([['Chat', 'Terminal', 'a.png', 'a.png'], expect.stringContaining('Captura 1 de 2')])
+})
+
 it('each work keeps its tabs and its conversation', async () => {
   const { user, api, pick } = await open()
   const box = screen.getByRole('textbox', { name: 'Escribe al agente' })
@@ -168,6 +218,11 @@ it('a file named in the chat opens beside it', async () => {
   await user.click(tab('Chat'))
   await user.click(await screen.findByRole('button', { name: 'src/pay.ts:7' }))
   expect(names()).toEqual(['Chat', 'Terminal', 'pay.ts'])
+  // «+» goes to it and changes nothing in it.
+  await user.click(tab('Chat'))
+  await user.click(screen.getByRole('button', { name: 'Abrir otra cosa' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Código' }))
+  expect([names(), front(), document.activeElement]).toEqual([['Chat', 'Terminal', 'pay.ts'], 'pay.ts', opened()])
   // The panel keeps its own.
   act(() => api.menu({ kind: 'code' }))
   expect([front(), document.querySelector('#panel-code')]).toEqual(['pay.ts', expect.anything()])
@@ -180,6 +235,11 @@ it('the device under test opens large', async () => {
   expect(front()).toBe('En directo')
   const big = await within(opened()!).findByRole('region', { name: 'En directo' })
   expect([within(big).queryByRole('button', { name: 'Abrir en grande' }), within(talk()).queryByRole('region', { name: 'En directo' })]).toEqual([null, null])
+  // Behind another screen nobody sees it: nothing is asked.
+  await user.click(screen.getByRole('button', { name: 'Todos' }))
+  asked.mockClear()
+  await user.click(screen.getByRole('button', { name: 'Uno' }))
+  expect(asked).toHaveBeenCalledTimes(1)
   // What is pointed at goes to the box, that has to be in sight.
   vi.spyOn(window.atril.qa, 'point').mockResolvedValue({ picture: '/tmp/p.png' })
   await user.click(within(big).getByRole('button', { name: 'Señalar' }))
@@ -189,6 +249,40 @@ it('the device under test opens large', async () => {
   asked.mockResolvedValue(null)
   await user.click(tab('En directo'))
   await within(opened()!).findByText('Ahora no hay ninguna prueba que ver.')
+})
+
+it('a device that nobody sees is not asked for', async () => {
+  vi.useFakeTimers()
+  try {
+    mockApi()
+    const asked = vi.spyOn(window.atril.qa, 'live').mockResolvedValue(live)
+    const view = (shown: boolean) => <Opened id="w1" o={{ kind: 'live' }} files={null} working takes shown={shown} onChange={() => undefined} onClose={() => undefined} onPointed={() => undefined} />
+    const r = render(view(false))
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(asked).not.toHaveBeenCalled()
+    r.rerender(view(true))
+    await act(() => vi.advanceTimersByTimeAsync(1500))
+    expect(asked).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('the code of a box takes the place of the tabs', async () => {
+  const chat = { w1: { messages: [say('1', 'Mira `a.png`')], more: false, cursor: '' } }
+  const api = mockApi({ chat, media })
+  const view = (big?: string) => <Workspace ws={workspace('w1', 'PF-1')} big={big && <p>{big}</p>} />
+  const r = render(view())
+  await userEvent.click(await screen.findByRole('button', { name: 'a.png' }))
+  expect(front()).toBe('a.png')
+  r.rerender(view('el código de una caja'))
+  expect([screen.queryByRole('tablist'), opened(), talk().hidden, talk().getAttribute('role')]).toEqual([null, null, false, null])
+  // The search is in the conversation, also once the code goes.
+  act(() => api.menu({ kind: 'find' }))
+  r.rerender(view())
+  expect([front(), talk().hidden, names()]).toEqual(['Chat', false, ['Chat', 'Terminal', 'a.png']])
+  r.rerender(<Workspace ws={undefined} />)
+  expect([screen.queryByRole('tablist'), talk().getAttribute('role')]).toEqual([null, null])
 })
 
 it('Claude asks while something else is looked at', async () => {
@@ -275,4 +369,11 @@ it('the tab in front is always in sight', async () => {
   room = 180
   resized(list())
   expect(list().scrollLeft).toBe(120)
+})
+
+it('what the work has to say stays over what is open', async () => {
+  const { user } = await open({ workspaces: [{ ...workspace('aaaaaaa1', 'PF-1'), carried: { copied: ['.npmrc'], failed: [] } }] })
+  await user.click(shot('a.png'))
+  const notes = document.querySelector<HTMLElement>('.wnotes')!
+  expect([talk().hidden, talk().contains(notes), notes.textContent]).toEqual([true, false, expect.stringContaining('.npmrc')])
 })

@@ -80,7 +80,7 @@ const title = (): string | null | undefined => card()?.querySelector('header')?.
 const order = (): string[] => [...document.querySelectorAll('.ch-in > .md, .ch-in > .team')].map((e) => (e.className === 'team' ? 'TEAM' : (e.textContent ?? '')))
 const rows = (): string[][] => [...card()!.querySelectorAll('.tm-row')].map((r) => [...r.querySelectorAll('b, .tm-name small, .tm-now, .tm-num')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' ')))
 const tab = (): HTMLElement | null => screen.queryByRole('tab', { name: 'Subagentes' })
-const panel = (): HTMLElement => screen.getByRole('tabpanel')
+const panel = (): HTMLElement => within(document.querySelector<HTMLElement>('.col.right')!).getByRole('tabpanel')
 const lines = (): string[] => [...panel().querySelectorAll('h3, .tm-ask, .tm-steps li, .md, .empty, dt, dd')].map((e) => (e.textContent ?? '').replace(/\u00a0/g, ' '))
 const picked = (): (string | null)[] => within(screen.getByRole('group', { name: 'Elegir un subagente' })).getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('title'))
 

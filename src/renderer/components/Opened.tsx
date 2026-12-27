@@ -36,9 +36,9 @@ function Video({ id, name }: { id: string; name: string }) {
   return src === undefined ? <div className="shot-wait" /> : <video src={src} controls aria-label={name} onError={broken} />
 }
 
-function LiveTab({ id, onPointed }: { id: string; onPointed: () => void }) {
+function LiveTab({ id, shown, onPointed }: { id: string; shown: boolean; onPointed: () => void }) {
   const t = useT()
-  const live = useLive(id, true)
+  const live = useLive(id, shown)
   if (live.live) return <LiveCard id={id} {...live} live={live.live} onPointed={onPointed} />
   return <p className="empty">{live.known ? t('There is no test to see now.') : t('Looking…')}</p>
 }
@@ -49,6 +49,8 @@ interface Props {
   files: CodeChange[] | null
   working: boolean
   takes: boolean
+  /** Whether the work is on screen: behind another one nothing is asked. */
+  shown: boolean
   onChange: (o: Tab) => void
   onClose: () => void
   /** W1703: the conversation is needed in sight, for the box in it. */
@@ -56,11 +58,12 @@ interface Props {
 }
 
 /** What is in front, beside the conversation or instead of it. */
-export function Opened({ id, o, files, working, takes, onChange, onClose, onPointed }: Props) {
+export function Opened({ id, o, files, working, takes, shown, onChange, onClose, onPointed }: Props) {
   const t = useT()
   return (
     <div
       className={`tab-in ${o.kind}`}
+      id="tab-in"
       role="tabpanel"
       aria-label={tabName(t, o)}
       tabIndex={-1}
@@ -81,7 +84,7 @@ export function Opened({ id, o, files, working, takes, onChange, onClose, onPoin
         <Code workspaceId={id} files={files} working={working} pick={o.pick} onPick={(file) => onChange({ kind: 'code', pick: { n: (o.pick?.n ?? 0) + 1, file } })} inTab />
       ) : (
         <BoxTakes.Provider value={takes}>
-          <LiveTab id={id} onPointed={onPointed} />
+          <LiveTab id={id} shown={shown} onPointed={onPointed} />
         </BoxTakes.Provider>
       )}
     </div>
