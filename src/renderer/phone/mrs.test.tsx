@@ -17,6 +17,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   hidden = false
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
+  // Already kept as an app: nothing says how to.
+  Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   mac = { now: { ok: { works: [], lang: 'es' } }, projects: { ok: [] } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
