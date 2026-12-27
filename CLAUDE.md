@@ -8,7 +8,7 @@ below point at files on Pau's disk, not in the repo.
 
 ## Last landed
 
-`phone-faces` (PH48–PH53): faces
+`phone-team` (PH54–PH59): team
 
 ## Next
 
