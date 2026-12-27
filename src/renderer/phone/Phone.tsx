@@ -115,8 +115,8 @@ export function Phone() {
           <Changes key={open.id} work={open} lost={lost(seen!.at)} />
         ) : open ? (
           <Talk key={open.id} work={open} at={seen!.at} lost={lost(seen!.at)} onChanges={() => go({ work: open.id, changes: true })} />
-        ) : screen.fresh && seen ? (
-          <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
+        ) : screen.fresh ? (
+          <NewTask latest={byLatest(seen?.now.works ?? [])[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
         ) : screen.mr ? (
           <Mr key={screen.mr.row.url} {...screen.mr} mrs={mrs} lost={lost} />
         ) : screen.mrs ? (
@@ -281,7 +281,7 @@ function Work({ work, onOpen, onChanges }: { work: PhoneWork; onOpen: () => void
         </>
       )}
       <p className="ph-of">
-        {[project, step && stageWords(t, step), state && !you && state !== 'working' && stateWords(t, state)].filter(Boolean).join(' · ')}
+        {[project, step && stageWords(t, step), state && !you && (state !== 'working' || work.merged) && stateWords(t, state)].filter(Boolean).join(' · ')}
         {!you && step?.parts && <span className="ph-only"> · {partsWords(t, step.parts)}</span>}
       </p>
       {ready(work) && (

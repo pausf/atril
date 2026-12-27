@@ -235,6 +235,15 @@ it('the first line says how everything is', async () => {
   const inside = (name: string): string[] => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 }).map((h) => within(h).getByRole('button').textContent!.slice(5)).sort()
   expect([inside('Te esperan'), inside('Listos'), inside('En marcha'), inside('El resto')]).toEqual([['waits'], ['ends', 'lands', 'rests'], ['builds', 'goes'], ['gone', 'held', 'late', 'off', 'seen']])
   expect(screen.getAllByRole('button', { name: 'Ver cambios' })).toHaveLength(3)
+  expect(screen.getByRole('button', { name: 'Work late' }).closest('article')!.querySelector('.ph-of')!.textContent).toBe('shop-web · trabajando')
+
+  // A new task does not wait for the works.
+  cleanup()
+  mac['now'] = { silent: true }
+  mac['projects'] = { ok: [{ id: 'mail', ok: true }] }
+  await boot()
+  await press('Nueva tarea')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Nueva tarea')
 })
 
 it('each work says how far it is', async () => {

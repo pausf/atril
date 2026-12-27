@@ -84,6 +84,7 @@ Out: searching projects and files, notices, the plan (next changes); commenting 
 - **PH23** (amended) If something moves in the works, in the MRs, in one of them, in the changes of a work or in a conversation without the person having pressed anything, then the page shall take no press there for the next 400 ms.
   Proof: src/renderer/phone/phone.test.tsx a press just after something moved counts for nothing
   Proof: src/renderer/phone/mrs.test.tsx a list that moves takes no press
+  Proof: src/renderer/phone/changes.test.tsx what a work has changed is read on the phone
 
 ## Approach
 
@@ -126,6 +127,10 @@ To be forced red: PH16 with a press just after the question changed. Driven in t
 ### Complexity deliberately kept
 
 The form with «Answer» for options with sketches: without it a sketch could not be seen before giving it.
+
+## Review findings
+
+Cold review of the work, 27 Dec: 16 proofs, all passed. Fixed: nothing proved that the changes screen drops a press just after it moved (should-fix · rare · sticks); «New task» did nothing until the works were read (nit); an open file stayed as it was when the list was read again (nit); a merged work still `working` had a colour without words (nit); a link in the list was said to be gone (nit).
 
 ## Checklist
 

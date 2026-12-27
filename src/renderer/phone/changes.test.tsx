@@ -74,7 +74,16 @@ it('what a work has changed is read on the phone', async () => {
   await press(/^date/)
   expect([code(), screen.getByRole('button', { name: /^date/ }).getAttribute('aria-expanded')]).toEqual([[], 'false'])
 
-  // Looked at again when asked to; meanwhile what there was stays.
+  // Looked at again when asked to, and the open file with it; meanwhile what there was stays.
+  await press(/^date/)
+  await press('Volver a comprobar')
+  mac['file'] = { ok: { lines: [{ kind: 'added', new: 1, text: 'newer' }] } }
+  const asked = calls('file').length
+  await act(async () => answer({ ok: [change('src/date.ts'), change('new.ts'), change('gone.ts')] }))
+  expect([calls('file').length, code()]).toEqual([asked + 1, [['added', '+newer']]])
+  // A press just after that moved is not for what is there now.
+  fireEvent.click(screen.getByRole('button', { name: /^date/ }))
+  expect(code()).toHaveLength(1)
   await press('Volver a comprobar')
   expect(files()).toHaveLength(3)
   expect(screen.queryByText('Leyendo…')).toBeNull()
@@ -116,7 +125,7 @@ it('a file that cannot be read says why', async () => {
 
   // What there is no way to read is only said.
   for (const [got, says] of [
-    [{ gone: true }, 'Ya no está.'],
+    [{ gone: true }, 'No es un archivo que se pueda leer aquí, o ya no está.'],
     [{ lines: [], binary: true }, 'No es texto: no hay nada que leer.'],
     [{ lines: [], cut: true }, 'Pasa de 1 MB: míralo en tu Mac.'],
     [{ lines: [] }, 'No ha cambiado ninguna línea.']

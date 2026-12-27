@@ -9,8 +9,8 @@ import { MacContext, whyNot } from './mac'
 import { Look } from './Mrs'
 import { useStill } from './screen'
 
-/** What the Mac says to that, asked for when it comes on screen and when it is asked again. */
-function useRead<R>(op: string, ...args: string[]): { got: R | null; failed: object | null; busy: boolean; read: () => void } {
+/** What the Mac says to that, asked for when it comes on screen, when it is asked again and when `with_` is another. */
+function useRead<R>(op: string, args: string[], with_?: unknown): { got: R | null; failed: object | null; busy: boolean; read: () => void } {
   const { ask } = useContext(MacContext)
   const [{ got, failed }, setSeen] = useState<{ got: R | null; failed: object | null }>({ got: null, failed: null })
   const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ function useRead<R>(op: string, ...args: string[]): { got: R | null; failed: obj
       setSeen((was) => ('ok' in r ? { got: r.ok, failed: null } : { ...was, failed: r }))
     })
   }, [ask, op, key])
-  useEffect(read, [read])
+  useEffect(read, [read, with_])
   return { got, failed, busy, read }
 }
 
@@ -43,7 +43,7 @@ export function Changes({ work: { id, title }, lost }: { work: PhoneWork; lost: 
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
-  const { got, failed, busy, read } = useRead<FileChange[]>('changes', id)
+  const { got, failed, busy, read } = useRead<FileChange[]>('changes', [id])
   return (
     <div className="ph-talk">
       <header className="ph-top">
@@ -67,7 +67,8 @@ export function Changes({ work: { id, title }, lost }: { work: PhoneWork; lost: 
   )
 }
 
-function File({ work, f: { path, status, added, removed } }: { work: string; f: FileChange }) {
+function File({ work, f }: { work: string; f: FileChange }) {
+  const { path, status, added, removed } = f
   const t = useT()
   const [open, setOpen] = useState(false)
   const cut = path.lastIndexOf('/') + 1
@@ -80,17 +81,18 @@ function File({ work, f: { path, status, added, removed } }: { work: string; f: 
         </button>
         <small>{[status === 'A' && t('new@@file'), status === 'D' && t('deleted@@file'), `+${added} −${removed}`].filter(Boolean).join(' · ')}</small>
       </h3>
-      {open && <Lines work={work} path={path} />}
+      {open && <Lines work={work} f={f} />}
     </article>
   )
 }
 
-function Lines({ work, path }: { work: string; path: string }) {
+/** Listed again, it may have changed since: `f` is another. */
+function Lines({ work, f }: { work: string; f: FileChange }) {
   const t = useT()
-  const { got, failed, read } = useRead<PhoneFile>('file', work, path)
+  const { got, failed, read } = useRead<PhoneFile>('file', [work, f.path], f)
   if (failed) return <Failed why={failed} onAgain={read} />
   if (!got) return <p>{t('Reading…')}</p>
-  if ('gone' in got) return <p>{t('It is not there any more.')}</p>
+  if ('gone' in got) return <p>{t('It is not a file that can be read here, or it is not there any more.')}</p>
   if (got.binary) return <p>{t('It is not text: there is nothing to read.')}</p>
   if (got.cut) return <p>{t('It is over 1 MB: look at it on your Mac.')}</p>
   return got.lines.length > 0 ? <Code lines={got.lines} gaps={gapsOf(got.lines)} /> : <p>{t('No line of it has changed.')}</p>

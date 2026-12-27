@@ -3062,3 +3062,21 @@ Class: should-fix · always · sticks
 A hint that goes away by itself where the system can tell came back for ever where it cannot. What cannot be known is asked of the person with a word that serves for both.
 
 Check: src/renderer/phone/phone.test.tsx «it says how to have it as an app»
+
+## 2026-12-27 · phone-home · 6→7
+Class: should-fix · rare · sticks
+
+A criterion amended to reach one more screen kept the proofs of the others: they passed with the guard of the new screen taken out. An amended criterion needs a proof on what it adds.
+Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»
+
+## 2026-12-27 · phone-home · 6→7
+Class: nit · sometimes · self-heals
+
+A button moved to a bar that is always there kept the condition of the place it came from: pressed before the works were read, it did nothing until they came.
+Check: src/renderer/phone/phone.test.tsx «the first line says how everything is»
+
+## 2026-12-27 · phone-home · 6→7
+Class: nit · sometimes · sticks
+
+Reading a list again left what was open inside it as it was read the first time.
+Check: src/renderer/phone/changes.test.tsx «what a work has changed is read on the phone»

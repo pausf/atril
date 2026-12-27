@@ -2644,7 +2644,7 @@ export const ES: Record<string, string> = {
   'Ready@@works': 'Listos',
   'See changes': 'Ver cambios',
   'new@@file': 'nuevo',
-  'It is not there any more.': 'Ya no está.',
+  'It is not a file that can be read here, or it is not there any more.': 'No es un archivo que se pueda leer aquí, o ya no está.',
   'It is over 1 MB: look at it on your Mac.': 'Pasa de 1 MB: míralo en tu Mac.',
   'No line of it has changed.': 'No ha cambiado ninguna línea.'
 }
