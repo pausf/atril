@@ -32,7 +32,7 @@ function rows(value: unknown, at: string[] = []): [string[], string][] {
 
 /** A permission Atril knows only by its tool, or by its tool and a file: what it would write is not here. */
 const bare = (seen: unknown): boolean => {
-  const p = (seen as { permission?: { tool: string } } | null)?.permission
+  const p = (seen as { permission?: { tool: string } }).permission
   return p !== undefined && p.tool !== 'Bash'
 }
 
@@ -41,7 +41,7 @@ function Values({ of }: { of: unknown }) {
   return (
     <dl>
       {rows(of).map(([at, value]) => (
-        <div key={at.join('.')}>
+        <div key={at.join()}>
           <dt>{at.map((k) => names[k] ?? k).join(' · ')}</dt>
           <dd>{value}</dd>
         </div>
@@ -64,7 +64,7 @@ function Card({ asked, more }: { asked: Asked; more: number }) {
     <section className="leave" aria-labelledby="leave-h">
       <p className="leave-who">
         {failed === undefined ? t('Another AI wants to') : t('It could not be done')}
-        {more > 0 && <span>{more === 1 ? t('and 1 more') : t('and {n} more', { n: more })}</span>}
+        {more > 0 && <span>{t('and {n} more', { n: more })}</span>}
       </p>
       <h2 id="leave-h" role="alert">
         {t(asked.title)}

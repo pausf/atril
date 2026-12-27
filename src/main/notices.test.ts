@@ -404,11 +404,13 @@ describe('agent notices', () => {
     const store = createNotices()
     const [n] = await store.onLeave({ id: 4, title: 'Merge an MR' })
     await store.onLeave({ id: 5, title: 'Disconnect Jira' })
+    await store.onLeave({ id: 6, title: 'Merge an MR' })
     await store.onBot({ id: 'b1', name: 'Ada' }, 'x')
     expect(n).toMatchObject({ kind: 'leave', title: 'Merge an MR', vars: { asked: 4 }, read: false })
     expect([typeOf('leave'), clickTarget(n!)]).toEqual(['leave', null])
-    await store.left([{ id: 5 }])
-    expect((await store.list()).map((x) => [x.kind, x.vars?.['asked'], x.read])).toEqual([['bot', undefined, false], ['leave', 5, false], ['leave', 4, true]])
+    expect(example('leave')).toMatchObject({ kind: 'leave', title: 'Merge an MR' })
+    await store.left([{ id: 5 }, { id: 6 }])
+    expect((await store.list()).map((x) => [x.kind, x.vars?.['asked'], x.read])).toEqual([['bot', undefined, false], ['leave', 6, false], ['leave', 5, false], ['leave', 4, true]])
   })
 
   it('a bot leaves its notice', async () => {

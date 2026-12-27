@@ -222,7 +222,7 @@ export function createNotices(onChange: (items: Notice[]) => void = () => {}, de
     onLeave: ({ id, title }: Pick<Asked, 'id' | 'title'>): Promise<Notice[]> => change((s) => add(s, [{ kind: 'leave', title, vars: { asked: id } }])),
     /** What no longer waits for the person has been seen. */
     left: (waiting: Pick<Asked, 'id'>[]): Promise<Notice[]> =>
-      change((s) => (s.items = s.items.map((n) => (n.kind === 'leave' && !n.read && !waiting.some((a) => a.id === n.vars?.['asked']) ? { ...n, read: true } : n)))),
+      change((s) => (s.items = s.items.map((n) => (n.kind === 'leave' && !n.read && !waiting.some((a) => a.id === n.vars!['asked']) ? { ...n, read: true } : n)))),
     /** V11: a workspace that left needs-you, or the list, has had its questions answered. */
     expire: (workspaceId: string): Promise<Notice[]> => change((s) => readAgent(s, workspaceId)),
     /** V21: the person opened that workspace. */
