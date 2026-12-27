@@ -664,6 +664,7 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--ring);
@@ -1450,19 +1451,26 @@ kbd {
 .ws-item {
   margin-bottom: 3px;
 }
-/* W1454–W1461: a work in its project: its mark, its name and one fact. */
+/* W1454–W1461: a work in its project is one card: its name, what it asks and its state in words. */
 .ws-card {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  border-radius: 8px;
+}
+.ws-item.live {
+  margin-bottom: 7px;
+}
+.ws-item.live > .ws-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card);
 }
 .ws-item.live > .ws-card:hover {
-  background: var(--hover);
+  border-color: var(--faint);
 }
 .ws-item.live > .ws-card:has(> .ws-row[aria-pressed='true']) {
-  background: var(--card);
-  box-shadow: inset 2px 0 0 var(--ring), 0 1px 3px var(--shadow-sm);
+  border-color: var(--sub);
 }
 .ws-row {
   flex: 1;
@@ -1482,7 +1490,7 @@ kbd {
   cursor: pointer;
 }
 .ws-branch {
-  grid-column: 2;
+  grid-column: 1 / 3;
   grid-row: 1;
   font-size: 13px;
   font-weight: 500;
@@ -1492,7 +1500,7 @@ kbd {
 }
 .ws-row > .mark {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 3;
 }
 .mark {
   width: 14px;
@@ -1503,6 +1511,7 @@ kbd {
 }
 .mark.you::before,
 .mark.off::before,
+.mark.done::before,
 .mark.unseen::before {
   content: '';
   width: 8px;
@@ -1513,6 +1522,9 @@ kbd {
 .mark.off::before {
   background: var(--faint);
 }
+.mark.done::before {
+  background: var(--ok);
+}
 .mark.unseen::before {
   box-sizing: border-box;
   width: 10px;
@@ -1520,13 +1532,34 @@ kbd {
   background: none;
   border: 2.5px solid var(--ok);
 }
-.ws-fact {
+.ws-fact,
+.ws-says,
+.ws-ask.only {
   grid-column: 2 / -1;
+  grid-row: 3;
+  display: block;
   font-size: 12px;
+  font-weight: 500;
   color: var(--sub);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+:is(.ws-fact, .ws-says)::first-letter {
+  text-transform: uppercase;
+}
+.ws-says,
+.ws-ask.only {
+  color: var(--you-text);
+}
+/* Nothing to mark: its words start where the name does; a screen reader still hears its state. */
+.ws-row > .mark.none,
+.ws-card:has(> .stuck-line) .mark {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ws-row > .mark.none ~ .ws-fact {
+  grid-column: 1 / -1;
 }
 .ws-fact.full {
   color: var(--you-text);
@@ -1542,7 +1575,8 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .ws-bar {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
+  grid-row: 4;
   height: 3px;
   margin-top: 2px;
   border-radius: 3px;
@@ -1575,20 +1609,51 @@ kbd {
   color: var(--text);
   background: var(--chip);
 }
-/* W1461: its place is always kept, so nothing moves under the pointer. */
-.ws-item.live:not(.over):not(:hover):not(:focus-within):not(:has(> .ws-card > .ws-row[aria-pressed='true'])) .ws-close {
+/* W1461: over the time, that gives it its place: nothing moves under the pointer. */
+.ws-item.live .ws-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  margin: 0;
+}
+.ws-item.live:not(.over):not(:hover):not(:has(:focus-visible)) .ws-close {
   visibility: hidden;
+}
+.ws-item.live:is(:hover, :has(:focus-visible)) .ws-wait {
+  visibility: hidden;
+}
+.ws-item.live .ws-branch {
+  font-weight: 600;
+}
+.ws-item.live:not(:has(.ws-wait)) .ws-branch {
+  margin-right: 18px;
 }
 .ws-card > .stuck-line,
 .ws-card > .ws-compact {
-  margin: 0 8px 6px 29px;
+  margin: 0 11px 9px;
+}
+/* What it is stuck on is a line of its own under the row, with its own dot in place of the spinner. */
+.ws-item.live > .ws-card:has(> .stuck-line) > .ws-row {
+  padding-bottom: 2px;
+}
+.ws-card > .stuck-line::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 -2px 0 3px;
+  border-radius: 50%;
+  background: var(--you);
 }
 .ws-card > .stuck-line {
   flex-basis: 100%;
 }
 /* The row and its close button fill the line: what follows wraps under them. */
 .ws-item.live .ws-row {
-  flex-basis: calc(100% - 40px);
+  flex-basis: 100%;
+  gap: 3px 6px;
+  padding: 8px 11px 9px;
+  border-radius: 10px;
 }
 /* A merged work in «Finished»: its branch, its repo line and its state. */
 .ws-item:not(.live) .ws-row {
@@ -1740,9 +1805,7 @@ kbd {
   margin: 4px 0 8px;
 }
 .proj-works {
-  margin-left: 13px;
-  padding-left: 5px;
-  border-left: 1px solid var(--line);
+  margin: 2px 0 0 4px;
 }
 .proj-works[hidden] {
   display: none;
@@ -1848,9 +1911,6 @@ kbd {
   min-width: 0;
   font-size: 12px;
   color: var(--you-text);
-}
-.ws-card > .stuck-line {
-  padding: 0 12px 4px;
 }
 .stuck-line > .quick-reply {
   flex-shrink: 0;
@@ -2050,14 +2110,17 @@ kbd {
 .state.stopped {
   color: var(--bad-text);
 }
-/* W800, W802: a row that needs you is one amber line; the card itself lives in the strip. */
+/* W800, W802: a question is read here, up to three lines; the card that answers it lives in the strip. */
 .ws-ask {
-  grid-column: 2 / -1;
-  font-size: 12px;
-  color: var(--you-text);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+  color: var(--sub);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ask {
   border: 1px solid color-mix(in oklch, var(--you) 50%, var(--line));
@@ -2088,6 +2151,9 @@ kbd {
   padding: 5px 8px;
   margin-top: 4px;
   cursor: pointer;
+}
+.ask-opt.rec {
+  border-color: var(--sub);
 }
 .ask-opt.picked {
   border-color: var(--you);
@@ -2252,10 +2318,11 @@ svg.ask-look {
 }
 .ask-rec {
   font-size: 11px;
-  color: var(--sub);
-  background: var(--chip);
+  font-weight: 600;
+  color: var(--on-text);
+  background: var(--text);
   border-radius: 4px;
-  padding: 0 4px;
+  padding: 1px 6px;
 }
 .ask-desc {
   flex-basis: 100%;
@@ -2527,7 +2594,7 @@ svg.ask-look {
   min-width: 236px;
 }
 /* W1604: in a narrow column the context takes a row of its own. */
-@container (max-width: 380px) {
+@container (max-width: 520px) {
   .composer-tools {
     flex-wrap: wrap;
   }
@@ -9710,7 +9777,7 @@ button.skct[aria-pressed='true'] {
   background: var(--hover);
   color: var(--text);
 }
-.live {
+.on-air {
   display: grid;
   gap: 10px;
   margin: 14px 0;
@@ -9719,12 +9786,12 @@ button.skct[aria-pressed='true'] {
   border-radius: 14px;
   background: var(--card);
 }
-.live.mine {
+.on-air.mine {
   border-color: var(--run);
   box-shadow: inset 0 0 0 1px var(--run);
 }
 /* A phone is taller than the conversation: who has it, and giving it back, stay in sight. */
-.live header {
+.on-air header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -9736,7 +9803,7 @@ button.skct[aria-pressed='true'] {
   align-items: center;
   gap: 8px;
 }
-.live header span,
+.on-air header span,
 .live-mine {
   color: var(--sub);
 }
@@ -9746,7 +9813,7 @@ button.skct[aria-pressed='true'] {
 .live-mine:empty {
   position: absolute;
 }
-.live header .btn {
+.on-air header .btn {
   margin-left: auto;
 }
 .live header .btn + .btn {
@@ -9787,14 +9854,14 @@ button.skct[aria-pressed='true'] {
 .live-all .live-wait {
   padding: 40px 12px;
 }
-.live img {
+.on-air img {
   justify-self: center;
   max-width: 100%;
   max-height: clamp(300px, 100vh - 500px, 640px);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.live img.hand {
+.on-air img.hand {
   cursor: pointer;
 }
 .live.aim img {

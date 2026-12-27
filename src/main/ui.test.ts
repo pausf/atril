@@ -37,7 +37,7 @@ describe('ui store', () => {
     await Promise.all([patchUi({ asks: { Subir: 'Sube la rama' } }), patchUi({ asks: { Otra: 'x' } })])
     expect(await readUi()).toMatchObject({ theme: 'dark', asks: { Revisar: 'Mira {{fichero}}', Subir: 'Sube la rama', Otra: 'x' } })
     await patchUi({ asks: { Revisar: 'Otro texto', Subir: '', Otra: '' } })
-    await patchUi({ asks: { '': 'x', ' a': 'x', largo: 'y'.repeat(4001), ['n'.repeat(61)]: 'x', num: 3 } })
+    await patchUi({ asks: { '': 'x', ' a': 'x', largo: 'y'.repeat(4001), ['n'.repeat(61)]: 'x', num: 3, blank: '   ' } })
     // Too long to keep is not a way to delete.
     await patchUi({ asks: { Revisar: 'y'.repeat(4001) } })
     expect((await readUi()).asks).toEqual({ Revisar: 'Otro texto' })

@@ -6,7 +6,7 @@ import { branchOf, forgeOf, lineState, promptOf, startAutomations } from './auto
 import type { Runner } from './run'
 import { cleanTmp, tmp } from './test-helpers'
 import { dropPanes } from './tmux'
-import { openWorktree } from './workspaces'
+import { branchProblem, openWorktree } from './workspaces'
 
 vi.mock('./workspaces', async (real) => {
   const actual = await real<typeof import('./workspaces')>()
@@ -20,6 +20,7 @@ beforeEach(() => {
   process.env['ATRIL_HOME'] = home
 })
 afterEach(() => {
+  vi.useRealTimers()
   delete process.env['ATRIL_HOME']
   cleanTmp()
 })
@@ -110,7 +111,7 @@ it('each automation reaches its check or its work', async () => {
   expect(await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/bad' })).toEqual({ error: '«feat/bad» no es un nombre de rama válido' })
   await line('add', { text: 'Haz algo', repoId: 'shop', branch: 'feat/line', model: 'opus', effort: 'high', auto: true })
   expect(line('turn', true)).toBe(true)
-  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: false, tasks: [{ branch: 'feat/line', at: expect.any(Number), error: expect.any(String) }] }))
+  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: false, tasks: [{ branch: 'feat/line', at: expect.any(Number), error: 'git no ha podido crear la carpeta del trabajo.' }] }))
   expect(calls.filter((c) => c.includes('check-ref-format')).at(-1)!.at(-1)).toBe('feat/line')
   // As the dialog would start it, but never in the person's own copy.
   expect(openWorktree).toHaveBeenLastCalledWith({ repoId: 'shop', branch: 'feat/line', agent: 'claude', worktree: true, task: 'Haz algo', model: 'opus', effort: 'high', auto: true }, run)
@@ -175,5 +176,59 @@ it('a work of the line that only waits for its own shell lets the next one go', 
     utimesSync(file, Date.now() / 1000 - min * 60, Date.now() / 1000 - min * 60)
     return lineState('w1', run)
   }
-  expect([await after({ state: 'working', waiting: 'shell' }, 29), await after({ state: 'working', waiting: 'shell' }, 31), await after({ state: 'working' }, 31), await after({ state: 'needs-you' }, 31)]).toEqual(['working', 'shell', 'working', 'needs-you'])
+  expect([await after({ state: 'working', waiting: 'shell' }, 29), await after({ state: 'working', waiting: 'shell' }, 31), await after({ state: 'working' }, 31), await after({ state: 'needs-you', waiting: 'shell' }, 31)]).toEqual(['working', 'shell', 'working', 'needs-you'])
+  // To the half hour, not from it.
+  vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 })
+  expect(await after({ state: 'working', waiting: 'shell' }, 30)).toBe('working')
+})
+
+it('the line counts the week of the automations and waits for the work it opened', async () => {
+  writeFileSync(join(home, 'repos.json'), JSON.stringify({ repos: [{ id: 'shop', path: tmp() }] }))
+  const record = { id: 'w1', repoId: 'shop', branch: 'feat/a', mode: 'worktree', path: home, baseCommit: 'abc', agent: 'claude', session: 'atril-w1', paneId: '%1' }
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [record] }))
+  const handlers: Record<string, (...a: unknown[]) => Promise<unknown>> = {}
+  const pct = (n: number) => ({ pct: n, resetsAt: null })
+  let week = 1
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const open = vi.mocked(openWorktree)
+  open.mockClear()
+  open.mockResolvedValue({ workspace: { ...record, alive: true } } as never)
+  const autos = startAutomations({ handle: (n: string, fn: never) => void (handlers[n] = fn) } as never, {
+    run: async (_cmd, args) => ({ code: 0, stdout: args.includes('-a') ? 'atril-w1 %1 0\n' : '', stderr: '' }),
+    lists: async () => null,
+    usage: () => ({ fiveHour: pct(1), sevenDay: pct(week) }),
+    tell: () => undefined,
+    changed: () => undefined,
+    wake: async () => ({ ok: true as const })
+  })
+  const line = (name: string, ...a: unknown[]): Promise<unknown> => handlers[`atril:line:${name}`]!({}, ...a)
+  await line('add', { text: 'Haz a', repoId: 'shop', branch: 'feat/a' })
+  await line('add', { text: 'Haz b', repoId: 'shop', branch: 'feat/b' })
+  void line('turn', true)
+  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: true, tasks: [{ branch: 'feat/b' }, { branch: 'feat/a', workspaceId: 'w1' }] }))
+  expect(open.mock.calls[0]![0]).toEqual({ repoId: 'shop', branch: 'feat/a', agent: 'claude', worktree: true, task: 'Haz a' })
+  // Its agent has given no sign yet: the next one waits, whatever the week says.
+  week = 99
+  autos.start()
+  // The clock of the automations and that of the line.
+  expect(vi.getTimerCount()).toBe(2)
+  vi.advanceTimersByTime(30_000)
+  await vi.waitFor(async () => expect(await line('get')).toMatchObject({ on: true }))
+  // It is gone: now it would be the turn of the next, and the week says no.
+  writeFileSync(join(home, 'workspaces.json'), JSON.stringify({ workspaces: [] }))
+  await vi.waitFor(async () => {
+    vi.advanceTimersByTime(30_000)
+    expect(await line('get')).toMatchObject({ on: false, why: 'Llevas gastado un 99 % de la semana y el límite es el 50 %.' })
+  })
+  expect(open).toHaveBeenCalledTimes(1)
+  autos.stop()
+  expect(vi.getTimerCount()).toBe(0)
+  open.mockReset()
+})
+
+it('git failing to look at a name does not blame the name', async () => {
+  const says = (code: number, stderr: string) => branchProblem('feat/x', async () => ({ code, stdout: '', stderr }))
+  expect(await says(0, 'is not a valid branch name')).toBeUndefined()
+  expect(await says(128, "fatal: 'feat/x' is not a valid branch name")).toEqual({ error: '«feat/x» no es un nombre de rama válido' })
+  expect(await says(1, 'fatal: boom')).toEqual({ error: 'git no ha podido comprobar el nombre feat/x.', detail: 'fatal: boom', fix: 'terminal' })
 })
