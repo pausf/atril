@@ -124,4 +124,5 @@ None.
 
 ## Checklist
 
-- [ ] the worktrees an agent makes hang from its work, with their rings · Closes: W1692, W1693, W1694, W1695, W1696, W1697, W1698
+- [x] the worktrees an agent makes hang from its work, with their rings · Closes: W1692, W1693, W1694, W1695, W1696, W1697, W1698
+  Evidence: its tests, slow ones included, and the real app driven in light and dark · Mutation: tools.ts 100.0% (0/0), workspaces.ts 100.0% (12/12), worktrees.ts 98.7% (234/237), Projects.tsx 100.0% (1/1), Trees.tsx 100.0% (81/81), WorkspaceList.tsx 100.0% (3/3); survivors justified in the allowlist; the wiring in index.ts at 0%, no logic
