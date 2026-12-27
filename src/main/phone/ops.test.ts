@@ -14,6 +14,7 @@ it('what the phone sees of each work', async () => {
     'status:list': { a: 'needs-you', c: 'working', d: 'paused' },
     'activity:latest': { a: { at: 100, kind: 'edit', text: 'Edits cart.ts' } },
     'status:wait': (id: string) => (id === 'a' || id === 'd' ? wait : null),
+    'flow:get': null,
     'ui:get': { lang: 'es' }
   })
   expect(await OPS.get('now')!.run(go)).toEqual({
@@ -29,6 +30,61 @@ it('what the phone sees of each work', async () => {
   const none = { 'ws:list': [], 'status:list': {}, 'activity:latest': {}, 'ui:get': {} }
   expect(await OPS.get('now')!.run(goes(none))).toEqual({ lang: 'en', works: [] })
   expect(await OPS.get('now')!.run(goes({ ...none, 'ws:list': { problem: { error: 'The list is damaged' } } }))).toEqual({ error: 'The list is damaged' })
+})
+
+it('the step of each work, without git at every look', async () => {
+  vi.useFakeTimers()
+  try {
+    const flow = vi.fn((id: string): unknown => ({ p: { stage: 'build', checklist: { closed: 1, total: 3 } }, q: { stage: 'plan' }, r: { stage: 'no-libretto' }, s: { stage: 'spec', checklist: { closed: 0, total: 0 } }, t: null })[id])
+    const answers: Record<string, unknown> = {
+      'ws:list': ['p', 'q', 'r', 's', 't', 'u'].map((id) => work(id, id === 'q' ? { merged: true } : {})),
+      'status:list': { p: 'working' },
+      'activity:latest': { p: { at: 1, kind: 'edit', text: 'One' } },
+      'status:wait': null,
+      'flow:get': (id: string) => (id === 'u' ? Promise.reject(new Error('git')) : flow(id)),
+      'ui:get': { reviewed: { p: 'abc' } }
+    }
+    const look = async () => ((await OPS.get('now')!.run(goes(answers))) as { works: Record<string, unknown>[] }).works.map(({ id, step, accepted, merged }) => ({ id, step, accepted, merged }))
+    expect(await look()).toEqual([{ id: 'p', step: { stage: 'build', parts: { closed: 1, total: 3 } }, accepted: true }, { id: 'q', step: { stage: 'plan' }, merged: true }, { id: 'r' }, { id: 's', step: { stage: 'spec' } }, { id: 't' }, { id: 'u' }])
+    expect(flow).toHaveBeenCalledTimes(5)
+    // Nothing new: what it was, for a while.
+    vi.advanceTimersByTime(29_999)
+    expect((await look())[0]!.step).toEqual({ stage: 'build', parts: { closed: 1, total: 3 } })
+    expect(flow).toHaveBeenCalledTimes(5)
+    for (const [key, value] of [['activity:latest', { p: { at: 2, kind: 'edit', text: 'One' } }], ['activity:latest', { p: { at: 2, kind: 'edit', text: 'Two' } }], ['status:list', { p: 'done' }]] as const) {
+      flow.mockClear()
+      answers[key] = value
+      await look()
+      expect(flow.mock.calls).toEqual([['p']])
+    }
+    flow.mockClear()
+    vi.advanceTimersByTime(1)
+    await look()
+    expect(flow.mock.calls.map((c) => c[0])).toEqual(['q', 'r', 's', 't'])
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('what a work has changed', async () => {
+  const line = (n: number, kind = 'context') => ({ kind, new: n, text: `${n}` })
+  const listed = vi.fn(() => [{ path: 'a.ts', status: 'M', added: 1, removed: 0, at: 99 }])
+  expect(await OPS.get('changes')!.run(goes({ 'code:list': listed }), ...(['w1'] as never[]))).toEqual([{ path: 'a.ts', status: 'M', added: 1, removed: 0 }])
+  expect(listed).toHaveBeenCalledWith('w1')
+
+  const read = async (got: unknown) => {
+    const asked = vi.fn(() => got)
+    const said = await OPS.get('file')!.run(goes({ 'code:file': asked }), ...(['w1', 'a.ts'] as never[]))
+    expect(asked).toHaveBeenCalledWith('w1', 'a.ts')
+    return said
+  }
+  const lines = Array.from({ length: 30 }, (_, i) => line(i, i === 0 || i === 10 || i === 14 ? 'added' : i === 29 ? 'removed' : 'context'))
+  expect(((await read({ lines })) as { lines: { new: number }[] }).lines.map((l) => l.new)).toEqual([0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 26, 27, 28, 29])
+  expect(await read({ lines: [line(1)], more: 'x' })).toEqual({ lines: [] })
+  expect(await read({ lines: [], binary: true })).toEqual({ lines: [], binary: true })
+  expect(await read({ lines: [], cut: true })).toEqual({ lines: [], cut: true })
+  expect(await read(null)).toEqual({ gone: true })
+  expect([OPS.get('changes')!.takes(['w']), OPS.get('changes')!.takes([]), OPS.get('file')!.takes(['w', 'a']), OPS.get('file')!.takes(['w']), OPS.get('file')!.takes(['w', 1])]).toEqual([true, false, true, false, false])
 })
 
 it('an answer to something else is not given', async () => {

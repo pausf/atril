@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { resolveLang } from '../../preload/i18n'
 import type { UiState } from '../../preload/api'
 import type { PhoneNow, PhoneWork } from '../../preload/phone'
@@ -9,11 +9,13 @@ import { useT, useUi, UiContext } from '../ui'
 import { Answer, Changed } from './Answer'
 import { ask, keyIn, type Key } from './ask'
 import { Bar } from './Bar'
+import { Changes } from './Changes'
 import { clocks, MacContext, type Mac } from './mac'
 import { Mr } from './Mr'
 import { Mrs, useMrs } from './Mrs'
 import { NewTask } from './NewTask'
 import { useDraft, useScreen, useStill } from './screen'
+import { partsWords, stageWords } from './Step'
 import { Talk } from './Talk'
 
 /** PH15: how often the works are asked for while the page is looked at. */
@@ -99,7 +101,7 @@ export function Phone() {
   const mrs = useMrs(send, !!key && !!screen.mrs && !screen.mr)
   const waiting = seen?.now.works.filter(waits).length ?? 0
   const lost = (at: number): ReactNode => <Lost link={link} at={at} />
-  const bar = <Bar mrs={!!screen.mrs} waiting={waiting} onMrs={() => go({ mrs: true })} />
+  const bar = <Bar mrs={!!screen.mrs} waiting={waiting} onMrs={() => go({ mrs: true })} onNew={() => go({ fresh: true })} />
   const open = seen?.now.works.find((w) => w.id === screen.work)
   const none = useUi()
   const lang = seen?.now.lang ?? resolveLang(undefined, navigator.language)
@@ -109,8 +111,10 @@ export function Phone() {
       <MacContext.Provider value={mac}>
         {link === 'out' ? (
           <Out />
+        ) : open && screen.changes ? (
+          <Changes key={open.id} work={open} lost={lost(seen!.at)} />
         ) : open ? (
-          <Talk key={open.id} work={open} at={seen!.at} lost={<Lost link={link} at={seen!.at} />} />
+          <Talk key={open.id} work={open} at={seen!.at} lost={lost(seen!.at)} onChanges={() => go({ work: open.id, changes: true })} />
         ) : screen.fresh && seen ? (
           <NewTask latest={byLatest(seen.now.works)[0]?.project ?? ''} onStarted={(work) => (look(), go({ work }, true))} />
         ) : screen.mr ? (
@@ -118,7 +122,7 @@ export function Phone() {
         ) : screen.mrs ? (
           <Mrs mrs={mrs} lost={lost(mrs.at)} bar={bar} onOpen={(mr) => go({ mrs: true, mr })} />
         ) : (
-          <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onOpen={(work) => go({ work })} onNew={() => go({ fresh: true })} />
+          <Works bar={bar} works={seen?.now.works} link={link} at={seen?.at} onOpen={(work, changes) => go({ work, ...(changes && { changes }) })} />
         )}
       </MacContext.Provider>
     </UiContext.Provider>
@@ -137,6 +141,8 @@ function Out() {
 
 const byLatest = (works: PhoneWork[]): PhoneWork[] => works.toSorted((a, b) => b.at - a.at)
 const waits = (w: PhoneWork): boolean => w.state === 'needs-you'
+/** PH15: landed and not accepted, as the Mac's «To review» (W1454), or finished with nothing to land. */
+const ready = ({ state, step, accepted, merged }: PhoneWork): boolean => !merged && (step?.stage === 'landed' ? !accepted && state !== 'needs-you' && state !== 'stopped' && state !== 'paused' : state === 'done')
 const since = (w: PhoneWork): number => w.wait?.since ?? w.at
 
 /** PH21, PH22: that what is seen may be old, and why. */
@@ -155,20 +161,32 @@ function Lost({ link, at }: { link: Link; at?: number | undefined }) {
   )
 }
 
-function Works({ bar, works, link, at, onOpen, onNew }: { bar: ReactNode; works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string) => void; onNew: () => void }) {
+function Works({ bar, works, link, at, onOpen }: { bar: ReactNode; works: PhoneWork[] | undefined; link: Link; at: number | undefined; onOpen: (id: string, changes?: true) => void }) {
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
   const latest = byLatest(works ?? [])
+  const running = (w: PhoneWork): boolean => w.state === 'working' && !w.merged && !ready(w)
+  const you = latest.filter(waits).sort((a, b) => since(a) - since(b))
+  const [done, run] = [latest.filter(ready), latest.filter(running)]
   const groups: [string, PhoneWork[]][] = [
-    [t('Waiting for you@@works'), latest.filter(waits).sort((a, b) => since(a) - since(b))],
-    [t('Working@@works'), latest.filter((w) => w.state === 'working')],
-    [t('The rest'), latest.filter((w) => !waits(w) && w.state !== 'working')]
+    [t('Waiting for you@@works'), you],
+    [t('Ready@@works'), done],
+    [t('Working@@works'), run],
+    [t('The rest'), latest.filter((w) => !waits(w) && !ready(w) && !running(w))]
   ]
+  const says = [run.length > 0 && t('{n} working', { n: run.length }), done.length > 0 && (done.length === 1 ? t('1 ready') : t('{n} ready', { n: done.length }))].filter(Boolean).join(' · ')
   return (
     <>
       <header className="ph-top">
-        <h1>{t('Works')}</h1>
+        <h1>{latest.length > 0 && !you.length ? t('All up to date') : t('Works')}</h1>
+        {latest.length > 0 && (
+          <p>
+            {you.length > 0 && <b>{you.length === 1 ? t('1 waits for you') : t('{n} wait for you', { n: you.length })}</b>}
+            {you.length > 0 && says && ' · '}
+            {says || (!you.length && t('Nothing is going on now'))}
+          </p>
+        )}
       </header>
       <main ref={box} onClickCapture={still}>
         <Lost link={link} at={at} />
@@ -180,7 +198,7 @@ function Works({ bar, works, link, at, onOpen, onNew }: { bar: ReactNode; works:
               {those.length > 0 && (
                 <Group name={name}>
                   {those.map((w) => (
-                    <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} />
+                    <Work key={w.id} work={w} onOpen={() => onOpen(w.id)} onChanges={() => onOpen(w.id, true)} />
                   ))}
                 </Group>
               )}
@@ -189,12 +207,6 @@ function Works({ bar, works, link, at, onOpen, onNew }: { bar: ReactNode; works:
           )
         )}
       </main>
-      {works && (
-        <button type="button" className="ph-b main ph-new" onClick={onNew}>
-          <Icon name="plus" size={20} />
-          {t('New task')}
-        </button>
-      )}
       {bar}
     </>
   )
@@ -227,14 +239,34 @@ function Install() {
   )
 }
 
-function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
+/** PH38: that it is ready, or how closed its parts are; without any, or while it waits, only how it is. */
+function Mark({ work }: { work: PhoneWork }) {
+  const { state, alive, step } = work
+  const parts = state === 'needs-you' ? undefined : step?.parts
+  const how = alive ? (state ?? '') : 'stopped'
+  if (ready(work))
+    return (
+      <i className="ph-tick" aria-hidden="true">
+        <Icon name="check" size={20} />
+      </i>
+    )
+  return parts ? (
+    <i className={`ph-ring ${how}`} style={{ '--p': `${(100 * parts.closed) / parts.total}%` } as CSSProperties} aria-hidden="true">
+      {parts.closed}/{parts.total}
+    </i>
+  ) : (
+    <i className={`ph-dot ${how}`} aria-hidden="true" />
+  )
+}
+
+function Work({ work, onOpen, onChanges }: { work: PhoneWork; onOpen: () => void; onChanges: () => void }) {
   const t = useT()
-  const { title, project, state, alive, line } = work
+  const { title, project, state, line, step } = work
   const you = waits(work)
   return (
-    <article className={you ? 'ph-work you' : 'ph-work'}>
+    <article className={you ? 'ph-work you' : 'ph-work marked'}>
       <h3>
-        <i className={`ph-dot ${alive ? (state ?? '') : 'stopped'}`} aria-hidden="true" />
+        <Mark work={work} />
         <button type="button" className="ph-open" onClick={onOpen}>
           {title}
         </button>
@@ -249,9 +281,14 @@ function Work({ work, onOpen }: { work: PhoneWork; onOpen: () => void }) {
         </>
       )}
       <p className="ph-of">
-        {project}
-        {state && !you && state !== 'working' && ` · ${stateWords(t, state)}`}
+        {[project, step && stageWords(t, step), state && !you && state !== 'working' && stateWords(t, state)].filter(Boolean).join(' · ')}
+        {!you && step?.parts && <span className="ph-only"> · {partsWords(t, step.parts)}</span>}
       </p>
+      {ready(work) && (
+        <button type="button" className="ph-b" onClick={onChanges}>
+          {t('See changes')}
+        </button>
+      )}
     </article>
   )
 }

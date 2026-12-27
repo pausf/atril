@@ -130,13 +130,14 @@ it('what waits goes first', async () => {
   expect(screen.queryByText('Todavía no hay trabajos.')).toBeNull()
   expect(screen.queryByText('Leyendo…')).toBeNull()
   const looks = (which: string): string[] => [...document.querySelectorAll(which)].map((e) => e.className)
-  expect(looks('.ph-dot')).toEqual(['ph-dot needs-you', 'ph-dot needs-you', 'ph-dot working', 'ph-dot working', 'ph-dot stopped', 'ph-dot done', 'ph-dot '])
-  expect(looks('article')).toEqual(['ph-work you', 'ph-work you', 'ph-work', 'ph-work', 'ph-work', 'ph-work', 'ph-work'])
-  expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web', 'shop-web', 'shop-web', 'shop-web', 'shop-web · parado', expect.stringMatching(/^shop-web · ./), 'mail'])
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Te esperan', 'En marcha', 'El resto'])
+  expect(looks('h3 > i')).toEqual(['ph-dot needs-you', 'ph-dot needs-you', 'ph-tick', 'ph-dot working', 'ph-dot working', 'ph-dot stopped', 'ph-dot '])
+  expect(looks('article')).toEqual(['ph-work you', 'ph-work you', ...Array<string>(5).fill('ph-work marked')])
+  expect([...document.querySelectorAll('.ph-of')].map((e) => e.textContent)).toEqual(['shop-web', 'shop-web', 'shop-web · terminado', 'shop-web', 'shop-web', 'shop-web · parado', 'mail'])
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Te esperan', 'Listos', 'En marcha', 'El resto'])
+  expect(titles('Listos')).toEqual(['Work donehace 50 min'])
   expect(titles('Te esperan')).toEqual(['Work oldhace 5 min', 'Work newhace 2 min'])
   expect(titles('En marcha')).toEqual(['Work fastahora', 'Work runhace 9 min'])
-  expect(titles('El resto')).toEqual(['Work gonehace 3 min', 'Work donehace 50 min', 'Work idlehace 1 h'])
+  expect(titles('El resto')).toEqual(['Work gonehace 3 min', 'Work idlehace 1 h'])
   expect(screen.getByText('Tell by mail too?')).toBeTruthy()
   expect(screen.getByText('Quiere usar Bash')).toBeTruthy()
   expect(screen.getByText('npm i').tagName).toBe('PRE')
@@ -200,6 +201,77 @@ it('what waits goes first', async () => {
   expect(calls('now')).toHaveLength(last)
 })
 
+it('the first line says how everything is', async () => {
+  const says = (): (string | undefined)[] => [screen.getByRole('heading', { level: 1 }).textContent!, document.querySelector('.ph-top p')?.textContent ?? undefined]
+  const landed = { stage: 'landed' as const }
+  const said = async (...works: PhoneWork[]): Promise<(string | undefined)[]> => {
+    cleanup()
+    mac['now'] = now(...works)
+    await boot()
+    return says()
+  }
+  const you = wait({ kind: 'turn-end' })
+  expect(await said(work('a', { state: 'needs-you', wait: you }), work('b', { state: 'needs-you', wait: you }), work('c'), work('d', { state: 'done' }), work('e', { state: 'done' }))).toEqual(['Trabajos', '2 te esperan · 1 en marcha · 2 listos'])
+  expect(document.querySelector('.ph-top b')!.textContent).toBe('2 te esperan')
+  expect(await said(work('a', { state: 'needs-you', wait: you }))).toEqual(['Trabajos', '1 te espera'])
+  expect(await said(work('a'), work('b', { state: 'done' }))).toEqual(['Todo al día', '1 en marcha · 1 listo'])
+  expect(await said(work('a', { state: 'idle' }))).toEqual(['Todo al día', 'Ahora no hay nada en marcha'])
+  expect(await said()).toEqual(['Trabajos', undefined])
+
+  // Ready: landed and not accepted, even while it works; or finished with nothing to land. Each in one group.
+  await said(
+    work('waits', { state: 'needs-you', step: landed }),
+    work('lands', { step: landed }),
+    work('rests', { state: 'idle', step: landed }),
+    work('ends', { state: 'done', step: { stage: 'build' } }),
+    work('builds', { step: { stage: 'build' } }),
+    work('seen', { state: 'done', step: landed, accepted: true }),
+    work('goes', { step: landed, accepted: true }),
+    work('off', { state: 'stopped', step: landed }),
+    work('held', { state: 'paused', step: landed }),
+    work('gone', { state: 'done', step: landed, merged: true }),
+    work('late', { merged: true })
+  )
+  const inside = (name: string): string[] => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 }).map((h) => within(h).getByRole('button').textContent!.slice(5)).sort()
+  expect([inside('Te esperan'), inside('Listos'), inside('En marcha'), inside('El resto')]).toEqual([['waits'], ['ends', 'lands', 'rests'], ['builds', 'goes'], ['gone', 'held', 'late', 'off', 'seen']])
+  expect(screen.getAllByRole('button', { name: 'Ver cambios' })).toHaveLength(3)
+})
+
+it('each work says how far it is', async () => {
+  const step = { stage: 'build' as const, parts: { closed: 1, total: 4 } }
+  mac['now'] = now(work('a', { step }), work('b', { state: 'needs-you', step }), work('c', { step: { stage: 'plan' } }), work('d', { state: 'idle', step, alive: false }), work('e', { state: 'done', step }))
+  await boot()
+  const card = (id: string): HTMLElement => screen.getByRole('button', { name: `Work ${id}` }).closest('article')!
+  const mark = (id: string): (string | null)[] => {
+    const i = card(id).querySelector<HTMLElement>('h3 > i')!
+    return [i.className, i.textContent, i.style.getPropertyValue('--p'), i.getAttribute('aria-hidden')]
+  }
+  const foot = (id: string): string => card(id).querySelector('.ph-of')!.textContent!
+  expect(mark('a')).toEqual(['ph-ring working', '1/4', '25%', 'true'])
+  expect(foot('a')).toBe('shop-web · Construir · 1 de 4 partes')
+  expect(card('a').querySelector('.ph-only')!.textContent).toBe(' · 1 de 4 partes')
+  expect([mark('b'), foot('b')]).toEqual([['ph-dot needs-you', '', '', 'true'], 'shop-web · Construir'])
+  expect([mark('c'), foot('c')]).toEqual([['ph-dot working', '', '', 'true'], 'shop-web · Plan'])
+  expect(mark('d').slice(0, 2)).toEqual(['ph-ring stopped', '1/4'])
+  expect(mark('e').slice(0, 2)).toEqual(['ph-tick', ''])
+
+  // And in its conversation.
+  mac['page'] = { ok: { messages: [], more: false, cursor: '' } }
+  const head = (): string[] => [...document.querySelectorAll('.ph-top p')].map((p) => p.textContent!)
+  await press('Work a')
+  expect(head()).toEqual(['shop-web · trabajando', 'Construir · 1 de 4 partes'])
+  await press('Volver')
+  await later(50)
+  await press('Work c')
+  expect(head()).toEqual(['shop-web · trabajando', 'Plan'])
+  await press('Volver')
+  await later(50)
+  mac['now'] = now(work('a'))
+  await later(3000)
+  await press('Work a')
+  expect(head()).toEqual(['shop-web · trabajando'])
+})
+
 it('without the Mac it says how old this is', async () => {
   mac['now'] = now(work('a'))
   await boot()
@@ -228,7 +300,7 @@ const tap = async (on: HTMLElement): Promise<void> => {
   fireEvent.click(on)
   await later(0)
 }
-const press = (name: string): Promise<void> => tap(screen.getByRole('button', { name }))
+const press = (name: string | RegExp): Promise<void> => tap(screen.getByRole('button', { name }))
 const buttons = (): (string | null)[] => within(screen.getByRole('main')).queryAllByRole('button').map((b) => b.textContent).filter((b) => b !== 'Work a')
 const radios = (): [string | null, boolean][] => (screen.queryAllByRole('radio') as HTMLInputElement[]).map((r) => [r.closest('label')!.textContent, r.checked])
 
@@ -237,30 +309,32 @@ it('a question is answered from the list', async () => {
   mac['now'] = waiting(q)
   mac['answer'] = { ok: { ok: true } }
   await boot()
-  expect(radios()).toEqual([['No', false], ['YesRecomendadaIn the cart too', true], ['Otra…', false]])
+  expect([radios(), buttons()]).toEqual([[], ['No', 'YesRecomendadaIn the cart too', 'Otra…']])
   expect(screen.getByText('In the cart too').tagName).toBe('SMALL')
-  await settled()
-  // The page does not go anywhere by itself.
-  expect(fireEvent.submit(screen.getByRole('button', { name: 'Contestar' }))).toBe(false)
-  await later(0)
+  expect([...document.querySelectorAll('.ph-opt')].map((e) => e.className)).toEqual(['ph-opt', 'ph-opt best', 'ph-opt'])
+  // One press gives it.
+  await press(/^Yes/)
   expect(calls('answer')).toEqual([['a', q, { question: 0, option: 1 }]])
   expect(screen.getByText('Enviado')).toBeTruthy()
   cleanup()
 
   // Another option, and the person's own words, that are not sent empty.
   await boot()
-  await tap(screen.getAllByRole('radio')[0]!)
-  await press('Contestar')
+  await press('No')
   expect(calls('answer').at(-1)![2]).toEqual({ question: 0, option: 0 })
   cleanup()
   await boot()
-  await tap(screen.getAllByRole('radio')[2]!)
+  await press('Otra…')
+  expect(buttons()).toEqual(['No', 'YesRecomendadaIn the cart too', 'Contestar'])
   const send = (): HTMLButtonElement => screen.getByRole('button', { name: 'Contestar' })
   expect(send().disabled).toBe(true)
   fireEvent.change(screen.getByRole('textbox', { name: 'Tu respuesta' }), { target: { value: '  ' } })
   expect(send().disabled).toBe(true)
   fireEvent.change(screen.getByRole('textbox', { name: 'Tu respuesta' }), { target: { value: ' Only by SMS ' } })
-  await press('Contestar')
+  await settled()
+  // The page does not go anywhere by itself.
+  expect(fireEvent.submit(send())).toBe(false)
+  await later(0)
   expect(calls('answer').at(-1)![2]).toEqual({ question: 0, other: 'Only by SMS' })
   cleanup()
 
@@ -272,6 +346,13 @@ it('a question is answered from the list', async () => {
   expect(screen.queryByText('[ box ]')).toBeNull()
   await tap(screen.getAllByRole('radio')[0]!)
   expect(screen.getByText('[ box ]')).toBeTruthy()
+  await press('Contestar')
+  expect(calls('answer').at(-1)![2]).toEqual({ question: 0, option: 0 })
+  cleanup()
+  // The recommended one is picked beforehand.
+  mac['now'] = waiting(asking([option('A', { preview: '[ box ]' }), option('B (Recommended)')]))
+  await boot()
+  expect([radios(), send().disabled]).toEqual([[['A', false], ['BRecomendada', true]], false])
   cleanup()
 
   mac['now'] = waiting(asking([option('A')], { multiSelect: true }))
@@ -294,7 +375,7 @@ it('a question is answered from the list', async () => {
   mac['now'] = waiting(two)
   await boot()
   expect(screen.getByText('And by SMS?')).toBeTruthy()
-  await press('Contestar')
+  await press(/^Yes/)
   expect(calls('answer').at(-1)![2]).toEqual({ question: 1, option: 1 })
   mac['now'] = waiting({ ...two, next: 2 })
   await later(3000)
@@ -338,16 +419,15 @@ it('an answer that does not land is said', async () => {
   let done: (s: Said<unknown>) => void = () => undefined
   mac['answer'] = () => new Promise((r) => (done = r))
   await boot()
-  await tap(screen.getAllByRole('radio')[0]!)
-  await press('Contestar')
+  await press('No')
   // On its way: not twice.
   expect(screen.getByRole('group', { name: 'Lo que espera el agente' }).getAttribute('aria-busy')).toBe('true')
-  expect((screen.getByRole('button', { name: 'Enviando…' }) as HTMLButtonElement).matches(':disabled')).toBe(true)
+  expect(screen.getAllByRole('button').filter((b) => b.className.startsWith('ph-opt')).map((b) => b.matches(':disabled'))).toEqual([true, true, true])
   const n = calls('now').length
   await act(async () => done({ ok: { error: 'Its agent is gone.' } }))
   expect(calls('now')).toHaveLength(n + 1)
   expect(screen.getByRole('alert').textContent).toBe('Its agent is gone.Volver a intentar')
-  expect(radios().map((r) => r[1])).toEqual([true, false, false])
+  expect(buttons()).toEqual(['No', 'Yes', 'Otra…', 'Volver a intentar'])
   await press('Volver a intentar')
   expect(screen.queryByRole('alert')).toBeNull()
   expect(calls('answer')).toHaveLength(2)
@@ -358,19 +438,20 @@ it('an answer that does not land is said', async () => {
   expect(screen.getByRole('alert').textContent).toMatch(/^Odd/)
 
   // It waits for something else by now: that is shown, with nothing picked for it.
-  mac['now'] = waiting(asking([option('Yes'), option('No')], { question: 'Delete it all?' }))
-  await press('Contestar')
+  const seen = [option('Yes', { preview: '[ y ]' }), option('No')]
+  mac['now'] = waiting(asking(seen, { question: 'Delete it all?' }))
+  await press('No')
   await act(async () => done({ ok: { changed: true } }))
   const told = 'Ha cambiado mientras mirabas: esto es lo que pide ahora.'
   expect(screen.getByText(told)).toBeTruthy()
   expect(screen.getByText('Delete it all?')).toBeTruthy()
-  expect(radios().map((r) => r[1])).toEqual([false, false, false])
+  expect(radios().map((r) => r[1])).toEqual([false, false])
   expect(screen.queryByRole('alert')).toBeNull()
   await tap(screen.getAllByRole('radio')[1]!)
   // Reminded of it is not another question: what was picked stays.
-  mac['now'] = waiting({ ...asking([option('Yes'), option('No')], { question: 'Delete it all?' }), idle: true })
+  mac['now'] = waiting({ ...asking(seen, { question: 'Delete it all?' }), idle: true })
   await later(3000)
-  expect(radios().map((r) => r[1])).toEqual([false, true, false])
+  expect(radios().map((r) => r[1])).toEqual([false, true])
   await press('Contestar')
   expect(screen.queryByText(told)).toBeNull()
 
@@ -384,9 +465,8 @@ it('an answer that does not land is said', async () => {
   mac['now'] = waiting(q)
   mac['answer'] = { ok: { changed: true } }
   await boot()
-  await tap(screen.getAllByRole('radio')[0]!)
   mac['now'] = now(work('a', { line: 'Goes on' }), work('b', { state: 'needs-you', wait: q }))
-  await press('Contestar')
+  await press('No')
   const none = 'Ha cambiado mientras mirabas: ya no espera nada.'
   expect(screen.getAllByText(none)).toHaveLength(1)
   mac['page'] = pageOf([])
@@ -397,9 +477,8 @@ it('an answer that does not land is said', async () => {
   // Of two so close, each is said for its own while.
   await goBack(() => history.back())
   for (const next of [now(work('a', { state: 'needs-you', wait: q }), work('b')), now(work('a'), work('b'))]) {
-    await tap(screen.getAllByRole('radio')[0]!)
     mac['now'] = next
-    await press('Contestar')
+    await tap(screen.getAllByRole('button', { name: 'No' })[0]!)
     expect(screen.getAllByText(none)).toHaveLength(1)
     await later(6000)
   }
@@ -412,8 +491,7 @@ it('an answer that does not land is said', async () => {
   mac['now'] = waiting(q)
   mac['answer'] = { late: 0 }
   await boot()
-  await tap(screen.getAllByRole('radio')[0]!)
-  await press('Contestar')
+  await press('No')
   expect(screen.getByRole('alert').textContent).toMatch(/^El reloj de este móvil/)
 })
 
@@ -442,12 +520,16 @@ it('a press just after something moved counts for nothing', async () => {
   mac['now'] = waiting(asking([option('No'), option('Yes')]))
   await boot()
   await settled()
-  fireEvent.click(screen.getAllByRole('radio')[2]!)
+  fireEvent.click(screen.getByRole('button', { name: 'Otra…' }))
   await later(0)
   expect(screen.getByRole('textbox')).toBeTruthy()
-  fireEvent.click(screen.getAllByRole('radio')[1]!)
+  const given = calls('answer').length
+  fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
   await later(0)
-  expect(radios().map((r) => r[1])).toEqual([false, true, false])
+  expect(calls('answer')).toHaveLength(given + 1)
+  cleanup()
+  mac['now'] = now(work('a'))
+  await boot()
 
   // What comes after it is not of that press.
   await settled()
@@ -461,7 +543,7 @@ it('a press just after something moved counts for nothing', async () => {
   expect(screen.getByText('Two')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Work a' }))
   await later(0)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Todo al día')
 
   // In a conversation too.
   await press('Work a')
@@ -469,10 +551,10 @@ it('a press just after something moved counts for nothing', async () => {
   mac['now'] = now(may('a'))
   await later(2600)
   allow()
-  expect(calls('answer')).toHaveLength(1)
+  expect(calls('answer')).toHaveLength(2)
   await settled()
   allow()
-  expect(calls('answer')).toHaveLength(2)
+  expect(calls('answer')).toHaveLength(3)
   await later(0)
 })
 
@@ -625,10 +707,10 @@ it('what was being written is still there', async () => {
   mac['now'] = waiting(q)
   mac['answer'] = { ok: { ok: true } }
   await boot()
-  await tap(screen.getAllByRole('radio')[2]!)
+  await press('Otra…')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'By SMS' } })
   await press('Work a')
-  expect([box(), radios().at(-1)]).toEqual(['By SMS', ['Otra…', true]])
+  expect(box()).toBe('By SMS')
   mac['now'] = waiting({ ...q, since: ago(0) })
   await later(3000)
   expect(box()).toBe('By SMS')
@@ -716,7 +798,7 @@ it('a task is started from the phone', async () => {
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Work n')
   // Back is the works, not the form.
   await goBack(() => history.back())
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Todo al día')
   await press('Nueva tarea')
   expect([what().value, project().value]).toEqual(['', 'mail'])
   cleanup()
@@ -890,9 +972,9 @@ it('two that wait do not share what is done with them', async () => {
   mac['now'] = now(work('a', { state: 'needs-you', wait: { ...q, since: ago(5) } }), work('b', { state: 'needs-you', wait: { ...q, questions: [{ ...q.questions[0]!, question: 'And by SMS?' }] } }))
   mac['answer'] = () => new Promise(() => undefined)
   await boot()
-  await tap(screen.getAllByRole('radio')[2]!)
+  await tap(screen.getAllByRole('button', { name: 'Otra…' })[0]!)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Later' } })
-  await tap(screen.getAllByRole('radio')[5]!)
+  await tap(screen.getByRole('button', { name: 'Otra…' }))
   expect((screen.getAllByRole('textbox') as HTMLTextAreaElement[]).map((b) => b.value)).toEqual(['Later', ''])
   await tap(screen.getAllByRole('button', { name: 'Contestar' })[0]!)
   expect(screen.getAllByRole('group', { name: 'Lo que espera el agente' }).map((g) => g.getAttribute('aria-busy'))).toEqual(['true', 'false'])

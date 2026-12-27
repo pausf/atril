@@ -7,6 +7,7 @@
   --sub: #62626a;
   --run: #0a62d0;
   --you: #ee9000;
+  --you-text: #8a5200;
   --ok: #2a9f4a;
   --bad: #c62f2f;
   --fill: #ececf1;
@@ -22,6 +23,7 @@
     --text: #f4f4f6;
     --sub: #a3a3ab;
     --run: #58a6ff;
+    --you-text: #ffb84d;
     --ok: #35d05d;
     --bad: #ff7b72;
     --fill: #2c2c30;
@@ -110,6 +112,52 @@ section h2 {
   color: var(--sub);
   font-size: 14px;
 }
+.ph-top b {
+  color: var(--you-text);
+}
+/* As the Mac's: closed as far as its parts are. */
+.ph-ring {
+  --c: var(--sub);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--card) 82%, transparent 84%), conic-gradient(var(--c) var(--p), var(--line) 0);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+/* What is said of a work goes under its name, beside its mark. */
+.ph-work.marked {
+  position: relative;
+  min-height: 68px;
+  padding-inline-start: 68px;
+}
+.marked > h3 > i {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 14px;
+}
+.marked .ph-dot {
+  margin: 15px;
+}
+.ph-tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 18%, var(--card));
+  color: var(--ok);
+}
+.ph-ring.working {
+  --c: var(--run);
+}
+.ph-ring.done {
+  --c: var(--ok);
+}
 .ph-dot {
   flex: none;
   width: 9px;
@@ -168,6 +216,18 @@ legend {
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--fill);
+}
+button.ph-opt {
+  width: 100%;
+  border: 0;
+  text-align: start;
+  touch-action: manipulation;
+}
+button.ph-opt.best {
+  background: color-mix(in srgb, var(--run) 14%, var(--card));
+}
+fieldset:disabled .ph-opt {
+  opacity: 0.5;
 }
 .ph-opt:has(:checked) {
   box-shadow: 0 0 0 2px var(--run);
@@ -425,23 +485,9 @@ button {
   text-align: start;
   text-decoration: underline;
 }
-.ph-new {
-  position: fixed;
-  right: calc(env(safe-area-inset-right) + 16px);
-  bottom: calc(env(safe-area-inset-bottom) + 76px);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  padding: 0 20px 0 16px;
-  border-radius: 25px;
-}
 /* The last one can be brought out from under them. */
 main:has(~ .ph-bar) {
   padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
-}
-main:has(+ .ph-new) {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 150px);
 }
 .ph-bar {
   position: fixed;
@@ -470,6 +516,20 @@ main:has(+ .ph-new) {
   color: var(--run);
   font-weight: 600;
 }
+.ph-bar .ph-new {
+  color: var(--text);
+}
+.ph-new i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-top: -30px;
+  border-radius: 50%;
+  background: var(--main);
+  color: var(--on-main);
+  box-shadow: 0 0 0 5px var(--card);
+}
 .ph-bar b {
   position: absolute;
   top: 4px;
@@ -492,6 +552,12 @@ main:has(+ .ph-new) {
 }
 .ph-about {
   margin: 14px 0;
+}
+.ph-talk main > .ph-file:first-of-type {
+  margin-top: 14px;
+}
+.ph-file .ph-open small {
+  display: block;
 }
 .ph-code {
   max-height: none;

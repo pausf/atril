@@ -8,6 +8,7 @@ import { criticalityOf } from '../mr/groups'
 import { gapsOf } from '../mr/range'
 import { useT } from '../ui'
 import { Back } from './Back'
+import { Code } from './Code'
 import { MacContext, whyNot } from './mac'
 import { Look, type MrsRead } from './Mrs'
 import { Group } from './Phone'
@@ -148,17 +149,6 @@ function Comment({ c }: { c: MrComment }) {
     </div>
   )
 }
-
-const SIGN: Record<MrPageLine['kind'], string> = { added: '+', removed: '−', context: ' ' }
-const Code = ({ lines, gaps }: { lines: MrPageLine[]; gaps?: Set<number> }) => (
-  <pre className="ph-code">
-    {lines.map((l, i) => (
-      <span key={i} className={gaps?.has(i) ? `${l.kind} gap` : l.kind}>
-        {SIGN[l.kind] + l.text}
-      </span>
-    ))}
-  </pre>
-)
 
 /** The line a thread is about and the two before it, when they are in the diff. */
 function near(files: MrPageFile[], th: MrThread): MrPageLine[] {

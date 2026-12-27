@@ -17,6 +17,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: T0 })
   hidden = false
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-ES')
+  // Already kept as an app: nothing says how to.
+  Object.defineProperty(navigator, 'standalone', { configurable: true, value: true })
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   mac = { now: { ok: { works: [], lang: 'es' } }, projects: { ok: [] } }
   vi.mocked(ask).mockReset().mockImplementation(async (_key: Key, op: string, args: unknown[] = []) => {
@@ -86,7 +88,7 @@ it('two places, and the way back', async () => {
   await boot()
   const bar = () => within(screen.getByRole('navigation'))
   const current = () => bar().getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page').map((b) => b.textContent)
-  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Trabajos1 te espera', 'MR'])
+  expect(bar().getAllByRole('button').map((b) => b.textContent)).toEqual(['Trabajos1 te espera', 'Nueva tarea', 'MR'])
   expect(current()).toEqual(['Trabajos1 te espera'])
   expect(calls('mrs')).toEqual([])
   await press('MR')
@@ -107,6 +109,13 @@ it('two places, and the way back', async () => {
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Trabajos')
   await press('Nueva tarea')
   expect(screen.queryByRole('navigation')).toBeNull()
+  // From the MRs too, and back to them.
+  await press('Volver')
+  await press('MR')
+  await press('Nueva tarea')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Nueva tarea')
+  await press('Volver')
+  expect(current()).toEqual(['MR'])
 })
 
 it('what waits for you goes first', async () => {

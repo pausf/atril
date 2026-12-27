@@ -11,6 +11,7 @@ import { Answer, Changed } from './Answer'
 import { Back } from './Back'
 import { MacContext, whyNot } from './mac'
 import { useDraft, useGoing, useStill } from './screen'
+import { partsWords, stageWords } from './Step'
 
 /** So near the end that what comes next is followed. */
 const NEAR = 80
@@ -18,10 +19,10 @@ export const openWeb = (url: string): void => void window.open(url, '_blank', 'n
 const one = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 /** PH18: a work's conversation; `at` is when the works were last seen, and it is read again with them. */
-export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: ReactNode }) {
+export function Talk({ work, at, lost, onChanges }: { work: PhoneWork; at: number; lost: ReactNode; onChanges: () => void }) {
   const t = useT()
   const { ask, look } = useContext(MacContext)
-  const { id, title, project, state, wait } = work
+  const { id, title, project, state, wait, step } = work
   const [page, setPage] = useState<ChatPage | null>(null)
   const [reading, setReading] = useState(false)
   /** What was sent and the conversation has not yet: with how many of the person's messages it had. */
@@ -93,7 +94,11 @@ export function Talk({ work, at, lost }: { work: PhoneWork; at: number; lost: Re
         <div>
           <h1>{title}</h1>
           <p>{[project, state && stateWords(t, state)].filter(Boolean).join(' · ')}</p>
+          {step && <p>{[stageWords(t, step), step.parts && partsWords(t, step.parts)].filter(Boolean).join(' · ')}</p>}
         </div>
+        <button type="button" className="ph-round" aria-label={t('See changes')} onClick={onChanges}>
+          <Icon name="a-edit" size={20} />
+        </button>
         {turn && (
           <button type="button" className="ph-round" aria-label={turn === 'pause' ? t('Pause') : t('Resume')} disabled={turning} onClick={() => void turned(() => ask<PhoneAnswer>(turn, id)).then(said)}>
             <Icon name={turn === 'pause' ? 'pause' : 'play'} size={20} />

@@ -80,10 +80,11 @@ function Question({ draft, question, at, busy, onGive }: Piece & { draft: string
   const [words, setWords] = useDraft(draft)
   /** Asked in prose, it has nothing to pick. */
   const prose = !options.length
-  const own = prose || takesText(question)
-  /** An option, or `options.length`: the person's own words. */
-  const [picked, setPicked] = useState(own && (prose || words) ? options.length : best)
-  const other = own && picked === options.length
+  /** With sketches to compare, a press is how each one is seen: it is picked, and given with «Answer». */
+  const sketches = options.some((o) => o.preview)
+  const [picked, setPicked] = useState(best)
+  const [writing, setWriting] = useState(prose || (takesText(question) && !!words))
+  const give = (choice: Given): void => void onGive(choice).then((ok) => ok && setWords(''))
   if (multiSelect)
     return (
       <>
@@ -96,32 +97,42 @@ function Question({ draft, question, at, busy, onGive }: Piece & { draft: string
       onSubmit={(e) => {
         e.preventDefault()
         const said = words.trim()
-        void onGive(prose ? { words: said } : other ? { question: at, other: said } : { question: at, option: picked }).then((ok) => ok && setWords(''))
+        give(prose ? { words: said } : writing ? { question: at, other: said } : { question: at, option: picked })
       }}
     >
       <fieldset disabled={busy}>
         <legend className="ph-asks">{question.question}</legend>
-        {options.map((o, n) => (
-          <label key={n} className="ph-opt">
-            <input type="radio" name={name} checked={picked === n} onChange={() => setPicked(n)} />
+        {options.map((o, n) => {
+          const says = (
             <span>
               {unmarked(o.label)}
               {n === best && <em>{t('Recommended')}</em>}
               {o.description && <small>{o.description}</small>}
-              {picked === n && o.preview && <pre>{bare(o.preview)}</pre>}
+              {sketches && picked === n && o.preview && <pre>{bare(o.preview)}</pre>}
             </span>
-          </label>
-        ))}
-        {own && !prose && (
-          <label className="ph-opt">
-            <input type="radio" name={name} checked={other} onChange={() => setPicked(options.length)} />
-            <span>{t('Other…')}</span>
-          </label>
+          )
+          return sketches ? (
+            <label key={n} className="ph-opt">
+              <input type="radio" name={name} checked={picked === n} onChange={() => setPicked(n)} />
+              {says}
+            </label>
+          ) : (
+            <button key={n} type="button" className={n === best ? 'ph-opt best' : 'ph-opt'} onClick={() => give({ question: at, option: n })}>
+              {says}
+            </button>
+          )
+        })}
+        {!writing && takesText(question) && (
+          <button type="button" className="ph-opt" onClick={() => setWriting(true)}>
+            {t('Other…')}
+          </button>
         )}
-        {other && <textarea aria-label={t('Your answer')} rows={3} maxLength={2000} value={words} onChange={(e) => setWords(e.target.value)} />}
-        <button type="submit" className="ph-b main" disabled={picked < 0 || (other && !words.trim())}>
-          {busy ? t('Sending…') : t('Answer')}
-        </button>
+        {writing && <textarea aria-label={t('Your answer')} rows={3} maxLength={2000} value={words} onChange={(e) => setWords(e.target.value)} />}
+        {(writing || sketches) && (
+          <button type="submit" className="ph-b main" disabled={writing ? !words.trim() : picked < 0}>
+            {busy ? t('Sending…') : t('Answer')}
+          </button>
+        )}
       </fieldset>
     </form>
   )
