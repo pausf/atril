@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MrItem, MrLists } from '../preload/api'
-import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, typeOf } from './notices'
+import { createNotices, NOTIFY_DEFAULTS, patchNotifySettings, typeOf, workName } from './notices'
 import { clickTarget, example, present } from './notify'
 import { cleanTmp, tmp } from './test-helpers'
 
@@ -179,6 +179,8 @@ describe('avisos baseline and store', () => {
     const a = createNotices()
     const added = await a.onAgent({ id: 'ws1', branch: 'feat/envio', repoId: 'shop-web', jiraKey: 'WEB-3535' }, 'ask', 'Te pregunta: ¿Uso la tabla del BOE?')
     await a.onAgent({ id: 'ws2', branch: 'feat/sin-tarea', repoId: 'shop-web' }, 'done', 'Claude dice: Listo.')
+    // As the sidebar calls it.
+    expect([{ title: 'Los festivos', jiraKey: 'WEB-1' }, { jiraKey: 'WEB-1' }, {}].map((w) => workName({ branch: 'feat/x', ...w }))).toEqual(['Los festivos', 'WEB-1', 'feat/x'])
     expect(await a.list()).toEqual([
       expect.objectContaining({ kind: 'done', title: 'feat/sin-tarea', workspaceId: 'ws2', repo: 'shop-web', detail: 'Claude dice: Listo.', read: false }),
       expect.objectContaining({ kind: 'ask', title: 'WEB-3535', workspaceId: 'ws1', repo: 'shop-web', detail: 'Te pregunta: ¿Uso la tabla del BOE?', read: false })
