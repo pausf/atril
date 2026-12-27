@@ -119,7 +119,7 @@ it('the options say more when asked to', async () => {
   // Of another one, folded again.
   await then([needs('b', 2)])
   expect([balloon().className, screen.queryByRole('button', { name: 'Ver más' })]).toEqual(['ph-balloon', null])
-  const ask = (options: { label: string; description?: string }[]): BotWait => ({ id: 'q', kind: 'ask', questions: [{ id: '1', question: '¿Ya?', several: false, options }] })
+  const ask = (options: { label: string; description?: string }[]): BotWait => ({ id: 'q', kind: 'ask', questions: [{ id: '1', question: '¿Ya?', several: false, options }, { id: '2', question: '¿Y luego?', several: false, options: [{ label: 'Sí' }] }] })
   await then([], [bot('x', { waits: [ask([{ label: 'Sí' }])] })])
   expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull()
   await then([], [bot('y', { waits: [ask([{ label: 'Sí' }, { label: 'No', description: 'Mañana' }])] })])
@@ -129,6 +129,12 @@ it('the options say more when asked to', async () => {
 it('what the person pressed stays while it waits', async () => {
   const b = bot('b', { waits: [leave()] })
   await boot([needs('old', 9)], [b])
+  // The one in sight stays though nobody has pressed anything, and pressing it changes nothing.
+  await then([needs('old', 9), needs('early', 20)], [b])
+  expect(head()).toEqual(['Work old', '2 de 3'])
+  await press(/Work old/, screen.getByRole('group', { name: 'Te esperan' }))
+  expect(head()).toEqual(['Work old', '2 de 3'])
+  await then([needs('old', 9)], [b])
   await press(/Bot b/, screen.getByRole('group', { name: 'Tus bots' }))
   expect([head(), pressed()]).toEqual([['Bot b', '2 de 2'], ['Bot b']])
   expect(faces('Te esperan')).toHaveLength(1)
@@ -176,6 +182,37 @@ it('all that waits, in one list over the home', async () => {
   await press(/^.+Más/)
   await press('Volver')
   expect(document.querySelector('.ph-faces')).toBeTruthy()
+
+  // Read again with it open, without the Mac: nothing is known, and it does not go.
+  await press(/^.+Más/)
+  cleanup()
+  mac['now'] = { silent: true }
+  render(<Phone />)
+  await settled()
+  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde. ¿Está/)
+  now(all)
+  await later(3000)
+  mac['now'] = { silent: true }
+  await later(3000)
+  expect(screen.getByRole('status').textContent).toMatch(/^Tu Mac no responde. Esto es de las 10:0/)
+})
+
+it('what is written to a bot is only for that request', async () => {
+  const q = (id: string, options: { label: string }[]) => ({ id, question: `¿${id}?`, several: false, options })
+  const asker = (id: string) => bot(id, { waits: [{ id: 'r', kind: 'ask', questions: [q('one', [{ label: 'Sí' }]), q('two', [])] }] })
+  await boot([], [asker('b'), asker('c')])
+  const to = (id: string): Promise<void> => press(new RegExp(`Bot ${id}`), screen.getByRole('group', { name: 'Tus bots' }))
+  const asked = (): string => balloon().querySelector('legend')!.textContent!
+  const words = (): HTMLTextAreaElement => within(balloon()).getByRole('textbox')
+  await press('Sí', balloon())
+  expect(asked()).toBe('¿two?')
+  fireEvent.change(words(), { target: { value: 'a las 6' } })
+  await to('c')
+  expect(asked()).toBe('¿one?')
+  await press('Sí', balloon())
+  expect([asked(), words().value]).toEqual(['¿two?', ''])
+  await to('b')
+  expect([asked(), words().value]).toEqual(['¿two?', 'a las 6'])
 })
 
 it('a bot tells what it is at, and pressing it again puts it away', async () => {
@@ -187,6 +224,7 @@ it('a bot tells what it is at, and pressing it again puts it away', async () => 
   expect(await says(/Bot a/)).toEqual(['Bot a', 'hace 2 min', 'Está con esto: Mira la 44', '0'])
   expect(await says(/Bot b/)).toEqual(['Bot b', 'hace 2 min', 'Todo bien', '0'])
   expect(await says(/Bot c/)).toEqual(['Bot c', '', 'Aún no se le ha pedido nada desde Atril.', '0'])
+  expect(balloon().className).toBe('ph-balloon calm')
   // Looked at again meanwhile, it is still there; pressed again, it goes.
   await then([], bots.slice(0, 3))
   expect(head()[0]).toBe('Bot c')
@@ -211,17 +249,20 @@ it("a bot's questions go one at a time and are given whole", async () => {
   const wait: BotWait = { id: 'r9', kind: 'ask', questions: [q('one', { detail: 'Es para hoy.' }), q('two', { options: [] }), q('three')] }
   await boot([], [bot('b', { waits: [wait] })])
   expect(balloon().querySelector('legend')!.textContent).toBe('¿one?\nEs para hoy.')
+  expect(within(balloon()).getAllByRole('button').map((b) => b.textContent)).toContain('NoMañana')
   // Only what it offers.
   expect(within(balloon()).queryByRole('button', { name: 'Otra…' })).toBeNull()
   await press(/^No/, balloon())
   expect(calls('bot-answer')).toEqual([])
   fireEvent.change(within(balloon()).getByRole('textbox'), { target: { value: ' a las 6 ' } })
   await press('Contestar', balloon())
+  expect(Object.values(localStorage).filter((v) => v === ' a las 6 ')).toEqual([])
   mac['bot-answer'] = { ok: { error: 'OpenBot no responde.' } }
   await press('Sí', balloon())
   const given = [{ one: ['No'], two: ['a las 6'], three: ['Sí'] }, 'b', 'r9']
   expect(calls('bot-answer')).toEqual([given])
   expect(within(balloon()).getByRole('alert').textContent).toContain('OpenBot no responde.')
+  expect(balloon().querySelector('legend')!.textContent).toBe('¿three?')
   mac['bot-answer'] = { ok: { ok: true } }
   await press('Volver a intentar', balloon())
   expect(calls('bot-answer')).toEqual([given, given])
@@ -253,6 +294,8 @@ it('a work lists its subagents', async () => {
   await boot([work('a', { line: 'Edits', subs: { running: 1, more: 2, list: [{ id: '1', type: 'Explore', ask: 'Busca el login', done: true }, { id: '2', type: 'Plan', ask: 'Piensa' }, { id: '3', type: 'Lens' }] } }), work('b', { line: 'Edits too' })])
   const list = screen.getByRole('list', { name: 'Subagentes' })
   expect(within(list).getAllByRole('listitem').map((l) => [l.textContent, l.className])).toEqual([['Explore ha terminado · Busca el login', 'done'], ['Plan trabajando · Piensa', ''], ['Lens trabajando', ''], ['y 2 más', 'rest']])
+  // The word is only for who hears it, unless there is nothing else to tell.
+  expect([...list.querySelectorAll('i')].map((i) => i.className)).toEqual(['ph-only', ''])
   expect([screen.queryByText('Edits'), !!screen.getByText('Edits too')]).toEqual([null, true])
   await then([work('a', { subs: { running: 1, more: 0, list: [{ id: '2', type: 'Plan' }] } })])
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
@@ -260,10 +303,10 @@ it('a work lists its subagents', async () => {
 
 it('the list has the works that do not wait, the ready ones first', async () => {
   const landed = { stage: 'landed' } as const
-  await boot([work('idle', { state: 'idle', at: ago(1) }), work('run', { at: ago(4) }), work('fast', { at: ago(3) }), needs('ask', 1), work('done', { state: 'done', at: ago(90) }), work('landed', { step: landed, at: ago(80) }), work('mine', { state: 'idle', step: landed, accepted: true, at: ago(2) }), work('merged', { merged: true, at: ago(0) })])
+  await boot([work('idle', { state: 'idle', at: ago(1) }), work('run', { at: ago(4) }), work('fast', { at: ago(3) }), needs('ask', 1), work('done', { state: 'done', at: ago(90) }), work('landed', { step: landed, at: ago(80) }), work('mine', { state: 'idle', step: landed, accepted: true, at: ago(2) }), work('merged', { merged: true, at: ago(0) }), work('held', { state: 'paused', step: landed, at: ago(5) })])
   const list = screen.getByRole('region', { name: 'Trabajos' })
-  expect(within(list).getAllByRole('heading').map((h) => h.querySelector('button')!.textContent)).toEqual(['Work landed', 'Work done', 'Work fast', 'Work run', 'Work merged', 'Work idle', 'Work mine'])
-  expect([...list.querySelectorAll('article')].map((a) => [!!a.querySelector('.ph-tick'), a.textContent!.includes('listo')])).toEqual([[true, true], [true, true], ...Array.from({ length: 5 }, () => [false, false])])
+  expect(within(list).getAllByRole('heading').map((h) => h.querySelector('button')!.textContent)).toEqual(['Work landed', 'Work done', 'Work fast', 'Work run', 'Work merged', 'Work idle', 'Work mine', 'Work held'])
+  expect([...list.querySelectorAll('article')].map((a) => [!!a.querySelector('.ph-tick'), a.textContent!.includes('listo')])).toEqual([[true, true], [true, true], ...Array.from({ length: 6 }, () => [false, false])])
   await then([needs('ask', 1)])
   expect(screen.queryByRole('region', { name: 'Trabajos' })).toBeNull()
 })
@@ -295,6 +338,7 @@ it('how to install it goes first', async () => {
   await boot([needs('a', 1)], [bot('x')])
   const main = screen.getByRole('main')
   expect([...main.children].map((c) => c.className)).toEqual(['ph-lost', 'ph-work ph-install', 'ph-faces', 'ph-balloon'])
+  expect(screen.getByRole('heading', { level: 3, name: 'Ten Atril como una app' })).toBeTruthy()
   vi.unstubAllGlobals()
 })
 

@@ -42,7 +42,7 @@ export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }:
   const t = useT()
   const box = useRef<HTMLElement>(null)
   const still = useStill(box)
-  /** `calm`: a bot that waited for nothing when it was pressed. */
+  /** `calm`: a bot that waited for nothing when it was pressed; set so by the press, and told below. */
   const [held, hold] = useState<{ key: string; calm: boolean } | null>(null)
   const { works = [], bots = [] } = now ?? {}
   const calm = held?.calm ? bots.find((b) => botKey(b) === held.key) : undefined
@@ -73,7 +73,7 @@ export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }:
         {lost}
         {now && <Install />}
         {coming && <p className="ph-none">{t('Reading…')}</p>}
-        <Faces queue={queue} bots={bots} shown={shown} onPress={(key, isCalm) => hold(key === held?.key ? null : { key, calm: isCalm })} onAll={onAll} />
+        <Faces queue={queue} bots={bots} shown={shown} onPress={(key) => hold(key === held?.key ? null : { key, calm: true })} onAll={onAll} />
         {shown && <Balloon key={shown.key} waiter={shown} at={queue.indexOf(shown)} of={queue.length} onOpen={onOpen} />}
         {now && works.length === 0 && <p className="ph-none">{t('There are no works yet.')}</p>}
         {rest.length > 0 && (
@@ -90,7 +90,7 @@ export function Home({ bar, now, queue, coming, lost, onSearch, onAll, onOpen }:
 }
 
 /** PH48. */
-function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: PhoneBot[]; shown: Waiter | undefined; onPress: (key: string, calm: boolean) => void; onAll: () => void }) {
+function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: PhoneBot[]; shown: Waiter | undefined; onPress: (key: string) => void; onAll: () => void }) {
   const t = useT()
   const works = queue.flatMap((w) => w.work ?? [])
   const work = shown?.work ?? works[0]
@@ -101,7 +101,7 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
     <div className="ph-faces">
       {work && (
         <div role="group" aria-label={t('Waiting for you@@works')}>
-          <button type="button" className="ph-face you" aria-pressed={shown?.key === work.id} onClick={() => shown?.key !== work.id && onPress(work.id, false)}>
+          <button type="button" className="ph-face you" aria-pressed={shown!.key === work.id} onClick={() => shown!.key !== work.id && onPress(work.id)}>
             <i className="ph-ring" style={{ '--p': parts ? `${(100 * parts.closed) / parts.total}%` : '100%' } as CSSProperties}>
               {parts ? `${parts.closed}/${parts.total}` : work.title.slice(0, 1).toUpperCase()}
             </i>
@@ -124,7 +124,7 @@ function Faces({ queue, bots, shown, onPress, onAll }: { queue: Waiter[]; bots: 
           {bots.map((b) => {
             const how = b.waits.length > 0 ? 'waits' : busy(b) ? 'busy' : 'awake'
             return (
-              <button key={b.id} type="button" className={`ph-face ${how === 'waits' ? 'you' : how}`} aria-pressed={shown?.key === botKey(b)} onClick={() => onPress(botKey(b), how !== 'waits')}>
+              <button key={b.id} type="button" className={`ph-face ${how === 'waits' ? 'you' : how}`} aria-pressed={shown?.key === botKey(b)} onClick={() => onPress(botKey(b))}>
                 <i className="ph-ring" style={{ '--p': how === 'awake' ? '0%' : how === 'busy' ? '70%' : '100%' } as CSSProperties}>
                   <Drawn face={b.face ?? faceOf(b.id)} state={how} size={34} />
                 </i>
